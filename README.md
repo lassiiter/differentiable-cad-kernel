@@ -45,8 +45,10 @@ Differentiable frozen-topology B-rep CAD bridge connecting [`muni-works/vcad`](h
 
 ## Setup & Reproduction
 
+Expects sibling fork [`lassiiter/vcad`](https://github.com/lassiiter/vcad) at `../vcad` (cloned automatically by `scripts/fetch_third_party.ps1`).
+
 ```powershell
-# 1. Fetch pinned upstream vcad and tang checkouts into third_party/
+# 1. Ensure sibling ../vcad fork and pinned third_party/tang are present
 .\scripts\fetch_third_party.ps1
 
 # 2. Run pure-Rust core tests

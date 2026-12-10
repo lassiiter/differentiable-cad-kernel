@@ -5,8 +5,8 @@ This repository wraps and links against upstream open-source libraries from
 Municipal Robotics (muni-works / ecto), which are NOT vendored in this git
 history and are fetched via scripts/fetch_third_party.ps1:
 
-1. vcad (https://github.com/muni-works/vcad)
-   Pinned commit: c0bf32b52400932038beb8ef7fca764925d167b3
+1. vcad (forked at https://github.com/lassiiter/vcad from https://github.com/muni-works/vcad)
+   Base upstream commit: c0bf32b52400932038beb8ef7fca764925d167b3
    License: Apache License, Version 2.0
    Copyright 2026 Municipal Robotics Corporation
 

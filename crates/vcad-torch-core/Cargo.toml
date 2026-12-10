@@ -10,13 +10,13 @@ rayon = "1.10"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 thiserror = "2"
-vcad-kernel = { path = "../../third_party/vcad/crates/vcad-kernel", default-features = false }
-vcad-kernel-diff = { path = "../../third_party/vcad/crates/vcad-kernel-diff" }
-vcad-kernel-fillet = { path = "../../third_party/vcad/crates/vcad-kernel-fillet" }
-vcad-kernel-geom = { path = "../../third_party/vcad/crates/vcad-kernel-geom" }
-vcad-kernel-math = { path = "../../third_party/vcad/crates/vcad-kernel-math" }
-vcad-kernel-primitives = { path = "../../third_party/vcad/crates/vcad-kernel-primitives" }
-vcad-kernel-sketch = { path = "../../third_party/vcad/crates/vcad-kernel-sketch" }
-vcad-kernel-sweep = { path = "../../third_party/vcad/crates/vcad-kernel-sweep" }
-vcad-kernel-tessellate = { path = "../../third_party/vcad/crates/vcad-kernel-tessellate" }
-vcad-kernel-topo = { path = "../../third_party/vcad/crates/vcad-kernel-topo" }
+vcad-kernel = { path = "../../../vcad/crates/vcad-kernel", default-features = false }
+vcad-kernel-diff = { path = "../../../vcad/crates/vcad-kernel-diff" }
+vcad-kernel-fillet = { path = "../../../vcad/crates/vcad-kernel-fillet" }
+vcad-kernel-geom = { path = "../../../vcad/crates/vcad-kernel-geom" }
+vcad-kernel-math = { path = "../../../vcad/crates/vcad-kernel-math" }
+vcad-kernel-primitives = { path = "../../../vcad/crates/vcad-kernel-primitives" }
+vcad-kernel-sketch = { path = "../../../vcad/crates/vcad-kernel-sketch" }
+vcad-kernel-sweep = { path = "../../../vcad/crates/vcad-kernel-sweep" }
+vcad-kernel-tessellate = { path = "../../../vcad/crates/vcad-kernel-tessellate" }
+vcad-kernel-topo = { path = "../../../vcad/crates/vcad-kernel-topo" }

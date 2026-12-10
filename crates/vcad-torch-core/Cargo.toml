@@ -1,0 +1,22 @@
+[package]
+name = "vcad-torch-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Parametric CAD DAG evaluator and frozen-topology reverse-mode VJP bridge over vcad-kernel-diff"
+
+[dependencies]
+rayon = "1.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+thiserror = "2"
+vcad-kernel = { path = "../../third_party/vcad/crates/vcad-kernel", default-features = false }
+vcad-kernel-diff = { path = "../../third_party/vcad/crates/vcad-kernel-diff" }
+vcad-kernel-fillet = { path = "../../third_party/vcad/crates/vcad-kernel-fillet" }
+vcad-kernel-geom = { path = "../../third_party/vcad/crates/vcad-kernel-geom" }
+vcad-kernel-math = { path = "../../third_party/vcad/crates/vcad-kernel-math" }
+vcad-kernel-primitives = { path = "../../third_party/vcad/crates/vcad-kernel-primitives" }
+vcad-kernel-sketch = { path = "../../third_party/vcad/crates/vcad-kernel-sketch" }
+vcad-kernel-sweep = { path = "../../third_party/vcad/crates/vcad-kernel-sweep" }
+vcad-kernel-tessellate = { path = "../../third_party/vcad/crates/vcad-kernel-tessellate" }
+vcad-kernel-topo = { path = "../../third_party/vcad/crates/vcad-kernel-topo" }

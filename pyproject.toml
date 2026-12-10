@@ -1,0 +1,22 @@
+[build-system]
+requires = ["maturin>=1.7,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "vcad-torch"
+version = "0.1.0"
+description = "Differentiable frozen-topology B-rep CAD bridge from muni-works/vcad to PyTorch and nvdiffrast"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "torch>=2.0",
+]
+
+[tool.maturin]
+manifest-path = "crates/vcad-torch-py/Cargo.toml"
+features = ["extension-module"]
+python-source = "python"
+module-name = "vcad_torch._vcad_torch"
+profile = "release"

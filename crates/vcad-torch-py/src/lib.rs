@@ -1,0 +1,317 @@
+use std::sync::Arc;
+
+use pyo3::create_exception;
+use pyo3::exceptions::PyException;
+use pyo3::prelude::*;
+use pyo3::types::PyBytes;
+use vcad_torch_core::{Capture, CoreError, Program, TopoSig};
+
+create_exception!(_vcad_torch, VcadTorchError, PyException);
+create_exception!(_vcad_torch, TopologyChangedError, VcadTorchError);
+create_exception!(_vcad_torch, UnsupportedSurfaceError, VcadTorchError);
+create_exception!(_vcad_torch, CadBuildError, VcadTorchError);
+create_exception!(_vcad_torch, DiffError, VcadTorchError);
+
+fn core_err_to_py(err: CoreError) -> PyErr {
+    let msg = err.to_string();
+    match err {
+        CoreError::TopologyChanged { .. } => TopologyChangedError::new_err(msg),
+        CoreError::UnsupportedSurface { .. } => UnsupportedSurfaceError::new_err(msg),
+        CoreError::CadBuild(_)
+        | CoreError::DegradedToMesh(_)
+        | CoreError::KernelPanic(_)
+        | CoreError::NonFiniteValue(_) => CadBuildError::new_err(msg),
+        CoreError::Diff(_) | CoreError::GradientLengthMismatch { .. } => DiffError::new_err(msg),
+        _ => VcadTorchError::new_err(msg),
+    }
+}
+
+/// Structural topology signature of a captured B-rep solid.
+#[pyclass(name = "TopologySignature", frozen)]
+#[derive(Clone, Copy)]
+struct PyTopoSig {
+    inner: TopoSig,
+}
+
+#[pymethods]
+impl PyTopoSig {
+    #[getter]
+    fn vertices(&self) -> usize {
+        self.inner.vertices
+    }
+
+    #[getter]
+    fn edges(&self) -> usize {
+        self.inner.edges
+    }
+
+    #[getter]
+    fn faces(&self) -> usize {
+        self.inner.faces
+    }
+
+    #[getter]
+    fn loops(&self) -> usize {
+        self.inner.loops
+    }
+
+    #[getter]
+    fn connectivity_hash(&self) -> u64 {
+        self.inner.connectivity_hash
+    }
+
+    fn as_tuple(&self) -> (usize, usize, usize, usize, u64) {
+        (
+            self.inner.vertices,
+            self.inner.edges,
+            self.inner.faces,
+            self.inner.loops,
+            self.inner.connectivity_hash,
+        )
+    }
+
+    fn __eq__(&self, other: &PyTopoSig) -> bool {
+        self.inner == other.inner
+    }
+
+    fn __repr__(&self) -> String {
+        format!(
+            "TopologySignature(vertices={}, edges={}, faces={}, loops={}, hash=0x{:016x})",
+            self.inner.vertices,
+            self.inner.edges,
+            self.inner.faces,
+            self.inner.loops,
+            self.inner.connectivity_hash
+        )
+    }
+}
+
+/// Captured frozen-topology B-rep state at one parameter vector `theta`.
+#[pyclass(name = "CaptureHandle")]
+struct PyCapture {
+    inner: Capture,
+}
+
+#[pymethods]
+impl PyCapture {
+    #[getter]
+    fn num_vertices(&self) -> usize {
+        self.inner.positions().len()
+    }
+
+    #[getter]
+    fn num_triangles(&self) -> usize {
+        self.inner.triangles().len()
+    }
+
+    #[getter]
+    fn signature(&self) -> PyTopoSig {
+        PyTopoSig {
+            inner: self.inner.signature(),
+        }
+    }
+
+    #[getter]
+    fn build_ms(&self) -> f64 {
+        self.inner.build_ms()
+    }
+
+    #[getter]
+    fn capture_ms(&self) -> f64 {
+        self.inner.capture_ms()
+    }
+
+    #[getter]
+    fn volume(&self) -> f64 {
+        self.inner.volume()
+    }
+
+    /// Per-surface-kind count in the captured B-rep.
+    fn surface_census(&self) -> (usize, usize, usize, usize, usize, usize, usize) {
+        let c = self.inner.census();
+        (
+            c.plane, c.cylinder, c.sphere, c.cone, c.torus, c.bilinear, c.bspline,
+        )
+    }
+
+    fn all_analytic(&self) -> bool {
+        self.inner.census().all_analytic()
+    }
+
+    /// Flat little-endian f64 buffer of shape `(N, 3)` for zero-overhead `np.frombuffer`.
+    fn vertices_f64_bytes<'py>(&self, py: Python<'py>) -> Bound<'py, PyBytes> {
+        let pos = self.inner.positions();
+        let mut bytes = Vec::with_capacity(pos.len() * 3 * 8);
+        for p in pos {
+            bytes.extend_from_slice(&p[0].to_le_bytes());
+            bytes.extend_from_slice(&p[1].to_le_bytes());
+            bytes.extend_from_slice(&p[2].to_le_bytes());
+        }
+        PyBytes::new(py, &bytes)
+    }
+
+    /// Flat little-endian u32 buffer of shape `(M, 3)` for zero-overhead `np.frombuffer`.
+    fn triangles_u32_bytes<'py>(&self, py: Python<'py>) -> Bound<'py, PyBytes> {
+        let tris = self.inner.triangles();
+        let mut bytes = Vec::with_capacity(tris.len() * 3 * 4);
+        for t in tris {
+            bytes.extend_from_slice(&t[0].to_le_bytes());
+            bytes.extend_from_slice(&t[1].to_le_bytes());
+            bytes.extend_from_slice(&t[2].to_le_bytes());
+        }
+        PyBytes::new(py, &bytes)
+    }
+
+    /// Reverse-mode VJP: takes flat little-endian f64 bytes of `dL/dx` (shape `(N, 3)`)
+    /// and returns `(grad_theta: list[float], timing_tuple: (pullback_ms, synth_ms, contract_ms, total_ms))`.
+    #[pyo3(signature = (grad_vertices_f64_bytes, probe_h=1e-6))]
+    fn backward_bytes(
+        &self,
+        py: Python<'_>,
+        grad_vertices_f64_bytes: &[u8],
+        probe_h: f64,
+    ) -> PyResult<(Vec<f64>, (f64, f64, f64, f64))> {
+        let expected_bytes = self.inner.positions().len() * 3 * 8;
+        if grad_vertices_f64_bytes.len() != expected_bytes {
+            return Err(DiffError::new_err(format!(
+                "grad_vertices byte length mismatch: expected {expected_bytes} bytes ({} verts * 3 * 8), got {}",
+                self.inner.positions().len(),
+                grad_vertices_f64_bytes.len()
+            )));
+        }
+        let mut grads = Vec::with_capacity(self.inner.positions().len());
+        for chunk in grad_vertices_f64_bytes.chunks_exact(24) {
+            let x = f64::from_le_bytes(chunk[0..8].try_into().unwrap());
+            let y = f64::from_le_bytes(chunk[8..16].try_into().unwrap());
+            let z = f64::from_le_bytes(chunk[16..24].try_into().unwrap());
+            grads.push([x, y, z]);
+        }
+
+        // Release GIL during Rust pullback + B-rep synthesis probes.
+        let result = py.allow_threads(|| self.inner.backward(&grads, probe_h));
+        let (grad_theta, timing) = result.map_err(core_err_to_py)?;
+        Ok((
+            grad_theta,
+            (
+                timing.pullback_ms,
+                timing.synthesis_ms,
+                timing.contract_ms,
+                timing.total_ms,
+            ),
+        ))
+    }
+
+    /// Forward-mode vertex velocities `dx/dtheta_k` as flat little-endian f64 bytes `(N, 3)`.
+    #[pyo3(signature = (param_idx, probe_h=1e-6))]
+    fn forward_velocities_bytes<'py>(
+        &self,
+        py: Python<'py>,
+        param_idx: usize,
+        probe_h: f64,
+    ) -> PyResult<Bound<'py, PyBytes>> {
+        let vels = py
+            .allow_threads(|| self.inner.forward_velocities(param_idx, probe_h))
+            .map_err(core_err_to_py)?;
+        let mut bytes = Vec::with_capacity(vels.len() * 3 * 8);
+        for v in vels {
+            bytes.extend_from_slice(&v[0].to_le_bytes());
+            bytes.extend_from_slice(&v[1].to_le_bytes());
+            bytes.extend_from_slice(&v[2].to_le_bytes());
+        }
+        Ok(PyBytes::new(py, &bytes))
+    }
+
+    /// Evaluate a perturbed `theta` under this capture's frozen plan (same-plan FD oracle).
+    fn evaluate_frozen_f64_bytes<'py>(
+        &self,
+        py: Python<'py>,
+        theta: Vec<f64>,
+    ) -> PyResult<Bound<'py, PyBytes>> {
+        let pos = py
+            .allow_threads(|| self.inner.evaluate_frozen_at(&theta))
+            .map_err(core_err_to_py)?;
+        let mut bytes = Vec::with_capacity(pos.len() * 3 * 8);
+        for p in pos {
+            bytes.extend_from_slice(&p[0].to_le_bytes());
+            bytes.extend_from_slice(&p[1].to_le_bytes());
+            bytes.extend_from_slice(&p[2].to_le_bytes());
+        }
+        Ok(PyBytes::new(py, &bytes))
+    }
+
+    /// Export exact B-rep solid to ISO 10303-21 STEP bytes.
+    fn export_step_bytes<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyBytes>> {
+        let data = py
+            .allow_threads(|| self.inner.export_step_bytes())
+            .map_err(core_err_to_py)?;
+        Ok(PyBytes::new(py, &data))
+    }
+}
+
+/// Compiled parametric CAD program backed by `vcad-kernel` and `vcad-kernel-diff`.
+#[pyclass(name = "Program")]
+struct PyProgram {
+    inner: Arc<Program>,
+}
+
+#[pymethods]
+impl PyProgram {
+    #[staticmethod]
+    fn from_json(spec_json: &str) -> PyResult<Self> {
+        let prog = Program::from_json(spec_json).map_err(core_err_to_py)?;
+        Ok(Self {
+            inner: Arc::new(prog),
+        })
+    }
+
+    #[getter]
+    fn num_params(&self) -> usize {
+        self.inner.num_params()
+    }
+
+    #[getter]
+    fn param_names(&self) -> Vec<String> {
+        self.inner.param_names().to_vec()
+    }
+
+    #[getter]
+    fn used_params(&self) -> Vec<usize> {
+        self.inner.used_params().iter().copied().collect()
+    }
+
+    /// Build the exact B-rep at `theta` and capture a frozen tessellation plan.
+    #[pyo3(signature = (theta, circle_segments=24, height_segments=2, expected_signature=None))]
+    fn capture(
+        &self,
+        py: Python<'_>,
+        theta: Vec<f64>,
+        circle_segments: u32,
+        height_segments: u32,
+        expected_signature: Option<&PyTopoSig>,
+    ) -> PyResult<PyCapture> {
+        let exp = expected_signature.map(|s| s.inner);
+        let prog = Arc::clone(&self.inner);
+        let cap = py
+            .allow_threads(move || {
+                Capture::new(prog, theta, circle_segments, height_segments, exp)
+            })
+            .map_err(core_err_to_py)?;
+        Ok(PyCapture { inner: cap })
+    }
+}
+
+#[pymodule]
+fn _vcad_torch(py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add("VcadTorchError", py.get_type::<VcadTorchError>())?;
+    m.add("TopologyChangedError", py.get_type::<TopologyChangedError>())?;
+    m.add(
+        "UnsupportedSurfaceError",
+        py.get_type::<UnsupportedSurfaceError>(),
+    )?;
+    m.add("CadBuildError", py.get_type::<CadBuildError>())?;
+    m.add("DiffError", py.get_type::<DiffError>())?;
+    m.add_class::<PyTopoSig>()?;
+    m.add_class::<PyCapture>()?;
+    m.add_class::<PyProgram>()?;
+    Ok(())
+}

@@ -1,0 +1,31 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/vcad-torch-core",
+    "crates/vcad-torch-py",
+]
+exclude = ["third_party"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+
+[profile.release]
+panic = "unwind"
+opt-level = 3
+
+[profile.dev]
+panic = "unwind"
+opt-level = 2
+
+[profile.dev.package."*"]
+opt-level = 3
+debug = false
+
+[patch.crates-io]
+tang = { path = "third_party/tang/crates/tang" }
+tang-la = { path = "third_party/tang/crates/tang-la" }
+tang-optim = { path = "third_party/tang/crates/tang-optim" }
+tang-expr = { path = "third_party/tang/crates/tang-expr" }
+kosm-render = { git = "https://github.com/ecto/kosm", rev = "59b1d03ec45cf9e9a04ccbbbef0bcc06d8f559d4" }

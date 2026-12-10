@@ -1,0 +1,100 @@
+"""Empirical capability & precision audit of vcad-torch across CAD operations."""
+
+from __future__ import annotations
+
+import torch
+import vcad_torch as vt
+import numpy as np
+
+
+def signed_volume(verts: torch.Tensor, faces: torch.Tensor) -> torch.Tensor:
+    v0 = verts[faces[:, 0].long()]
+    v1 = verts[faces[:, 1].long()]
+    v2 = verts[faces[:, 2].long()]
+    return (v0 * torch.cross(v1, v2, dim=-1)).sum() / 6.0
+
+
+def same_plan_fd(meta: vt.CaptureMeta, faces: torch.Tensor, theta0: torch.Tensor, h: float = 1e-6) -> list[float]:
+    base = theta0.detach().cpu().tolist()
+    out = []
+    with torch.no_grad():
+        for k in range(len(base)):
+            tp, tm = list(base), list(base)
+            tp[k] += h
+            tm[k] -= h
+            vp = torch.from_numpy(np.frombuffer(meta.handle.evaluate_frozen_f64_bytes(tp), dtype=np.float64).reshape(-1, 3).copy())
+            vm = torch.from_numpy(np.frombuffer(meta.handle.evaluate_frozen_f64_bytes(tm), dtype=np.float64).reshape(-1, 3).copy())
+            out.append(float((signed_volume(vp, faces) - signed_volume(vm, faces)) / (2.0 * h)))
+    return out
+
+
+def audit(name: str, builder) -> None:
+    m = vt.Model()
+    try:
+        prog = m.compile(builder(m))
+        th = prog.initial_theta(dtype=torch.float64, requires_grad=True)
+        v, f, meta = prog(th, circle_segments=20, height_segments=2)
+        signed_volume(v, f).backward()
+        rev = th.grad.tolist()
+        sp = same_plan_fd(meta, f, th.detach(), h=1e-6)
+        rels = [abs(a - b) / max(abs(b), 1.0) for a, b in zip(rev, sp)]
+        print(
+            f"[OK]   {name:24s} | params={prog.param_names} | max_rel={max(rels):.2e} "
+            f"| fwd={meta.build_ms + meta.capture_ms:5.2f}ms bwd={meta.backward_timing_ms['total_ms']:6.2f}ms "
+            f"| census={ {k: val for k, val in meta.census.items() if val > 0} }"
+        )
+        for pname, r, s, e in zip(prog.param_names, rev, sp, rels):
+            if e > 1e-4:
+                print(f"       NOTE {pname}: rev={r:+.6f} vs same_plan_fd={s:+.6f} (rel={e:.2e})")
+    except Exception as exc:
+        print(f"[FAIL] {name:24s} | {type(exc).__name__}: {exc}")
+
+
+if __name__ == "__main__":
+    audit("cube", lambda m: m.cube(m.param("sx", 10.0), m.param("sy", 12.0), m.param("sz", 8.0)))
+    audit("cylinder", lambda m: m.cylinder(m.param("r", 5.0), m.param("h", 12.0), segments=24))
+    audit("sphere", lambda m: m.sphere(m.param("r", 6.0), segments=24))
+    audit("cone", lambda m: m.cone(m.param("rb", 8.0), m.param("rt", 4.0), m.param("h", 12.0), segments=24))
+    audit("torus", lambda m: m.torus(m.param("R", 10.0), m.param("r", 2.5), segments=24))
+    audit("fillet_all", lambda m: m.cube(m.param("sx", 10.0), 10.0, 10.0).fillet(m.param("r", 1.5)))
+    audit("chamfer_all", lambda m: m.cube(m.param("sx", 10.0), 10.0, 10.0).chamfer(m.param("d", 1.5)))
+    audit("bool_diff_hole", lambda m: m.cube(10.0, 10.0, 6.0) - m.cylinder(m.param("r", 2.0), 8.0, segments=24).translate(m.param("hx", 5.0), 5.0, -1.0))
+    audit("bool_union_box_cyl", lambda m: m.cube(8.0, 8.0, 6.0) | m.cylinder(m.param("r", 3.5), 10.0, segments=24).translate(m.param("dx", 5.0), 4.0, -2.0))
+    audit("bool_intersect", lambda m: m.cube(10.0, 10.0, 10.0) & m.cylinder(m.param("r", 4.0), 12.0, segments=24).translate(5.0, 5.0, -1.0))
+    audit("extrude_rect_parallel", lambda m: (
+        lambda w, h, d: m.extrude([(0.0, 0.0), (w, 0.0), (w, h), (0.0, h)], (0.0, 0.0, d))
+    )(m.param("w", 10.0), m.param("h", 6.0), m.param("d", 5.0)))
+    audit("revolve_hollow_cup", lambda m: (
+        lambda rb, rt, h, wt, ft: m.revolve([
+            (0.0, 0.0),
+            (rb, 0.0),
+            (rt, h),
+            (rt - wt, h),
+            (rb - wt, ft),
+            (0.0, ft),
+        ], angle_deg=360.0)
+    )(m.param("rb", 25.0), m.param("rt", 32.0), m.param("h", 70.0), m.param("wt", 4.0), m.param("ft", 5.0)))
+    audit("shell_open_box", lambda m: m.cube(m.param("sx", 12.0), 10.0, 8.0).shell_open(m.param("t", 1.5), [{"point": (6.0, 5.0, 8.0), "normal": (0.0, 0.0, 1.0)}]))
+    audit("loft_ruled_taper", lambda m: m.loft([
+        {"origin": (0.0, 0.0, 0.0), "points": [(0.0, 0.0), (m.param("w0", 10.0), 0.0), (10.0, 10.0), (0.0, 10.0)]},
+        {"origin": (2.0, 2.0, 15.0), "points": [(0.0, 0.0), (m.param("w1", 6.0), 0.0), (6.0, 6.0), (0.0, 6.0)]},
+    ]))
+    audit("sweep_circle", lambda m: m.sweep_circle(m.param("pr", 1.5), m.param("rr", 8.0), profile_segments=8, path_segments=16))
+    audit("sweep_helix", lambda m: m.sweep_helix(m.param("pr", 1.0), m.param("hr", 6.0), 4.0, 12.0, 2.0, profile_segments=8, path_segments=24))
+    audit("revolved_mug_handle", lambda m: (
+        m.revolve([
+            (0.0, 0.0),
+            (m.param("r_out", 40.0), 0.0),
+            (m.param("r_top", 42.0), m.param("h", 90.0)),
+            (36.0, 90.0),
+            (34.0, 6.0),
+            (0.0, 6.0),
+        ], angle_deg=360.0)
+        | (
+            m.torus(m.param("handle_R", 26.0), m.param("handle_r", 6.0), segments=24)
+            .rotate(90.0, 0.0, 0.0)
+            .translate(40.0, 0.0, 48.0)
+            - m.cylinder(34.0, 100.0, segments=24).translate(0.0, 0.0, -5.0)
+        )
+    ))
+    audit("internal_rotate", lambda m: m.cube(10.0, 6.0, 4.0).rotate(0.0, 0.0, m.param("yaw_deg", 20.0)) - m.cylinder(2.0, 8.0, segments=20).translate(5.0, 3.0, -2.0))

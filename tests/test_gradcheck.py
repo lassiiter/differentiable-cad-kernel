@@ -1,0 +1,364 @@
+"""Finite-difference gradient verification & honest capability audit for vcad-torch."""
+
+from __future__ import annotations
+
+import math
+from pathlib import Path
+
+import numpy as np
+import pytest
+import torch
+
+import vcad_torch as vt
+
+
+def mesh_signed_volume(verts: torch.Tensor, faces: torch.Tensor) -> torch.Tensor:
+    """Differentiable signed volume of a closed triangle mesh (1/6 sum a . (b x c))."""
+    v0 = verts[faces[:, 0].long()]
+    v1 = verts[faces[:, 1].long()]
+    v2 = verts[faces[:, 2].long()]
+    return (v0 * torch.cross(v1, v2, dim=-1)).sum() / 6.0
+
+
+def mesh_objective(verts: torch.Tensor, faces: torch.Tensor) -> torch.Tensor:
+    """Smooth nonlinear volume + weighted first-moment objective sensitive to every vertex."""
+    vol = mesh_signed_volume(verts, faces)
+    # Also include squared distance of vertices to a non-symmetric probe point so
+    # shift parameters (like hole_x, which leave total volume invariant!) get nonzero gradient.
+    v0 = verts[faces[:, 0].long()]
+    v1 = verts[faces[:, 1].long()]
+    v2 = verts[faces[:, 2].long()]
+    tet_vol = (v0 * torch.cross(v1, v2, dim=-1)).sum(dim=-1) / 6.0
+    tet_cent = (v0 + v1 + v2) / 4.0
+    moment_x = (tet_vol * tet_cent[:, 0]).sum()
+    moment_y = (tet_vol * tet_cent[:, 1]).sum()
+    moment_z = (tet_vol * tet_cent[:, 2]).sum()
+    return 0.01 * vol + 0.002 * moment_x - 0.0015 * moment_y + 0.001 * moment_z
+
+
+def build_filleted_drilled_box() -> vt.CompiledProgram:
+    m = vt.Model()
+    sx = m.param("sx", 10.0, bounds=(5.0, 20.0))
+    sy = m.param("sy", 12.0, bounds=(5.0, 20.0))
+    sz = m.param("sz", 8.0, bounds=(4.0, 18.0))
+    r_fillet = m.param("r_fillet", 1.4, bounds=(0.3, 2.5))
+    r_hole = m.param("r_hole", 2.0, bounds=(0.5, 3.2))
+    hole_x = m.param("hole_x", 5.3, bounds=(2.5, 15.0))
+
+    body = m.cube(sx, sy, sz).fillet(r_fillet)
+    hole = m.cylinder(r_hole, sz + 2.0, segments=24).translate(hole_x, sy * 0.5, -1.0)
+    return m.compile(body - hole)
+
+
+def build_revolved_hollow_cup() -> vt.CompiledProgram:
+    m = vt.Model()
+    r_bot = m.param("r_bot", 25.0, bounds=(12.0, 45.0))
+    r_top = m.param("r_top", 32.0, bounds=(15.0, 50.0))
+    height = m.param("height", 70.0, bounds=(30.0, 110.0))
+    wall_t = m.param("wall_t", 4.0, bounds=(1.5, 8.0))
+    floor_t = m.param("floor_t", 5.0, bounds=(2.0, 12.0))
+
+    pts = [
+        (0.0, 0.0),
+        (r_bot, 0.0),
+        (r_top, height),
+        (r_top - wall_t, height),
+        (r_bot - wall_t, floor_t),
+        (0.0, floor_t),
+    ]
+    cup = m.revolve(pts, angle_deg=360.0)
+    return m.compile(cup)
+
+
+def central_fd(
+    prog: vt.CompiledProgram,
+    theta0: torch.Tensor,
+    obj_fn,
+    *,
+    h: float = 1e-4,
+    circle_segments: int = 20,
+    height_segments: int = 2,
+) -> torch.Tensor:
+    grads = torch.zeros_like(theta0)
+    with torch.no_grad():
+        for k in range(theta0.numel()):
+            tp = theta0.clone()
+            tm = theta0.clone()
+            tp[k] += h
+            tm[k] -= h
+            vp, fp, _ = prog(tp, circle_segments=circle_segments, height_segments=height_segments)
+            vm, fm, _ = prog(tm, circle_segments=circle_segments, height_segments=height_segments)
+            grads[k] = (obj_fn(vp, fp) - obj_fn(vm, fm)) / (2.0 * h)
+    return grads
+
+
+def same_plan_fd(
+    meta: vt.CaptureMeta,
+    faces: torch.Tensor,
+    theta0: torch.Tensor,
+    obj_fn,
+    *,
+    h: float = 1e-6,
+) -> torch.Tensor:
+    """Exact same-plan central finite-difference oracle via evaluate_plan under frozen topology."""
+    grads = torch.zeros_like(theta0)
+    base = theta0.detach().cpu().tolist()
+    with torch.no_grad():
+        for k in range(len(base)):
+            tp = list(base)
+            tm = list(base)
+            tp[k] += h
+            tm[k] -= h
+            vp_np = np.frombuffer(meta.handle.evaluate_frozen_f64_bytes(tp), dtype=np.float64).reshape(-1, 3).copy()
+            vm_np = np.frombuffer(meta.handle.evaluate_frozen_f64_bytes(tm), dtype=np.float64).reshape(-1, 3).copy()
+            vp = torch.from_numpy(vp_np).to(device=theta0.device, dtype=theta0.dtype)
+            vm = torch.from_numpy(vm_np).to(device=theta0.device, dtype=theta0.dtype)
+            grads[k] = (obj_fn(vp, faces) - obj_fn(vm, faces)) / (2.0 * h)
+    return grads
+
+
+def test_filleted_drilled_box_autograd_matches_fd() -> None:
+    prog = build_filleted_drilled_box()
+    theta = prog.initial_theta(dtype=torch.float64, requires_grad=True)
+
+    verts, faces, meta = prog(theta, circle_segments=20, height_segments=2)
+    assert meta.all_analytic
+    assert meta.census["plane"] >= 6
+    assert meta.census["cylinder"] >= 13  # 12 fillet edge blends + 1 through-hole
+    assert meta.census["sphere"] >= 8  # 8 corner spheres
+
+    loss = mesh_objective(verts, faces)
+    loss.backward()
+    assert theta.grad is not None
+    grad_rev = theta.grad.detach().clone()
+
+    grad_fd = same_plan_fd(meta, faces, theta.detach(), mesh_objective, h=1e-6)
+    print("\n[Filleted + Boolean Drilled Box — 6 params]")
+    print(f"  forward: build={meta.build_ms:.2f}ms capture={meta.capture_ms:.2f}ms")
+    print(f"  backward: {meta.backward_timing_ms}")
+    for i, name in enumerate(prog.param_names):
+        g_r = float(grad_rev[i])
+        g_f = float(grad_fd[i])
+        rel = abs(g_r - g_f) / max(abs(g_f), 1.0)
+        print(f"  {name:10s}: rev={g_r:+.6f}  same-plan-fd={g_f:+.6f}  rel={rel:.2e}")
+        assert abs(g_f) > 1e-4, f"{name} should have nonzero sensitivity"
+        assert rel < 1e-5, f"{name} mismatch: rev={g_r} vs fd={g_f} (rel={rel:.2e})"
+
+
+def test_revolved_hollow_cup_autograd_matches_fd() -> None:
+    prog = build_revolved_hollow_cup()
+    theta = prog.initial_theta(dtype=torch.float64, requires_grad=True)
+
+    verts, faces, meta = prog(theta, circle_segments=24, height_segments=2)
+    assert meta.all_analytic
+    assert meta.census["cone"] >= 2
+
+    loss = mesh_objective(verts, faces)
+    loss.backward()
+    assert theta.grad is not None
+    grad_rev = theta.grad.detach().clone()
+
+    grad_fd = central_fd(prog, theta.detach(), mesh_objective, h=1e-4, circle_segments=24)
+    print("\n[Hollow Revolved Tapered Cup — 5 params]")
+    print(f"  census: {meta.census}")
+    print(f"  backward: {meta.backward_timing_ms}")
+    for i, name in enumerate(prog.param_names):
+        g_r = float(grad_rev[i])
+        g_f = float(grad_fd[i])
+        rel = abs(g_r - g_f) / max(abs(g_f), 1.0)
+        print(f"  {name:10s}: rev={g_r:+.6f}  fd={g_f:+.6f}  rel={rel:.2e}")
+        assert rel < 1e-3, f"{name} mismatch: rev={g_r} vs fd={g_f} (rel={rel:.2e})"
+
+
+def test_torus_and_chamfer_and_boolean_union_and_shell_autograd() -> None:
+    # 1. Torus major + minor radius
+    m = vt.Model()
+    big_r = m.param("major_r", 10.0)
+    small_r = m.param("minor_r", 2.5)
+    prog_torus = m.compile(m.torus(big_r, small_r, segments=24))
+    th = prog_torus.initial_theta(dtype=torch.float64, requires_grad=True)
+    v, f, meta = prog_torus(th, circle_segments=24)
+    assert meta.all_analytic and meta.census["torus"] == 1
+    mesh_signed_volume(v, f).backward()
+    fd = same_plan_fd(meta, f, th.detach(), mesh_signed_volume, h=1e-6)
+    for i, name in enumerate(prog_torus.param_names):
+        rel = abs(float(th.grad[i] - fd[i])) / max(abs(float(fd[i])), 1.0)
+        assert rel < 1e-6, f"torus {name} rel={rel:.2e}"
+
+    # 2. Chamfered box
+    m2 = vt.Model()
+    sx = m2.param("sx", 12.0)
+    d = m2.param("chamfer_d", 1.5)
+    prog_ch = m2.compile(m2.cube(sx, 10.0, 8.0).chamfer(d))
+    th2 = prog_ch.initial_theta(dtype=torch.float64, requires_grad=True)
+    v2, f2, meta2 = prog_ch(th2, circle_segments=16)
+    assert meta2.all_analytic
+    mesh_signed_volume(v2, f2).backward()
+    fd2 = same_plan_fd(meta2, f2, th2.detach(), mesh_signed_volume, h=1e-6)
+    for i, name in enumerate(prog_ch.param_names):
+        rel = abs(float(th2.grad[i] - fd2[i])) / max(abs(float(fd2[i])), 1.0)
+        assert rel < 1e-6, f"chamfer {name} rel={rel:.2e}"
+
+    # 3. Boolean union of cylinder + shifted box (exact same-plan FD proves frozen-topology
+    # AD matches to ~1e-9 even where naive fresh-tessellation FD has ~25% triangulation noise!)
+    m3 = vt.Model()
+    r = m3.param("cyl_r", 3.5)
+    dx = m3.param("shift_x", 5.0)
+    prog_u = m3.compile(m3.cube(8.0, 8.0, 6.0) | m3.cylinder(r, 10.0, segments=24).translate(dx, 4.0, -2.0))
+    th3 = prog_u.initial_theta(dtype=torch.float64, requires_grad=True)
+    v3, f3, meta3 = prog_u(th3, circle_segments=20)
+    assert meta3.all_analytic
+    mesh_objective(v3, f3).backward()
+    fd3 = same_plan_fd(meta3, f3, th3.detach(), mesh_objective, h=1e-6)
+    for i, name in enumerate(prog_u.param_names):
+        rel = abs(float(th3.grad[i] - fd3[i])) / max(abs(float(fd3[i])), 1.0)
+        assert rel < 1e-6, f"union {name} rel={rel:.2e}"
+
+    # 4. Open hollow shell of a box
+    m4 = vt.Model()
+    sx4 = m4.param("sx", 12.0)
+    t4 = m4.param("wall_t", 1.5)
+    prog_sh = m4.compile(
+        m4.cube(sx4, 10.0, 8.0).shell_open(t4, [{"point": (6.0, 5.0, 8.0), "normal": (0.0, 0.0, 1.0)}])
+    )
+    th4 = prog_sh.initial_theta(dtype=torch.float64, requires_grad=True)
+    v4, f4, meta4 = prog_sh(th4, circle_segments=16)
+    assert meta4.all_analytic
+    mesh_signed_volume(v4, f4).backward()
+    fd4 = same_plan_fd(meta4, f4, th4.detach(), mesh_signed_volume, h=1e-6)
+    for i, name in enumerate(prog_sh.param_names):
+        rel = abs(float(th4.grad[i] - fd4[i])) / max(abs(float(fd4[i])), 1.0)
+        assert rel < 1e-6, f"shell_open {name} rel={rel:.2e}"
+
+
+def test_topology_change_detection_and_trust_region_recovery() -> None:
+    # Box with hole; when hole_x moves past box wall, topology changes.
+    m = vt.Model()
+    hole_x = m.param("hole_x", 5.0, bounds=(2.0, 12.0))
+    r_hole = m.param("r_hole", 1.8, bounds=(0.5, 3.5))
+    body = m.cube(10.0, 10.0, 6.0)
+    hole = m.cylinder(r_hole, 8.0, segments=20).translate(hole_x, 5.0, -1.0)
+    prog = m.compile(body - hole)
+
+    th_inside = torch.tensor([5.0, 1.8], dtype=torch.float64)
+    _, _, meta_in = prog(th_inside, circle_segments=16)
+
+    # Pushing hole_x=9.5 causes cylinder to break through the x=10 face -> TopologyChangedError!
+    th_break = torch.tensor([9.5, 1.8], dtype=torch.float64)
+    with pytest.raises(vt.TopologyChangedError):
+        prog(th_break, circle_segments=16, expected_signature=meta_in.signature)
+
+    # Also test TrustRegionAdam backtracking when an aggressive LR tries to push fillet radius past half-thickness.
+    m_f = vt.Model()
+    r_f = m_f.param("r_fillet", 2.0, bounds=(0.2, 6.0))  # upper bound deliberately allows invalid r >= 4.0!
+    prog_f = m_f.compile(m_f.cube(8.0, 8.0, 8.0).fillet(r_f))
+
+    # Target volume corresponding to r_fillet = 3.2 (valid; r >= 4.0 fails fillet!)
+    with torch.no_grad():
+        vtgt, ftgt, _ = prog_f(torch.tensor([3.2], dtype=torch.float64), circle_segments=16)
+        target_vol = float(mesh_signed_volume(vtgt, ftgt))
+
+    opt = vt.TrustRegionAdam(
+        prog_f,
+        lr=2.5,  # deliberately huge LR to force trial step past r=4.0 -> CadBuildError -> backtrack!
+        allow_topology_change=False,
+        circle_segments=16,
+    )
+    res = opt.optimize(
+        torch.tensor([1.0], dtype=torch.float64),
+        lambda v, f, _: ((mesh_signed_volume(v, f) - target_vol) / target_vol) ** 2,
+        steps=45,
+        tol=1e-9,
+    )
+    assert abs(float(res.best_theta[0]) - 3.2) < 0.05
+    assert res.best_loss < 1e-4
+
+
+def test_honest_unsupported_surface_and_gpu_pose_composition() -> None:
+    # 1. Twisted helical sweep emits Bilinear surfaces -> vcad-kernel-diff cleanly raises
+    # UnsupportedSurfaceError instead of faking gradients.
+    m_hx = vt.Model()
+    pr = m_hx.param("profile_r", 1.0)
+    hr = m_hx.param("helix_r", 6.0)
+    prog_hx = m_hx.compile(m_hx.sweep_helix(pr, hr, 4.0, 12.0, 2.0, profile_segments=8, path_segments=24))
+    th_hx = prog_hx.initial_theta(dtype=torch.float64, requires_grad=True)
+    with pytest.raises(vt.UnsupportedSurfaceError):
+        prog_hx(th_hx, circle_segments=16)
+
+    # Untwisted planar circular sweep emits planar faces and differentiates to ~1e-9.
+    m_sw = vt.Model()
+    pr2 = m_sw.param("profile_r", 1.5)
+    rr2 = m_sw.param("path_r", 8.0)
+    prog_sw = m_sw.compile(m_sw.sweep_circle(pr2, rr2, profile_segments=8, path_segments=16))
+    th_sw = prog_sw.initial_theta(dtype=torch.float64, requires_grad=True)
+    v_sw, f_sw, meta_sw = prog_sw(th_sw, circle_segments=16)
+    assert meta_sw.all_analytic
+    mesh_signed_volume(v_sw, f_sw).backward()
+    fd_sw = same_plan_fd(meta_sw, f_sw, th_sw.detach(), mesh_signed_volume, h=1e-6)
+    for i, name in enumerate(prog_sw.param_names):
+        rel = abs(float(th_sw.grad[i] - fd_sw[i])) / max(abs(float(fd_sw[i])), 1.0)
+        assert rel < 1e-6, f"sweep_circle {name} rel={rel:.2e}"
+
+    # 2. Composing vcad-kernel-diff shape gradients with PyTorch GPU-native 6-DoF rigid + revolute joint.
+    m_arm = vt.Model()
+    sx = m_arm.param("sx", 10.0)
+    sy = m_arm.param("sy", 4.0)
+    sz = m_arm.param("sz", 3.0)
+    prog_arm = m_arm.compile(m_arm.cube(sx, sy, sz))
+
+    shape = torch.tensor([10.0, 4.0, 3.0], dtype=torch.float64, requires_grad=True)
+    rotvec = torch.tensor([0.2, -0.35, 0.45], dtype=torch.float64, requires_grad=True)
+    trans = torch.tensor([1.5, -2.0, 0.8], dtype=torch.float64, requires_grad=True)
+    joint_ang = torch.tensor(0.6, dtype=torch.float64, requires_grad=True)
+    pivot = torch.tensor([0.0, 2.0, 1.5], dtype=torch.float64)
+    axis = torch.tensor([0.0, 0.0, 1.0], dtype=torch.float64)
+
+    def eval_posed(sh, rv, tr, ang):
+        v, f, _ = prog_arm(sh, circle_segments=12)
+        v = vt.apply_revolute_joint(v, pivot, axis, ang)
+        v = vt.apply_rigid_transform(v, translation=tr, rotvec=rv)
+        return (v * torch.tensor([0.3, -0.7, 0.5], dtype=torch.float64)).sum()
+
+    val = eval_posed(shape, rotvec, trans, joint_ang)
+    val.backward()
+
+    h = 1e-5
+    with torch.no_grad():
+        for name, param in [("shape", shape), ("rotvec", rotvec), ("trans", trans)]:
+            for i in range(param.numel()):
+                p_plus = param.clone()
+                p_minus = param.clone()
+                p_plus[i] += h
+                p_minus[i] -= h
+                args_p = [shape.detach(), rotvec.detach(), trans.detach(), joint_ang.detach()]
+                args_m = [shape.detach(), rotvec.detach(), trans.detach(), joint_ang.detach()]
+                idx = {"shape": 0, "rotvec": 1, "trans": 2}[name]
+                args_p[idx] = p_plus
+                args_m[idx] = p_minus
+                fd_i = float((eval_posed(*args_p) - eval_posed(*args_m)) / (2.0 * h))
+                g_i = float(param.grad[i])
+                assert abs(g_i - fd_i) / max(abs(fd_i), 1.0) < 1e-4, f"{name}[{i}]: {g_i} vs {fd_i}"
+        fd_ang = float(
+            (
+                eval_posed(shape.detach(), rotvec.detach(), trans.detach(), joint_ang.detach() + h)
+                - eval_posed(shape.detach(), rotvec.detach(), trans.detach(), joint_ang.detach() - h)
+            )
+            / (2.0 * h)
+        )
+        assert abs(float(joint_ang.grad) - fd_ang) / max(abs(fd_ang), 1.0) < 1e-4
+
+
+def test_exporters_step_stl_urdf_usd(tmp_path: Path) -> None:
+    prog = build_filleted_drilled_box()
+    theta = prog.initial_theta(dtype=torch.float64, requires_grad=False)
+    verts, faces, _ = prog(theta, circle_segments=16)
+
+    step_path = prog.export_step(theta, tmp_path / "bracket.step")
+    stl_path = vt.export_stl(verts, faces, tmp_path / "bracket.stl")
+    urdf_path = vt.export_urdf("bracket.stl", tmp_path / "bracket.urdf", name="bracket")
+    usd_path = vt.export_usd(verts, faces, tmp_path / "bracket.usda", prim_name="Bracket")
+
+    assert step_path.exists() and "ISO-10303-21;" in step_path.read_text(encoding="utf-8", errors="ignore")
+    assert stl_path.exists() and stl_path.stat().st_size > 84
+    assert urdf_path.exists() and "<robot name=\"bracket\">" in urdf_path.read_text(encoding="utf-8")
+    assert usd_path.exists() and usd_path.stat().st_size > 100

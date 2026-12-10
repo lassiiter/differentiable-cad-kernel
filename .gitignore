@@ -1,0 +1,30 @@
+# Third-party upstream checkouts (recreated via scripts/fetch_third_party.ps1)
+third_party/
+
+# Rust build artifacts
+target/
+Cargo.lock
+
+# Python / maturin build & test artifacts
+.build-venv/
+.venv/
+dist/
+build/
+*.egg-info/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.pyd
+*.so
+*.dylib
+*.dll
+
+# Generated outputs / local scratch
+artifacts/
+*.step
+*.stp
+*.stl
+*.usd
+*.usda
+*.urdf
+*.png

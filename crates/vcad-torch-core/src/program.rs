@@ -1,0 +1,840 @@
+use std::collections::BTreeSet;
+use std::panic::{catch_unwind, AssertUnwindSafe};
+
+use serde::{Deserialize, Serialize};
+use vcad_kernel::{BooleanOp, FaceRef, Solid};
+use vcad_kernel_geom::Circle3d;
+use vcad_kernel_math::{Point2, Point3, Vec3};
+use vcad_kernel_primitives::BRepSolid;
+use vcad_kernel_sketch::{SketchProfile, SketchSegment};
+use vcad_kernel_sweep::{Helix, LoftMode, LoftOptions, SweepOptions};
+
+use crate::error::CoreError;
+use crate::expr::{collect_vec3, eval_vec3, Expr};
+
+/// A closed 2D polygon profile placed on a 3D sketch plane.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ProfileSpec {
+    pub origin: [Expr; 3],
+    pub x_dir: [Expr; 3],
+    pub y_dir: [Expr; 3],
+    /// Ordered 2D polygon vertices (automatically closed from last to first).
+    pub points: Vec<[Expr; 2]>,
+}
+
+impl ProfileSpec {
+    pub fn collect_params(&self, used: &mut BTreeSet<usize>) {
+        collect_vec3(&self.origin, used);
+        collect_vec3(&self.x_dir, used);
+        collect_vec3(&self.y_dir, used);
+        for pt in &self.points {
+            pt[0].collect_params(used);
+            pt[1].collect_params(used);
+        }
+    }
+
+    pub fn build(&self, theta: &[f64]) -> Result<SketchProfile, CoreError> {
+        if self.points.len() < 3 {
+            return Err(CoreError::InvalidSpec(
+                "sketch profile requires at least 3 vertices".into(),
+            ));
+        }
+        let origin = eval_vec3(&self.origin, theta)?;
+        let x_dir = eval_vec3(&self.x_dir, theta)?;
+        let y_dir = eval_vec3(&self.y_dir, theta)?;
+        let mut pts = Vec::with_capacity(self.points.len());
+        for pt in &self.points {
+            pts.push(Point2::new(pt[0].eval(theta)?, pt[1].eval(theta)?));
+        }
+        let mut segments = Vec::with_capacity(pts.len());
+        for i in 0..pts.len() {
+            let start = pts[i];
+            let end = pts[(i + 1) % pts.len()];
+            segments.push(SketchSegment::Line { start, end });
+        }
+        SketchProfile::new(
+            Point3::new(origin[0], origin[1], origin[2]),
+            Vec3::new(x_dir[0], x_dir[1], x_dir[2]),
+            Vec3::new(y_dir[0], y_dir[1], y_dir[2]),
+            segments,
+        )
+        .map_err(|e| CoreError::CadBuild(format!("sketch profile: {e}")))
+    }
+}
+
+/// Face selector hint for `ShellOpen`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FaceRefSpec {
+    #[serde(default)]
+    pub name: Option<String>,
+    #[serde(default)]
+    pub point: Option<[Expr; 3]>,
+    #[serde(default)]
+    pub normal: Option<[Expr; 3]>,
+}
+
+impl FaceRefSpec {
+    pub fn collect_params(&self, used: &mut BTreeSet<usize>) {
+        if let Some(p) = &self.point {
+            collect_vec3(p, used);
+        }
+        if let Some(n) = &self.normal {
+            collect_vec3(n, used);
+        }
+    }
+
+    pub fn eval(&self, theta: &[f64]) -> Result<FaceRef, CoreError> {
+        let point = match &self.point {
+            Some(p) => {
+                let v = eval_vec3(p, theta)?;
+                Some(Point3::new(v[0], v[1], v[2]))
+            }
+            None => None,
+        };
+        let normal = match &self.normal {
+            Some(n) => {
+                let v = eval_vec3(n, theta)?;
+                Some(Vec3::new(v[0], v[1], v[2]))
+            }
+            None => None,
+        };
+        Ok(FaceRef {
+            name: self.name.clone(),
+            point,
+            normal,
+        })
+    }
+}
+
+/// One node in a parametric CAD DAG.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "op", rename_all = "snake_case")]
+pub enum NodeOp {
+    Cube {
+        sx: Expr,
+        sy: Expr,
+        sz: Expr,
+    },
+    Cylinder {
+        radius: Expr,
+        height: Expr,
+        #[serde(default = "default_segments")]
+        segments: u32,
+    },
+    Sphere {
+        radius: Expr,
+        #[serde(default = "default_segments")]
+        segments: u32,
+    },
+    Cone {
+        radius_bottom: Expr,
+        radius_top: Expr,
+        height: Expr,
+        #[serde(default = "default_segments")]
+        segments: u32,
+    },
+    Torus {
+        major_radius: Expr,
+        minor_radius: Expr,
+        #[serde(default = "default_segments")]
+        segments: u32,
+    },
+    Wedge {
+        sx: Expr,
+        sy: Expr,
+        sz: Expr,
+    },
+    Prism {
+        sides: u32,
+        radius: Expr,
+        height: Expr,
+    },
+    Extrude {
+        profile: ProfileSpec,
+        direction: [Expr; 3],
+    },
+    Revolve {
+        profile: ProfileSpec,
+        axis_origin: [Expr; 3],
+        axis_dir: [Expr; 3],
+        angle_deg: Expr,
+    },
+    Loft {
+        profiles: Vec<ProfileSpec>,
+        #[serde(default)]
+        closed: bool,
+    },
+    SweepCircle {
+        profile_radius: Expr,
+        #[serde(default = "default_profile_segments")]
+        profile_segments: u32,
+        path_center: [Expr; 3],
+        path_radius: Expr,
+        path_normal: [Expr; 3],
+        #[serde(default = "default_segments")]
+        path_segments: u32,
+    },
+    SweepHelix {
+        profile_radius: Expr,
+        #[serde(default = "default_profile_segments")]
+        profile_segments: u32,
+        helix_radius: Expr,
+        pitch: Expr,
+        height: Expr,
+        turns: Expr,
+        #[serde(default = "default_segments")]
+        path_segments: u32,
+    },
+    Union {
+        a: usize,
+        b: usize,
+    },
+    Difference {
+        a: usize,
+        b: usize,
+    },
+    Intersection {
+        a: usize,
+        b: usize,
+    },
+    Fillet {
+        target: usize,
+        radius: Expr,
+    },
+    Chamfer {
+        target: usize,
+        distance: Expr,
+    },
+    Shell {
+        target: usize,
+        thickness: Expr,
+    },
+    ShellOpen {
+        target: usize,
+        thickness: Expr,
+        open_faces: Vec<FaceRefSpec>,
+    },
+    Translate {
+        target: usize,
+        x: Expr,
+        y: Expr,
+        z: Expr,
+    },
+    Rotate {
+        target: usize,
+        x_deg: Expr,
+        y_deg: Expr,
+        z_deg: Expr,
+    },
+    Scale {
+        target: usize,
+        x: Expr,
+        y: Expr,
+        z: Expr,
+    },
+    Mirror {
+        target: usize,
+        plane_origin: [Expr; 3],
+        plane_normal: [Expr; 3],
+    },
+}
+
+fn default_segments() -> u32 {
+    32
+}
+
+fn default_profile_segments() -> u32 {
+    12
+}
+
+impl NodeOp {
+    pub fn collect_params(&self, used: &mut BTreeSet<usize>) {
+        match self {
+            NodeOp::Cube { sx, sy, sz } | NodeOp::Wedge { sx, sy, sz } => {
+                sx.collect_params(used);
+                sy.collect_params(used);
+                sz.collect_params(used);
+            }
+            NodeOp::Cylinder { radius, height, .. } | NodeOp::Prism { radius, height, .. } => {
+                radius.collect_params(used);
+                height.collect_params(used);
+            }
+            NodeOp::Sphere { radius, .. } => radius.collect_params(used),
+            NodeOp::Cone {
+                radius_bottom,
+                radius_top,
+                height,
+                ..
+            } => {
+                radius_bottom.collect_params(used);
+                radius_top.collect_params(used);
+                height.collect_params(used);
+            }
+            NodeOp::Torus {
+                major_radius,
+                minor_radius,
+                ..
+            } => {
+                major_radius.collect_params(used);
+                minor_radius.collect_params(used);
+            }
+            NodeOp::Extrude { profile, direction } => {
+                profile.collect_params(used);
+                collect_vec3(direction, used);
+            }
+            NodeOp::Revolve {
+                profile,
+                axis_origin,
+                axis_dir,
+                angle_deg,
+            } => {
+                profile.collect_params(used);
+                collect_vec3(axis_origin, used);
+                collect_vec3(axis_dir, used);
+                angle_deg.collect_params(used);
+            }
+            NodeOp::Loft { profiles, .. } => {
+                for p in profiles {
+                    p.collect_params(used);
+                }
+            }
+            NodeOp::SweepCircle {
+                profile_radius,
+                path_center,
+                path_radius,
+                path_normal,
+                ..
+            } => {
+                profile_radius.collect_params(used);
+                collect_vec3(path_center, used);
+                path_radius.collect_params(used);
+                collect_vec3(path_normal, used);
+            }
+            NodeOp::SweepHelix {
+                profile_radius,
+                helix_radius,
+                pitch,
+                height,
+                turns,
+                ..
+            } => {
+                profile_radius.collect_params(used);
+                helix_radius.collect_params(used);
+                pitch.collect_params(used);
+                height.collect_params(used);
+                turns.collect_params(used);
+            }
+            NodeOp::Union { .. } | NodeOp::Difference { .. } | NodeOp::Intersection { .. } => {}
+            NodeOp::Fillet { radius, .. } => radius.collect_params(used),
+            NodeOp::Chamfer { distance, .. } => distance.collect_params(used),
+            NodeOp::Shell { thickness, .. } => thickness.collect_params(used),
+            NodeOp::ShellOpen {
+                thickness,
+                open_faces,
+                ..
+            } => {
+                thickness.collect_params(used);
+                for f in open_faces {
+                    f.collect_params(used);
+                }
+            }
+            NodeOp::Translate { x, y, z, .. } | NodeOp::Scale { x, y, z, .. } => {
+                x.collect_params(used);
+                y.collect_params(used);
+                z.collect_params(used);
+            }
+            NodeOp::Rotate {
+                x_deg,
+                y_deg,
+                z_deg,
+                ..
+            } => {
+                x_deg.collect_params(used);
+                y_deg.collect_params(used);
+                z_deg.collect_params(used);
+            }
+            NodeOp::Mirror {
+                plane_origin,
+                plane_normal,
+                ..
+            } => {
+                collect_vec3(plane_origin, used);
+                collect_vec3(plane_normal, used);
+            }
+        }
+    }
+}
+
+/// JSON-serializable parametric CAD program specification.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ProgramSpec {
+    pub num_params: usize,
+    #[serde(default)]
+    pub param_names: Vec<String>,
+    pub nodes: Vec<NodeOp>,
+    pub output: usize,
+}
+
+/// Validated, compiled parametric CAD program ready for native Rust evaluation.
+#[derive(Debug, Clone)]
+pub struct Program {
+    spec: ProgramSpec,
+    used_params: BTreeSet<usize>,
+    /// Transitive parameter dependencies for each node in the DAG (enables subtree caching).
+    node_deps: Vec<BTreeSet<usize>>,
+}
+
+impl Program {
+    pub fn from_spec(spec: ProgramSpec) -> Result<Self, CoreError> {
+        if spec.nodes.is_empty() {
+            return Err(CoreError::InvalidSpec("program has no nodes".into()));
+        }
+        if spec.output >= spec.nodes.len() {
+            return Err(CoreError::InvalidSpec(format!(
+                "output node {} out of bounds for {} nodes",
+                spec.output,
+                spec.nodes.len()
+            )));
+        }
+        // Validate DAG topological ordering and compute transitive parameter dependencies per node.
+        let mut node_deps: Vec<BTreeSet<usize>> = Vec::with_capacity(spec.nodes.len());
+        for (i, node) in spec.nodes.iter().enumerate() {
+            let check_ref = |r: usize| -> Result<(), CoreError> {
+                if r >= i {
+                    return Err(CoreError::InvalidSpec(format!(
+                        "node {i} references non-preceding node {r}"
+                    )));
+                }
+                Ok(())
+            };
+            let mut deps = BTreeSet::new();
+            node.collect_params(&mut deps);
+            match node {
+                NodeOp::Union { a, b }
+                | NodeOp::Difference { a, b }
+                | NodeOp::Intersection { a, b } => {
+                    check_ref(*a)?;
+                    check_ref(*b)?;
+                    deps.extend(node_deps[*a].iter().copied());
+                    deps.extend(node_deps[*b].iter().copied());
+                }
+                NodeOp::Fillet { target, .. }
+                | NodeOp::Chamfer { target, .. }
+                | NodeOp::Shell { target, .. }
+                | NodeOp::ShellOpen { target, .. }
+                | NodeOp::Translate { target, .. }
+                | NodeOp::Rotate { target, .. }
+                | NodeOp::Scale { target, .. }
+                | NodeOp::Mirror { target, .. } => {
+                    check_ref(*target)?;
+                    deps.extend(node_deps[*target].iter().copied());
+                }
+                _ => {}
+            }
+            node_deps.push(deps);
+        }
+        let used_params = node_deps[spec.output].clone();
+        for &idx in &used_params {
+            if idx >= spec.num_params {
+                return Err(CoreError::ParamIndexOutOfBounds {
+                    index: idx,
+                    len: spec.num_params,
+                });
+            }
+        }
+        Ok(Self {
+            spec,
+            used_params,
+            node_deps,
+        })
+    }
+
+    pub fn from_json(json: &str) -> Result<Self, CoreError> {
+        let spec: ProgramSpec =
+            serde_json::from_str(json).map_err(|e| CoreError::InvalidSpec(e.to_string()))?;
+        Self::from_spec(spec)
+    }
+
+    pub fn num_params(&self) -> usize {
+        self.spec.num_params
+    }
+
+    pub fn param_names(&self) -> &[String] {
+        &self.spec.param_names
+    }
+
+    pub fn used_params(&self) -> &BTreeSet<usize> {
+        &self.used_params
+    }
+
+    pub fn spec(&self) -> &ProgramSpec {
+        &self.spec
+    }
+
+    /// Build all intermediate solids and the final output `Solid` at `theta`.
+    pub fn build_all_solids(&self, theta: &[f64]) -> Result<Vec<Solid>, CoreError> {
+        if theta.len() != self.spec.num_params {
+            return Err(CoreError::ParamCountMismatch {
+                expected: self.spec.num_params,
+                got: theta.len(),
+            });
+        }
+        let result = catch_unwind(AssertUnwindSafe(|| self.build_solids_inner(theta, None)));
+        match result {
+            Ok(res) => res,
+            Err(payload) => Err(CoreError::KernelPanic(panic_message(payload))),
+        }
+    }
+
+    /// Build the exact `BRepSolid` at `theta`, reusing cached intermediate solids from
+    /// `base_solids` for every DAG node that does NOT transitively depend on `changed_param`.
+    pub fn build_brep_incremental(
+        &self,
+        theta: &[f64],
+        changed_param: usize,
+        base_solids: &[Solid],
+    ) -> Result<BRepSolid, CoreError> {
+        if theta.len() != self.spec.num_params {
+            return Err(CoreError::ParamCountMismatch {
+                expected: self.spec.num_params,
+                got: theta.len(),
+            });
+        }
+        let result = catch_unwind(AssertUnwindSafe(|| {
+            self.build_solids_inner(theta, Some((changed_param, base_solids)))
+        }));
+        let solids = match result {
+            Ok(res) => res?,
+            Err(payload) => return Err(CoreError::KernelPanic(panic_message(payload))),
+        };
+        let solid = &solids[self.spec.output];
+        if let Some(why) = solid.why_not_brep() {
+            return Err(CoreError::DegradedToMesh(why));
+        }
+        solid
+            .as_brep()
+            .cloned()
+            .ok_or_else(|| CoreError::DegradedToMesh("solid has no B-rep payload".into()))
+    }
+
+    /// Build the exact `Solid` at parameter vector `theta` (catching kernel panics).
+    pub fn build_solid(&self, theta: &[f64]) -> Result<Solid, CoreError> {
+        let mut solids = self.build_all_solids(theta)?;
+        Ok(solids.swap_remove(self.spec.output))
+    }
+
+    /// Build the exact `BRepSolid` at `theta`, failing closed if any operation degraded to mesh.
+    pub fn build_brep(&self, theta: &[f64]) -> Result<BRepSolid, CoreError> {
+        let solid = self.build_solid(theta)?;
+        if let Some(why) = solid.why_not_brep() {
+            return Err(CoreError::DegradedToMesh(why));
+        }
+        solid
+            .as_brep()
+            .cloned()
+            .ok_or_else(|| CoreError::DegradedToMesh("solid has no B-rep payload".into()))
+    }
+
+    fn build_solids_inner(
+        &self,
+        theta: &[f64],
+        cache: Option<(usize, &[Solid])>,
+    ) -> Result<Vec<Solid>, CoreError> {
+        let mut solids: Vec<Solid> = Vec::with_capacity(self.spec.nodes.len());
+
+        for (i, node) in self.spec.nodes.iter().enumerate() {
+            if let Some((changed_param, base_solids)) = cache {
+                if !self.node_deps[i].contains(&changed_param) {
+                    solids.push(base_solids[i].clone());
+                    continue;
+                }
+            }
+            let solid = match node {
+                NodeOp::Cube { sx, sy, sz } => {
+                    let (vx, vy, vz) = (sx.eval(theta)?, sy.eval(theta)?, sz.eval(theta)?);
+                    if vx <= 0.0 || vy <= 0.0 || vz <= 0.0 {
+                        return Err(CoreError::CadBuild(format!(
+                            "node {i} cube requires positive dimensions, got ({vx}, {vy}, {vz})"
+                        )));
+                    }
+                    Solid::cube(vx, vy, vz)
+                }
+                NodeOp::Cylinder {
+                    radius,
+                    height,
+                    segments,
+                } => {
+                    let (r, h) = (radius.eval(theta)?, height.eval(theta)?);
+                    if r <= 0.0 || h <= 0.0 {
+                        return Err(CoreError::CadBuild(format!(
+                            "node {i} cylinder requires positive radius/height, got ({r}, {h})"
+                        )));
+                    }
+                    Solid::cylinder(r, h, *segments)
+                }
+                NodeOp::Sphere { radius, segments } => {
+                    let r = radius.eval(theta)?;
+                    if r <= 0.0 {
+                        return Err(CoreError::CadBuild(format!(
+                            "node {i} sphere requires positive radius, got {r}"
+                        )));
+                    }
+                    Solid::sphere(r, *segments)
+                }
+                NodeOp::Cone {
+                    radius_bottom,
+                    radius_top,
+                    height,
+                    segments,
+                } => {
+                    let (rb, rt, h) = (
+                        radius_bottom.eval(theta)?,
+                        radius_top.eval(theta)?,
+                        height.eval(theta)?,
+                    );
+                    if rb < 0.0 || rt < 0.0 || (rb == 0.0 && rt == 0.0) || h <= 0.0 {
+                        return Err(CoreError::CadBuild(format!(
+                            "node {i} cone invalid dimensions ({rb}, {rt}, {h})"
+                        )));
+                    }
+                    Solid::cone(rb, rt, h, *segments)
+                }
+                NodeOp::Torus {
+                    major_radius,
+                    minor_radius,
+                    segments,
+                } => {
+                    let (big_r, small_r) = (major_radius.eval(theta)?, minor_radius.eval(theta)?);
+                    if big_r <= 0.0 || small_r <= 0.0 || small_r >= big_r {
+                        return Err(CoreError::CadBuild(format!(
+                            "node {i} torus requires 0 < minor < major, got ({big_r}, {small_r})"
+                        )));
+                    }
+                    Solid::torus(big_r, small_r, *segments)
+                }
+                NodeOp::Wedge { sx, sy, sz } => {
+                    let (vx, vy, vz) = (sx.eval(theta)?, sy.eval(theta)?, sz.eval(theta)?);
+                    if vx <= 0.0 || vy <= 0.0 || vz <= 0.0 {
+                        return Err(CoreError::CadBuild(format!(
+                            "node {i} wedge requires positive dimensions, got ({vx}, {vy}, {vz})"
+                        )));
+                    }
+                    Solid::wedge(vx, vy, vz)
+                }
+                NodeOp::Prism {
+                    sides,
+                    radius,
+                    height,
+                } => {
+                    let (r, h) = (radius.eval(theta)?, height.eval(theta)?);
+                    if *sides < 3 || r <= 0.0 || h <= 0.0 {
+                        return Err(CoreError::CadBuild(format!(
+                            "node {i} prism invalid args (sides={sides}, r={r}, h={h})"
+                        )));
+                    }
+                    Solid::prism(*sides, r, h)
+                }
+                NodeOp::Extrude { profile, direction } => {
+                    let prof = profile.build(theta)?;
+                    let d = eval_vec3(direction, theta)?;
+                    Solid::extrude(prof, Vec3::new(d[0], d[1], d[2]))
+                        .map_err(|e| CoreError::CadBuild(format!("node {i} extrude: {e}")))?
+                }
+                NodeOp::Revolve {
+                    profile,
+                    axis_origin,
+                    axis_dir,
+                    angle_deg,
+                } => {
+                    let prof = profile.build(theta)?;
+                    let ao = eval_vec3(axis_origin, theta)?;
+                    let ad = eval_vec3(axis_dir, theta)?;
+                    let ang = angle_deg.eval(theta)?;
+                    Solid::revolve(
+                        prof,
+                        Point3::new(ao[0], ao[1], ao[2]),
+                        Vec3::new(ad[0], ad[1], ad[2]),
+                        ang,
+                    )
+                    .map_err(|e| CoreError::CadBuild(format!("node {i} revolve: {e}")))?
+                }
+                NodeOp::Loft { profiles, closed } => {
+                    let built: Vec<SketchProfile> = profiles
+                        .iter()
+                        .map(|p| p.build(theta))
+                        .collect::<Result<_, _>>()?;
+                    Solid::loft(
+                        &built,
+                        LoftOptions {
+                            mode: LoftMode::Ruled,
+                            closed: *closed,
+                        },
+                    )
+                    .map_err(|e| CoreError::CadBuild(format!("node {i} loft: {e}")))?
+                }
+                NodeOp::SweepCircle {
+                    profile_radius,
+                    profile_segments,
+                    path_center,
+                    path_radius,
+                    path_normal,
+                    path_segments,
+                } => {
+                    let pr = profile_radius.eval(theta)?;
+                    let pc = eval_vec3(path_center, theta)?;
+                    let rr = path_radius.eval(theta)?;
+                    let pn = eval_vec3(path_normal, theta)?;
+                    if pr <= 0.0 || rr <= 0.0 {
+                        return Err(CoreError::CadBuild(format!(
+                            "node {i} sweep_circle requires positive radii"
+                        )));
+                    }
+                    let prof = SketchProfile::circle(
+                        Point3::origin(),
+                        Vec3::z(),
+                        pr,
+                        (*profile_segments).max(4),
+                    );
+                    let path = Circle3d::with_normal(
+                        Point3::new(pc[0], pc[1], pc[2]),
+                        rr,
+                        Vec3::new(pn[0], pn[1], pn[2]),
+                    );
+                    let opts = SweepOptions {
+                        path_segments: *path_segments,
+                        ..Default::default()
+                    };
+                    Solid::sweep(prof, &path, opts)
+                        .map_err(|e| CoreError::CadBuild(format!("node {i} sweep_circle: {e}")))?
+                }
+                NodeOp::SweepHelix {
+                    profile_radius,
+                    profile_segments,
+                    helix_radius,
+                    pitch,
+                    height,
+                    turns,
+                    path_segments,
+                } => {
+                    let pr = profile_radius.eval(theta)?;
+                    let hr = helix_radius.eval(theta)?;
+                    let p = pitch.eval(theta)?;
+                    let h = height.eval(theta)?;
+                    let t = turns.eval(theta)?;
+                    let prof = SketchProfile::circle(
+                        Point3::origin(),
+                        Vec3::z(),
+                        pr,
+                        (*profile_segments).max(4),
+                    );
+                    let path = Helix::new(hr, p, h, t);
+                    let opts = SweepOptions {
+                        path_segments: *path_segments,
+                        ..Default::default()
+                    };
+                    Solid::sweep(prof, &path, opts)
+                        .map_err(|e| CoreError::CadBuild(format!("node {i} sweep_helix: {e}")))?
+                }
+                NodeOp::Union { a, b } => run_boolean(i, &solids[*a], &solids[*b], BooleanOp::Union)?,
+                NodeOp::Difference { a, b } => {
+                    run_boolean(i, &solids[*a], &solids[*b], BooleanOp::Difference)?
+                }
+                NodeOp::Intersection { a, b } => {
+                    run_boolean(i, &solids[*a], &solids[*b], BooleanOp::Intersection)?
+                }
+                NodeOp::Fillet { target, radius } => {
+                    let r = radius.eval(theta)?;
+                    solids[*target]
+                        .fillet(r)
+                        .map_err(|e| CoreError::CadBuild(format!("node {i} fillet: {e}")))?
+                }
+                NodeOp::Chamfer { target, distance } => {
+                    let d = distance.eval(theta)?;
+                    solids[*target]
+                        .chamfer(d)
+                        .map_err(|e| CoreError::CadBuild(format!("node {i} chamfer: {e}")))?
+                }
+                NodeOp::Shell { target, thickness } => {
+                    let t = thickness.eval(theta)?;
+                    solids[*target]
+                        .shell(t)
+                        .map_err(|e| CoreError::CadBuild(format!("node {i} shell: {e}")))?
+                }
+                NodeOp::ShellOpen {
+                    target,
+                    thickness,
+                    open_faces,
+                } => {
+                    let t = thickness.eval(theta)?;
+                    let refs: Vec<FaceRef> = open_faces
+                        .iter()
+                        .map(|f| f.eval(theta))
+                        .collect::<Result<_, _>>()?;
+                    solids[*target]
+                        .shell_open_refs(t, &refs)
+                        .map_err(|e| CoreError::CadBuild(format!("node {i} shell_open: {e}")))?
+                }
+                NodeOp::Translate { target, x, y, z } => {
+                    solids[*target].translate(x.eval(theta)?, y.eval(theta)?, z.eval(theta)?)
+                }
+                NodeOp::Rotate {
+                    target,
+                    x_deg,
+                    y_deg,
+                    z_deg,
+                } => solids[*target].rotate(
+                    x_deg.eval(theta)?,
+                    y_deg.eval(theta)?,
+                    z_deg.eval(theta)?,
+                ),
+                NodeOp::Scale { target, x, y, z } => {
+                    solids[*target].scale(x.eval(theta)?, y.eval(theta)?, z.eval(theta)?)
+                }
+                NodeOp::Mirror {
+                    target,
+                    plane_origin,
+                    plane_normal,
+                } => {
+                    let po = eval_vec3(plane_origin, theta)?;
+                    let pn = eval_vec3(plane_normal, theta)?;
+                    solids[*target].mirror(po, pn)
+                }
+            };
+            solids.push(solid);
+        }
+
+        Ok(solids)
+    }
+}
+
+fn panic_message(payload: Box<dyn std::any::Any + Send>) -> String {
+    if let Some(s) = payload.downcast_ref::<&str>() {
+        (*s).to_string()
+    } else if let Some(s) = payload.downcast_ref::<String>() {
+        s.clone()
+    } else {
+        "unknown panic in vcad-kernel".into()
+    }
+}
+
+fn run_boolean(
+    node_idx: usize,
+    a: &Solid,
+    b: &Solid,
+    op: BooleanOp,
+) -> Result<Solid, CoreError> {
+    let (res, degraded) = a
+        .try_boolean_reported(b, op)
+        .map_err(|e| CoreError::CadBuild(format!("node {node_idx} boolean {op:?}: {e}")))?;
+    if let Some(ev) = degraded {
+        return Err(CoreError::DegradedToMesh(format!(
+            "node {node_idx} boolean {op:?} degraded: {ev:?}"
+        )));
+    }
+    if res.as_brep().is_none() {
+        return Err(CoreError::DegradedToMesh(format!(
+            "node {node_idx} boolean {op:?} produced non-BRep solid"
+        )));
+    }
+    Ok(res)
+}

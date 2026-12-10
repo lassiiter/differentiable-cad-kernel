@@ -1,0 +1,16 @@
+vcad-torch
+Copyright 2026
+
+This repository wraps and links against upstream open-source libraries from
+Municipal Robotics (muni-works / ecto), which are NOT vendored in this git
+history and are fetched via scripts/fetch_third_party.ps1:
+
+1. vcad (https://github.com/muni-works/vcad)
+   Pinned commit: c0bf32b52400932038beb8ef7fca764925d167b3
+   License: Apache License, Version 2.0
+   Copyright 2026 Municipal Robotics Corporation
+
+2. tang (https://github.com/muni-works/tang)
+   Pinned commit: 6256a7efad7c783e801cf973031173aac8dd6280
+   License: MIT OR Apache-2.0
+   Copyright Cam Pedersen / Municipal Robotics

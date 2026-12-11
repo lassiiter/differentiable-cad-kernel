@@ -2,8 +2,8 @@
 
 A lean, Python-first differentiable B-rep CAD kernel for turning images into **editable, simulator-ready parts**:
 
-1. **Author** parts in Python (`Model`, `param`, `cube`, `fillet`, `revolve`, Booleans, joints) — written by a person or a VLM.
-2. **Optimize** CAD parameters with exact frozen-topology gradients from `nvdiffrast.backward()` (or any PyTorch loss, including mass and inertia).
+1. **Author** parts in Python (`Model`, `Frame`, `Sketch2D` with arcs & holes, `fillet_edges`, `chamfer_edges`, `revolve`, `sweep_helix`, `linear_pattern`, `circular_pattern`, Booleans, articulated `Assembly`) — written by a person or a VLM.
+2. **Optimize** CAD parameters with exact frozen-topology position **and** split-corner analytical normal gradients from `nvdiffrast.backward()` (silhouettes or shaded RGB, or any PyTorch loss including mass and inertia) using O(1) provenance-tracked analytical seeding.
 3. **Ship** to **OpenUSD + UsdPhysics** (Isaac Sim / USDCraft), **MJCF** (MuJoCo), **URDF**, and exact **STEP**.
 
 Forked from [`muni-works/vcad`](https://github.com/muni-works/vcad) at `c0bf32b5` (tag `upstream-baseline-c0bf32b5`) and pruned to the exact B-rep kernel plus its differentiable seam.
@@ -13,10 +13,10 @@ Forked from [`muni-works/vcad`](https://github.com/muni-works/vcad) at `c0bf32b5
 | Path | What |
 |---|---|
 | `crates/vcad-kernel-*`, `crates/stepperoni` | Upstream exact B-rep kernel: math, topology, analytic + NURBS surfaces, primitives, sketch/extrude/revolve, sweep/loft, Booleans, fillets/chamfers, shells, tessellation, STEP |
-| `crates/vcad-kernel-diff` | Upstream differentiable seam: frozen tessellation plans, forward + reverse-mode parameter sensitivities |
-| `crates/dcad-core` | CAD DAG evaluator (Python-authored programs run natively in Rust) + reverse-mode VJP bridge |
+| `crates/vcad-kernel-diff` | Differentiable seam: frozen tessellation plans, forward + reverse-mode position & split-corner analytical normal sensitivities across all 7 surface kinds (Plane, Cylinder, Sphere, Cone, Torus, Bilinear, BSpline) |
+| `crates/dcad-core` | CAD DAG evaluator (Python-authored programs run natively in Rust), O(1) provenance-tracked analytical surface seeding, and reverse-mode VJP bridge |
 | `crates/dcad-py` | PyO3 `abi3` extension module `dcad._dcad` |
-| `python/dcad` | Python API (`import dcad`): `Model` builder, `torch.autograd.Function`, trust-region optimizer, GPU pose/joint transforms, sim export |
+| `python/dcad` | Python API (`import dcad`): `Model`, `Frame`, `Sketch2D`, `Assembly`, `torch.autograd.Function` (`forward` + `forward_with_normals`), `TrustRegionAdam`, GPU pose/joint transforms, sim export |
 | `tests/` | Gradient checks, live `nvdiffrast` inverse rendering, USD/MJCF/URDF export + MuJoCo simulation |
 
 ## Quick start
@@ -55,25 +55,31 @@ All numbers measured on an RTX 2080 SUPER (Windows, Python 3.12, Rust 1.97).
 
 **Inverse rendering through the B-rep** (`tests/test_nvdiffrast_inverse.py`):
 
-| Benchmark | Params | IoU | Recovery |
-|---|---:|---|---|
-| Filleted Boolean bracket | 6 | 0.594 → 0.9985 | all params within 0.0002–0.0167 mm |
-| Hollow revolved cup + 6-DoF pose | 9 | 0.450 → 0.9996 in 0.94 s | shape ≤ 0.010 mm, pose ≤ 0.009 mm / 0.06° |
-| Articulated filleted 2-link hinge | 9 | 0.419 → 0.9914 in 5.1 s | hinge angle error 0.04° |
-| Tapered ruled loft + internal `.rotate()` | 5 | 0.776 → 0.9981 in 0.43 s | loft dims ≤ 0.013 mm, yaw error 0.20° |
+| Benchmark | Params | Mode / GT | IoU | Runtime & Recovery |
+|---|---:|---|---|---|
+| Filleted Boolean bracket | 6 | Silhouette (decoupled) | 0.595 → 0.9976 | 9.72 s (`22.8 ms/step` bwd), all params `0.0005–0.0174 mm` |
+| Hollow revolved cup + 5-DoF pose | 8 | Silhouette (64-seg GT) | 0.453 → 0.9970 | 1.19 s, shape `≤ 0.091 mm`, pose `≤ 0.014 mm / 0.02°` |
+| Articulated filleted 2-link hinge | 9 | Silhouette (2-link `Assembly`) | 0.419 → 0.9911 | 4.97 s, hinge angle err `0.07°` |
+| Tapered ruled loft + internal `.rotate()` | 5 | Silhouette | 0.776 → 0.9980 | 0.42 s, loft dims `≤ 0.013 mm`, yaw err `0.20°` |
+| Shaded RGB hollow cup interior (`forward_with_normals`) | 5 | Shaded RGB + mask (64-seg GT) | 0.545 → 0.9958 | 1.18 s, RGB MSE `0.232 → 0.00216`, interior `wall_t` err `0.011 mm`, `floor_t` err `0.188 mm` |
 
-**Gradient accuracy vs same-plan central differences** (`scripts/audit_ops.py`): `9.5e-11`–`2.8e-8` relative error across 17/19 tested ops — primitives, rolling-ball fillets, chamfers, Booleans (union / difference / intersection), parallel and trapezoidal extrude, revolve, open shells, untwisted sweeps, coplanar ruled tapered lofts, and parameterized internal `.rotate()` (via `SurfaceSeed::Rotate` across planes, cylinders, cones, spheres, tori, and rotating plane-blend tangency rows).
+**O(1) provenance-tracked analytical seeding** (`crates/dcad-core/src/seed.rs`):
+- Propagates exact forward-mode dual sensitivities (`Expr::eval_dual`) analytically across primitives, rigid/axis/Euler transforms, mirrors, scales, patterns, and Boolean surface provenance without rebuilding Booleans during backward.
+- **30-parameter 9-Boolean plate** (`test_thirty_param_multi_boolean_o1_analytical_backward`): forward `252.3 ms`, backward synthesis **`0.215 ms`**, total backward **`6.15 ms`** (`41×` faster than forward).
+- **7-parameter hollow mug with curved D-handle** (`hollow_mug_d_handle`, 9 Planes + 4 Cylinders): forward `755 ms`, total backward **`18.1 ms`** (`41×` faster than forward).
 
-**Simulator export** (`tests/test_sim_export.py`): mass and inertia match closed form to `1e-10` and the Rust kernel integrator to `1e-9`; MJCF and URDF load in MuJoCo with matching masses and principal inertias; an articulated hinge simulates with joint limits respected; a free-floating hollow cup settles upright on the floor; USD stages carry UsdPhysics rigid bodies, mass, collision, an articulation root, and consistent joint frames.
+**Gradient accuracy vs same-plan central differences** (`scripts/audit_ops.py` & `m15_bilinear_and_bspline`):
+- **19/19 `[OK]`** (`1.3e-10`–`9.1e-6` relative error) across all 7 B-rep surface kinds (`Plane`, `Cylinder`, `Sphere`, `Cone`, `Torus`, `Bilinear`, `BSpline`): primitives, rolling-ball fillets, chamfers, selective `fillet_edges`/`chamfer_edges`, `Sketch2D` arcs & `extrude_with_holes`, Booleans (union / difference / intersection), parallel and trapezoidal extrude, revolve, open shells, untwisted circular sweeps, twisted helical sweeps (`Bilinear`), smooth cubic `BSplineSurface` patches (exact Piegl & Tiller `DersBasisFuns` derivatives), coplanar ruled tapered lofts, `linear_pattern`/`circular_pattern`, `rotate_axis`/`rotate_zyx`, and the 7-parameter hollow mug with curved D-handle.
 
-### Known kernel gaps (planned work)
+**Simulator export** (`tests/test_sim_export.py`):
+- Mass and inertia match closed form to `1e-10` and the Rust kernel integrator to `1e-9`; MJCF and URDF load in MuJoCo with matching masses, centroid frames, and principal inertias; articulated revolute and prismatic assemblies simulate cleanly with joint limits and static-link handling; a free-floating hollow cup settles upright on the floor; USD stages carry UsdPhysics rigid bodies, mass, collision, an articulation root, and consistent joint frames.
 
-| Gap | Effect today |
+### Known kernel limits
+
+| Limit | Effect today |
 |---|---|
-| `Bilinear` / `BSpline` surfaces not supported by frozen capture | Twisted / helical sweeps raise `UnsupportedSurfaceError` |
-| Second-order `lift_surface_second` does not yet handle `SurfaceSeed::Rotate` | First-order forward + reverse AD work; second-order Hessians on rotating surfaces return `UnsupportedSeed` |
-| Seeding synthesis rebuilds the model `2K` times per backward pass | Filleted Boolean parts take ~135–220 ms per backward step |
-| Some curved-surface Booleans (torus–cylinder, oblique cylinder–plane) degrade out of exact B-rep | Raised as `CadBuildError` (fail-closed) |
+| Second-order `lift_surface_second` does not yet handle `SurfaceSeed::Rotate`, `Bilinear`, or `BSpline` | First-order forward + reverse AD and analytical normals work on all 7 surface kinds; second-order Hessians on those return `UnsupportedSeed` / `UnsupportedConstraint` |
+| Non-representable curved-curved Boolean intersections (e.g. `Torus × Cylinder`, hyperbolic `Plane × Cone`) | Raised fail-closed as `CadBuildError`; use analytic `Sketch2D` arc profiles (e.g. `hollow_mug_d_handle`) for exact B-rep handles and cutouts |
 
 ## License and attribution
 

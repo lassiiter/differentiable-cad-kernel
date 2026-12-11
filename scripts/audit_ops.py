@@ -64,6 +64,9 @@ if __name__ == "__main__":
     audit("extrude_rect_parallel", lambda m: (
         lambda w, h, d: m.extrude([(0.0, 0.0), (w, 0.0), (w, h), (0.0, h)], (0.0, 0.0, d))
     )(m.param("w", 10.0), m.param("h", 6.0), m.param("d", 5.0)))
+    audit("extrude_trapezoid", lambda m: (
+        lambda wb, wt, h, d: m.extrude([(0.0, 0.0), (wb, 0.0), (wt, h), (0.0, h)], (0.0, 0.0, d))
+    )(m.param("w_bot", 10.0), m.param("w_top", 7.5), m.param("h", 6.0), m.param("d", 5.0)))
     audit("revolve_hollow_cup", lambda m: (
         lambda rb, rt, h, wt, ft: m.revolve([
             (0.0, 0.0),
@@ -75,10 +78,12 @@ if __name__ == "__main__":
         ], angle_deg=360.0)
     )(m.param("rb", 25.0), m.param("rt", 32.0), m.param("h", 70.0), m.param("wt", 4.0), m.param("ft", 5.0)))
     audit("shell_open_box", lambda m: m.cube(m.param("sx", 12.0), 10.0, 8.0).shell_open(m.param("t", 1.5), [{"point": (6.0, 5.0, 8.0), "normal": (0.0, 0.0, 1.0)}]))
-    audit("loft_ruled_taper", lambda m: m.loft([
-        {"origin": (0.0, 0.0, 0.0), "points": [(0.0, 0.0), (m.param("w0", 10.0), 0.0), (10.0, 10.0), (0.0, 10.0)]},
-        {"origin": (2.0, 2.0, 15.0), "points": [(0.0, 0.0), (m.param("w1", 6.0), 0.0), (6.0, 6.0), (0.0, 6.0)]},
-    ]))
+    audit("loft_ruled_taper", lambda m: (
+        lambda w0, w1: m.loft([
+            {"origin": (0.0, 0.0, 0.0), "points": [(0.0, 0.0), (w0, 0.0), (w0, 10.0), (0.0, 10.0)]},
+            {"origin": (2.0, 2.0, 15.0), "points": [(0.0, 0.0), (w1, 0.0), (w1, 6.0), (0.0, 6.0)]},
+        ])
+    )(m.param("w0", 10.0), m.param("w1", 6.0)))
     audit("sweep_circle", lambda m: m.sweep_circle(m.param("pr", 1.5), m.param("rr", 8.0), profile_segments=8, path_segments=16))
     audit("sweep_helix", lambda m: m.sweep_helix(m.param("pr", 1.0), m.param("hr", 6.0), 4.0, 12.0, 2.0, profile_segments=8, path_segments=24))
     audit("revolved_mug_handle", lambda m: (

@@ -56,11 +56,16 @@ fn implicit_terms(
         SurfaceKind::Plane => {
             let plane = downcast::<Plane>(surface, kind)?;
             let n = *plane.normal_dir.as_ref();
+            let rel = *x - plane.origin;
             let g = plane.signed_distance(x);
             let mut g_theta = 0.0;
             for seed in seeds {
                 g_theta += match *seed {
                     SurfaceSeed::Translate { velocity } => -n.dot(velocity),
+                    // Rigid rotation about origin: ∂g/∂θ = (ω × n) · (x − o) = −n · (ω × (x − o)).
+                    SurfaceSeed::Rotate { angular_velocity } => {
+                        -n.dot(angular_velocity.cross(rel))
+                    }
                     other => return Err(DiffError::UnsupportedSeed { kind, seed: other }),
                 };
             }
@@ -72,6 +77,7 @@ fn implicit_terms(
             let d = *x - cyl.center;
             let radial = d - a * d.dot(a);
             let g = radial.norm_squared() - cyl.radius * cyl.radius;
+            let grad = 2.0 * radial;
             let mut g_theta = 0.0;
             for seed in seeds {
                 g_theta += match *seed {
@@ -81,10 +87,14 @@ fn implicit_terms(
                         // component of v drops out automatically.
                         -2.0 * radial.dot(velocity)
                     }
+                    // Rigid rotation about center: ∂g/∂θ = −∇g · (ω × (x − c)).
+                    SurfaceSeed::Rotate { angular_velocity } => {
+                        -grad.dot(angular_velocity.cross(d))
+                    }
                     other => return Err(DiffError::UnsupportedSeed { kind, seed: other }),
                 };
             }
-            Ok(Some((g, 2.0 * radial, g_theta)))
+            Ok(Some((g, grad, g_theta)))
         }
         SurfaceKind::Sphere => {
             let sph = downcast::<SphereSurface>(surface, kind)?;
@@ -95,6 +105,8 @@ fn implicit_terms(
                 g_theta += match *seed {
                     SurfaceSeed::SphereRadius { rate } => -2.0 * sph.radius * rate,
                     SurfaceSeed::Translate { velocity } => -2.0 * d.dot(velocity),
+                    // Rotation about the sphere's own center leaves g invariant: 2d · (ω × d) = 0.
+                    SurfaceSeed::Rotate { .. } => 0.0,
                     other => return Err(DiffError::UnsupportedSeed { kind, seed: other }),
                 };
             }
@@ -117,6 +129,10 @@ fn implicit_terms(
                     // implicit form rides the apex, so the query point's
                     // motion relative to it is −v).
                     SurfaceSeed::Translate { velocity } => -grad.dot(velocity),
+                    // Rigid rotation about apex: ∂g/∂θ = −∇g · (ω × (x − apex)).
+                    SurfaceSeed::Rotate { angular_velocity } => {
+                        -grad.dot(angular_velocity.cross(rel))
+                    }
                     // Half-angle opening: only tan²α depends on α, so
                     // ∂g/∂α = −axial²·d(tan²α)/dα = −axial²·2 tanα·sec²α.
                     SurfaceSeed::ConeAngle { rate } => {
@@ -147,6 +163,10 @@ fn implicit_terms(
             for seed in seeds {
                 g_theta += match *seed {
                     SurfaceSeed::Translate { velocity } => -grad.dot(velocity),
+                    // Rigid rotation about center: ∂g/∂θ = −∇g · (ω × (x − c)).
+                    SurfaceSeed::Rotate { angular_velocity } => {
+                        -grad.dot(angular_velocity.cross(rel))
+                    }
                     // ∂g/∂R = −2(ρ − R); ∂g/∂r = −2r.
                     SurfaceSeed::TorusMajorRadius { rate } => -2.0 * (rho - major) * rate,
                     SurfaceSeed::TorusMinorRadius { rate } => -2.0 * minor * rate,
@@ -206,10 +226,34 @@ pub fn tangency_rows(
     seeds: &[SurfaceSeed],
     x: &Point3,
 ) -> Result<Vec<ConstraintRow>, DiffError> {
+    tangency_rows_with_plane_seeds(plane_normal, &[], surface, seeds, x)
+}
+
+/// First-order tangency-completion rows carrying both the curved surface's
+/// seeds and the incident plane's seeds (for plane-normal rotation).
+pub(crate) fn tangency_rows_with_plane_seeds(
+    plane_normal: Vec3,
+    plane_seeds: &[SurfaceSeed],
+    surface: &dyn Surface,
+    seeds: &[SurfaceSeed],
+    x: &Point3,
+) -> Result<Vec<ConstraintRow>, DiffError> {
     let translate: Vec3 = seeds
         .iter()
         .fold(Vec3::new(0.0, 0.0, 0.0), |acc, s| match *s {
             SurfaceSeed::Translate { velocity } => acc + velocity,
+            _ => acc,
+        });
+    let omega_surf: Vec3 = seeds
+        .iter()
+        .fold(Vec3::new(0.0, 0.0, 0.0), |acc, s| match *s {
+            SurfaceSeed::Rotate { angular_velocity } => acc + angular_velocity,
+            _ => acc,
+        });
+    let omega_plane: Vec3 = plane_seeds
+        .iter()
+        .fold(Vec3::new(0.0, 0.0, 0.0), |acc, s| match *s {
+            SurfaceSeed::Rotate { angular_velocity } => acc + angular_velocity,
             _ => acc,
         });
     let n = plane_normal.normalize();
@@ -219,7 +263,8 @@ pub fn tangency_rows(
             let cyl = downcast::<CylinderSurface>(surface, kind)?;
             let a = *cyl.axis.as_ref();
             let d = *x - cyl.center;
-            let radial = d - a * d.dot(a);
+            let axial = a * d.dot(a);
+            let radial = d - axial;
             let rn = radial.norm();
             if rn < f64::MIN_POSITIVE || radial.cross(n).norm() > 1e-6 * rn {
                 return Ok(Vec::new()); // transverse (or on-axis): no tangency
@@ -230,10 +275,14 @@ pub fn tangency_rows(
                 return Ok(Vec::new()); // axis ∥ n: degenerate contact
             }
             let q = q / qn;
-            Ok(vec![ConstraintRow {
-                gradient: q,
-                rhs: q.dot(translate),
-            }])
+            // Differentiating q(θ)·(x − center(θ)) = 0 where q = a×n / |a×n|:
+            // cylinder axis rotation tilts the contact line by q·(ω_cyl × axial);
+            // plane normal rotation rolls the contact line by q·(ω_plane × radial).
+            // When ω_cyl == ω_plane == ω, their sum is q·(ω × (x − center)).
+            let rhs = q.dot(translate)
+                + q.dot(omega_surf.cross(axial))
+                + q.dot(omega_plane.cross(radial));
+            Ok(vec![ConstraintRow { gradient: q, rhs }])
         }
         SurfaceKind::Sphere => {
             let sph = downcast::<SphereSurface>(surface, kind)?;
@@ -249,14 +298,17 @@ pub fn tangency_rows(
             };
             let q1 = n.cross(arbitrary).normalize();
             let q2 = n.cross(q1);
+            // Sphere rotation about its own center leaves the tangent contact
+            // point fixed; plane rotation moves it by ω_plane × (x − center).
+            let plane_shift = omega_plane.cross(d);
             Ok(vec![
                 ConstraintRow {
                     gradient: q1,
-                    rhs: q1.dot(translate),
+                    rhs: q1.dot(translate + plane_shift),
                 },
                 ConstraintRow {
                     gradient: q2,
-                    rhs: q2.dot(translate),
+                    rhs: q2.dot(translate + plane_shift),
                 },
             ])
         }

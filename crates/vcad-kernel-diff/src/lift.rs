@@ -43,6 +43,18 @@ fn seed_point(p: &mut tang::Point3<D>, velocity: Vec3) {
     p.z.dual += velocity.z;
 }
 
+/// Seed a unit direction vector with infinitesimal rigid rotation `ω × d`.
+/// Uses the real part so multiple `Rotate` seeds compose additively.
+fn seed_dir(d: &mut tang::Dir3<D>, omega: Vec3) {
+    let r = Vec3::new(d.x.real, d.y.real, d.z.real);
+    let dv = omega.cross(r);
+    let mut v = *d.as_ref();
+    v.x.dual += dv.x;
+    v.y.dual += dv.y;
+    v.z.dual += dv.z;
+    *d = tang::Dir3::new_unchecked(v);
+}
+
 /// Lift a stored (concrete, `f64`) surface to `Dual<f64>`, seeding the
 /// field(s) touched by θ. An empty seed slice lifts with all dual parts
 /// zero (a θ-independent surface); multiple seeds compose additively (a
@@ -63,6 +75,11 @@ pub fn lift_surface(
             for seed in seeds {
                 match *seed {
                     SurfaceSeed::Translate { velocity } => seed_point(&mut s.origin, velocity),
+                    SurfaceSeed::Rotate { angular_velocity } => {
+                        seed_dir(&mut s.x_dir, angular_velocity);
+                        seed_dir(&mut s.y_dir, angular_velocity);
+                        seed_dir(&mut s.normal_dir, angular_velocity);
+                    }
                     other => return Err(DiffError::UnsupportedSeed { kind, seed: other }),
                 }
             }
@@ -73,6 +90,10 @@ pub fn lift_surface(
             for seed in seeds {
                 match *seed {
                     SurfaceSeed::Translate { velocity } => seed_point(&mut s.center, velocity),
+                    SurfaceSeed::Rotate { angular_velocity } => {
+                        seed_dir(&mut s.axis, angular_velocity);
+                        seed_dir(&mut s.ref_dir, angular_velocity);
+                    }
                     SurfaceSeed::CylinderRadius { rate } => s.radius.dual += rate,
                     other => return Err(DiffError::UnsupportedSeed { kind, seed: other }),
                 }
@@ -84,6 +105,10 @@ pub fn lift_surface(
             for seed in seeds {
                 match *seed {
                     SurfaceSeed::Translate { velocity } => seed_point(&mut s.apex, velocity),
+                    SurfaceSeed::Rotate { angular_velocity } => {
+                        seed_dir(&mut s.axis, angular_velocity);
+                        seed_dir(&mut s.ref_dir, angular_velocity);
+                    }
                     SurfaceSeed::ConeAngle { rate } => s.half_angle.dual += rate,
                     other => return Err(DiffError::UnsupportedSeed { kind, seed: other }),
                 }
@@ -95,6 +120,10 @@ pub fn lift_surface(
             for seed in seeds {
                 match *seed {
                     SurfaceSeed::Translate { velocity } => seed_point(&mut s.center, velocity),
+                    SurfaceSeed::Rotate { angular_velocity } => {
+                        seed_dir(&mut s.axis, angular_velocity);
+                        seed_dir(&mut s.ref_dir, angular_velocity);
+                    }
                     SurfaceSeed::SphereRadius { rate } => s.radius.dual += rate,
                     other => return Err(DiffError::UnsupportedSeed { kind, seed: other }),
                 }
@@ -106,6 +135,10 @@ pub fn lift_surface(
             for seed in seeds {
                 match *seed {
                     SurfaceSeed::Translate { velocity } => seed_point(&mut s.center, velocity),
+                    SurfaceSeed::Rotate { angular_velocity } => {
+                        seed_dir(&mut s.axis, angular_velocity);
+                        seed_dir(&mut s.ref_dir, angular_velocity);
+                    }
                     SurfaceSeed::TorusMajorRadius { rate } => s.major_radius.dual += rate,
                     SurfaceSeed::TorusMinorRadius { rate } => s.minor_radius.dual += rate,
                     other => return Err(DiffError::UnsupportedSeed { kind, seed: other }),

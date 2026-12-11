@@ -371,3 +371,80 @@ def test_nvdiffrast_inverse_articulated_filleted_hinge() -> None:
 
     assert iou_final > 0.985, f"Expected IoU > 0.985, got {iou_final:.4f}"
     assert ang_err_deg < 1.0, f"Hinge angle error {ang_err_deg:.2f}° exceeded 1.0°"
+
+
+def test_nvdiffrast_inverse_tapered_loft_with_internal_rotation() -> None:
+    """Recover a tapered ruled loft (tilting planar walls) AND an internal .rotate()
+    angle purely from multi-view silhouettes via nvdiffrast.backward() -> SurfaceSeed::Rotate.
+    """
+    device = torch.device("cuda")
+    glctx = dr.RasterizeCudaContext(device=device)
+
+    m = vt.Model()
+    w_bot = m.param("w_bot", 11.0, bounds=(5.0, 20.0))
+    d_bot = m.param("d_bot", 9.0, bounds=(4.0, 18.0))
+    w_top = m.param("w_top", 8.5, bounds=(3.0, 16.0))
+    d_top = m.param("d_top", 7.0, bounds=(3.0, 14.0))
+    yaw = m.param("yaw_deg", 12.0, bounds=(-45.0, 75.0))
+
+    frustum = m.loft(
+        [
+            {"origin": (-0.5 * w_bot, -0.5 * d_bot, 0.0), "points": [(0.0, 0.0), (w_bot, 0.0), (w_bot, d_bot), (0.0, d_bot)]},
+            {"origin": (-0.5 * w_top, -0.5 * d_top, 14.0), "points": [(0.0, 0.0), (w_top, 0.0), (w_top, d_top), (0.0, d_top)]},
+        ]
+    ).rotate(0.0, 0.0, yaw)
+    prog = m.compile(frustum)
+
+    theta_gt = torch.tensor([14.0, 10.5, 6.0, 4.5, 34.0], device=device, dtype=torch.float32)
+    theta_init = prog.initial_theta(device=device, dtype=torch.float32, requires_grad=True)
+
+    views = [
+        (22.0, 20.0),
+        (22.0, 110.0),
+        (22.0, 200.0),
+        (22.0, 290.0),
+        (72.0, 35.0),
+        (-25.0, 75.0),
+        (5.0, 0.0),
+        (5.0, 90.0),
+    ]
+    mvps = make_camera_ring((0.0, 0.0, 7.0), radius=36.0, elev_azim_deg=views, device=device)
+
+    with torch.no_grad():
+        v_gt, f_gt, _ = prog(theta_gt, circle_segments=16, height_segments=2)
+        target_sil = render_silhouettes(glctx, v_gt, f_gt, mvps, resolution=256)
+        v_0, f_0, _ = prog(theta_init, circle_segments=16, height_segments=2)
+        iou_init = compute_iou(render_silhouettes(glctx, v_0, f_0, mvps, resolution=256), target_sil)
+
+    t0 = time.perf_counter()
+    opt = torch.optim.Adam(
+        [
+            {"params": [theta_init], "lr": 0.45},
+        ]
+    )
+    # Give yaw_deg a larger step scale (~10 deg vs ~3 mm) via per-param gradient scaling
+    # or simple TrustRegionAdam with standard Adam steps.
+    for _ in range(90):
+        opt.zero_grad(set_to_none=True)
+        v, f, _ = prog(theta_init, circle_segments=16, height_segments=2, probe_h=1e-6)
+        pred_sil = render_silhouettes(glctx, v, f, mvps, resolution=256)
+        loss = torch.nn.functional.mse_loss(pred_sil, target_sil)
+        loss.backward()
+        opt.step()
+        vt.clamp_bounds(theta_init, prog.bounds)
+    elapsed_s = time.perf_counter() - t0
+
+    with torch.no_grad():
+        vf, ff, _ = prog(theta_init, circle_segments=16, height_segments=2)
+        iou_final = compute_iou(render_silhouettes(glctx, vf, ff, mvps, resolution=256), target_sil)
+
+    print("\n=== nvdiffrast.backward() -> Tapered Ruled Loft + Internal .rotate() (5 params) ===")
+    print(f"  IoU: {iou_init:.4f} -> {iou_final:.4f} in 90 steps ({elapsed_s:.2f}s)")
+    for i, name in enumerate(prog.param_names):
+        gt_v = float(theta_gt[i])
+        fit_v = float(theta_init.detach()[i])
+        print(f"  {name:10s}: fit={fit_v:6.3f}  gt={gt_v:6.3f}  err={abs(fit_v - gt_v):.4f}")
+
+    assert iou_final > 0.99, f"Expected IoU > 0.99, got {iou_final:.4f}"
+    assert float((theta_init.detach()[:4] - theta_gt[:4]).abs().max().item()) < 0.25
+    assert abs(float(theta_init.detach()[4]) - float(theta_gt[4])) < 0.8

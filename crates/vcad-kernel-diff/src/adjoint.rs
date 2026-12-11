@@ -61,6 +61,9 @@ pub struct SurfaceCotangent {
     /// ∂J/∂(translation velocity): contract with a
     /// [`SurfaceSeed::Translate`]'s velocity.
     pub translate: Vec3,
+    /// ∂J/∂(angular velocity): contract with a
+    /// [`SurfaceSeed::Rotate`]'s `angular_velocity`.
+    pub rotate: Vec3,
     /// ∂J/∂(radius rate): contract with a [`SurfaceSeed::CylinderRadius`] /
     /// [`SurfaceSeed::SphereRadius`] rate. Zero for kinds without a radius.
     pub radius: f64,
@@ -129,6 +132,7 @@ impl MeshCotangents {
             for seed in seeding.get(sidx) {
                 total += match *seed {
                     SurfaceSeed::Translate { velocity } => cot.translate.dot(velocity),
+                    SurfaceSeed::Rotate { angular_velocity } => cot.rotate.dot(angular_velocity),
                     SurfaceSeed::CylinderRadius { rate } | SurfaceSeed::SphereRadius { rate } => {
                         cot.radius * rate
                     }
@@ -177,8 +181,19 @@ fn translate_bases() -> [Vec3; 3] {
     ]
 }
 
+fn has_rotate(kind: SurfaceKind) -> bool {
+    matches!(
+        kind,
+        SurfaceKind::Plane
+            | SurfaceKind::Cylinder
+            | SurfaceKind::Cone
+            | SurfaceKind::Sphere
+            | SurfaceKind::Torus
+    )
+}
+
 /// Re-materialize one vertex-system row from its source with a single
-/// basis seed and read its rhs — the row's seed-Jacobian column.
+/// basis seed on its owning curved/primary surface and read its rhs.
 fn row_rhs_column(
     brep: &BRepSolid,
     source: &RowSource,
@@ -194,9 +209,16 @@ fn row_rhs_column(
             plane_normal,
             surface,
             index,
+            ..
         } => {
             let s = brep.geometry.surfaces[surface].as_ref();
-            let rows = crate::tangency_rows(plane_normal, s, &[seed], x)?;
+            let rows = crate::implicit::tangency_rows_with_plane_seeds(
+                plane_normal,
+                &[],
+                s,
+                &[seed],
+                x,
+            )?;
             Ok(rows[index].rhs)
         }
         RowSource::Carry { surface, direction } => {
@@ -236,11 +258,60 @@ fn accumulate_row(
             _ => translate.z = col,
         }
     }
+    let mut rotate = Vec3::new(0.0, 0.0, 0.0);
+    if has_rotate(kind) {
+        for (axis, e) in translate_bases().iter().enumerate() {
+            let col = row_rhs_column(
+                brep,
+                source,
+                SurfaceSeed::Rotate {
+                    angular_velocity: *e,
+                },
+                x,
+            )?;
+            match axis {
+                0 => rotate.x = col,
+                1 => rotate.y = col,
+                _ => rotate.z = col,
+            }
+        }
+    }
     let cot = cots.entry(sidx).or_default();
     cot.translate += translate * lambda;
+    cot.rotate += rotate * lambda;
     for &(seed, slot) in scalar_bases(kind) {
         let col = row_rhs_column(brep, source, seed, x)?;
         cot.add_scalar(slot, col * lambda);
+    }
+
+    // Tangency rows also depend linearly on the incident plane's rotation.
+    if let RowSource::Tangency {
+        plane,
+        plane_normal,
+        surface,
+        index,
+    } = *source
+    {
+        let s = brep.geometry.surfaces[surface].as_ref();
+        let mut plane_rot = Vec3::new(0.0, 0.0, 0.0);
+        for (axis, e) in translate_bases().iter().enumerate() {
+            let rows = crate::implicit::tangency_rows_with_plane_seeds(
+                plane_normal,
+                &[SurfaceSeed::Rotate {
+                    angular_velocity: *e,
+                }],
+                s,
+                &[],
+                x,
+            )?;
+            let col = rows[index].rhs;
+            match axis {
+                0 => plane_rot.x = col,
+                1 => plane_rot.y = col,
+                _ => plane_rot.z = col,
+            }
+        }
+        cots.entry(plane).or_default().rotate += plane_rot * lambda;
     }
     Ok(())
 }
@@ -324,9 +395,10 @@ pub fn evaluate_with_pullback(
                 };
                 let kind = brep.geometry.surfaces[surface_index].surface_type();
                 let uv = vcad_kernel_math::Point2::new(u, v);
-                // Basis index layout per face slot: 0..=2 unit translations,
-                // then one per scalar seed the kind exposes (in
-                // `scalar_bases` order).
+                // Basis index layout per face slot:
+                //   0..=2: unit translations
+                //   3..=5: unit rotations (for analytic kinds with `has_rotate`)
+                //   6..  : scalar seeds in `scalar_bases` order.
                 let mut basis_velocity = |basis: u8| -> Result<(Point3, Vec3), DiffError> {
                     if let std::collections::hash_map::Entry::Vacant(e) =
                         lifted.entry((face, basis))
@@ -335,7 +407,10 @@ pub fn evaluate_with_pullback(
                             0..=2 => SurfaceSeed::Translate {
                                 velocity: translate_bases()[basis as usize],
                             },
-                            _ => scalar_bases(kind)[(basis - 3) as usize].0,
+                            3..=5 => SurfaceSeed::Rotate {
+                                angular_velocity: translate_bases()[(basis - 3) as usize],
+                            },
+                            _ => scalar_bases(kind)[(basis - 6) as usize].0,
                         };
                         let surface = brep.geometry.surfaces[surface_index].as_ref();
                         e.insert(lift_surface(surface, &[seed])?);
@@ -346,10 +421,19 @@ pub fn evaluate_with_pullback(
                 anchor_check(i, &p, &plan.base_positions[i])?;
                 let (_, vy) = basis_velocity(1)?;
                 let (_, vz) = basis_velocity(2)?;
+                let rot_cot = if has_rotate(kind) {
+                    let (_, rx) = basis_velocity(3)?;
+                    let (_, ry) = basis_velocity(4)?;
+                    let (_, rz) = basis_velocity(5)?;
+                    Vec3::new(w.dot(rx), w.dot(ry), w.dot(rz))
+                } else {
+                    Vec3::new(0.0, 0.0, 0.0)
+                };
                 let cot = cots.entry(surface_index).or_default();
                 cot.translate += Vec3::new(w.dot(vx), w.dot(vy), w.dot(vz));
+                cot.rotate += rot_cot;
                 for (k, &(_, slot)) in scalar_bases(kind).iter().enumerate() {
-                    let (_, vk) = basis_velocity(3 + k as u8)?;
+                    let (_, vk) = basis_velocity(6 + k as u8)?;
                     cot.add_scalar(slot, w.dot(vk));
                 }
             }

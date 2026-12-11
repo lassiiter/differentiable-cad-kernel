@@ -351,15 +351,14 @@ pub fn transport_uv(
             ref_dir,
         } => match rebuilt.as_any().downcast_ref::<TorusSurface>() {
             Some(t) => {
-                // Reconstruct two frame-independent unit directions from the
-                // capture frame: the toroidal (in-plane) tube-center
-                // direction and the poloidal direction (the surface normal).
-                // Re-reading their angles in the rebuilt frame absorbs a
-                // rotated `ref_dir` and an axis flip together (a flip sends
-                // `v → −v`, which the poloidal atan2 produces automatically).
+                // Reconstruct the frame-independent toroidal (tube-center)
+                // direction to absorb a rotated `ref_dir`. The poloidal angle
+                // `v` is intrinsic to the tube cross-section and only negates
+                // under an axis sign flip (`axis → −axis`); keeping `v`
+                // intrinsic avoids shearing the cross-section when `axis`
+                // genuinely tilts under a rotational parameter.
                 let y = axis.cross(*ref_dir);
                 let tube_dir = *ref_dir * uv.x.cos() + y * uv.x.sin();
-                let pol = tube_dir * uv.y.cos() + *axis * uv.y.sin();
                 let axis2 = *t.axis.as_ref();
                 let ref2 = *t.ref_dir.as_ref();
                 let y2 = axis2.cross(ref2);
@@ -367,10 +366,11 @@ pub fn transport_uv(
                     .dot(y2)
                     .atan2(tube_dir.dot(ref2))
                     .rem_euclid(2.0 * std::f64::consts::PI);
-                let v2 = pol
-                    .dot(axis2)
-                    .atan2(pol.dot(tube_dir))
-                    .rem_euclid(2.0 * std::f64::consts::PI);
+                let v2 = if axis.dot(axis2) >= 0.0 {
+                    uv.y
+                } else {
+                    (-uv.y).rem_euclid(2.0 * std::f64::consts::PI)
+                };
                 Point2::new(u2, v2)
             }
             None => uv,

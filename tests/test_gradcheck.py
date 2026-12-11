@@ -348,6 +348,72 @@ def test_honest_unsupported_surface_and_gpu_pose_composition() -> None:
         assert abs(float(joint_ang.grad) - fd_ang) / max(abs(fd_ang), 1.0) < 1e-4
 
 
+def test_rotation_seeds_extrude_loft_and_internal_rotate_autograd() -> None:
+    """Verify M12 rotational seeds (SurfaceSeed::Rotate) end-to-end through PyTorch autograd."""
+    # 1. Extruded trapezoid (tilting lateral plane)
+    m1 = vt.Model()
+    wb = m1.param("w_bot", 10.0)
+    wt = m1.param("w_top", 7.5)
+    h1 = m1.param("h", 6.0)
+    d1 = m1.param("d", 5.0)
+    prog1 = m1.compile(m1.extrude([(0.0, 0.0), (wb, 0.0), (wt, h1), (0.0, h1)], (0.0, 0.0, d1)))
+    th1 = prog1.initial_theta(dtype=torch.float64, requires_grad=True)
+    v1, f1, meta1 = prog1(th1, circle_segments=16, height_segments=2)
+    mesh_objective(v1, f1).backward()
+    fd1 = same_plan_fd(meta1, f1, th1.detach(), mesh_objective, h=1e-6)
+    for i, name in enumerate(prog1.param_names):
+        rel = abs(float(th1.grad[i] - fd1[i])) / max(abs(float(fd1[i])), 1.0)
+        assert rel < 1e-6, f"extrude_trapezoid {name} rel={rel:.2e}"
+
+    # 2. Ruled tapered loft between parallel-edged rectangles (tilting coplanar walls)
+    m2 = vt.Model()
+    w0 = m2.param("w0", 10.0)
+    d0 = m2.param("d0", 8.0)
+    w1 = m2.param("w1", 6.0)
+    d1 = m2.param("d1", 4.5)
+    prog2 = m2.compile(
+        m2.loft(
+            [
+                {"origin": (-0.5 * w0, -0.5 * d0, 0.0), "points": [(0.0, 0.0), (w0, 0.0), (w0, d0), (0.0, d0)]},
+                {"origin": (-0.5 * w1, -0.5 * d1, 15.0), "points": [(0.0, 0.0), (w1, 0.0), (w1, d1), (0.0, d1)]},
+            ]
+        )
+    )
+    th2 = prog2.initial_theta(dtype=torch.float64, requires_grad=True)
+    v2, f2, meta2 = prog2(th2, circle_segments=16, height_segments=2)
+    mesh_objective(v2, f2).backward()
+    fd2 = same_plan_fd(meta2, f2, th2.detach(), mesh_objective, h=1e-6)
+    for i, name in enumerate(prog2.param_names):
+        rel = abs(float(th2.grad[i] - fd2[i])) / max(abs(float(fd2[i])), 1.0)
+        assert rel < 1e-6, f"ruled_loft {name} rel={rel:.2e}"
+
+    # 3. Internal .rotate() on a Boolean operand (rotating box minus stationary cylinder)
+    m3 = vt.Model()
+    yaw = m3.param("yaw_deg", 20.0)
+    prog3 = m3.compile(
+        m3.cube(10.0, 6.0, 4.0).rotate(0.0, 0.0, yaw) - m3.cylinder(2.0, 8.0, segments=20).translate(5.0, 3.0, -2.0)
+    )
+    th3 = prog3.initial_theta(dtype=torch.float64, requires_grad=True)
+    v3, f3, meta3 = prog3(th3, circle_segments=20, height_segments=2)
+    mesh_objective(v3, f3).backward()
+    fd3 = same_plan_fd(meta3, f3, th3.detach(), mesh_objective, h=1e-6)
+    rel3 = abs(float(th3.grad[0] - fd3[0])) / max(abs(float(fd3[0])), 1.0)
+    assert abs(float(fd3[0])) > 1e-4
+    assert rel3 < 1e-6, f"internal_rotate yaw_deg rel={rel3:.2e}"
+
+    # 4. Tilted cylinder axis via .rotate()
+    m4 = vt.Model()
+    tilt = m4.param("tilt_deg", 22.0)
+    prog4 = m4.compile(m4.cylinder(3.0, 10.0, segments=24).translate(0.0, 2.0, -5.0).rotate(tilt, 0.0, 0.0))
+    th4 = prog4.initial_theta(dtype=torch.float64, requires_grad=True)
+    v4, f4, meta4 = prog4(th4, circle_segments=24, height_segments=3)
+    mesh_objective(v4, f4).backward()
+    fd4 = same_plan_fd(meta4, f4, th4.detach(), mesh_objective, h=1e-6)
+    rel4 = abs(float(th4.grad[0] - fd4[0])) / max(abs(float(fd4[0])), 1.0)
+    assert abs(float(fd4[0])) > 1e-4
+    assert rel4 < 1e-6, f"tilted_cylinder tilt_deg rel={rel4:.2e}"
+
+
 def test_exporters_step_stl_urdf_usd(tmp_path: Path) -> None:
     prog = build_filleted_drilled_box()
     theta = prog.initial_theta(dtype=torch.float64, requires_grad=False)

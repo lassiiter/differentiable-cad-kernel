@@ -425,6 +425,32 @@ fn close_enough(a: &SurfInfo, b: &SurfInfo, eps: f64) -> bool {
     }
 }
 
+/// Sign-align unit direction `d` to `reference` (normals and axes are defined
+/// up to sign across rebuilds).
+fn align_dir(d: Vec3, reference: Vec3) -> Vec3 {
+    if d.dot(reference) >= 0.0 {
+        d
+    } else {
+        -d
+    }
+}
+
+/// Angular velocity `ω ⊥ base_dir` rotating unit vector `base_dir` at rate
+/// `(d_plus − d_minus) / (2h)`. The component of `ω` parallel to `base_dir`
+/// is gauge (in-plane / axial spin) and vanishes identically.
+fn extract_axis_omega(base_dir: Vec3, d_plus: Vec3, d_minus: Vec3, two_h: f64) -> Vec3 {
+    let dp = align_dir(d_plus, base_dir);
+    let dm = align_dir(d_minus, base_dir);
+    let d_dot = reject((dp - dm) / two_h, base_dir);
+    base_dir.cross(d_dot)
+}
+
+/// Closest point on the axis line `{c + t·a}` to `query`. Invariant to sliding
+/// `c` along `a` and to flipping the sign of `a`.
+fn project_onto_line(query: Point3, line_point: Point3, line_axis: Vec3) -> Point3 {
+    line_point + line_axis * (query - line_point).dot(line_axis)
+}
+
 /// Read the observable seed values of one base surface off its matched
 /// `plus`/`minus` counterparts (central difference over `2h`), pushing every
 /// non-zero seed onto `seeding` at `index`.
@@ -439,36 +465,61 @@ fn extract_seeds(
     let two_h = 2.0 * h;
     match (base, plus, minus) {
         (
-            SurfInfo::Plane { normal, .. },
-            SurfInfo::Plane { origin: op, .. },
-            SurfInfo::Plane { origin: om, .. },
+            SurfInfo::Plane {
+                normal: n0,
+                origin: o0,
+            },
+            SurfInfo::Plane {
+                normal: np,
+                origin: op,
+            },
+            SurfInfo::Plane {
+                normal: nm,
+                origin: om,
+            },
         ) => {
-            // Only the normal component of the plane's motion is observable;
-            // in-plane origin drift is gauge and vanishes under the dot.
-            let rate = (*op - *om).dot(*normal) / two_h;
-            let velocity = *normal * rate;
+            // Normal tilt: ω = n0 × ṅ (in-plane spin along n0 is gauge).
+            let omega = extract_axis_omega(*n0, *np, *nm, two_h);
+            push_rotate(seeding, index, omega);
+            // Normal offset velocity evaluated AT the base origin o0 using each
+            // perturbed plane's own aligned normal: invariant to arbitrary
+            // in-plane origin drift on the tilted planes.
+            let np_a = align_dir(*np, *n0);
+            let nm_a = align_dir(*nm, *n0);
+            let sp = (*op - *o0).dot(np_a);
+            let sm = (*om - *o0).dot(nm_a);
+            let velocity = *n0 * ((sp - sm) / two_h);
             push_translate(seeding, index, velocity);
         }
         (
-            SurfInfo::Cylinder { axis, .. },
             SurfInfo::Cylinder {
-                center: cp,
-                radius: rp,
+                center: c0,
+                axis: a0,
                 ..
             },
             SurfInfo::Cylinder {
+                center: cp,
+                axis: ap,
+                radius: rp,
+            },
+            SurfInfo::Cylinder {
                 center: cm,
+                axis: am,
                 radius: rm,
-                ..
             },
         ) => {
             let radius_rate = (rp - rm) / two_h;
             if radius_rate.abs() > ZERO_TOL {
                 seeding.seed(index, SurfaceSeed::CylinderRadius { rate: radius_rate });
             }
-            // Along-axis center motion is gauge (the fillet kernel slides the
-            // center freely); keep only the radial part, in the base frame.
-            let velocity = reject(*cp - *cm, *axis) / two_h;
+            let omega = extract_axis_omega(*a0, *ap, *am, two_h);
+            push_rotate(seeding, index, omega);
+            // Project base center c0 onto each perturbed axis line before
+            // differencing: invariant to arbitrary along-axis center slides
+            // even when the axis tilts (avoids λ·ȧ contamination).
+            let pp = project_onto_line(*c0, *cp, *ap);
+            let pm = project_onto_line(*c0, *cm, *am);
+            let velocity = reject((pp - pm) / two_h, *a0);
             push_translate(seeding, index, velocity);
         }
         (
@@ -490,16 +541,16 @@ fn extract_seeds(
             push_translate(seeding, index, velocity);
         }
         (
-            SurfInfo::Cone { .. },
+            SurfInfo::Cone { axis: a0, .. },
             SurfInfo::Cone {
                 apex: pp,
+                axis: ap,
                 half_angle: hp,
-                ..
             },
             SurfInfo::Cone {
                 apex: pm,
+                axis: am,
                 half_angle: hm,
-                ..
             },
         ) => {
             // The apex has no translational gauge: seed its full velocity.
@@ -507,22 +558,24 @@ fn extract_seeds(
             if angle_rate.abs() > ZERO_TOL {
                 seeding.seed(index, SurfaceSeed::ConeAngle { rate: angle_rate });
             }
+            let omega = extract_axis_omega(*a0, *ap, *am, two_h);
+            push_rotate(seeding, index, omega);
             let velocity = (*pp - *pm) / two_h;
             push_translate(seeding, index, velocity);
         }
         (
-            SurfInfo::Torus { .. },
+            SurfInfo::Torus { axis: a0, .. },
             SurfInfo::Torus {
                 center: cp,
+                axis: ap,
                 major: mp,
                 minor: np,
-                ..
             },
             SurfInfo::Torus {
                 center: cm,
+                axis: am,
                 major: mm,
                 minor: nm,
-                ..
             },
         ) => {
             let major_rate = (mp - mm) / two_h;
@@ -533,6 +586,8 @@ fn extract_seeds(
             if minor_rate.abs() > ZERO_TOL {
                 seeding.seed(index, SurfaceSeed::TorusMinorRadius { rate: minor_rate });
             }
+            let omega = extract_axis_omega(*a0, *ap, *am, two_h);
+            push_rotate(seeding, index, omega);
             let velocity = (*cp - *cm) / two_h;
             push_translate(seeding, index, velocity);
         }
@@ -545,6 +600,16 @@ fn extract_seeds(
 fn push_translate(seeding: &mut ParamSeeding, index: usize, velocity: Vec3) {
     if velocity.x.abs() > ZERO_TOL || velocity.y.abs() > ZERO_TOL || velocity.z.abs() > ZERO_TOL {
         seeding.seed(index, SurfaceSeed::Translate { velocity });
+    }
+}
+
+/// Push a `Rotate` seed unless it is numerically zero in every component.
+fn push_rotate(seeding: &mut ParamSeeding, index: usize, angular_velocity: Vec3) {
+    if angular_velocity.x.abs() > ZERO_TOL
+        || angular_velocity.y.abs() > ZERO_TOL
+        || angular_velocity.z.abs() > ZERO_TOL
+    {
+        seeding.seed(index, SurfaceSeed::Rotate { angular_velocity });
     }
 }
 

@@ -59,11 +59,12 @@ All numbers measured on an RTX 2080 SUPER (Windows, Python 3.12, Rust 1.97).
 
 | Benchmark | Params | IoU | Recovery |
 |---|---:|---|---|
-| Filleted Boolean bracket | 6 | 0.594 → 0.9994 | all params within 0.0014–0.0030 mm |
-| Hollow revolved cup + 6-DoF pose | 9 | 0.450 → 0.9990 in 1.0 s | shape ≤ 0.031 mm, pose ≤ 0.020 mm / 0.12° |
-| Articulated filleted 2-link hinge | 9 | 0.419 → 0.9903 | hinge angle error 0.29° |
+| Filleted Boolean bracket | 6 | 0.594 → 0.9985 | all params within 0.0002–0.0167 mm |
+| Hollow revolved cup + 6-DoF pose | 9 | 0.450 → 0.9996 in 0.94 s | shape ≤ 0.010 mm, pose ≤ 0.009 mm / 0.06° |
+| Articulated filleted 2-link hinge | 9 | 0.419 → 0.9914 in 5.1 s | hinge angle error 0.04° |
+| Tapered ruled loft + internal `.rotate()` | 5 | 0.776 → 0.9981 in 0.43 s | loft dims ≤ 0.013 mm, yaw error 0.20° |
 
-**Gradient accuracy vs same-plan central differences** (`scripts/audit_ops.py`): `9.5e-11`–`1.3e-8` relative error on primitives, rolling-ball fillets, chamfers, Booleans (union / difference / intersection), extrude, revolve, open shells, and untwisted sweeps.
+**Gradient accuracy vs same-plan central differences** (`scripts/audit_ops.py`): `9.5e-11`–`2.8e-8` relative error across 17/19 tested ops — primitives, rolling-ball fillets, chamfers, Booleans (union / difference / intersection), parallel and trapezoidal extrude, revolve, open shells, untwisted sweeps, coplanar ruled tapered lofts, and parameterized internal `.rotate()` (via `SurfaceSeed::Rotate` across planes, cylinders, cones, spheres, tori, and rotating plane-blend tangency rows).
 
 **Simulator export** (`tests/test_sim_export.py`): mass and inertia match closed form to `1e-10` and the Rust kernel integrator to `1e-9`; MJCF and URDF load in MuJoCo with matching masses and principal inertias; an articulated hinge simulates with joint limits respected; a free-floating hollow cup settles upright on the floor; USD stages carry UsdPhysics rigid bodies, mass, collision, an articulation root, and consistent joint frames.
 
@@ -71,10 +72,10 @@ All numbers measured on an RTX 2080 SUPER (Windows, Python 3.12, Rust 1.97).
 
 | Gap | Effect today |
 |---|---|
-| No rotation seeds in `vcad-kernel-diff` (face normals / cylinder axes that tilt with a parameter) | Wrong gradients for tapered lofts, non-parallel extrude walls, and parameterized internal `.rotate()`; rigid pose and joints are handled exactly on the GPU side instead |
 | `Bilinear` / `BSpline` surfaces not supported by frozen capture | Twisted / helical sweeps raise `UnsupportedSurfaceError` |
-| Seeding synthesis rebuilds the model `2K` times per backward pass | Filleted Boolean parts take ~150–220 ms per backward step |
-| Torus–cylinder Booleans degrade out of exact B-rep | Raised as `CadBuildError` (fail-closed) |
+| Second-order `lift_surface_second` does not yet handle `SurfaceSeed::Rotate` | First-order forward + reverse AD work; second-order Hessians on rotating surfaces return `UnsupportedSeed` |
+| Seeding synthesis rebuilds the model `2K` times per backward pass | Filleted Boolean parts take ~135–220 ms per backward step |
+| Some curved-surface Booleans (torus–cylinder, oblique cylinder–plane) degrade out of exact B-rep | Raised as `CadBuildError` (fail-closed) |
 
 ## License and attribution
 

@@ -198,6 +198,16 @@ pub enum SurfaceSeed {
         /// d(origin)/dθ.
         velocity: Vec3,
     },
+    /// The surface rotates rigidly about its stored reference point (`origin`
+    /// for planes, `center` for cylinders/spheres/tori, `apex` for cones) with
+    /// angular velocity `angular_velocity` (radians per unit θ). Composes
+    /// additively with [`SurfaceSeed::Translate`]: a frozen-`(u, v)` sample at
+    /// `x` moves as `velocity + angular_velocity × (x − p_ref)` (plus any
+    /// scalar-rate terms).
+    Rotate {
+        /// Angular velocity ω (radians per unit θ).
+        angular_velocity: Vec3,
+    },
     /// The cylinder radius varies: d(radius)/dθ = `rate`.
     CylinderRadius {
         /// d(radius)/dθ.

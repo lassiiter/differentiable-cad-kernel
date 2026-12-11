@@ -12,9 +12,10 @@ use vcad_kernel_tessellate::frozen::{
 };
 use vcad_kernel_topo::VertexId;
 
+use crate::implicit::tangency_rows_with_plane_seeds;
 use crate::{
-    constraint_row, lift_surface, solve_vertex_velocity, surface_residual, tangency_rows,
-    ConstraintRow, DiffError, ParamSeeding,
+    constraint_row, lift_surface, solve_vertex_velocity, surface_residual, ConstraintRow,
+    DiffError, ParamSeeding,
 };
 
 /// Incidence tolerance (mm) for treating a topology vertex as lying on a
@@ -140,8 +141,10 @@ pub(crate) enum RowSource {
         surface: usize,
     },
     /// Row `index` of the tangency completion of `surface` against an
-    /// incident plane with this normal.
+    /// incident plane `plane` with normal `plane_normal`.
     Tangency {
+        /// Surface index of the incident plane.
+        plane: usize,
         /// Normal of the incident plane.
         plane_normal: Vec3,
         /// Surface index of the tangent curved surface.
@@ -319,12 +322,19 @@ pub(crate) fn assemble_vertex_rows(
                 continue;
             }
             let surface = brep.geometry.surfaces[sidx].as_ref();
-            for (index, row) in tangency_rows(n, surface, seeding.get(sidx), x)?
-                .into_iter()
-                .enumerate()
+            for (index, row) in tangency_rows_with_plane_seeds(
+                n,
+                seeding.get(pidx),
+                surface,
+                seeding.get(sidx),
+                x,
+            )?
+            .into_iter()
+            .enumerate()
             {
                 rows.push((
                     RowSource::Tangency {
+                        plane: pidx,
                         plane_normal: n,
                         surface: sidx,
                         index,

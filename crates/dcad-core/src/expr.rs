@@ -1,6 +1,7 @@
 use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
+use tang::{Dual, Scalar};
 
 use crate::error::CoreError;
 
@@ -109,6 +110,302 @@ impl Expr {
         Ok(val)
     }
 
+    /// Forward-mode dual evaluation returning `(value, d value / d theta[param_idx])`.
+    ///
+    /// Returns `Ok(None)` at non-differentiable kinks (e.g. exact `Min`/`Max`/`Clamp`
+    /// tie with differing branch slopes, `Abs(0)` with nonzero slope, `Sqrt(0)` with
+    /// nonzero slope, or `Pow(0, p)` with `p < 1`) so callers can cleanly fall back.
+    pub fn eval_dual(&self, theta: &[f64], param_idx: usize) -> Result<Option<Dual<f64>>, CoreError> {
+        let res = match self {
+            Expr::Const { value } => Dual::new(*value, 0.0),
+            Expr::Param { index } => {
+                let v = *theta.get(*index).ok_or(CoreError::ParamIndexOutOfBounds {
+                    index: *index,
+                    len: theta.len(),
+                })?;
+                Dual::new(v, if *index == param_idx { 1.0 } else { 0.0 })
+            }
+            Expr::Neg { a } => {
+                let Some(da) = a.eval_dual(theta, param_idx)? else {
+                    return Ok(None);
+                };
+                Dual::new(-da.real, -da.dual)
+            }
+            Expr::Add { a, b } => {
+                let (Some(da), Some(db)) = (
+                    a.eval_dual(theta, param_idx)?,
+                    b.eval_dual(theta, param_idx)?,
+                ) else {
+                    return Ok(None);
+                };
+                da + db
+            }
+            Expr::Sub { a, b } => {
+                let (Some(da), Some(db)) = (
+                    a.eval_dual(theta, param_idx)?,
+                    b.eval_dual(theta, param_idx)?,
+                ) else {
+                    return Ok(None);
+                };
+                da - db
+            }
+            Expr::Mul { a, b } => {
+                let (Some(da), Some(db)) = (
+                    a.eval_dual(theta, param_idx)?,
+                    b.eval_dual(theta, param_idx)?,
+                ) else {
+                    return Ok(None);
+                };
+                da * db
+            }
+            Expr::Div { a, b } => {
+                let (Some(da), Some(db)) = (
+                    a.eval_dual(theta, param_idx)?,
+                    b.eval_dual(theta, param_idx)?,
+                ) else {
+                    return Ok(None);
+                };
+                if db.real == 0.0 {
+                    return Err(CoreError::NonFiniteValue("division by zero".into()));
+                }
+                da / db
+            }
+            Expr::Pow { a, b } => {
+                let (Some(da), Some(db)) = (
+                    a.eval_dual(theta, param_idx)?,
+                    b.eval_dual(theta, param_idx)?,
+                ) else {
+                    return Ok(None);
+                };
+                let val = da.real.powf(db.real);
+                let deriv = if da.dual == 0.0 && db.dual == 0.0 {
+                    0.0
+                } else if db.dual == 0.0 {
+                    if da.real == 0.0 && db.real < 1.0 {
+                        return Ok(None);
+                    }
+                    if db.real == 0.0 {
+                        0.0
+                    } else {
+                        db.real * da.real.powf(db.real - 1.0) * da.dual
+                    }
+                } else {
+                    if da.real <= 0.0 {
+                        return Ok(None);
+                    }
+                    db.real * da.real.powf(db.real - 1.0) * da.dual + val * da.real.ln() * db.dual
+                };
+                Dual::new(val, deriv)
+            }
+            Expr::Sin { a } => {
+                let Some(da) = a.eval_dual(theta, param_idx)? else {
+                    return Ok(None);
+                };
+                da.sin()
+            }
+            Expr::Cos { a } => {
+                let Some(da) = a.eval_dual(theta, param_idx)? else {
+                    return Ok(None);
+                };
+                da.cos()
+            }
+            Expr::Tan { a } => {
+                let Some(da) = a.eval_dual(theta, param_idx)? else {
+                    return Ok(None);
+                };
+                let c = da.real.cos();
+                if c.abs() < 1e-15 {
+                    return Err(CoreError::NonFiniteValue("tan pole".into()));
+                }
+                Dual::new(da.real.tan(), da.dual / (c * c))
+            }
+            Expr::Asin { a } => {
+                let Some(da) = a.eval_dual(theta, param_idx)? else {
+                    return Ok(None);
+                };
+                if !(-1.0..=1.0).contains(&da.real) {
+                    return Err(CoreError::NonFiniteValue(format!(
+                        "asin domain error: {}",
+                        da.real
+                    )));
+                }
+                let rem = 1.0 - da.real * da.real;
+                if rem <= 1e-15 {
+                    if da.dual == 0.0 {
+                        Dual::new(da.real.asin(), 0.0)
+                    } else {
+                        return Ok(None);
+                    }
+                } else {
+                    Dual::new(da.real.asin(), da.dual / rem.sqrt())
+                }
+            }
+            Expr::Acos { a } => {
+                let Some(da) = a.eval_dual(theta, param_idx)? else {
+                    return Ok(None);
+                };
+                if !(-1.0..=1.0).contains(&da.real) {
+                    return Err(CoreError::NonFiniteValue(format!(
+                        "acos domain error: {}",
+                        da.real
+                    )));
+                }
+                let rem = 1.0 - da.real * da.real;
+                if rem <= 1e-15 {
+                    if da.dual == 0.0 {
+                        Dual::new(da.real.acos(), 0.0)
+                    } else {
+                        return Ok(None);
+                    }
+                } else {
+                    Dual::new(da.real.acos(), -da.dual / rem.sqrt())
+                }
+            }
+            Expr::Atan { a } => {
+                let Some(da) = a.eval_dual(theta, param_idx)? else {
+                    return Ok(None);
+                };
+                Dual::new(da.real.atan(), da.dual / (1.0 + da.real * da.real))
+            }
+            Expr::Atan2 { y, x } => {
+                let (Some(dy), Some(dx)) = (
+                    y.eval_dual(theta, param_idx)?,
+                    x.eval_dual(theta, param_idx)?,
+                ) else {
+                    return Ok(None);
+                };
+                let r2 = dx.real * dx.real + dy.real * dy.real;
+                if r2 <= 1e-24 {
+                    if dx.dual == 0.0 && dy.dual == 0.0 {
+                        Dual::new(dy.real.atan2(dx.real), 0.0)
+                    } else {
+                        return Ok(None);
+                    }
+                } else {
+                    Dual::new(
+                        dy.real.atan2(dx.real),
+                        (dx.real * dy.dual - dy.real * dx.dual) / r2,
+                    )
+                }
+            }
+            Expr::Exp { a } => {
+                let Some(da) = a.eval_dual(theta, param_idx)? else {
+                    return Ok(None);
+                };
+                let e = da.real.exp();
+                Dual::new(e, e * da.dual)
+            }
+            Expr::Log { a } => {
+                let Some(da) = a.eval_dual(theta, param_idx)? else {
+                    return Ok(None);
+                };
+                if da.real <= 0.0 {
+                    return Err(CoreError::NonFiniteValue(format!(
+                        "log domain error: {}",
+                        da.real
+                    )));
+                }
+                Dual::new(da.real.ln(), da.dual / da.real)
+            }
+            Expr::Sqrt { a } => {
+                let Some(da) = a.eval_dual(theta, param_idx)? else {
+                    return Ok(None);
+                };
+                if da.real < 0.0 {
+                    return Err(CoreError::NonFiniteValue(format!(
+                        "sqrt of negative {}",
+                        da.real
+                    )));
+                }
+                if da.real == 0.0 {
+                    if da.dual == 0.0 {
+                        Dual::new(0.0, 0.0)
+                    } else {
+                        return Ok(None);
+                    }
+                } else {
+                    let s = da.real.sqrt();
+                    Dual::new(s, da.dual / (2.0 * s))
+                }
+            }
+            Expr::Abs { a } => {
+                let Some(da) = a.eval_dual(theta, param_idx)? else {
+                    return Ok(None);
+                };
+                if da.real > 0.0 {
+                    da
+                } else if da.real < 0.0 {
+                    Dual::new(-da.real, -da.dual)
+                } else if da.dual == 0.0 {
+                    Dual::new(0.0, 0.0)
+                } else {
+                    return Ok(None);
+                }
+            }
+            Expr::Min { a, b } => {
+                let (Some(da), Some(db)) = (
+                    a.eval_dual(theta, param_idx)?,
+                    b.eval_dual(theta, param_idx)?,
+                ) else {
+                    return Ok(None);
+                };
+                if da.real < db.real {
+                    da
+                } else if db.real < da.real {
+                    db
+                } else if (da.dual - db.dual).abs() <= 1e-12 {
+                    da
+                } else {
+                    return Ok(None);
+                }
+            }
+            Expr::Max { a, b } => {
+                let (Some(da), Some(db)) = (
+                    a.eval_dual(theta, param_idx)?,
+                    b.eval_dual(theta, param_idx)?,
+                ) else {
+                    return Ok(None);
+                };
+                if da.real > db.real {
+                    da
+                } else if db.real > da.real {
+                    db
+                } else if (da.dual - db.dual).abs() <= 1e-12 {
+                    da
+                } else {
+                    return Ok(None);
+                }
+            }
+            Expr::Clamp { a, lo, hi } => {
+                let (Some(da), Some(dlo), Some(dhi)) = (
+                    a.eval_dual(theta, param_idx)?,
+                    lo.eval_dual(theta, param_idx)?,
+                    hi.eval_dual(theta, param_idx)?,
+                ) else {
+                    return Ok(None);
+                };
+                if da.real < dlo.real {
+                    dlo
+                } else if da.real > dhi.real {
+                    dhi
+                } else if (da.real == dlo.real && (da.dual - dlo.dual).abs() > 1e-12)
+                    || (da.real == dhi.real && (da.dual - dhi.dual).abs() > 1e-12)
+                {
+                    return Ok(None);
+                } else {
+                    da
+                }
+            }
+        };
+        if !res.real.is_finite() || !res.dual.is_finite() {
+            return Err(CoreError::NonFiniteValue(format!(
+                "non-finite dual ({}, {})",
+                res.real, res.dual
+            )));
+        }
+        Ok(Some(res))
+    }
+
     pub fn collect_params(&self, used: &mut BTreeSet<usize>) {
         match self {
             Expr::Const { .. } => {}
@@ -155,6 +452,21 @@ pub fn eval_vec3(exprs: &[Expr; 3], theta: &[f64]) -> Result<[f64; 3], CoreError
         exprs[1].eval(theta)?,
         exprs[2].eval(theta)?,
     ])
+}
+
+pub fn eval_vec3_dual(
+    exprs: &[Expr; 3],
+    theta: &[f64],
+    param_idx: usize,
+) -> Result<Option<[Dual<f64>; 3]>, CoreError> {
+    let (Some(x), Some(y), Some(z)) = (
+        exprs[0].eval_dual(theta, param_idx)?,
+        exprs[1].eval_dual(theta, param_idx)?,
+        exprs[2].eval_dual(theta, param_idx)?,
+    ) else {
+        return Ok(None);
+    };
+    Ok(Some([x, y, z]))
 }
 
 pub fn collect_vec3(exprs: &[Expr; 3], used: &mut BTreeSet<usize>) {

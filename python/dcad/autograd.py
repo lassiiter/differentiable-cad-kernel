@@ -55,6 +55,7 @@ class BRepDiffFunction(torch.autograd.Function):
         mesh_dtype: Optional[torch.dtype] = None,
         retain_handle: bool = False,
         pre_captured: Optional[_dcad.CaptureHandle] = None,
+        retain_for_grad: bool = True,
     ) -> tuple[torch.Tensor, torch.Tensor]:
         if theta.ndim != 1:
             raise ValueError(f"Expected 1-D theta tensor, got shape {tuple(theta.shape)}")
@@ -68,13 +69,15 @@ class BRepDiffFunction(torch.autograd.Function):
             cap = pre_captured
         else:
             theta_list = theta.detach().to(device="cpu", dtype=torch.float64).tolist()
-            retain_for_grad = bool(torch.is_grad_enabled() and theta.requires_grad)
+            # Note: PyTorch disables `torch.is_grad_enabled()` inside `Function.forward`,
+            # so callers pass `retain_for_grad` sampled outside `.apply()`.
+            keep_solids = bool(retain_for_grad and theta.requires_grad)
             cap = rust_program.capture(
                 theta_list,
                 int(circle_segments),
                 int(height_segments),
                 expected_signature,
-                retain_for_grad,
+                keep_solids,
             )
 
         verts_np = np.frombuffer(cap.vertices_f64_bytes(), dtype=np.float64).reshape(-1, 3).copy()
@@ -115,9 +118,9 @@ class BRepDiffFunction(torch.autograd.Function):
         ctx: Any,
         grad_verts: Optional[torch.Tensor],
         grad_faces: Optional[torch.Tensor],
-    ) -> tuple[Optional[torch.Tensor], None, None, None, None, None, None, None, None, None]:
+    ) -> tuple[Optional[torch.Tensor], None, None, None, None, None, None, None, None, None, None]:
         if grad_verts is None:
-            return None, None, None, None, None, None, None, None, None, None
+            return None, None, None, None, None, None, None, None, None, None, None
 
         grad_np = np.ascontiguousarray(
             grad_verts.detach().to(device="cpu", dtype=torch.float64).numpy(),
@@ -135,7 +138,7 @@ class BRepDiffFunction(torch.autograd.Function):
             device=ctx.theta_device,
             dtype=ctx.theta_dtype,
         )
-        return grad_theta, None, None, None, None, None, None, None, None, None
+        return grad_theta, None, None, None, None, None, None, None, None, None, None
 
 
 class BRepDiffNormalsFunction(torch.autograd.Function):
@@ -160,6 +163,7 @@ class BRepDiffNormalsFunction(torch.autograd.Function):
         mesh_dtype: Optional[torch.dtype] = None,
         retain_handle: bool = False,
         pre_captured: Optional[_dcad.CaptureHandle] = None,
+        retain_for_grad: bool = True,
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         if theta.ndim != 1:
             raise ValueError(f"Expected 1-D theta tensor, got shape {tuple(theta.shape)}")
@@ -173,13 +177,13 @@ class BRepDiffNormalsFunction(torch.autograd.Function):
             cap = pre_captured
         else:
             theta_list = theta.detach().to(device="cpu", dtype=torch.float64).tolist()
-            retain_for_grad = bool(torch.is_grad_enabled() and theta.requires_grad)
+            keep_solids = bool(retain_for_grad and theta.requires_grad)
             cap = rust_program.capture(
                 theta_list,
                 int(circle_segments),
                 int(height_segments),
                 expected_signature,
-                retain_for_grad,
+                keep_solids,
             )
 
         verts_np = np.frombuffer(cap.vertices_f64_bytes(), dtype=np.float64).reshape(-1, 3).copy()
@@ -230,9 +234,9 @@ class BRepDiffNormalsFunction(torch.autograd.Function):
         grad_normals: Optional[torch.Tensor],
         grad_attr_faces: Optional[torch.Tensor],
         grad_face_ids: Optional[torch.Tensor],
-    ) -> tuple[Optional[torch.Tensor], None, None, None, None, None, None, None, None, None]:
+    ) -> tuple[Optional[torch.Tensor], None, None, None, None, None, None, None, None, None, None]:
         if grad_verts is None and grad_normals is None:
-            return None, None, None, None, None, None, None, None, None, None
+            return None, None, None, None, None, None, None, None, None, None, None
 
         if grad_verts is None:
             v_np = np.zeros((ctx.num_verts, 3), dtype="<f8")
@@ -263,4 +267,4 @@ class BRepDiffNormalsFunction(torch.autograd.Function):
             device=ctx.theta_device,
             dtype=ctx.theta_dtype,
         )
-        return grad_theta, None, None, None, None, None, None, None, None, None
+        return grad_theta, None, None, None, None, None, None, None, None, None, None

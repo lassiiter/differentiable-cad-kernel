@@ -601,6 +601,7 @@ class CompiledProgram:
     ) -> tuple[torch.Tensor, torch.Tensor, CaptureMeta]:
         """Evaluate B-rep mesh `(verts, faces)` connected to `theta` via PyTorch autograd."""
         meta = CaptureMeta()
+        retain_for_grad = bool(torch.is_grad_enabled() and theta.requires_grad)
         verts, faces = BRepDiffFunction.apply(
             theta,
             self._rust,
@@ -612,6 +613,7 @@ class CompiledProgram:
             mesh_dtype,
             bool(retain_handle),
             pre_captured,
+            retain_for_grad,
         )
         return verts, faces, meta
 
@@ -631,6 +633,7 @@ class CompiledProgram:
         analytical `(normals, attr_faces, face_ids)` for RGB/shading `nvdiffrast`.
         """
         meta = CaptureMeta()
+        retain_for_grad = bool(torch.is_grad_enabled() and theta.requires_grad)
         verts, faces, normals, attr_faces, face_ids = BRepDiffNormalsFunction.apply(
             theta,
             self._rust,
@@ -642,6 +645,7 @@ class CompiledProgram:
             mesh_dtype,
             bool(retain_handle),
             pre_captured,
+            retain_for_grad,
         )
         return verts, faces, normals, attr_faces, face_ids, meta
 

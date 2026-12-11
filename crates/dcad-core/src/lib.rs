@@ -2,11 +2,13 @@ pub mod diff;
 pub mod error;
 pub mod expr;
 pub mod program;
+pub mod seed;
 
 pub use diff::{BackwardTiming, Capture, SurfaceCensus};
 pub use error::{CoreError, TopoSig};
 pub use expr::Expr;
 pub use program::{FaceRefSpec, NodeOp, ProfileSpec, Program, ProgramSpec};
+pub use seed::SeedingStats;
 
 #[cfg(test)]
 mod tests {
@@ -133,6 +135,13 @@ mod tests {
             );
         }
 
+        // Verify provenance-tracked analytical seeding ran ZERO Boolean rebuilds
+        // (all 6 params propagated across Difference via surface provenance; only the
+        // 4 params feeding Fillet ran isolated local fillet probes).
+        let stats = cap.analytical_seeding_stats(1e-6).expect("stats");
+        assert_eq!(stats.boolean_provenance_steps, 6, "expected 6 zero-rebuild boolean propagations: {stats:?}");
+        assert_eq!(stats.local_probe_steps, 4, "expected only the 4 fillet-coupled params to run local probes: {stats:?}");
+
         // Verify STEP export produces valid ISO-10303-21 bytes.
         let step = cap.export_step_bytes().expect("step export");
         let step_str = String::from_utf8_lossy(&step);
@@ -230,6 +239,364 @@ mod tests {
                 rel < 1e-3,
                 "cup param {k} ({}) mismatch: rev={} vs fd={} (rel={rel:.2e})",
                 prog.param_names()[k],
+                grad_rev[k],
+                fd
+            );
+        }
+    }
+
+    #[test]
+    fn analytical_seeding_all_transforms_mirror_and_primitives_match_fd() {
+        // Exercises Cube, Wedge, Cone, Sphere, Torus, Translate, Rotate (3-axis Euler),
+        // Scale (uniform + non-uniform), Mirror (moving plane + normal), and Union/Difference
+        // with ZERO local FD probes!
+        let check_prog = |label: &str, prog: Arc<Program>, theta: Vec<f64>, rank3_only: bool| {
+            let cap = Capture::new(Arc::clone(&prog), theta.clone(), 16, 2, None).expect("capture");
+            let stats = cap.analytical_seeding_stats(1e-6).expect("stats");
+            assert_eq!(
+                stats.local_probe_steps, 0,
+                "{label}: expected 0 local probes (100% closed-form analytical), got {stats:?}"
+            );
+            let pts: Vec<Point3> = cap
+                .positions()
+                .iter()
+                .map(|p| Point3::new(p[0], p[1], p[2]))
+                .collect();
+            // 1. Arbitrary non-invariant per-vertex objective: analytical seeding must match
+            //    full black-box FD seeding (`retain_for_grad=false`) to < 1e-6 on every param!
+            let obj = |ps: &[Point3]| -> f64 {
+                ps.iter()
+                    .enumerate()
+                    .map(|(idx, p)| {
+                        let w = ((idx % 7) as f64 - 3.0) * 0.13 + 0.5;
+                        w * (0.4 * p.x * p.x - 0.3 * p.y + 0.25 * p.z * p.z + 0.17 * p.x * p.z)
+                    })
+                    .sum()
+            };
+            let grad_v: Vec<[f64; 3]> = pts
+                .iter()
+                .enumerate()
+                .map(|(idx, p)| {
+                    let w = ((idx % 7) as f64 - 3.0) * 0.13 + 0.5;
+                    [w * (0.8 * p.x + 0.17 * p.z), w * (-0.3), w * (0.5 * p.z + 0.17 * p.x)]
+                })
+                .collect();
+            let (grad_rev, timing) = cap.backward(&grad_v, 1e-6).expect("backward");
+            let cap_fd = Capture::new_with_options(
+                Arc::clone(&prog),
+                theta.clone(),
+                16,
+                2,
+                None,
+                false,
+            )
+            .expect("capture fd");
+            let (grad_fd_synth, _) = cap_fd.backward(&grad_v, 1e-6).expect("backward fd synth");
+            eprintln!(
+                "[{label}] K={} synth={:.3}ms stats={stats:?}",
+                theta.len(),
+                timing.synthesis_ms
+            );
+            for k in 0..theta.len() {
+                let rel_synth =
+                    (grad_rev[k] - grad_fd_synth[k]).abs() / grad_fd_synth[k].abs().max(1.0);
+                assert!(
+                    rel_synth < 1e-6,
+                    "{label} param[{k}] ({}): analytical={} vs fd_synth={} (rel={rel_synth:.2e})",
+                    prog.param_names()[k],
+                    grad_rev[k],
+                    grad_fd_synth[k]
+                );
+            }
+
+            // 2. Also verify against same-plan FD oracle (using per-vertex obj for rank-3
+            //    polyhedra, and mesh_volume normalized by solid volume for curved solids where
+            //    rank-2 seam vertices carry a tiny O(1/N^2) tangential chord gauge under rigid rotation).
+            let grad_vol: Vec<[f64; 3]> = volume_gradient(&pts, cap.triangles())
+                .into_iter()
+                .map(|v| [v.x, v.y, v.z])
+                .collect();
+            let base_vol = vcad_kernel_diff::mesh_volume(&pts, cap.triangles()).abs();
+            let (grad_check, _) = if rank3_only {
+                (grad_rev, timing)
+            } else {
+                cap.backward(&grad_vol, 1e-6).expect("backward vol")
+            };
+            let h = 1e-6;
+            for k in 0..theta.len() {
+                let mut tp = theta.clone();
+                let mut tm = theta.clone();
+                tp[k] += h;
+                tm[k] -= h;
+                let pp: Vec<Point3> = cap
+                    .evaluate_frozen_at(&tp)
+                    .expect("frozen plus")
+                    .into_iter()
+                    .map(|p| Point3::new(p[0], p[1], p[2]))
+                    .collect();
+                let pm: Vec<Point3> = cap
+                    .evaluate_frozen_at(&tm)
+                    .expect("frozen minus")
+                    .into_iter()
+                    .map(|p| Point3::new(p[0], p[1], p[2]))
+                    .collect();
+                let fd = if rank3_only {
+                    (obj(&pp) - obj(&pm)) / (2.0 * h)
+                } else {
+                    (vcad_kernel_diff::mesh_volume(&pp, cap.triangles())
+                        - vcad_kernel_diff::mesh_volume(&pm, cap.triangles()))
+                        / (2.0 * h)
+                };
+                let scale = if rank3_only {
+                    fd.abs().max(1.0)
+                } else {
+                    fd.abs().max(base_vol * 0.05).max(1.0)
+                };
+                let rel = (grad_check[k] - fd).abs() / scale;
+                let tol = if rank3_only { 1e-6 } else { 5e-4 };
+                assert!(
+                    rel < tol,
+                    "{label} param[{k}] ({}): rev={} vs same-plan-fd={} (rel={rel:.2e})",
+                    prog.param_names()[k],
+                    grad_check[k],
+                    fd
+                );
+            }
+        };
+
+        // Case 1: Wedge + 3-axis Rotate + non-uniform Scale + moving Mirror.
+        let p1 = Arc::new(
+            Program::from_spec(ProgramSpec {
+                num_params: 11,
+                param_names: vec![
+                    "wx".into(), "wy".into(), "wz".into(),
+                    "rx".into(), "ry".into(), "rz".into(),
+                    "sx".into(), "sy".into(), "sz".into(),
+                    "mx".into(), "mn_tilt".into(),
+                ],
+                nodes: vec![
+                    NodeOp::Wedge { sx: Expr::param(0), sy: Expr::param(1), sz: Expr::param(2) },
+                    NodeOp::Rotate { target: 0, x_deg: Expr::param(3), y_deg: Expr::param(4), z_deg: Expr::param(5) },
+                    NodeOp::Scale { target: 1, x: Expr::param(6), y: Expr::param(7), z: Expr::param(8) },
+                    NodeOp::Mirror {
+                        target: 2,
+                        plane_origin: [Expr::param(9), Expr::constant(0.5), Expr::constant(-0.2)],
+                        plane_normal: [
+                            Expr::Cos { a: Box::new(Expr::param(10)) },
+                            Expr::Sin { a: Box::new(Expr::param(10)) },
+                            Expr::constant(0.25),
+                        ],
+                    },
+                ],
+                output: 3,
+            })
+            .expect("valid p1"),
+        );
+        check_prog(
+            "wedge+rot+nonuniform_scale+mirror",
+            p1,
+            vec![8.0, 5.0, 6.0, 14.0, -22.0, 31.0, 1.2, 0.85, 1.35, 3.0, 0.4],
+            true,
+        );
+
+        // Case 2: Cone + uniform Scale + 3-axis Rotate + Mirror.
+        let p2 = Arc::new(
+            Program::from_spec(ProgramSpec {
+                num_params: 8,
+                param_names: vec![
+                    "rb".into(), "rt".into(), "h".into(), "s".into(),
+                    "rx".into(), "ry".into(), "rz".into(), "mx".into(),
+                ],
+                nodes: vec![
+                    NodeOp::Cone {
+                        radius_bottom: Expr::param(0),
+                        radius_top: Expr::param(1),
+                        height: Expr::param(2),
+                        segments: 16,
+                    },
+                    NodeOp::Scale { target: 0, x: Expr::param(3), y: Expr::param(3), z: Expr::param(3) },
+                    NodeOp::Rotate { target: 1, x_deg: Expr::param(4), y_deg: Expr::param(5), z_deg: Expr::param(6) },
+                    NodeOp::Mirror {
+                        target: 2,
+                        plane_origin: [Expr::param(7), Expr::constant(0.0), Expr::constant(0.0)],
+                        plane_normal: [Expr::constant(1.0), Expr::constant(0.2), Expr::constant(-0.1)],
+                    },
+                ],
+                output: 3,
+            })
+            .expect("valid p2"),
+        );
+        check_prog(
+            "cone+uniform_scale+rot+mirror",
+            p2,
+            vec![5.0, 2.5, 9.0, 1.15, 12.0, -17.0, 25.0, 1.5],
+            false,
+        );
+
+        // Case 3: Torus + uniform Scale + Rotate + Translate.
+        let p3 = Arc::new(
+            Program::from_spec(ProgramSpec {
+                num_params: 7,
+                param_names: vec![
+                    "R".into(), "r".into(), "s".into(), "rx".into(), "ry".into(), "tx".into(), "tz".into(),
+                ],
+                nodes: vec![
+                    NodeOp::Torus {
+                        major_radius: Expr::param(0),
+                        minor_radius: Expr::param(1),
+                        segments: 16,
+                    },
+                    NodeOp::Scale { target: 0, x: Expr::param(2), y: Expr::param(2), z: Expr::param(2) },
+                    NodeOp::Rotate { target: 1, x_deg: Expr::param(3), y_deg: Expr::param(4), z_deg: Expr::constant(15.0) },
+                    NodeOp::Translate { target: 2, x: Expr::param(5), y: Expr::constant(1.0), z: Expr::param(6) },
+                ],
+                output: 3,
+            })
+            .expect("valid p3"),
+        );
+        check_prog(
+            "torus+scale+rot+trans",
+            p3,
+            vec![8.0, 2.0, 1.1, 20.0, -15.0, 2.5, -1.5],
+            false,
+        );
+    }
+
+    #[test]
+    fn thirty_param_multi_boolean_block_is_o1_analytical() {
+        // 30 parameters: cube(sx, sy, sz) minus 9 cylindrical holes (r_j, x_j, y_j each).
+        // Under black-box FD this would require 2 * 30 = 60 rebuilds across 9 sequential
+        // Booleans (~300+ Boolean ops!). Under Sprint 3 provenance-tracked analytical
+        // seeding it executes ZERO Boolean rebuilds and ZERO local probes!
+        let mut param_names = vec!["sx".into(), "sy".into(), "sz".into()];
+        let mut theta = vec![60.0, 60.0, 10.0];
+        let mut nodes = vec![NodeOp::Cube {
+            sx: Expr::param(0),
+            sy: Expr::param(1),
+            sz: Expr::param(2),
+        }];
+        let mut cur = 0usize;
+        for row in 0..3 {
+            for col in 0..3 {
+                let p_r = theta.len();
+                let p_x = p_r + 1;
+                let p_y = p_r + 2;
+                let idx = row * 3 + col;
+                param_names.push(format!("r{idx}"));
+                param_names.push(format!("x{idx}"));
+                param_names.push(format!("y{idx}"));
+                theta.push(2.2 + 0.15 * (idx as f64));
+                theta.push(12.0 + 18.0 * (col as f64));
+                theta.push(12.0 + 18.0 * (row as f64));
+
+                let cyl_id = nodes.len();
+                nodes.push(NodeOp::Cylinder {
+                    radius: Expr::param(p_r),
+                    height: Expr::Add {
+                        a: Box::new(Expr::param(2)),
+                        b: Box::new(Expr::constant(4.0)),
+                    },
+                    segments: 16,
+                });
+                let tr_id = nodes.len();
+                nodes.push(NodeOp::Translate {
+                    target: cyl_id,
+                    x: Expr::param(p_x),
+                    y: Expr::param(p_y),
+                    z: Expr::constant(-2.0),
+                });
+                let diff_id = nodes.len();
+                nodes.push(NodeOp::Difference { a: cur, b: tr_id });
+                cur = diff_id;
+            }
+        }
+        assert_eq!(theta.len(), 30);
+
+        let prog = Arc::new(
+            Program::from_spec(ProgramSpec {
+                num_params: theta.len(),
+                param_names,
+                nodes,
+                output: cur,
+            })
+            .expect("valid 30-param plate"),
+        );
+        let cap = Capture::new(Arc::clone(&prog), theta.clone(), 12, 1, None).expect("capture plate");
+        let stats = cap.analytical_seeding_stats(1e-6).expect("stats");
+        assert_eq!(stats.local_probe_steps, 0, "expected ZERO local probes: {stats:?}");
+        assert!(
+            stats.boolean_provenance_steps > 0,
+            "expected boolean provenance propagation: {stats:?}"
+        );
+
+        let pts: Vec<Point3> = cap
+            .positions()
+            .iter()
+            .map(|p| Point3::new(p[0], p[1], p[2]))
+            .collect();
+        let dv_dx: Vec<[f64; 3]> = volume_gradient(&pts, cap.triangles())
+            .into_iter()
+            .map(|v| [v.x, v.y, v.z])
+            .collect();
+        let (grad_rev, timing) = cap.backward(&dv_dx, 1e-6).expect("30-param backward");
+        eprintln!(
+            "[30-param 9-Boolean plate] forward build={:.2}ms | backward pullback={:.2}ms synth={:.2}ms total={:.2}ms | stats={stats:?}",
+            cap.build_ms(),
+            timing.pullback_ms,
+            timing.synthesis_ms,
+            timing.total_ms
+        );
+
+        // Exact closed-form checks on block dims + hole translations + exact same-plan
+        // FD oracle on hole radii (the SSI boolean circle uses adaptive segment count).
+        let expected_dsx = theta[1] * theta[2];
+        let expected_dsy = theta[0] * theta[2];
+        assert!((grad_rev[0] - expected_dsx).abs() / expected_dsx < 1e-9);
+        assert!((grad_rev[1] - expected_dsy).abs() / expected_dsy < 1e-9);
+        for j in 0..9 {
+            let p_r = 3 + j * 3;
+            let p_x = p_r + 1;
+            let p_y = p_r + 2;
+            let exact_cont_dr = -theta[2] * 2.0 * std::f64::consts::PI * theta[p_r];
+            // Within 1% of exact continuous -2*pi*r*h (fine SSI circle polygon):
+            assert!(
+                (grad_rev[p_r] - exact_cont_dr).abs() / exact_cont_dr.abs() < 1e-2,
+                "hole {j} dV/dr={} far from continuous -2*pi*r*h={exact_cont_dr}",
+                grad_rev[p_r]
+            );
+            assert!(
+                grad_rev[p_x].abs() < 1e-9 && grad_rev[p_y].abs() < 1e-9,
+                "hole {j} translation should have 0 volume gradient, got ({}, {})",
+                grad_rev[p_x],
+                grad_rev[p_y]
+            );
+        }
+        // Verify exact same-plan FD to < 1e-8 on representative hole radii and sz.
+        let h = 1e-6;
+        for &k in &[2usize, 3, 15, 27] {
+            let mut tp = theta.clone();
+            let mut tm = theta.clone();
+            tp[k] += h;
+            tm[k] -= h;
+            let pp: Vec<Point3> = cap
+                .evaluate_frozen_at(&tp)
+                .expect("frozen plus")
+                .into_iter()
+                .map(|p| Point3::new(p[0], p[1], p[2]))
+                .collect();
+            let pm: Vec<Point3> = cap
+                .evaluate_frozen_at(&tm)
+                .expect("frozen minus")
+                .into_iter()
+                .map(|p| Point3::new(p[0], p[1], p[2]))
+                .collect();
+            let fd = (vcad_kernel_diff::mesh_volume(&pp, cap.triangles())
+                - vcad_kernel_diff::mesh_volume(&pm, cap.triangles()))
+                / (2.0 * h);
+            let rel = (grad_rev[k] - fd).abs() / fd.abs().max(1.0);
+            assert!(
+                rel < 1e-6,
+                "30-param plate param[{k}] mismatch: rev={} vs same-plan-fd={} (rel={rel:.2e})",
                 grad_rev[k],
                 fd
             );

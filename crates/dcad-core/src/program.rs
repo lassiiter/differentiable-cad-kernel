@@ -382,6 +382,8 @@ pub struct Program {
     used_params: BTreeSet<usize>,
     /// Transitive parameter dependencies for each node in the DAG (enables subtree caching).
     node_deps: Vec<BTreeSet<usize>>,
+    /// Direct parent (input) node indices for each node.
+    parents: Vec<Vec<usize>>,
     /// Nodes reachable from `spec.output` (dead branches are skipped at evaluation).
     reachable: Vec<bool>,
 }
@@ -473,6 +475,7 @@ impl Program {
             spec,
             used_params,
             node_deps,
+            parents,
             reachable,
         })
     }
@@ -499,6 +502,16 @@ impl Program {
         &self.spec
     }
 
+    pub fn is_reachable(&self, node: usize) -> bool {
+        self.reachable.get(node).copied().unwrap_or(false)
+    }
+
+    pub fn node_depends_on(&self, node: usize, param: usize) -> bool {
+        self.node_deps
+            .get(node)
+            .is_some_and(|deps| deps.contains(&param))
+    }
+
     /// Build all intermediate solids and the final output `Solid` at `theta`.
     pub fn build_all_solids(&self, theta: &[f64]) -> Result<Vec<Solid>, CoreError> {
         if theta.len() != self.spec.num_params {
@@ -507,11 +520,77 @@ impl Program {
                 got: theta.len(),
             });
         }
-        let result = catch_unwind(AssertUnwindSafe(|| self.build_solids_inner(theta, None)));
+        let result = catch_unwind(AssertUnwindSafe(|| {
+            self.build_solids_inner(theta, None, &self.reachable, self.spec.nodes.len())
+        }));
         match result {
             Ok(res) => res,
             Err(payload) => Err(CoreError::KernelPanic(panic_message(payload))),
         }
+    }
+
+    /// Build ONLY the ancestor subgraph of `target_node` (reusing cached `base_solids`
+    /// for every node that does not depend on `changed_param`), returning `target_node`'s
+    /// exact `BRepSolid`. Used by provenance-tracked local-node probes so downstream
+    /// Booleans and unrelated branches are never rebuilt.
+    pub fn build_node_incremental(
+        &self,
+        theta: &[f64],
+        target_node: usize,
+        changed_param: usize,
+        base_solids: &[Solid],
+    ) -> Result<BRepSolid, CoreError> {
+        if theta.len() != self.spec.num_params {
+            return Err(CoreError::ParamCountMismatch {
+                expected: self.spec.num_params,
+                got: theta.len(),
+            });
+        }
+        if target_node >= self.spec.nodes.len() {
+            return Err(CoreError::InvalidSpec(format!(
+                "target_node {target_node} out of bounds for {} nodes",
+                self.spec.nodes.len()
+            )));
+        }
+        if base_solids.len() != self.spec.nodes.len() {
+            return Err(CoreError::InvalidSpec(format!(
+                "base_solids length {} does not match node count {}",
+                base_solids.len(),
+                self.spec.nodes.len()
+            )));
+        }
+        let mut active = vec![false; target_node + 1];
+        let mut stack = vec![target_node];
+        while let Some(u) = stack.pop() {
+            if !active[u] {
+                active[u] = true;
+                for &p in &self.parents[u] {
+                    if !active[p] {
+                        stack.push(p);
+                    }
+                }
+            }
+        }
+        let result = catch_unwind(AssertUnwindSafe(|| {
+            self.build_solids_inner(
+                theta,
+                Some((changed_param, base_solids)),
+                &active,
+                target_node + 1,
+            )
+        }));
+        let solids = match result {
+            Ok(res) => res?,
+            Err(payload) => return Err(CoreError::KernelPanic(panic_message(payload))),
+        };
+        let solid = &solids[target_node];
+        if let Some(why) = solid.why_not_brep() {
+            return Err(CoreError::DegradedToMesh(why));
+        }
+        solid
+            .as_brep()
+            .cloned()
+            .ok_or_else(|| CoreError::DegradedToMesh("solid has no B-rep payload".into()))
     }
 
     /// Build the exact `BRepSolid` at `theta`, reusing cached intermediate solids from
@@ -522,34 +601,7 @@ impl Program {
         changed_param: usize,
         base_solids: &[Solid],
     ) -> Result<BRepSolid, CoreError> {
-        if theta.len() != self.spec.num_params {
-            return Err(CoreError::ParamCountMismatch {
-                expected: self.spec.num_params,
-                got: theta.len(),
-            });
-        }
-        if base_solids.len() != self.spec.nodes.len() {
-            return Err(CoreError::InvalidSpec(format!(
-                "base_solids length {} does not match node count {}",
-                base_solids.len(),
-                self.spec.nodes.len()
-            )));
-        }
-        let result = catch_unwind(AssertUnwindSafe(|| {
-            self.build_solids_inner(theta, Some((changed_param, base_solids)))
-        }));
-        let solids = match result {
-            Ok(res) => res?,
-            Err(payload) => return Err(CoreError::KernelPanic(panic_message(payload))),
-        };
-        let solid = &solids[self.spec.output];
-        if let Some(why) = solid.why_not_brep() {
-            return Err(CoreError::DegradedToMesh(why));
-        }
-        solid
-            .as_brep()
-            .cloned()
-            .ok_or_else(|| CoreError::DegradedToMesh("solid has no B-rep payload".into()))
+        self.build_node_incremental(theta, self.spec.output, changed_param, base_solids)
     }
 
     /// Build the exact `Solid` at parameter vector `theta` (catching kernel panics).
@@ -586,11 +638,13 @@ impl Program {
         &self,
         theta: &[f64],
         cache: Option<(usize, &[Solid])>,
+        active: &[bool],
+        limit: usize,
     ) -> Result<Vec<Solid>, CoreError> {
-        let mut solids: Vec<Solid> = Vec::with_capacity(self.spec.nodes.len());
+        let mut solids: Vec<Solid> = Vec::with_capacity(limit);
 
-        for (i, node) in self.spec.nodes.iter().enumerate() {
-            if !self.reachable[i] {
+        for (i, node) in self.spec.nodes.iter().take(limit).enumerate() {
+            if !active[i] {
                 solids.push(Solid::empty());
                 continue;
             }

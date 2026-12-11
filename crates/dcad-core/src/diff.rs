@@ -18,6 +18,7 @@ use vcad_kernel_tessellate::TessellationParams;
 
 use crate::error::{CoreError, TopoSig};
 use crate::program::{panic_message, Program};
+use crate::seed::{synthesize_all_analytical, synthesize_single_analytical, SeedingStats};
 
 /// Count of each geometric surface kind present in a captured B-rep.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -415,7 +416,8 @@ impl Capture {
         };
         let pullback_ms = t_pb.elapsed().as_secs_f64() * 1e3;
 
-        // 2. Synthesize parameter-to-surface seedings in parallel (cached for retain_graph=True).
+        // 2. Synthesize parameter-to-surface seedings in parallel via provenance-tracked
+        //    analytical propagation (cached for retain_graph=True).
         let t_syn = Instant::now();
         let h_bits = probe_h.to_bits();
         let cached = self
@@ -426,17 +428,32 @@ impl Capture {
         let seedings: Vec<(usize, ParamSeeding)> = match cached {
             Some(s) => s,
             None => {
-                let prepared = match catch_unwind(AssertUnwindSafe(|| {
-                    prepare_synthesis(&self.canonical)
-                })) {
-                    Ok(res) => res.map_err(|e| CoreError::from_diff(e, "prepare_synthesis"))?,
-                    Err(payload) => return Err(CoreError::KernelPanic(panic_message(payload))),
+                let computed: Vec<(usize, ParamSeeding)> = match &self.base_solids {
+                    Some(base_solids) => {
+                        let (s, _stats) = synthesize_all_analytical(
+                            &self.program,
+                            &self.theta,
+                            base_solids,
+                            probe_h,
+                        )?;
+                        s
+                    }
+                    None => {
+                        let prepared = match catch_unwind(AssertUnwindSafe(|| {
+                            prepare_synthesis(&self.canonical)
+                        })) {
+                            Ok(res) => res
+                                .map_err(|e| CoreError::from_diff(e, "prepare_synthesis"))?,
+                            Err(payload) => {
+                                return Err(CoreError::KernelPanic(panic_message(payload)))
+                            }
+                        };
+                        let used: Vec<usize> = self.program.used_params().iter().copied().collect();
+                        used.into_par_iter()
+                            .map(|k| Ok((k, self.synthesize_param_prepared(&prepared, k, probe_h)?)))
+                            .collect::<Result<Vec<_>, CoreError>>()?
+                    }
                 };
-                let used: Vec<usize> = self.program.used_params().iter().copied().collect();
-                let computed: Vec<(usize, ParamSeeding)> = used
-                    .into_par_iter()
-                    .map(|k| Ok((k, self.synthesize_param_prepared(&prepared, k, probe_h)?)))
-                    .collect::<Result<Vec<_>, CoreError>>()?;
                 if let Ok(mut guard) = self.seeding_cache.lock() {
                     *guard = Some((h_bits, computed.clone()));
                 }
@@ -468,6 +485,17 @@ impl Capture {
         ))
     }
 
+    /// Return provenance-tracked analytical seeding statistics for this capture.
+    pub fn analytical_seeding_stats(&self, probe_h: f64) -> Result<SeedingStats, CoreError> {
+        let base_solids = self
+            .base_solids
+            .as_deref()
+            .ok_or_else(|| CoreError::InvalidSpec("capture was created with retain_for_grad=false".into()))?;
+        let (_s, stats) =
+            synthesize_all_analytical(&self.program, &self.theta, base_solids, probe_h)?;
+        Ok(stats)
+    }
+
     /// Compute forward-mode per-vertex velocities `dx/dtheta_k` (for diagnostics / gradchecks).
     pub fn forward_velocities(
         &self,
@@ -483,9 +511,23 @@ impl Capture {
         if !self.program.used_params().contains(&param_idx) {
             return Ok(vec![[0.0, 0.0, 0.0]; self.positions.len()]);
         }
-        let prepared = prepare_synthesis(&self.canonical)
-            .map_err(|e| CoreError::from_diff(e, "prepare_synthesis"))?;
-        let seeding = self.synthesize_param_prepared(&prepared, param_idx, probe_h)?;
+        let seeding = match &self.base_solids {
+            Some(base_solids) => {
+                let (s, _stats) = synthesize_single_analytical(
+                    &self.program,
+                    &self.theta,
+                    base_solids,
+                    param_idx,
+                    probe_h,
+                )?;
+                s
+            }
+            None => {
+                let prepared = prepare_synthesis(&self.canonical)
+                    .map_err(|e| CoreError::from_diff(e, "prepare_synthesis"))?;
+                self.synthesize_param_prepared(&prepared, param_idx, probe_h)?
+            }
+        };
         let seam = match catch_unwind(AssertUnwindSafe(|| {
             evaluate_with_sensitivity(&self.canonical, &self.plan, &seeding)
         })) {

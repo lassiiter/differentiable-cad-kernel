@@ -173,6 +173,7 @@ dependencies = [
  "rayon",
  "serde",
  "serde_json",
+ "tang",
  "thiserror",
  "vcad-kernel",
  "vcad-kernel-diff",

@@ -17,53 +17,18 @@
 
 use std::path::Path;
 
-#[cfg(feature = "analysis")]
-pub use vcad_kernel_acoustics;
-#[cfg(feature = "analysis")]
-pub use vcad_kernel_antenna;
 pub use vcad_kernel_booleans;
-#[cfg(feature = "analysis")]
-pub use vcad_kernel_calibration;
-pub use vcad_kernel_cam;
-pub use vcad_kernel_constraints;
-pub use vcad_kernel_cost;
-pub use vcad_kernel_dfm;
-#[cfg(feature = "analysis")]
-pub use vcad_kernel_em;
-#[cfg(feature = "analysis")]
-pub use vcad_kernel_enclosure;
-#[cfg(feature = "analysis")]
-pub use vcad_kernel_fea;
 pub use vcad_kernel_fillet;
-#[cfg(feature = "analysis")]
-pub use vcad_kernel_flow;
 pub use vcad_kernel_geom;
 pub use vcad_kernel_math;
 pub use vcad_kernel_naming;
-#[cfg(feature = "analysis")]
-pub use vcad_kernel_neutronics;
-#[cfg(feature = "analysis")]
-pub use vcad_kernel_particle;
-#[cfg(feature = "analysis")]
-pub use vcad_kernel_photonics;
 pub use vcad_kernel_primitives;
-#[cfg(feature = "analysis")]
-pub use vcad_kernel_qcd;
-pub use vcad_kernel_sheet;
 pub use vcad_kernel_shell;
 pub use vcad_kernel_sketch;
 pub use vcad_kernel_step;
-pub use vcad_kernel_stocksim;
 pub use vcad_kernel_sweep;
 pub use vcad_kernel_tessellate;
-pub use vcad_kernel_text;
-#[cfg(feature = "analysis")]
-pub use vcad_kernel_thermal;
-#[cfg(feature = "analysis")]
-pub use vcad_kernel_tolerance;
 pub use vcad_kernel_topo;
-#[cfg(feature = "analysis")]
-pub use vcad_kernel_topopt;
 
 pub mod faces;
 
@@ -74,16 +39,6 @@ pub use analytic_clearance::{refine_cylinder_clearance, ClearanceBasis, RefinedC
 /// Quickhull convex hull of a point cloud (mesh-backed `Hull` op).
 pub mod hull;
 pub use faces::{inspect_faces, FaceInfo, FaceQueryError, FaceReport};
-
-pub mod cam_verify;
-pub use cam_verify::verify_toolpaths;
-
-pub mod turning_profile;
-pub use turning_profile::{turning_profile, FaceEnd, TurningAxis, TurningProfileError};
-
-pub mod sheet_fold;
-pub mod sheet_json;
-pub use sheet_fold::folded_sheet_solid;
 
 mod sweep_rotate;
 pub use sweep_rotate::{DEFAULT_COVER_MM, DEFAULT_SAG_MM, MAX_SWEEP_SAMPLES};
@@ -2123,24 +2078,6 @@ impl Solid {
             }
             _ => self.to_mesh(segments),
         }
-    }
-
-    /// Run SIMP topology optimization inside this solid's volume.
-    ///
-    /// The solid's tessellation becomes the design domain (material can
-    /// only appear where the solid already has volume); the spec supplies
-    /// loads, supports, and the target volume fraction. Returns the
-    /// optimized organic structure as a mesh-backed solid together with
-    /// the run diagnostics (compliance history, achieved volume fraction,
-    /// grid size).
-    #[cfg(feature = "analysis")]
-    pub fn topology_optimize(
-        &self,
-        spec: &vcad_kernel_topopt::TopoOptSpec,
-    ) -> Result<(Solid, vcad_kernel_topopt::TopoOptResult), vcad_kernel_topopt::TopoOptError> {
-        let mesh = self.to_mesh(self.segments);
-        let result = vcad_kernel_topopt::optimize_mesh(&mesh, spec)?;
-        Ok((Solid::from_mesh(result.mesh.clone()), result))
     }
 
     /// Compute the volume of the solid from its triangle mesh.

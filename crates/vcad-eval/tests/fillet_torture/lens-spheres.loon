@@ -1,3 +1,0 @@
-; Lens from two intersecting spheres: a single sphere-sphere curved edge.
-[let body [intersection [translate 4.0 0.0 0.0 [sphere 5.0]] [sphere 5.0]]]
-#[[fillet 0.5 body] body]

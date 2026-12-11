@@ -1,447 +1,76 @@
 [workspace]
 resolver = "2"
 members = [
-    # cargo-fuzz targets (member for workspace deps/patches; not a default member).
-    "fuzz",
-    "crates/vcad-ir",
-    "crates/vcad-receipt",
-    "crates/vcad-receipt-verify",
-    "crates/vcad-atoms",
-    "crates/vcad-parts",
-    "crates/vcad-printcheck",
+    # Exact B-rep kernel.
     "crates/vcad-kernel-math",
     "crates/vcad-kernel-topo",
     "crates/vcad-kernel-geom",
+    "crates/vcad-kernel-nurbs",
     "crates/vcad-kernel-primitives",
     "crates/vcad-kernel-naming",
     "crates/vcad-kernel-tessellate",
     "crates/vcad-kernel-booleans",
-    "crates/vcad-kernel-nurbs",
     "crates/vcad-kernel-fillet",
     "crates/vcad-kernel-sketch",
-    "crates/vcad-kernel-text",
     "crates/vcad-kernel-sweep",
     "crates/vcad-kernel-shell",
-    "crates/vcad-kernel-sheet",
     "crates/vcad-kernel-step",
-    "crates/vcad-kernel-export",
-    "crates/vcad-kernel",
-    "crates/vcad-kernel-constraints",
-    "crates/vcad-design-constraints",
-    "crates/vcad-kernel-diff",
-    "crates/vcad-kernel-adjoint",
-    "crates/vcad-kernel-antenna",
-    "crates/vcad-kernel-neutronics",
-    "crates/vcad-kernel-photon-dose",
-    "crates/vcad-kernel-particle",
-    "crates/vcad-solver-tools",
-    "crates/vcad-kernel-optics",
-    "crates/vcad-kernel-acoustics",
-    "crates/vcad-kernel-em",
-    "crates/vcad-kernel-magnetostatic",
-    "crates/vcad-kernel-enclosure",
-    "crates/vcad-kernel-orbit",
-    "crates/vcad-kernel-qcd",
-    "crates/vcad-kernel-wasm",
-    "crates/vcad-site-wasm",
-    "crates/vcad-kernel-drafting",
-    "crates/vcad-cli",
-    "crates/vcad-diff",
-    "crates/vcad-kernel-gpu",
-    "crates/vcad-kernel-raytrace",
-    "crates/vcad-kernel-urdf",
-    "crates/vcad-kernel-physics",
-    "crates/vcad-kernel-atoms",
-    "crates/vcad-render",
-    "crates/vcad-typst",
-    "crates/wasmosis",
-    "crates/wasmosis/wasmosis-macro",
-    "crates/vcad-slicer",
-    "crates/vcad-slicer-gcode",
-    "crates/vcad-slicer-bambu",
-    "crates/vcad-kernel-cam",
-    "crates/vcad-kernel-stocksim",
-    "crates/vcad-kernel-topopt",
-    "crates/vcad-kernel-photonics",
-    "crates/vcad-kernel-thermal",
-    "crates/vcad-kernel-flow",
-    "crates/vcad-kernel-fea",
-    "crates/vcad-sound",
-    "crates/vcad-runtime",
-    "crates/vcad-kernel-cost",
-    "crates/vcad-kernel-dfm",
-    "crates/vcad-kernel-features",
-    "crates/vcad-kernel-tolerance",
-    "crates/vcad-kernel-calibration",
-    "crates/vcad-crdt",
-    "crates/vcad-app",
-    "crates/vcad-chat",
-    "crates/vcad-eval",
-    "crates/vcad-kernel-assembly",
-    "crates/vcad-loon",
-    "crates/vcad-sim",
-    "crates/vcad-ecad-package",
-    "crates/vcad-ecad-parts",
-    "crates/vcad-ecad-symbols",
-    "crates/vcad-ecad-schematic",
-    "crates/vcad-ecad-pcb",
-    "crates/vcad-ecad-verify",
-    "crates/vcad-ecad-source",
-    "crates/vcad-ecad-export",
-    "crates/vcad-ecad-fabprep",
-    "crates/vcad-ecad-sim",
-    "crates/vcad-ecad-diff",
-    "crates/vcad-ecad-diff-wasm",
-    "crates/vcad-gdsii",
-    "crates/vcad-process",
     "crates/stepperoni",
-    "crates/termview",
-    "crates/vcad-embroidery",
-    "crates/vcad-embroidery-pes",
-    "crates/vcad-embroidery-dst",
-    "crates/vcad-ffi",
-    "crates/vcad-tool-derive",
-    "crates/vcad-mcp",
-    "crates/vcad-i18n",
-    "crates/vcad-torture",
-    "mecheval/graders",
-]
-
-default-members = [
-    "crates/vcad-ir",
-    "crates/vcad-receipt",
-    "crates/vcad-receipt-verify",
-    "crates/vcad-atoms",
-    "crates/vcad-parts",
-    "crates/vcad-printcheck",
-    "crates/vcad-kernel-math",
-    "crates/vcad-kernel-topo",
-    "crates/vcad-kernel-geom",
-    "crates/vcad-kernel-primitives",
-    "crates/vcad-kernel-naming",
-    "crates/vcad-kernel-tessellate",
-    "crates/vcad-kernel-booleans",
-    "crates/vcad-kernel-nurbs",
-    "crates/vcad-kernel-fillet",
-    "crates/vcad-kernel-sketch",
-    "crates/vcad-kernel-text",
-    "crates/vcad-kernel-sweep",
-    "crates/vcad-kernel-shell",
-    "crates/vcad-kernel-sheet",
-    "crates/vcad-kernel-step",
-    "crates/vcad-kernel-export",
     "crates/vcad-kernel",
-    "crates/vcad-kernel-constraints",
-    "crates/vcad-design-constraints",
+    # Differentiable seam (frozen-topology parameter gradients).
     "crates/vcad-kernel-diff",
-    "crates/vcad-kernel-adjoint",
-    "crates/vcad-kernel-antenna",
-    "crates/vcad-kernel-neutronics",
-    "crates/vcad-kernel-photon-dose",
-    "crates/vcad-kernel-particle",
-    "crates/vcad-solver-tools",
-    "crates/vcad-kernel-optics",
-    "crates/vcad-kernel-acoustics",
-    "crates/vcad-kernel-em",
-    "crates/vcad-kernel-magnetostatic",
-    "crates/vcad-kernel-enclosure",
-    "crates/vcad-kernel-orbit",
-    "crates/vcad-kernel-qcd",
-    "crates/vcad-kernel-wasm",
-    "crates/vcad-kernel-drafting",
-    "crates/vcad-cli",
-    "crates/vcad-diff",
-    "crates/vcad-kernel-gpu",
-    "crates/vcad-kernel-raytrace",
-    "crates/vcad-kernel-urdf",
-    "crates/vcad-kernel-physics",
-    "crates/vcad-kernel-atoms",
-    "crates/vcad-render",
-    "crates/wasmosis",
-    "crates/wasmosis/wasmosis-macro",
-    "crates/vcad-slicer",
-    "crates/vcad-slicer-gcode",
-    "crates/vcad-slicer-bambu",
-    "crates/vcad-kernel-cam",
-    "crates/vcad-kernel-stocksim",
-    "crates/vcad-kernel-topopt",
-    "crates/vcad-kernel-photonics",
-    "crates/vcad-kernel-thermal",
-    "crates/vcad-kernel-flow",
-    "crates/vcad-kernel-fea",
-    "crates/vcad-sound",
-    "crates/vcad-runtime",
-    "crates/vcad-kernel-cost",
-    "crates/vcad-kernel-dfm",
-    "crates/vcad-kernel-features",
-    "crates/vcad-kernel-tolerance",
-    "crates/vcad-kernel-calibration",
-    "crates/vcad-crdt",
-    "crates/vcad-app",
-    "crates/vcad-chat",
-    "crates/vcad-eval",
-    "crates/vcad-kernel-assembly",
-    "crates/vcad-loon",
-    "crates/vcad-sim",
-    "crates/vcad-ecad-package",
-    "crates/vcad-ecad-parts",
-    "crates/vcad-ecad-symbols",
-    "crates/vcad-ecad-schematic",
-    "crates/vcad-ecad-pcb",
-    "crates/vcad-ecad-verify",
-    "crates/vcad-ecad-source",
-    "crates/vcad-ecad-export",
-    "crates/vcad-ecad-fabprep",
-    "crates/vcad-ecad-sim",
-    "crates/vcad-ecad-diff",
-    "crates/vcad-ecad-diff-wasm",
-    "crates/vcad-gdsii",
-    "crates/vcad-process",
-    "crates/stepperoni",
-    "crates/termview",
-    "crates/vcad-embroidery",
-    "crates/vcad-embroidery-pes",
-    "crates/vcad-embroidery-dst",
-    "crates/vcad-ffi",
-    "crates/vcad-tool-derive",
-    "crates/vcad-mcp",
-    "crates/vcad-i18n",
-    "crates/vcad-torture",
-    "mecheval/graders",
 ]
 
 [workspace.package]
 version = "0.11.0"
 edition = "2021"
+# Kept exactly as upstream declares it for the kernel crates (upstream's
+# repository-level LICENSE file is Apache-2.0; see NOTICE).
 license = "MIT"
-repository = "https://github.com/ecto/vcad"
+repository = "https://github.com/lassiiter/vcad"
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
-# float_roundtrip: exact f64 parsing, so save → load never perturbs geometry
-# (the default parser can be off by one ulp).
+# float_roundtrip: exact f64 parsing, so save -> load never perturbs geometry.
 serde_json = { version = "1", features = ["float_roundtrip"] }
 thiserror = "2"
-# Sibling-repo deps are declared by registry version and redirected to the
-# sibling checkout by `[patch.crates-io]` below, so a downstream that pulls
-# vcad by git (kosm does) can resolve them -- a `path` outside the repo is
-# unreachable from a git checkout. Bump these when the sibling repo cuts a
-# release; sync-version.mjs does NOT touch them.
-# kosm-render is the renderer: rays, hierarchies, the path tracer and the wgpu
-# tier, generic over geometry. It comes from crates.io like any other
-# dependency; kosm itself keeps one copy in its graph with a `[patch.crates-io]`
-# onto its in-repo crate, and a consumer that wants a development kosm-render
-# does the same in an untracked .cargo/config.toml.
-kosm-render = "0.2"
-# irys-recon (image to CAD) is not on crates.io (publish = false): pinned by
-# rev to a commit on ecto/irys main. Only vcad-ffi links it (the Mac app's
-# experimental "Import from Photos").
-irys-recon = { git = "https://github.com/ecto/irys", rev = "74aa00985a7405db7fd857462e451299a1390bd9" }
-tang ={ version = "0.2.1" }
-tang-la = { version = "0.1.1" }
-tang-expr = { version = "0.2" }
-tang-optim = { version = "0.2.0" }
-tang-sparse = { version = "0.1.1" }
-tang-compile = { version = "0.1.1" }
-# phyz comes from crates.io, so every vcad crate that depends on it is
-# publishable. Bump deliberately, in its own commit, so a physics change to vcad
-# is always attributable. Local sibling checkouts: see .cargo/config.toml.example.
-phyz = { version = "0.4.1" }
-phyz-model = { version = "0.4.1" }
-phyz-math = { version = "0.4.1" }
-phyz-gpu = { version = "0.4.1" }
-phyz-md = { version = "0.4.1" }
 slotmap = "1"
-anyhow = "1"
-toml = "0.8"
-gltf = { version = "1.4" }
-base64 = { version = "0.22" }
-opencascade = { version = "0.2" }
-geo = { version = "0.33" }
-# Intra-workspace deps. Versions are kept lockstep with workspace.package.version
-# by scripts/sync-version.mjs — don't hand-edit them, edit a changelog entry and
-# run `npm run version:sync`.
-vcad-ir = { path = "crates/vcad-ir", version = "0.11.0" }
-vcad-receipt = { path = "crates/vcad-receipt", version = "0.11.0" }
-vcad-receipt-verify = { path = "crates/vcad-receipt-verify", version = "0.11.0" }
-vcad-atoms = { path = "crates/vcad-atoms", version = "0.11.0" }
-vcad-parts = { path = "crates/vcad-parts", version = "0.11.0" }
-vcad-printcheck = { path = "crates/vcad-printcheck", version = "0.11.0" }
+# tang: dual numbers, small linear algebra, and L-BFGS from Municipal Robotics
+# (MIT OR Apache-2.0). Pinned from crates.io; we use 4 of its 31 crates.
+tang = { version = "0.2.1" }
+tang-optim = { version = "0.2.0" }
+
+# Intra-workspace crates.
 vcad-kernel = { path = "crates/vcad-kernel", version = "0.11.0" }
 vcad-kernel-math = { path = "crates/vcad-kernel-math", version = "0.11.0" }
 vcad-kernel-topo = { path = "crates/vcad-kernel-topo", version = "0.11.0" }
 vcad-kernel-geom = { path = "crates/vcad-kernel-geom", version = "0.11.0" }
+vcad-kernel-nurbs = { path = "crates/vcad-kernel-nurbs", version = "0.11.0" }
 vcad-kernel-primitives = { path = "crates/vcad-kernel-primitives", version = "0.11.0" }
 vcad-kernel-naming = { path = "crates/vcad-kernel-naming", version = "0.11.0" }
 vcad-kernel-tessellate = { path = "crates/vcad-kernel-tessellate", version = "0.11.0" }
-vcad-kernel-assembly = { path = "crates/vcad-kernel-assembly", version = "0.11.0" }
 vcad-kernel-booleans = { path = "crates/vcad-kernel-booleans", version = "0.11.0" }
-vcad-kernel-nurbs = { path = "crates/vcad-kernel-nurbs", version = "0.11.0" }
 vcad-kernel-fillet = { path = "crates/vcad-kernel-fillet", version = "0.11.0" }
 vcad-kernel-sketch = { path = "crates/vcad-kernel-sketch", version = "0.11.0" }
 vcad-kernel-sweep = { path = "crates/vcad-kernel-sweep", version = "0.11.0" }
 vcad-kernel-shell = { path = "crates/vcad-kernel-shell", version = "0.11.0" }
-vcad-kernel-sheet = { path = "crates/vcad-kernel-sheet", version = "0.11.0" }
 vcad-kernel-step = { path = "crates/vcad-kernel-step", version = "0.11.0" }
-vcad-kernel-export = { path = "crates/vcad-kernel-export", version = "0.11.0" }
-vcad-kernel-constraints = { path = "crates/vcad-kernel-constraints", version = "0.11.0" }
-vcad-design-constraints = { path = "crates/vcad-design-constraints", version = "0.11.0" }
 vcad-kernel-diff = { path = "crates/vcad-kernel-diff", version = "0.11.0" }
-vcad-kernel-adjoint = { path = "crates/vcad-kernel-adjoint", version = "0.11.0" }
-vcad-kernel-antenna = { path = "crates/vcad-kernel-antenna", version = "0.11.0" }
-vcad-kernel-neutronics = { path = "crates/vcad-kernel-neutronics", version = "0.11.0" }
-vcad-kernel-photon-dose = { path = "crates/vcad-kernel-photon-dose", version = "0.11.0" }
-vcad-kernel-particle = { path = "crates/vcad-kernel-particle", version = "0.11.0" }
-vcad-solver-tools = { path = "crates/vcad-solver-tools" }
-vcad-kernel-optics = { path = "crates/vcad-kernel-optics", version = "0.11.0" }
-vcad-kernel-acoustics = { path = "crates/vcad-kernel-acoustics", version = "0.11.0" }
-vcad-kernel-em = { path = "crates/vcad-kernel-em", version = "0.11.0" }
-vcad-kernel-magnetostatic = { path = "crates/vcad-kernel-magnetostatic", version = "0.11.0" }
-vcad-kernel-enclosure = { path = "crates/vcad-kernel-enclosure", version = "0.11.0" }
-vcad-kernel-orbit = { path = "crates/vcad-kernel-orbit", version = "0.11.0" }
-vcad-kernel-qcd = { path = "crates/vcad-kernel-qcd", version = "0.11.0" }
-vcad-kernel-drafting = { path = "crates/vcad-kernel-drafting", version = "0.11.0" }
-vcad-kernel-gpu = { path = "crates/vcad-kernel-gpu", version = "0.11.0" }
-vcad-kernel-raytrace = { path = "crates/vcad-kernel-raytrace", version = "0.11.0" }
-vcad-kernel-urdf = { path = "crates/vcad-kernel-urdf", version = "0.11.0" }
-vcad-kernel-physics = { path = "crates/vcad-kernel-physics", version = "0.11.0" }
-vcad-kernel-atoms = { path = "crates/vcad-kernel-atoms", version = "0.11.0" }
-wasmosis = { path = "crates/wasmosis", version = "0.11.0" }
-wasmosis-macro = { path = "crates/wasmosis/wasmosis-macro", version = "0.11.0" }
-vcad-slicer = { path = "crates/vcad-slicer", version = "0.11.0" }
-vcad-kernel-cost = { path = "crates/vcad-kernel-cost", version = "0.11.0" }
-vcad-kernel-dfm = { path = "crates/vcad-kernel-dfm", version = "0.11.0" }
-vcad-kernel-features = { path = "crates/vcad-kernel-features", version = "0.11.0" }
-vcad-kernel-tolerance = { path = "crates/vcad-kernel-tolerance", version = "0.11.0" }
-vcad-kernel-calibration = { path = "crates/vcad-kernel-calibration", version = "0.11.0" }
-vcad-slicer-gcode = { path = "crates/vcad-slicer-gcode", version = "0.11.0" }
-vcad-slicer-bambu = { path = "crates/vcad-slicer-bambu", version = "0.11.0" }
-vcad-kernel-cam = { path = "crates/vcad-kernel-cam", version = "0.11.0" }
-vcad-kernel-stocksim = { path = "crates/vcad-kernel-stocksim", version = "0.11.0" }
-vcad-kernel-topopt = { path = "crates/vcad-kernel-topopt", version = "0.11.0" }
-vcad-kernel-photonics = { path = "crates/vcad-kernel-photonics", version = "0.11.0" }
-vcad-kernel-thermal = { path = "crates/vcad-kernel-thermal", version = "0.11.0" }
-vcad-kernel-flow = { path = "crates/vcad-kernel-flow", version = "0.11.0" }
-vcad-kernel-fea = { path = "crates/vcad-kernel-fea", version = "0.11.0" }
-vcad-sound = { path = "crates/vcad-sound" }
-vcad-runtime = { path = "crates/vcad-runtime" }
-vcad-kernel-text = { path = "crates/vcad-kernel-text", version = "0.11.0" }
-vcad-crdt = { path = "crates/vcad-crdt", version = "0.11.0" }
-vcad-app = { path = "crates/vcad-app", version = "0.11.0" }
-vcad-eval = { path = "crates/vcad-eval", version = "0.11.0" }
-vcad-loon = { path = "crates/vcad-loon", version = "0.11.0" }
-vcad-sim = { path = "crates/vcad-sim", version = "0.11.0" }
-vcad-ecad-package = { path = "crates/vcad-ecad-package", version = "0.11.0" }
-vcad-ecad-parts = { path = "crates/vcad-ecad-parts", version = "0.11.0" }
-vcad-ecad-symbols = { path = "crates/vcad-ecad-symbols", version = "0.11.0" }
-vcad-ecad-schematic = { path = "crates/vcad-ecad-schematic", version = "0.11.0" }
-vcad-ecad-pcb = { path = "crates/vcad-ecad-pcb", version = "0.11.0" }
-vcad-ecad-verify = { path = "crates/vcad-ecad-verify", version = "0.11.0" }
-vcad-ecad-source = { path = "crates/vcad-ecad-source", version = "0.11.0" }
-vcad-ecad-export = { path = "crates/vcad-ecad-export", version = "0.11.0" }
-vcad-ecad-fabprep = { path = "crates/vcad-ecad-fabprep", version = "0.11.0" }
-vcad-ecad-sim = { path = "crates/vcad-ecad-sim", version = "0.11.0" }
-vcad-ecad-diff = { path = "crates/vcad-ecad-diff", version = "0.11.0" }
-vcad-diff = { path = "crates/vcad-diff", version = "0.1" }
-vcad-i18n = { path = "crates/vcad-i18n", version = "0.11.0" }
-vcad-render = { path = "crates/vcad-render", version = "0.11.0", default-features = false }
-nom = "7"
-rstar = "0.12"
 stepperoni = { path = "crates/stepperoni", version = "0.1" }
-termview = { package = "vcad-termview", path = "crates/termview", version = "0.11.0" }
-vcad-embroidery = { path = "crates/vcad-embroidery", version = "0.11.0" }
-vcad-embroidery-pes = { path = "crates/vcad-embroidery-pes", version = "0.11.0" }
-vcad-embroidery-dst = { path = "crates/vcad-embroidery-dst", version = "0.11.0" }
-vcad-tool-derive = { path = "crates/vcad-tool-derive", version = "0.11.0" }
-vcad-mcp = { path = "crates/vcad-mcp", version = "0.11.0" }
-vcad-gdsii = { path = "crates/vcad-gdsii", version = "0.11.0" }
-vcad-process = { path = "crates/vcad-process", version = "0.11.0" }
 
-# GPU stack — version-pin here, each consumer opts into the features it needs.
-wgpu = { version = "30" }
-bytemuck = { version = "1.14", features = ["derive"] }
-pollster = "0.4"
-
-# Unwinding panics let the evaluator catch a kernel assertion (e.g. the
-# add_loop invariant in vcad-kernel-topo) and turn it into a per-root
-# failure instead of aborting the whole WASM module with an `unreachable`
-# trap. The ~small binary-size cost is worth keeping 19 good features
-# rendering when a 20th hits a kernel bug.
+# Unwinding panics let callers catch a kernel assertion and turn it into an
+# error instead of aborting the process (the Python bindings rely on this).
 [profile.release]
 panic = "unwind"
 
 [profile.dev]
 panic = "unwind"
-# The kernel is numerics-heavy and its tests run in this profile. Unoptimized
-# they are ~20x slower: the torr boolean catalogue alone took 20.8 min of the
-# stable Rust CI job's 25.4 min `cargo test` step at opt-level 0, and 7.9s at
-# opt-level 2 (same 24 tests, same machine). `debug_assertions` and overflow
-# checks stay on, unlike `--release` — see the vcad-kernel-fea override below,
-# which is the same trick applied to one crate before this was workspace-wide.
+# The kernel is numerics-heavy and its tests run in this profile; unoptimized
+# they are ~20x slower. Debug assertions and overflow checks stay on.
 opt-level = 2
-# Line tables keep panics/backtraces and profilers useful; full variable-level
-# DWARF was most of the debug-build codegen + link time and target-dir size.
 debug = "line-tables-only"
 split-debuginfo = "unpacked"
 
-# Third-party deps: no debuginfo at all (we never step into them), and full
-# optimization — they compile once and are cached, so opt-level 3 costs a clean
-# build a little and makes every test run that leans on them faster.
 [profile.dev.package."*"]
 opt-level = 3
 debug = false
-
-# Shipping binaries (`cargo build --profile dist -p vcad-render`): thin LTO +
-# one codegen unit + stripped symbols. `release` stays as-is for fast local
-# release builds. panic stays "unwind" — vcad-eval, vcad-render and vcad-ffi
-# rely on catch_unwind to turn kernel panics into errors.
-[profile.dist]
-inherits = "release"
-lto = "thin"
-codegen-units = 1
-strip = true
-
-# Size-optimized profile for the vcad.io landing-site kernel
-# (www/scripts/build-site-kernel.sh). opt-level 3 vs z measured there.
-[profile.site-wasm]
-inherits = "release"
-opt-level = "z"
-lto = true
-codegen-units = 1
-panic = "abort"
-strip = true
-
-# Size-optimized profile for the Typst plugin WASM
-# (scripts/build-typst-plugin.sh).
-[profile.typst-wasm]
-inherits = "release"
-opt-level = "z"
-lto = true
-codegen-units = 1
-panic = "abort"
-strip = true
-
-# The FEA refinement studies run PCG on ~100k-DOF systems in their tests;
-# unoptimized they take minutes, optimized seconds.
-[profile.dev.package.vcad-kernel-fea]
-opt-level = 3
-
-# Committed patches point inside this repo or at a git rev — never at a sibling
-# checkout, which a fresh clone would not have. Per-developer path overrides live
-# in an untracked `.cargo/config.toml` — copy `.cargo/config.toml.example`.
-[patch.crates-io]
-# atomic-wait 1.1.0 (via faer → spindle) has no platform module for
-# visionOS/tvOS, so the visionOS FFI build fails; the vendored copy adds them
-# to the libc++ (macos.rs) arm. Identical source otherwise.
-atomic-wait = { path = "third_party/atomic-wait" }
-# objc 0.2.7 (via metal → wgpu-hal) routes every non-macOS/iOS Apple target to
-# the GNUstep runtime (objc_msg_lookup), so the visionOS app fails to link;
-# the vendored copy adds tvOS/visionOS to the Apple arm. Identical otherwise.
-objc = { path = "third_party/objc" }
-# kosm-render ahead of its last crates.io release (0.2.0): textured materials
-# (procedural wood, fabric, triplanar images; ecto/kosm#32). Pinned by rev so a
-# fresh clone builds; drop this when kosm-render 0.2.x/0.3 is published.
-kosm-render = { git = "https://github.com/ecto/kosm", rev = "59b1d03ec45cf9e9a04ccbbbef0bcc06d8f559d4" }
-# loon-lang 0.7.0 on crates.io is published from this rev; the patch keeps
-# local checkouts and CI on exactly that source.
-loon-lang = { git = "https://github.com/ecto/loon", rev = "7b78f05e65900dfe21d93e9cc315dd261d099013" }

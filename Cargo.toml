@@ -19,6 +19,31 @@ members = [
     "crates/vcad-kernel",
     # Differentiable seam (frozen-topology parameter gradients).
     "crates/vcad-kernel-diff",
+    # Python front door: CAD DAG + reverse-mode VJP bridge, and its PyO3 module.
+    "crates/vcad-torch-core",
+    "crates/vcad-torch-py",
+]
+# `cargo build` / `cargo test` at the root skip the PyO3 module, which needs a
+# Python interpreter at build time (build it with maturin, or set PYO3_PYTHON
+# and pass --workspace).
+default-members = [
+    "crates/vcad-kernel-math",
+    "crates/vcad-kernel-topo",
+    "crates/vcad-kernel-geom",
+    "crates/vcad-kernel-nurbs",
+    "crates/vcad-kernel-primitives",
+    "crates/vcad-kernel-naming",
+    "crates/vcad-kernel-tessellate",
+    "crates/vcad-kernel-booleans",
+    "crates/vcad-kernel-fillet",
+    "crates/vcad-kernel-sketch",
+    "crates/vcad-kernel-sweep",
+    "crates/vcad-kernel-shell",
+    "crates/vcad-kernel-step",
+    "crates/stepperoni",
+    "crates/vcad-kernel",
+    "crates/vcad-kernel-diff",
+    "crates/vcad-torch-core",
 ]
 
 [workspace.package]

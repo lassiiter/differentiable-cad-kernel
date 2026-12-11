@@ -1,0 +1,23 @@
+[package]
+name = "vcad-torch-core"
+version.workspace = true
+edition.workspace = true
+license = "Apache-2.0"
+repository.workspace = true
+description = "Parametric CAD DAG evaluator and frozen-topology reverse-mode VJP bridge over vcad-kernel-diff"
+
+[dependencies]
+rayon = "1.10"
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+vcad-kernel = { workspace = true }
+vcad-kernel-diff = { workspace = true }
+vcad-kernel-fillet = { workspace = true }
+vcad-kernel-geom = { workspace = true }
+vcad-kernel-math = { workspace = true }
+vcad-kernel-primitives = { workspace = true }
+vcad-kernel-sketch = { workspace = true }
+vcad-kernel-sweep = { workspace = true }
+vcad-kernel-tessellate = { workspace = true }
+vcad-kernel-topo = { workspace = true }

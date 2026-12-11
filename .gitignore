@@ -1,82 +1,32 @@
+# Rust build artifacts
 /target
-*.stl
-# ...except probe-suite fixtures, which are test INPUTS, not build output.
-!crates/vcad-kernel-tessellate/tests/fixtures/**/*.stl
-*.dxf
-node_modules/
-packages/*/dist/
-packages/mcp/dist-viewer/
-packages/mcp/src/viewer-html.generated.ts
-packages/mcp/dist-live/
-packages/mcp/src/live-html.generated.ts
-packages/mcp/src/tools/mech-catalog.generated.ts
-packages/mcp/src/tools/orderable-catalog.generated.ts
-.next/
-out/
-.env
+
+# Python / maturin build & test artifacts
+.build-venv/
+.venv/
+dist/
+build/
+*.egg-info/
 __pycache__/
-packages/app/dev-dist/
-mecheval/harness/dist/
-mecheval/leaderboard/dist/
-mecheval/private/
-.turbo
-.env.local
-.vercel
-.env*.local
-.DS_Store
-*.tsbuildinfo
-.claude/worktrees/
-.claude/skills/
-.claude/*.lock
-.claude/launch.json
-.claude/settings.local.json
-.cursor/
-# wasm-pack output dumped into the crate directory
-# (canonical location is packages/kernel-wasm/)
-crates/vcad-kernel-wasm/vcad_kernel_wasm.js
-crates/vcad-kernel-wasm/vcad_kernel_wasm.d.ts
-crates/vcad-kernel-wasm/vcad_kernel_wasm_bg.wasm
-crates/vcad-kernel-wasm/vcad_kernel_wasm_bg.wasm.d.ts
-.ralph-tui/
-.superpowers/
-.agents/
-.factory/
-skills-lock.json
-supabase/.temp/
-tasks/
-!mecheval/tasks/
-*.patch
-# CHANGELOG.json is generated from changelog/entries/*.json by
-# scripts/build-changelog.mjs (postinstall + @vcad/core build).
-# Keeping it out of git eliminates merge conflicts on concurrent PRs.
-/CHANGELOG.json
+*.py[cod]
+.pytest_cache/
+*.pyd
+*.so
+*.dylib
 
-# Golden test fixtures are checked in despite *.dxf above
-!crates/vcad-kernel-sheet/tests/golden/*.dxf
-.wf-*.mjs
+# Generated sim / CAD outputs from local runs
+/artifacts/
+/out/
 
-# Typst plugin build artifacts (built by scripts/build-typst-plugin.sh)
-typst/vcad/vcad.wasm
-typst/vcad/examples/*.pdf
-typst/vcad/examples/*.png
-npm-dist/
-.scratch/
+# Test fixtures are inputs, not build output
+*.stl
+!crates/vcad-kernel-tessellate/tests/fixtures/**/*.stl
 
-# STEP import byte cache written by the MCP server at runtime
-.vcad-step-cache/
-
-# Local-only sibling path overrides (see .cargo/config.toml.example)
+# Local-only overrides and editor/agent state
 /.cargo/config.toml
-# tang-compress-wasm pkg (built by scripts/build-tc-wasm.sh) and raw field references
-packages/app/public/fields/**/*.f32
-examples/fields/**/*.f32
-# bracket power-cycle frames (regenerate: docs/compressed-fields.md "Animation")
-examples/fields/bracket/transient/
-# generated streams (regenerate with tang-compress `corpus`; manifests keep the hashes)
-examples/fields/**/tc/*.tc
-
-# k1-trash-reacher ships its print-ready meshes
-!hardware/k1-trash-reacher/stl/*.stl
-
-# launch page kernel copy (packages/app/scripts/copy-launch-kernel.mjs)
-packages/app/public/launch/kernel/
+.DS_Store
+.env
+.env.local
+.vscode/
+.idea/
+*.patch

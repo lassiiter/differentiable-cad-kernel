@@ -1,9 +1,9 @@
-"""Empirical capability & precision audit of vcad-torch across CAD operations."""
+"""Empirical capability & precision audit of dcad across CAD operations."""
 
 from __future__ import annotations
 
 import torch
-import vcad_torch as vt
+import dcad as dc
 import numpy as np
 
 
@@ -14,7 +14,7 @@ def signed_volume(verts: torch.Tensor, faces: torch.Tensor) -> torch.Tensor:
     return (v0 * torch.cross(v1, v2, dim=-1)).sum() / 6.0
 
 
-def same_plan_fd(meta: vt.CaptureMeta, faces: torch.Tensor, theta0: torch.Tensor, h: float = 1e-6) -> list[float]:
+def same_plan_fd(meta: dc.CaptureMeta, faces: torch.Tensor, theta0: torch.Tensor, h: float = 1e-6) -> list[float]:
     base = theta0.detach().cpu().tolist()
     out = []
     with torch.no_grad():
@@ -29,7 +29,7 @@ def same_plan_fd(meta: vt.CaptureMeta, faces: torch.Tensor, theta0: torch.Tensor
 
 
 def audit(name: str, builder) -> None:
-    m = vt.Model()
+    m = dc.Model()
     try:
         prog = m.compile(builder(m))
         th = prog.initial_theta(dtype=torch.float64, requires_grad=True)

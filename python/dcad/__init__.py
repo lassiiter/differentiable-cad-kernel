@@ -1,14 +1,14 @@
-"""vcad-torch: Differentiable frozen-topology B-rep CAD bridge for PyTorch and nvdiffrast."""
+"""dcad: Differentiable frozen-topology B-rep CAD kernel for PyTorch, nvdiffrast, USD, and MuJoCo."""
 
-from ._vcad_torch import (
+from ._dcad import (
     CadBuildError,
     CaptureHandle,
+    DcadError,
     DiffError,
     Program,
     TopologyChangedError,
     TopologySignature,
     UnsupportedSurfaceError,
-    VcadTorchError,
 )
 from .autograd import BRepDiffFunction, CaptureMeta
 from .cad import CompiledProgram, Model, ParamSpec, SolidRef
@@ -41,6 +41,7 @@ __all__ = [
     "CaptureHandle",
     "CaptureMeta",
     "CompiledProgram",
+    "DcadError",
     "DiffError",
     "Expr",
     "Model",
@@ -53,7 +54,6 @@ __all__ = [
     "TopologySignature",
     "TrustRegionAdam",
     "UnsupportedSurfaceError",
-    "VcadTorchError",
     "apply_revolute_joint",
     "apply_rigid_transform",
     "as_expr",

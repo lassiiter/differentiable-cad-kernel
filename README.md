@@ -1,8 +1,6 @@
-# vcad — sim-native differentiable B-rep CAD (lassiiter fork)
+# differentiable-cad-kernel (`dcad`)
 
-> Working name. This fork is being renamed; the Python package is `vcad_torch` until then.
-
-A lean, Python-first CAD kernel for turning images into **editable, simulator-ready parts**:
+A lean, Python-first differentiable B-rep CAD kernel for turning images into **editable, simulator-ready parts**:
 
 1. **Author** parts in Python (`Model`, `param`, `cube`, `fillet`, `revolve`, Booleans, joints) — written by a person or a VLM.
 2. **Optimize** CAD parameters with exact frozen-topology gradients from `nvdiffrast.backward()` (or any PyTorch loss, including mass and inertia).
@@ -16,9 +14,9 @@ Forked from [`muni-works/vcad`](https://github.com/muni-works/vcad) at `c0bf32b5
 |---|---|
 | `crates/vcad-kernel-*`, `crates/stepperoni` | Upstream exact B-rep kernel: math, topology, analytic + NURBS surfaces, primitives, sketch/extrude/revolve, sweep/loft, Booleans, fillets/chamfers, shells, tessellation, STEP |
 | `crates/vcad-kernel-diff` | Upstream differentiable seam: frozen tessellation plans, forward + reverse-mode parameter sensitivities |
-| `crates/vcad-torch-core` | CAD DAG evaluator (Python-authored programs run natively in Rust) + reverse-mode VJP bridge |
-| `crates/vcad-torch-py` | PyO3 `abi3` extension module `vcad_torch._vcad_torch` |
-| `python/vcad_torch` | Python API: `Model` builder, `torch.autograd.Function`, trust-region optimizer, GPU pose/joint transforms, sim export |
+| `crates/dcad-core` | CAD DAG evaluator (Python-authored programs run natively in Rust) + reverse-mode VJP bridge |
+| `crates/dcad-py` | PyO3 `abi3` extension module `dcad._dcad` |
+| `python/dcad` | Python API (`import dcad`): `Model` builder, `torch.autograd.Function`, trust-region optimizer, GPU pose/joint transforms, sim export |
 | `tests/` | Gradient checks, live `nvdiffrast` inverse rendering, USD/MJCF/URDF export + MuJoCo simulation |
 
 ## Quick start
@@ -30,25 +28,25 @@ cargo test
 # Build the Python extension (abi3 wheel, Python >= 3.10)
 python -m pip install maturin
 maturin build --release --out dist
-pip install dist/vcad_torch-*.whl
+pip install dist/differentiable_cad_kernel-*.whl
 
 # Python tests (nvdiffrast tests auto-skip without CUDA)
 pytest -v tests/
 ```
 
 ```python
-import math, torch, vcad_torch as vt
+import math, torch, dcad as dc
 
-m = vt.Model()
+m = dc.Model()
 r_bot, r_top, h = m.param("r_bot", 30.0), m.param("r_top", 38.0), m.param("height", 90.0)
 cup = m.compile(m.revolve([(0, 0), (r_bot, 0), (r_top, h), (r_top - 4, h), (r_bot - 4, 6), (0, 6)]))
 
 theta = cup.initial_theta(dtype=torch.float64)
 verts, faces, meta = cup(theta)                 # exact B-rep -> mesh, differentiable in theta
-mp = vt.mass_properties(verts * 1e-3, faces, density=1100.0)
+mp = dc.mass_properties(verts * 1e-3, faces, density=1100.0)
 mp["mass"].backward()                           # d(mass)/d(r_bot, r_top, height) through the B-rep
 
-vt.export_part(cup, "out/cup", name="cup", density=1100.0)   # cup.usda, cup.xml, cup.urdf, step/
+dc.export_part(cup, "out/cup", name="cup", density=1100.0)   # cup.usda, cup.xml, cup.urdf, step/
 ```
 
 ## What is verified

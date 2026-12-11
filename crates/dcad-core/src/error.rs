@@ -25,7 +25,7 @@ impl From<TopologySignature> for TopoSig {
     }
 }
 
-/// Errors produced by `vcad-torch-core`.
+/// Errors produced by `dcad-core`.
 #[derive(Debug, Error)]
 pub enum CoreError {
     #[error("invalid program specification: {0}")]

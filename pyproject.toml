@@ -3,7 +3,7 @@ requires = ["maturin>=1.7,<2.0"]
 build-backend = "maturin"
 
 [project]
-name = "vcad-torch"
+name = "differentiable-cad-kernel"
 version = "0.1.0"
 description = "Sim-native differentiable B-rep CAD: Python authoring, PyTorch/nvdiffrast gradients, OpenUSD/MJCF/URDF/STEP export"
 readme = "README.md"
@@ -23,8 +23,8 @@ test = ["pytest>=7"]
 testpaths = ["tests"]
 
 [tool.maturin]
-manifest-path = "crates/vcad-torch-py/Cargo.toml"
+manifest-path = "crates/dcad-py/Cargo.toml"
 features = ["extension-module"]
 python-source = "python"
-module-name = "vcad_torch._vcad_torch"
+module-name = "dcad._dcad"
 profile = "release"

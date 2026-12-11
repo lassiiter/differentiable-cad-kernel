@@ -7,7 +7,7 @@ from typing import Callable, Optional, Sequence
 
 import torch
 
-from . import _vcad_torch
+from . import _dcad
 from .autograd import CaptureMeta
 from .cad import CompiledProgram
 
@@ -128,7 +128,7 @@ class TrustRegionAdam:
                     loss.backward()
                     loss_val = float(loss.detach().cpu().item())
                     break
-                except (_vcad_torch.TopologyChangedError, _vcad_torch.CadBuildError):
+                except (_dcad.TopologyChangedError, _dcad.CadBuildError):
                     if attempt == 3:
                         raise
                     probe_h *= 0.25
@@ -164,7 +164,7 @@ class TrustRegionAdam:
                         expected_signature=expected,
                     )
                     break
-                except (_vcad_torch.TopologyChangedError, _vcad_torch.CadBuildError):
+                except (_dcad.TopologyChangedError, _dcad.CadBuildError):
                     backtracks += 1
                     total_backtracks += 1
                     with torch.no_grad():

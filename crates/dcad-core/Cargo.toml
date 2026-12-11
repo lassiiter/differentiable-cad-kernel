@@ -1,5 +1,5 @@
 [package]
-name = "vcad-torch-core"
+name = "dcad-core"
 version.workspace = true
 edition.workspace = true
 license = "Apache-2.0"

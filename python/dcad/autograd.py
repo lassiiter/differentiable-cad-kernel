@@ -8,7 +8,7 @@ from typing import Any, Optional
 import numpy as np
 import torch
 
-from . import _vcad_torch
+from . import _dcad
 
 
 @dataclass
@@ -42,11 +42,11 @@ class BRepDiffFunction(torch.autograd.Function):
     def forward(  # type: ignore[override]
         ctx: Any,
         theta: torch.Tensor,
-        rust_program: _vcad_torch.Program,
+        rust_program: _dcad.Program,
         circle_segments: int,
         height_segments: int,
         probe_h: float,
-        expected_signature: Optional[_vcad_torch.TopologySignature],
+        expected_signature: Optional[_dcad.TopologySignature],
         meta: CaptureMeta,
     ) -> tuple[torch.Tensor, torch.Tensor]:
         if theta.ndim != 1:

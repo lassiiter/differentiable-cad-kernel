@@ -9,14 +9,14 @@ import numpy as np
 import pytest
 import torch
 
-import vcad_torch as vt
+import dcad as dc
 
 mujoco = pytest.importorskip("mujoco")
 pxr = pytest.importorskip("pxr")
 
 
-def _filleted_drilled_box() -> vt.CompiledProgram:
-    m = vt.Model()
+def _filleted_drilled_box() -> dc.CompiledProgram:
+    m = dc.Model()
     sx = m.param("sx", 40.0)
     sy = m.param("sy", 30.0)
     sz = m.param("sz", 12.0)
@@ -27,8 +27,8 @@ def _filleted_drilled_box() -> vt.CompiledProgram:
     return m.compile(body - hole)
 
 
-def _hollow_cup() -> vt.CompiledProgram:
-    m = vt.Model()
+def _hollow_cup() -> dc.CompiledProgram:
+    m = dc.Model()
     r_bot = m.param("r_bot", 30.0)
     r_top = m.param("r_top", 38.0)
     height = m.param("height", 90.0)
@@ -47,12 +47,12 @@ def _hollow_cup() -> vt.CompiledProgram:
 
 def test_mass_properties_match_kernel_and_closed_form() -> None:
     # 1. Box: exact closed form for mass and inertia.
-    m = vt.Model()
+    m = dc.Model()
     prog = m.compile(m.cube(m.param("a", 40.0), m.param("b", 20.0), m.param("c", 10.0)))
     theta = prog.initial_theta(dtype=torch.float64, requires_grad=False)
     v, f, _ = prog(theta)
     rho = 2.7e-6  # kg / mm^3 (aluminium)
-    mp = vt.mass_properties(v, f, density=rho)
+    mp = dc.mass_properties(v, f, density=rho)
     a, b, c = 40.0, 20.0, 10.0
     mass = rho * a * b * c
     assert abs(float(mp["mass"]) - mass) / mass < 1e-12
@@ -64,7 +64,7 @@ def test_mass_properties_match_kernel_and_closed_form() -> None:
     prog2 = _filleted_drilled_box()
     th2 = prog2.initial_theta(dtype=torch.float64, requires_grad=False)
     v2, f2, meta2 = prog2(th2, circle_segments=24)
-    mp2 = vt.mass_properties(v2, f2, density=rho)
+    mp2 = dc.mass_properties(v2, f2, density=rho)
     vol_k, mass_k, com_k, inertia_k = meta2.handle.mass_properties(rho)
     assert abs(float(mp2["volume"]) - vol_k) / vol_k < 1e-12
     assert abs(float(mp2["mass"]) - mass_k) / mass_k < 1e-12
@@ -80,7 +80,7 @@ def test_mass_and_inertia_are_differentiable_through_brep() -> None:
     theta = prog.initial_theta(dtype=torch.float64, requires_grad=True)
     v, f, meta = prog(theta, circle_segments=32)
     rho = 1.2e-6
-    mp = vt.mass_properties(v, f, density=rho)
+    mp = dc.mass_properties(v, f, density=rho)
     objective = mp["mass"] + 10.0 * mp["inertia"][2, 2] + 0.1 * mp["com"][2]
     objective.backward()
     grad = theta.grad.detach().clone()
@@ -96,20 +96,20 @@ def test_mass_and_inertia_are_differentiable_through_brep() -> None:
             vv = torch.from_numpy(
                 np.frombuffer(meta.handle.evaluate_frozen_f64_bytes(t), dtype=np.float64).reshape(-1, 3).copy()
             )
-            m2 = vt.mass_properties(vv, f, density=rho)
+            m2 = dc.mass_properties(vv, f, density=rho)
             vals.append(float(m2["mass"] + 10.0 * m2["inertia"][2, 2] + 0.1 * m2["com"][2]))
         fd = (vals[0] - vals[1]) / (2.0 * h)
         rel = abs(float(grad[k]) - fd) / max(abs(fd), 1e-9)
         assert rel < 1e-5, f"{name}: autograd {float(grad[k])} vs FD {fd} (rel {rel:.2e})"
 
 
-def _hinge_assembly() -> vt.Assembly:
-    m_base = vt.Model()
+def _hinge_assembly() -> dc.Assembly:
+    m_base = dc.Model()
     base = m_base.compile(m_base.cube(m_base.param("w", 200.0), m_base.param("d", 140.0), m_base.param("h", 15.0)).fillet(m_base.param("r", 3.0)))
-    m_lid = vt.Model()
+    m_lid = dc.Model()
     lid = m_lid.compile(m_lid.cube(m_lid.param("w", 200.0), m_lid.param("d", 140.0), m_lid.param("h", 8.0)).fillet(m_lid.param("r", 2.0)))
 
-    asm = vt.Assembly("laptop", fixed_base=True)
+    asm = dc.Assembly("laptop", fixed_base=True)
     asm.add_link("base", base, density=2700.0, color=(0.6, 0.6, 0.65, 1.0))
     # Lid frame sits on the hinge line (back top edge of the base); lid geometry
     # extends along -Y from that frame so it closes over the base.
@@ -122,7 +122,7 @@ def _hinge_assembly() -> vt.Assembly:
         parent="base",
         origin_xyz=(0.0, 140.0, 15.0),
         origin_rpy=(math.radians(-100.0), 0.0, 0.0),
-        joint=vt.Joint("revolute", axis=(1.0, 0.0, 0.0), lower=math.radians(-170.0), upper=0.0, damping=0.05),
+        joint=dc.Joint("revolute", axis=(1.0, 0.0, 0.0), lower=math.radians(-170.0), upper=0.0, damping=0.05),
         color=(0.2, 0.2, 0.25, 1.0),
     )
     return asm
@@ -135,7 +135,7 @@ def test_articulated_assembly_exports_load_and_simulate(tmp_path: Path) -> None:
     lid_i = asm.inertial(asm.links[1])
 
     # --- MJCF in MuJoCo -----------------------------------------------------
-    rep = vt.validate_mjcf(paths["mjcf"], steps=800)
+    rep = dc.validate_mjcf(paths["mjcf"], steps=800)
     assert rep["finite"], "MuJoCo simulation produced NaNs"
     assert rep["njnt"] == 1
     assert abs(rep["body_mass"]["base"] - base_i.mass) / base_i.mass < 1e-6
@@ -155,7 +155,7 @@ def test_articulated_assembly_exports_load_and_simulate(tmp_path: Path) -> None:
     assert abs(float(urdf_model.body_mass[lid_id]) - lid_i.mass) / lid_i.mass < 1e-6
 
     # --- OpenUSD + UsdPhysics -------------------------------------------------
-    usd = vt.validate_usd(paths["usd"])
+    usd = dc.validate_usd(paths["usd"])
     assert usd["issues"] == [], usd["issues"]
     assert usd["rigid_bodies"] == 2
     assert usd["joints"] == 2  # world-fixed + revolute
@@ -170,22 +170,22 @@ def test_articulated_assembly_exports_load_and_simulate(tmp_path: Path) -> None:
 
 def test_free_floating_cup_settles_upright_in_mujoco(tmp_path: Path) -> None:
     prog = _hollow_cup()
-    out = vt.export_part(prog, tmp_path, name="cup", density=1100.0, origin_xyz=(0.0, 0.0, 30.0))
-    rep = vt.validate_mjcf(out["mjcf"], steps=1500)
+    out = dc.export_part(prog, tmp_path, name="cup", density=1100.0, origin_xyz=(0.0, 0.0, 30.0))
+    rep = dc.validate_mjcf(out["mjcf"], steps=1500)
     assert rep["finite"]
     qpos = rep["qpos"]
     # Free joint qpos = [x, y, z, qw, qx, qy, qz]. Cup should land on its base and stay upright.
     z = float(qpos[2])
     assert -0.005 < z < 0.01, f"cup base should rest on the floor, z={z:.4f} m"
-    up = vt.sim.quat_to_matrix(qpos[3:7])[:, 2]
+    up = dc.sim.quat_to_matrix(qpos[3:7])[:, 2]
     assert up[2] > 0.995, f"cup should stay upright, local z axis = {up}"
 
-    expected_mass = vt.Assembly("tmp", fixed_base=False)
+    expected_mass = dc.Assembly("tmp", fixed_base=False)
     expected_mass.add_link("cup", prog, density=1100.0)
     cup_i = expected_mass.inertial(expected_mass.links[0])
     assert abs(float(rep["body_mass"]["cup"]) - cup_i.mass) / cup_i.mass < 1e-6
     # A hollow cup's centre of mass sits well below half its height (heavy floor, thin walls),
     # which a convex-hull inertia estimate would get wrong.
     assert 0.0 < cup_i.com[2] < 0.045
-    usd = vt.validate_usd(out["usd"])
+    usd = dc.validate_usd(out["usd"])
     assert usd["issues"] == [] and usd["rigid_bodies"] == 1

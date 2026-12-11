@@ -1,4 +1,4 @@
-"""Finite-difference gradient verification & honest capability audit for vcad-torch."""
+"""Finite-difference gradient verification & honest capability audit for dcad."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 import torch
 
-import vcad_torch as vt
+import dcad as dc
 
 
 def mesh_signed_volume(verts: torch.Tensor, faces: torch.Tensor) -> torch.Tensor:
@@ -36,8 +36,8 @@ def mesh_objective(verts: torch.Tensor, faces: torch.Tensor) -> torch.Tensor:
     return 0.01 * vol + 0.002 * moment_x - 0.0015 * moment_y + 0.001 * moment_z
 
 
-def build_filleted_drilled_box() -> vt.CompiledProgram:
-    m = vt.Model()
+def build_filleted_drilled_box() -> dc.CompiledProgram:
+    m = dc.Model()
     sx = m.param("sx", 10.0, bounds=(5.0, 20.0))
     sy = m.param("sy", 12.0, bounds=(5.0, 20.0))
     sz = m.param("sz", 8.0, bounds=(4.0, 18.0))
@@ -50,8 +50,8 @@ def build_filleted_drilled_box() -> vt.CompiledProgram:
     return m.compile(body - hole)
 
 
-def build_revolved_hollow_cup() -> vt.CompiledProgram:
-    m = vt.Model()
+def build_revolved_hollow_cup() -> dc.CompiledProgram:
+    m = dc.Model()
     r_bot = m.param("r_bot", 25.0, bounds=(12.0, 45.0))
     r_top = m.param("r_top", 32.0, bounds=(15.0, 50.0))
     height = m.param("height", 70.0, bounds=(30.0, 110.0))
@@ -71,7 +71,7 @@ def build_revolved_hollow_cup() -> vt.CompiledProgram:
 
 
 def central_fd(
-    prog: vt.CompiledProgram,
+    prog: dc.CompiledProgram,
     theta0: torch.Tensor,
     obj_fn,
     *,
@@ -93,7 +93,7 @@ def central_fd(
 
 
 def same_plan_fd(
-    meta: vt.CaptureMeta,
+    meta: dc.CaptureMeta,
     faces: torch.Tensor,
     theta0: torch.Tensor,
     obj_fn,
@@ -172,7 +172,7 @@ def test_revolved_hollow_cup_autograd_matches_fd() -> None:
 
 def test_torus_and_chamfer_and_boolean_union_and_shell_autograd() -> None:
     # 1. Torus major + minor radius
-    m = vt.Model()
+    m = dc.Model()
     big_r = m.param("major_r", 10.0)
     small_r = m.param("minor_r", 2.5)
     prog_torus = m.compile(m.torus(big_r, small_r, segments=24))
@@ -186,7 +186,7 @@ def test_torus_and_chamfer_and_boolean_union_and_shell_autograd() -> None:
         assert rel < 1e-6, f"torus {name} rel={rel:.2e}"
 
     # 2. Chamfered box
-    m2 = vt.Model()
+    m2 = dc.Model()
     sx = m2.param("sx", 12.0)
     d = m2.param("chamfer_d", 1.5)
     prog_ch = m2.compile(m2.cube(sx, 10.0, 8.0).chamfer(d))
@@ -201,7 +201,7 @@ def test_torus_and_chamfer_and_boolean_union_and_shell_autograd() -> None:
 
     # 3. Boolean union of cylinder + shifted box (exact same-plan FD proves frozen-topology
     # AD matches to ~1e-9 even where naive fresh-tessellation FD has ~25% triangulation noise!)
-    m3 = vt.Model()
+    m3 = dc.Model()
     r = m3.param("cyl_r", 3.5)
     dx = m3.param("shift_x", 5.0)
     prog_u = m3.compile(m3.cube(8.0, 8.0, 6.0) | m3.cylinder(r, 10.0, segments=24).translate(dx, 4.0, -2.0))
@@ -215,7 +215,7 @@ def test_torus_and_chamfer_and_boolean_union_and_shell_autograd() -> None:
         assert rel < 1e-6, f"union {name} rel={rel:.2e}"
 
     # 4. Open hollow shell of a box
-    m4 = vt.Model()
+    m4 = dc.Model()
     sx4 = m4.param("sx", 12.0)
     t4 = m4.param("wall_t", 1.5)
     prog_sh = m4.compile(
@@ -233,7 +233,7 @@ def test_torus_and_chamfer_and_boolean_union_and_shell_autograd() -> None:
 
 def test_topology_change_detection_and_trust_region_recovery() -> None:
     # Box with hole; when hole_x moves past box wall, topology changes.
-    m = vt.Model()
+    m = dc.Model()
     hole_x = m.param("hole_x", 5.0, bounds=(2.0, 12.0))
     r_hole = m.param("r_hole", 1.8, bounds=(0.5, 3.5))
     body = m.cube(10.0, 10.0, 6.0)
@@ -245,11 +245,11 @@ def test_topology_change_detection_and_trust_region_recovery() -> None:
 
     # Pushing hole_x=9.5 causes cylinder to break through the x=10 face -> TopologyChangedError!
     th_break = torch.tensor([9.5, 1.8], dtype=torch.float64)
-    with pytest.raises(vt.TopologyChangedError):
+    with pytest.raises(dc.TopologyChangedError):
         prog(th_break, circle_segments=16, expected_signature=meta_in.signature)
 
     # Also test TrustRegionAdam backtracking when an aggressive LR tries to push fillet radius past half-thickness.
-    m_f = vt.Model()
+    m_f = dc.Model()
     r_f = m_f.param("r_fillet", 2.0, bounds=(0.2, 6.0))  # upper bound deliberately allows invalid r >= 4.0!
     prog_f = m_f.compile(m_f.cube(8.0, 8.0, 8.0).fillet(r_f))
 
@@ -258,7 +258,7 @@ def test_topology_change_detection_and_trust_region_recovery() -> None:
         vtgt, ftgt, _ = prog_f(torch.tensor([3.2], dtype=torch.float64), circle_segments=16)
         target_vol = float(mesh_signed_volume(vtgt, ftgt))
 
-    opt = vt.TrustRegionAdam(
+    opt = dc.TrustRegionAdam(
         prog_f,
         lr=2.5,  # deliberately huge LR to force trial step past r=4.0 -> CadBuildError -> backtrack!
         allow_topology_change=False,
@@ -277,16 +277,16 @@ def test_topology_change_detection_and_trust_region_recovery() -> None:
 def test_honest_unsupported_surface_and_gpu_pose_composition() -> None:
     # 1. Twisted helical sweep emits Bilinear surfaces -> vcad-kernel-diff cleanly raises
     # UnsupportedSurfaceError instead of faking gradients.
-    m_hx = vt.Model()
+    m_hx = dc.Model()
     pr = m_hx.param("profile_r", 1.0)
     hr = m_hx.param("helix_r", 6.0)
     prog_hx = m_hx.compile(m_hx.sweep_helix(pr, hr, 4.0, 12.0, 2.0, profile_segments=8, path_segments=24))
     th_hx = prog_hx.initial_theta(dtype=torch.float64, requires_grad=True)
-    with pytest.raises(vt.UnsupportedSurfaceError):
+    with pytest.raises(dc.UnsupportedSurfaceError):
         prog_hx(th_hx, circle_segments=16)
 
     # Untwisted planar circular sweep emits planar faces and differentiates to ~1e-9.
-    m_sw = vt.Model()
+    m_sw = dc.Model()
     pr2 = m_sw.param("profile_r", 1.5)
     rr2 = m_sw.param("path_r", 8.0)
     prog_sw = m_sw.compile(m_sw.sweep_circle(pr2, rr2, profile_segments=8, path_segments=16))
@@ -300,7 +300,7 @@ def test_honest_unsupported_surface_and_gpu_pose_composition() -> None:
         assert rel < 1e-6, f"sweep_circle {name} rel={rel:.2e}"
 
     # 2. Composing vcad-kernel-diff shape gradients with PyTorch GPU-native 6-DoF rigid + revolute joint.
-    m_arm = vt.Model()
+    m_arm = dc.Model()
     sx = m_arm.param("sx", 10.0)
     sy = m_arm.param("sy", 4.0)
     sz = m_arm.param("sz", 3.0)
@@ -315,8 +315,8 @@ def test_honest_unsupported_surface_and_gpu_pose_composition() -> None:
 
     def eval_posed(sh, rv, tr, ang):
         v, f, _ = prog_arm(sh, circle_segments=12)
-        v = vt.apply_revolute_joint(v, pivot, axis, ang)
-        v = vt.apply_rigid_transform(v, translation=tr, rotvec=rv)
+        v = dc.apply_revolute_joint(v, pivot, axis, ang)
+        v = dc.apply_rigid_transform(v, translation=tr, rotvec=rv)
         return (v * torch.tensor([0.3, -0.7, 0.5], dtype=torch.float64)).sum()
 
     val = eval_posed(shape, rotvec, trans, joint_ang)
@@ -351,7 +351,7 @@ def test_honest_unsupported_surface_and_gpu_pose_composition() -> None:
 def test_rotation_seeds_extrude_loft_and_internal_rotate_autograd() -> None:
     """Verify M12 rotational seeds (SurfaceSeed::Rotate) end-to-end through PyTorch autograd."""
     # 1. Extruded trapezoid (tilting lateral plane)
-    m1 = vt.Model()
+    m1 = dc.Model()
     wb = m1.param("w_bot", 10.0)
     wt = m1.param("w_top", 7.5)
     h1 = m1.param("h", 6.0)
@@ -366,7 +366,7 @@ def test_rotation_seeds_extrude_loft_and_internal_rotate_autograd() -> None:
         assert rel < 1e-6, f"extrude_trapezoid {name} rel={rel:.2e}"
 
     # 2. Ruled tapered loft between parallel-edged rectangles (tilting coplanar walls)
-    m2 = vt.Model()
+    m2 = dc.Model()
     w0 = m2.param("w0", 10.0)
     d0 = m2.param("d0", 8.0)
     w1 = m2.param("w1", 6.0)
@@ -388,7 +388,7 @@ def test_rotation_seeds_extrude_loft_and_internal_rotate_autograd() -> None:
         assert rel < 1e-6, f"ruled_loft {name} rel={rel:.2e}"
 
     # 3. Internal .rotate() on a Boolean operand (rotating box minus stationary cylinder)
-    m3 = vt.Model()
+    m3 = dc.Model()
     yaw = m3.param("yaw_deg", 20.0)
     prog3 = m3.compile(
         m3.cube(10.0, 6.0, 4.0).rotate(0.0, 0.0, yaw) - m3.cylinder(2.0, 8.0, segments=20).translate(5.0, 3.0, -2.0)
@@ -402,7 +402,7 @@ def test_rotation_seeds_extrude_loft_and_internal_rotate_autograd() -> None:
     assert rel3 < 1e-6, f"internal_rotate yaw_deg rel={rel3:.2e}"
 
     # 4. Tilted cylinder axis via .rotate()
-    m4 = vt.Model()
+    m4 = dc.Model()
     tilt = m4.param("tilt_deg", 22.0)
     prog4 = m4.compile(m4.cylinder(3.0, 10.0, segments=24).translate(0.0, 2.0, -5.0).rotate(tilt, 0.0, 0.0))
     th4 = prog4.initial_theta(dtype=torch.float64, requires_grad=True)
@@ -420,9 +420,9 @@ def test_exporters_step_stl_urdf_usd(tmp_path: Path) -> None:
     verts, faces, _ = prog(theta, circle_segments=16)
 
     step_path = prog.export_step(theta, tmp_path / "bracket.step")
-    stl_path = vt.export_stl(verts, faces, tmp_path / "bracket.stl")
-    urdf_path = vt.export_urdf("bracket.stl", tmp_path / "bracket.urdf", name="bracket")
-    usd_path = vt.export_usd(verts, faces, tmp_path / "bracket.usda", prim_name="Bracket")
+    stl_path = dc.export_stl(verts, faces, tmp_path / "bracket.stl")
+    urdf_path = dc.export_urdf("bracket.stl", tmp_path / "bracket.urdf", name="bracket")
+    usd_path = dc.export_usd(verts, faces, tmp_path / "bracket.usda", prim_name="Bracket")
 
     assert step_path.exists() and "ISO-10303-21;" in step_path.read_text(encoding="utf-8", errors="ignore")
     assert stl_path.exists() and stl_path.stat().st_size > 84

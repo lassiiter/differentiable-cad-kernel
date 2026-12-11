@@ -4,13 +4,13 @@ use pyo3::create_exception;
 use pyo3::exceptions::PyException;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
-use vcad_torch_core::{Capture, CoreError, Program, TopoSig};
+use dcad_core::{Capture, CoreError, Program, TopoSig};
 
-create_exception!(_vcad_torch, VcadTorchError, PyException);
-create_exception!(_vcad_torch, TopologyChangedError, VcadTorchError);
-create_exception!(_vcad_torch, UnsupportedSurfaceError, VcadTorchError);
-create_exception!(_vcad_torch, CadBuildError, VcadTorchError);
-create_exception!(_vcad_torch, DiffError, VcadTorchError);
+create_exception!(_dcad, DcadError, PyException);
+create_exception!(_dcad, TopologyChangedError, DcadError);
+create_exception!(_dcad, UnsupportedSurfaceError, DcadError);
+create_exception!(_dcad, CadBuildError, DcadError);
+create_exception!(_dcad, DiffError, DcadError);
 
 fn core_err_to_py(err: CoreError) -> PyErr {
     let msg = err.to_string();
@@ -22,7 +22,7 @@ fn core_err_to_py(err: CoreError) -> PyErr {
         | CoreError::KernelPanic(_)
         | CoreError::NonFiniteValue(_) => CadBuildError::new_err(msg),
         CoreError::Diff(_) | CoreError::GradientLengthMismatch { .. } => DiffError::new_err(msg),
-        _ => VcadTorchError::new_err(msg),
+        _ => DcadError::new_err(msg),
     }
 }
 
@@ -307,8 +307,8 @@ impl PyProgram {
 }
 
 #[pymodule]
-fn _vcad_torch(py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
-    m.add("VcadTorchError", py.get_type::<VcadTorchError>())?;
+fn _dcad(py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add("DcadError", py.get_type::<DcadError>())?;
     m.add("TopologyChangedError", py.get_type::<TopologyChangedError>())?;
     m.add(
         "UnsupportedSurfaceError",

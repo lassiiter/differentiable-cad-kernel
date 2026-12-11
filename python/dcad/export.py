@@ -29,7 +29,7 @@ def export_stl(
     out = Path(path)
     out.parent.mkdir(parents=True, exist_ok=True)
 
-    header = b"vcad-torch binary STL".ljust(80, b"\x00")
+    header = b"dcad binary STL".ljust(80, b"\x00")
     buf = bytearray(header)
     buf.extend(struct.pack("<I", len(f)))
     for tri in f:

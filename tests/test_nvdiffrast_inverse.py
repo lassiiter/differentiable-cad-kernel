@@ -8,7 +8,7 @@ import time
 import pytest
 import torch
 
-import vcad_torch as vt
+import dcad as dc
 
 try:
     import nvdiffrast.torch as dr  # type: ignore[import-not-found]
@@ -111,7 +111,7 @@ def test_nvdiffrast_inverse_filleted_drilled_bracket() -> None:
     device = torch.device("cuda")
     glctx = dr.RasterizeCudaContext(device=device)
 
-    m = vt.Model()
+    m = dc.Model()
     sx = m.param("sx", 9.5, bounds=(5.0, 20.0))
     sy = m.param("sy", 13.0, bounds=(5.0, 20.0))
     sz = m.param("sz", 5.2, bounds=(3.0, 15.0))
@@ -151,7 +151,7 @@ def test_nvdiffrast_inverse_filleted_drilled_bracket() -> None:
         iou_init = compute_iou(sil_0, target_sil)
 
     t0 = time.perf_counter()
-    opt = vt.TrustRegionAdam(
+    opt = dc.TrustRegionAdam(
         prog,
         lr=0.35,
         allow_topology_change=True,
@@ -160,7 +160,7 @@ def test_nvdiffrast_inverse_filleted_drilled_bracket() -> None:
         probe_h=1e-6,
     )
 
-    def sil_loss(verts: torch.Tensor, faces: torch.Tensor, _meta: vt.CaptureMeta) -> torch.Tensor:
+    def sil_loss(verts: torch.Tensor, faces: torch.Tensor, _meta: dc.CaptureMeta) -> torch.Tensor:
         pred_sil = render_silhouettes(glctx, verts, faces, mvps, resolution=256)
         return torch.nn.functional.mse_loss(pred_sil, target_sil)
 
@@ -195,7 +195,7 @@ def test_nvdiffrast_inverse_revolved_cup_with_6dof_pose() -> None:
     device = torch.device("cuda")
     glctx = dr.RasterizeCudaContext(device=device)
 
-    m = vt.Model()
+    m = dc.Model()
     r_bot = m.param("r_bot", 18.0, bounds=(10.0, 40.0))
     r_top = m.param("r_top", 24.0, bounds=(14.0, 45.0))
     height = m.param("height", 48.0, bounds=(25.0, 95.0))
@@ -233,11 +233,11 @@ def test_nvdiffrast_inverse_revolved_cup_with_6dof_pose() -> None:
 
     with torch.no_grad():
         vg, fg, _ = prog(shape_gt, circle_segments=24, height_segments=2)
-        vg = vt.apply_rigid_transform(vg, translation=trans_gt, rotvec=rot_gt)
+        vg = dc.apply_rigid_transform(vg, translation=trans_gt, rotvec=rot_gt)
         target_sil = render_silhouettes(glctx, vg, fg, mvps, resolution=256)
 
         v0, f0, _ = prog(shape, circle_segments=24, height_segments=2)
-        v0 = vt.apply_rigid_transform(v0, translation=trans, rotvec=rot)
+        v0 = dc.apply_rigid_transform(v0, translation=trans, rotvec=rot)
         iou_init = compute_iou(render_silhouettes(glctx, v0, f0, mvps, resolution=256), target_sil)
 
     opt = torch.optim.Adam(
@@ -252,17 +252,17 @@ def test_nvdiffrast_inverse_revolved_cup_with_6dof_pose() -> None:
         opt.zero_grad(set_to_none=True)
         # Keep probe_h=1e-6 so shallow cone apex motion stays far below synthesize MATCH_TOL (1e-3 mm).
         v, f, _ = prog(shape, circle_segments=24, height_segments=2, probe_h=1e-6)
-        v_world = vt.apply_rigid_transform(v, translation=trans, rotvec=rot)
+        v_world = dc.apply_rigid_transform(v, translation=trans, rotvec=rot)
         pred_sil = render_silhouettes(glctx, v_world, f, mvps, resolution=256)
         loss = torch.nn.functional.mse_loss(pred_sil, target_sil)
         loss.backward()
         opt.step()
-        vt.clamp_bounds(shape, prog.bounds)
+        dc.clamp_bounds(shape, prog.bounds)
     elapsed_s = time.perf_counter() - t0
 
     with torch.no_grad():
         vf, ff, _ = prog(shape, circle_segments=24, height_segments=2)
-        vf = vt.apply_rigid_transform(vf, translation=trans, rotvec=rot)
+        vf = dc.apply_rigid_transform(vf, translation=trans, rotvec=rot)
         iou_final = compute_iou(render_silhouettes(glctx, vf, ff, mvps, resolution=256), target_sil)
 
     print("\n=== nvdiffrast.backward() -> Revolved Hollow Cup + 6-DoF Pose (9 params) ===")
@@ -283,14 +283,14 @@ def test_nvdiffrast_inverse_articulated_filleted_hinge() -> None:
     device = torch.device("cuda")
     glctx = dr.RasterizeCudaContext(device=device)
 
-    m_base = vt.Model()
+    m_base = dc.Model()
     bw = m_base.param("w", 12.0, bounds=(6.0, 22.0))
     bd = m_base.param("d", 10.0, bounds=(5.0, 18.0))
     bh = m_base.param("h", 2.0, bounds=(0.8, 5.0))
     br = m_base.param("r_f", 0.4, bounds=(0.15, 0.85))
     prog_base = m_base.compile(m_base.cube(bw, bd, bh).fillet(br))
 
-    m_lid = vt.Model()
+    m_lid = dc.Model()
     lw = m_lid.param("w", 12.0, bounds=(6.0, 22.0))
     ld = m_lid.param("d", 10.0, bounds=(5.0, 18.0))
     lh = m_lid.param("h", 1.5, bounds=(0.6, 4.0))
@@ -324,7 +324,7 @@ def test_nvdiffrast_inverse_articulated_filleted_hinge() -> None:
         y_hinge = bp[1]
         vl = vl + torch.stack([torch.zeros_like(z_hinge), torch.zeros_like(z_hinge), z_hinge])
         pivot = torch.stack([torch.zeros_like(y_hinge), y_hinge, z_hinge])
-        vl = vt.apply_revolute_joint(vl, pivot, axis, -ang)
+        vl = dc.apply_revolute_joint(vl, pivot, axis, -ang)
         verts = torch.cat([vb, vl], dim=0)
         faces = torch.cat([fb, fl + vb.shape[0]], dim=0)
         return verts, faces
@@ -349,8 +349,8 @@ def test_nvdiffrast_inverse_articulated_filleted_hinge() -> None:
         loss = torch.nn.functional.mse_loss(pred_sil, target_sil)
         loss.backward()
         opt.step()
-        vt.clamp_bounds(base_p, prog_base.bounds)
-        vt.clamp_bounds(lid_p, prog_lid.bounds)
+        dc.clamp_bounds(base_p, prog_base.bounds)
+        dc.clamp_bounds(lid_p, prog_lid.bounds)
         with torch.no_grad():
             # Keep rolling-ball fillet radius strictly below half of the thinnest box extent.
             base_p[3].clamp_(max=0.42 * float(base_p[:3].min().item()))
@@ -380,7 +380,7 @@ def test_nvdiffrast_inverse_tapered_loft_with_internal_rotation() -> None:
     device = torch.device("cuda")
     glctx = dr.RasterizeCudaContext(device=device)
 
-    m = vt.Model()
+    m = dc.Model()
     w_bot = m.param("w_bot", 11.0, bounds=(5.0, 20.0))
     d_bot = m.param("d_bot", 9.0, bounds=(4.0, 18.0))
     w_top = m.param("w_top", 8.5, bounds=(3.0, 16.0))
@@ -431,7 +431,7 @@ def test_nvdiffrast_inverse_tapered_loft_with_internal_rotation() -> None:
         loss = torch.nn.functional.mse_loss(pred_sil, target_sil)
         loss.backward()
         opt.step()
-        vt.clamp_bounds(theta_init, prog.bounds)
+        dc.clamp_bounds(theta_init, prog.bounds)
     elapsed_s = time.perf_counter() - t0
 
     with torch.no_grad():

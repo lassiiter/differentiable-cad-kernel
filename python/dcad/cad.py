@@ -9,7 +9,7 @@ from typing import Any, Optional, Sequence
 
 import torch
 
-from . import _vcad_torch
+from . import _dcad
 from .autograd import BRepDiffFunction, CaptureMeta
 from .expr import Expr, ScalarLike, as_expr
 
@@ -57,7 +57,7 @@ class SolidRef:
 
     def _check_same_model(self, other: "SolidRef") -> None:
         if not isinstance(other, SolidRef) or other._model is not self._model:
-            raise ValueError("Boolean operands must belong to the same vcad_torch.Model")
+            raise ValueError("Boolean operands must belong to the same dcad.Model")
 
     def union(self, other: "SolidRef") -> "SolidRef":
         self._check_same_model(other)
@@ -403,7 +403,7 @@ class Model:
             "output": output.node_id,
         }
         spec_json = json.dumps(spec)
-        rust_prog = _vcad_torch.Program.from_json(spec_json)
+        rust_prog = _dcad.Program.from_json(spec_json)
         return CompiledProgram(rust_prog, list(self._params), spec_json)
 
 
@@ -412,7 +412,7 @@ class CompiledProgram:
 
     def __init__(
         self,
-        rust_program: _vcad_torch.Program,
+        rust_program: _dcad.Program,
         params: list[ParamSpec],
         spec_json: str,
     ) -> None:
@@ -437,7 +437,7 @@ class CompiledProgram:
         return self._spec_json
 
     @property
-    def rust_program(self) -> _vcad_torch.Program:
+    def rust_program(self) -> _dcad.Program:
         return self._rust
 
     def initial_theta(
@@ -465,7 +465,7 @@ class CompiledProgram:
         circle_segments: int = 24,
         height_segments: int = 2,
         probe_h: float = 1e-6,
-        expected_signature: Optional[_vcad_torch.TopologySignature] = None,
+        expected_signature: Optional[_dcad.TopologySignature] = None,
     ) -> tuple[torch.Tensor, torch.Tensor, CaptureMeta]:
         """Evaluate B-rep mesh `(verts, faces)` connected to `theta` via PyTorch autograd."""
         meta = CaptureMeta()
@@ -487,7 +487,7 @@ class CompiledProgram:
         circle_segments: int = 24,
         height_segments: int = 2,
         probe_h: float = 1e-6,
-        expected_signature: Optional[_vcad_torch.TopologySignature] = None,
+        expected_signature: Optional[_dcad.TopologySignature] = None,
     ) -> tuple[torch.Tensor, torch.Tensor, CaptureMeta]:
         return self.forward(
             theta,
@@ -503,8 +503,8 @@ class CompiledProgram:
         *,
         circle_segments: int = 24,
         height_segments: int = 2,
-        expected_signature: Optional[_vcad_torch.TopologySignature] = None,
-    ) -> _vcad_torch.CaptureHandle:
+        expected_signature: Optional[_dcad.TopologySignature] = None,
+    ) -> _dcad.CaptureHandle:
         vals = theta.detach().cpu().tolist() if isinstance(theta, torch.Tensor) else [float(x) for x in theta]
         return self._rust.capture(vals, int(circle_segments), int(height_segments), expected_signature)
 

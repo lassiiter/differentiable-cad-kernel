@@ -6,8 +6,9 @@ use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use vcad_kernel::Solid;
 use vcad_kernel_diff::{
+    evaluate_corner_normals, evaluate_corner_normals_at, evaluate_with_normals_pullback,
     evaluate_with_pullback, evaluate_with_sensitivity, mesh_volume, prepare_synthesis,
-    synthesize_from_builds, ParamSeeding, PreparedSynthesis,
+    synthesize_from_builds, DiffError, ParamSeeding, PreparedSynthesis,
 };
 use vcad_kernel_geom::SurfaceKind;
 use vcad_kernel_math::Vec3;
@@ -79,6 +80,9 @@ pub struct Capture {
     plan: FrozenPlan,
     positions: Vec<[f64; 3]>,
     triangles: Vec<[u32; 3]>,
+    corner_normals: Vec<[f64; 3]>,
+    attr_triangles: Vec<[u32; 3]>,
+    triangle_faces: Vec<u32>,
     signature: TopoSig,
     census: SurfaceCensus,
     build_ms: f64,
@@ -147,6 +151,12 @@ impl Capture {
             Ok(res) => res.map_err(|e| CoreError::from_diff(e.into(), "capture_plan"))?,
             Err(payload) => return Err(CoreError::KernelPanic(panic_message(payload))),
         };
+        let normals_vec = match catch_unwind(AssertUnwindSafe(|| {
+            evaluate_corner_normals(&canonical, &plan)
+        })) {
+            Ok(res) => res.map_err(|e| CoreError::from_diff(e, "evaluate_corner_normals"))?,
+            Err(payload) => return Err(CoreError::KernelPanic(panic_message(payload))),
+        };
         let capture_ms = t1.elapsed().as_secs_f64() * 1e3;
 
         // `plan.base_positions` already holds exact f64 primal positions
@@ -158,6 +168,9 @@ impl Capture {
             .map(|p| [p.x, p.y, p.z])
             .collect();
         let triangles = plan.triangles.clone();
+        let corner_normals: Vec<[f64; 3]> = normals_vec.iter().map(|n| [n.x, n.y, n.z]).collect();
+        let attr_triangles = plan.attr_triangles.clone();
+        let triangle_faces = plan.triangle_faces.clone();
         let census = SurfaceCensus::from_brep(&canonical);
 
         Ok(Self {
@@ -168,6 +181,9 @@ impl Capture {
             plan,
             positions,
             triangles,
+            corner_normals,
+            attr_triangles,
+            triangle_faces,
             signature: sig,
             census,
             build_ms,
@@ -186,6 +202,18 @@ impl Capture {
 
     pub fn triangles(&self) -> &[[u32; 3]] {
         &self.triangles
+    }
+
+    pub fn corner_normals(&self) -> &[[f64; 3]] {
+        &self.corner_normals
+    }
+
+    pub fn attr_triangles(&self) -> &[[u32; 3]] {
+        &self.attr_triangles
+    }
+
+    pub fn triangle_faces(&self) -> &[u32] {
+        &self.triangle_faces
     }
 
     pub fn signature(&self) -> TopoSig {
@@ -243,6 +271,20 @@ impl Capture {
         Ok(mesh.positions.iter().map(|p| [p.x, p.y, p.z]).collect())
     }
 
+    /// Evaluate analytical corner normals at a perturbed `theta` under this
+    /// capture's frozen plan (same-plan normal FD oracle).
+    pub fn evaluate_frozen_normals_at(&self, theta: &[f64]) -> Result<Vec<[f64; 3]>, CoreError> {
+        let brep = self.program.build_brep(theta)?;
+        let normals = match catch_unwind(AssertUnwindSafe(|| -> Result<_, DiffError> {
+            let mesh = evaluate_plan(&brep, &self.plan)?;
+            evaluate_corner_normals_at(&brep, &self.plan, &mesh.positions)
+        })) {
+            Ok(res) => res.map_err(|e| CoreError::from_diff(e, "evaluate_frozen_normals_at"))?,
+            Err(payload) => return Err(CoreError::KernelPanic(panic_message(payload))),
+        };
+        Ok(normals.iter().map(|n| [n.x, n.y, n.z]).collect())
+    }
+
     /// Synthesize the surface seeding for parameter `k` using fail-closed pre-built
     /// incremental `±h` probes and pre-prepared base synthesis state (zero `BRepSolid` clones).
     fn synthesize_param_prepared(
@@ -284,11 +326,31 @@ impl Capture {
         grad_vertices: &[[f64; 3]],
         probe_h: f64,
     ) -> Result<(Vec<f64>, BackwardTiming), CoreError> {
+        self.backward_with_normals(grad_vertices, None, probe_h)
+    }
+
+    /// Compute exact reverse-mode parameter gradients `dL/dtheta` from BOTH
+    /// per-vertex position cotangents `dL/dx` and optional per-corner analytical
+    /// normal cotangents `dL/dn` (`grad_normals`, length == `corner_normals().len()`).
+    pub fn backward_with_normals(
+        &self,
+        grad_vertices: &[[f64; 3]],
+        grad_normals: Option<&[[f64; 3]]>,
+        probe_h: f64,
+    ) -> Result<(Vec<f64>, BackwardTiming), CoreError> {
         if grad_vertices.len() != self.positions.len() {
             return Err(CoreError::GradientLengthMismatch {
                 expected: self.positions.len(),
                 got: grad_vertices.len(),
             });
+        }
+        if let Some(gn) = grad_normals {
+            if gn.len() != self.corner_normals.len() {
+                return Err(CoreError::GradientLengthMismatch {
+                    expected: self.corner_normals.len(),
+                    got: gn.len(),
+                });
+            }
         }
         if !probe_h.is_finite() || probe_h <= 0.0 {
             return Err(CoreError::InvalidSpec(format!(
@@ -297,7 +359,7 @@ impl Capture {
         }
 
         let t_total = Instant::now();
-        let mut all_zero = true;
+        let mut verts_all_zero = true;
         let mut mesh_grad: Vec<Vec3> = Vec::with_capacity(grad_vertices.len());
         for (idx, g) in grad_vertices.iter().enumerate() {
             if !g[0].is_finite() || !g[1].is_finite() || !g[2].is_finite() {
@@ -307,11 +369,32 @@ impl Capture {
                 )));
             }
             if g[0] != 0.0 || g[1] != 0.0 || g[2] != 0.0 {
-                all_zero = false;
+                verts_all_zero = false;
             }
             mesh_grad.push(Vec3::new(g[0], g[1], g[2]));
         }
-        if all_zero {
+
+        let mut normals_all_zero = true;
+        let norm_grad: Option<Vec<Vec3>> = if let Some(gn) = grad_normals {
+            let mut out = Vec::with_capacity(gn.len());
+            for (idx, g) in gn.iter().enumerate() {
+                if !g[0].is_finite() || !g[1].is_finite() || !g[2].is_finite() {
+                    return Err(CoreError::NonFiniteValue(format!(
+                        "grad_normals[{idx}] contains non-finite value ({}, {}, {})",
+                        g[0], g[1], g[2]
+                    )));
+                }
+                if g[0] != 0.0 || g[1] != 0.0 || g[2] != 0.0 {
+                    normals_all_zero = false;
+                }
+                out.push(Vec3::new(g[0], g[1], g[2]));
+            }
+            (!normals_all_zero).then_some(out)
+        } else {
+            None
+        };
+
+        if verts_all_zero && normals_all_zero {
             return Ok((
                 vec![0.0_f64; self.theta.len()],
                 BackwardTiming {
@@ -321,10 +404,11 @@ impl Capture {
             ));
         }
 
-        // 1. Single reverse-mode pullback through the frozen seam: O(N_nodes), independent of K.
+        // 1. Single reverse-mode pullback through the frozen seam: O(N_nodes + N_corners).
         let t_pb = Instant::now();
-        let cots = match catch_unwind(AssertUnwindSafe(|| {
-            evaluate_with_pullback(&self.canonical, &self.plan, &mesh_grad)
+        let cots = match catch_unwind(AssertUnwindSafe(|| match &norm_grad {
+            Some(ng) => evaluate_with_normals_pullback(&self.canonical, &self.plan, &mesh_grad, ng),
+            None => evaluate_with_pullback(&self.canonical, &self.plan, &mesh_grad),
         })) {
             Ok(res) => res.map_err(|e| CoreError::from_diff(e, "evaluate_with_pullback"))?,
             Err(payload) => return Err(CoreError::KernelPanic(panic_message(payload))),

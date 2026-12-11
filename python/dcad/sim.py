@@ -478,6 +478,107 @@ class Assembly:
 
         return torch.cat(all_verts, dim=0), torch.cat(all_faces, dim=0), metas
 
+    def forward_with_normals(
+        self,
+        theta: Union[torch.Tensor, dict[str, torch.Tensor]],
+        q: Optional[dict[str, Union[torch.Tensor, float]]] = None,
+        *,
+        circle_segments: int = 24,
+        height_segments: int = 2,
+        probe_h: float = 1e-6,
+        mesh_dtype: Optional[torch.dtype] = None,
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, dict[str, Any]]:
+        """Differentiable multi-link forward pass returning split analytical B-rep normals.
+
+        Returns `(verts, faces, normals, attr_faces, metas)` in world/model
+        units, ready for `nvdiffrast` (`dr.rasterize` with `verts, faces` and
+        `dr.interpolate` with `normals, rast, attr_faces`).
+        """
+        q_map = q or {}
+        ref_t = theta if isinstance(theta, torch.Tensor) else next(iter(theta.values()))
+        device = ref_t.device
+        out_dtype = mesh_dtype if mesh_dtype is not None else ref_t.dtype
+
+        poses: dict[str, tuple[torch.Tensor, torch.Tensor]] = {}
+        all_verts: list[torch.Tensor] = []
+        all_faces: list[torch.Tensor] = []
+        all_normals: list[torch.Tensor] = []
+        all_attr_faces: list[torch.Tensor] = []
+        metas: dict[str, Any] = {}
+        vert_offset = 0
+        corner_offset = 0
+
+        for link in self._ordered():
+            link_theta = theta if isinstance(theta, torch.Tensor) else theta.get(link.name)
+            if link.program is not None:
+                if link_theta is None:
+                    raise KeyError(f"Missing theta tensor for program-backed link {link.name!r}")
+                lv, lf, ln, laf, _lfids, lmeta = link.program.forward_with_normals(
+                    link_theta,
+                    circle_segments=circle_segments,
+                    height_segments=height_segments,
+                    probe_h=probe_h,
+                    mesh_dtype=out_dtype,
+                )
+                metas[link.name] = lmeta
+            else:
+                lv = torch.tensor(link.verts, device=device, dtype=out_dtype)
+                lf = torch.tensor(link.faces, device=device, dtype=torch.int32)
+                tri_v = lv[lf.long()]
+                fn = torch.cross(tri_v[:, 1] - tri_v[:, 0], tri_v[:, 2] - tri_v[:, 0], dim=-1)
+                fn = fn / fn.norm(dim=-1, keepdim=True).clamp(min=1e-12)
+                ln = fn.unsqueeze(1).expand(-1, 3, -1).reshape(-1, 3)
+                laf = torch.arange(lf.shape[0] * 3, device=device, dtype=torch.int32).reshape(-1, 3)
+
+            if link.origin_xyz_fn is not None and link_theta is not None:
+                o_xyz = link.origin_xyz_fn(link_theta).to(device=device, dtype=out_dtype)
+            else:
+                o_xyz = torch.tensor(link.origin_xyz, device=device, dtype=out_dtype)
+            o_rpy = torch.tensor(link.origin_rpy, device=device, dtype=out_dtype)
+            r_origin = rpy_to_matrix_torch(o_rpy)
+
+            j = link.joint
+            q_val = q_map.get(link.name, q_map.get(f"{link.name}_joint", 0.0))
+            if isinstance(q_val, torch.Tensor):
+                q_t = q_val.to(device=device, dtype=out_dtype)
+            else:
+                q_t = torch.tensor(float(q_val), device=device, dtype=out_dtype)
+
+            r_joint = torch.eye(3, device=device, dtype=out_dtype)
+            t_joint = torch.zeros(3, device=device, dtype=out_dtype)
+            if link.parent is not None and j.type != "fixed":
+                axis_t = torch.tensor(_unit_axis_np(j.axis), device=device, dtype=out_dtype)
+                if j.type in ("revolute", "continuous"):
+                    r_joint = rodrigues_matrix(axis_t * q_t)
+                elif j.type == "prismatic":
+                    t_joint = axis_t * q_t
+
+            if link.parent is None:
+                w_pos = o_xyz
+                w_rot = r_origin
+            else:
+                p_pos, p_rot = poses[link.parent]
+                w_rot = p_rot @ r_origin @ r_joint
+                w_pos = p_pos + p_rot @ (o_xyz + r_origin @ t_joint)
+            poses[link.name] = (w_pos, w_rot)
+
+            wv = lv @ w_rot.transpose(-1, -2) + w_pos
+            wn = ln @ w_rot.transpose(-1, -2)
+            all_verts.append(wv)
+            all_faces.append(lf + vert_offset)
+            all_normals.append(wn)
+            all_attr_faces.append(laf + corner_offset)
+            vert_offset += wv.shape[0]
+            corner_offset += wn.shape[0]
+
+        return (
+            torch.cat(all_verts, dim=0),
+            torch.cat(all_faces, dim=0),
+            torch.cat(all_normals, dim=0),
+            torch.cat(all_attr_faces, dim=0),
+            metas,
+        )
+
     # -- queries ------------------------------------------------------------
 
     @property

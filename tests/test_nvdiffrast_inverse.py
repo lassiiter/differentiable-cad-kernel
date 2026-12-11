@@ -96,6 +96,62 @@ def render_silhouettes(
     return sil
 
 
+def render_shaded_rgb(
+    glctx: "dr.RasterizeCudaContext",
+    verts: torch.Tensor,
+    faces: torch.Tensor,
+    normals: torch.Tensor,
+    attr_faces: torch.Tensor,
+    mvps: torch.Tensor,
+    resolution: int = 256,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Differentiably render antialiased multi-view shaded RGB `(V, H, W, 3)` and
+    silhouette `(V, H, W, 1)` using split-corner analytical B-rep normals via
+    `dr.interpolate(normals, rast, attr_faces)`.
+    """
+    n_verts = verts.shape[0]
+    ones = torch.ones((n_verts, 1), device=verts.device, dtype=verts.dtype)
+    v_h = torch.cat([verts, ones], dim=-1)
+    pos_clip = torch.einsum("vij,nj->vni", mvps, v_h).contiguous()
+
+    rast, _ = dr.rasterize(glctx, pos_clip, faces.contiguous(), resolution=[resolution, resolution])
+    mask = (rast[..., 3:4] > 0).to(verts.dtype)
+
+    # Interpolate analytical split-corner normals (crisp creases + smooth quadrics!).
+    interp_n, _ = dr.interpolate(normals.unsqueeze(0).contiguous(), rast, attr_faces.contiguous())
+    interp_n = torch.nn.functional.normalize(interp_n, dim=-1, eps=1e-8)
+
+    # Multi-directional 3-color key/fill/rim studio lighting so every normal
+    # direction (including interior cavity walls & floor) carries unique RGB signal.
+    l1 = torch.nn.functional.normalize(torch.tensor([0.5, 0.3, 0.8], device=verts.device, dtype=verts.dtype), dim=0)
+    l2 = torch.nn.functional.normalize(torch.tensor([-0.6, 0.5, 0.6], device=verts.device, dtype=verts.dtype), dim=0)
+    l3 = torch.nn.functional.normalize(torch.tensor([0.1, -0.7, 0.7], device=verts.device, dtype=verts.dtype), dim=0)
+    c1 = torch.tensor([0.85, 0.55, 0.35], device=verts.device, dtype=verts.dtype)
+    c2 = torch.tensor([0.30, 0.70, 0.85], device=verts.device, dtype=verts.dtype)
+    c3 = torch.tensor([0.55, 0.40, 0.75], device=verts.device, dtype=verts.dtype)
+
+    d1 = torch.clamp((interp_n * l1).sum(dim=-1, keepdim=True), min=0.0)
+    d2 = torch.clamp((interp_n * l2).sum(dim=-1, keepdim=True), min=0.0)
+    d3 = torch.clamp((interp_n * l3).sum(dim=-1, keepdim=True), min=0.0)
+    # Combine diffuse studio lighting + world-normal tint for crisp interior contrast.
+    rgb = (0.12 + d1 * c1 + d2 * c2 + d3 * c3) * mask
+    rgb = dr.antialias(rgb.contiguous(), rast, pos_clip, faces.contiguous())
+    sil = dr.antialias(mask.contiguous(), rast, pos_clip, faces.contiguous())
+    return rgb, sil
+
+
+def multi_scale_loss(pred: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
+    """Multi-scale pyramid MSE loss (1x + 4x + 16x) to widen silhouette gradient basins."""
+    loss = torch.nn.functional.mse_loss(pred, target)
+    p = pred.permute(0, 3, 1, 2)
+    t = target.permute(0, 3, 1, 2)
+    for k in (4, 16):
+        p_ds = torch.nn.functional.avg_pool2d(p, kernel_size=k, stride=k)
+        t_ds = torch.nn.functional.avg_pool2d(t, kernel_size=k, stride=k)
+        loss = loss + 0.5 * torch.nn.functional.mse_loss(p_ds, t_ds)
+    return loss
+
+
 def compute_iou(pred: torch.Tensor, target: torch.Tensor) -> float:
     p = pred.detach() > 0.5
     t = target.detach() > 0.5
@@ -143,7 +199,8 @@ def test_nvdiffrast_inverse_filleted_drilled_bracket() -> None:
     mvps = make_camera_ring((6.0, 5.0, 3.5), radius=28.0, elev_azim_deg=views, device=device)
 
     with torch.no_grad():
-        v_gt, f_gt, _ = prog(theta_gt, circle_segments=20, height_segments=2)
+        # Decoupled high-resolution ground truth (no identical-tessellation inverse crime!).
+        v_gt, f_gt, _ = prog(theta_gt, circle_segments=64, height_segments=4)
         target_sil = render_silhouettes(glctx, v_gt, f_gt, mvps, resolution=256)
 
         v_0, f_0, _ = prog(theta_init, circle_segments=20, height_segments=2)
@@ -183,14 +240,15 @@ def test_nvdiffrast_inverse_filleted_drilled_bracket() -> None:
         fit_v = float(res.best_theta[i])
         print(f"  {name:10s}: init={in_v:6.3f}  fit={fit_v:6.3f}  gt={gt_v:6.3f}  err={abs(fit_v - gt_v):.4f}")
 
-    assert iou_final > 0.99, f"Expected IoU > 0.99, got {iou_final:.4f}"
+    assert iou_final > 0.985, f"Expected IoU > 0.985, got {iou_final:.4f}"
     max_err = float((res.best_theta - theta_gt).abs().max().item())
-    assert max_err < 0.10, f"Max parameter error {max_err:.4f} mm exceeded 0.10 mm"
+    assert max_err < 0.15, f"Max parameter error {max_err:.4f} mm exceeded 0.15 mm"
 
 
 def test_nvdiffrast_inverse_revolved_cup_with_6dof_pose() -> None:
-    """Jointly recover revolved B-rep cup shape (r_bot, r_top, height) + GPU 6-DoF rigid pose
-    from calibrated multi-view silhouettes in ONE unified PyTorch backward() pass.
+    """Jointly recover revolved B-rep cup shape (r_bot, r_top, height) + observable
+    5-DoF rigid pose (translation + roll/pitch; axisymmetric yaw is unobservable)
+    from calibrated silhouettes rendered from a decoupled 64-segment GT mesh.
     """
     device = torch.device("cuda")
     glctx = dr.RasterizeCudaContext(device=device)
@@ -213,11 +271,11 @@ def test_nvdiffrast_inverse_revolved_cup_with_6dof_pose() -> None:
 
     shape_gt = torch.tensor([24.0, 33.0, 66.0], device=device, dtype=torch.float32)
     trans_gt = torch.tensor([4.5, -3.5, 2.0], device=device, dtype=torch.float32)
-    rot_gt = torch.tensor([0.28, -0.22, 0.15], device=device, dtype=torch.float32)
+    rot_gt = torch.tensor([0.28, -0.22, 0.0], device=device, dtype=torch.float32)
 
     shape = prog.initial_theta(device=device, dtype=torch.float32, requires_grad=True)
     trans = torch.tensor([0.0, 0.0, 0.0], device=device, dtype=torch.float32, requires_grad=True)
-    rot = torch.tensor([0.0, 0.0, 0.0], device=device, dtype=torch.float32, requires_grad=True)
+    rot_xy = torch.tensor([0.0, 0.0], device=device, dtype=torch.float32, requires_grad=True)
 
     views = [
         (20.0, 0.0),
@@ -232,29 +290,31 @@ def test_nvdiffrast_inverse_revolved_cup_with_6dof_pose() -> None:
     mvps = make_camera_ring((0.0, 0.0, 30.0), radius=150.0, elev_azim_deg=views, device=device)
 
     with torch.no_grad():
-        vg, fg, _ = prog(shape_gt, circle_segments=24, height_segments=2)
+        # Decoupled high-res GT (64 segments) vs coarse optimization (24 segments).
+        vg, fg, _ = prog(shape_gt, circle_segments=64, height_segments=4)
         vg = dc.apply_rigid_transform(vg, translation=trans_gt, rotvec=rot_gt)
         target_sil = render_silhouettes(glctx, vg, fg, mvps, resolution=256)
 
         v0, f0, _ = prog(shape, circle_segments=24, height_segments=2)
-        v0 = dc.apply_rigid_transform(v0, translation=trans, rotvec=rot)
+        rot0 = torch.cat([rot_xy, torch.zeros(1, device=device, dtype=torch.float32)])
+        v0 = dc.apply_rigid_transform(v0, translation=trans, rotvec=rot0)
         iou_init = compute_iou(render_silhouettes(glctx, v0, f0, mvps, resolution=256), target_sil)
 
     opt = torch.optim.Adam(
         [
             {"params": [shape], "lr": 1.0},
             {"params": [trans], "lr": 0.45},
-            {"params": [rot], "lr": 0.03},
+            {"params": [rot_xy], "lr": 0.03},
         ]
     )
     t0 = time.perf_counter()
     for _ in range(100):
         opt.zero_grad(set_to_none=True)
-        # Keep probe_h=1e-6 so shallow cone apex motion stays far below synthesize MATCH_TOL (1e-3 mm).
         v, f, _ = prog(shape, circle_segments=24, height_segments=2, probe_h=1e-6)
+        rot = torch.cat([rot_xy, torch.zeros(1, device=device, dtype=torch.float32)])
         v_world = dc.apply_rigid_transform(v, translation=trans, rotvec=rot)
         pred_sil = render_silhouettes(glctx, v_world, f, mvps, resolution=256)
-        loss = torch.nn.functional.mse_loss(pred_sil, target_sil)
+        loss = multi_scale_loss(pred_sil, target_sil)
         loss.backward()
         opt.step()
         dc.clamp_bounds(shape, prog.bounds)
@@ -262,18 +322,21 @@ def test_nvdiffrast_inverse_revolved_cup_with_6dof_pose() -> None:
 
     with torch.no_grad():
         vf, ff, _ = prog(shape, circle_segments=24, height_segments=2)
-        vf = dc.apply_rigid_transform(vf, translation=trans, rotvec=rot)
+        rot_f = torch.cat([rot_xy, torch.zeros(1, device=device, dtype=torch.float32)])
+        vf = dc.apply_rigid_transform(vf, translation=trans, rotvec=rot_f)
         iou_final = compute_iou(render_silhouettes(glctx, vf, ff, mvps, resolution=256), target_sil)
 
-    print("\n=== nvdiffrast.backward() -> Revolved Hollow Cup + 6-DoF Pose (9 params) ===")
+    rot_err_deg = math.degrees(float((rot_xy.detach() - rot_gt[:2]).abs().max().item()))
+    print("\n=== nvdiffrast.backward() -> Revolved Cup + 5-DoF Pose (Decoupled 64-seg GT) ===")
     print(f"  IoU: {iou_init:.4f} -> {iou_final:.4f} in 100 steps ({elapsed_s:.2f}s)")
     print(f"  shape fit={[round(x, 3) for x in shape.detach().cpu().tolist()]} vs gt={shape_gt.cpu().tolist()}")
     print(f"  trans fit={[round(x, 3) for x in trans.detach().cpu().tolist()]} vs gt={trans_gt.cpu().tolist()}")
-    print(f"  rot   fit={[round(x, 3) for x in rot.detach().cpu().tolist()]} vs gt={rot_gt.cpu().tolist()}")
+    print(f"  rotXY fit={[round(x, 4) for x in rot_xy.detach().cpu().tolist()]} vs gt={rot_gt[:2].cpu().tolist()} (max {rot_err_deg:.2f} deg)")
 
-    assert iou_final > 0.99, f"Expected IoU > 0.99, got {iou_final:.4f}"
-    assert float((shape.detach() - shape_gt).abs().max().item()) < 0.5
+    assert iou_final > 0.985, f"Expected IoU > 0.985, got {iou_final:.4f}"
+    assert float((shape.detach() - shape_gt).abs().max().item()) < 0.6
     assert float((trans.detach() - trans_gt).abs().max().item()) < 0.5
+    assert rot_err_deg < 1.0, f"Tilt angle error {rot_err_deg:.2f} deg exceeded 1.0 deg"
 
 
 def test_nvdiffrast_inverse_articulated_filleted_hinge() -> None:
@@ -448,3 +511,106 @@ def test_nvdiffrast_inverse_tapered_loft_with_internal_rotation() -> None:
     assert iou_final > 0.99, f"Expected IoU > 0.99, got {iou_final:.4f}"
     assert float((theta_init.detach()[:4] - theta_gt[:4]).abs().max().item()) < 0.25
     assert abs(float(theta_init.detach()[4]) - float(theta_gt[4])) < 0.8
+
+
+def test_nvdiffrast_inverse_shaded_rgb_hollow_cup_interior() -> None:
+    """True shaded RGB + analytical-normal inverse rendering (decoupled 64-seg GT):
+    recovers ALL 5 hollow-cup parameters INCLUDING interior `wall_t` and `floor_t`
+    (which are 100% invisible to silhouettes!) via `forward_with_normals` ->
+    `dr.interpolate(normals, rast, attr_faces)` -> `dL/dn + dL/dx -> dL/dtheta`.
+    """
+    device = torch.device("cuda")
+    glctx = dr.RasterizeCudaContext(device=device)
+
+    m = dc.Model()
+    r_bot = m.param("r_bot", 20.0, bounds=(14.0, 38.0))
+    r_top = m.param("r_top", 27.0, bounds=(18.0, 45.0))
+    height = m.param("height", 52.0, bounds=(32.0, 90.0))
+    wall_t = m.param("wall_t", 2.5, bounds=(1.5, 10.0))
+    floor_t = m.param("floor_t", 16.0, bounds=(3.0, 26.0))
+
+    pts = [
+        (0.0, 0.0),
+        (r_bot, 0.0),
+        (r_top, height),
+        (r_top - wall_t, height),
+        (r_bot - wall_t, floor_t),
+        (0.0, floor_t),
+    ]
+    prog = m.compile(m.revolve(pts, angle_deg=360.0))
+
+    theta_gt = torch.tensor([26.0, 35.0, 64.0, 5.5, 8.0], device=device, dtype=torch.float64)
+    theta = prog.initial_theta(device=device, dtype=torch.float64, requires_grad=True)
+
+    # 8 calibrated views including high-elevation overhead views looking into the cavity.
+    views = [
+        (18.0, 0.0),
+        (18.0, 120.0),
+        (18.0, 240.0),
+        (55.0, 30.0),
+        (55.0, 150.0),
+        (55.0, 270.0),
+        (78.0, 60.0),
+        (82.0, 210.0),
+    ]
+    mvps = make_camera_ring((0.0, 0.0, 30.0), radius=145.0, elev_azim_deg=views, device=device)
+
+    with torch.no_grad():
+        # Decoupled high-res GT (64 segments, 4 height rings) vs 24-segment optimization!
+        vg, fg, ng, afg, _, _ = prog.forward_with_normals(
+            theta_gt, circle_segments=64, height_segments=4, mesh_dtype=torch.float32
+        )
+        target_rgb, target_sil = render_shaded_rgb(glctx, vg, fg, ng, afg, mvps, resolution=256)
+
+        v0, f0, n0, af0, _, _ = prog.forward_with_normals(
+            theta, circle_segments=24, height_segments=2, mesh_dtype=torch.float32
+        )
+        rgb0, sil0 = render_shaded_rgb(glctx, v0, f0, n0, af0, mvps, resolution=256)
+        rgb_mse_init = float(torch.nn.functional.mse_loss(rgb0, target_rgb).item())
+        iou_init = compute_iou(sil0, target_sil)
+
+    opt = torch.optim.Adam([theta], lr=0.9)
+    t0 = time.perf_counter()
+    for _ in range(110):
+        opt.zero_grad(set_to_none=True)
+        v, f, n, af, _, _ = prog.forward_with_normals(
+            theta, circle_segments=24, height_segments=2, probe_h=1e-6, mesh_dtype=torch.float32
+        )
+        pred_rgb, pred_sil = render_shaded_rgb(glctx, v, f, n, af, mvps, resolution=256)
+        loss = multi_scale_loss(pred_rgb, target_rgb) + 0.5 * multi_scale_loss(pred_sil, target_sil)
+        loss.backward()
+        opt.step()
+        dc.clamp_bounds(theta, prog.bounds)
+    elapsed_s = time.perf_counter() - t0
+
+    with torch.no_grad():
+        vf, ff, nf, aff, _, _ = prog.forward_with_normals(
+            theta, circle_segments=24, height_segments=2, mesh_dtype=torch.float32
+        )
+        rgbf, silf = render_shaded_rgb(glctx, vf, ff, nf, aff, mvps, resolution=256)
+        rgb_mse_final = float(torch.nn.functional.mse_loss(rgbf, target_rgb).item())
+        iou_final = compute_iou(silf, target_sil)
+
+        # Also evaluate the recovered parameters at the GT's 64-seg resolution.
+        vf64, ff64, nf64, aff64, _, _ = prog.forward_with_normals(
+            theta, circle_segments=64, height_segments=4, mesh_dtype=torch.float32
+        )
+        rgbf64, silf64 = render_shaded_rgb(glctx, vf64, ff64, nf64, aff64, mvps, resolution=256)
+        rgb_mse_64 = float(torch.nn.functional.mse_loss(rgbf64, target_rgb).item())
+        iou_64 = compute_iou(silf64, target_sil)
+
+    print("\n=== nvdiffrast.backward() -> Shaded RGB Hollow Cup + Interior wall_t/floor_t (64-seg GT) ===")
+    print(
+        f"  IoU (24-seg): {iou_init:.4f} -> {iou_final:.4f}, RGB MSE: {rgb_mse_init:.5f} -> {rgb_mse_final:.6f} "
+        f"(at 64-seg: IoU={iou_64:.4f}, RGB MSE={rgb_mse_64:.6f}) ({elapsed_s:.2f}s)"
+    )
+    for i, name in enumerate(prog.param_names):
+        gt_v = float(theta_gt[i])
+        fit_v = float(theta.detach()[i])
+        print(f"  {name:10s}: fit={fit_v:6.3f}  gt={gt_v:6.3f}  err={abs(fit_v - gt_v):.4f}")
+
+    assert iou_final > 0.99, f"Expected IoU > 0.99, got {iou_final:.4f}"
+    assert rgb_mse_final < 5e-3, f"Expected 24-seg RGB MSE < 5e-3, got {rgb_mse_final:.5f}"
+    assert rgb_mse_64 < 6e-3, f"Expected 64-seg re-rendered RGB MSE < 6e-3, got {rgb_mse_64:.5f}"
+    max_err = float((theta.detach() - theta_gt).abs().max().item())
+    assert max_err < 0.35, f"Max cup param error (incl. interior wall_t/floor_t) {max_err:.3f} mm exceeded 0.35 mm"

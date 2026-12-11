@@ -10,7 +10,7 @@ from ._dcad import (
     TopologySignature,
     UnsupportedSurfaceError,
 )
-from .autograd import BRepDiffFunction, CaptureMeta
+from .autograd import BRepDiffFunction, BRepDiffNormalsFunction, CaptureMeta
 from .cad import CompiledProgram, Model, ParamSpec, SolidRef
 from .export import export_stl
 from .expr import (
@@ -54,6 +54,7 @@ from .transforms import (
 __all__ = [
     "Assembly",
     "BRepDiffFunction",
+    "BRepDiffNormalsFunction",
     "CadBuildError",
     "CaptureHandle",
     "CaptureMeta",

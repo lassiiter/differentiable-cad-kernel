@@ -168,6 +168,45 @@ impl PyCapture {
         PyBytes::new(py, &bytes)
     }
 
+    #[getter]
+    fn num_corners(&self) -> usize {
+        self.inner.corner_normals().len()
+    }
+
+    /// Flat little-endian f64 buffer of split-corner analytical normals `(C, 3)`.
+    fn corner_normals_f64_bytes<'py>(&self, py: Python<'py>) -> Bound<'py, PyBytes> {
+        let norms = self.inner.corner_normals();
+        let mut bytes = Vec::with_capacity(norms.len() * 3 * 8);
+        for n in norms {
+            bytes.extend_from_slice(&n[0].to_le_bytes());
+            bytes.extend_from_slice(&n[1].to_le_bytes());
+            bytes.extend_from_slice(&n[2].to_le_bytes());
+        }
+        PyBytes::new(py, &bytes)
+    }
+
+    /// Flat little-endian u32 buffer of split-corner triangle indices `(M, 3)` for `dr.interpolate`.
+    fn attr_triangles_u32_bytes<'py>(&self, py: Python<'py>) -> Bound<'py, PyBytes> {
+        let tris = self.inner.attr_triangles();
+        let mut bytes = Vec::with_capacity(tris.len() * 3 * 4);
+        for t in tris {
+            bytes.extend_from_slice(&t[0].to_le_bytes());
+            bytes.extend_from_slice(&t[1].to_le_bytes());
+            bytes.extend_from_slice(&t[2].to_le_bytes());
+        }
+        PyBytes::new(py, &bytes)
+    }
+
+    /// Flat little-endian u32 buffer of canonical B-rep face IDs per triangle `(M,)`.
+    fn triangle_faces_u32_bytes<'py>(&self, py: Python<'py>) -> Bound<'py, PyBytes> {
+        let fids = self.inner.triangle_faces();
+        let mut bytes = Vec::with_capacity(fids.len() * 4);
+        for &fid in fids {
+            bytes.extend_from_slice(&fid.to_le_bytes());
+        }
+        PyBytes::new(py, &bytes)
+    }
+
     /// Reverse-mode VJP: takes flat little-endian f64 bytes of `dL/dx` (shape `(N, 3)`)
     /// and returns `(grad_theta: list[float], timing_tuple: (pullback_ms, synth_ms, contract_ms, total_ms))`.
     #[pyo3(signature = (grad_vertices_f64_bytes, probe_h=1e-6))]
@@ -177,24 +216,61 @@ impl PyCapture {
         grad_vertices_f64_bytes: &[u8],
         probe_h: f64,
     ) -> PyResult<(Vec<f64>, (f64, f64, f64, f64))> {
-        let expected_bytes = self.inner.positions().len() * 3 * 8;
-        if grad_vertices_f64_bytes.len() != expected_bytes {
+        self.backward_with_normals_bytes(py, grad_vertices_f64_bytes, None, probe_h)
+    }
+
+    /// Reverse-mode VJP accepting BOTH per-vertex position gradients `(N, 3)` and
+    /// optional split-corner analytical normal gradients `(C, 3)`.
+    #[pyo3(signature = (grad_vertices_f64_bytes, grad_normals_f64_bytes=None, probe_h=1e-6))]
+    fn backward_with_normals_bytes(
+        &self,
+        py: Python<'_>,
+        grad_vertices_f64_bytes: &[u8],
+        grad_normals_f64_bytes: Option<&[u8]>,
+        probe_h: f64,
+    ) -> PyResult<(Vec<f64>, (f64, f64, f64, f64))> {
+        let expected_v = self.inner.positions().len() * 3 * 8;
+        if grad_vertices_f64_bytes.len() != expected_v {
             return Err(DiffError::new_err(format!(
-                "grad_vertices byte length mismatch: expected {expected_bytes} bytes ({} verts * 3 * 8), got {}",
+                "grad_vertices byte length mismatch: expected {expected_v} bytes ({} verts * 3 * 8), got {}",
                 self.inner.positions().len(),
                 grad_vertices_f64_bytes.len()
             )));
         }
-        let mut grads = Vec::with_capacity(self.inner.positions().len());
+        let mut v_grads = Vec::with_capacity(self.inner.positions().len());
         for chunk in grad_vertices_f64_bytes.chunks_exact(24) {
             let x = f64::from_le_bytes(chunk[0..8].try_into().unwrap());
             let y = f64::from_le_bytes(chunk[8..16].try_into().unwrap());
             let z = f64::from_le_bytes(chunk[16..24].try_into().unwrap());
-            grads.push([x, y, z]);
+            v_grads.push([x, y, z]);
         }
 
-        // Release GIL during Rust pullback + B-rep synthesis probes.
-        let result = py.allow_threads(|| self.inner.backward(&grads, probe_h));
+        let n_grads: Option<Vec<[f64; 3]>> = match grad_normals_f64_bytes {
+            Some(nb) => {
+                let expected_n = self.inner.corner_normals().len() * 3 * 8;
+                if nb.len() != expected_n {
+                    return Err(DiffError::new_err(format!(
+                        "grad_normals byte length mismatch: expected {expected_n} bytes ({} corners * 3 * 8), got {}",
+                        self.inner.corner_normals().len(),
+                        nb.len()
+                    )));
+                }
+                let mut out = Vec::with_capacity(self.inner.corner_normals().len());
+                for chunk in nb.chunks_exact(24) {
+                    let x = f64::from_le_bytes(chunk[0..8].try_into().unwrap());
+                    let y = f64::from_le_bytes(chunk[8..16].try_into().unwrap());
+                    let z = f64::from_le_bytes(chunk[16..24].try_into().unwrap());
+                    out.push([x, y, z]);
+                }
+                Some(out)
+            }
+            None => None,
+        };
+
+        let result = py.allow_threads(|| {
+            self.inner
+                .backward_with_normals(&v_grads, n_grads.as_deref(), probe_h)
+        });
         let (grad_theta, timing) = result.map_err(core_err_to_py)?;
         Ok((
             grad_theta,
@@ -241,6 +317,25 @@ impl PyCapture {
             bytes.extend_from_slice(&p[0].to_le_bytes());
             bytes.extend_from_slice(&p[1].to_le_bytes());
             bytes.extend_from_slice(&p[2].to_le_bytes());
+        }
+        Ok(PyBytes::new(py, &bytes))
+    }
+
+    /// Evaluate analytical corner normals at a perturbed `theta` under this
+    /// capture's frozen plan (same-plan normal FD oracle).
+    fn evaluate_frozen_normals_f64_bytes<'py>(
+        &self,
+        py: Python<'py>,
+        theta: Vec<f64>,
+    ) -> PyResult<Bound<'py, PyBytes>> {
+        let ns = py
+            .allow_threads(|| self.inner.evaluate_frozen_normals_at(&theta))
+            .map_err(core_err_to_py)?;
+        let mut bytes = Vec::with_capacity(ns.len() * 3 * 8);
+        for n in ns {
+            bytes.extend_from_slice(&n[0].to_le_bytes());
+            bytes.extend_from_slice(&n[1].to_le_bytes());
+            bytes.extend_from_slice(&n[2].to_le_bytes());
         }
         Ok(PyBytes::new(py, &bytes))
     }

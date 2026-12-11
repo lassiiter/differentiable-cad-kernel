@@ -10,7 +10,7 @@ from typing import Any, Optional, Sequence
 import torch
 
 from . import _dcad
-from .autograd import BRepDiffFunction, CaptureMeta
+from .autograd import BRepDiffFunction, BRepDiffNormalsFunction, CaptureMeta
 from .expr import Expr, ScalarLike, as_expr
 
 _VALID_OPEN_FACE_KEYS = frozenset({"name", "point", "normal"})
@@ -614,6 +614,36 @@ class CompiledProgram:
             pre_captured,
         )
         return verts, faces, meta
+
+    def forward_with_normals(
+        self,
+        theta: torch.Tensor,
+        *,
+        circle_segments: int = 24,
+        height_segments: int = 2,
+        probe_h: float = 1e-6,
+        expected_signature: Optional[_dcad.TopologySignature] = None,
+        mesh_dtype: Optional[torch.dtype] = None,
+        retain_handle: bool = False,
+        pre_captured: Optional[_dcad.CaptureHandle] = None,
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, CaptureMeta]:
+        """Evaluate watertight `(verts, faces)` PLUS differentiable split-corner
+        analytical `(normals, attr_faces, face_ids)` for RGB/shading `nvdiffrast`.
+        """
+        meta = CaptureMeta()
+        verts, faces, normals, attr_faces, face_ids = BRepDiffNormalsFunction.apply(
+            theta,
+            self._rust,
+            int(circle_segments),
+            int(height_segments),
+            float(probe_h),
+            expected_signature,
+            meta,
+            mesh_dtype,
+            bool(retain_handle),
+            pre_captured,
+        )
+        return verts, faces, normals, attr_faces, face_ids, meta
 
     def __call__(
         self,

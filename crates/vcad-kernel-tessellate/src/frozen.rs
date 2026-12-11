@@ -399,6 +399,15 @@ pub struct FrozenPlan {
     /// Triangles as indices into `nodes`. Winding is inherited from the
     /// stock tessellator (outward-facing).
     pub triangles: Vec<[u32; 3]>,
+    /// Split per-(node, face) corners: `(welded_node_index, canonical_face_slot)`.
+    /// Preserves sharp creases across adjacent B-rep faces while keeping smooth
+    /// analytical normals across curved faces (for `nvdiffrast` `dr.interpolate`
+    /// and OpenUSD rendering).
+    pub corners: Vec<(u32, u32)>,
+    /// Triangles as indices into `corners` (`attr_idx` parallel to `triangles`).
+    pub attr_triangles: Vec<[u32; 3]>,
+    /// Canonical B-rep face slot owning each triangle (parallel to `triangles`).
+    pub triangle_faces: Vec<u32>,
 }
 
 /// A frozen tessellation evaluated against a concrete B-rep: `f64` node
@@ -960,6 +969,10 @@ fn capture_plan_inner(
     let mut base_positions: Vec<Point3> = Vec::new();
     let mut node_kinds: Vec<SurfaceKind> = Vec::new();
     let mut triangles: Vec<[u32; 3]> = Vec::new();
+    let mut corners: Vec<(u32, u32)> = Vec::new();
+    let mut attr_triangles: Vec<[u32; 3]> = Vec::new();
+    let mut triangle_faces: Vec<u32> = Vec::new();
+    let mut corner_map: HashMap<(u32, u32), u32> = HashMap::new();
     // Spatial hash for cross-face dedup. Lookup probes the 27 neighboring
     // cells and merges on true distance, so two computations of the same
     // logical node that straddle a cell boundary (f32 drift between two
@@ -1157,6 +1170,7 @@ fn capture_plan_inner(
             *mapped = idx;
         }
 
+        let fi_u32 = fi as u32;
         for tri in mesh.indices.as_chunks::<3>().0 {
             let a = local_map[tri[0] as usize];
             let b = local_map[tri[1] as usize];
@@ -1164,7 +1178,19 @@ fn capture_plan_inner(
             if a == b || b == c || c == a {
                 continue; // degenerate after cross-face dedup
             }
+            let mut corner_of = |node_idx: u32| -> u32 {
+                *corner_map.entry((node_idx, fi_u32)).or_insert_with(|| {
+                    let cid = corners.len() as u32;
+                    corners.push((node_idx, fi_u32));
+                    cid
+                })
+            };
+            let ca = corner_of(a);
+            let cb = corner_of(b);
+            let cc = corner_of(c);
             triangles.push([a, b, c]);
+            attr_triangles.push([ca, cb, cc]);
+            triangle_faces.push(fi_u32);
         }
     }
 
@@ -1174,6 +1200,9 @@ fn capture_plan_inner(
         face_frames,
         base_positions,
         triangles,
+        corners,
+        attr_triangles,
+        triangle_faces,
     })
 }
 

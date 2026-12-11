@@ -167,6 +167,20 @@ impl MeshCotangents {
         self.per_surface.keys().copied()
     }
 
+    /// Merge direct surface cotangents (e.g. from analytical normal gradients)
+    /// into this pullback result.
+    pub(crate) fn merge_direct(&mut self, extra: &BTreeMap<usize, SurfaceCotangent>) {
+        for (&sidx, ec) in extra {
+            let dst = self.per_surface.entry(sidx).or_default();
+            dst.translate += ec.translate;
+            dst.rotate += ec.rotate;
+            dst.radius += ec.radius;
+            dst.cone_angle += ec.cone_angle;
+            dst.torus_major += ec.torus_major;
+            dst.torus_minor += ec.torus_minor;
+        }
+    }
+
     /// `dJ/dθ = Σ_s ⟨cotangent_s, seeds(s)⟩` for one parameter's seeding.
     pub fn contract(&self, seeding: &ParamSeeding) -> f64 {
         contract_map(&self.per_surface, seeding).0

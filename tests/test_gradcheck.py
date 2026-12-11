@@ -522,6 +522,87 @@ def test_sprint1_rodrigues_float32_and_autograd_hardening() -> None:
         assert abs(float(q_a.grad) - fd_q) / max(abs(fd_q), 1.0) < 1e-4
 
 
+def test_analytical_normals_autograd_matches_fd() -> None:
+    """Verify split-corner analytical normals `dL/dn -> dL/dtheta` through PyTorch autograd."""
+    # 1. Cube has 8 welded vertices and 24 crisp split corners (no 45-deg averaging).
+    m_c = dc.Model()
+    p_c = m_c.compile(m_c.cube(10.0, 8.0, 6.0))
+    vc, fc, nc, afc, fidc, _ = p_c.forward_with_normals(p_c.initial_theta(requires_grad=False))
+    assert vc.shape == (8, 3) and nc.shape == (24, 3) and afc.shape == fc.shape and fidc.shape == (len(fc),)
+    assert float(nc.abs().max(dim=-1).values.min()) > 0.99999
+
+    light = torch.tensor([0.45, -0.6, 0.66], dtype=torch.float64)
+    light = light / torch.linalg.norm(light)
+
+    def normal_obj(nn: torch.Tensor) -> torch.Tensor:
+        return ((nn @ light) ** 2).sum() + 0.25 * (nn[:, 0] * 0.3 - nn[:, 2] * 0.7).sum()
+
+    # 2. Tilted tapered cone: exact same-plan normal FD oracle matches to < 1e-7!
+    m = dc.Model()
+    rb = m.param("rb", 6.0)
+    rt = m.param("rt", 3.0)
+    h_p = m.param("h", 10.0)
+    tilt = m.param("tilt_deg", 18.0)
+    prog = m.compile(m.cone(rb, rt, h_p, segments=16).rotate(tilt, 0.0, 0.0))
+
+    th = prog.initial_theta(dtype=torch.float64, requires_grad=True)
+    v, f, n, af, fids, meta = prog.forward_with_normals(
+        th, circle_segments=16, height_segments=2, retain_handle=True
+    )
+    # Objective depends strictly on analytical normals (dL/dv == 0!).
+    loss = normal_obj(n)
+    loss.backward()
+    grad_rev = th.grad.detach().clone()
+
+    eps = 1e-6
+    base = th.detach().cpu().tolist()
+    with torch.no_grad():
+        for k, name in enumerate(prog.param_names):
+            tp, tm = list(base), list(base)
+            tp[k] += eps
+            tm[k] -= eps
+            np_ = torch.from_numpy(
+                np.frombuffer(meta.handle.evaluate_frozen_normals_f64_bytes(tp), dtype=np.float64)
+                .reshape(-1, 3)
+                .copy()
+            )
+            nm_ = torch.from_numpy(
+                np.frombuffer(meta.handle.evaluate_frozen_normals_f64_bytes(tm), dtype=np.float64)
+                .reshape(-1, 3)
+                .copy()
+            )
+            fd = (float(normal_obj(np_)) - float(normal_obj(nm_))) / (2.0 * eps)
+            rel = abs(float(grad_rev[k]) - fd) / max(abs(fd), 1.0)
+            assert abs(fd) > 1e-3, f"expected nonzero normal gradient for {name}"
+            assert rel < 1e-7, f"same-plan normal grad {name}: rev={float(grad_rev[k])} vs fd={fd} (rel={rel:.2e})"
+
+    # 3. Articulated Assembly.forward_with_normals differentiates through shape AND joint angle q!
+    ma = dc.Model()
+    wa = ma.param("w", 10.0)
+    ha = ma.param("h", 6.0)
+    progs = ma.compile_many({"base": ma.cube(wa, 4.0, 2.0), "lid": ma.cube(wa, 4.0, ha)})
+    pa_base, pa_lid = progs["base"], progs["lid"]
+    asm = dc.Assembly("norm_hinge")
+    asm.add_link("base", pa_base, theta=pa_base.initial_theta(requires_grad=False))
+    asm.add_link(
+        "lid",
+        pa_lid,
+        theta=pa_lid.initial_theta(requires_grad=False),
+        parent="base",
+        origin_xyz=(0.0, 0.0, 2.0),
+        joint=dc.Joint("revolute", axis=(0.0, 1.0, 0.0)),
+    )
+    th_a = pa_base.initial_theta(dtype=torch.float64, requires_grad=True)
+    q_a = torch.tensor(0.75, dtype=torch.float64, requires_grad=True)
+    _, _, na, _, _ = asm.forward_with_normals(th_a, {"lid": q_a}, circle_segments=12, height_segments=1)
+    normal_obj(na).backward()
+    with torch.no_grad():
+        _, _, nap, _, _ = asm.forward_with_normals(th_a.detach(), {"lid": q_a.detach() + 1e-5}, circle_segments=12, height_segments=1)
+        _, _, nam, _, _ = asm.forward_with_normals(th_a.detach(), {"lid": q_a.detach() - 1e-5}, circle_segments=12, height_segments=1)
+        fd_q = (float(normal_obj(nap)) - float(normal_obj(nam))) / 2e-5
+        assert abs(float(q_a.grad) - fd_q) / max(abs(fd_q), 1.0) < 1e-6
+
+
 def test_exporters_step_stl_urdf_usd(tmp_path: Path) -> None:
     prog = build_filleted_drilled_box()
     theta = prog.initial_theta(dtype=torch.float64, requires_grad=False)

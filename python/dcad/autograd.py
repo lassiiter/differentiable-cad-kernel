@@ -136,3 +136,131 @@ class BRepDiffFunction(torch.autograd.Function):
             dtype=ctx.theta_dtype,
         )
         return grad_theta, None, None, None, None, None, None, None, None, None
+
+
+class BRepDiffNormalsFunction(torch.autograd.Function):
+    """Differentiable B-rep op returning watertight `(verts, faces)` PLUS
+    split-corner analytical `(normals, attr_faces, face_ids)` for RGB/shading
+    `nvdiffrast` rendering (`dr.rasterize` + `dr.interpolate`).
+
+    Both `verts` (`(N, 3)`) and `normals` (`(C, 3)`) carry exact gradients back
+    to `theta` in one unified reverse-mode seam pass.
+    """
+
+    @staticmethod
+    def forward(  # type: ignore[override]
+        ctx: Any,
+        theta: torch.Tensor,
+        rust_program: _dcad.Program,
+        circle_segments: int,
+        height_segments: int,
+        probe_h: float,
+        expected_signature: Optional[_dcad.TopologySignature],
+        meta: CaptureMeta,
+        mesh_dtype: Optional[torch.dtype] = None,
+        retain_handle: bool = False,
+        pre_captured: Optional[_dcad.CaptureHandle] = None,
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+        if theta.ndim != 1:
+            raise ValueError(f"Expected 1-D theta tensor, got shape {tuple(theta.shape)}")
+        out_dtype = mesh_dtype if mesh_dtype is not None else theta.dtype
+        if out_dtype not in (torch.float32, torch.float64):
+            raise TypeError(
+                f"BRepDiffNormalsFunction outputs float32 or float64 tensors, got {out_dtype}"
+            )
+
+        if pre_captured is not None:
+            cap = pre_captured
+        else:
+            theta_list = theta.detach().to(device="cpu", dtype=torch.float64).tolist()
+            retain_for_grad = bool(torch.is_grad_enabled() and theta.requires_grad)
+            cap = rust_program.capture(
+                theta_list,
+                int(circle_segments),
+                int(height_segments),
+                expected_signature,
+                retain_for_grad,
+            )
+
+        verts_np = np.frombuffer(cap.vertices_f64_bytes(), dtype=np.float64).reshape(-1, 3).copy()
+        faces_np = np.frombuffer(cap.triangles_u32_bytes(), dtype=np.uint32).reshape(-1, 3).astype(np.int32)
+        normals_np = np.frombuffer(cap.corner_normals_f64_bytes(), dtype=np.float64).reshape(-1, 3).copy()
+        attr_faces_np = np.frombuffer(cap.attr_triangles_u32_bytes(), dtype=np.uint32).reshape(-1, 3).astype(np.int32)
+        face_ids_np = np.frombuffer(cap.triangle_faces_u32_bytes(), dtype=np.uint32).astype(np.int32)
+
+        verts = torch.from_numpy(verts_np).to(device=theta.device, dtype=out_dtype)
+        faces = torch.from_numpy(faces_np).to(device=theta.device, dtype=torch.int32)
+        normals = torch.from_numpy(normals_np).to(device=theta.device, dtype=out_dtype)
+        attr_faces = torch.from_numpy(attr_faces_np).to(device=theta.device, dtype=torch.int32)
+        face_ids = torch.from_numpy(face_ids_np).to(device=theta.device, dtype=torch.int32)
+
+        census_tuple = cap.surface_census()
+        meta.signature = cap.signature
+        meta.census = {
+            "plane": census_tuple[0],
+            "cylinder": census_tuple[1],
+            "sphere": census_tuple[2],
+            "cone": census_tuple[3],
+            "torus": census_tuple[4],
+            "bilinear": census_tuple[5],
+            "bspline": census_tuple[6],
+        }
+        meta.all_analytic = cap.all_analytic()
+        meta.build_ms = cap.build_ms
+        meta.capture_ms = cap.capture_ms
+        meta.volume = cap.volume
+        meta.handle = cap if retain_handle else None
+
+        ctx.cap = cap
+        ctx.probe_h = float(probe_h)
+        ctx.theta_device = theta.device
+        ctx.theta_dtype = theta.dtype
+        ctx.num_verts = verts.shape[0]
+        ctx.meta = meta
+        ctx.mark_non_differentiable(faces, attr_faces, face_ids)
+
+        return verts, faces, normals, attr_faces, face_ids
+
+    @staticmethod
+    @once_differentiable
+    def backward(  # type: ignore[override]
+        ctx: Any,
+        grad_verts: Optional[torch.Tensor],
+        grad_faces: Optional[torch.Tensor],
+        grad_normals: Optional[torch.Tensor],
+        grad_attr_faces: Optional[torch.Tensor],
+        grad_face_ids: Optional[torch.Tensor],
+    ) -> tuple[Optional[torch.Tensor], None, None, None, None, None, None, None, None, None]:
+        if grad_verts is None and grad_normals is None:
+            return None, None, None, None, None, None, None, None, None, None
+
+        if grad_verts is None:
+            v_np = np.zeros((ctx.num_verts, 3), dtype="<f8")
+        else:
+            v_np = np.ascontiguousarray(
+                grad_verts.detach().to(device="cpu", dtype=torch.float64).numpy(),
+                dtype="<f8",
+            )
+        n_bytes: Optional[bytes] = None
+        if grad_normals is not None:
+            n_np = np.ascontiguousarray(
+                grad_normals.detach().to(device="cpu", dtype=torch.float64).numpy(),
+                dtype="<f8",
+            )
+            n_bytes = n_np.tobytes()
+
+        grad_theta_list, timing = ctx.cap.backward_with_normals_bytes(
+            v_np.tobytes(), n_bytes, ctx.probe_h
+        )
+        ctx.meta.backward_timing_ms = {
+            "pullback_ms": timing[0],
+            "synthesis_ms": timing[1],
+            "contract_ms": timing[2],
+            "total_ms": timing[3],
+        }
+        grad_theta = torch.tensor(
+            grad_theta_list,
+            device=ctx.theta_device,
+            dtype=ctx.theta_dtype,
+        )
+        return grad_theta, None, None, None, None, None, None, None, None, None

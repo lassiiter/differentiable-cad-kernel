@@ -40,6 +40,7 @@ mod implicit;
 mod lbfgs;
 mod lift;
 mod mass;
+mod normals;
 mod optimize;
 mod seam;
 mod second_order;
@@ -56,6 +57,10 @@ pub use implicit::{
 pub use lbfgs::minimize_lbfgs;
 pub use lift::{lift_surface, lift_surface_second, DualSurface, DualSurface2};
 pub use mass::{mass_properties, mass_properties_with_derivative, MassProperties};
+pub use normals::{
+    evaluate_corner_normals, evaluate_corner_normals_at, evaluate_corner_normals_with_sensitivity,
+    evaluate_with_normals_pullback,
+};
 pub use optimize::{
     minimize, objective_gradient, objective_gradient_reverse, IterateRecord, MeshObjective,
     OptimizeOptions, OptimizeResult, StopReason, VolumeMatch,

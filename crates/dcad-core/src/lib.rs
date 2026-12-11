@@ -7,7 +7,10 @@ pub mod seed;
 pub use diff::{BackwardTiming, Capture, SurfaceCensus};
 pub use error::{CoreError, TopoSig};
 pub use expr::Expr;
-pub use program::{FaceRefSpec, NodeOp, ProfileSpec, Program, ProgramSpec};
+pub use program::{
+    EdgeQuerySpec, FaceRefSpec, HoleLoopSpec, NodeOp, ProfileSpec, Program, ProgramSpec,
+    SegmentSpec,
+};
 pub use seed::SeedingStats;
 
 #[cfg(test)]
@@ -179,6 +182,7 @@ mod tests {
                 [r_in_bot, floor_t.clone()],
                 [Expr::constant(0.0), floor_t],
             ],
+            segments: vec![],
         };
 
         let spec = ProgramSpec {

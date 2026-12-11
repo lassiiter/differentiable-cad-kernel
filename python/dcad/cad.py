@@ -26,24 +26,53 @@ def _vec3_dict(v: Sequence[ScalarLike], *, owner: Any) -> list[dict[str, Any]]:
     ]
 
 
+def _pt2_dict(p: Sequence[ScalarLike], *, owner: Any) -> list[dict[str, Any]]:
+    if len(p) != 2:
+        raise ValueError(f"Expected 2D point, got length {len(p)}")
+    return [as_expr(p[0], owner=owner).to_dict(), as_expr(p[1], owner=owner).to_dict()]
+
+
+def _cross3(
+    a: Sequence[ScalarLike], b: Sequence[ScalarLike], *, owner: Any
+) -> tuple[Expr, Expr, Expr]:
+    ax, ay, az = as_expr(a[0], owner=owner), as_expr(a[1], owner=owner), as_expr(a[2], owner=owner)
+    bx, by, bz = as_expr(b[0], owner=owner), as_expr(b[1], owner=owner), as_expr(b[2], owner=owner)
+    return (ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx)
+
+
+def _hole_dict(hole: Any, *, owner: Any) -> dict[str, Any]:
+    if isinstance(hole, dict):
+        if "segments" in hole:
+            return {"segments": hole["segments"]}
+        if "points" in hole:
+            return {"points": [_pt2_dict(p, owner=owner) for p in hole["points"]]}
+        raise ValueError("Hole dict must contain 'points' or 'segments'")
+    return {"points": [_pt2_dict(p, owner=owner) for p in hole]}
+
+
 def _profile_dict(
-    points: Sequence[Sequence[ScalarLike]],
+    points: Sequence[Sequence[ScalarLike]] = (),
     *,
     owner: Any,
     origin: Sequence[ScalarLike] = (0.0, 0.0, 0.0),
     x_dir: Sequence[ScalarLike] = (1.0, 0.0, 0.0),
     y_dir: Sequence[ScalarLike] = (0.0, 1.0, 0.0),
+    segments: Optional[Sequence[dict[str, Any]]] = None,
 ) -> dict[str, Any]:
+    if segments:
+        return {
+            "origin": _vec3_dict(origin, owner=owner),
+            "x_dir": _vec3_dict(x_dir, owner=owner),
+            "y_dir": _vec3_dict(y_dir, owner=owner),
+            "segments": list(segments),
+        }
     if len(points) < 3:
-        raise ValueError("Sketch profile requires at least 3 2D points")
+        raise ValueError("Sketch profile requires segments or at least 3 2D points")
     return {
         "origin": _vec3_dict(origin, owner=owner),
         "x_dir": _vec3_dict(x_dir, owner=owner),
         "y_dir": _vec3_dict(y_dir, owner=owner),
-        "points": [
-            [as_expr(p[0], owner=owner).to_dict(), as_expr(p[1], owner=owner).to_dict()]
-            for p in points
-        ],
+        "points": [_pt2_dict(p, owner=owner) for p in points],
     }
 
 
@@ -219,6 +248,408 @@ class SolidRef:
                 "plane_normal": _vec3_dict(plane_normal, owner=self._model),
             }
         )
+
+    def edge_blend(
+        self,
+        size: ScalarLike,
+        *,
+        shape: ScalarLike = 1.0,
+        near: Optional[Sequence[ScalarLike]] = None,
+        direction: Optional[Sequence[ScalarLike]] = None,
+        tol_deg: ScalarLike = 5.0,
+        named: Optional[tuple[str, str]] = None,
+    ) -> "SolidRef":
+        """Selective edge blend (`shape=1.0` fillet, `shape=0.0` chamfer) on a queried edge subset.
+
+        Pass at most one selector:
+        - `near=(x, y, z)`: single edge nearest a 3D point,
+        - `direction=(dx, dy, dz)`: all edges parallel to `direction` (within `tol_deg`),
+        - `named=(face_a, face_b)`: edge between two persistent named faces,
+        - none: all edges.
+
+        Uses exact analytic cylinder blends (`fillet_plane_chain_edges`) for pure
+        selective plane-plane fillets/miter chains, and falls back to `Solid::edge_blend`
+        for chamfers, drilled faces with holes, and circular revolved rims.
+        """
+        selectors = sum(x is not None for x in (near, direction, named))
+        if selectors > 1:
+            raise ValueError("Specify at most one of 'near', 'direction', or 'named'")
+        if near is not None:
+            query: dict[str, Any] = {"kind": "near", "point": _vec3_dict(near, owner=self._model)}
+        elif direction is not None:
+            query = {
+                "kind": "direction",
+                "axis": _vec3_dict(direction, owner=self._model),
+                "tol_deg": self._expr(tol_deg),
+            }
+        elif named is not None:
+            if len(named) != 2:
+                raise ValueError("named selector must be a (face_a, face_b) 2-tuple")
+            query = {"kind": "named", "face_a": str(named[0]), "face_b": str(named[1])}
+        else:
+            query = {"kind": "all"}
+        return self._model._add_node(
+            {
+                "op": "edge_blend",
+                "target": self._node_id,
+                "query": query,
+                "size": self._expr(size),
+                "shape": self._expr(shape),
+            }
+        )
+
+    def fillet_edges(
+        self,
+        radius: ScalarLike,
+        *,
+        near: Optional[Sequence[ScalarLike]] = None,
+        direction: Optional[Sequence[ScalarLike]] = None,
+        tol_deg: ScalarLike = 5.0,
+        named: Optional[tuple[str, str]] = None,
+    ) -> "SolidRef":
+        """Selective circular fillet of `radius` on queried edges (supports concave L-brackets and drilled plates)."""
+        return self.edge_blend(
+            radius, shape=1.0, near=near, direction=direction, tol_deg=tol_deg, named=named
+        )
+
+    def chamfer_edges(
+        self,
+        distance: ScalarLike,
+        *,
+        near: Optional[Sequence[ScalarLike]] = None,
+        direction: Optional[Sequence[ScalarLike]] = None,
+        tol_deg: ScalarLike = 5.0,
+        named: Optional[tuple[str, str]] = None,
+    ) -> "SolidRef":
+        """Selective planar chamfer of `distance` on queried edges."""
+        return self.edge_blend(
+            distance, shape=0.0, near=near, direction=direction, tol_deg=tol_deg, named=named
+        )
+
+    def linear_pattern(
+        self,
+        direction: Sequence[ScalarLike],
+        count: int,
+        spacing: ScalarLike,
+    ) -> "SolidRef":
+        """Union `count` copies translated by `k * spacing` along unit `direction` (analytically seeded in backward)."""
+        if int(count) < 1:
+            raise ValueError(f"linear_pattern count must be >= 1, got {count}")
+        return self._model._add_node(
+            {
+                "op": "linear_pattern",
+                "target": self._node_id,
+                "direction": _vec3_dict(direction, owner=self._model),
+                "count": int(count),
+                "spacing": self._expr(spacing),
+            }
+        )
+
+    def circular_pattern(
+        self,
+        count: int,
+        *,
+        axis_origin: Sequence[ScalarLike] = (0.0, 0.0, 0.0),
+        axis_dir: Sequence[ScalarLike] = (0.0, 0.0, 1.0),
+        angle_deg: ScalarLike = 360.0,
+    ) -> "SolidRef":
+        """Union `count` copies arrayed around `(axis_origin, axis_dir)` across `angle_deg` (analytically seeded in backward)."""
+        if int(count) < 1:
+            raise ValueError(f"circular_pattern count must be >= 1, got {count}")
+        return self._model._add_node(
+            {
+                "op": "circular_pattern",
+                "target": self._node_id,
+                "axis_origin": _vec3_dict(axis_origin, owner=self._model),
+                "axis_dir": _vec3_dict(axis_dir, owner=self._model),
+                "count": int(count),
+                "angle_deg": self._expr(angle_deg),
+            }
+        )
+
+    def rotate_axis(
+        self,
+        axis: Sequence[ScalarLike],
+        angle_deg: ScalarLike,
+        *,
+        origin: Sequence[ScalarLike] = (0.0, 0.0, 0.0),
+    ) -> "SolidRef":
+        """Rotate by `angle_deg` degrees about arbitrary `axis` passing through `origin` (differentiable wrt axis, angle, and origin)."""
+        return self._model._add_node(
+            {
+                "op": "rotate_axis",
+                "target": self._node_id,
+                "axis": _vec3_dict(axis, owner=self._model),
+                "angle_deg": self._expr(angle_deg),
+                "origin": _vec3_dict(origin, owner=self._model),
+            }
+        )
+
+    def rotate_xyz(self, x_deg: ScalarLike, y_deg: ScalarLike, z_deg: ScalarLike) -> "SolidRef":
+        """Explicit alias for `rotate`: `R = Rx(x_deg) @ Ry(y_deg) @ Rz(z_deg)` (Z first, then Y, then X)."""
+        return self.rotate(x_deg, y_deg, z_deg)
+
+    def rotate_zyx(self, z_deg: ScalarLike, y_deg: ScalarLike, x_deg: ScalarLike) -> "SolidRef":
+        """Extrinsic XYZ / URDF RPY order in degrees: `R = Rz(z_deg) @ Ry(y_deg) @ Rx(x_deg)` (X first, then Y, then Z)."""
+        return self.rotate(x_deg, 0.0, 0.0).rotate(0.0, y_deg, 0.0).rotate(0.0, 0.0, z_deg)
+
+
+class Sketch2D:
+    """Fluent 2D sketch profile builder supporting mixed `Line` + `Arc` segments and interior holes."""
+
+    def __init__(
+        self,
+        model: "Model",
+        origin: Sequence[ScalarLike] = (0.0, 0.0, 0.0),
+        x_dir: Sequence[ScalarLike] = (1.0, 0.0, 0.0),
+        y_dir: Sequence[ScalarLike] = (0.0, 1.0, 0.0),
+    ) -> None:
+        self._model = model
+        self._origin = tuple(as_expr(c, owner=model) for c in origin)
+        self._x_dir = tuple(as_expr(c, owner=model) for c in x_dir)
+        self._y_dir = tuple(as_expr(c, owner=model) for c in y_dir)
+        self._start: Optional[tuple[Expr, Expr]] = None
+        self._cursor: Optional[tuple[Expr, Expr]] = None
+        self._segments: list[dict[str, Any]] = []
+        self._holes: list[dict[str, Any]] = []
+
+    def move_to(self, x: ScalarLike, y: ScalarLike) -> "Sketch2D":
+        """Start the outer loop at 2D point `(x, y)`."""
+        pt = (as_expr(x, owner=self._model), as_expr(y, owner=self._model))
+        self._start = pt
+        self._cursor = pt
+        return self
+
+    def line_to(self, x: ScalarLike, y: ScalarLike) -> "Sketch2D":
+        """Append a straight 2D line segment from the current cursor to `(x, y)`."""
+        if self._cursor is None:
+            return self.move_to(x, y)
+        end = (as_expr(x, owner=self._model), as_expr(y, owner=self._model))
+        self._segments.append(
+            {
+                "kind": "line",
+                "start": [self._cursor[0].to_dict(), self._cursor[1].to_dict()],
+                "end": [end[0].to_dict(), end[1].to_dict()],
+            }
+        )
+        self._cursor = end
+        return self
+
+    def arc_to(
+        self,
+        x: ScalarLike,
+        y: ScalarLike,
+        *,
+        center: Sequence[ScalarLike],
+        ccw: bool = True,
+    ) -> "Sketch2D":
+        """Append a circular 2D arc from the current cursor to `(x, y)` around `center`."""
+        if self._cursor is None:
+            raise ValueError("Call move_to(x0, y0) before arc_to(...)")
+        end = (as_expr(x, owner=self._model), as_expr(y, owner=self._model))
+        self._segments.append(
+            {
+                "kind": "arc",
+                "start": [self._cursor[0].to_dict(), self._cursor[1].to_dict()],
+                "end": [end[0].to_dict(), end[1].to_dict()],
+                "center": _pt2_dict(center, owner=self._model),
+                "ccw": bool(ccw),
+            }
+        )
+        self._cursor = end
+        return self
+
+    def close(self) -> "Sketch2D":
+        """Close the outer loop back to the starting point with a line segment."""
+        if self._start is None or self._cursor is None:
+            raise ValueError("Cannot close an empty Sketch2D")
+        if self._cursor != self._start:
+            self._segments.append(
+                {
+                    "kind": "line",
+                    "start": [self._cursor[0].to_dict(), self._cursor[1].to_dict()],
+                    "end": [self._start[0].to_dict(), self._start[1].to_dict()],
+                }
+            )
+            self._cursor = self._start
+        return self
+
+    def rect(self, x0: ScalarLike, y0: ScalarLike, w: ScalarLike, h: ScalarLike) -> "Sketch2D":
+        """Set the outer contour to an axis-aligned rectangle `[x0, x0+w] x [y0, y0+h]`."""
+        x, y = as_expr(x0, owner=self._model), as_expr(y0, owner=self._model)
+        we, he = as_expr(w, owner=self._model), as_expr(h, owner=self._model)
+        return self.move_to(x, y).line_to(x + we, y).line_to(x + we, y + he).line_to(x, y + he).close()
+
+    def rounded_rect(
+        self,
+        x0: ScalarLike,
+        y0: ScalarLike,
+        w: ScalarLike,
+        h: ScalarLike,
+        r: ScalarLike,
+    ) -> "Sketch2D":
+        """Set the outer contour to a rectangle with exact circular arc corner fillets of radius `r`."""
+        x, y = as_expr(x0, owner=self._model), as_expr(y0, owner=self._model)
+        we, he = as_expr(w, owner=self._model), as_expr(h, owner=self._model)
+        re = as_expr(r, owner=self._model)
+        return (
+            self.move_to(x + re, y)
+            .line_to(x + we - re, y)
+            .arc_to(x + we, y + re, center=(x + we - re, y + re), ccw=True)
+            .line_to(x + we, y + he - re)
+            .arc_to(x + we - re, y + he, center=(x + we - re, y + he - re), ccw=True)
+            .line_to(x + re, y + he)
+            .arc_to(x, y + he - re, center=(x + re, y + he - re), ccw=True)
+            .line_to(x, y + re)
+            .arc_to(x + re, y, center=(x + re, y + re), ccw=True)
+        )
+
+    def circle_hole(self, cx: ScalarLike, cy: ScalarLike, r: ScalarLike) -> "Sketch2D":
+        """Add an exact circular interior through-hole (two 180° analytic arcs — zero Booleans!)."""
+        cxe, cye = as_expr(cx, owner=self._model), as_expr(cy, owner=self._model)
+        re = as_expr(r, owner=self._model)
+        p_right = [ (cxe + re).to_dict(), cye.to_dict() ]
+        p_left = [ (cxe - re).to_dict(), cye.to_dict() ]
+        ctr = [ cxe.to_dict(), cye.to_dict() ]
+        self._holes.append(
+            {
+                "segments": [
+                    {"kind": "arc", "start": p_right, "end": p_left, "center": ctr, "ccw": False},
+                    {"kind": "arc", "start": p_left, "end": p_right, "center": ctr, "ccw": False},
+                ]
+            }
+        )
+        return self
+
+    def rect_hole(self, x0: ScalarLike, y0: ScalarLike, w: ScalarLike, h: ScalarLike) -> "Sketch2D":
+        """Add a rectangular interior through-hole `[x0, x0+w] x [y0, y0+h]`."""
+        x, y = as_expr(x0, owner=self._model), as_expr(y0, owner=self._model)
+        we, he = as_expr(w, owner=self._model), as_expr(h, owner=self._model)
+        return self.polygon_hole([(x, y), (x, y + he), (x + we, y + he), (x + we, y)])
+
+    def polygon_hole(self, points: Sequence[Sequence[ScalarLike]]) -> "Sketch2D":
+        """Add a polygonal interior through-hole loop."""
+        self._holes.append({"points": [_pt2_dict(p, owner=self._model) for p in points]})
+        return self
+
+    def extrude(self, depth_or_dir: ScalarLike | Sequence[ScalarLike]) -> SolidRef:
+        """Extrude this 2D sketch (including arcs and holes).
+
+        Pass a scalar `depth` to extrude along the plane normal `x_dir x y_dir`,
+        or a 3-vector `(dx, dy, dz)` for an explicit extrusion vector.
+        """
+        if not self._segments:
+            raise ValueError("Cannot extrude an empty Sketch2D")
+        if isinstance(depth_or_dir, (list, tuple)):
+            direction: Sequence[ScalarLike] = depth_or_dir
+        else:
+            d = as_expr(depth_or_dir, owner=self._model)
+            nx, ny, nz = _cross3(self._x_dir, self._y_dir, owner=self._model)
+            direction = (nx * d, ny * d, nz * d)
+        node: dict[str, Any] = {
+            "op": "extrude",
+            "profile": _profile_dict(
+                owner=self._model,
+                origin=self._origin,
+                x_dir=self._x_dir,
+                y_dir=self._y_dir,
+                segments=self._segments,
+            ),
+            "direction": _vec3_dict(direction, owner=self._model),
+        }
+        if self._holes:
+            node["holes"] = list(self._holes)
+        return self._model._add_node(node)
+
+    def revolve(
+        self,
+        angle_deg: ScalarLike = 360.0,
+        *,
+        axis_origin: Optional[Sequence[ScalarLike]] = None,
+        axis_dir: Optional[Sequence[ScalarLike]] = None,
+    ) -> SolidRef:
+        """Revolve this 2D line profile around `axis_dir` (defaults to the sketch's `y_dir` through `origin`)."""
+        if self._holes:
+            raise ValueError("revolve does not support interior sketch holes")
+        return self._model._add_node(
+            {
+                "op": "revolve",
+                "profile": _profile_dict(
+                    owner=self._model,
+                    origin=self._origin,
+                    x_dir=self._x_dir,
+                    y_dir=self._y_dir,
+                    segments=self._segments,
+                ),
+                "axis_origin": _vec3_dict(
+                    axis_origin if axis_origin is not None else self._origin, owner=self._model
+                ),
+                "axis_dir": _vec3_dict(
+                    axis_dir if axis_dir is not None else self._y_dir, owner=self._model
+                ),
+                "angle_deg": as_expr(angle_deg, owner=self._model).to_dict(),
+            }
+        )
+
+
+class Frame:
+    """Composable local 3D coordinate frame / workplane bound to a `Model`."""
+
+    def __init__(
+        self,
+        model: "Model",
+        origin: Sequence[ScalarLike] = (0.0, 0.0, 0.0),
+        x_dir: Sequence[ScalarLike] = (1.0, 0.0, 0.0),
+        y_dir: Sequence[ScalarLike] = (0.0, 1.0, 0.0),
+    ) -> None:
+        self._model = model
+        self.origin = tuple(as_expr(c, owner=model) for c in origin)
+        self.x_dir = tuple(as_expr(c, owner=model) for c in x_dir)
+        self.y_dir = tuple(as_expr(c, owner=model) for c in y_dir)
+        self.z_dir = _cross3(self.x_dir, self.y_dir, owner=model)
+
+    def offset(self, dz: ScalarLike) -> "Frame":
+        """Return a parallel `Frame` shifted along its local normal `z_dir` by `dz`."""
+        return self.translate(0.0, 0.0, dz)
+
+    def translate(self, dx: ScalarLike, dy: ScalarLike, dz: ScalarLike) -> "Frame":
+        """Return a new `Frame` shifted by `(dx, dy, dz)` in local `(x_dir, y_dir, z_dir)` coordinates."""
+        xe, ye, ze = (
+            as_expr(dx, owner=self._model),
+            as_expr(dy, owner=self._model),
+            as_expr(dz, owner=self._model),
+        )
+        new_origin = tuple(
+            self.origin[i] + self.x_dir[i] * xe + self.y_dir[i] * ye + self.z_dir[i] * ze
+            for i in range(3)
+        )
+        return Frame(self._model, origin=new_origin, x_dir=self.x_dir, y_dir=self.y_dir)
+
+    def sketch(self) -> Sketch2D:
+        """Start a fluent `Sketch2D` on this workplane."""
+        return Sketch2D(self._model, origin=self.origin, x_dir=self.x_dir, y_dir=self.y_dir)
+
+    def extrude(
+        self,
+        points: Sequence[Sequence[ScalarLike]],
+        depth: ScalarLike,
+        *,
+        holes: Optional[Sequence[Any]] = None,
+    ) -> SolidRef:
+        """Extrude a 2D polygon `points` (with optional `holes`) on this workplane along `z_dir * depth`."""
+        d = as_expr(depth, owner=self._model)
+        direction = tuple(self.z_dir[i] * d for i in range(3))
+        return self._model.extrude(
+            points,
+            direction,
+            origin=self.origin,
+            x_dir=self.x_dir,
+            y_dir=self.y_dir,
+            holes=holes,
+        )
+
+
+Workplane = Frame
 
 
 class Model:
@@ -400,6 +831,37 @@ class Model:
             ref = ref.translate(0.0, 0.0, -0.5 * h_e)
         return ref
 
+    def frame(
+        self,
+        origin: Sequence[ScalarLike] = (0.0, 0.0, 0.0),
+        x_dir: Sequence[ScalarLike] = (1.0, 0.0, 0.0),
+        y_dir: Sequence[ScalarLike] = (0.0, 1.0, 0.0),
+    ) -> Frame:
+        """Create a composable local 3D `Frame` / `Workplane`."""
+        return Frame(self, origin=origin, x_dir=x_dir, y_dir=y_dir)
+
+    def xy(self, z: ScalarLike = 0.0) -> Frame:
+        """Convenience XY `Frame` offset to `z`."""
+        return Frame(self, origin=(0.0, 0.0, z), x_dir=(1.0, 0.0, 0.0), y_dir=(0.0, 1.0, 0.0))
+
+    def xz(self, y: ScalarLike = 0.0) -> Frame:
+        """Convenience XZ `Frame` offset to `y` (normal `-Y`)."""
+        return Frame(self, origin=(0.0, y, 0.0), x_dir=(1.0, 0.0, 0.0), y_dir=(0.0, 0.0, 1.0))
+
+    def yz(self, x: ScalarLike = 0.0) -> Frame:
+        """Convenience YZ `Frame` offset to `x` (normal `+X`)."""
+        return Frame(self, origin=(x, 0.0, 0.0), x_dir=(0.0, 1.0, 0.0), y_dir=(0.0, 0.0, 1.0))
+
+    def sketch(
+        self,
+        *,
+        origin: Sequence[ScalarLike] = (0.0, 0.0, 0.0),
+        x_dir: Sequence[ScalarLike] = (1.0, 0.0, 0.0),
+        y_dir: Sequence[ScalarLike] = (0.0, 1.0, 0.0),
+    ) -> Sketch2D:
+        """Start a fluent 2D `Sketch2D` (lines, arcs, and holes) on the specified plane."""
+        return Sketch2D(self, origin=origin, x_dir=x_dir, y_dir=y_dir)
+
     def extrude(
         self,
         points: Sequence[Sequence[ScalarLike]],
@@ -408,17 +870,19 @@ class Model:
         origin: Sequence[ScalarLike] = (0.0, 0.0, 0.0),
         x_dir: Sequence[ScalarLike] = (1.0, 0.0, 0.0),
         y_dir: Sequence[ScalarLike] = (0.0, 1.0, 0.0),
+        holes: Optional[Sequence[Any]] = None,
     ) -> SolidRef:
-        """Extrude a closed 2D polygon `points` on `(origin, x_dir, y_dir)` along 3-vector `direction`."""
-        return self._add_node(
-            {
-                "op": "extrude",
-                "profile": _profile_dict(
-                    points, owner=self, origin=origin, x_dir=x_dir, y_dir=y_dir
-                ),
-                "direction": _vec3_dict(direction, owner=self),
-            }
-        )
+        """Extrude a closed 2D polygon `points` (with optional `holes`) on `(origin, x_dir, y_dir)` along `direction`."""
+        node: dict[str, Any] = {
+            "op": "extrude",
+            "profile": _profile_dict(
+                points, owner=self, origin=origin, x_dir=x_dir, y_dir=y_dir
+            ),
+            "direction": _vec3_dict(direction, owner=self),
+        }
+        if holes:
+            node["holes"] = [_hole_dict(h, owner=self) for h in holes]
+        return self._add_node(node)
 
     def revolve(
         self,

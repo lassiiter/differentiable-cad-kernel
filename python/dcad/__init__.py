@@ -11,7 +11,7 @@ from ._dcad import (
     UnsupportedSurfaceError,
 )
 from .autograd import BRepDiffFunction, BRepDiffNormalsFunction, CaptureMeta
-from .cad import CompiledProgram, Model, ParamSpec, SolidRef
+from .cad import CompiledProgram, Frame, Model, ParamSpec, Sketch2D, SolidRef, Workplane
 from .export import export_stl
 from .expr import (
     Expr,
@@ -62,6 +62,7 @@ __all__ = [
     "DcadError",
     "DiffError",
     "Expr",
+    "Frame",
     "InertialSI",
     "Joint",
     "Link",
@@ -69,12 +70,14 @@ __all__ = [
     "OptimizeResult",
     "ParamSpec",
     "Program",
+    "Sketch2D",
     "SolidRef",
     "StepRecord",
     "TopologyChangedError",
     "TopologySignature",
     "TrustRegionAdam",
     "UnsupportedSurfaceError",
+    "Workplane",
     "acos",
     "apply_prismatic_joint",
     "apply_revolute_joint",

@@ -658,3 +658,121 @@ def test_thirty_param_multi_boolean_o1_analytical_backward() -> None:
         assert float(theta.grad[p_r]) < -100.0
         assert abs(float(theta.grad[p_r + 1])) < 1e-7
         assert abs(float(theta.grad[p_r + 2])) < 1e-7
+
+
+def test_sprint4a_sketch_arcs_holes_selective_fillets_patterns_frames() -> None:
+    """Sprint 4A: 2D Sketch Arcs + extrude_with_holes, selective fillet/chamfer on
+    concave L-bracket, analytical circular/linear patterns, Frame/Workplane, and
+    differentiable rotate_axis + rotate_zyx."""
+    # 1. Rounded-rect mounting plate with 2 analytic circle holes via Frame + Sketch2D (ZERO Booleans!).
+    m1 = dc.Model()
+    w = m1.param("w", 40.0)
+    h = m1.param("h", 24.0)
+    rc = m1.param("rc", 4.0)
+    rh = m1.param("rh", 3.0)
+    d = m1.param("d", 6.0)
+    plate = (
+        m1.xy(z=0.0)
+        .sketch()
+        .rounded_rect(0.0, 0.0, w, h, rc)
+        .circle_hole(10.0, h * 0.5, rh)
+        .circle_hole(w - 10.0, h * 0.5, rh)
+        .extrude(d)
+    )
+    p1 = m1.compile(plate)
+    th1 = p1.initial_theta(dtype=torch.float64, requires_grad=True)
+    v1, f1, meta1 = p1(th1, circle_segments=16, height_segments=1, retain_handle=True)
+    assert meta1.all_analytic
+    assert meta1.census["cylinder"] >= 6  # 4 rounded corners + 2 circular holes
+    loss1 = mesh_objective(v1, f1)
+    loss1.backward()
+    fd1 = same_plan_fd(meta1, f1, th1.detach(), mesh_objective, h=1e-6)
+    for k, name in enumerate(p1.param_names):
+        rel = abs(float(th1.grad[k]) - float(fd1[k])) / max(abs(float(fd1[k])), 1.0)
+        assert rel < 1e-5, f"arc-hole plate {name}: rev={float(th1.grad[k])} fd={float(fd1[k])} rel={rel:.2e}"
+
+    # 2. Concave L-bracket with selective vertical fillets (`direction=(0,0,1)` -> 6 analytic cylinders)
+    #    AND selective per-edge fillet (`near=(0,0,5)`) + chamfer (`near=(arm,0,5)`)!
+    m2 = dc.Model()
+    arm = m2.param("arm", 20.0)
+    thick = m2.param("thick", 6.0)
+    depth = m2.param("depth", 10.0)
+    r_sel = m2.param("r_sel", 1.8)
+    l_pts = [(0.0, 0.0), (arm, 0.0), (arm, thick), (thick, thick), (thick, arm), (0.0, arm)]
+    bracket = m2.xy().extrude(l_pts, depth).fillet_edges(r_sel, direction=(0.0, 0.0, 1.0))
+    p2 = m2.compile(bracket)
+    th2 = p2.initial_theta(dtype=torch.float64, requires_grad=True)
+    v2, f2, meta2 = p2(th2, circle_segments=16, height_segments=1, retain_handle=True)
+    assert meta2.all_analytic
+    assert meta2.census["cylinder"] == 6  # all 6 vertical L-bracket edges as exact analytic cylinders!
+    loss2 = mesh_objective(v2, f2)
+    loss2.backward()
+    fd2 = same_plan_fd(meta2, f2, th2.detach(), mesh_objective, h=1e-6)
+    for k, name in enumerate(p2.param_names):
+        rel = abs(float(th2.grad[k]) - float(fd2[k])) / max(abs(float(fd2[k])), 1.0)
+        assert rel < 1e-5, f"selective L-bracket {name}: rev={float(th2.grad[k])} fd={float(fd2[k])} rel={rel:.2e}"
+
+    # Also verify single-edge `near=` midpoint selection (fillet + chamfer on separate edges):
+    m2b = dc.Model()
+    arm_b = m2b.param("arm", 20.0)
+    r_b = m2b.param("r_b", 1.5)
+    l_pts_b = [(0.0, 0.0), (arm_b, 0.0), (arm_b, 6.0), (6.0, 6.0), (6.0, arm_b), (0.0, arm_b)]
+    p2b = m2b.compile(
+        m2b.xy()
+        .extrude(l_pts_b, 10.0)
+        .fillet_edges(r_b, near=(0.0, 0.0, 5.0))
+        .chamfer_edges(r_b * 0.7, near=(arm_b, 0.0, 5.0))
+    )
+    th2b = p2b.initial_theta(dtype=torch.float64, requires_grad=True)
+    v2b, f2b, meta2b = p2b(th2b, circle_segments=12, height_segments=1, retain_handle=True)
+    assert meta2b.all_analytic and meta2b.census["cylinder"] == 1
+    mesh_objective(v2b, f2b).backward()
+    fd2b = same_plan_fd(meta2b, f2b, th2b.detach(), mesh_objective, h=1e-6)
+    for k, name in enumerate(p2b.param_names):
+        rel = abs(float(th2b.grad[k]) - float(fd2b[k])) / max(abs(float(fd2b[k])), 1.0)
+        assert rel < 1e-4, f"near-edge fillet+chamfer {name}: rev={float(th2b.grad[k])} fd={float(fd2b[k])} rel={rel:.2e}"
+
+    # 3. Circular pattern + linear pattern (analytical zero-rebuild backward!).
+    m3 = dc.Model()
+    r_pin = m3.param("r_pin", 2.0)
+    h_pin = m3.param("h_pin", 8.0)
+    ring_r = m3.param("ring_r", 12.0)
+    span = m3.param("span_deg", 360.0)
+    pins = m3.cylinder(r_pin, h_pin, segments=12).translate(ring_r, 0.0, 0.0).circular_pattern(
+        4, axis_origin=(0.0, 0.0, 0.0), axis_dir=(0.0, 0.0, 1.0), angle_deg=span
+    )
+    p3 = m3.compile(pins)
+    th3 = p3.initial_theta(dtype=torch.float64, requires_grad=True)
+    v3, f3, meta3 = p3(th3, circle_segments=12, height_segments=1, retain_handle=True)
+    loss3 = mesh_objective(v3, f3)
+    loss3.backward()
+    assert meta3.backward_timing_ms["synthesis_ms"] < 15.0
+    fd3 = same_plan_fd(meta3, f3, th3.detach(), mesh_objective, h=1e-6)
+    for k, name in enumerate(p3.param_names):
+        rel = abs(float(th3.grad[k]) - float(fd3[k])) / max(abs(float(fd3[k])), 1.0)
+        assert rel < 1e-4, f"circular_pattern {name}: rev={float(th3.grad[k])} fd={float(fd3[k])} rel={rel:.2e}"
+
+    # 4. Linear pattern + differentiable rotate_axis (axis, angle, AND pivot origin!) + rotate_zyx.
+    m4 = dc.Model()
+    bx = m4.param("bx", 4.0)
+    sp = m4.param("sp", 7.0)
+    ang = m4.param("ang_deg", 27.0)
+    ax_tilt = m4.param("ax_tilt", 0.35)
+    piv_x = m4.param("piv_x", 2.5)
+    yaw = m4.param("yaw_deg", 19.0)
+    bars = (
+        m4.cube(bx, 3.0, 2.0)
+        .linear_pattern((1.0, 0.0, 0.0), 3, sp)
+        .rotate_axis((dc.sin(ax_tilt), 0.2, dc.cos(ax_tilt)), ang, origin=(piv_x, 1.5, 1.0))
+        .rotate_zyx(yaw, 8.0, -5.0)
+    )
+    p4 = m4.compile(bars)
+    th4 = p4.initial_theta(dtype=torch.float64, requires_grad=True)
+    v4, f4, meta4 = p4(th4, circle_segments=12, height_segments=1, retain_handle=True)
+    loss4 = mesh_objective(v4, f4)
+    loss4.backward()
+    assert meta4.backward_timing_ms["synthesis_ms"] < 10.0
+    fd4 = same_plan_fd(meta4, f4, th4.detach(), mesh_objective, h=1e-6)
+    for k, name in enumerate(p4.param_names):
+        rel = abs(float(th4.grad[k]) - float(fd4[k])) / max(abs(float(fd4[k])), 1.0)
+        assert rel < 1e-5, f"pattern+rotate_axis {name}: rev={float(th4.grad[k])} fd={float(fd4[k])} rel={rel:.2e}"

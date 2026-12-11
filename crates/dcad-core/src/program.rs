@@ -3,8 +3,12 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 
 use serde::{Deserialize, Serialize};
 use vcad_kernel::{BooleanOp, FaceRef, Solid};
+use vcad_kernel_fillet::{
+    fillet_plane_chain_edges, is_plane_plane_chain_set, resolve_edge_query, BlendKey, BlendSection,
+    EdgeQuery, FilletResult,
+};
 use vcad_kernel_geom::Circle3d;
-use vcad_kernel_math::{Point2, Point3, Vec3};
+use vcad_kernel_math::{Dir3, Point2, Point3, Transform, Vec3};
 use vcad_kernel_primitives::BRepSolid;
 use vcad_kernel_sketch::{SketchProfile, SketchSegment};
 use vcad_kernel_sweep::{Helix, LoftMode, LoftOptions, SweepOptions};
@@ -12,14 +16,130 @@ use vcad_kernel_sweep::{Helix, LoftMode, LoftOptions, SweepOptions};
 use crate::error::CoreError;
 use crate::expr::{collect_vec3, eval_vec3, Expr};
 
-/// A closed 2D polygon profile placed on a 3D sketch plane.
+/// One 2D segment in a sketch profile (`line` or circular `arc`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum SegmentSpec {
+    Line {
+        start: [Expr; 2],
+        end: [Expr; 2],
+    },
+    Arc {
+        start: [Expr; 2],
+        end: [Expr; 2],
+        center: [Expr; 2],
+        #[serde(default = "default_true")]
+        ccw: bool,
+    },
+}
+
+fn default_true() -> bool {
+    true
+}
+
+impl SegmentSpec {
+    pub fn collect_params(&self, used: &mut BTreeSet<usize>) {
+        match self {
+            SegmentSpec::Line { start, end } => {
+                start[0].collect_params(used);
+                start[1].collect_params(used);
+                end[0].collect_params(used);
+                end[1].collect_params(used);
+            }
+            SegmentSpec::Arc {
+                start,
+                end,
+                center,
+                ..
+            } => {
+                start[0].collect_params(used);
+                start[1].collect_params(used);
+                end[0].collect_params(used);
+                end[1].collect_params(used);
+                center[0].collect_params(used);
+                center[1].collect_params(used);
+            }
+        }
+    }
+
+    pub fn eval(&self, theta: &[f64]) -> Result<SketchSegment, CoreError> {
+        match self {
+            SegmentSpec::Line { start, end } => Ok(SketchSegment::Line {
+                start: Point2::new(start[0].eval(theta)?, start[1].eval(theta)?),
+                end: Point2::new(end[0].eval(theta)?, end[1].eval(theta)?),
+            }),
+            SegmentSpec::Arc {
+                start,
+                end,
+                center,
+                ccw,
+            } => Ok(SketchSegment::Arc {
+                start: Point2::new(start[0].eval(theta)?, start[1].eval(theta)?),
+                end: Point2::new(end[0].eval(theta)?, end[1].eval(theta)?),
+                center: Point2::new(center[0].eval(theta)?, center[1].eval(theta)?),
+                ccw: *ccw,
+            }),
+        }
+    }
+}
+
+/// A 2D interior hole loop in the parent `ProfileSpec`'s sketch plane.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HoleLoopSpec {
+    #[serde(default)]
+    pub points: Vec<[Expr; 2]>,
+    #[serde(default)]
+    pub segments: Vec<SegmentSpec>,
+}
+
+impl HoleLoopSpec {
+    pub fn collect_params(&self, used: &mut BTreeSet<usize>) {
+        for pt in &self.points {
+            pt[0].collect_params(used);
+            pt[1].collect_params(used);
+        }
+        for seg in &self.segments {
+            seg.collect_params(used);
+        }
+    }
+
+    pub fn build(&self, theta: &[f64]) -> Result<Vec<SketchSegment>, CoreError> {
+        if !self.segments.is_empty() {
+            return self.segments.iter().map(|s| s.eval(theta)).collect();
+        }
+        if self.points.len() < 3 {
+            return Err(CoreError::InvalidSpec(
+                "sketch hole loop requires segments or at least 3 vertices".into(),
+            ));
+        }
+        let mut pts = Vec::with_capacity(self.points.len());
+        for pt in &self.points {
+            pts.push(Point2::new(pt[0].eval(theta)?, pt[1].eval(theta)?));
+        }
+        let mut segments = Vec::with_capacity(pts.len());
+        for i in 0..pts.len() {
+            segments.push(SketchSegment::Line {
+                start: pts[i],
+                end: pts[(i + 1) % pts.len()],
+            });
+        }
+        Ok(segments)
+    }
+}
+
+/// A closed 2D profile (polygon `points` or explicit mixed `Line`/`Arc` `segments`)
+/// placed on a 3D sketch plane.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProfileSpec {
     pub origin: [Expr; 3],
     pub x_dir: [Expr; 3],
     pub y_dir: [Expr; 3],
     /// Ordered 2D polygon vertices (automatically closed from last to first).
+    #[serde(default)]
     pub points: Vec<[Expr; 2]>,
+    /// Optional explicit 2D segment loop (`Line` and `Arc`); takes precedence over `points`.
+    #[serde(default)]
+    pub segments: Vec<SegmentSpec>,
 }
 
 impl ProfileSpec {
@@ -31,27 +151,39 @@ impl ProfileSpec {
             pt[0].collect_params(used);
             pt[1].collect_params(used);
         }
+        for seg in &self.segments {
+            seg.collect_params(used);
+        }
     }
 
     pub fn build(&self, theta: &[f64]) -> Result<SketchProfile, CoreError> {
-        if self.points.len() < 3 {
-            return Err(CoreError::InvalidSpec(
-                "sketch profile requires at least 3 vertices".into(),
-            ));
-        }
         let origin = eval_vec3(&self.origin, theta)?;
         let x_dir = eval_vec3(&self.x_dir, theta)?;
         let y_dir = eval_vec3(&self.y_dir, theta)?;
-        let mut pts = Vec::with_capacity(self.points.len());
-        for pt in &self.points {
-            pts.push(Point2::new(pt[0].eval(theta)?, pt[1].eval(theta)?));
-        }
-        let mut segments = Vec::with_capacity(pts.len());
-        for i in 0..pts.len() {
-            let start = pts[i];
-            let end = pts[(i + 1) % pts.len()];
-            segments.push(SketchSegment::Line { start, end });
-        }
+        let segments: Vec<SketchSegment> = if !self.segments.is_empty() {
+            self.segments
+                .iter()
+                .map(|s| s.eval(theta))
+                .collect::<Result<_, _>>()?
+        } else {
+            if self.points.len() < 3 {
+                return Err(CoreError::InvalidSpec(
+                    "sketch profile requires segments or at least 3 vertices".into(),
+                ));
+            }
+            let mut pts = Vec::with_capacity(self.points.len());
+            for pt in &self.points {
+                pts.push(Point2::new(pt[0].eval(theta)?, pt[1].eval(theta)?));
+            }
+            let mut segs = Vec::with_capacity(pts.len());
+            for i in 0..pts.len() {
+                segs.push(SketchSegment::Line {
+                    start: pts[i],
+                    end: pts[(i + 1) % pts.len()],
+                });
+            }
+            segs
+        };
         SketchProfile::new(
             Point3::new(origin[0], origin[1], origin[2]),
             Vec3::new(x_dir[0], x_dir[1], x_dir[2]),
@@ -59,6 +191,42 @@ impl ProfileSpec {
             segments,
         )
         .map_err(|e| CoreError::CadBuild(format!("sketch profile: {e}")))
+    }
+}
+
+/// Edge selector query for selective `EdgeBlend` (fillets / chamfers on edge subsets).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum EdgeQuerySpec {
+    All,
+    Near {
+        point: [Expr; 3],
+    },
+    Direction {
+        axis: [Expr; 3],
+        #[serde(default = "default_tol_deg")]
+        tol_deg: Expr,
+    },
+    Named {
+        face_a: String,
+        face_b: String,
+    },
+}
+
+fn default_tol_deg() -> Expr {
+    Expr::constant(5.0)
+}
+
+impl EdgeQuerySpec {
+    pub fn collect_params(&self, used: &mut BTreeSet<usize>) {
+        match self {
+            EdgeQuerySpec::All | EdgeQuerySpec::Named { .. } => {}
+            EdgeQuerySpec::Near { point } => collect_vec3(point, used),
+            EdgeQuerySpec::Direction { axis, tol_deg } => {
+                collect_vec3(axis, used);
+                tol_deg.collect_params(used);
+            }
+        }
     }
 }
 
@@ -152,6 +320,8 @@ pub enum NodeOp {
     Extrude {
         profile: ProfileSpec,
         direction: [Expr; 3],
+        #[serde(default)]
+        holes: Vec<HoleLoopSpec>,
     },
     Revolve {
         profile: ProfileSpec,
@@ -237,6 +407,46 @@ pub enum NodeOp {
         plane_origin: [Expr; 3],
         plane_normal: [Expr; 3],
     },
+    EdgeBlend {
+        target: usize,
+        query: EdgeQuerySpec,
+        size: Expr,
+        /// `1.0` = circular fillet, `0.0` = flat chamfer, `(0, 1)` = blended loft.
+        #[serde(default = "default_blend_shape")]
+        shape: Expr,
+    },
+    LinearPattern {
+        target: usize,
+        direction: [Expr; 3],
+        count: u32,
+        spacing: Expr,
+    },
+    CircularPattern {
+        target: usize,
+        axis_origin: [Expr; 3],
+        axis_dir: [Expr; 3],
+        count: u32,
+        angle_deg: Expr,
+    },
+    RotateAxis {
+        target: usize,
+        axis: [Expr; 3],
+        angle_deg: Expr,
+        #[serde(default = "default_origin")]
+        origin: [Expr; 3],
+    },
+}
+
+fn default_blend_shape() -> Expr {
+    Expr::constant(1.0)
+}
+
+fn default_origin() -> [Expr; 3] {
+    [
+        Expr::constant(0.0),
+        Expr::constant(0.0),
+        Expr::constant(0.0),
+    ]
 }
 
 fn default_segments() -> u32 {
@@ -278,9 +488,16 @@ impl NodeOp {
                 major_radius.collect_params(used);
                 minor_radius.collect_params(used);
             }
-            NodeOp::Extrude { profile, direction } => {
+            NodeOp::Extrude {
+                profile,
+                direction,
+                holes,
+            } => {
                 profile.collect_params(used);
                 collect_vec3(direction, used);
+                for h in holes {
+                    h.collect_params(used);
+                }
             }
             NodeOp::Revolve {
                 profile,
@@ -361,6 +578,39 @@ impl NodeOp {
                 collect_vec3(plane_origin, used);
                 collect_vec3(plane_normal, used);
             }
+            NodeOp::EdgeBlend {
+                query, size, shape, ..
+            } => {
+                query.collect_params(used);
+                size.collect_params(used);
+                shape.collect_params(used);
+            }
+            NodeOp::LinearPattern {
+                direction, spacing, ..
+            } => {
+                collect_vec3(direction, used);
+                spacing.collect_params(used);
+            }
+            NodeOp::CircularPattern {
+                axis_origin,
+                axis_dir,
+                angle_deg,
+                ..
+            } => {
+                collect_vec3(axis_origin, used);
+                collect_vec3(axis_dir, used);
+                angle_deg.collect_params(used);
+            }
+            NodeOp::RotateAxis {
+                axis,
+                angle_deg,
+                origin,
+                ..
+            } => {
+                collect_vec3(axis, used);
+                angle_deg.collect_params(used);
+                collect_vec3(origin, used);
+            }
         }
     }
 }
@@ -435,10 +685,14 @@ impl Program {
                 }
                 NodeOp::Fillet { target, .. }
                 | NodeOp::Chamfer { target, .. }
+                | NodeOp::EdgeBlend { target, .. }
                 | NodeOp::Shell { target, .. }
                 | NodeOp::ShellOpen { target, .. }
+                | NodeOp::LinearPattern { target, .. }
+                | NodeOp::CircularPattern { target, .. }
                 | NodeOp::Translate { target, .. }
                 | NodeOp::Rotate { target, .. }
+                | NodeOp::RotateAxis { target, .. }
                 | NodeOp::Scale { target, .. }
                 | NodeOp::Mirror { target, .. } => {
                     check_ref(*target)?;
@@ -739,11 +993,26 @@ impl Program {
                     }
                     Solid::prism(*sides, r, h)
                 }
-                NodeOp::Extrude { profile, direction } => {
+                NodeOp::Extrude {
+                    profile,
+                    direction,
+                    holes,
+                } => {
                     let prof = profile.build(theta)?;
                     let d = eval_vec3(direction, theta)?;
-                    Solid::extrude(prof, Vec3::new(d[0], d[1], d[2]))
-                        .map_err(|e| CoreError::CadBuild(format!("node {i} extrude: {e}")))?
+                    let dir = Vec3::new(d[0], d[1], d[2]);
+                    if holes.is_empty() {
+                        Solid::extrude(prof, dir)
+                            .map_err(|e| CoreError::CadBuild(format!("node {i} extrude: {e}")))?
+                    } else {
+                        let hole_loops: Vec<Vec<SketchSegment>> = holes
+                            .iter()
+                            .map(|h| h.build(theta))
+                            .collect::<Result<_, _>>()?;
+                        Solid::extrude_with_holes(prof, &hole_loops, dir).map_err(|e| {
+                            CoreError::CadBuild(format!("node {i} extrude_with_holes: {e}"))
+                        })?
+                    }
                 }
                 NodeOp::Revolve {
                     profile,
@@ -928,7 +1197,217 @@ impl Program {
                     let pn = eval_vec3(plane_normal, theta)?;
                     solids[*target].mirror(po, pn)
                 }
+                NodeOp::EdgeBlend {
+                    target,
+                    query,
+                    size,
+                    shape,
+                } => {
+                    let sz = size.eval(theta)?;
+                    let sh = shape.eval(theta)?;
+                    if !sz.is_finite() || sz <= 0.0 {
+                        return Err(CoreError::CadBuild(format!(
+                            "node {i} edge_blend requires positive size, got {sz}"
+                        )));
+                    }
+                    let target_solid = &solids[*target];
+                    let edge_query = match query {
+                        EdgeQuerySpec::All => EdgeQuery::All,
+                        EdgeQuerySpec::Near { point } => {
+                            let p_arr = eval_vec3(point, theta)?;
+                            let pt = Point3::new(p_arr[0], p_arr[1], p_arr[2]);
+                            // Resolve by true point-to-segment distance across manifold
+                            // plane-plane edges (avoids endpoint-distance ties at corners
+                            // when callers pass an edge midpoint), falling back to
+                            // `EdgeQuery::Near` for curved/revolved circular rims.
+                            if let Some((a, b)) = target_solid
+                                .as_brep()
+                                .and_then(|brep| closest_planar_edge_endpoints(brep, pt))
+                            {
+                                EdgeQuery::Endpoints { a, b }
+                            } else {
+                                EdgeQuery::Near { point: pt }
+                            }
+                        }
+                        EdgeQuerySpec::Direction { axis, tol_deg } => {
+                            let a = eval_vec3(axis, theta)?;
+                            let tdeg = tol_deg.eval(theta)?;
+                            EdgeQuery::Direction {
+                                axis: Vec3::new(a[0], a[1], a[2]),
+                                tol_deg: tdeg,
+                            }
+                        }
+                        EdgeQuerySpec::Named { face_a, face_b } => {
+                            let (a, b) = target_solid
+                                .resolve_named_edge(face_a, face_b)
+                                .map_err(|e| {
+                                    CoreError::CadBuild(format!(
+                                        "node {i} edge_blend named ({face_a}, {face_b}): {e}"
+                                    ))
+                                })?;
+                            EdgeQuery::Endpoints { a, b }
+                        }
+                    };
+                    let keys = [BlendKey {
+                        t: 0.0,
+                        section: BlendSection {
+                            size: sz,
+                            shape: sh.clamp(0.0, 1.0),
+                        },
+                    }];
+                    // Prefer analytic cylinder blends (`fillet_plane_chain_edges`) when
+                    // doing a pure selective fillet on a plane-plane subset/miter chain
+                    // without inner loops; otherwise delegate to `Solid::edge_blend`
+                    // (which supports chamfers, variable shapes, holes, and revolved rims).
+                    let mut analytic_out: Option<Solid> = None;
+                    if sh >= 1.0 - 1e-12 && !matches!(edge_query, EdgeQuery::All) {
+                        if let Some(brep) = target_solid.as_brep() {
+                            let has_inner = brep
+                                .topology
+                                .faces
+                                .values()
+                                .any(|f| !f.inner_loops.is_empty());
+                            if !has_inner {
+                                let resolved = resolve_edge_query(brep, &edge_query);
+                                let edge_ids: Vec<_> =
+                                    resolved.iter().map(|r| r.edge_id).collect();
+                                if !edge_ids.is_empty()
+                                    && is_plane_plane_chain_set(brep, &edge_ids, sz)
+                                {
+                                    let (out_brep, results) =
+                                        fillet_plane_chain_edges(brep, &edge_ids, sz);
+                                    if !results.is_empty()
+                                        && results
+                                            .iter()
+                                            .all(|r| matches!(r, FilletResult::Success { .. }))
+                                    {
+                                        analytic_out = Some(Solid::from_brep(out_brep));
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    match analytic_out {
+                        Some(s) => s,
+                        None => target_solid
+                            .edge_blend(&edge_query, &keys)
+                            .map_err(|e| CoreError::CadBuild(format!("node {i} edge_blend: {e}")))?,
+                    }
+                }
+                NodeOp::LinearPattern {
+                    target,
+                    direction,
+                    count,
+                    spacing,
+                } => {
+                    if *count == 0 {
+                        return Err(CoreError::CadBuild(format!(
+                            "node {i} linear_pattern requires count >= 1"
+                        )));
+                    }
+                    let d = eval_vec3(direction, theta)?;
+                    let sp = spacing.eval(theta)?;
+                    let dv = Vec3::new(d[0], d[1], d[2]);
+                    let dnorm = dv.norm();
+                    if *count > 1 && dnorm < 1e-12 {
+                        return Err(CoreError::CadBuild(format!(
+                            "node {i} linear_pattern direction vector is zero"
+                        )));
+                    }
+                    let base = &solids[*target];
+                    if *count == 1 {
+                        base.clone()
+                    } else {
+                        let unit = dv / dnorm;
+                        let mut acc = base.clone();
+                        for c in 1..*count {
+                            let off = unit * (sp * (c as f64));
+                            let copy = base.translate(off.x, off.y, off.z);
+                            acc = run_boolean(i, &acc, &copy, BooleanOp::Union)?;
+                        }
+                        acc
+                    }
+                }
+                NodeOp::CircularPattern {
+                    target,
+                    axis_origin,
+                    axis_dir,
+                    count,
+                    angle_deg,
+                } => {
+                    if *count == 0 {
+                        return Err(CoreError::CadBuild(format!(
+                            "node {i} circular_pattern requires count >= 1"
+                        )));
+                    }
+                    let ao = eval_vec3(axis_origin, theta)?;
+                    let ad = eval_vec3(axis_dir, theta)?;
+                    let ang_deg = angle_deg.eval(theta)?;
+                    let av = Vec3::new(ad[0], ad[1], ad[2]);
+                    let anorm = av.norm();
+                    if *count > 1 && anorm < 1e-12 {
+                        return Err(CoreError::CadBuild(format!(
+                            "node {i} circular_pattern axis_dir is zero"
+                        )));
+                    }
+                    let base = &solids[*target];
+                    if *count == 1 {
+                        base.clone()
+                    } else {
+                        let dir = Dir3::new_normalize(av);
+                        let step = ang_deg.to_radians() / (*count as f64);
+                        let t_to = Transform::translation(-ao[0], -ao[1], -ao[2]);
+                        let t_back = Transform::translation(ao[0], ao[1], ao[2]);
+                        let mut acc = base.clone();
+                        for c in 1..*count {
+                            let rot = Transform::rotation_about_axis(&dir, step * (c as f64));
+                            let composed = t_back.then(&rot).then(&t_to);
+                            let copy = base.apply_transform(&composed);
+                            acc = run_boolean(i, &acc, &copy, BooleanOp::Union)?;
+                        }
+                        acc
+                    }
+                }
+                NodeOp::RotateAxis {
+                    target,
+                    axis,
+                    angle_deg,
+                    origin,
+                } => {
+                    let av_arr = eval_vec3(axis, theta)?;
+                    let orig = eval_vec3(origin, theta)?;
+                    let ang = angle_deg.eval(theta)?.to_radians();
+                    let av = Vec3::new(av_arr[0], av_arr[1], av_arr[2]);
+                    if av.norm() < 1e-12 {
+                        return Err(CoreError::CadBuild(format!(
+                            "node {i} rotate_axis axis vector is zero"
+                        )));
+                    }
+                    let dir = Dir3::new_normalize(av);
+                    let t_to = Transform::translation(-orig[0], -orig[1], -orig[2]);
+                    let rot = Transform::rotation_about_axis(&dir, ang);
+                    let t_back = Transform::translation(orig[0], orig[1], orig[2]);
+                    let composed = t_back.then(&rot).then(&t_to);
+                    solids[*target].apply_transform(&composed)
+                }
             };
+            // Scope leaf/sketch face names by node index so face names remain unique
+            // across Booleans and multi-part DAGs (enables `EdgeQuerySpec::Named`).
+            let mut solid = solid;
+            if matches!(
+                node,
+                NodeOp::Cube { .. }
+                    | NodeOp::Cylinder { .. }
+                    | NodeOp::Sphere { .. }
+                    | NodeOp::Cone { .. }
+                    | NodeOp::Torus { .. }
+                    | NodeOp::Wedge { .. }
+                    | NodeOp::Prism { .. }
+                    | NodeOp::Extrude { .. }
+                    | NodeOp::Revolve { .. }
+            ) {
+                solid.set_name_scope(&format!("n{i}"));
+            }
             solids.push(solid);
         }
 
@@ -966,4 +1445,51 @@ fn run_boolean(
         )));
     }
     Ok(res)
+}
+
+/// Find the endpoints `(start, end)` of the manifold plane-plane edge whose line
+/// segment is closest to `pt` (ordering `start` closer to `pt` than `end`).
+fn closest_planar_edge_endpoints(brep: &BRepSolid, pt: Point3) -> Option<(Point3, Point3)> {
+    use vcad_kernel_geom::SurfaceKind;
+
+    let topo = &brep.topology;
+    let mut best: Option<(f64, Point3, Point3)> = None;
+    for (_, edge) in &topo.edges {
+        let he1 = &topo.half_edges[edge.half_edge];
+        let Some(twin_id) = he1.twin else { continue };
+        let he2 = &topo.half_edges[twin_id];
+        let (Some(lp1), Some(lp2)) = (he1.loop_id, he2.loop_id) else {
+            continue;
+        };
+        let (Some(f1), Some(f2)) = (topo.loops[lp1].face, topo.loops[lp2].face) else {
+            continue;
+        };
+        if f1 == f2 {
+            continue;
+        }
+        let s1 = brep.geometry.surfaces[topo.faces[f1].surface_index].surface_type();
+        let s2 = brep.geometry.surfaces[topo.faces[f2].surface_index].surface_type();
+        if s1 != SurfaceKind::Plane || s2 != SurfaceKind::Plane {
+            continue;
+        }
+        let a = topo.vertices[he1.origin].point;
+        let b = topo.vertices[he2.origin].point;
+        let ab = b - a;
+        let len2 = ab.norm_squared();
+        if len2 < 1e-18 {
+            continue;
+        }
+        let t = ((pt - a).dot(ab) / len2).clamp(0.0, 1.0);
+        let closest = a + ab * t;
+        let dist = (pt - closest).norm();
+        if best.is_none_or(|(bd, _, _)| dist < bd) {
+            let (s, e) = if (pt - a).norm() <= (pt - b).norm() {
+                (a, b)
+            } else {
+                (b, a)
+            };
+            best = Some((dist, s, e));
+        }
+    }
+    best.map(|(_, s, e)| (s, e))
 }

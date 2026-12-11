@@ -107,7 +107,7 @@ impl BlendGeom {
 /// symmetric trihedral miter corner (see the module docs). This is the
 /// domain the correct subset builder covers; callers fall back to the
 /// legacy pipeline otherwise.
-pub(crate) fn is_plane_plane_chain_set(brep: &BRepSolid, edge_ids: &[EdgeId], radius: f64) -> bool {
+pub fn is_plane_plane_chain_set(brep: &BRepSolid, edge_ids: &[EdgeId], radius: f64) -> bool {
     if edge_ids.is_empty() {
         return false;
     }
@@ -265,7 +265,7 @@ fn sample_miter_ring(
 
 /// Fillet a chain set of plane-plane edges. Precondition:
 /// [`is_plane_plane_chain_set`] returned `true` for `edge_ids`.
-pub(crate) fn fillet_plane_chain_edges(
+pub fn fillet_plane_chain_edges(
     brep: &BRepSolid,
     edge_ids: &[EdgeId],
     radius: f64,

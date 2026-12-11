@@ -32,7 +32,7 @@ use vcad_kernel_diff::{
 use vcad_kernel_geom::{
     ConeSurface, CylinderSurface, Plane, SphereSurface, Surface, SurfaceKind, TorusSurface,
 };
-use vcad_kernel_math::{Point3, Vec3};
+use vcad_kernel_math::{Dir3, Point3, Transform, Vec3};
 use vcad_kernel_primitives::BRepSolid;
 
 use crate::error::CoreError;
@@ -244,6 +244,19 @@ fn dmat3_rot_z(a: D) -> DMat3 {
     let o = Dual::new(1.0, 0.0);
     let ns = Dual::new(-s.real, -s.dual);
     [[c, ns, z], [s, c, z], [z, z, o]]
+}
+
+/// Exact Rodrigues rotation matrix `R(axis_hat, angle_rad)` in `Dual<f64>`.
+fn dmat3_rodrigues(axis: DVec3, angle: D) -> DMat3 {
+    let (s, c) = d_sin_cos(angle);
+    let one = Dual::new(1.0, 0.0);
+    let t = one - c;
+    let (x, y, z) = (axis.x, axis.y, axis.z);
+    [
+        [t * x * x + c, t * x * y - z * s, t * x * z + y * s],
+        [t * x * y + z * s, t * y * y + c, t * y * z - x * s],
+        [t * x * z - y * s, t * y * z + x * s, t * z * z + c],
+    ]
 }
 
 fn dmat3_mul(a: &DMat3, b: &DMat3) -> DMat3 {
@@ -1136,6 +1149,262 @@ fn synthesize_param_analytical(
                     None
                 }
             }
+            NodeOp::RotateAxis {
+                target,
+                axis,
+                angle_deg,
+                origin,
+            } => {
+                if let (Some(ax_arr), Some(ang_d), Some(or_arr)) = (
+                    eval_vec3_dual(axis, theta, k)?,
+                    angle_deg.eval_dual(theta, k)?,
+                    eval_vec3_dual(origin, theta, k)?,
+                ) {
+                    let Some(ax_hat) = DVec3::from_arr(ax_arr).normalize() else {
+                        return Err(CoreError::CadBuild(format!(
+                            "node {i} rotate_axis axis vector is zero"
+                        )));
+                    };
+                    let deg2rad = Dual::new(std::f64::consts::PI / 180.0, 0.0);
+                    let r_dual = dmat3_rodrigues(ax_hat, ang_d * deg2rad);
+                    let (r_mat, dr_mat) = dmat3_split(&r_dual);
+                    let w_mat = mat3_mul_transpose(&dr_mat, &r_mat);
+                    let omega_t = skew_axial(&w_mat);
+                    let o_d = DVec3::from_arr(or_arr);
+
+                    let in_brep = base_solids[*target].as_brep();
+                    let n_s = brep.geometry.surfaces.len();
+                    let prev_slice = node_derivs[*target].as_deref();
+                    if let Some(in_b) = in_brep.filter(|b| {
+                        b.geometry.surfaces.len() == n_s
+                            && prev_slice.is_none_or(|p| p.len() == n_s)
+                    }) {
+                        let mut out = Vec::with_capacity(n_s);
+                        let mut ok = true;
+                        for (sidx, in_surf) in in_b.geometry.surfaces.iter().enumerate() {
+                            let Some(p_in) = surface_ref_point(in_surf.as_ref()) else {
+                                ok = false;
+                                break;
+                            };
+                            let prev = prev_slice.map_or_else(SurfDeriv::default, |p| p[sidx]);
+                            let pin_d = DVec3::from_real_dual(p_in.coords(), prev.vel);
+                            let pout_d = o_d.add(dmat3_mul_dvec(&r_dual, pin_d.sub(o_d)));
+                            out.push(SurfDeriv {
+                                vel: pout_d.dual(),
+                                omega: mat3_mul_vec(&r_mat, prev.omega) + omega_t,
+                                ..prev
+                            });
+                        }
+                        if ok {
+                            stats.analytical_steps += 1;
+                            Some(out)
+                        } else {
+                            None
+                        }
+                    } else {
+                        None
+                    }
+                } else {
+                    None
+                }
+            }
+            NodeOp::LinearPattern {
+                target,
+                direction,
+                count,
+                spacing,
+            } => {
+                if *count <= 1 {
+                    let n_s = brep.geometry.surfaces.len();
+                    let out = match &node_derivs[*target] {
+                        Some(p) if p.len() == n_s => p.clone(),
+                        _ => vec![SurfDeriv::default(); n_s],
+                    };
+                    stats.analytical_steps += 1;
+                    Some(out)
+                } else if let (Some(d_arr), Some(sp_d)) = (
+                    eval_vec3_dual(direction, theta, k)?,
+                    spacing.eval_dual(theta, k)?,
+                ) {
+                    if let (Some(dir_hat), Some(t_brep)) =
+                        (DVec3::from_arr(d_arr).normalize(), base_solids[*target].as_brep())
+                    {
+                        let t_derivs = node_derivs[*target].as_deref();
+                        // Build transformed surface descriptors + exact analytical seeds per copy.
+                        let mut copy_surfs: Vec<(Box<dyn Surface>, SurfDeriv)> =
+                            Vec::with_capacity((*count as usize) * t_brep.geometry.surfaces.len());
+                        for c in 0..*count {
+                            let cf = Dual::new(c as f64, 0.0);
+                            let off_d = dir_hat.scale(sp_d * cf);
+                            let off_r = off_d.real();
+                            let off_v = off_d.dual();
+                            let tf = Transform::translation(off_r.x, off_r.y, off_r.z);
+                            for (st, surf) in t_brep.geometry.surfaces.iter().enumerate() {
+                                let mut d = t_derivs.map_or_else(SurfDeriv::default, |p| p[st]);
+                                d.vel += off_v;
+                                copy_surfs.push((surf.transform(&tf), d));
+                            }
+                        }
+                        let live_surfaces: HashSet<usize> = brep
+                            .topology
+                            .faces
+                            .values()
+                            .map(|f| f.surface_index)
+                            .collect();
+                        let mut out = vec![SurfDeriv::default(); brep.geometry.surfaces.len()];
+                        let mut ok = true;
+                        for &sidx in &live_surfaces {
+                            let c_surf = brep.geometry.surfaces[sidx].as_ref();
+                            let mut chosen: Option<SurfDeriv> = None;
+                            for (cand_surf, cand_d) in &copy_surfs {
+                                if surfaces_identical(c_surf, cand_surf.as_ref()) {
+                                    match chosen {
+                                        None => chosen = Some(*cand_d),
+                                        Some(prev) if prev.approx_eq(cand_d, 1e-10) => {}
+                                        Some(_) => {
+                                            ok = false;
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+                            if !ok {
+                                break;
+                            }
+                            match chosen {
+                                Some(d) => out[sidx] = d,
+                                None => {
+                                    ok = false;
+                                    break;
+                                }
+                            }
+                        }
+                        if ok {
+                            stats.boolean_provenance_steps += 1;
+                            Some(out)
+                        } else {
+                            None
+                        }
+                    } else {
+                        None
+                    }
+                } else {
+                    None
+                }
+            }
+            NodeOp::CircularPattern {
+                target,
+                axis_origin,
+                axis_dir,
+                count,
+                angle_deg,
+            } => {
+                if *count <= 1 {
+                    let n_s = brep.geometry.surfaces.len();
+                    let out = match &node_derivs[*target] {
+                        Some(p) if p.len() == n_s => p.clone(),
+                        _ => vec![SurfDeriv::default(); n_s],
+                    };
+                    stats.analytical_steps += 1;
+                    Some(out)
+                } else if let (Some(ao_arr), Some(ad_arr), Some(ang_d)) = (
+                    eval_vec3_dual(axis_origin, theta, k)?,
+                    eval_vec3_dual(axis_dir, theta, k)?,
+                    angle_deg.eval_dual(theta, k)?,
+                ) {
+                    if let (Some(ax_hat), Some(t_brep)) =
+                        (DVec3::from_arr(ad_arr).normalize(), base_solids[*target].as_brep())
+                    {
+                        let o_d = DVec3::from_arr(ao_arr);
+                        let o_r = o_d.real();
+                        let dir_primal = Dir3::new_normalize(ax_hat.real());
+                        let t_to = Transform::translation(-o_r.x, -o_r.y, -o_r.z);
+                        let t_back = Transform::translation(o_r.x, o_r.y, o_r.z);
+                        let step_d = ang_d
+                            * Dual::new(std::f64::consts::PI / (180.0 * (*count as f64)), 0.0);
+                        let t_derivs = node_derivs[*target].as_deref();
+
+                        let mut copy_surfs: Vec<(Box<dyn Surface>, SurfDeriv)> =
+                            Vec::with_capacity((*count as usize) * t_brep.geometry.surfaces.len());
+                        let mut build_ok = true;
+                        for c in 0..*count {
+                            let ang_c = step_d * Dual::new(c as f64, 0.0);
+                            let r_dual = dmat3_rodrigues(ax_hat, ang_c);
+                            let (r_mat, dr_mat) = dmat3_split(&r_dual);
+                            let w_mat = mat3_mul_transpose(&dr_mat, &r_mat);
+                            let omega_c = skew_axial(&w_mat);
+                            let rot_tf = Transform::rotation_about_axis(&dir_primal, ang_c.real);
+                            let tf = t_back.then(&rot_tf).then(&t_to);
+                            for (st, surf) in t_brep.geometry.surfaces.iter().enumerate() {
+                                let Some(p_in) = surface_ref_point(surf.as_ref()) else {
+                                    build_ok = false;
+                                    break;
+                                };
+                                let prev = t_derivs.map_or_else(SurfDeriv::default, |p| p[st]);
+                                let pin_d = DVec3::from_real_dual(p_in.coords(), prev.vel);
+                                let pout_d = o_d.add(dmat3_mul_dvec(&r_dual, pin_d.sub(o_d)));
+                                let d = SurfDeriv {
+                                    vel: pout_d.dual(),
+                                    omega: mat3_mul_vec(&r_mat, prev.omega) + omega_c,
+                                    ..prev
+                                };
+                                copy_surfs.push((surf.transform(&tf), d));
+                            }
+                            if !build_ok {
+                                break;
+                            }
+                        }
+                        if build_ok {
+                            let live_surfaces: HashSet<usize> = brep
+                                .topology
+                                .faces
+                                .values()
+                                .map(|f| f.surface_index)
+                                .collect();
+                            let mut out = vec![SurfDeriv::default(); brep.geometry.surfaces.len()];
+                            let mut ok = true;
+                            for &sidx in &live_surfaces {
+                                let c_surf = brep.geometry.surfaces[sidx].as_ref();
+                                let mut chosen: Option<SurfDeriv> = None;
+                                for (cand_surf, cand_d) in &copy_surfs {
+                                    if surfaces_identical(c_surf, cand_surf.as_ref()) {
+                                        match chosen {
+                                            None => chosen = Some(*cand_d),
+                                            Some(prev) if prev.approx_eq(cand_d, 1e-10) => {}
+                                            Some(_) => {
+                                                ok = false;
+                                                break;
+                                            }
+                                        }
+                                    }
+                                }
+                                if !ok {
+                                    break;
+                                }
+                                match chosen {
+                                    Some(d) => out[sidx] = d,
+                                    None => {
+                                        ok = false;
+                                        break;
+                                    }
+                                }
+                            }
+                            if ok {
+                                stats.boolean_provenance_steps += 1;
+                                Some(out)
+                            } else {
+                                None
+                            }
+                        } else {
+                            None
+                        }
+                    } else {
+                        None
+                    }
+                } else {
+                    None
+                }
+            }
             // Derived blend/shell/sketch/sweep ops use an isolated local-node probe so
             // downstream Booleans and transforms never rebuild.
             NodeOp::Prism { .. }
@@ -1146,6 +1415,7 @@ fn synthesize_param_analytical(
             | NodeOp::SweepHelix { .. }
             | NodeOp::Fillet { .. }
             | NodeOp::Chamfer { .. }
+            | NodeOp::EdgeBlend { .. }
             | NodeOp::Shell { .. }
             | NodeOp::ShellOpen { .. } => None,
         };

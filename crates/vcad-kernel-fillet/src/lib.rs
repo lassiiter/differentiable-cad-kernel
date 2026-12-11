@@ -31,6 +31,7 @@ pub use fillet_curved::{
     JunctionTrace,
 };
 pub use fillet_planar::{fillet_all_edges, fillet_all_edges_checked};
+pub use fillet_subset::{fillet_plane_chain_edges, is_plane_plane_chain_set};
 pub use revolved::{
     blend_revolved, RevolvedBlend, RevolvedBlendKind, RevolvedEdges, RevolvedRefusal,
 };

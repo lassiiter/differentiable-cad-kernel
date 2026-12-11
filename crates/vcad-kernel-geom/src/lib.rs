@@ -1652,7 +1652,24 @@ pub fn implicit_form(surface: &dyn Surface, p: &Point3) -> Option<(f64, Vec3)> {
             let grad = p_radial * (2.0 * (rho - major) / rho) + d * (2.0 * axial);
             Some((g, grad))
         }
-        _ => None,
+        SurfaceKind::Bilinear | SurfaceKind::BSpline => {
+            let dom = surface.domain();
+            let n = if surface.surface_type() == SurfaceKind::Bilinear {
+                2
+            } else {
+                4
+            };
+            let grid = surface_sample_grid(surface, dom, n);
+            let (uv, _) = invert_surface_point(surface, dom, p, None, &grid, 1e-12);
+            let q = surface.evaluate(uv);
+            let normal = surface.d_du(uv).cross(surface.d_dv(uv));
+            let len = normal.norm();
+            if len < 1e-12 {
+                return None;
+            }
+            let n_hat = normal / len;
+            Some(((*p - q).dot(n_hat), n_hat))
+        }
     }
 }
 

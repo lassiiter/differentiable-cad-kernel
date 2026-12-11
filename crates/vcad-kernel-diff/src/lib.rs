@@ -247,6 +247,22 @@ pub enum SurfaceSeed {
         /// d(minor_radius)/dθ.
         rate: f64,
     },
+    /// One corner of a bilinear patch moves: `d(corner)/dθ = velocity`
+    /// (`corner` in `0..4`: `0 = p00, 1 = p10, 2 = p01, 3 = p11`).
+    BilinearCorner {
+        /// Corner index in `0..4` (`p00`, `p10`, `p01`, `p11`).
+        corner: u8,
+        /// Corner velocity in model units per unit θ.
+        velocity: Vec3,
+    },
+    /// One control point of a B-spline / NURBS surface moves:
+    /// `d(control_points[index])/dθ = velocity`.
+    BSplineControlPoint {
+        /// Row-major control-point index in `BSplineSurface::control_points`.
+        index: usize,
+        /// Control-point velocity in model units per unit θ.
+        velocity: Vec3,
+    },
 }
 
 /// Maps surface indices of a [`GeometryStore`] to their θ-seeds.

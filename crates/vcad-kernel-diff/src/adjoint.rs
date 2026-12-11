@@ -47,7 +47,8 @@ use crate::seam::{
 use crate::{
     lift_surface, ConstraintRow, DiffError, DualSurface, ParamSeeding, SurfaceSeed,
 };
-use vcad_kernel_geom::SurfaceKind;
+use vcad_kernel_geom::{Surface, SurfaceKind};
+use vcad_kernel_nurbs::BSplineSurface;
 
 /// Gradient of a mesh functional `J` with respect to one surface's seed
 /// slots.
@@ -57,7 +58,7 @@ use vcad_kernel_geom::SurfaceKind;
 /// a single `radius` slot would price a major- and a minor-radius parameter
 /// against each other. The `ScalarSlot` enum names them; the translation
 /// slot (ℝ³) is shared by every kind.
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct SurfaceCotangent {
     /// ∂J/∂(translation velocity): contract with a
     /// [`SurfaceSeed::Translate`]'s velocity.
@@ -77,6 +78,10 @@ pub struct SurfaceCotangent {
     /// ∂J/∂(minor-radius rate): contract with a
     /// [`SurfaceSeed::TorusMinorRadius`] rate. Zero for non-torus kinds.
     pub torus_minor: f64,
+    /// ∂J/∂(bilinear corner velocity) for `[p00, p10, p01, p11]`.
+    pub bilinear_corners: [Vec3; 4],
+    /// ∂J/∂(B-spline control point velocity), keyed by row-major CP index.
+    pub bspline_cps: BTreeMap<usize, Vec3>,
 }
 
 /// A named scalar (non-translation) seed slot of a surface cotangent. Each
@@ -145,6 +150,20 @@ fn contract_map(map: &BTreeMap<usize, SurfaceCotangent>, seeding: &ParamSeeding)
                     scale = scale.max(rate.abs());
                     cot.torus_minor * rate
                 }
+                SurfaceSeed::BilinearCorner { corner, velocity } => {
+                    scale = scale.max(velocity.norm());
+                    if (corner as usize) < 4 {
+                        cot.bilinear_corners[corner as usize].dot(velocity)
+                    } else {
+                        0.0
+                    }
+                }
+                SurfaceSeed::BSplineControlPoint { index, velocity } => {
+                    scale = scale.max(velocity.norm());
+                    cot.bspline_cps
+                        .get(&index)
+                        .map_or(0.0, |c| c.dot(velocity))
+                }
             };
             total += term;
         }
@@ -158,7 +177,7 @@ impl MeshCotangents {
     pub fn get(&self, surface_index: usize) -> SurfaceCotangent {
         self.per_surface
             .get(&surface_index)
-            .copied()
+            .cloned()
             .unwrap_or_default()
     }
 
@@ -178,6 +197,14 @@ impl MeshCotangents {
             dst.cone_angle += ec.cone_angle;
             dst.torus_major += ec.torus_major;
             dst.torus_minor += ec.torus_minor;
+            for c in 0..4 {
+                dst.bilinear_corners[c] += ec.bilinear_corners[c];
+            }
+            for (&cp_idx, &v) in &ec.bspline_cps {
+                *dst.bspline_cps
+                    .entry(cp_idx)
+                    .or_insert_with(|| Vec3::new(0.0, 0.0, 0.0)) += v;
+            }
         }
     }
 
@@ -293,6 +320,37 @@ fn source_surface(source: &RowSource) -> usize {
     }
 }
 
+/// Accumulate `grad_s · ∂S(u, v)/∂(corners / control_points)` into `cot`.
+fn accumulate_parametric_uv(
+    surface: &dyn Surface,
+    u: f64,
+    v: f64,
+    grad_s: Vec3,
+    cot: &mut SurfaceCotangent,
+) -> Result<(), DiffError> {
+    match surface.surface_type() {
+        SurfaceKind::Bilinear => {
+            let u1 = 1.0 - u;
+            let v1 = 1.0 - v;
+            cot.bilinear_corners[0] += grad_s * (u1 * v1);
+            cot.bilinear_corners[1] += grad_s * (u * v1);
+            cot.bilinear_corners[2] += grad_s * (u1 * v);
+            cot.bilinear_corners[3] += grad_s * (u * v);
+            Ok(())
+        }
+        SurfaceKind::BSpline => {
+            let bs = crate::downcast::<BSplineSurface>(surface, SurfaceKind::BSpline)?;
+            for (cp_idx, w) in bs.basis_weights(u, v) {
+                *cot.bspline_cps
+                    .entry(cp_idx)
+                    .or_insert_with(|| Vec3::new(0.0, 0.0, 0.0)) += grad_s * w;
+            }
+            Ok(())
+        }
+        _ => Ok(()),
+    }
+}
+
 /// Accumulate `λ · ∂rhs/∂seeds` of one row into its surface's cotangent.
 fn accumulate_row(
     brep: &BRepSolid,
@@ -305,7 +363,26 @@ fn accumulate_row(
         return Ok(());
     }
     let sidx = source_surface(source);
-    let kind = brep.geometry.surfaces[sidx].surface_type();
+    let surf = brep.geometry.surfaces[sidx].as_ref();
+    let kind = surf.surface_type();
+    if matches!(kind, SurfaceKind::Bilinear | SurfaceKind::BSpline) {
+        // Exact closed-form parametric row sensitivity:
+        //   Constraint row: rhs = n_hat · ∂S/∂θ(uv) -> grad wrt S(uv) is (lambda * n_hat)
+        //   Carry row:      rhs = dir   · ∂S/∂θ(uv) -> grad wrt S(uv) is (lambda * dir)
+        let dir_vec = match *source {
+            RowSource::Constraint { .. } => {
+                let row = crate::constraint_row(surf, &[], x)?;
+                row.gradient * lambda
+            }
+            RowSource::Carry { direction, .. } => direction * lambda,
+            RowSource::Tangency { .. } => return Ok(()),
+        };
+        let uv = vcad_kernel_tessellate::frozen::invert_uv(surf, x)?;
+        let cot = cots.entry(sidx).or_default();
+        cot.translate += dir_vec;
+        accumulate_parametric_uv(surf, uv.x, uv.y, dir_vec, cot)?;
+        return Ok(());
+    }
     let mut translate = Vec3::new(0.0, 0.0, 0.0);
     for (axis, e) in translate_bases().iter().enumerate() {
         let col = row_rhs_column(brep, source, SurfaceSeed::Translate { velocity: *e }, x)?;
@@ -504,6 +581,10 @@ pub fn evaluate_with_pullback(
                 for (k, &(_, slot)) in scalar_bases(kind).iter().enumerate() {
                     let (_, vk) = basis_velocity(6 + k as u8)?;
                     cot.add_scalar(slot, w.dot(vk));
+                }
+                if matches!(kind, SurfaceKind::Bilinear | SurfaceKind::BSpline) {
+                    let surf = brep.geometry.surfaces[surface_index].as_ref();
+                    accumulate_parametric_uv(surf, u, v, w, cot)?;
                 }
             }
             NodeRecipe::Boundary { face_a, face_b, .. } => {

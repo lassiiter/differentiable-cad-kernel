@@ -41,8 +41,8 @@ use crate::program::{panic_message, NodeOp, Program};
 
 type D = Dual<f64>;
 
-/// Canonical first-order surface parameter velocity vector for one analytic B-rep surface.
-#[derive(Debug, Clone, Copy, Default)]
+/// Canonical first-order surface parameter velocity vector for one B-rep surface.
+#[derive(Debug, Clone, Default)]
 struct SurfDeriv {
     vel: Vec3,
     omega: Vec3,
@@ -51,6 +51,8 @@ struct SurfDeriv {
     cone_a: f64,
     torus_maj: f64,
     torus_min: f64,
+    bilinear_corners: [Vec3; 4],
+    bspline_cps: Vec<(usize, Vec3)>,
 }
 
 impl SurfDeriv {
@@ -65,18 +67,34 @@ impl SurfDeriv {
                 SurfaceSeed::ConeAngle { rate } => d.cone_a += rate,
                 SurfaceSeed::TorusMajorRadius { rate } => d.torus_maj += rate,
                 SurfaceSeed::TorusMinorRadius { rate } => d.torus_min += rate,
+                SurfaceSeed::BilinearCorner { corner, velocity } if (corner as usize) < 4 => {
+                    d.bilinear_corners[corner as usize] += velocity;
+                }
+                SurfaceSeed::BSplineControlPoint { index, velocity } => {
+                    if let Some((_, v)) = d.bspline_cps.iter_mut().find(|(i, _)| *i == index) {
+                        *v += velocity;
+                    } else {
+                        d.bspline_cps.push((index, velocity));
+                    }
+                }
+                _ => {}
             }
         }
         d
     }
 
-    fn to_seeds(self, kind: SurfaceKind) -> Vec<SurfaceSeed> {
+    fn to_seeds(&self, kind: SurfaceKind) -> Vec<SurfaceSeed> {
         const EPS: f64 = 1e-15;
         let mut out = Vec::new();
         if self.vel.norm() > EPS {
             out.push(SurfaceSeed::Translate { velocity: self.vel });
         }
-        if self.omega.norm() > EPS && kind != SurfaceKind::Sphere {
+        if self.omega.norm() > EPS
+            && !matches!(
+                kind,
+                SurfaceKind::Sphere | SurfaceKind::Bilinear | SurfaceKind::BSpline
+            )
+        {
             out.push(SurfaceSeed::Rotate {
                 angular_velocity: self.omega,
             });
@@ -103,6 +121,26 @@ impl SurfDeriv {
                     });
                 }
             }
+            SurfaceKind::Bilinear => {
+                for (c, &v) in self.bilinear_corners.iter().enumerate() {
+                    if v.norm() > EPS {
+                        out.push(SurfaceSeed::BilinearCorner {
+                            corner: c as u8,
+                            velocity: v,
+                        });
+                    }
+                }
+            }
+            SurfaceKind::BSpline => {
+                for &(idx, v) in &self.bspline_cps {
+                    if v.norm() > EPS {
+                        out.push(SurfaceSeed::BSplineControlPoint {
+                            index: idx,
+                            velocity: v,
+                        });
+                    }
+                }
+            }
             _ => {}
         }
         out
@@ -116,6 +154,13 @@ impl SurfDeriv {
             && (self.cone_a - other.cone_a).abs() <= tol
             && (self.torus_maj - other.torus_maj).abs() <= tol
             && (self.torus_min - other.torus_min).abs() <= tol
+            && (0..4).all(|c| (self.bilinear_corners[c] - other.bilinear_corners[c]).norm() <= tol)
+            && self.bspline_cps.len() == other.bspline_cps.len()
+            && self
+                .bspline_cps
+                .iter()
+                .zip(&other.bspline_cps)
+                .all(|((ia, va), (ib, vb))| ia == ib && (*va - *vb).norm() <= tol)
     }
 }
 
@@ -432,8 +477,8 @@ fn surfaces_identical(a: &dyn Surface, b: &dyn Surface) -> bool {
 /// Convert a node's `Vec<SurfDeriv>` into `ParamSeeding` for `vcad-kernel-diff`.
 fn derivs_to_seeding(brep: &BRepSolid, derivs: &[SurfDeriv]) -> ParamSeeding {
     let mut seeding = ParamSeeding::new();
-    for (sidx, (surf, &d0)) in brep.geometry.surfaces.iter().zip(derivs).enumerate() {
-        let mut d = d0;
+    for (sidx, (surf, d0)) in brep.geometry.surfaces.iter().zip(derivs).enumerate() {
+        let mut d = d0.clone();
         // Project out parameterization-gauge components so analytical seeds match
         // `frozen::transport_uv` (and `vcad_kernel_diff::synthesize`) identically:
         // - Plane: tangential origin slide is absorbed by `Plane::project(anchor)`
@@ -863,7 +908,7 @@ fn synthesize_param_analytical(
                                 ok = false;
                                 break;
                             };
-                            let prev = prev_slice.map_or_else(SurfDeriv::default, |p| p[sidx]);
+                            let prev = prev_slice.map_or_else(SurfDeriv::default, |p| p[sidx].clone());
                             out.push(SurfDeriv {
                                 vel: mat3_mul_vec(&r_mat, prev.vel) + omega_t.cross(p_out.coords()),
                                 omega: mat3_mul_vec(&r_mat, prev.omega) + omega_t,
@@ -906,7 +951,7 @@ fn synthesize_param_analytical(
                         let mut out = Vec::with_capacity(n_s);
                         let mut ok = true;
                         for (sidx, in_surf) in in_b.geometry.surfaces.iter().enumerate() {
-                            let prev = prev_slice.map_or_else(SurfDeriv::default, |p| p[sidx]);
+                            let prev = prev_slice.map_or_else(SurfDeriv::default, |p| p[sidx].clone());
                             match in_surf.surface_type() {
                                 SurfaceKind::Plane => {
                                     let Some(p) = in_surf.as_any().downcast_ref::<Plane>() else {
@@ -1053,7 +1098,7 @@ fn synthesize_param_analytical(
                                 ok = false;
                                 break;
                             };
-                            let prev = prev_slice.map_or_else(SurfDeriv::default, |p| p[sidx]);
+                            let prev = prev_slice.map_or_else(SurfDeriv::default, |p| p[sidx].clone());
                             let pin_d = DVec3::from_real_dual(p_in.coords(), prev.vel);
                             let pout_d = o_d.add(dmat3_mul_dvec(&m_dual, pin_d.sub(o_d)));
                             out.push(SurfDeriv {
@@ -1104,10 +1149,10 @@ fn synthesize_param_analytical(
 
                     for (sa, a_surf) in a_brep.geometry.surfaces.iter().enumerate() {
                         if surfaces_identical(c_surf, a_surf.as_ref()) {
-                            let cand = a_derivs.map_or_else(SurfDeriv::default, |d| d[sa]);
+                            let cand = a_derivs.map_or_else(SurfDeriv::default, |d| d[sa].clone());
                             match chosen {
                                 None => chosen = Some(cand),
-                                Some(prev) if prev.approx_eq(&cand, 1e-10) => {}
+                                Some(ref prev) if prev.approx_eq(&cand, 1e-10) => {}
                                 Some(_) => {
                                     ok = false;
                                     break;
@@ -1120,10 +1165,10 @@ fn synthesize_param_analytical(
                     }
                     for (sb, b_surf) in b_brep.geometry.surfaces.iter().enumerate() {
                         if surfaces_identical(c_surf, b_surf.as_ref()) {
-                            let cand = b_derivs.map_or_else(SurfDeriv::default, |d| d[sb]);
+                            let cand = b_derivs.map_or_else(SurfDeriv::default, |d| d[sb].clone());
                             match chosen {
                                 None => chosen = Some(cand),
-                                Some(prev) if prev.approx_eq(&cand, 1e-10) => {}
+                                Some(ref prev) if prev.approx_eq(&cand, 1e-10) => {}
                                 Some(_) => {
                                     ok = false;
                                     break;
@@ -1186,7 +1231,7 @@ fn synthesize_param_analytical(
                                 ok = false;
                                 break;
                             };
-                            let prev = prev_slice.map_or_else(SurfDeriv::default, |p| p[sidx]);
+                            let prev = prev_slice.map_or_else(SurfDeriv::default, |p| p[sidx].clone());
                             let pin_d = DVec3::from_real_dual(p_in.coords(), prev.vel);
                             let pout_d = o_d.add(dmat3_mul_dvec(&r_dual, pin_d.sub(o_d)));
                             out.push(SurfDeriv {
@@ -1240,7 +1285,7 @@ fn synthesize_param_analytical(
                             let off_v = off_d.dual();
                             let tf = Transform::translation(off_r.x, off_r.y, off_r.z);
                             for (st, surf) in t_brep.geometry.surfaces.iter().enumerate() {
-                                let mut d = t_derivs.map_or_else(SurfDeriv::default, |p| p[st]);
+                                let mut d = t_derivs.map_or_else(SurfDeriv::default, |p| p[st].clone());
                                 d.vel += off_v;
                                 copy_surfs.push((surf.transform(&tf), d));
                             }
@@ -1259,8 +1304,8 @@ fn synthesize_param_analytical(
                             for (cand_surf, cand_d) in &copy_surfs {
                                 if surfaces_identical(c_surf, cand_surf.as_ref()) {
                                     match chosen {
-                                        None => chosen = Some(*cand_d),
-                                        Some(prev) if prev.approx_eq(cand_d, 1e-10) => {}
+                                        None => chosen = Some(cand_d.clone()),
+                                        Some(ref prev) if prev.approx_eq(cand_d, 1e-10) => {}
                                         Some(_) => {
                                             ok = false;
                                             break;
@@ -1340,7 +1385,7 @@ fn synthesize_param_analytical(
                                     build_ok = false;
                                     break;
                                 };
-                                let prev = t_derivs.map_or_else(SurfDeriv::default, |p| p[st]);
+                                let prev = t_derivs.map_or_else(SurfDeriv::default, |p| p[st].clone());
                                 let pin_d = DVec3::from_real_dual(p_in.coords(), prev.vel);
                                 let pout_d = o_d.add(dmat3_mul_dvec(&r_dual, pin_d.sub(o_d)));
                                 let d = SurfDeriv {
@@ -1369,8 +1414,8 @@ fn synthesize_param_analytical(
                                 for (cand_surf, cand_d) in &copy_surfs {
                                     if surfaces_identical(c_surf, cand_surf.as_ref()) {
                                         match chosen {
-                                            None => chosen = Some(*cand_d),
-                                            Some(prev) if prev.approx_eq(cand_d, 1e-10) => {}
+                                            None => chosen = Some(cand_d.clone()),
+                                            Some(ref prev) if prev.approx_eq(cand_d, 1e-10) => {}
                                             Some(_) => {
                                                 ok = false;
                                                 break;

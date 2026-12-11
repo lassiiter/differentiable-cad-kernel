@@ -156,6 +156,13 @@ pub fn lift_surface(
                         seed_point(&mut s.p01, velocity);
                         seed_point(&mut s.p11, velocity);
                     }
+                    SurfaceSeed::BilinearCorner { corner, velocity } => match corner {
+                        0 => seed_point(&mut s.p00, velocity),
+                        1 => seed_point(&mut s.p10, velocity),
+                        2 => seed_point(&mut s.p01, velocity),
+                        3 => seed_point(&mut s.p11, velocity),
+                        _ => return Err(DiffError::UnsupportedSeed { kind, seed: *seed }),
+                    },
                     other => return Err(DiffError::UnsupportedSeed { kind, seed: other }),
                 }
             }
@@ -168,6 +175,13 @@ pub fn lift_surface(
                     SurfaceSeed::Translate { velocity } => {
                         for cp in &mut s.control_points {
                             seed_point(cp, velocity);
+                        }
+                    }
+                    SurfaceSeed::BSplineControlPoint { index, velocity } => {
+                        if let Some(cp) = s.control_points.get_mut(index) {
+                            seed_point(cp, velocity);
+                        } else {
+                            return Err(DiffError::UnsupportedSeed { kind, seed: *seed });
                         }
                     }
                     other => return Err(DiffError::UnsupportedSeed { kind, seed: other }),
@@ -404,45 +418,73 @@ pub fn lift_surface_second(
         }
         SurfaceKind::Bilinear => {
             let mut s = downcast::<BilinearSurface>(surface, kind)?.lift::<Dd>();
-            let (mut v, mut a) = (Vec3::new(0.0, 0.0, 0.0), Vec3::new(0.0, 0.0, 0.0));
+            let mut v = [Vec3::new(0.0, 0.0, 0.0); 4];
+            let mut a = [Vec3::new(0.0, 0.0, 0.0); 4];
             collect2(kind, vel_seeds, |seed| match *seed {
                 SurfaceSeed::Translate { velocity } => {
-                    v += velocity;
+                    for vi in &mut v {
+                        *vi += velocity;
+                    }
+                    true
+                }
+                SurfaceSeed::BilinearCorner { corner, velocity } if corner < 4 => {
+                    v[corner as usize] += velocity;
                     true
                 }
                 _ => false,
             })?;
             collect2(kind, acc_seeds, |seed| match *seed {
                 SurfaceSeed::Translate { velocity } => {
-                    a += velocity;
+                    for ai in &mut a {
+                        *ai += velocity;
+                    }
+                    true
+                }
+                SurfaceSeed::BilinearCorner { corner, velocity } if corner < 4 => {
+                    a[corner as usize] += velocity;
                     true
                 }
                 _ => false,
             })?;
-            for cp in [&mut s.p00, &mut s.p10, &mut s.p01, &mut s.p11] {
-                seed_point2(cp, v, a);
-            }
+            seed_point2(&mut s.p00, v[0], a[0]);
+            seed_point2(&mut s.p10, v[1], a[1]);
+            seed_point2(&mut s.p01, v[2], a[2]);
+            seed_point2(&mut s.p11, v[3], a[3]);
             Ok(DualSurface2::Bilinear(Box::new(s)))
         }
         SurfaceKind::BSpline => {
             let mut s = downcast::<BSplineSurface>(surface, kind)?.lift::<Dd>();
-            let (mut v, mut a) = (Vec3::new(0.0, 0.0, 0.0), Vec3::new(0.0, 0.0, 0.0));
+            let n = s.control_points.len();
+            let mut v = vec![Vec3::new(0.0, 0.0, 0.0); n];
+            let mut a = vec![Vec3::new(0.0, 0.0, 0.0); n];
             collect2(kind, vel_seeds, |seed| match *seed {
                 SurfaceSeed::Translate { velocity } => {
-                    v += velocity;
+                    for vi in &mut v {
+                        *vi += velocity;
+                    }
+                    true
+                }
+                SurfaceSeed::BSplineControlPoint { index, velocity } if index < n => {
+                    v[index] += velocity;
                     true
                 }
                 _ => false,
             })?;
             collect2(kind, acc_seeds, |seed| match *seed {
                 SurfaceSeed::Translate { velocity } => {
-                    a += velocity;
+                    for ai in &mut a {
+                        *ai += velocity;
+                    }
+                    true
+                }
+                SurfaceSeed::BSplineControlPoint { index, velocity } if index < n => {
+                    a[index] += velocity;
                     true
                 }
                 _ => false,
             })?;
-            for cp in &mut s.control_points {
-                seed_point2(cp, v, a);
+            for (i, cp) in s.control_points.iter_mut().enumerate() {
+                seed_point2(cp, v[i], a[i]);
             }
             Ok(DualSurface2::BSpline(Box::new(s)))
         }

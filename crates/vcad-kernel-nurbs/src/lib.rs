@@ -98,6 +98,105 @@ fn basis_functions(knots: &[f64], span: usize, degree: usize, t: f64) -> Vec<f64
     n
 }
 
+/// Piegl & Tiller Algorithm A2.3 (`DersBasisFuns`): compute non-zero basis
+/// functions and derivatives up to order `n_ders` at `t` in knot span `span`.
+///
+/// Returns `ders[k][j] = d^k N_{span - degree + j, degree}(t) / dt^k`
+/// for `k in 0..=n_ders` and `j in 0..=degree`.
+fn ders_basis_funs(
+    knots: &[f64],
+    span: usize,
+    degree: usize,
+    t: f64,
+    n_ders: usize,
+) -> Vec<Vec<f64>> {
+    let p = degree;
+    let m = n_ders.min(p);
+    let mut ders = vec![vec![0.0; p + 1]; n_ders + 1];
+    let mut ndu = vec![vec![0.0; p + 1]; p + 1];
+    let mut left = vec![0.0; p + 1];
+    let mut right = vec![0.0; p + 1];
+    ndu[0][0] = 1.0;
+
+    for j in 1..=p {
+        left[j] = t - knots[span + 1 - j];
+        right[j] = knots[span + j] - t;
+        let mut saved = 0.0;
+        for r in 0..j {
+            ndu[j][r] = right[r + 1] + left[j - r];
+            let temp = if ndu[j][r].abs() > 1e-30 {
+                ndu[r][j - 1] / ndu[j][r]
+            } else {
+                0.0
+            };
+            ndu[r][j] = saved + right[r + 1] * temp;
+            saved = left[j - r] * temp;
+        }
+        ndu[j][j] = saved;
+    }
+
+    for j in 0..=p {
+        ders[0][j] = ndu[j][p];
+    }
+
+    let mut a = [vec![0.0; p + 1], vec![0.0; p + 1]];
+    for r in 0..=p {
+        let mut s1 = 0usize;
+        let mut s2 = 1usize;
+        a[0][0] = 1.0;
+        for k in 1..=m {
+            let mut d = 0.0;
+            let rk = r as isize - k as isize;
+            let pk = p as isize - k as isize;
+            if r >= k {
+                let denom = ndu[(pk + 1) as usize][rk as usize];
+                a[s2][0] = if denom.abs() > 1e-30 {
+                    a[s1][0] / denom
+                } else {
+                    0.0
+                };
+                d = a[s2][0] * ndu[rk as usize][pk as usize];
+            }
+            let j1 = if rk >= -1 { 1 } else { (-rk) as usize };
+            let j2 = if (r as isize - 1) <= pk {
+                k - 1
+            } else {
+                p - r
+            };
+            for j in j1..=j2 {
+                let denom = ndu[(pk + 1) as usize][(rk + j as isize) as usize];
+                a[s2][j] = if denom.abs() > 1e-30 {
+                    (a[s1][j] - a[s1][j - 1]) / denom
+                } else {
+                    0.0
+                };
+                d += a[s2][j] * ndu[(rk + j as isize) as usize][pk as usize];
+            }
+            if r as isize <= pk {
+                let denom = ndu[(pk + 1) as usize][r];
+                a[s2][k] = if denom.abs() > 1e-30 {
+                    -a[s1][k - 1] / denom
+                } else {
+                    0.0
+                };
+                d += a[s2][k] * ndu[r][pk as usize];
+            }
+            ders[k][r] = d;
+            std::mem::swap(&mut s1, &mut s2);
+        }
+    }
+
+    let mut r_fac = p as f64;
+    for k in 1..=m {
+        for j in 0..=p {
+            ders[k][j] *= r_fac;
+        }
+        r_fac *= (p - k) as f64;
+    }
+
+    ders
+}
+
 // =============================================================================
 // B-spline curve
 // =============================================================================
@@ -353,20 +452,16 @@ impl BSplineSurface {
         }
     }
 
-    /// Partial derivative with respect to u (finite differences).
+    /// Exact analytical partial derivative with respect to u.
     pub fn deriv_u(&self, u: f64, v: f64) -> Vec3 {
-        let ((u_min, u_max), _) = self.parameter_domain();
-        let du = (u_max - u_min) * 1e-7;
-        let (a, b) = fd_span(u, du, u_min, u_max);
-        (self.eval(b, v) - self.eval(a, v)) / (b - a)
+        let (_, du, _, _, _, _) = self.eval_derivs(u, v);
+        du
     }
 
-    /// Partial derivative with respect to v (finite differences).
+    /// Exact analytical partial derivative with respect to v.
     pub fn deriv_v(&self, u: f64, v: f64) -> Vec3 {
-        let (_, (v_min, v_max)) = self.parameter_domain();
-        let dv = (v_max - v_min) * 1e-7;
-        let (a, b) = fd_span(v, dv, v_min, v_max);
-        (self.eval(u, b) - self.eval(u, a)) / (b - a)
+        let (_, _, dv, _, _, _) = self.eval_derivs(u, v);
+        dv
     }
 
     /// Promote this B-spline surface to a generic scalar type.
@@ -423,6 +518,119 @@ impl<S: Scalar> BSplineSurface<S> {
             }
         }
         tang::Point3::new(px, py, pz)
+    }
+
+    /// Evaluate position, first partials, and second partials analytically at `(u, v)`:
+    /// returns `(S, S_u, S_v, S_uu, S_uv, S_vv)` for any scalar type `S` (including `Dual<f64>`).
+    #[allow(clippy::type_complexity)]
+    pub fn eval_derivs(
+        &self,
+        u: f64,
+        v: f64,
+    ) -> (
+        tang::Point3<S>,
+        tang::Vec3<S>,
+        tang::Vec3<S>,
+        tang::Vec3<S>,
+        tang::Vec3<S>,
+        tang::Vec3<S>,
+    ) {
+        let nu = self.n_u - 1;
+        let nv = self.n_v - 1;
+        let u = u.clamp(self.knots_u[self.degree_u], self.knots_u[nu + 1]);
+        let v = v.clamp(self.knots_v[self.degree_v], self.knots_v[nv + 1]);
+
+        let span_u = find_span(&self.knots_u, nu, self.degree_u, u);
+        let span_v = find_span(&self.knots_v, nv, self.degree_v, v);
+        let du_b = ders_basis_funs(&self.knots_u, span_u, self.degree_u, u, 2);
+        let dv_b = ders_basis_funs(&self.knots_v, span_v, self.degree_v, v, 2);
+
+        let acc = |ku: usize, kv: usize| -> tang::Vec3<S> {
+            let mut sx = S::ZERO;
+            let mut sy = S::ZERO;
+            let mut sz = S::ZERO;
+            for (j, &bv) in dv_b[kv].iter().enumerate() {
+                if bv == 0.0 {
+                    continue;
+                }
+                let v_idx = span_v - self.degree_v + j;
+                for (i, &bu) in du_b[ku].iter().enumerate() {
+                    if bu == 0.0 {
+                        continue;
+                    }
+                    let u_idx = span_u - self.degree_u + i;
+                    let w = S::from_f64(bu * bv);
+                    let cp = self.cp(u_idx, v_idx);
+                    sx += w * cp.x;
+                    sy += w * cp.y;
+                    sz += w * cp.z;
+                }
+            }
+            tang::Vec3::new(sx, sy, sz)
+        };
+
+        let p = acc(0, 0);
+        (
+            tang::Point3::new(p.x, p.y, p.z),
+            acc(1, 0),
+            acc(0, 1),
+            acc(2, 0),
+            acc(1, 1),
+            acc(0, 2),
+        )
+    }
+
+    /// Non-zero `(control_point_index, basis_weight)` pairs at `(u, v)`.
+    ///
+    /// Because B-spline evaluation is linear in the control points, `S(u, v) = Σ w_k P_k`
+    /// and `∂S(u, v)/∂P_k = w_k I_3` for the `(degree_u + 1) * (degree_v + 1)` active
+    /// control points returned here.
+    pub fn basis_weights(&self, u: f64, v: f64) -> Vec<(usize, f64)> {
+        let nu = self.n_u - 1;
+        let nv = self.n_v - 1;
+        let u = u.clamp(self.knots_u[self.degree_u], self.knots_u[nu + 1]);
+        let v = v.clamp(self.knots_v[self.degree_v], self.knots_v[nv + 1]);
+
+        let span_u = find_span(&self.knots_u, nu, self.degree_u, u);
+        let span_v = find_span(&self.knots_v, nv, self.degree_v, v);
+        let basis_u = basis_functions(&self.knots_u, span_u, self.degree_u, u);
+        let basis_v = basis_functions(&self.knots_v, span_v, self.degree_v, v);
+
+        let mut out = Vec::with_capacity(basis_u.len() * basis_v.len());
+        for (j, &bv) in basis_v.iter().enumerate() {
+            let v_idx = span_v - self.degree_v + j;
+            for (i, &bu) in basis_u.iter().enumerate() {
+                let u_idx = span_u - self.degree_u + i;
+                let w = bu * bv;
+                if w != 0.0 {
+                    out.push((v_idx * self.n_u + u_idx, w));
+                }
+            }
+        }
+        out
+    }
+
+    /// All `(degree_u + 1) * (degree_v + 1)` control-point indices belonging to
+    /// the active knot span at `(u, v)` (including boundary-span neighbors whose
+    /// value weight is zero at a clamped endpoint but whose derivative weight is non-zero).
+    pub fn active_control_point_indices(&self, u: f64, v: f64) -> Vec<usize> {
+        let nu = self.n_u - 1;
+        let nv = self.n_v - 1;
+        let u = u.clamp(self.knots_u[self.degree_u], self.knots_u[nu + 1]);
+        let v = v.clamp(self.knots_v[self.degree_v], self.knots_v[nv + 1]);
+
+        let span_u = find_span(&self.knots_u, nu, self.degree_u, u);
+        let span_v = find_span(&self.knots_v, nv, self.degree_v, v);
+
+        let mut out = Vec::with_capacity((self.degree_u + 1) * (self.degree_v + 1));
+        for j in 0..=self.degree_v {
+            let v_idx = span_v - self.degree_v + j;
+            for i in 0..=self.degree_u {
+                let u_idx = span_u - self.degree_u + i;
+                out.push(v_idx * self.n_u + u_idx);
+            }
+        }
+        out
     }
 
     /// Parameter domain.

@@ -709,7 +709,18 @@ pub fn invert_uv(surface: &dyn Surface, p: &Point3) -> Result<Point2, FrozenErro
                 .rem_euclid(2.0 * std::f64::consts::PI);
             Ok(Point2::new(u, v))
         }
-        kind => Err(FrozenError::UnsupportedSurface { kind }),
+        SurfaceKind::Bilinear | SurfaceKind::BSpline => {
+            let dom = surface.domain();
+            let n = if surface.surface_type() == SurfaceKind::Bilinear {
+                2
+            } else {
+                4
+            };
+            let grid = vcad_kernel_geom::surface_sample_grid(surface, dom, n);
+            let (uv, _) =
+                vcad_kernel_geom::invert_surface_point(surface, dom, p, None, &grid, 1e-10);
+            Ok(uv)
+        }
     }
 }
 

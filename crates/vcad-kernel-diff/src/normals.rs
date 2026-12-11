@@ -10,17 +10,19 @@ use std::collections::BTreeMap;
 
 use tang::{Dual, Scalar};
 use vcad_kernel_geom::{
-    ConeSurface, CylinderSurface, Plane, SphereSurface, Surface, SurfaceKind, TorusSurface,
+    BilinearSurface, ConeSurface, CylinderSurface, Plane, SphereSurface, Surface, SurfaceKind,
+    TorusSurface,
 };
 use vcad_kernel_math::{Point3, Vec3};
+use vcad_kernel_nurbs::BSplineSurface;
 use vcad_kernel_primitives::BRepSolid;
-use vcad_kernel_tessellate::frozen::{FrozenError, FrozenPlan};
+use vcad_kernel_tessellate::frozen::{invert_uv, FrozenError, FrozenPlan};
 use vcad_kernel_topo::Orientation;
 
 use crate::seam::checked_index;
 use crate::{
-    downcast, evaluate_with_pullback, DiffError, MeshCotangents, ParamSeeding, SeamMesh,
-    SurfaceCotangent, SurfaceSeed,
+    downcast, evaluate_with_pullback, lift_surface, DiffError, DualSurface, MeshCotangents,
+    ParamSeeding, SeamMesh, SurfaceCotangent, SurfaceSeed,
 };
 
 type D = Dual<f64>;
@@ -62,6 +64,30 @@ fn dsub(a: DVec3, b: DVec3) -> DVec3 {
 #[inline]
 fn dadd(a: DVec3, b: DVec3) -> DVec3 {
     DVec3::new(a.x + b.x, a.y + b.y, a.z + b.z)
+}
+
+#[inline]
+fn dcross(a: DVec3, b: DVec3) -> DVec3 {
+    DVec3::new(
+        a.y * b.z - a.z * b.y,
+        a.z * b.x - a.x * b.z,
+        a.x * b.y - a.y * b.x,
+    )
+}
+
+/// Solve the 2×2 surface first-fundamental-form system for `(du/dθ, dv/dθ)` given
+/// point velocity `v` and fixed-uv surface velocity `s_theta`.
+fn solve_uv_rate(su: Vec3, sv: Vec3, rhs: Vec3) -> (f64, f64) {
+    let a = su.dot(su);
+    let b = su.dot(sv);
+    let c = sv.dot(sv);
+    let det = a * c - b * b;
+    if det.abs() <= 1e-24 {
+        return (0.0, 0.0);
+    }
+    let g0 = su.dot(rhs);
+    let g1 = sv.dot(rhs);
+    ((c * g0 - b * g1) / det, (a * g1 - b * g0) / det)
 }
 
 #[inline]
@@ -112,6 +138,7 @@ pub(crate) fn dual_surface_normal(
             }
             SurfaceSeed::ConeAngle { rate } => cone_rate += rate,
             SurfaceSeed::TorusMajorRadius { rate } => torus_major_rate += rate,
+            SurfaceSeed::BilinearCorner { .. } | SurfaceSeed::BSplineControlPoint { .. } => {}
         }
     }
 
@@ -181,7 +208,50 @@ pub(crate) fn dual_surface_normal(
                 None => Ok(split_dvec(tube_dir, sign)),
             }
         }
-        other => Err(DiffError::UnsupportedConstraint(other)),
+        SurfaceKind::Bilinear => {
+            let uv = invert_uv(surface, &x)?;
+            let su = surface.d_du(uv);
+            let sv = surface.d_dv(uv);
+            let ds = lift_surface(surface, seeds)?;
+            let (_, s_theta) = ds.evaluate_with_velocity(uv);
+            let (du_r, dv_r) = solve_uv_rate(su, sv, v - s_theta);
+            let uv_d = tang::Point2::new(Dual::new(uv.x, du_r), Dual::new(uv.y, dv_r));
+            let DualSurface::Bilinear(bs) = ds else {
+                return Err(DiffError::DowncastFailed(kind));
+            };
+            let du_d = bs.d_du(uv_d);
+            let dv_d = bs.d_dv(uv_d);
+            match dnormalize(dcross(du_d, dv_d)) {
+                Some(n) => Ok(split_dvec(n, sign)),
+                None => Ok((Vec3::z() * sign, Vec3::new(0.0, 0.0, 0.0))),
+            }
+        }
+        SurfaceKind::BSpline => {
+            let uv = invert_uv(surface, &x)?;
+            let su = surface.d_du(uv);
+            let sv = surface.d_dv(uv);
+            let ds = lift_surface(surface, seeds)?;
+            let (_, s_theta) = ds.evaluate_with_velocity(uv);
+            let (du_r, dv_r) = solve_uv_rate(su, sv, v - s_theta);
+            let DualSurface::BSpline(bs) = ds else {
+                return Err(DiffError::DowncastFailed(kind));
+            };
+            let (_, su_d, sv_d, suu_d, suv_d, svv_d) = bs.eval_derivs(uv.x, uv.y);
+            let du_d = DVec3::new(
+                su_d.x + Dual::new(0.0, suu_d.x.real * du_r + suv_d.x.real * dv_r),
+                su_d.y + Dual::new(0.0, suu_d.y.real * du_r + suv_d.y.real * dv_r),
+                su_d.z + Dual::new(0.0, suu_d.z.real * du_r + suv_d.z.real * dv_r),
+            );
+            let dv_d = DVec3::new(
+                sv_d.x + Dual::new(0.0, suv_d.x.real * du_r + svv_d.x.real * dv_r),
+                sv_d.y + Dual::new(0.0, suv_d.y.real * du_r + svv_d.y.real * dv_r),
+                sv_d.z + Dual::new(0.0, suv_d.z.real * du_r + svv_d.z.real * dv_r),
+            );
+            match dnormalize(dcross(du_d, dv_d)) {
+                Some(n) => Ok(split_dvec(n, sign)),
+                None => Ok((Vec3::z() * sign, Vec3::new(0.0, 0.0, 0.0))),
+            }
+        }
     }
 }
 
@@ -321,7 +391,10 @@ pub fn evaluate_with_normals_pullback(
             }
             cot.translate += tr;
         }
-        if kind != SurfaceKind::Sphere {
+        if !matches!(
+            kind,
+            SurfaceKind::Sphere | SurfaceKind::Bilinear | SurfaceKind::BSpline
+        ) {
             let mut rot = Vec3::new(0.0, 0.0, 0.0);
             for (ax_i, &ax) in axes.iter().enumerate() {
                 let seed = [SurfaceSeed::Rotate {
@@ -346,6 +419,47 @@ pub fn evaluate_with_normals_pullback(
                 let seed = [SurfaceSeed::TorusMajorRadius { rate: 1.0 }];
                 let (_, dn) = dual_surface_normal(surface, reversed, &seed, x, zero)?;
                 cot.torus_major += wn.dot(dn);
+            }
+            SurfaceKind::Bilinear => {
+                let _ = downcast::<BilinearSurface>(surface, kind)?;
+                for c in 0..4u8 {
+                    let mut g = Vec3::new(0.0, 0.0, 0.0);
+                    for (ax_i, &ax) in axes.iter().enumerate() {
+                        let seed = [SurfaceSeed::BilinearCorner {
+                            corner: c,
+                            velocity: ax,
+                        }];
+                        let (_, dn) = dual_surface_normal(surface, reversed, &seed, x, zero)?;
+                        match ax_i {
+                            0 => g.x = wn.dot(dn),
+                            1 => g.y = wn.dot(dn),
+                            _ => g.z = wn.dot(dn),
+                        }
+                    }
+                    cot.bilinear_corners[c as usize] += g;
+                }
+            }
+            SurfaceKind::BSpline => {
+                let bs = downcast::<BSplineSurface>(surface, kind)?;
+                let uv = invert_uv(surface, &x)?;
+                for cp_idx in bs.active_control_point_indices(uv.x, uv.y) {
+                    let mut g = Vec3::new(0.0, 0.0, 0.0);
+                    for (ax_i, &ax) in axes.iter().enumerate() {
+                        let seed = [SurfaceSeed::BSplineControlPoint {
+                            index: cp_idx,
+                            velocity: ax,
+                        }];
+                        let (_, dn) = dual_surface_normal(surface, reversed, &seed, x, zero)?;
+                        match ax_i {
+                            0 => g.x = wn.dot(dn),
+                            1 => g.y = wn.dot(dn),
+                            _ => g.z = wn.dot(dn),
+                        }
+                    }
+                    *cot.bspline_cps
+                        .entry(cp_idx)
+                        .or_insert_with(|| Vec3::new(0.0, 0.0, 0.0)) += g;
+                }
             }
             _ => {}
         }

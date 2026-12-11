@@ -175,7 +175,32 @@ fn implicit_terms(
             }
             Ok(Some((g, grad, g_theta)))
         }
-        _ => Ok(None),
+        SurfaceKind::Bilinear | SurfaceKind::BSpline => {
+            // Exact first-order implicit constraint of a smooth parametric surface
+            // S(u, v; θ) at x = S(u0, v0; θ0):
+            //   x_dot = S_u u_dot + S_v v_dot + ∂S/∂θ(u0, v0)
+            // Dotting with unit normal n ⊥ {S_u, S_v} kills (u_dot, v_dot) exactly:
+            //   n · x_dot = n · (∂S/∂θ(u0, v0)), i.e. g_theta = -n · (∂S/∂θ).
+            let dom = surface.domain();
+            let n_grid = if kind == SurfaceKind::Bilinear { 2 } else { 4 };
+            let grid = vcad_kernel_geom::surface_sample_grid(surface, dom, n_grid);
+            let (uv, _) = vcad_kernel_geom::invert_surface_point(surface, dom, x, None, &grid, 1e-12);
+            let q = surface.evaluate(uv);
+            let n_raw = surface.d_du(uv).cross(surface.d_dv(uv));
+            let n_len = n_raw.norm();
+            if n_len < 1e-12 {
+                return Ok(None);
+            }
+            let n_hat = n_raw / n_len;
+            let g = (*x - q).dot(n_hat);
+            let g_theta = if seeds.is_empty() {
+                0.0
+            } else {
+                let (_, surf_vel) = crate::lift_surface(surface, seeds)?.evaluate_with_velocity(uv);
+                -n_hat.dot(surf_vel)
+            };
+            Ok(Some((g, n_hat, g_theta)))
+        }
     }
 }
 
@@ -536,6 +561,14 @@ fn cylinder_field_velocity(
 /// seam loop), so constraint rows must be collected by incidence, not just
 /// by loop membership.
 pub fn surface_residual(surface: &dyn Surface, x: &Point3) -> Option<f64> {
+    let kind = surface.surface_type();
+    if matches!(kind, SurfaceKind::Bilinear | SurfaceKind::BSpline) {
+        let dom = surface.domain();
+        let n_grid = if kind == SurfaceKind::Bilinear { 2 } else { 4 };
+        let grid = vcad_kernel_geom::surface_sample_grid(surface, dom, n_grid);
+        let (uv, _) = vcad_kernel_geom::invert_surface_point(surface, dom, x, None, &grid, 1e-12);
+        return Some((*x - surface.evaluate(uv)).norm());
+    }
     let (g, grad, _) = implicit_terms(surface, &[], x).ok()??;
     let n = grad.norm();
     (n > f64::MIN_POSITIVE).then(|| (g / n).abs())

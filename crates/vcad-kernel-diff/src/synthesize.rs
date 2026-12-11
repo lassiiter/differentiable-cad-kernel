@@ -70,9 +70,11 @@
 use std::collections::BTreeMap;
 
 use vcad_kernel_geom::{
-    ConeSurface, CylinderSurface, Plane, SphereSurface, Surface, SurfaceKind, TorusSurface,
+    BilinearSurface, ConeSurface, CylinderSurface, Plane, SphereSurface, Surface, SurfaceKind,
+    TorusSurface,
 };
 use vcad_kernel_math::{Point3, Vec3};
+use vcad_kernel_nurbs::BSplineSurface;
 use vcad_kernel_primitives::BRepSolid;
 use vcad_kernel_tessellate::frozen::{topology_signature, FrozenError, TopologySignature};
 
@@ -116,7 +118,7 @@ impl SynthTols {
 /// live referenced surface per build. Only the kinds the seed vocabulary can
 /// express are represented; other kinds are rejected up front
 /// ([`DiffError::UnsupportedSynthesis`]).
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 enum SurfInfo {
     /// Plane as `{x : normal · (x − origin) = 0}` (normal defined up to sign),
     /// paired with the centroid of its referencing face vertices to
@@ -170,6 +172,24 @@ enum SurfInfo {
         /// Minor radius.
         minor: f64,
     },
+    /// Bilinear patch by its 4 ordered corner points `[p00, p10, p01, p11]`.
+    Bilinear {
+        /// Ordered corners `[p00, p10, p01, p11]`.
+        corners: [Point3; 4],
+    },
+    /// Tensor-product B-spline surface by grid dimensions, degrees, and control points.
+    BSpline {
+        /// Grid size in u.
+        n_u: usize,
+        /// Grid size in v.
+        n_v: usize,
+        /// Degree in u.
+        degree_u: usize,
+        /// Degree in v.
+        degree_v: usize,
+        /// Control points in row-major order.
+        control_points: Vec<Point3>,
+    },
 }
 
 impl SurfInfo {
@@ -181,6 +201,8 @@ impl SurfInfo {
             SurfInfo::Sphere { .. } => SurfaceKind::Sphere,
             SurfInfo::Cone { .. } => SurfaceKind::Cone,
             SurfInfo::Torus { .. } => SurfaceKind::Torus,
+            SurfInfo::Bilinear { .. } => SurfaceKind::Bilinear,
+            SurfInfo::BSpline { .. } => SurfaceKind::BSpline,
         }
     }
 }
@@ -230,7 +252,22 @@ fn surf_info(s: &dyn Surface, ref_point: Option<Point3>) -> Result<SurfInfo, Dif
                 minor: t.minor_radius,
             })
         }
-        kind => Err(DiffError::UnsupportedSynthesis(kind)),
+        SurfaceKind::Bilinear => {
+            let b = crate::downcast::<BilinearSurface>(s, SurfaceKind::Bilinear)?;
+            Ok(SurfInfo::Bilinear {
+                corners: [b.p00, b.p10, b.p01, b.p11],
+            })
+        }
+        SurfaceKind::BSpline => {
+            let bs = crate::downcast::<BSplineSurface>(s, SurfaceKind::BSpline)?;
+            Ok(SurfInfo::BSpline {
+                n_u: bs.n_u,
+                n_v: bs.n_v,
+                degree_u: bs.degree_u,
+                degree_v: bs.degree_v,
+                control_points: bs.control_points.clone(),
+            })
+        }
     }
 }
 
@@ -382,6 +419,35 @@ fn same_surface(a: &SurfInfo, b: &SurfInfo, tols: &SynthTols) -> bool {
                 && (ma - mb).abs() < tols.match_tol
                 && (na - nb).abs() < tols.match_tol
         }
+        (SurfInfo::Bilinear { corners: ca }, SurfInfo::Bilinear { corners: cb }) => {
+            (0..4).all(|i| (ca[i] - cb[i]).norm() < tols.match_tol)
+        }
+        (
+            SurfInfo::BSpline {
+                n_u: nua,
+                n_v: nva,
+                degree_u: dua,
+                degree_v: dva,
+                control_points: cpa,
+            },
+            SurfInfo::BSpline {
+                n_u: nub,
+                n_v: nvb,
+                degree_u: dub,
+                degree_v: dvb,
+                control_points: cpb,
+            },
+        ) => {
+            nua == nub
+                && nva == nvb
+                && dua == dub
+                && dva == dvb
+                && cpa.len() == cpb.len()
+                && cpa
+                    .iter()
+                    .zip(cpb)
+                    .all(|(pa, pb)| (*pa - *pb).norm() < tols.match_tol)
+        }
         _ => false,
     }
 }
@@ -416,7 +482,7 @@ fn find_match(
             return Err(DiffError::AmbiguousMatch { base_index });
         }
     }
-    Ok(*first)
+    Ok(first.clone())
 }
 
 /// Tight geometric agreement of two identities (for the duplicate-vs-ambiguous
@@ -501,6 +567,35 @@ fn close_enough(a: &SurfInfo, b: &SurfInfo, tols: &SynthTols) -> bool {
                 && (*ca - *cb).norm() < peps
                 && (ma - mb).abs() < peps
                 && (na - nb).abs() < peps
+        }
+        (SurfInfo::Bilinear { corners: ca }, SurfInfo::Bilinear { corners: cb }) => {
+            (0..4).all(|i| (ca[i] - cb[i]).norm() < peps)
+        }
+        (
+            SurfInfo::BSpline {
+                n_u: nua,
+                n_v: nva,
+                degree_u: dua,
+                degree_v: dva,
+                control_points: cpa,
+            },
+            SurfInfo::BSpline {
+                n_u: nub,
+                n_v: nvb,
+                degree_u: dub,
+                degree_v: dvb,
+                control_points: cpb,
+            },
+        ) => {
+            nua == nub
+                && nva == nvb
+                && dua == dub
+                && dva == dvb
+                && cpa.len() == cpb.len()
+                && cpa
+                    .iter()
+                    .zip(cpb)
+                    .all(|(pa, pb)| (*pa - *pb).norm() < peps)
         }
         _ => false,
     }
@@ -677,6 +772,48 @@ fn extract_seeds(
             push_rotate(seeding, index, omega, zero_tol);
             let velocity = (*cp - *cm) / two_h;
             push_translate(seeding, index, velocity, zero_tol);
+        }
+        (
+            SurfInfo::Bilinear { .. },
+            SurfInfo::Bilinear { corners: cp },
+            SurfInfo::Bilinear { corners: cm },
+        ) => {
+            for c in 0..4 {
+                let vel = (cp[c] - cm[c]) / two_h;
+                if vel.x.abs() > zero_tol || vel.y.abs() > zero_tol || vel.z.abs() > zero_tol {
+                    seeding.seed(
+                        index,
+                        SurfaceSeed::BilinearCorner {
+                            corner: c as u8,
+                            velocity: vel,
+                        },
+                    );
+                }
+            }
+        }
+        (
+            SurfInfo::BSpline { .. },
+            SurfInfo::BSpline {
+                control_points: cpp,
+                ..
+            },
+            SurfInfo::BSpline {
+                control_points: cpm,
+                ..
+            },
+        ) => {
+            for (cp_idx, (pp, pm)) in cpp.iter().zip(cpm).enumerate() {
+                let vel = (*pp - *pm) / two_h;
+                if vel.x.abs() > zero_tol || vel.y.abs() > zero_tol || vel.z.abs() > zero_tol {
+                    seeding.seed(
+                        index,
+                        SurfaceSeed::BSplineControlPoint {
+                            index: cp_idx,
+                            velocity: vel,
+                        },
+                    );
+                }
+            }
         }
         // find_match guarantees kinds agree, so the mixed arms are unreachable.
         _ => unreachable!("matched surfaces share a kind"),

@@ -98,8 +98,9 @@ impl FaceAabb {
 /// analytic surface geometry.
 fn face_aabb(brep: &BRepSolid, face_id: vcad_kernel_topo::FaceId) -> FaceAabb {
     use vcad_kernel_geom::{
-        ConeSurface, CylinderSurface, SphereSurface, SurfaceKind, TorusSurface,
+        BilinearSurface, ConeSurface, CylinderSurface, SphereSurface, SurfaceKind, TorusSurface,
     };
+    use vcad_kernel_nurbs::BSplineSurface;
     let topo = &brep.topology;
     let face = &topo.faces[face_id];
     let surface = brep.geometry.surfaces[face.surface_index].as_ref();
@@ -214,7 +215,28 @@ fn face_aabb(brep: &BRepSolid, face_id: vcad_kernel_topo::FaceId) -> FaceAabb {
                 FaceAabb::unbounded()
             }
         }
-        _ => FaceAabb::unbounded(),
+        SurfaceKind::Bilinear => {
+            if let Some(b) = surface.as_any().downcast_ref::<BilinearSurface>() {
+                pts_aabb(&[b.p00, b.p10, b.p01, b.p11])
+            } else if !pts.is_empty() {
+                pts_aabb(&pts)
+            } else {
+                FaceAabb::unbounded()
+            }
+        }
+        SurfaceKind::BSpline => {
+            if let Some(bs) = surface.as_any().downcast_ref::<BSplineSurface>() {
+                if !bs.control_points.is_empty() {
+                    pts_aabb(&bs.control_points)
+                } else {
+                    FaceAabb::unbounded()
+                }
+            } else if !pts.is_empty() {
+                pts_aabb(&pts)
+            } else {
+                FaceAabb::unbounded()
+            }
+        }
     }
 }
 

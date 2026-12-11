@@ -274,16 +274,57 @@ def test_topology_change_detection_and_trust_region_recovery() -> None:
     assert res.best_loss < 1e-4
 
 
-def test_honest_unsupported_surface_and_gpu_pose_composition() -> None:
-    # 1. Twisted helical sweep emits Bilinear surfaces -> vcad-kernel-diff cleanly raises
-    # UnsupportedSurfaceError instead of faking gradients.
+def test_bilinear_sweep_and_gpu_pose_composition() -> None:
+    # 1. Twisted helical sweep emits Bilinear surfaces -> Sprint 4B differentiates
+    # Bilinear surfaces end-to-end (both positions and analytical corner normals!).
     m_hx = dc.Model()
     pr = m_hx.param("profile_r", 1.0)
     hr = m_hx.param("helix_r", 6.0)
-    prog_hx = m_hx.compile(m_hx.sweep_helix(pr, hr, 4.0, 12.0, 2.0, profile_segments=8, path_segments=24))
+    hh = m_hx.param("height", 12.0)
+    prog_hx = m_hx.compile(m_hx.sweep_helix(pr, hr, 4.0, hh, 1.5, profile_segments=6, path_segments=16))
     th_hx = prog_hx.initial_theta(dtype=torch.float64, requires_grad=True)
-    with pytest.raises(dc.UnsupportedSurfaceError):
-        prog_hx(th_hx, circle_segments=16)
+    v_hx, f_hx, n_hx, af_hx, _, meta_hx = prog_hx.forward_with_normals(
+        th_hx, circle_segments=12, height_segments=2, retain_handle=True
+    )
+    assert meta_hx.census["bilinear"] > 0 and not meta_hx.all_analytic
+    light = torch.tensor([0.4, -0.6, 0.7], dtype=torch.float64)
+    light = light / torch.linalg.norm(light)
+    loss_hx = mesh_signed_volume(v_hx, f_hx) + 5.0 * ((n_hx * light).sum(dim=-1) ** 2).sum()
+    loss_hx.backward()
+
+    base = th_hx.detach().cpu().tolist()
+    h = 1e-6
+    with torch.no_grad():
+        for i, name in enumerate(prog_hx.param_names):
+            tp, tm = list(base), list(base)
+            tp[i] += h
+            tm[i] -= h
+            vp = torch.from_numpy(
+                np.frombuffer(meta_hx.handle.evaluate_frozen_f64_bytes(tp), dtype=np.float64)
+                .reshape(-1, 3)
+                .copy()
+            )
+            vm = torch.from_numpy(
+                np.frombuffer(meta_hx.handle.evaluate_frozen_f64_bytes(tm), dtype=np.float64)
+                .reshape(-1, 3)
+                .copy()
+            )
+            np_ = torch.from_numpy(
+                np.frombuffer(meta_hx.handle.evaluate_frozen_normals_f64_bytes(tp), dtype=np.float64)
+                .reshape(-1, 3)
+                .copy()
+            )
+            nm_ = torch.from_numpy(
+                np.frombuffer(meta_hx.handle.evaluate_frozen_normals_f64_bytes(tm), dtype=np.float64)
+                .reshape(-1, 3)
+                .copy()
+            )
+            lp = mesh_signed_volume(vp, f_hx) + 5.0 * ((np_ * light).sum(dim=-1) ** 2).sum()
+            lm = mesh_signed_volume(vm, f_hx) + 5.0 * ((nm_ * light).sum(dim=-1) ** 2).sum()
+            fd_i = float((lp - lm) / (2.0 * h))
+            rev_i = float(th_hx.grad[i])
+            rel = abs(rev_i - fd_i) / max(abs(fd_i), 1.0)
+            assert rel < 1e-4, f"sweep_helix {name}: rev={rev_i} fd={fd_i} rel={rel:.2e}"
 
     # Untwisted planar circular sweep emits planar faces and differentiates to ~1e-9.
     m_sw = dc.Model()
@@ -776,3 +817,101 @@ def test_sprint4a_sketch_arcs_holes_selective_fillets_patterns_frames() -> None:
     for k, name in enumerate(p4.param_names):
         rel = abs(float(th4.grad[k]) - float(fd4[k])) / max(abs(float(fd4[k])), 1.0)
         assert rel < 1e-5, f"pattern+rotate_axis {name}: rev={float(th4.grad[k])} fd={float(fd4[k])} rel={rel:.2e}"
+
+
+def test_sprint4b_hollow_mug_curved_d_handle_and_normals() -> None:
+    """7-parameter exact analytic hollow mug with curved D-handle (9 Planes + 4 Cylinders)."""
+    m = dc.Model()
+    r_out = m.param("r_out", 40.0)
+    h = m.param("h", 90.0)
+    wall_t = m.param("wall_t", 5.0)
+    floor_t = m.param("floor_t", 6.0)
+    handle_r = m.param("handle_r", 22.0)
+    handle_t = m.param("handle_t", 8.0)
+    handle_w = m.param("handle_w", 12.0)
+
+    outer = m.cylinder(r_out, h, segments=32).rotate(0.0, 0.0, 180.0)
+    inner = m.cylinder(r_out - wall_t, h - floor_t + 5.0, segments=32).translate(0.0, 0.0, floor_t)
+
+    z_c = h * 0.52
+    x_stem = r_out - wall_t * 0.5
+    x_arc = r_out + 4.0
+    r_arc_out = handle_r + handle_t * 0.5
+    r_arc_in = handle_r - handle_t * 0.5
+
+    c_handle = (
+        m.frame(origin=(0.0, handle_w * 0.5, 0.0), x_dir=(1.0, 0.0, 0.0), y_dir=(0.0, 0.0, 1.0))
+        .sketch()
+        .move_to(x_stem, z_c - r_arc_out)
+        .line_to(x_arc, z_c - r_arc_out)
+        .arc_to(x_arc, z_c + r_arc_out, center=(x_arc, z_c), ccw=True)
+        .line_to(x_stem, z_c + r_arc_out)
+        .line_to(x_stem, z_c + r_arc_in)
+        .line_to(x_arc, z_c + r_arc_in)
+        .arc_to(x_arc, z_c - r_arc_in, center=(x_arc, z_c), ccw=False)
+        .line_to(x_stem, z_c - r_arc_in)
+        .close()
+        .extrude(handle_w)
+    )
+
+    prog = m.compile((outer | c_handle) - inner)
+    th = prog.initial_theta(dtype=torch.float64, requires_grad=True)
+    v, f, n, af, _, meta = prog.forward_with_normals(
+        th, circle_segments=20, height_segments=2, retain_handle=True
+    )
+    assert meta.all_analytic
+    assert meta.census["plane"] == 9 and meta.census["cylinder"] == 4
+    vol0 = float(mesh_signed_volume(v, f).detach().item())
+    assert 130_000.0 < vol0 < 145_000.0, f"unexpected hollow mug volume {vol0}"
+
+    light = torch.tensor([0.35, -0.55, 0.75], dtype=torch.float64)
+    light = light / torch.linalg.norm(light)
+
+    def mug_loss(vv: torch.Tensor, ff: torch.Tensor, nn: torch.Tensor, aaf: torch.Tensor) -> torch.Tensor:
+        v0, v1, v2 = vv[ff[:, 0].long()], vv[ff[:, 1].long()], vv[ff[:, 2].long()]
+        area = 0.5 * torch.linalg.norm(torch.cross(v1 - v0, v2 - v0, dim=-1), dim=-1)
+        n_avg = (nn[aaf[:, 0].long()] + nn[aaf[:, 1].long()] + nn[aaf[:, 2].long()]) / 3.0
+        return mesh_signed_volume(vv, ff) + (area * ((n_avg * light).sum(dim=-1) ** 2)).sum()
+
+    loss = mug_loss(v, f, n, af)
+    loss.backward()
+
+    # Provenance-tracked seeding runs zero Boolean rebuilds!
+    assert meta.backward_timing_ms["synthesis_ms"] < 25.0
+
+    base = th.detach().cpu().tolist()
+    step = 1e-6
+    with torch.no_grad():
+        for k, name in enumerate(prog.param_names):
+            tp, tm = list(base), list(base)
+            tp[k] += step
+            tm[k] -= step
+            vp = torch.from_numpy(
+                np.frombuffer(meta.handle.evaluate_frozen_f64_bytes(tp), dtype=np.float64)
+                .reshape(-1, 3)
+                .copy()
+            )
+            vm = torch.from_numpy(
+                np.frombuffer(meta.handle.evaluate_frozen_f64_bytes(tm), dtype=np.float64)
+                .reshape(-1, 3)
+                .copy()
+            )
+            np_ = torch.from_numpy(
+                np.frombuffer(meta.handle.evaluate_frozen_normals_f64_bytes(tp), dtype=np.float64)
+                .reshape(-1, 3)
+                .copy()
+            )
+            nm_ = torch.from_numpy(
+                np.frombuffer(meta.handle.evaluate_frozen_normals_f64_bytes(tm), dtype=np.float64)
+                .reshape(-1, 3)
+                .copy()
+            )
+            lp = mug_loss(vp, f, np_, af)
+            lm = mug_loss(vm, f, nm_, af)
+            fd_k = float((lp - lm) / (2.0 * step))
+            rev_k = float(th.grad[k])
+            rel = abs(rev_k - fd_k) / max(abs(fd_k), 1.0)
+            assert rel < 1e-4, f"hollow_mug {name}: rev={rev_k} fd={fd_k} rel={rel:.2e}"
+
+    step_bytes = meta.handle.export_step_bytes()
+    assert b"ISO-10303-21;" in step_bytes

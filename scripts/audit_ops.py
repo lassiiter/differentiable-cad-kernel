@@ -86,20 +86,39 @@ if __name__ == "__main__":
     )(m.param("w0", 10.0), m.param("w1", 6.0)))
     audit("sweep_circle", lambda m: m.sweep_circle(m.param("pr", 1.5), m.param("rr", 8.0), profile_segments=8, path_segments=16))
     audit("sweep_helix", lambda m: m.sweep_helix(m.param("pr", 1.0), m.param("hr", 6.0), 4.0, 12.0, 2.0, profile_segments=8, path_segments=24))
-    audit("revolved_mug_handle", lambda m: (
-        m.revolve([
-            (0.0, 0.0),
-            (m.param("r_out", 40.0), 0.0),
-            (m.param("r_top", 42.0), m.param("h", 90.0)),
-            (36.0, 90.0),
-            (34.0, 6.0),
-            (0.0, 6.0),
-        ], angle_deg=360.0)
-        | (
-            m.torus(m.param("handle_R", 26.0), m.param("handle_r", 6.0), segments=24)
-            .rotate(90.0, 0.0, 0.0)
-            .translate(40.0, 0.0, 48.0)
-            - m.cylinder(34.0, 100.0, segments=24).translate(0.0, 0.0, -5.0)
+    def build_hollow_mug_handle(m: dc.Model):
+        r_out = m.param("r_out", 40.0)
+        h = m.param("h", 90.0)
+        wall_t = m.param("wall_t", 5.0)
+        floor_t = m.param("floor_t", 6.0)
+        handle_r = m.param("handle_r", 22.0)
+        handle_t = m.param("handle_t", 8.0)
+        handle_w = m.param("handle_w", 12.0)
+
+        outer = m.cylinder(r_out, h, segments=32).rotate(0.0, 0.0, 180.0)
+        inner = m.cylinder(r_out - wall_t, h - floor_t + 5.0, segments=32).translate(0.0, 0.0, floor_t)
+
+        z_c = h * 0.52
+        x_stem = r_out - wall_t * 0.5
+        x_arc = r_out + 4.0
+        r_arc_out = handle_r + handle_t * 0.5
+        r_arc_in = handle_r - handle_t * 0.5
+
+        c_handle = (
+            m.frame(origin=(0.0, handle_w * 0.5, 0.0), x_dir=(1.0, 0.0, 0.0), y_dir=(0.0, 0.0, 1.0))
+            .sketch()
+            .move_to(x_stem, z_c - r_arc_out)
+            .line_to(x_arc, z_c - r_arc_out)
+            .arc_to(x_arc, z_c + r_arc_out, center=(x_arc, z_c), ccw=True)
+            .line_to(x_stem, z_c + r_arc_out)
+            .line_to(x_stem, z_c + r_arc_in)
+            .line_to(x_arc, z_c + r_arc_in)
+            .arc_to(x_arc, z_c - r_arc_in, center=(x_arc, z_c), ccw=False)
+            .line_to(x_stem, z_c - r_arc_in)
+            .close()
+            .extrude(handle_w)
         )
-    ))
+        return (outer | c_handle) - inner
+
+    audit("hollow_mug_d_handle", build_hollow_mug_handle)
     audit("internal_rotate", lambda m: m.cube(10.0, 6.0, 4.0).rotate(0.0, 0.0, m.param("yaw_deg", 20.0)) - m.cylinder(2.0, 8.0, segments=20).translate(5.0, 3.0, -2.0))

@@ -40,11 +40,12 @@ use vcad_kernel_math::{Point3, Vec3};
 use vcad_kernel_primitives::BRepSolid;
 use vcad_kernel_tessellate::frozen::{refine_boundary_point, FrozenError, FrozenPlan, NodeRecipe};
 
+use crate::implicit::{row_pullbacks_with_checks, CONSISTENCY_TOL};
 use crate::seam::{
     assemble_vertex_rows, checked_index, incidence_context, vertex_incident_surfaces, RowSource,
 };
 use crate::{
-    lift_surface, row_pullbacks, ConstraintRow, DiffError, DualSurface, ParamSeeding, SurfaceSeed,
+    lift_surface, ConstraintRow, DiffError, DualSurface, ParamSeeding, SurfaceSeed,
 };
 use vcad_kernel_geom::SurfaceKind;
 
@@ -107,6 +108,48 @@ impl SurfaceCotangent {
 #[derive(Debug, Clone, Default)]
 pub struct MeshCotangents {
     per_surface: BTreeMap<usize, SurfaceCotangent>,
+    /// Pre-compiled linear consistency-residual functionals for every dropped
+    /// dependent constraint row encountered during pullback. Each entry
+    /// evaluates the exact Gram–Schmidt residual checked by forward
+    /// `solve_vertex_velocity`.
+    consistency_checks: Vec<BTreeMap<usize, SurfaceCotangent>>,
+}
+
+fn contract_map(map: &BTreeMap<usize, SurfaceCotangent>, seeding: &ParamSeeding) -> (f64, f64) {
+    let mut total = 0.0;
+    let mut scale = 0.0_f64;
+    for (&sidx, cot) in map {
+        for seed in seeding.get(sidx) {
+            let term = match *seed {
+                SurfaceSeed::Translate { velocity } => {
+                    scale = scale.max(velocity.norm());
+                    cot.translate.dot(velocity)
+                }
+                SurfaceSeed::Rotate { angular_velocity } => {
+                    scale = scale.max(angular_velocity.norm());
+                    cot.rotate.dot(angular_velocity)
+                }
+                SurfaceSeed::CylinderRadius { rate } | SurfaceSeed::SphereRadius { rate } => {
+                    scale = scale.max(rate.abs());
+                    cot.radius * rate
+                }
+                SurfaceSeed::ConeAngle { rate } => {
+                    scale = scale.max(rate.abs());
+                    cot.cone_angle * rate
+                }
+                SurfaceSeed::TorusMajorRadius { rate } => {
+                    scale = scale.max(rate.abs());
+                    cot.torus_major * rate
+                }
+                SurfaceSeed::TorusMinorRadius { rate } => {
+                    scale = scale.max(rate.abs());
+                    cot.torus_minor * rate
+                }
+            };
+            total += term;
+        }
+    }
+    (total, scale)
 }
 
 impl MeshCotangents {
@@ -119,30 +162,30 @@ impl MeshCotangents {
             .unwrap_or_default()
     }
 
+    /// Surface indices that carry non-zero cotangents.
+    pub fn active_surfaces(&self) -> impl Iterator<Item = usize> + '_ {
+        self.per_surface.keys().copied()
+    }
+
     /// `dJ/dθ = Σ_s ⟨cotangent_s, seeds(s)⟩` for one parameter's seeding.
-    ///
-    /// The seeding must be one the forward path would accept for the same
-    /// B-rep: valid seed kinds per surface, and every copy of a moving
-    /// surface seeded together (as [`ParamSeeding::seed_where`] does).
-    /// Forward evaluation is where invalid seedings are *detected*; the
-    /// contraction is a plain bilinear form and cannot check them.
     pub fn contract(&self, seeding: &ParamSeeding) -> f64 {
-        let mut total = 0.0;
-        for (&sidx, cot) in &self.per_surface {
-            for seed in seeding.get(sidx) {
-                total += match *seed {
-                    SurfaceSeed::Translate { velocity } => cot.translate.dot(velocity),
-                    SurfaceSeed::Rotate { angular_velocity } => cot.rotate.dot(angular_velocity),
-                    SurfaceSeed::CylinderRadius { rate } | SurfaceSeed::SphereRadius { rate } => {
-                        cot.radius * rate
-                    }
-                    SurfaceSeed::ConeAngle { rate } => cot.cone_angle * rate,
-                    SurfaceSeed::TorusMajorRadius { rate } => cot.torus_major * rate,
-                    SurfaceSeed::TorusMinorRadius { rate } => cot.torus_minor * rate,
-                };
+        contract_map(&self.per_surface, seeding).0
+    }
+
+    /// Like [`MeshCotangents::contract`], but also verifies that `seeding`
+    /// satisfies every dependent constraint row dropped during vertex solves
+    /// (matching forward [`crate::solve_vertex_velocity`] consistency checks).
+    pub fn contract_checked(&self, seeding: &ParamSeeding) -> Result<f64, DiffError> {
+        for check in &self.consistency_checks {
+            let (residual, scale) = contract_map(check, seeding);
+            let tol = CONSISTENCY_TOL * (1.0 + scale);
+            if residual.abs() > tol {
+                return Err(DiffError::InconsistentConstraints {
+                    residual: residual.abs(),
+                });
             }
         }
-        total
+        Ok(self.contract(seeding))
     }
 }
 
@@ -366,6 +409,7 @@ pub fn evaluate_with_pullback(
     };
 
     let mut cots: BTreeMap<usize, SurfaceCotangent> = BTreeMap::new();
+    let mut consistency_checks: Vec<BTreeMap<usize, SurfaceCotangent>> = Vec::new();
 
     for (i, recipe) in plan.nodes.iter().enumerate() {
         let w = mesh_gradient[i];
@@ -380,9 +424,20 @@ pub fn evaluate_with_pullback(
                 let incident = vertex_incident_surfaces(brep, &ctx, vid, &x);
                 let sourced = assemble_vertex_rows(brep, &incident, &empty, &x)?;
                 let rows: Vec<ConstraintRow> = sourced.iter().map(|(_, row)| *row).collect();
-                let m = row_pullbacks(&rows);
+                let (m, dep_alphas) = row_pullbacks_with_checks(&rows);
                 for ((source, _), mj) in sourced.iter().zip(&m) {
                     accumulate_row(brep, source, w.dot(*mj), &x, &mut cots)?;
+                }
+                for alpha in dep_alphas {
+                    let mut check: BTreeMap<usize, SurfaceCotangent> = BTreeMap::new();
+                    for ((source, _), &aj) in sourced.iter().zip(&alpha) {
+                        if aj.abs() > 1e-15 {
+                            accumulate_row(brep, source, aj, &x, &mut check)?;
+                        }
+                    }
+                    if !check.is_empty() {
+                        consistency_checks.push(check);
+                    }
                 }
             }
             NodeRecipe::SurfaceUv { face, u, v } => {
@@ -463,13 +518,27 @@ pub fn evaluate_with_pullback(
                     ),
                 ];
                 let rows: Vec<ConstraintRow> = sourced.iter().map(|(_, row)| *row).collect();
-                let m = row_pullbacks(&rows);
+                let (m, dep_alphas) = row_pullbacks_with_checks(&rows);
                 for ((source, _), mj) in sourced.iter().zip(&m) {
                     accumulate_row(brep, source, w.dot(*mj), &x, &mut cots)?;
+                }
+                for alpha in dep_alphas {
+                    let mut check: BTreeMap<usize, SurfaceCotangent> = BTreeMap::new();
+                    for ((source, _), &aj) in sourced.iter().zip(&alpha) {
+                        if aj.abs() > 1e-15 {
+                            accumulate_row(brep, source, aj, &x, &mut check)?;
+                        }
+                    }
+                    if !check.is_empty() {
+                        consistency_checks.push(check);
+                    }
                 }
             }
         }
     }
 
-    Ok(MeshCotangents { per_surface: cots })
+    Ok(MeshCotangents {
+        per_surface: cots,
+        consistency_checks,
+    })
 }

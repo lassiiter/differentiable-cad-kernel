@@ -19,11 +19,17 @@ pub enum Expr {
     Sin { a: Box<Expr> },
     Cos { a: Box<Expr> },
     Tan { a: Box<Expr> },
+    Asin { a: Box<Expr> },
+    Acos { a: Box<Expr> },
+    Atan { a: Box<Expr> },
     Atan2 { y: Box<Expr>, x: Box<Expr> },
+    Exp { a: Box<Expr> },
+    Log { a: Box<Expr> },
     Sqrt { a: Box<Expr> },
     Abs { a: Box<Expr> },
     Min { a: Box<Expr>, b: Box<Expr> },
     Max { a: Box<Expr>, b: Box<Expr> },
+    Clamp { a: Box<Expr>, lo: Box<Expr>, hi: Box<Expr> },
 }
 
 impl Expr {
@@ -61,7 +67,30 @@ impl Expr {
             Expr::Sin { a } => a.eval(theta)?.sin(),
             Expr::Cos { a } => a.eval(theta)?.cos(),
             Expr::Tan { a } => a.eval(theta)?.tan(),
+            Expr::Asin { a } => {
+                let x = a.eval(theta)?;
+                if !(-1.0..=1.0).contains(&x) {
+                    return Err(CoreError::NonFiniteValue(format!("asin domain error: {x}")));
+                }
+                x.asin()
+            }
+            Expr::Acos { a } => {
+                let x = a.eval(theta)?;
+                if !(-1.0..=1.0).contains(&x) {
+                    return Err(CoreError::NonFiniteValue(format!("acos domain error: {x}")));
+                }
+                x.acos()
+            }
+            Expr::Atan { a } => a.eval(theta)?.atan(),
             Expr::Atan2 { y, x } => y.eval(theta)?.atan2(x.eval(theta)?),
+            Expr::Exp { a } => a.eval(theta)?.exp(),
+            Expr::Log { a } => {
+                let x = a.eval(theta)?;
+                if x <= 0.0 {
+                    return Err(CoreError::NonFiniteValue(format!("log domain error: {x}")));
+                }
+                x.ln()
+            }
             Expr::Sqrt { a } => {
                 let x = a.eval(theta)?;
                 if x < 0.0 {
@@ -72,6 +101,7 @@ impl Expr {
             Expr::Abs { a } => a.eval(theta)?.abs(),
             Expr::Min { a, b } => a.eval(theta)?.min(b.eval(theta)?),
             Expr::Max { a, b } => a.eval(theta)?.max(b.eval(theta)?),
+            Expr::Clamp { a, lo, hi } => a.eval(theta)?.clamp(lo.eval(theta)?, hi.eval(theta)?),
         };
         if !val.is_finite() {
             return Err(CoreError::NonFiniteValue(format!("{val}")));
@@ -89,6 +119,11 @@ impl Expr {
             | Expr::Sin { a }
             | Expr::Cos { a }
             | Expr::Tan { a }
+            | Expr::Asin { a }
+            | Expr::Acos { a }
+            | Expr::Atan { a }
+            | Expr::Exp { a }
+            | Expr::Log { a }
             | Expr::Sqrt { a }
             | Expr::Abs { a } => a.collect_params(used),
             Expr::Add { a, b }
@@ -104,6 +139,11 @@ impl Expr {
             Expr::Atan2 { y, x } => {
                 y.collect_params(used);
                 x.collect_params(used);
+            }
+            Expr::Clamp { a, lo, hi } => {
+                a.collect_params(used);
+                lo.collect_params(used);
+                hi.collect_params(used);
             }
         }
     }

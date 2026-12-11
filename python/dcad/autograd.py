@@ -7,6 +7,7 @@ from typing import Any, Optional
 
 import numpy as np
 import torch
+from torch.autograd.function import once_differentiable
 
 from . import _dcad
 
@@ -29,13 +30,16 @@ class BRepDiffFunction(torch.autograd.Function):
     """Differentiable B-rep CAD forward/backward op backed by vcad-kernel-diff.
 
     Forward:
-        Builds the exact B-rep solid at `theta`, captures a frozen tessellation plan,
-        and returns `(verts, faces)` on `theta.device`.
+        Builds the exact B-rep solid at `theta` (or reuses a pre-captured
+        `CaptureHandle`), captures a frozen tessellation plan, and returns
+        `(verts, faces)` on `theta.device` in `mesh_dtype` (defaults to
+        `theta.dtype`; pass `torch.float32` to keep `theta` in `float64` while
+        feeding `float32` vertices to `nvdiffrast`).
 
     Backward:
-        Receives per-vertex gradients `dL/dV` (e.g. from `nvdiffrast.backward()`),
-        runs a single reverse-mode seam pullback in Rust (`evaluate_with_pullback`),
-        synthesizes surface seedings (`synthesize_seeding`), and returns exact `dL/dtheta`.
+        Marked `@once_differentiable`. Receives per-vertex gradients `dL/dV`,
+        runs a single reverse-mode seam pullback in Rust, synthesizes/reuses
+        surface seedings, and returns exact `dL/dtheta` in `theta.dtype`.
     """
 
     @staticmethod
@@ -48,21 +52,35 @@ class BRepDiffFunction(torch.autograd.Function):
         probe_h: float,
         expected_signature: Optional[_dcad.TopologySignature],
         meta: CaptureMeta,
+        mesh_dtype: Optional[torch.dtype] = None,
+        retain_handle: bool = False,
+        pre_captured: Optional[_dcad.CaptureHandle] = None,
     ) -> tuple[torch.Tensor, torch.Tensor]:
         if theta.ndim != 1:
             raise ValueError(f"Expected 1-D theta tensor, got shape {tuple(theta.shape)}")
-        theta_list = theta.detach().to(device="cpu", dtype=torch.float64).tolist()
-        cap = rust_program.capture(
-            theta_list,
-            int(circle_segments),
-            int(height_segments),
-            expected_signature,
-        )
+        out_dtype = mesh_dtype if mesh_dtype is not None else theta.dtype
+        if out_dtype not in (torch.float32, torch.float64):
+            raise TypeError(
+                f"BRepDiffFunction outputs float32 or float64 vertices, got {out_dtype}"
+            )
+
+        if pre_captured is not None:
+            cap = pre_captured
+        else:
+            theta_list = theta.detach().to(device="cpu", dtype=torch.float64).tolist()
+            retain_for_grad = bool(torch.is_grad_enabled() and theta.requires_grad)
+            cap = rust_program.capture(
+                theta_list,
+                int(circle_segments),
+                int(height_segments),
+                expected_signature,
+                retain_for_grad,
+            )
 
         verts_np = np.frombuffer(cap.vertices_f64_bytes(), dtype=np.float64).reshape(-1, 3).copy()
         faces_np = np.frombuffer(cap.triangles_u32_bytes(), dtype=np.uint32).reshape(-1, 3).astype(np.int32)
 
-        verts = torch.from_numpy(verts_np).to(device=theta.device, dtype=theta.dtype)
+        verts = torch.from_numpy(verts_np).to(device=theta.device, dtype=out_dtype)
         faces = torch.from_numpy(faces_np).to(device=theta.device, dtype=torch.int32)
 
         census_tuple = cap.surface_census()
@@ -80,7 +98,7 @@ class BRepDiffFunction(torch.autograd.Function):
         meta.build_ms = cap.build_ms
         meta.capture_ms = cap.capture_ms
         meta.volume = cap.volume
-        meta.handle = cap
+        meta.handle = cap if retain_handle else None
 
         ctx.cap = cap
         ctx.probe_h = float(probe_h)
@@ -92,13 +110,14 @@ class BRepDiffFunction(torch.autograd.Function):
         return verts, faces
 
     @staticmethod
+    @once_differentiable
     def backward(  # type: ignore[override]
         ctx: Any,
         grad_verts: Optional[torch.Tensor],
         grad_faces: Optional[torch.Tensor],
-    ) -> tuple[Optional[torch.Tensor], None, None, None, None, None, None]:
+    ) -> tuple[Optional[torch.Tensor], None, None, None, None, None, None, None, None, None]:
         if grad_verts is None:
-            return None, None, None, None, None, None, None
+            return None, None, None, None, None, None, None, None, None, None
 
         grad_np = np.ascontiguousarray(
             grad_verts.detach().to(device="cpu", dtype=torch.float64).numpy(),
@@ -116,4 +135,4 @@ class BRepDiffFunction(torch.autograd.Function):
             device=ctx.theta_device,
             dtype=ctx.theta_dtype,
         )
-        return grad_theta, None, None, None, None, None, None
+        return grad_theta, None, None, None, None, None, None, None, None, None

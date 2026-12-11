@@ -63,7 +63,7 @@ def test_mass_properties_match_kernel_and_closed_form() -> None:
     # 2. Filleted, drilled box: PyTorch integrator == Rust kernel integrator.
     prog2 = _filleted_drilled_box()
     th2 = prog2.initial_theta(dtype=torch.float64, requires_grad=False)
-    v2, f2, meta2 = prog2(th2, circle_segments=24)
+    v2, f2, meta2 = prog2(th2, circle_segments=24, retain_handle=True)
     mp2 = dc.mass_properties(v2, f2, density=rho)
     vol_k, mass_k, com_k, inertia_k = meta2.handle.mass_properties(rho)
     assert abs(float(mp2["volume"]) - vol_k) / vol_k < 1e-12
@@ -78,7 +78,7 @@ def test_mass_and_inertia_are_differentiable_through_brep() -> None:
     """d(mass)/d(theta) and d(I_zz)/d(theta) through the B-rep match same-plan finite differences."""
     prog = _hollow_cup()
     theta = prog.initial_theta(dtype=torch.float64, requires_grad=True)
-    v, f, meta = prog(theta, circle_segments=32)
+    v, f, meta = prog(theta, circle_segments=32, retain_handle=True)
     rho = 1.2e-6
     mp = dc.mass_properties(v, f, density=rho)
     objective = mp["mass"] + 10.0 * mp["inertia"][2, 2] + 0.1 * mp["com"][2]
@@ -104,20 +104,27 @@ def test_mass_and_inertia_are_differentiable_through_brep() -> None:
 
 
 def _hinge_assembly() -> dc.Assembly:
-    m_base = dc.Model()
-    base = m_base.compile(m_base.cube(m_base.param("w", 200.0), m_base.param("d", 140.0), m_base.param("h", 15.0)).fillet(m_base.param("r", 3.0)))
-    m_lid = dc.Model()
-    lid = m_lid.compile(m_lid.cube(m_lid.param("w", 200.0), m_lid.param("d", 140.0), m_lid.param("h", 8.0)).fillet(m_lid.param("r", 2.0)))
+    # Single Model sharing (w, d) across both base and lid via compile_many!
+    m = dc.Model()
+    w = m.param("w", 200.0)
+    d = m.param("d", 140.0)
+    hb = m.param("h_base", 15.0)
+    rb = m.param("r_base", 3.0)
+    hl = m.param("h_lid", 8.0)
+    rl = m.param("r_lid", 2.0)
+    parts = m.compile_many(
+        {
+            "base": m.cube(w, d, hb).fillet(rb),
+            # Lid extends along -Y from the hinge line so it closes over the base.
+            "lid": m.cube(w, d, hl).fillet(rl).translate(0.0, -d, 0.0),
+        }
+    )
 
     asm = dc.Assembly("laptop", fixed_base=True)
-    asm.add_link("base", base, density=2700.0, color=(0.6, 0.6, 0.65, 1.0))
-    # Lid frame sits on the hinge line (back top edge of the base); lid geometry
-    # extends along -Y from that frame so it closes over the base.
+    asm.add_link("base", parts["base"], density=2700.0, color=(0.6, 0.6, 0.65, 1.0))
     asm.add_link(
         "lid",
-        (lambda v, f: (v - torch.tensor([0.0, 140.0, 0.0], dtype=v.dtype), f))(
-            *lid(lid.initial_theta(dtype=torch.float64, requires_grad=False))[:2]
-        ),
+        parts["lid"],
         density=2700.0,
         parent="base",
         origin_xyz=(0.0, 140.0, 15.0),
@@ -158,14 +165,24 @@ def test_articulated_assembly_exports_load_and_simulate(tmp_path: Path) -> None:
     usd = dc.validate_usd(paths["usd"])
     assert usd["issues"] == [], usd["issues"]
     assert usd["rigid_bodies"] == 2
-    assert usd["joints"] == 2  # world-fixed + revolute
+    assert usd["joints"] == 2  # root-fixed (to defaultPrim) + revolute
     assert usd["articulation_root"]
     assert usd["meters_per_unit"] == 1.0 and usd["up_axis"] == "Z"
     assert abs(usd["masses"]["lid"] - lid_i.mass) / lid_i.mass < 1e-6
 
-    # --- STEP per link ---------------------------------------------------------
-    assert len(paths["step"]) == 1  # base is program-backed; lid was passed as a mesh
-    assert "ISO-10303-21;" in paths["step"][0].read_text(encoding="utf-8", errors="ignore")
+    # Verify no embedded PhysicsScene inside defaultPrim and DriveAPI damping present.
+    from pxr import Usd, UsdPhysics  # type: ignore[import-not-found]
+
+    st = Usd.Stage.Open(str(paths["usd"]))
+    assert not st.GetPrimAtPath("/laptop/PhysicsScene").IsValid()
+    lid_j = st.GetPrimAtPath("/laptop/joints/lid_joint")
+    drive = UsdPhysics.DriveAPI.Get(lid_j, "angular")
+    assert drive and abs(float(drive.GetDampingAttr().Get()) - 0.05) < 1e-6
+
+    # --- STEP per link (BOTH base and lid are now program-backed!) -------------
+    assert len(paths["step"]) == 2
+    for sp in paths["step"]:
+        assert "ISO-10303-21;" in sp.read_text(encoding="utf-8", errors="ignore")
 
 
 def test_free_floating_cup_settles_upright_in_mujoco(tmp_path: Path) -> None:
@@ -189,3 +206,42 @@ def test_free_floating_cup_settles_upright_in_mujoco(tmp_path: Path) -> None:
     assert 0.0 < cup_i.com[2] < 0.045
     usd = dc.validate_usd(out["usd"])
     assert usd["issues"] == [] and usd["rigid_bodies"] == 1
+
+
+def test_sim_spec_hardening_prismatic_static_and_centroid_inertia(tmp_path: Path) -> None:
+    # 1. Unlimited prismatic joint in URDF must NOT default to +-pi*unit_scale (+-3.14 mm)!
+    m = dc.Model()
+    parts = m.compile_many({"rail": m.cube(100.0, 20.0, 10.0), "slider": m.cube(20.0, 20.0, 10.0)})
+    asm = dc.Assembly("stage", fixed_base=True)
+    asm.add_link("rail", parts["rail"])
+    asm.add_link(
+        "slider",
+        parts["slider"],
+        parent="rail",
+        origin_xyz=(0.0, 0.0, 10.0),
+        joint=dc.Joint("prismatic", axis=(1.0, 0.0, 0.0)),
+    )
+    urdf_path = asm.export_urdf(tmp_path / "prismatic")
+    urdf_txt = urdf_path.read_text(encoding="utf-8")
+    assert 'lower="-1000000"' in urdf_txt and 'upper="1000000"' in urdf_txt
+
+    # 2. Single fixed_base part without joints exports as static collider (no 0-DoF articulation).
+    static_asm = dc.Assembly("table", fixed_base=True)
+    static_asm.add_link("top", parts["rail"])
+    usd_static = static_asm.export_usd(tmp_path / "table.usda")
+    rep = dc.validate_usd(usd_static)
+    assert rep["issues"] == [] and not rep["articulation_root"] and rep["rigid_bodies"] == 0
+
+    # 3. Off-origin float32 mesh inertia stays accurate (centroid-shifted mass_properties).
+    th = parts["slider"].initial_theta(dtype=torch.float32, requires_grad=False)
+    v, f, _ = parts["slider"](th)
+    v_far = v + torch.tensor([1e4, -2e4, 3e4], dtype=torch.float32)
+    mp_near = dc.mass_properties(v, f, density=1.0)
+    mp_far = dc.mass_properties(v_far, f, density=1.0)
+    assert torch.allclose(mp_far["inertia"], mp_near["inertia"], rtol=1e-4, atol=1e-2)
+
+    # 4. Invalid USD/XML names and zero joint axes fail loudly.
+    with pytest.raises(ValueError, match="identifier"):
+        dc.Assembly("1_bad-name")
+    with pytest.raises(ValueError, match="non-zero"):
+        dc.Joint("revolute", axis=(0.0, 0.0, 0.0))

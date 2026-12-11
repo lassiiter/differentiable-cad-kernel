@@ -286,7 +286,7 @@ impl PyProgram {
     }
 
     /// Build the exact B-rep at `theta` and capture a frozen tessellation plan.
-    #[pyo3(signature = (theta, circle_segments=24, height_segments=2, expected_signature=None))]
+    #[pyo3(signature = (theta, circle_segments=24, height_segments=2, expected_signature=None, retain_for_grad=true))]
     fn capture(
         &self,
         py: Python<'_>,
@@ -294,15 +294,32 @@ impl PyProgram {
         circle_segments: u32,
         height_segments: u32,
         expected_signature: Option<&PyTopoSig>,
+        retain_for_grad: bool,
     ) -> PyResult<PyCapture> {
         let exp = expected_signature.map(|s| s.inner);
         let prog = Arc::clone(&self.inner);
         let cap = py
             .allow_threads(move || {
-                Capture::new(prog, theta, circle_segments, height_segments, exp)
+                Capture::new_with_options(
+                    prog,
+                    theta,
+                    circle_segments,
+                    height_segments,
+                    exp,
+                    retain_for_grad,
+                )
             })
             .map_err(core_err_to_py)?;
         Ok(PyCapture { inner: cap })
+    }
+
+    /// Export the exact B-rep solid at `theta` directly to STEP bytes without tessellating.
+    fn export_step_bytes(&self, py: Python<'_>, theta: Vec<f64>) -> PyResult<Py<PyBytes>> {
+        let prog = Arc::clone(&self.inner);
+        let bytes = py
+            .allow_threads(move || prog.export_step_bytes(&theta))
+            .map_err(core_err_to_py)?;
+        Ok(PyBytes::new(py, &bytes).unbind())
     }
 }
 

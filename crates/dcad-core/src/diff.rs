@@ -1,12 +1,13 @@
-use std::sync::Arc;
+use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use vcad_kernel::Solid;
 use vcad_kernel_diff::{
-    evaluate_with_pullback, evaluate_with_sensitivity, mesh_volume, synthesize_seeding,
-    ParamSeeding,
+    evaluate_with_pullback, evaluate_with_sensitivity, mesh_volume, prepare_synthesis,
+    synthesize_from_builds, ParamSeeding, PreparedSynthesis,
 };
 use vcad_kernel_geom::SurfaceKind;
 use vcad_kernel_math::Vec3;
@@ -15,7 +16,7 @@ use vcad_kernel_tessellate::frozen::{capture_plan, evaluate_plan, topology_signa
 use vcad_kernel_tessellate::TessellationParams;
 
 use crate::error::{CoreError, TopoSig};
-use crate::program::Program;
+use crate::program::{panic_message, Program};
 
 /// Count of each geometric surface kind present in a captured B-rep.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -71,7 +72,9 @@ pub struct BackwardTiming {
 pub struct Capture {
     program: Arc<Program>,
     theta: Vec<f64>,
-    base_solids: Vec<Solid>,
+    /// Intermediate DAG solids retained only when gradients may be requested
+    /// (`None` for no-grad inference captures, saving RAM).
+    base_solids: Option<Vec<Solid>>,
     canonical: BRepSolid,
     plan: FrozenPlan,
     positions: Vec<[f64; 3]>,
@@ -80,6 +83,9 @@ pub struct Capture {
     census: SurfaceCensus,
     build_ms: f64,
     capture_ms: f64,
+    /// Lazily cached per-parameter seedings keyed by `probe_h.to_bits()` so
+    /// `retain_graph=True` multi-backward passes reuse seedings in O(1).
+    seeding_cache: Mutex<Option<(u64, Vec<(usize, ParamSeeding)>)>>,
 }
 
 impl Capture {
@@ -89,6 +95,24 @@ impl Capture {
         circle_segments: u32,
         height_segments: u32,
         expected_signature: Option<TopoSig>,
+    ) -> Result<Self, CoreError> {
+        Self::new_with_options(
+            program,
+            theta,
+            circle_segments,
+            height_segments,
+            expected_signature,
+            true,
+        )
+    }
+
+    pub fn new_with_options(
+        program: Arc<Program>,
+        theta: Vec<f64>,
+        circle_segments: u32,
+        height_segments: u32,
+        expected_signature: Option<TopoSig>,
+        retain_for_grad: bool,
     ) -> Result<Self, CoreError> {
         let t0 = Instant::now();
         let base_solids = program.build_all_solids(&theta)?;
@@ -119,20 +143,27 @@ impl Capture {
             height_segments: height_segments.max(1),
             ..Default::default()
         };
-        let plan = capture_plan(&canonical, &tess)
-            .map_err(|e| CoreError::from_diff(e.into(), "capture_plan"))?;
-        let seam0 = evaluate_with_sensitivity(&canonical, &plan, &ParamSeeding::new())
-            .map_err(|e| CoreError::from_diff(e, "evaluate_with_sensitivity (primal)"))?;
+        let plan = match catch_unwind(AssertUnwindSafe(|| capture_plan(&canonical, &tess))) {
+            Ok(res) => res.map_err(|e| CoreError::from_diff(e.into(), "capture_plan"))?,
+            Err(payload) => return Err(CoreError::KernelPanic(panic_message(payload))),
+        };
         let capture_ms = t1.elapsed().as_secs_f64() * 1e3;
 
-        let positions: Vec<[f64; 3]> = seam0.positions.iter().map(|p| [p.x, p.y, p.z]).collect();
-        let triangles = seam0.triangles;
+        // `plan.base_positions` already holds exact f64 primal positions
+        // (topology vertices, exact surface.evaluate(uv), and Newton-refined
+        // boundary points), so we skip a redundant zero-seed seam pass.
+        let positions: Vec<[f64; 3]> = plan
+            .base_positions
+            .iter()
+            .map(|p| [p.x, p.y, p.z])
+            .collect();
+        let triangles = plan.triangles.clone();
         let census = SurfaceCensus::from_brep(&canonical);
 
         Ok(Self {
             program,
             theta,
-            base_solids,
+            base_solids: retain_for_grad.then_some(base_solids),
             canonical,
             plan,
             positions,
@@ -141,6 +172,7 @@ impl Capture {
             census,
             build_ms,
             capture_ms,
+            seeding_cache: Mutex::new(None),
         })
     }
 
@@ -204,47 +236,45 @@ impl Capture {
     /// Evaluate a perturbed `theta` under this capture's frozen plan (same-plan FD oracle).
     pub fn evaluate_frozen_at(&self, theta: &[f64]) -> Result<Vec<[f64; 3]>, CoreError> {
         let brep = self.program.build_brep(theta)?;
-        let mesh = evaluate_plan(&brep, &self.plan)
-            .map_err(|e| CoreError::from_diff(e.into(), "evaluate_plan"))?;
+        let mesh = match catch_unwind(AssertUnwindSafe(|| evaluate_plan(&brep, &self.plan))) {
+            Ok(res) => res.map_err(|e| CoreError::from_diff(e.into(), "evaluate_plan"))?,
+            Err(payload) => return Err(CoreError::KernelPanic(panic_message(payload))),
+        };
         Ok(mesh.positions.iter().map(|p| [p.x, p.y, p.z]).collect())
     }
 
     /// Synthesize the surface seeding for parameter `k` using fail-closed pre-built
-    /// incremental `±h` probes and the canonical capture-time B-rep.
-    fn synthesize_param(&self, k: usize, probe_h: f64) -> Result<ParamSeeding, CoreError> {
+    /// incremental `±h` probes and pre-prepared base synthesis state (zero `BRepSolid` clones).
+    fn synthesize_param_prepared(
+        &self,
+        prepared: &PreparedSynthesis,
+        k: usize,
+        probe_h: f64,
+    ) -> Result<ParamSeeding, CoreError> {
         let mut theta_plus = self.theta.clone();
         theta_plus[k] += probe_h;
         let mut theta_minus = self.theta.clone();
         theta_minus[k] -= probe_h;
 
-        // Run +h and -h incremental probes in parallel via rayon::join.
-        let (plus_res, minus_res) = rayon::join(
-            || {
-                self.program
-                    .build_brep_incremental(&theta_plus, k, &self.base_solids)
-            },
-            || {
-                self.program
-                    .build_brep_incremental(&theta_minus, k, &self.base_solids)
-            },
-        );
-        let plus = plus_res?;
-        let minus = minus_res?;
-
-        let base_bits = self.theta[k].to_bits();
-        let base_val = self.theta[k];
-        let probe = |t: &[f64]| -> BRepSolid {
-            if t[k].to_bits() == base_bits {
-                self.canonical.clone()
-            } else if t[k] > base_val {
-                plus.clone()
-            } else {
-                minus.clone()
+        let build_side = |t: &[f64]| -> Result<BRepSolid, CoreError> {
+            match &self.base_solids {
+                Some(base) => self.program.build_brep_incremental(t, k, base),
+                None => self.program.build_brep(t),
             }
         };
 
-        synthesize_seeding(&probe, &self.theta, k, probe_h)
-            .map_err(|e| CoreError::from_diff(e, format!("synthesize_seeding param[{k}]")))
+        // Run +h and -h incremental probes in parallel via rayon::join.
+        let (plus_res, minus_res) =
+            rayon::join(|| build_side(&theta_plus), || build_side(&theta_minus));
+        let plus = plus_res?;
+        let minus = minus_res?;
+
+        match catch_unwind(AssertUnwindSafe(|| {
+            synthesize_from_builds(prepared, &plus, &minus, probe_h)
+        })) {
+            Ok(res) => res.map_err(|e| CoreError::from_diff(e, format!("synthesize_seeding param[{k}]"))),
+            Err(payload) => Err(CoreError::KernelPanic(panic_message(payload))),
+        }
     }
 
     /// Compute exact reverse-mode parameter gradients `dL/dtheta` from per-vertex
@@ -267,31 +297,78 @@ impl Capture {
         }
 
         let t_total = Instant::now();
-        let mesh_grad: Vec<Vec3> = grad_vertices
-            .iter()
-            .map(|g| Vec3::new(g[0], g[1], g[2]))
-            .collect();
+        let mut all_zero = true;
+        let mut mesh_grad: Vec<Vec3> = Vec::with_capacity(grad_vertices.len());
+        for (idx, g) in grad_vertices.iter().enumerate() {
+            if !g[0].is_finite() || !g[1].is_finite() || !g[2].is_finite() {
+                return Err(CoreError::NonFiniteValue(format!(
+                    "grad_vertices[{idx}] contains non-finite value ({}, {}, {})",
+                    g[0], g[1], g[2]
+                )));
+            }
+            if g[0] != 0.0 || g[1] != 0.0 || g[2] != 0.0 {
+                all_zero = false;
+            }
+            mesh_grad.push(Vec3::new(g[0], g[1], g[2]));
+        }
+        if all_zero {
+            return Ok((
+                vec![0.0_f64; self.theta.len()],
+                BackwardTiming {
+                    total_ms: t_total.elapsed().as_secs_f64() * 1e3,
+                    ..Default::default()
+                },
+            ));
+        }
 
         // 1. Single reverse-mode pullback through the frozen seam: O(N_nodes), independent of K.
         let t_pb = Instant::now();
-        let cots = evaluate_with_pullback(&self.canonical, &self.plan, &mesh_grad)
-            .map_err(|e| CoreError::from_diff(e, "evaluate_with_pullback"))?;
+        let cots = match catch_unwind(AssertUnwindSafe(|| {
+            evaluate_with_pullback(&self.canonical, &self.plan, &mesh_grad)
+        })) {
+            Ok(res) => res.map_err(|e| CoreError::from_diff(e, "evaluate_with_pullback"))?,
+            Err(payload) => return Err(CoreError::KernelPanic(panic_message(payload))),
+        };
         let pullback_ms = t_pb.elapsed().as_secs_f64() * 1e3;
 
-        // 2. Synthesize parameter-to-surface seedings in parallel across used parameters.
+        // 2. Synthesize parameter-to-surface seedings in parallel (cached for retain_graph=True).
         let t_syn = Instant::now();
-        let used: Vec<usize> = self.program.used_params().iter().copied().collect();
-        let seedings: Vec<(usize, ParamSeeding)> = used
-            .into_par_iter()
-            .map(|k| Ok((k, self.synthesize_param(k, probe_h)?)))
-            .collect::<Result<Vec<_>, CoreError>>()?;
+        let h_bits = probe_h.to_bits();
+        let cached = self
+            .seeding_cache
+            .lock()
+            .ok()
+            .and_then(|guard| guard.as_ref().filter(|(b, _)| *b == h_bits).map(|(_, s)| s.clone()));
+        let seedings: Vec<(usize, ParamSeeding)> = match cached {
+            Some(s) => s,
+            None => {
+                let prepared = match catch_unwind(AssertUnwindSafe(|| {
+                    prepare_synthesis(&self.canonical)
+                })) {
+                    Ok(res) => res.map_err(|e| CoreError::from_diff(e, "prepare_synthesis"))?,
+                    Err(payload) => return Err(CoreError::KernelPanic(panic_message(payload))),
+                };
+                let used: Vec<usize> = self.program.used_params().iter().copied().collect();
+                let computed: Vec<(usize, ParamSeeding)> = used
+                    .into_par_iter()
+                    .map(|k| Ok((k, self.synthesize_param_prepared(&prepared, k, probe_h)?)))
+                    .collect::<Result<Vec<_>, CoreError>>()?;
+                if let Ok(mut guard) = self.seeding_cache.lock() {
+                    *guard = Some((h_bits, computed.clone()));
+                }
+                computed
+            }
+        };
         let synthesis_ms = t_syn.elapsed().as_secs_f64() * 1e3;
 
-        // 3. Contract per-surface cotangents against each parameter's seeding.
+        // 3. Contract per-surface cotangents against each parameter's seeding
+        //    with dependent-row consistency verification.
         let t_con = Instant::now();
         let mut grad_theta = vec![0.0_f64; self.theta.len()];
         for (k, seeding) in &seedings {
-            grad_theta[*k] = cots.contract(seeding);
+            grad_theta[*k] = cots
+                .contract_checked(seeding)
+                .map_err(|e| CoreError::from_diff(e, format!("contract_checked param[{k}]")))?;
         }
         let contract_ms = t_con.elapsed().as_secs_f64() * 1e3;
         let total_ms = t_total.elapsed().as_secs_f64() * 1e3;
@@ -322,17 +399,26 @@ impl Capture {
         if !self.program.used_params().contains(&param_idx) {
             return Ok(vec![[0.0, 0.0, 0.0]; self.positions.len()]);
         }
-        let seeding = self.synthesize_param(param_idx, probe_h)?;
-        let seam = evaluate_with_sensitivity(&self.canonical, &self.plan, &seeding)
-            .map_err(|e| CoreError::from_diff(e, format!("forward_velocities param[{param_idx}]")))?;
+        let prepared = prepare_synthesis(&self.canonical)
+            .map_err(|e| CoreError::from_diff(e, "prepare_synthesis"))?;
+        let seeding = self.synthesize_param_prepared(&prepared, param_idx, probe_h)?;
+        let seam = match catch_unwind(AssertUnwindSafe(|| {
+            evaluate_with_sensitivity(&self.canonical, &self.plan, &seeding)
+        })) {
+            Ok(res) => res
+                .map_err(|e| CoreError::from_diff(e, format!("forward_velocities param[{param_idx}]")))?,
+            Err(payload) => return Err(CoreError::KernelPanic(panic_message(payload))),
+        };
         Ok(seam.velocities.iter().map(|v| [v.x, v.y, v.z]).collect())
     }
 
     /// Export the exact captured B-rep solid to an ISO 10303-21 STEP buffer.
     pub fn export_step_bytes(&self) -> Result<Vec<u8>, CoreError> {
         let solid = Solid::from_brep(self.canonical.clone());
-        solid
-            .to_step_buffer()
-            .map_err(|e| CoreError::StepExport(e.to_string()))
+        match catch_unwind(AssertUnwindSafe(|| solid.to_step_buffer())) {
+            Ok(Ok(bytes)) => Ok(bytes),
+            Ok(Err(e)) => Err(CoreError::StepExport(e.to_string())),
+            Err(payload) => Err(CoreError::KernelPanic(panic_message(payload))),
+        }
     }
 }

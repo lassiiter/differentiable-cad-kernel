@@ -1408,9 +1408,16 @@ impl Solid {
             SolidRepr::BRep(b) => self.inherit_names(b),
             _ => None,
         };
+        let mut provenance = self.provenance.clone();
+        if let Some(ref reason) = degraded {
+            provenance.push(DegradeEvent::new(
+                "shell",
+                LossKind::ShellFallback(reason.to_string()),
+            ));
+        }
         let out = Solid {
             names,
-            provenance: self.provenance.clone(),
+            provenance,
             repr,
             segments: self.segments,
         };
@@ -1953,18 +1960,29 @@ impl Solid {
                 for surface in &mut new_brep.geometry.surfaces {
                     *surface = surface.transform(transform);
                 }
-                // If negative determinant (mirror), flip face orientations
+                // If negative determinant (mirror), flip face orientations ONLY
+                // for surface kinds whose intrinsic normal (`dS/du × dS/dv`)
+                // inverted under reflection (Plane, Bilinear, BSpline). Analytic
+                // quadrics/tori compute outward normals radially and stay outward.
                 let det = transform.matrix.upper_left_3x3().determinant();
                 if det < 0.0 {
                     for (_id, face) in &mut new_brep.topology.faces {
-                        face.orientation = match face.orientation {
-                            vcad_kernel_topo::Orientation::Forward => {
-                                vcad_kernel_topo::Orientation::Reversed
-                            }
-                            vcad_kernel_topo::Orientation::Reversed => {
-                                vcad_kernel_topo::Orientation::Forward
-                            }
-                        };
+                        let kind = new_brep.geometry.surfaces[face.surface_index].surface_type();
+                        if matches!(
+                            kind,
+                            vcad_kernel_geom::SurfaceKind::Plane
+                                | vcad_kernel_geom::SurfaceKind::Bilinear
+                                | vcad_kernel_geom::SurfaceKind::BSpline
+                        ) {
+                            face.orientation = match face.orientation {
+                                vcad_kernel_topo::Orientation::Forward => {
+                                    vcad_kernel_topo::Orientation::Reversed
+                                }
+                                vcad_kernel_topo::Orientation::Reversed => {
+                                    vcad_kernel_topo::Orientation::Forward
+                                }
+                            };
+                        }
                     }
                 }
                 Solid {

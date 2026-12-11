@@ -33,7 +33,7 @@ def audit(name: str, builder) -> None:
     try:
         prog = m.compile(builder(m))
         th = prog.initial_theta(dtype=torch.float64, requires_grad=True)
-        v, f, meta = prog(th, circle_segments=20, height_segments=2)
+        v, f, meta = prog(th, circle_segments=20, height_segments=2, retain_handle=True)
         signed_volume(v, f).backward()
         rev = th.grad.tolist()
         sp = same_plan_fd(meta, f, th.detach(), h=1e-6)

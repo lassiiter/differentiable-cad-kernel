@@ -121,7 +121,7 @@ def test_filleted_drilled_box_autograd_matches_fd() -> None:
     prog = build_filleted_drilled_box()
     theta = prog.initial_theta(dtype=torch.float64, requires_grad=True)
 
-    verts, faces, meta = prog(theta, circle_segments=20, height_segments=2)
+    verts, faces, meta = prog(theta, circle_segments=20, height_segments=2, retain_handle=True)
     assert meta.all_analytic
     assert meta.census["plane"] >= 6
     assert meta.census["cylinder"] >= 13  # 12 fillet edge blends + 1 through-hole
@@ -177,7 +177,7 @@ def test_torus_and_chamfer_and_boolean_union_and_shell_autograd() -> None:
     small_r = m.param("minor_r", 2.5)
     prog_torus = m.compile(m.torus(big_r, small_r, segments=24))
     th = prog_torus.initial_theta(dtype=torch.float64, requires_grad=True)
-    v, f, meta = prog_torus(th, circle_segments=24)
+    v, f, meta = prog_torus(th, circle_segments=24, retain_handle=True)
     assert meta.all_analytic and meta.census["torus"] == 1
     mesh_signed_volume(v, f).backward()
     fd = same_plan_fd(meta, f, th.detach(), mesh_signed_volume, h=1e-6)
@@ -191,7 +191,7 @@ def test_torus_and_chamfer_and_boolean_union_and_shell_autograd() -> None:
     d = m2.param("chamfer_d", 1.5)
     prog_ch = m2.compile(m2.cube(sx, 10.0, 8.0).chamfer(d))
     th2 = prog_ch.initial_theta(dtype=torch.float64, requires_grad=True)
-    v2, f2, meta2 = prog_ch(th2, circle_segments=16)
+    v2, f2, meta2 = prog_ch(th2, circle_segments=16, retain_handle=True)
     assert meta2.all_analytic
     mesh_signed_volume(v2, f2).backward()
     fd2 = same_plan_fd(meta2, f2, th2.detach(), mesh_signed_volume, h=1e-6)
@@ -206,7 +206,7 @@ def test_torus_and_chamfer_and_boolean_union_and_shell_autograd() -> None:
     dx = m3.param("shift_x", 5.0)
     prog_u = m3.compile(m3.cube(8.0, 8.0, 6.0) | m3.cylinder(r, 10.0, segments=24).translate(dx, 4.0, -2.0))
     th3 = prog_u.initial_theta(dtype=torch.float64, requires_grad=True)
-    v3, f3, meta3 = prog_u(th3, circle_segments=20)
+    v3, f3, meta3 = prog_u(th3, circle_segments=20, retain_handle=True)
     assert meta3.all_analytic
     mesh_objective(v3, f3).backward()
     fd3 = same_plan_fd(meta3, f3, th3.detach(), mesh_objective, h=1e-6)
@@ -222,7 +222,7 @@ def test_torus_and_chamfer_and_boolean_union_and_shell_autograd() -> None:
         m4.cube(sx4, 10.0, 8.0).shell_open(t4, [{"point": (6.0, 5.0, 8.0), "normal": (0.0, 0.0, 1.0)}])
     )
     th4 = prog_sh.initial_theta(dtype=torch.float64, requires_grad=True)
-    v4, f4, meta4 = prog_sh(th4, circle_segments=16)
+    v4, f4, meta4 = prog_sh(th4, circle_segments=16, retain_handle=True)
     assert meta4.all_analytic
     mesh_signed_volume(v4, f4).backward()
     fd4 = same_plan_fd(meta4, f4, th4.detach(), mesh_signed_volume, h=1e-6)
@@ -291,7 +291,7 @@ def test_honest_unsupported_surface_and_gpu_pose_composition() -> None:
     rr2 = m_sw.param("path_r", 8.0)
     prog_sw = m_sw.compile(m_sw.sweep_circle(pr2, rr2, profile_segments=8, path_segments=16))
     th_sw = prog_sw.initial_theta(dtype=torch.float64, requires_grad=True)
-    v_sw, f_sw, meta_sw = prog_sw(th_sw, circle_segments=16)
+    v_sw, f_sw, meta_sw = prog_sw(th_sw, circle_segments=16, retain_handle=True)
     assert meta_sw.all_analytic
     mesh_signed_volume(v_sw, f_sw).backward()
     fd_sw = same_plan_fd(meta_sw, f_sw, th_sw.detach(), mesh_signed_volume, h=1e-6)
@@ -358,7 +358,7 @@ def test_rotation_seeds_extrude_loft_and_internal_rotate_autograd() -> None:
     d1 = m1.param("d", 5.0)
     prog1 = m1.compile(m1.extrude([(0.0, 0.0), (wb, 0.0), (wt, h1), (0.0, h1)], (0.0, 0.0, d1)))
     th1 = prog1.initial_theta(dtype=torch.float64, requires_grad=True)
-    v1, f1, meta1 = prog1(th1, circle_segments=16, height_segments=2)
+    v1, f1, meta1 = prog1(th1, circle_segments=16, height_segments=2, retain_handle=True)
     mesh_objective(v1, f1).backward()
     fd1 = same_plan_fd(meta1, f1, th1.detach(), mesh_objective, h=1e-6)
     for i, name in enumerate(prog1.param_names):
@@ -380,7 +380,7 @@ def test_rotation_seeds_extrude_loft_and_internal_rotate_autograd() -> None:
         )
     )
     th2 = prog2.initial_theta(dtype=torch.float64, requires_grad=True)
-    v2, f2, meta2 = prog2(th2, circle_segments=16, height_segments=2)
+    v2, f2, meta2 = prog2(th2, circle_segments=16, height_segments=2, retain_handle=True)
     mesh_objective(v2, f2).backward()
     fd2 = same_plan_fd(meta2, f2, th2.detach(), mesh_objective, h=1e-6)
     for i, name in enumerate(prog2.param_names):
@@ -394,7 +394,7 @@ def test_rotation_seeds_extrude_loft_and_internal_rotate_autograd() -> None:
         m3.cube(10.0, 6.0, 4.0).rotate(0.0, 0.0, yaw) - m3.cylinder(2.0, 8.0, segments=20).translate(5.0, 3.0, -2.0)
     )
     th3 = prog3.initial_theta(dtype=torch.float64, requires_grad=True)
-    v3, f3, meta3 = prog3(th3, circle_segments=20, height_segments=2)
+    v3, f3, meta3 = prog3(th3, circle_segments=20, height_segments=2, retain_handle=True)
     mesh_objective(v3, f3).backward()
     fd3 = same_plan_fd(meta3, f3, th3.detach(), mesh_objective, h=1e-6)
     rel3 = abs(float(th3.grad[0] - fd3[0])) / max(abs(float(fd3[0])), 1.0)
@@ -406,12 +406,120 @@ def test_rotation_seeds_extrude_loft_and_internal_rotate_autograd() -> None:
     tilt = m4.param("tilt_deg", 22.0)
     prog4 = m4.compile(m4.cylinder(3.0, 10.0, segments=24).translate(0.0, 2.0, -5.0).rotate(tilt, 0.0, 0.0))
     th4 = prog4.initial_theta(dtype=torch.float64, requires_grad=True)
-    v4, f4, meta4 = prog4(th4, circle_segments=24, height_segments=3)
+    v4, f4, meta4 = prog4(th4, circle_segments=24, height_segments=3, retain_handle=True)
     mesh_objective(v4, f4).backward()
     fd4 = same_plan_fd(meta4, f4, th4.detach(), mesh_objective, h=1e-6)
     rel4 = abs(float(th4.grad[0] - fd4[0])) / max(abs(float(fd4[0])), 1.0)
     assert abs(float(fd4[0])) > 1e-4
     assert rel4 < 1e-6, f"tilted_cylinder tilt_deg rel={rel4:.2e}"
+
+
+def test_sprint1_rodrigues_float32_and_autograd_hardening() -> None:
+    """Verify Sprint 1B PyTorch/Expr/DAG/Assembly hardening regressions."""
+    # 1. Float32 rodrigues_matrix must have smooth finite grads through [1e-4, 3.4e-4].
+    for mag in (0.0, 1e-6, 1.5e-4, 2.0e-4, 3.0e-4, 1e-2):
+        rv = torch.tensor([mag, 0.5 * mag, -0.3 * mag], dtype=torch.float32, requires_grad=True)
+        R = dc.rodrigues_matrix(rv)
+        loss = (R * torch.tensor([[1.0, 2.0, -1.0], [0.5, -1.0, 3.0], [-2.0, 1.5, 0.7]])).sum()
+        loss.backward()
+        assert torch.all(torch.isfinite(rv.grad))
+        assert float(rv.grad.abs().max()) < 20.0, f"cancellation spike at mag={mag}: {rv.grad}"
+
+    # 2. retain_graph=True reuses cached seedings; zero grad_verts short-circuits; NaN fails closed.
+    prog = build_filleted_drilled_box()
+    th = prog.initial_theta(dtype=torch.float64, requires_grad=True)
+    v, f, meta = prog(th, circle_segments=16, height_segments=1, mesh_dtype=torch.float32)
+    assert v.dtype == torch.float32 and meta.handle is None  # default does not retain Rust handle
+    loss1 = mesh_signed_volume(v.double(), f)
+    loss1.backward(retain_graph=True)
+    g1 = th.grad.clone()
+    th.grad.zero_()
+    loss1.backward()
+    g2 = th.grad.clone()
+    assert torch.allclose(g1, g2, rtol=1e-12, atol=1e-12)
+
+    # Zero grad short-circuit
+    th_z = prog.initial_theta(dtype=torch.float64, requires_grad=True)
+    vz, _, meta_z = prog(th_z, circle_segments=16, height_segments=1)
+    (vz * 0.0).sum().backward()
+    assert float(th_z.grad.abs().max()) == 0.0
+    assert meta_z.backward_timing_ms["synthesis_ms"] == 0.0
+
+    # Non-finite grad_verts must fail closed
+    th_nan = prog.initial_theta(dtype=torch.float64, requires_grad=True)
+    vn, _, _ = prog(th_nan, circle_segments=16, height_segments=1)
+    with pytest.raises(dc.CadBuildError):
+        vn.backward(torch.full_like(vn, float("nan")))
+
+    # 3. Cross-model Expr aliasing is forbidden; NumPy scalars & new math ops work.
+    ma, mb = dc.Model(), dc.Model()
+    pa = ma.param("a", 5.0)
+    pb = mb.param("b", 6.0)
+    with pytest.raises(ValueError, match="different dcad.Model"):
+        _ = pa + pb
+    with pytest.raises(ValueError, match="different dcad.Model"):
+        mb.cube(pa, 5.0, 5.0)
+
+    mc = dc.Model()
+    x = mc.param("x", 10.0)
+    ang = mc.param("ang_deg", 30.0)
+    sx = dc.clamp(x + np.float32(2.0), 4.0, 20.0)
+    sy = 5.0 + 2.0 * dc.sin(dc.radians(ang)) + dc.exp(dc.log(2.0))
+    pc = mc.compile(mc.cube(sx, sy, 4.0))
+    vc, fc, _ = pc(pc.initial_theta(dtype=torch.float64, requires_grad=False))
+    expected_vol = 12.0 * (5.0 + 1.0 + 2.0) * 4.0
+    assert abs(float(mesh_signed_volume(vc, fc)) - expected_vol) < 1e-6
+
+    # 4. shell_open rejects unknown dict keys; non-uniform scale fails closed on cylinders.
+    with pytest.raises(ValueError, match="unknown keys"):
+        mc.cube(10.0, 10.0, 10.0).shell_open(1.0, [{"pt": (5.0, 5.0, 10.0)}])
+    ms = dc.Model()
+    p_sc = ms.compile(ms.cylinder(ms.param("r", 3.0), 8.0).scale(1.0, 2.0, 1.0))
+    with pytest.raises(dc.CadBuildError, match="non-uniform scale"):
+        p_sc(p_sc.initial_theta(requires_grad=False))
+
+    # 5. Model.compile_many + unified differentiable Assembly.forward(theta, q).
+    m = dc.Model()
+    w = m.param("w", 16.0)
+    d = m.param("d", 12.0)
+    hb = m.param("h_base", 2.4)
+    hl = m.param("h_lid", 1.4)
+    parts = m.compile_many(
+        {
+            "base": m.cube(w, d, hb),
+            "lid": m.cube(w, d, hl).translate(0.0, -d, 0.0),
+        }
+    )
+    asm = dc.Assembly("hinge", fixed_base=True)
+    asm.add_link("base", parts["base"])
+    asm.add_link(
+        "lid",
+        parts["lid"],
+        parent="base",
+        origin_xyz=lambda th: torch.stack([torch.zeros_like(th[1]), th[1], th[2]]),
+        joint=dc.Joint("revolute", axis=(1.0, 0.0, 0.0), lower=-2.5, upper=0.0),
+    )
+    th_a = parts["base"].initial_theta(dtype=torch.float64, requires_grad=True)
+    q_a = torch.tensor(-1.2, dtype=torch.float64, requires_grad=True)
+    va, fa, _ = asm.forward(th_a, {"lid": q_a}, circle_segments=12, height_segments=1)
+    obj = (va * torch.tensor([0.3, -0.5, 0.7], dtype=torch.float64)).sum()
+    obj.backward()
+    h = 1e-5
+    with torch.no_grad():
+        for k in range(th_a.numel()):
+            tp, tm = th_a.detach().clone(), th_a.detach().clone()
+            tp[k] += h
+            tm[k] -= h
+            vp, _, _ = asm.forward(tp, {"lid": q_a.detach()}, circle_segments=12, height_segments=1)
+            vm, _, _ = asm.forward(tm, {"lid": q_a.detach()}, circle_segments=12, height_segments=1)
+            w_vec = torch.tensor([0.3, -0.5, 0.7], dtype=torch.float64)
+            fd_k = float(((vp * w_vec).sum() - (vm * w_vec).sum()) / (2.0 * h))
+            assert abs(float(th_a.grad[k]) - fd_k) / max(abs(fd_k), 1.0) < 1e-4
+        vp, _, _ = asm.forward(th_a.detach(), {"lid": q_a.detach() + h}, circle_segments=12, height_segments=1)
+        vm, _, _ = asm.forward(th_a.detach(), {"lid": q_a.detach() - h}, circle_segments=12, height_segments=1)
+        w_vec = torch.tensor([0.3, -0.5, 0.7], dtype=torch.float64)
+        fd_q = float(((vp * w_vec).sum() - (vm * w_vec).sum()) / (2.0 * h))
+        assert abs(float(q_a.grad) - fd_q) / max(abs(fd_q), 1.0) < 1e-4
 
 
 def test_exporters_step_stl_urdf_usd(tmp_path: Path) -> None:
@@ -421,10 +529,10 @@ def test_exporters_step_stl_urdf_usd(tmp_path: Path) -> None:
 
     step_path = prog.export_step(theta, tmp_path / "bracket.step")
     stl_path = dc.export_stl(verts, faces, tmp_path / "bracket.stl")
-    urdf_path = dc.export_urdf("bracket.stl", tmp_path / "bracket.urdf", name="bracket")
-    usd_path = dc.export_usd(verts, faces, tmp_path / "bracket.usda", prim_name="Bracket")
+    out = dc.export_part(prog, tmp_path / "part", name="bracket", theta=theta)
 
     assert step_path.exists() and "ISO-10303-21;" in step_path.read_text(encoding="utf-8", errors="ignore")
-    assert stl_path.exists() and stl_path.stat().st_size > 84
-    assert urdf_path.exists() and "<robot name=\"bracket\">" in urdf_path.read_text(encoding="utf-8")
-    assert usd_path.exists() and usd_path.stat().st_size > 100
+    assert stl_path.exists() and stl_path.stat().st_size == 84 + 50 * len(faces)
+    assert out["urdf"].exists() and "<robot name=\"bracket\">" in out["urdf"].read_text(encoding="utf-8")
+    assert out["usd"].exists() and out["usd"].stat().st_size > 100
+    assert out["mjcf"].exists()

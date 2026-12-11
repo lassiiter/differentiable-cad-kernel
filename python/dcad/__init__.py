@@ -12,8 +12,26 @@ from ._dcad import (
 )
 from .autograd import BRepDiffFunction, CaptureMeta
 from .cad import CompiledProgram, Model, ParamSpec, SolidRef
-from .export import export_stl, export_urdf, export_usd
-from .expr import Expr, as_expr, atan2, cos, maximum, minimum, sin, sqrt, tan
+from .export import export_stl
+from .expr import (
+    Expr,
+    acos,
+    as_expr,
+    asin,
+    atan,
+    atan2,
+    clamp,
+    cos,
+    degrees,
+    exp,
+    log,
+    maximum,
+    minimum,
+    radians,
+    sin,
+    sqrt,
+    tan,
+)
 from .optim import OptimizeResult, StepRecord, TrustRegionAdam, clamp_bounds
 from .sim import (
     Assembly,
@@ -25,17 +43,16 @@ from .sim import (
     validate_mjcf,
     validate_usd,
 )
-from .transforms import apply_revolute_joint, apply_rigid_transform, rodrigues_matrix
+from .transforms import (
+    apply_prismatic_joint,
+    apply_revolute_joint,
+    apply_rigid_transform,
+    rodrigues_matrix,
+    rpy_to_matrix_torch,
+)
 
 __all__ = [
     "Assembly",
-    "InertialSI",
-    "Joint",
-    "Link",
-    "export_part",
-    "mass_properties",
-    "validate_mjcf",
-    "validate_usd",
     "BRepDiffFunction",
     "CadBuildError",
     "CaptureHandle",
@@ -44,6 +61,9 @@ __all__ = [
     "DcadError",
     "DiffError",
     "Expr",
+    "InertialSI",
+    "Joint",
+    "Link",
     "Model",
     "OptimizeResult",
     "ParamSpec",
@@ -54,19 +74,31 @@ __all__ = [
     "TopologySignature",
     "TrustRegionAdam",
     "UnsupportedSurfaceError",
+    "acos",
+    "apply_prismatic_joint",
     "apply_revolute_joint",
     "apply_rigid_transform",
     "as_expr",
+    "asin",
+    "atan",
     "atan2",
+    "clamp",
     "clamp_bounds",
     "cos",
+    "degrees",
+    "exp",
+    "export_part",
     "export_stl",
-    "export_urdf",
-    "export_usd",
+    "log",
+    "mass_properties",
     "maximum",
     "minimum",
+    "radians",
     "rodrigues_matrix",
+    "rpy_to_matrix_torch",
     "sin",
     "sqrt",
     "tan",
+    "validate_mjcf",
+    "validate_usd",
 ]

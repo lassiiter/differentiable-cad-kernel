@@ -1,39 +1,51 @@
-"""Simulator-native asset export: OpenUSD + UsdPhysics (Isaac), MJCF (MuJoCo), URDF.
+"""Simulator-native asset export & differentiable multi-link assemblies.
 
-Geometry comes from exact B-rep tessellations in model units (millimetres by
-default) and is written in SI metres. Mass, centre of mass, and the full
-inertia tensor are integrated from the closed B-rep mesh with the divergence
-theorem (the same integrals as ``vcad_kernel_diff::mass_properties``), so a
-hollow cup gets a hollow cup's inertia instead of a convex-hull guess. The
-PyTorch implementation, :func:`mass_properties`, is differentiable, so CAD
-parameters can also be optimized against physical targets (mass, balance
-point, inertia).
-
-Kinematics follow URDF conventions: each link has a frame; a non-root link's
-frame is placed in its parent's frame by ``origin_xyz`` / ``origin_rpy``; the
-joint sits at the child frame origin with ``axis`` expressed in the child
-frame; link geometry is expressed in the link frame.
+Exports exact B-rep CAD assemblies to OpenUSD + UsdPhysics (Isaac Sim), MJCF
+(MuJoCo), URDF, and STEP, and provides a unified differentiable `Assembly.forward`
+sharing the exact same kinematic tree for PyTorch / `nvdiffrast` optimization.
 """
 
 from __future__ import annotations
 
 import math
+import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Literal, Optional, Sequence, Union
+from typing import Any, Callable, Literal, Optional, Sequence, Union
 
 import numpy as np
 import torch
 
 from .cad import CompiledProgram
 from .export import export_stl
+from .transforms import rodrigues_matrix, rpy_to_matrix_torch
 
 JointType = Literal["fixed", "revolute", "continuous", "prismatic"]
 
+_VALID_IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+
+def _validate_ident(name: str, kind: str) -> str:
+    if not isinstance(name, str) or not _VALID_IDENT.match(name):
+        raise ValueError(
+            f"{kind} name {name!r} must be a valid USD/XML identifier matching [A-Za-z_][A-Za-z0-9_]*"
+        )
+    return name
+
+
+def _unit_axis_np(axis: Sequence[float]) -> np.ndarray:
+    a = np.asarray(axis, dtype=np.float64)
+    if a.shape != (3,) or not np.all(np.isfinite(a)):
+        raise ValueError(f"Joint axis must be a finite 3-vector, got {axis!r}")
+    n = float(np.linalg.norm(a))
+    if n < 1e-12:
+        raise ValueError(f"Joint axis must be non-zero, got {axis!r}")
+    return a / n
+
 
 # ---------------------------------------------------------------------------
-# Mass properties
+# Mass properties (centroid-shifted for cancellation-free inertia)
 # ---------------------------------------------------------------------------
 
 
@@ -44,34 +56,35 @@ def mass_properties(
 ) -> dict[str, torch.Tensor]:
     """Differentiable mass properties of a closed, outward-wound triangle mesh.
 
-    Args:
-        verts: ``(N, 3)`` vertex positions (any length unit ``L``).
-        faces: ``(M, 3)`` triangle indices.
-        density: mass per ``L^3``.
-
-    Returns:
-        ``volume`` (L^3), ``mass``, ``com`` (3,), ``inertia_origin`` (3, 3), and
-        ``inertia`` (3, 3) about the centre of mass, all as tensors that carry
-        gradients back to ``verts`` (and through :class:`BRepDiffFunction` to
-        CAD parameters).
+    Shifts vertices by their mean before integrating second moments to avoid
+    parallel-axis catastrophic cancellation on off-origin parts (especially in
+    float32).
     """
+    if not math.isfinite(density) or density <= 0.0:
+        raise ValueError(f"density must be positive and finite, got {density}")
     f = faces.long()
-    a, b, c = verts[f[:, 0]], verts[f[:, 1]], verts[f[:, 2]]
+    v0 = verts.mean(dim=0).detach()
+    v = verts - v0
+
+    a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]
     det = (a * torch.cross(b, c, dim=-1)).sum(dim=-1)
     volume = det.sum() / 6.0
     s = a + b + c
-    first = (det[:, None] * s).sum(dim=0) / 24.0
+    first_rel = (det[:, None] * s).sum(dim=0) / 24.0
 
     def outer(x: torch.Tensor) -> torch.Tensor:
         return x[:, :, None] * x[:, None, :]
 
-    second = (det[:, None, None] * (outer(a) + outer(b) + outer(c) + outer(s))).sum(dim=0) / 120.0
-    second = density * second
+    second_rel = (det[:, None, None] * (outer(a) + outer(b) + outer(c) + outer(s))).sum(dim=0) / 120.0
+    second_rel = density * second_rel
     mass = density * volume
-    com = first / volume
+    com_rel = first_rel / volume
+    com = v0 + com_rel
+
     eye = torch.eye(3, dtype=verts.dtype, device=verts.device)
-    inertia_origin = torch.trace(second) * eye - second
-    inertia = inertia_origin - mass * (torch.dot(com, com) * eye - torch.outer(com, com))
+    inertia_v0 = torch.trace(second_rel) * eye - second_rel
+    inertia = inertia_v0 - mass * (torch.dot(com_rel, com_rel) * eye - torch.outer(com_rel, com_rel))
+    inertia_origin = inertia + mass * (torch.dot(com, com) * eye - torch.outer(com, com))
     return {
         "volume": volume,
         "mass": mass,
@@ -92,14 +105,17 @@ class InertialSI:
 
     def principal(self) -> tuple[np.ndarray, np.ndarray]:
         """Principal moments ``(3,)`` and a right-handed rotation whose columns are the axes."""
-        evals, evecs = np.linalg.eigh(self.inertia)
+        sym = 0.5 * (self.inertia + self.inertia.T)
+        evals, evecs = np.linalg.eigh(sym)
+        if not np.all(np.isfinite(evals)) or float(np.min(evals)) <= 0.0:
+            raise ValueError(f"Non-positive principal inertia eigenvalues: {evals.tolist()}")
         if np.linalg.det(evecs) < 0.0:
             evecs[:, 0] = -evecs[:, 0]
         return evals, evecs
 
 
 # ---------------------------------------------------------------------------
-# Small rotation helpers (quaternions are (w, x, y, z))
+# Rotation & mesh helpers (quaternions are (w, x, y, z))
 # ---------------------------------------------------------------------------
 
 
@@ -159,11 +175,10 @@ def quat_mul(a: np.ndarray, b: np.ndarray) -> np.ndarray:
 
 def quat_x_to(axis: Sequence[float]) -> np.ndarray:
     """Shortest-arc quaternion rotating +X onto ``axis``."""
-    a = np.asarray(axis, dtype=np.float64)
-    a = a / np.linalg.norm(a)
+    a = _unit_axis_np(axis)
     d = float(a[0])
     if d < -1.0 + 1e-12:
-        return np.array([0.0, 0.0, 0.0, 1.0])  # 180 deg about Z
+        return np.array([0.0, 0.0, 0.0, 1.0])
     q = np.array([1.0 + d, 0.0, -a[2], a[1]])
     return q / np.linalg.norm(q)
 
@@ -174,8 +189,57 @@ def _fmt(v: Union[float, Sequence[float]]) -> str:
     return " ".join(f"{float(x):.9g}" for x in v)
 
 
+def _creased_facevarying_normals(verts: np.ndarray, faces: np.ndarray, crease_deg: float = 30.0) -> np.ndarray:
+    """Compute crease-aware face-varying normals `(M * 3, 3)` for crisp CAD shading in OpenUSD."""
+    f = np.asarray(faces, dtype=np.int64)
+    p0, p1, p2 = verts[f[:, 0]], verts[f[:, 1]], verts[f[:, 2]]
+    fn = np.cross(p1 - p0, p2 - p0)
+    lens = np.linalg.norm(fn, axis=-1, keepdims=True)
+    fn = np.where(lens > 1e-15, fn / np.maximum(lens, 1e-15), np.array([0.0, 0.0, 1.0]))
+
+    cos_thr = math.cos(math.radians(crease_deg))
+    # Map each vertex to incident face indices.
+    inc: list[list[int]] = [[] for _ in range(len(verts))]
+    for fi, tri in enumerate(f):
+        inc[tri[0]].append(fi)
+        inc[tri[1]].append(fi)
+        inc[tri[2]].append(fi)
+
+    out = np.empty((len(f) * 3, 3), dtype=np.float32)
+    for fi, tri in enumerate(f):
+        n0 = fn[fi]
+        for corner in range(3):
+            vi = tri[corner]
+            acc = np.zeros(3, dtype=np.float64)
+            for nb in inc[vi]:
+                if float(np.dot(n0, fn[nb])) >= cos_thr:
+                    acc += fn[nb]
+            norm = float(np.linalg.norm(acc))
+            out[fi * 3 + corner] = (acc / norm if norm > 1e-12 else n0).astype(np.float32)
+    return out
+
+
+def _decompose_convex_hulls(
+    verts_m: np.ndarray,
+    faces: np.ndarray,
+    *,
+    threshold: float = 0.05,
+) -> list[tuple[np.ndarray, np.ndarray]]:
+    """Decompose a concave triangle mesh into convex hull parts via `coacd`."""
+    try:
+        import coacd  # type: ignore[import-not-found]
+    except ImportError as exc:
+        raise ImportError(
+            "convex_decomposition=True requires the `coacd` package (`pip install coacd`)."
+        ) from exc
+
+    mesh = coacd.Mesh(np.asarray(verts_m, dtype=np.float64), np.asarray(faces, dtype=np.int32))
+    parts = coacd.run_coacd(mesh, threshold=threshold)
+    return [(np.asarray(vs, dtype=np.float64), np.asarray(fs, dtype=np.int64)) for vs, fs in parts]
+
+
 # ---------------------------------------------------------------------------
-# Assembly model
+# Assembly model (unified differentiable forward + sim export)
 # ---------------------------------------------------------------------------
 
 
@@ -191,6 +255,20 @@ class Joint:
     velocity: float = 5.0
     damping: float = 0.0
 
+    def __post_init__(self) -> None:
+        if self.type not in ("fixed", "revolute", "continuous", "prismatic"):
+            raise ValueError(f"Unsupported joint type {self.type!r}")
+        if self.type != "fixed":
+            _unit_axis_np(self.axis)
+        if (self.lower is None) != (self.upper is None):
+            raise ValueError(
+                f"Joint limits must either both be set or both be None, got ({self.lower}, {self.upper})"
+            )
+        if self.lower is not None and self.upper is not None and self.lower > self.upper:
+            raise ValueError(f"Joint lower limit {self.lower} exceeds upper limit {self.upper}")
+        if self.damping < 0.0 or not math.isfinite(self.damping):
+            raise ValueError(f"Joint damping must be finite and >= 0, got {self.damping}")
+
 
 @dataclass
 class Link:
@@ -201,6 +279,7 @@ class Link:
     parent: Optional[str] = None
     origin_xyz: np.ndarray = field(default_factory=lambda: np.zeros(3))  # model units, in parent frame
     origin_rpy: np.ndarray = field(default_factory=lambda: np.zeros(3))  # radians
+    origin_xyz_fn: Optional[Callable[[torch.Tensor], torch.Tensor]] = None
     joint: Joint = field(default_factory=Joint)
     color: tuple[float, float, float, float] = (0.7, 0.7, 0.75, 1.0)
     program: Optional[CompiledProgram] = None
@@ -208,16 +287,14 @@ class Link:
 
 
 class Assembly:
-    """A kinematic tree of B-rep parts with joints, exportable to USD / MJCF / URDF.
-
-    Args:
-        name: model / robot name.
-        unit_scale: metres per model unit (``1e-3`` for millimetre models).
-        fixed_base: weld the root link to the world (otherwise it floats).
+    """A kinematic tree of B-rep parts with joints, supporting both differentiable
+    PyTorch/`nvdiffrast` forward passes AND OpenUSD / MJCF / URDF / STEP export.
     """
 
     def __init__(self, name: str, *, unit_scale: float = 1e-3, fixed_base: bool = True) -> None:
-        self.name = name
+        self.name = _validate_ident(name, "Assembly")
+        if not math.isfinite(unit_scale) or unit_scale <= 0.0:
+            raise ValueError(f"unit_scale must be positive and finite, got {unit_scale}")
         self.unit_scale = float(unit_scale)
         self.fixed_base = bool(fixed_base)
         self._links: dict[str, Link] = {}
@@ -232,18 +309,22 @@ class Assembly:
         theta: Optional[Union[torch.Tensor, Sequence[float]]] = None,
         density: float = 1000.0,
         parent: Optional[str] = None,
-        origin_xyz: Sequence[float] = (0.0, 0.0, 0.0),
+        origin_xyz: Union[Sequence[float], Callable[[torch.Tensor], torch.Tensor]] = (0.0, 0.0, 0.0),
         origin_rpy: Sequence[float] = (0.0, 0.0, 0.0),
         joint: Optional[Joint] = None,
         color: tuple[float, float, float, float] = (0.7, 0.7, 0.75, 1.0),
         circle_segments: int = 32,
         height_segments: int = 2,
     ) -> Link:
-        """Add a link from a compiled CAD program (tessellated at ``theta``) or a ``(verts, faces)`` pair."""
+        """Add a link from a compiled CAD program or a `(verts, faces)` pair.
+
+        `origin_xyz` may be a static 3-vector in model units OR a callable
+        `fn(theta) -> Tensor(3,)` when the joint attachment moves with CAD
+        parameters (used by both `Assembly.forward` and rest-pose export).
+        """
+        _validate_ident(name, "Link")
         if name in self._links:
             raise ValueError(f"Duplicate link name {name!r}")
-        if not name.replace("_", "").isalnum():
-            raise ValueError(f"Link name {name!r} must be alphanumeric/underscore")
         if parent is not None and parent not in self._links:
             raise ValueError(f"Parent link {parent!r} must be added before {name!r}")
         if parent is None and any(l.parent is None for l in self._links.values()):
@@ -251,6 +332,7 @@ class Assembly:
 
         program: Optional[CompiledProgram] = None
         theta_list: Optional[list[float]] = None
+        th_t: Optional[torch.Tensor] = None
         if isinstance(part, CompiledProgram):
             program = part
             th = part.initial_theta(dtype=torch.float64, requires_grad=False) if theta is None else theta
@@ -265,6 +347,23 @@ class Assembly:
             verts = (v.detach().cpu().numpy() if isinstance(v, torch.Tensor) else np.asarray(v)).astype(np.float64)
             faces = (f.detach().cpu().numpy() if isinstance(f, torch.Tensor) else np.asarray(f)).astype(np.int64)
 
+        origin_fn: Optional[Callable[[torch.Tensor], torch.Tensor]] = None
+        if callable(origin_xyz):
+            origin_fn = origin_xyz
+            if th_t is not None:
+                with torch.no_grad():
+                    ox_np = origin_fn(th_t).detach().cpu().numpy().astype(np.float64)
+            else:
+                ox_np = np.zeros(3, dtype=np.float64)
+        else:
+            ox_np = np.asarray(origin_xyz, dtype=np.float64)
+            if ox_np.shape != (3,) or not np.all(np.isfinite(ox_np)):
+                raise ValueError(f"origin_xyz must be a finite 3-vector, got {origin_xyz!r}")
+
+        rpy_np = np.asarray(origin_rpy, dtype=np.float64)
+        if rpy_np.shape != (3,) or not np.all(np.isfinite(rpy_np)):
+            raise ValueError(f"origin_rpy must be a finite 3-vector, got {origin_rpy!r}")
+
         if joint is None:
             joint = Joint("fixed")
         if parent is None and joint.type != "fixed":
@@ -276,8 +375,9 @@ class Assembly:
             faces=faces,
             density=float(density),
             parent=parent,
-            origin_xyz=np.asarray(origin_xyz, dtype=np.float64),
-            origin_rpy=np.asarray(origin_rpy, dtype=np.float64),
+            origin_xyz=ox_np,
+            origin_rpy=rpy_np,
+            origin_xyz_fn=origin_fn,
             joint=joint,
             color=tuple(float(c) for c in color),  # type: ignore[arg-type]
             program=program,
@@ -285,6 +385,98 @@ class Assembly:
         )
         self._links[name] = link
         return link
+
+    # -- differentiable forward pass ----------------------------------------
+
+    def forward(
+        self,
+        theta: Union[torch.Tensor, dict[str, torch.Tensor]],
+        q: Optional[dict[str, Union[torch.Tensor, float]]] = None,
+        *,
+        circle_segments: int = 24,
+        height_segments: int = 2,
+        probe_h: float = 1e-6,
+        mesh_dtype: Optional[torch.dtype] = None,
+    ) -> tuple[torch.Tensor, torch.Tensor, dict[str, Any]]:
+        """Differentiable multi-link kinematic forward pass in model units.
+
+        Uses the exact same tree, `origin_xyz`, `origin_rpy`, and `Joint`
+        definitions as USD / MJCF / URDF export so optimization and simulation
+        can never drift out of sync.
+
+        Args:
+            theta: Either a single shared `Tensor` (when links share a `Model`
+                via `Model.compile_many`) or `{link_name: theta_tensor}`.
+            q: Optional `{link_name: angle_rad_or_disp}` joint coordinates
+                (tensors carry gradients cleanly through `rodrigues_matrix`).
+        """
+        q_map = q or {}
+        ref_t = theta if isinstance(theta, torch.Tensor) else next(iter(theta.values()))
+        device = ref_t.device
+        out_dtype = mesh_dtype if mesh_dtype is not None else ref_t.dtype
+
+        poses: dict[str, tuple[torch.Tensor, torch.Tensor]] = {}
+        all_verts: list[torch.Tensor] = []
+        all_faces: list[torch.Tensor] = []
+        metas: dict[str, Any] = {}
+        vert_offset = 0
+
+        for link in self._ordered():
+            link_theta = theta if isinstance(theta, torch.Tensor) else theta.get(link.name)
+            if link.program is not None:
+                if link_theta is None:
+                    raise KeyError(f"Missing theta tensor for program-backed link {link.name!r}")
+                lv, lf, lmeta = link.program(
+                    link_theta,
+                    circle_segments=circle_segments,
+                    height_segments=height_segments,
+                    probe_h=probe_h,
+                    mesh_dtype=out_dtype,
+                )
+                metas[link.name] = lmeta
+            else:
+                lv = torch.tensor(link.verts, device=device, dtype=out_dtype)
+                lf = torch.tensor(link.faces, device=device, dtype=torch.int32)
+
+            if link.origin_xyz_fn is not None and link_theta is not None:
+                o_xyz = link.origin_xyz_fn(link_theta).to(device=device, dtype=out_dtype)
+            else:
+                o_xyz = torch.tensor(link.origin_xyz, device=device, dtype=out_dtype)
+            o_rpy = torch.tensor(link.origin_rpy, device=device, dtype=out_dtype)
+            r_origin = rpy_to_matrix_torch(o_rpy)
+
+            # Joint transform in child frame at origin (0, 0, 0).
+            j = link.joint
+            q_val = q_map.get(link.name, q_map.get(f"{link.name}_joint", 0.0))
+            if isinstance(q_val, torch.Tensor):
+                q_t = q_val.to(device=device, dtype=out_dtype)
+            else:
+                q_t = torch.tensor(float(q_val), device=device, dtype=out_dtype)
+
+            r_joint = torch.eye(3, device=device, dtype=out_dtype)
+            t_joint = torch.zeros(3, device=device, dtype=out_dtype)
+            if link.parent is not None and j.type != "fixed":
+                axis_t = torch.tensor(_unit_axis_np(j.axis), device=device, dtype=out_dtype)
+                if j.type in ("revolute", "continuous"):
+                    r_joint = rodrigues_matrix(axis_t * q_t)
+                elif j.type == "prismatic":
+                    t_joint = axis_t * q_t
+
+            if link.parent is None:
+                w_pos = o_xyz
+                w_rot = r_origin
+            else:
+                p_pos, p_rot = poses[link.parent]
+                w_rot = p_rot @ r_origin @ r_joint
+                w_pos = p_pos + p_rot @ (o_xyz + r_origin @ t_joint)
+            poses[link.name] = (w_pos, w_rot)
+
+            wv = lv @ w_rot.transpose(-1, -2) + w_pos
+            all_verts.append(wv)
+            all_faces.append(lf + vert_offset)
+            vert_offset += wv.shape[0]
+
+        return torch.cat(all_verts, dim=0), torch.cat(all_faces, dim=0), metas
 
     # -- queries ------------------------------------------------------------
 
@@ -306,14 +498,17 @@ class Assembly:
         v = torch.from_numpy(link.verts * self.unit_scale)
         f = torch.from_numpy(link.faces)
         mp = mass_properties(v, f, density=link.density)
-        if float(mp["volume"]) <= 0.0:
-            raise ValueError(f"Link {link.name!r} has non-positive volume (open or inside-out mesh)")
-        return InertialSI(
+        vol = float(mp["volume"])
+        if not (vol > 0.0):
+            raise ValueError(f"Link {link.name!r} has non-positive or non-finite volume ({vol})")
+        inert = InertialSI(
             mass=float(mp["mass"]),
             com=mp["com"].numpy(),
             inertia=mp["inertia"].numpy(),
-            volume_m3=float(mp["volume"]),
+            volume_m3=vol,
         )
+        inert.principal()  # validate strictly positive finite principal moments up front
+        return inert
 
     def origin_m(self, link: Link) -> tuple[np.ndarray, np.ndarray]:
         """Link frame in its parent frame as ``(xyz_m, quat_wxyz)``."""
@@ -339,30 +534,61 @@ class Assembly:
         visit(self.root)
         return out
 
-    def _write_meshes(self, mesh_dir: Path) -> dict[str, str]:
+    def _write_meshes(
+        self,
+        mesh_dir: Path,
+        *,
+        convex_decomposition: bool = False,
+    ) -> tuple[dict[str, str], dict[str, list[str]]]:
         mesh_dir.mkdir(parents=True, exist_ok=True)
-        files: dict[str, str] = {}
+        visual_files: dict[str, str] = {}
+        collision_files: dict[str, list[str]] = {}
         for link in self.links:
+            pts_m = link.verts * self.unit_scale
             fname = f"{link.name}.stl"
-            export_stl(link.verts * self.unit_scale, link.faces, mesh_dir / fname)
-            files[link.name] = fname
-        return files
+            export_stl(pts_m, link.faces, mesh_dir / fname)
+            visual_files[link.name] = fname
+            if convex_decomposition:
+                hulls = _decompose_convex_hulls(pts_m, link.faces)
+                cfiles = []
+                for idx, (hv, hf) in enumerate(hulls):
+                    cf = f"{link.name}_col_{idx}.stl"
+                    export_stl(hv, hf, mesh_dir / cf)
+                    cfiles.append(cf)
+                collision_files[link.name] = cfiles
+            else:
+                collision_files[link.name] = [fname]
+        return visual_files, collision_files
 
     # -- MJCF -----------------------------------------------------------------
 
-    def export_mjcf(self, out_dir: Union[str, Path], *, floor: bool = True, timestep: float = 0.002) -> Path:
+    def export_mjcf(
+        self,
+        out_dir: Union[str, Path],
+        *,
+        floor: bool = True,
+        light: bool = True,
+        timestep: float = 0.002,
+        convex_decomposition: bool = False,
+    ) -> Path:
         """Write ``<out_dir>/<name>.xml`` plus ``meshes/*.stl`` for MuJoCo."""
         out = Path(out_dir)
-        files = self._write_meshes(out / "meshes")
+        vis_files, col_files = self._write_meshes(
+            out / "meshes", convex_decomposition=convex_decomposition
+        )
 
         root = ET.Element("mujoco", model=self.name)
         ET.SubElement(root, "compiler", angle="radian", meshdir="meshes", autolimits="true")
         ET.SubElement(root, "option", timestep=_fmt(timestep), gravity="0 0 -9.81")
         asset = ET.SubElement(root, "asset")
         for link in self.links:
-            ET.SubElement(asset, "mesh", name=f"{link.name}_mesh", file=files[link.name])
+            ET.SubElement(asset, "mesh", name=f"{link.name}_mesh", file=vis_files[link.name])
+            if convex_decomposition:
+                for idx, cf in enumerate(col_files[link.name]):
+                    ET.SubElement(asset, "mesh", name=f"{link.name}_col_{idx}_mesh", file=cf)
         world = ET.SubElement(root, "worldbody")
-        ET.SubElement(world, "light", name="key", pos="0 0 3", dir="0 0 -1", directional="true")
+        if light:
+            ET.SubElement(world, "light", name=f"{self.name}_key", pos="0 0 3", dir="0 0 -1", directional="true")
         if floor:
             ET.SubElement(world, "geom", name="floor", type="plane", size="5 5 0.1", rgba="0.85 0.85 0.85 1")
 
@@ -375,11 +601,8 @@ class Assembly:
             else:
                 j = link.joint
                 if j.type != "fixed":
-                    attrs = {"name": f"{link.name}_joint", "pos": "0 0 0", "axis": _fmt(np.asarray(j.axis) / np.linalg.norm(j.axis))}
-                    if j.type in ("revolute", "continuous"):
-                        attrs["type"] = "hinge"
-                    else:
-                        attrs["type"] = "slide"
+                    attrs = {"name": f"{link.name}_joint", "pos": "0 0 0", "axis": _fmt(_unit_axis_np(j.axis))}
+                    attrs["type"] = "hinge" if j.type in ("revolute", "continuous") else "slide"
                     if j.type in ("revolute", "prismatic") and j.lower is not None and j.upper is not None:
                         scale = self.unit_scale if j.type == "prismatic" else 1.0
                         attrs["range"] = _fmt([j.lower * scale, j.upper * scale])
@@ -395,15 +618,38 @@ class Assembly:
                 mass=_fmt(inert.mass),
                 fullinertia=_fmt([i[0, 0], i[1, 1], i[2, 2], i[0, 1], i[0, 2], i[1, 2]]),
             )
-            ET.SubElement(
-                body,
-                "geom",
-                name=f"{link.name}_geom",
-                type="mesh",
-                mesh=f"{link.name}_mesh",
-                rgba=_fmt(link.color),
-                density="0",
-            )
+            if convex_decomposition:
+                ET.SubElement(
+                    body,
+                    "geom",
+                    name=f"{link.name}_visual",
+                    type="mesh",
+                    mesh=f"{link.name}_mesh",
+                    rgba=_fmt(link.color),
+                    contype="0",
+                    conaffinity="0",
+                    density="0",
+                )
+                for idx in range(len(col_files[link.name])):
+                    ET.SubElement(
+                        body,
+                        "geom",
+                        name=f"{link.name}_col_{idx}",
+                        type="mesh",
+                        mesh=f"{link.name}_col_{idx}_mesh",
+                        group="3",
+                        density="0",
+                    )
+            else:
+                ET.SubElement(
+                    body,
+                    "geom",
+                    name=f"{link.name}_geom",
+                    type="mesh",
+                    mesh=f"{link.name}_mesh",
+                    rgba=_fmt(link.color),
+                    density="0",
+                )
             for child in self.children(link.name):
                 emit(body, child)
 
@@ -415,13 +661,18 @@ class Assembly:
 
     # -- URDF -----------------------------------------------------------------
 
-    def export_urdf(self, out_dir: Union[str, Path]) -> Path:
+    def export_urdf(
+        self,
+        out_dir: Union[str, Path],
+        *,
+        convex_decomposition: bool = False,
+    ) -> Path:
         """Write ``<out_dir>/<name>.urdf`` plus ``meshes/*.stl``."""
         out = Path(out_dir)
-        files = self._write_meshes(out / "meshes")
+        vis_files, col_files = self._write_meshes(
+            out / "meshes", convex_decomposition=convex_decomposition
+        )
         robot = ET.Element("robot", name=self.name)
-        # MuJoCo URDF loader hints (ignored by other loaders). Mesh filenames
-        # are already relative to the URDF file, so no meshdir here.
         mj = ET.SubElement(robot, "mujoco")
         ET.SubElement(mj, "compiler", strippath="false", discardvisual="false", fusestatic="false")
 
@@ -445,17 +696,21 @@ class Assembly:
                 iyz=_fmt(i[1, 2]),
                 izz=_fmt(i[2, 2]),
             )
-            for tag in ("visual", "collision"):
-                g = ET.SubElement(el, tag)
-                ET.SubElement(g, "origin", xyz="0 0 0", rpy="0 0 0")
-                geo = ET.SubElement(g, "geometry")
-                ET.SubElement(geo, "mesh", filename=f"meshes/{files[link.name]}")
-                if tag == "visual":
-                    mat = ET.SubElement(g, "material", name=f"{link.name}_mat")
-                    ET.SubElement(mat, "color", rgba=_fmt(link.color))
+            vis = ET.SubElement(el, "visual")
+            ET.SubElement(vis, "origin", xyz="0 0 0", rpy="0 0 0")
+            geo = ET.SubElement(vis, "geometry")
+            ET.SubElement(geo, "mesh", filename=f"meshes/{vis_files[link.name]}")
+            mat = ET.SubElement(vis, "material", name=f"{link.name}_mat")
+            ET.SubElement(mat, "color", rgba=_fmt(link.color))
+
+            for cf in col_files[link.name]:
+                col = ET.SubElement(el, "collision")
+                ET.SubElement(col, "origin", xyz="0 0 0", rpy="0 0 0")
+                cgeo = ET.SubElement(col, "geometry")
+                ET.SubElement(cgeo, "mesh", filename=f"meshes/{cf}")
 
         if self.fixed_base:
-            xyz, q = self.origin_m(self.root)
+            xyz, _ = self.origin_m(self.root)
             jt = ET.SubElement(robot, "joint", name=f"{self.root.name}_world_fixed", type="fixed")
             ET.SubElement(jt, "parent", link="world")
             ET.SubElement(jt, "child", link=self.root.name)
@@ -465,18 +720,23 @@ class Assembly:
             if link.parent is None:
                 continue
             j = link.joint
-            jt = ET.SubElement(robot, "joint", name=f"{link.name}_joint", type=j.type)
+            # Revolute without explicit limits maps cleanly to URDF "continuous".
+            urdf_type = "continuous" if (j.type == "revolute" and j.lower is None) else j.type
+            jt = ET.SubElement(robot, "joint", name=f"{link.name}_joint", type=urdf_type)
             ET.SubElement(jt, "parent", link=link.parent)
             ET.SubElement(jt, "child", link=link.name)
             ET.SubElement(jt, "origin", xyz=_fmt(link.origin_xyz * self.unit_scale), rpy=_fmt(link.origin_rpy))
-            if j.type != "fixed":
-                ET.SubElement(jt, "axis", xyz=_fmt(np.asarray(j.axis) / np.linalg.norm(j.axis)))
-            if j.type in ("revolute", "prismatic"):
-                scale = self.unit_scale if j.type == "prismatic" else 1.0
-                lo = (j.lower if j.lower is not None else -math.pi) * scale
-                hi = (j.upper if j.upper is not None else math.pi) * scale
+            if urdf_type != "fixed":
+                ET.SubElement(jt, "axis", xyz=_fmt(_unit_axis_np(j.axis)))
+            if urdf_type in ("revolute", "prismatic"):
+                scale = self.unit_scale if urdf_type == "prismatic" else 1.0
+                if j.lower is not None and j.upper is not None:
+                    lo, hi = j.lower * scale, j.upper * scale
+                else:
+                    # Unlimited prismatic slide in URDF requires numeric bounds; use ±1e6 m (never ±pi*unit_scale!).
+                    lo, hi = -1e6, 1e6
                 ET.SubElement(jt, "limit", lower=_fmt(lo), upper=_fmt(hi), effort=_fmt(j.effort), velocity=_fmt(j.velocity))
-            if j.damping > 0.0 and j.type != "fixed":
+            if j.damping > 0.0 and urdf_type != "fixed":
                 ET.SubElement(jt, "dynamics", damping=_fmt(j.damping))
 
         ET.indent(robot, space="  ")
@@ -491,13 +751,21 @@ class Assembly:
         path: Union[str, Path],
         *,
         collision_approximation: str = "convexHull",
+        include_scene: bool = False,
+        convex_decomposition: bool = False,
+        crease_deg: float = 30.0,
     ) -> Path:
-        """Write an OpenUSD stage with UsdPhysics rigid bodies, mass, collision, and joints.
+        """Write a composable OpenUSD stage with UsdPhysics rigid bodies, mass, collision, and joints.
 
-        Layout (Isaac Sim / USDCraft friendly): ``/<name>`` is the default prim
-        and articulation root; every link is a sibling rigid-body ``Xform``
-        under it with its world rest pose; joints live under ``/<name>/joints``.
-        Units are metres and kilograms, Z up.
+        - `include_scene=False` by default so referencing multiple exported assets
+          into an Isaac Sim stage never injects duplicate `PhysicsScene` prims.
+        - Single static parts (`fixed_base=True` and no joints) emit a static
+          collider without a degenerate 0-DoF articulation.
+        - Fixed-base articulated assemblies anchor the root link via a `FixedJoint`
+          with `body0 = /<name>` (`defaultPrim`) so referencing the asset at a
+          non-origin parent Xform never snaps it back to `(0, 0, 0)`.
+        - Emits `UsdGeom.Mesh.extent`, crease-aware normals, `displayOpacity`,
+          and `UsdPhysics.DriveAPI` damping/effort.
         """
         from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, Vt  # type: ignore[import-not-found]
 
@@ -514,13 +782,37 @@ class Assembly:
         root_xf = UsdGeom.Xform.Define(stage, root_path)
         stage.SetDefaultPrim(root_xf.GetPrim())
 
-        scene = UsdPhysics.Scene.Define(stage, root_path.AppendChild("PhysicsScene"))
-        scene.CreateGravityDirectionAttr().Set(Gf.Vec3f(0.0, 0.0, -1.0))
-        scene.CreateGravityMagnitudeAttr().Set(9.81)
+        if include_scene:
+            scene = UsdPhysics.Scene.Define(stage, Sdf.Path("/PhysicsScene"))
+            scene.CreateGravityDirectionAttr().Set(Gf.Vec3f(0.0, 0.0, -1.0))
+            scene.CreateGravityMagnitudeAttr().Set(9.81)
 
         has_joints = any(l.parent is not None for l in self.links)
-        if has_joints or self.fixed_base:
+        is_static_single = self.fixed_base and not has_joints
+        if has_joints:
             UsdPhysics.ArticulationRootAPI.Apply(root_xf.GetPrim())
+
+        def quatf(q: np.ndarray) -> Any:
+            return Gf.Quatf(float(q[0]), Gf.Vec3f(float(q[1]), float(q[2]), float(q[3])))
+
+        def populate_mesh(mesh_prim: Any, pts_m: np.ndarray, faces_i: np.ndarray, *, with_normals: bool) -> None:
+            mesh_prim.CreatePointsAttr(
+                Vt.Vec3fArray([Gf.Vec3f(float(p[0]), float(p[1]), float(p[2])) for p in pts_m])
+            )
+            mesh_prim.CreateFaceVertexCountsAttr(Vt.IntArray([3] * len(faces_i)))
+            mesh_prim.CreateFaceVertexIndicesAttr(Vt.IntArray([int(i) for i in faces_i.reshape(-1)]))
+            mesh_prim.CreateSubdivisionSchemeAttr().Set(UsdGeom.Tokens.none)
+            lo = pts_m.min(axis=0)
+            hi = pts_m.max(axis=0)
+            mesh_prim.CreateExtentAttr(
+                Vt.Vec3fArray([Gf.Vec3f(float(lo[0]), float(lo[1]), float(lo[2])), Gf.Vec3f(float(hi[0]), float(hi[1]), float(hi[2]))])
+            )
+            if with_normals:
+                fv_n = _creased_facevarying_normals(pts_m, faces_i, crease_deg=crease_deg)
+                mesh_prim.CreateNormalsAttr(
+                    Vt.Vec3fArray([Gf.Vec3f(float(n[0]), float(n[1]), float(n[2])) for n in fv_n])
+                )
+                mesh_prim.SetNormalsInterpolation(UsdGeom.Tokens.faceVarying)
 
         link_paths: dict[str, Sdf.Path] = {}
         for link in self._ordered():
@@ -530,72 +822,96 @@ class Assembly:
             w_xyz, w_rot = self.world_pose(link)
             wq = matrix_to_quat(w_rot)
             xf.AddTranslateOp().Set(Gf.Vec3d(*map(float, w_xyz)))
-            xf.AddOrientOp().Set(Gf.Quatf(float(wq[0]), Gf.Vec3f(float(wq[1]), float(wq[2]), float(wq[3]))))
+            xf.AddOrientOp().Set(quatf(wq))
 
             prim = xf.GetPrim()
-            UsdPhysics.RigidBodyAPI.Apply(prim)
-            inert = self.inertial(link)
-            evals, evecs = inert.principal()
-            pq = matrix_to_quat(evecs)
-            mass_api = UsdPhysics.MassAPI.Apply(prim)
-            mass_api.CreateMassAttr().Set(float(inert.mass))
-            mass_api.CreateCenterOfMassAttr().Set(Gf.Vec3f(*map(float, inert.com)))
-            mass_api.CreateDiagonalInertiaAttr().Set(Gf.Vec3f(*map(float, evals)))
-            mass_api.CreatePrincipalAxesAttr().Set(Gf.Quatf(float(pq[0]), Gf.Vec3f(float(pq[1]), float(pq[2]), float(pq[3]))))
+            if not is_static_single:
+                UsdPhysics.RigidBodyAPI.Apply(prim)
+                inert = self.inertial(link)
+                evals, evecs = inert.principal()
+                pq = matrix_to_quat(evecs)
+                mass_api = UsdPhysics.MassAPI.Apply(prim)
+                mass_api.CreateMassAttr().Set(float(inert.mass))
+                mass_api.CreateCenterOfMassAttr().Set(Gf.Vec3f(*map(float, inert.com)))
+                mass_api.CreateDiagonalInertiaAttr().Set(Gf.Vec3f(*map(float, evals)))
+                mass_api.CreatePrincipalAxesAttr().Set(quatf(pq))
 
-            mesh = UsdGeom.Mesh.Define(stage, lp.AppendChild("geom"))
             pts = link.verts * self.unit_scale
-            mesh.CreatePointsAttr(Vt.Vec3fArray([Gf.Vec3f(float(p[0]), float(p[1]), float(p[2])) for p in pts]))
-            mesh.CreateFaceVertexCountsAttr(Vt.IntArray([3] * len(link.faces)))
-            mesh.CreateFaceVertexIndicesAttr(Vt.IntArray([int(i) for i in link.faces.reshape(-1)]))
-            mesh.CreateSubdivisionSchemeAttr().Set(UsdGeom.Tokens.none)
-            mesh.CreateDisplayColorAttr(Vt.Vec3fArray([Gf.Vec3f(*link.color[:3])]))
-            UsdPhysics.CollisionAPI.Apply(mesh.GetPrim())
-            UsdPhysics.MeshCollisionAPI.Apply(mesh.GetPrim()).CreateApproximationAttr().Set(collision_approximation)
-
-        joints_path = root_path.AppendChild("joints")
-        UsdGeom.Scope.Define(stage, joints_path)
-
-        def quatf(q: np.ndarray) -> Any:
-            return Gf.Quatf(float(q[0]), Gf.Vec3f(float(q[1]), float(q[2]), float(q[3])))
-
-        if self.fixed_base:
-            root = self.root
-            w_xyz, w_rot = self.world_pose(root)
-            fj = UsdPhysics.FixedJoint.Define(stage, joints_path.AppendChild(f"{root.name}_world_fixed"))
-            fj.CreateBody1Rel().SetTargets([link_paths[root.name]])
-            fj.CreateLocalPos0Attr().Set(Gf.Vec3f(*map(float, w_xyz)))
-            fj.CreateLocalRot0Attr().Set(quatf(matrix_to_quat(w_rot)))
-            fj.CreateLocalPos1Attr().Set(Gf.Vec3f(0.0, 0.0, 0.0))
-            fj.CreateLocalRot1Attr().Set(Gf.Quatf(1.0, Gf.Vec3f(0.0, 0.0, 0.0)))
-
-        for link in self._ordered():
-            if link.parent is None:
-                continue
-            j = link.joint
-            jp = joints_path.AppendChild(f"{link.name}_joint")
-            xyz, q_origin = self.origin_m(link)
-            q_axis = quat_x_to(j.axis) if j.type != "fixed" else np.array([1.0, 0.0, 0.0, 0.0])
-            if j.type in ("revolute", "continuous"):
-                uj = UsdPhysics.RevoluteJoint.Define(stage, jp)
-                uj.CreateAxisAttr().Set(UsdPhysics.Tokens.x)
-                if j.type == "revolute" and j.lower is not None and j.upper is not None:
-                    uj.CreateLowerLimitAttr().Set(float(math.degrees(j.lower)))
-                    uj.CreateUpperLimitAttr().Set(float(math.degrees(j.upper)))
-            elif j.type == "prismatic":
-                uj = UsdPhysics.PrismaticJoint.Define(stage, jp)
-                uj.CreateAxisAttr().Set(UsdPhysics.Tokens.x)
-                if j.lower is not None and j.upper is not None:
-                    uj.CreateLowerLimitAttr().Set(float(j.lower * self.unit_scale))
-                    uj.CreateUpperLimitAttr().Set(float(j.upper * self.unit_scale))
+            if convex_decomposition:
+                vis_mesh = UsdGeom.Mesh.Define(stage, lp.AppendChild("visual"))
+                populate_mesh(vis_mesh, pts, link.faces, with_normals=True)
+                vis_mesh.CreateDisplayColorAttr(Vt.Vec3fArray([Gf.Vec3f(*link.color[:3])]))
+                if link.color[3] < 1.0:
+                    vis_mesh.CreateDisplayOpacityAttr(Vt.FloatArray([float(link.color[3])]))
+                hulls = _decompose_convex_hulls(pts, link.faces)
+                for idx, (hv, hf) in enumerate(hulls):
+                    cmesh = UsdGeom.Mesh.Define(stage, lp.AppendChild(f"collision_{idx}"))
+                    populate_mesh(cmesh, hv, hf, with_normals=False)
+                    cmesh.CreatePurposeAttr().Set(UsdGeom.Tokens.guide)
+                    UsdPhysics.CollisionAPI.Apply(cmesh.GetPrim())
+                    UsdPhysics.MeshCollisionAPI.Apply(cmesh.GetPrim()).CreateApproximationAttr().Set("convexHull")
             else:
-                uj = UsdPhysics.FixedJoint.Define(stage, jp)
-            uj.CreateBody0Rel().SetTargets([link_paths[link.parent]])
-            uj.CreateBody1Rel().SetTargets([link_paths[link.name]])
-            uj.CreateLocalPos0Attr().Set(Gf.Vec3f(*map(float, xyz)))
-            uj.CreateLocalRot0Attr().Set(quatf(quat_mul(q_origin, q_axis)))
-            uj.CreateLocalPos1Attr().Set(Gf.Vec3f(0.0, 0.0, 0.0))
-            uj.CreateLocalRot1Attr().Set(quatf(q_axis))
+                mesh = UsdGeom.Mesh.Define(stage, lp.AppendChild("geom"))
+                populate_mesh(mesh, pts, link.faces, with_normals=True)
+                mesh.CreateDisplayColorAttr(Vt.Vec3fArray([Gf.Vec3f(*link.color[:3])]))
+                if link.color[3] < 1.0:
+                    mesh.CreateDisplayOpacityAttr(Vt.FloatArray([float(link.color[3])]))
+                UsdPhysics.CollisionAPI.Apply(mesh.GetPrim())
+                UsdPhysics.MeshCollisionAPI.Apply(mesh.GetPrim()).CreateApproximationAttr().Set(collision_approximation)
+
+        if has_joints:
+            joints_path = root_path.AppendChild("joints")
+            UsdGeom.Scope.Define(stage, joints_path)
+
+            if self.fixed_base:
+                root = self.root
+                w_xyz, w_rot = self.world_pose(root)
+                fj = UsdPhysics.FixedJoint.Define(stage, joints_path.AppendChild(f"{root.name}_root_fixed"))
+                # Anchor to defaultPrim Xform (static frame) instead of world so referencing
+                # the asset at a non-origin parent Xform never snaps back to (0, 0, 0).
+                fj.CreateBody0Rel().SetTargets([root_path])
+                fj.CreateBody1Rel().SetTargets([link_paths[root.name]])
+                fj.CreateLocalPos0Attr().Set(Gf.Vec3f(*map(float, w_xyz)))
+                fj.CreateLocalRot0Attr().Set(quatf(matrix_to_quat(w_rot)))
+                fj.CreateLocalPos1Attr().Set(Gf.Vec3f(0.0, 0.0, 0.0))
+                fj.CreateLocalRot1Attr().Set(Gf.Quatf(1.0, Gf.Vec3f(0.0, 0.0, 0.0)))
+
+            for link in self._ordered():
+                if link.parent is None:
+                    continue
+                j = link.joint
+                jp = joints_path.AppendChild(f"{link.name}_joint")
+                xyz, q_origin = self.origin_m(link)
+                q_axis = quat_x_to(j.axis) if j.type != "fixed" else np.array([1.0, 0.0, 0.0, 0.0])
+                drive_type: Optional[str] = None
+                if j.type in ("revolute", "continuous"):
+                    uj = UsdPhysics.RevoluteJoint.Define(stage, jp)
+                    uj.CreateAxisAttr().Set(UsdPhysics.Tokens.x)
+                    drive_type = "angular"
+                    if j.type == "revolute" and j.lower is not None and j.upper is not None:
+                        uj.CreateLowerLimitAttr().Set(float(math.degrees(j.lower)))
+                        uj.CreateUpperLimitAttr().Set(float(math.degrees(j.upper)))
+                elif j.type == "prismatic":
+                    uj = UsdPhysics.PrismaticJoint.Define(stage, jp)
+                    uj.CreateAxisAttr().Set(UsdPhysics.Tokens.x)
+                    drive_type = "linear"
+                    if j.lower is not None and j.upper is not None:
+                        uj.CreateLowerLimitAttr().Set(float(j.lower * self.unit_scale))
+                        uj.CreateUpperLimitAttr().Set(float(j.upper * self.unit_scale))
+                else:
+                    uj = UsdPhysics.FixedJoint.Define(stage, jp)
+                uj.CreateBody0Rel().SetTargets([link_paths[link.parent]])
+                uj.CreateBody1Rel().SetTargets([link_paths[link.name]])
+                uj.CreateLocalPos0Attr().Set(Gf.Vec3f(*map(float, xyz)))
+                uj.CreateLocalRot0Attr().Set(quatf(quat_mul(q_origin, q_axis)))
+                uj.CreateLocalPos1Attr().Set(Gf.Vec3f(0.0, 0.0, 0.0))
+                uj.CreateLocalRot1Attr().Set(quatf(q_axis))
+                if drive_type is not None and j.damping > 0.0:
+                    drive = UsdPhysics.DriveAPI.Apply(uj.GetPrim(), drive_type)
+                    drive.CreateTypeAttr().Set("force")
+                    drive.CreateStiffnessAttr().Set(0.0)
+                    drive.CreateDampingAttr().Set(float(j.damping))
+                    drive.CreateMaxForceAttr().Set(float(j.effort))
 
         stage.GetRootLayer().Save()
         return out
@@ -603,7 +919,12 @@ class Assembly:
     # -- STEP -----------------------------------------------------------------
 
     def export_step(self, out_dir: Union[str, Path]) -> list[Path]:
-        """Write one exact B-rep STEP file per program-backed link (in its link frame)."""
+        """Write one exact B-rep STEP file per program-backed link (millimetre assemblies)."""
+        if abs(self.unit_scale - 1e-3) > 1e-12:
+            raise ValueError(
+                f"STEP export emits SI_UNIT(.MILLI.,.METRE.) and requires unit_scale=1e-3, "
+                f"got unit_scale={self.unit_scale}"
+            )
         out = Path(out_dir)
         paths = []
         for link in self.links:
@@ -611,12 +932,31 @@ class Assembly:
                 paths.append(link.program.export_step(link.theta, out / f"{link.name}.step"))
         return paths
 
-    def export_all(self, out_dir: Union[str, Path]) -> dict[str, Any]:
+    def export_all(
+        self,
+        out_dir: Union[str, Path],
+        *,
+        collision_approximation: str = "convexHull",
+        convex_decomposition: bool = False,
+        include_scene: bool = False,
+        floor: bool = True,
+        light: bool = True,
+    ) -> dict[str, Any]:
         out = Path(out_dir)
         return {
-            "usd": self.export_usd(out / f"{self.name}.usda"),
-            "mjcf": self.export_mjcf(out),
-            "urdf": self.export_urdf(out),
+            "usd": self.export_usd(
+                out / f"{self.name}.usda",
+                collision_approximation=collision_approximation,
+                include_scene=include_scene,
+                convex_decomposition=convex_decomposition,
+            ),
+            "mjcf": self.export_mjcf(
+                out,
+                floor=floor,
+                light=light,
+                convex_decomposition=convex_decomposition,
+            ),
+            "urdf": self.export_urdf(out, convex_decomposition=convex_decomposition),
             "step": self.export_step(out / "step"),
         }
 
@@ -631,11 +971,17 @@ def export_part(
     fixed_base: bool = False,
     origin_xyz: Sequence[float] = (0.0, 0.0, 0.0),
     color: tuple[float, float, float, float] = (0.7, 0.7, 0.75, 1.0),
+    collision_approximation: str = "convexHull",
+    convex_decomposition: bool = False,
 ) -> dict[str, Any]:
     """Export a single CAD part as USD + MJCF + URDF + STEP (free-floating by default)."""
     asm = Assembly(name, fixed_base=fixed_base)
     asm.add_link(name, program, theta=theta, density=density, origin_xyz=origin_xyz, color=color)
-    return asm.export_all(out_dir)
+    return asm.export_all(
+        out_dir,
+        collision_approximation=collision_approximation,
+        convex_decomposition=convex_decomposition,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -674,20 +1020,33 @@ def validate_mjcf(path: Union[str, Path], *, steps: int = 500) -> dict[str, Any]
 
 
 def validate_usd(path: Union[str, Path]) -> dict[str, Any]:
-    """Open the stage and check UsdPhysics content and joint-frame consistency."""
+    """Open the stage and check UsdPhysics content, mesh extents, inertia, and joint poses."""
     from pxr import Gf, Usd, UsdGeom, UsdPhysics  # type: ignore[import-not-found]
 
     stage = Usd.Stage.Open(str(path))
     issues: list[str] = []
     bodies, joints, masses = [], [], {}
     xcache = UsdGeom.XformCache()
+
+    def _quat_to_np(q: Any) -> np.ndarray:
+        im = q.GetImaginary()
+        return np.array([float(q.GetReal()), float(im[0]), float(im[1]), float(im[2])], dtype=np.float64)
+
     for prim in stage.Traverse():
+        if prim.IsA(UsdGeom.Mesh):
+            ext = UsdGeom.Mesh(prim).GetExtentAttr().Get()
+            if ext is None or len(ext) != 2:
+                issues.append(f"{prim.GetPath()} missing UsdGeom.Mesh extent")
         if prim.HasAPI(UsdPhysics.RigidBodyAPI):
             bodies.append(prim)
-            m = UsdPhysics.MassAPI(prim).GetMassAttr().Get()
+            mass_api = UsdPhysics.MassAPI(prim)
+            m = mass_api.GetMassAttr().Get()
             masses[prim.GetName()] = float(m) if m is not None else 0.0
             if not m or m <= 0.0:
                 issues.append(f"{prim.GetPath()} has no positive mass")
+            diag = mass_api.GetDiagonalInertiaAttr().Get()
+            if diag is None or min(float(diag[0]), float(diag[1]), float(diag[2])) <= 0.0:
+                issues.append(f"{prim.GetPath()} has non-positive diagonalInertia: {diag}")
             has_col = any(c.HasAPI(UsdPhysics.CollisionAPI) for c in prim.GetChildren())
             if not has_col:
                 issues.append(f"{prim.GetPath()} has no collision geometry")
@@ -700,17 +1059,23 @@ def validate_usd(path: Union[str, Path]) -> dict[str, Any]:
                 issues.append(f"{prim.GetPath()} has no body1")
                 continue
 
-            def world_point(body_targets: list, local_pos: Any) -> Gf.Vec3d:
+            def world_frame(body_targets: list, local_pos: Any, local_rot: Any) -> tuple[Gf.Vec3d, np.ndarray]:
                 lp = Gf.Vec3d(*local_pos)
+                lr = quat_to_matrix(_quat_to_np(local_rot))
                 if not body_targets:
-                    return lp
-                m = xcache.GetLocalToWorldTransform(stage.GetPrimAtPath(body_targets[0]))
-                return m.Transform(lp)
+                    return lp, lr
+                xf = xcache.GetLocalToWorldTransform(stage.GetPrimAtPath(body_targets[0]))
+                # GfMatrix4d uses row-vector convention: rotation matrix for column vectors is transpose.
+                rot_b = np.array(xf.ExtractRotationMatrix(), dtype=np.float64).T
+                return xf.Transform(lp), rot_b @ lr
 
-            p0 = world_point(b0, j.GetLocalPos0Attr().Get())
-            p1 = world_point(b1, j.GetLocalPos1Attr().Get())
+            p0, r0 = world_frame(b0, j.GetLocalPos0Attr().Get(), j.GetLocalRot0Attr().Get())
+            p1, r1 = world_frame(b1, j.GetLocalPos1Attr().Get(), j.GetLocalRot1Attr().Get())
             if (p0 - p1).GetLength() > 1e-6:
-                issues.append(f"{prim.GetPath()} joint frames disagree by {(p0 - p1).GetLength():.3g} m")
+                issues.append(f"{prim.GetPath()} joint origins disagree by {(p0 - p1).GetLength():.3g} m")
+            rot_err = float(np.linalg.norm(r0 - r1))
+            if rot_err > 1e-4:
+                issues.append(f"{prim.GetPath()} joint orientations disagree by {rot_err:.3g}")
     root = stage.GetDefaultPrim()
     return {
         "rigid_bodies": len(bodies),

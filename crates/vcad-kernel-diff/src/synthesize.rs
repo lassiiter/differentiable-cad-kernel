@@ -67,56 +67,67 @@
 //! a silently partial seeding: a step that crosses a topology change has no
 //! meaningful derivative.
 
+use std::collections::BTreeMap;
+
 use vcad_kernel_geom::{
     ConeSurface, CylinderSurface, Plane, SphereSurface, Surface, SurfaceKind, TorusSurface,
 };
 use vcad_kernel_math::{Point3, Vec3};
 use vcad_kernel_primitives::BRepSolid;
-use vcad_kernel_tessellate::frozen::{topology_signature, FrozenError};
+use vcad_kernel_tessellate::frozen::{topology_signature, FrozenError, TopologySignature};
 
+use crate::seam::solid_bbox_diag;
 use crate::{DiffError, ParamSeeding, SurfaceSeed};
 
-/// Matching tolerance (mm) for geometric surface identity across a rebuild.
-///
-/// The house convention: far above the O(h · velocity) ≈ 1e-6 mm motion of a
-/// derivative step, far below feature separation. Distinct features never both
-/// fall inside this ball of a base surface; a rebuilt copy of the *same*
-/// surface always does.
-const MATCH_TOL: f64 = 1e-3;
+/// Scale-aware matching and noise-floor tolerances derived from the base
+/// solid's bounding-box diagonal, so synthesis works equally well on mm-scale
+/// CAD models and SI metre-scale robotics assets.
+#[derive(Debug, Clone, Copy)]
+struct SynthTols {
+    /// Max surface-offset / radius / center mismatch across a `±h` probe.
+    match_tol: f64,
+    /// Max face-centroid drift for disambiguating coplanar or conical faces.
+    ref_tol: f64,
+    /// Max `sin(angle)` (`‖a × b‖`) for axis/normal alignment across `±h`.
+    angle_tol: f64,
+    /// Max position/radius delta for accepting two store copies as duplicates.
+    dup_pos_eps: f64,
+    /// Max `sin(angle)` for accepting two store copies as duplicates.
+    dup_angle_eps: f64,
+    /// Noise floor below which extracted seed components are treated as zero.
+    zero_tol: f64,
+}
 
-/// Alignment tolerance for axes / normals: two directions are "the same up to
-/// sign" when `|a · b| > 1 − ANGLE_TOL`. The geometric axis of a blend or the
-/// normal of a face is exact across rebuilds (only the *reference* direction
-/// rotates), so this only has to reject genuinely different orientations.
-const ANGLE_TOL: f64 = 1e-4;
-
-/// Two matched candidates in the *same* perturbed build are accepted as
-/// duplicate copies (rather than an ambiguous match) only if they agree to
-/// this tolerance. Duplicate store copies are bit-identical (~1e-12 apart);
-/// two distinct features close enough to both match a base surface would sit
-/// ~`MATCH_TOL` apart and trip the ambiguity error instead.
-const SAME_EPS: f64 = 1e-6;
-
-/// A seed component below this magnitude (in every element) is treated as
-/// numerically zero and dropped, keeping seedings sparse and honest.
-///
-/// The central-difference roundoff floor at `h = 1e-6` on mm-scale geometry is
-/// ≈ ε · |field| / (2h) ≈ 1e-9; this threshold sits an order or two above that
-/// noise and seven orders below the genuine O(1) seed magnitudes these models
-/// produce, so it never drops a real seed nor keeps a spurious one.
-const ZERO_TOL: f64 = 1e-7;
+impl SynthTols {
+    fn from_scale(scale: f64) -> Self {
+        let s = scale.max(1e-6);
+        Self {
+            match_tol: (1e-4 * s).min(1e-3).max(1e-7),
+            ref_tol: (5e-3 * s).max(1e-4),
+            angle_tol: 5e-3, // ~0.28° linear in angle
+            dup_pos_eps: (1e-10 * s).max(1e-12),
+            dup_angle_eps: 1e-10,
+            zero_tol: (1e-9 * s).min(1e-7).max(1e-12),
+        }
+    }
+}
 
 /// The frame-invariant geometric identity of a surface, extracted once per
-/// surface per build. Only the kinds the seed vocabulary can express are
-/// represented; other kinds are rejected up front ([`DiffError::UnsupportedSynthesis`]).
+/// live referenced surface per build. Only the kinds the seed vocabulary can
+/// express are represented; other kinds are rejected up front
+/// ([`DiffError::UnsupportedSynthesis`]).
 #[derive(Debug, Clone, Copy)]
 enum SurfInfo {
-    /// Plane as `{x : normal · (x − origin) = 0}` (normal defined up to sign).
+    /// Plane as `{x : normal · (x − origin) = 0}` (normal defined up to sign),
+    /// paired with the centroid of its referencing face vertices to
+    /// disambiguate distinct coplanar pads/flanges.
     Plane {
         /// Unit normal.
         normal: Vec3,
         /// A point on the plane.
         origin: Point3,
+        /// Representative point on the trimmed face(s) referencing this plane.
+        ref_point: Option<Point3>,
     },
     /// Cylinder by axis line, radius (axis defined up to sign; `center` sits
     /// anywhere on the axis line).
@@ -135,15 +146,18 @@ enum SurfInfo {
         /// Radius.
         radius: f64,
     },
-    /// Cone by apex, axis (up to sign — the implicit form is symmetric under
-    /// a flip) and half-angle.
+    /// Cone by apex, signed axis (apex → nappe), half-angle, and a face
+    /// centroid so shallow-draft cones match on the actual trimmed wall rather
+    /// than on a distant fast-moving apex.
     Cone {
         /// Apex point.
         apex: Point3,
-        /// Unit axis.
+        /// Unit axis (signed, pointing into the meshed nappe).
         axis: Vec3,
         /// Half-angle (radians).
         half_angle: f64,
+        /// Representative point on the trimmed cone wall.
+        ref_point: Option<Point3>,
     },
     /// Torus by center, axis (up to sign) and both radii.
     Torus {
@@ -173,13 +187,14 @@ impl SurfInfo {
 
 /// Extract the frame-invariant identity of a surface, or reject a kind the
 /// seed vocabulary cannot express.
-fn surf_info(s: &dyn Surface) -> Result<SurfInfo, DiffError> {
+fn surf_info(s: &dyn Surface, ref_point: Option<Point3>) -> Result<SurfInfo, DiffError> {
     match s.surface_type() {
         SurfaceKind::Plane => {
             let p = crate::downcast::<Plane>(s, SurfaceKind::Plane)?;
             Ok(SurfInfo::Plane {
                 normal: *p.normal_dir.as_ref(),
                 origin: p.origin,
+                ref_point,
             })
         }
         SurfaceKind::Cylinder => {
@@ -203,6 +218,7 @@ fn surf_info(s: &dyn Surface) -> Result<SurfInfo, DiffError> {
                 apex: c.apex,
                 axis: *c.axis.as_ref(),
                 half_angle: c.half_angle,
+                ref_point,
             })
         }
         SurfaceKind::Torus => {
@@ -218,13 +234,36 @@ fn surf_info(s: &dyn Surface) -> Result<SurfInfo, DiffError> {
     }
 }
 
-/// Extract every surface's identity from a build.
-fn build_infos(brep: &BRepSolid) -> Result<Vec<SurfInfo>, DiffError> {
-    brep.geometry
-        .surfaces
-        .iter()
-        .map(|s| surf_info(s.as_ref()))
-        .collect()
+/// Extract the identity of every **live** (face-referenced) surface in a build,
+/// paired with its original store index and the centroid of the loop vertices
+/// of the face(s) referencing it. Orphaned surfaces left in the geometry store
+/// by booleans are ignored so they can never cause spurious mismatches.
+fn build_infos(brep: &BRepSolid) -> Result<Vec<(usize, SurfInfo)>, DiffError> {
+    let topo = &brep.topology;
+    let mut accum: BTreeMap<usize, (Vec3, usize)> = BTreeMap::new();
+    for face in topo.faces.values() {
+        let entry = accum
+            .entry(face.surface_index)
+            .or_insert((Vec3::new(0.0, 0.0, 0.0), 0));
+        let loops = std::iter::once(face.outer_loop).chain(face.inner_loops.iter().copied());
+        for loop_id in loops {
+            for he in topo.loop_half_edges(loop_id) {
+                let p = topo.vertices[topo.half_edges[he].origin].point;
+                entry.0 += Vec3::new(p.x, p.y, p.z);
+                entry.1 += 1;
+            }
+        }
+    }
+    let mut out = Vec::with_capacity(accum.len());
+    for (sidx, (sum, count)) in accum {
+        let ref_point = (count > 0).then(|| {
+            let inv = 1.0 / (count as f64);
+            Point3::new(sum.x * inv, sum.y * inv, sum.z * inv)
+        });
+        let info = surf_info(brep.geometry.surfaces[sidx].as_ref(), ref_point)?;
+        out.push((sidx, info));
+    }
+    Ok(out)
 }
 
 /// Perpendicular component of `v` with respect to the unit axis `axis`.
@@ -232,23 +271,41 @@ fn reject(v: Vec3, axis: Vec3) -> Vec3 {
     v - axis * v.dot(axis)
 }
 
-/// Whether two surface identities are the same surface, up to `MATCH_TOL` and
-/// axis/normal sign. Only compares frame-invariant quantities.
-fn same_surface(a: &SurfInfo, b: &SurfInfo) -> bool {
+/// Distance from `p` to a cone surface (signed radial offset in normal direction).
+fn cone_point_residual(apex: Point3, axis: Vec3, half_angle: f64, p: Point3) -> f64 {
+    let d = p - apex;
+    let h = d.dot(axis);
+    let rho = (d - axis * h).norm();
+    (rho * half_angle.cos() - h * half_angle.sin()).abs()
+}
+
+/// Whether two surface identities are the same surface within `tols`.
+fn same_surface(a: &SurfInfo, b: &SurfInfo, tols: &SynthTols) -> bool {
     match (a, b) {
         (
             SurfInfo::Plane {
                 normal: na,
                 origin: oa,
+                ref_point: ra,
             },
             SurfInfo::Plane {
                 normal: nb,
                 origin: ob,
+                ref_point: rb,
             },
         ) => {
-            // Same normal up to sign, and the same plane (perpendicular
-            // distance between them is small).
-            na.dot(*nb).abs() > 1.0 - ANGLE_TOL && (*oa - *ob).dot(*na).abs() < MATCH_TOL
+            if na.cross(*nb).norm() >= tols.angle_tol {
+                return false;
+            }
+            if (*oa - *ob).dot(*na).abs() >= tols.match_tol {
+                return false;
+            }
+            if let (Some(pa), Some(pb)) = (ra, rb) {
+                if (*pa - *pb).norm() >= tols.ref_tol {
+                    return false;
+                }
+            }
+            true
         }
         (
             SurfInfo::Cylinder {
@@ -262,12 +319,9 @@ fn same_surface(a: &SurfInfo, b: &SurfInfo) -> bool {
                 radius: rb,
             },
         ) => {
-            // Same axis line up to sign (parallel axes + coincident lines) and
-            // same radius. The line distance is the perpendicular part of the
-            // center offset, so a center slid along the axis does not matter.
-            aa.dot(*ab).abs() > 1.0 - ANGLE_TOL
-                && (ra - rb).abs() < MATCH_TOL
-                && reject(*ca - *cb, *aa).norm() < MATCH_TOL
+            aa.cross(*ab).norm() < tols.angle_tol
+                && (ra - rb).abs() < tols.match_tol
+                && reject(*ca - *cb, *aa).norm() < tols.match_tol
         }
         (
             SurfInfo::Sphere {
@@ -278,24 +332,36 @@ fn same_surface(a: &SurfInfo, b: &SurfInfo) -> bool {
                 center: cb,
                 radius: rb,
             },
-        ) => (*ca - *cb).norm() < MATCH_TOL && (ra - rb).abs() < MATCH_TOL,
+        ) => (*ca - *cb).norm() < tols.match_tol && (ra - rb).abs() < tols.match_tol,
         (
             SurfInfo::Cone {
                 apex: pa,
                 axis: aa,
                 half_angle: ha,
+                ref_point: ra,
             },
             SurfInfo::Cone {
                 apex: pb,
                 axis: ab,
                 half_angle: hb,
+                ref_point: rb,
             },
         ) => {
-            // The apex is a real point of the geometry (no along-axis gauge);
-            // only the axis sign is free.
-            aa.dot(*ab).abs() > 1.0 - ANGLE_TOL
-                && (*pa - *pb).norm() < MATCH_TOL
-                && (ha - hb).abs() < MATCH_TOL
+            // Signed axis alignment prevents matching opposite nappes.
+            if aa.dot(*ab) <= 0.0 || aa.cross(*ab).norm() >= tols.angle_tol {
+                return false;
+            }
+            if (ha - hb).abs() >= tols.angle_tol.max(1e-2) {
+                return false;
+            }
+            match (ra, rb) {
+                (Some(p_a), Some(p_b)) => {
+                    (*p_a - *p_b).norm() < tols.ref_tol
+                        && cone_point_residual(*pb, *ab, *hb, *p_a) < tols.match_tol
+                        && cone_point_residual(*pa, *aa, *ha, *p_b) < tols.match_tol
+                }
+                _ => (*pa - *pb).norm() < tols.match_tol,
+            }
         }
         (
             SurfInfo::Torus {
@@ -311,10 +377,10 @@ fn same_surface(a: &SurfInfo, b: &SurfInfo) -> bool {
                 minor: nb,
             },
         ) => {
-            aa.dot(*ab).abs() > 1.0 - ANGLE_TOL
-                && (*ca - *cb).norm() < MATCH_TOL
-                && (ma - mb).abs() < MATCH_TOL
-                && (na - nb).abs() < MATCH_TOL
+            aa.cross(*ab).norm() < tols.angle_tol
+                && (*ca - *cb).norm() < tols.match_tol
+                && (ma - mb).abs() < tols.match_tol
+                && (na - nb).abs() < tols.match_tol
         }
         _ => false,
     }
@@ -323,27 +389,30 @@ fn same_surface(a: &SurfInfo, b: &SurfInfo) -> bool {
 /// Find the perturbed counterpart of `base` among `others`.
 ///
 /// Returns the matched identity. Multiple candidates are accepted only when
-/// they are mutually identical (duplicate store copies); genuinely distinct
-/// candidates inside `MATCH_TOL` are a hard [`DiffError::AmbiguousMatch`]. No
-/// candidate is a census change, reported as a topology change.
+/// they are mutually identical (duplicate store copies within `dup_*_eps`);
+/// genuinely distinct candidates inside `match_tol` are a hard
+/// [`DiffError::AmbiguousMatch`]. No candidate is a census change, reported as
+/// a topology change.
 fn find_match(
     base_index: usize,
     base: &SurfInfo,
-    base_sig: vcad_kernel_tessellate::frozen::TopologySignature,
-    actual_sig: vcad_kernel_tessellate::frozen::TopologySignature,
-    others: &[SurfInfo],
+    base_sig: TopologySignature,
+    actual_sig: TopologySignature,
+    others: &[(usize, SurfInfo)],
+    tols: &SynthTols,
 ) -> Result<SurfInfo, DiffError> {
-    let mut candidates = others.iter().filter(|o| same_surface(base, o));
+    let mut candidates = others
+        .iter()
+        .map(|(_, info)| info)
+        .filter(|o| same_surface(base, o, tols));
     let Some(first) = candidates.next() else {
-        // A base surface with no perturbed counterpart: the census changed
-        // even if the (cheap) signature happened to collide.
         return Err(DiffError::Frozen(FrozenError::TopologyChanged {
             expected: base_sig,
             actual: actual_sig,
         }));
     };
     for other in candidates {
-        if !same_surface(first, other) || !close_enough(first, other, SAME_EPS) {
+        if !close_enough(first, other, tols) {
             return Err(DiffError::AmbiguousMatch { base_index });
         }
     }
@@ -351,19 +420,24 @@ fn find_match(
 }
 
 /// Tight geometric agreement of two identities (for the duplicate-vs-ambiguous
-/// decision): same kind and all frame-invariant fields within `eps`.
-fn close_enough(a: &SurfInfo, b: &SurfInfo, eps: f64) -> bool {
+/// decision): uses linear angle `‖a × b‖` and tight `dup_pos_eps` so
+/// stationary vs slow-moving/tilting coplanar faces are never conflated.
+fn close_enough(a: &SurfInfo, b: &SurfInfo, tols: &SynthTols) -> bool {
+    let peps = tols.dup_pos_eps;
+    let aeps = tols.dup_angle_eps;
     match (a, b) {
         (
             SurfInfo::Plane {
                 normal: na,
                 origin: oa,
+                ..
             },
             SurfInfo::Plane {
                 normal: nb,
                 origin: ob,
+                ..
             },
-        ) => na.dot(*nb).abs() > 1.0 - eps && (*oa - *ob).dot(*na).abs() < eps,
+        ) => na.cross(*nb).norm() < aeps && (*oa - *ob).dot(*na).abs() < peps,
         (
             SurfInfo::Cylinder {
                 center: ca,
@@ -376,9 +450,9 @@ fn close_enough(a: &SurfInfo, b: &SurfInfo, eps: f64) -> bool {
                 radius: rb,
             },
         ) => {
-            aa.dot(*ab).abs() > 1.0 - eps
-                && (ra - rb).abs() < eps
-                && reject(*ca - *cb, *aa).norm() < eps
+            aa.cross(*ab).norm() < aeps
+                && (ra - rb).abs() < peps
+                && reject(*ca - *cb, *aa).norm() < peps
         }
         (
             SurfInfo::Sphere {
@@ -389,19 +463,26 @@ fn close_enough(a: &SurfInfo, b: &SurfInfo, eps: f64) -> bool {
                 center: cb,
                 radius: rb,
             },
-        ) => (*ca - *cb).norm() < eps && (ra - rb).abs() < eps,
+        ) => (*ca - *cb).norm() < peps && (ra - rb).abs() < peps,
         (
             SurfInfo::Cone {
                 apex: pa,
                 axis: aa,
                 half_angle: ha,
+                ..
             },
             SurfInfo::Cone {
                 apex: pb,
                 axis: ab,
                 half_angle: hb,
+                ..
             },
-        ) => aa.dot(*ab).abs() > 1.0 - eps && (*pa - *pb).norm() < eps && (ha - hb).abs() < eps,
+        ) => {
+            aa.dot(*ab) > 0.0
+                && aa.cross(*ab).norm() < aeps
+                && (*pa - *pb).norm() < peps
+                && (ha - hb).abs() < aeps
+        }
         (
             SurfInfo::Torus {
                 center: ca,
@@ -416,10 +497,10 @@ fn close_enough(a: &SurfInfo, b: &SurfInfo, eps: f64) -> bool {
                 minor: nb,
             },
         ) => {
-            aa.dot(*ab).abs() > 1.0 - eps
-                && (*ca - *cb).norm() < eps
-                && (ma - mb).abs() < eps
-                && (na - nb).abs() < eps
+            aa.cross(*ab).norm() < aeps
+                && (*ca - *cb).norm() < peps
+                && (ma - mb).abs() < peps
+                && (na - nb).abs() < peps
         }
         _ => false,
     }
@@ -461,6 +542,7 @@ fn extract_seeds(
     plus: &SurfInfo,
     minus: &SurfInfo,
     h: f64,
+    zero_tol: f64,
 ) {
     let two_h = 2.0 * h;
     match (base, plus, minus) {
@@ -468,19 +550,22 @@ fn extract_seeds(
             SurfInfo::Plane {
                 normal: n0,
                 origin: o0,
+                ..
             },
             SurfInfo::Plane {
                 normal: np,
                 origin: op,
+                ..
             },
             SurfInfo::Plane {
                 normal: nm,
                 origin: om,
+                ..
             },
         ) => {
             // Normal tilt: ω = n0 × ṅ (in-plane spin along n0 is gauge).
             let omega = extract_axis_omega(*n0, *np, *nm, two_h);
-            push_rotate(seeding, index, omega);
+            push_rotate(seeding, index, omega, zero_tol);
             // Normal offset velocity evaluated AT the base origin o0 using each
             // perturbed plane's own aligned normal: invariant to arbitrary
             // in-plane origin drift on the tilted planes.
@@ -489,7 +574,7 @@ fn extract_seeds(
             let sp = (*op - *o0).dot(np_a);
             let sm = (*om - *o0).dot(nm_a);
             let velocity = *n0 * ((sp - sm) / two_h);
-            push_translate(seeding, index, velocity);
+            push_translate(seeding, index, velocity, zero_tol);
         }
         (
             SurfInfo::Cylinder {
@@ -509,18 +594,18 @@ fn extract_seeds(
             },
         ) => {
             let radius_rate = (rp - rm) / two_h;
-            if radius_rate.abs() > ZERO_TOL {
+            if radius_rate.abs() > zero_tol {
                 seeding.seed(index, SurfaceSeed::CylinderRadius { rate: radius_rate });
             }
             let omega = extract_axis_omega(*a0, *ap, *am, two_h);
-            push_rotate(seeding, index, omega);
+            push_rotate(seeding, index, omega, zero_tol);
             // Project base center c0 onto each perturbed axis line before
             // differencing: invariant to arbitrary along-axis center slides
             // even when the axis tilts (avoids λ·ȧ contamination).
             let pp = project_onto_line(*c0, *cp, *ap);
             let pm = project_onto_line(*c0, *cm, *am);
             let velocity = reject((pp - pm) / two_h, *a0);
-            push_translate(seeding, index, velocity);
+            push_translate(seeding, index, velocity, zero_tol);
         }
         (
             SurfInfo::Sphere { .. },
@@ -534,11 +619,11 @@ fn extract_seeds(
             },
         ) => {
             let radius_rate = (rp - rm) / two_h;
-            if radius_rate.abs() > ZERO_TOL {
+            if radius_rate.abs() > zero_tol {
                 seeding.seed(index, SurfaceSeed::SphereRadius { rate: radius_rate });
             }
             let velocity = (*cp - *cm) / two_h;
-            push_translate(seeding, index, velocity);
+            push_translate(seeding, index, velocity, zero_tol);
         }
         (
             SurfInfo::Cone { axis: a0, .. },
@@ -546,22 +631,24 @@ fn extract_seeds(
                 apex: pp,
                 axis: ap,
                 half_angle: hp,
+                ..
             },
             SurfInfo::Cone {
                 apex: pm,
                 axis: am,
                 half_angle: hm,
+                ..
             },
         ) => {
             // The apex has no translational gauge: seed its full velocity.
             let angle_rate = (hp - hm) / two_h;
-            if angle_rate.abs() > ZERO_TOL {
+            if angle_rate.abs() > zero_tol {
                 seeding.seed(index, SurfaceSeed::ConeAngle { rate: angle_rate });
             }
             let omega = extract_axis_omega(*a0, *ap, *am, two_h);
-            push_rotate(seeding, index, omega);
+            push_rotate(seeding, index, omega, zero_tol);
             let velocity = (*pp - *pm) / two_h;
-            push_translate(seeding, index, velocity);
+            push_translate(seeding, index, velocity, zero_tol);
         }
         (
             SurfInfo::Torus { axis: a0, .. },
@@ -579,17 +666,17 @@ fn extract_seeds(
             },
         ) => {
             let major_rate = (mp - mm) / two_h;
-            if major_rate.abs() > ZERO_TOL {
+            if major_rate.abs() > zero_tol {
                 seeding.seed(index, SurfaceSeed::TorusMajorRadius { rate: major_rate });
             }
             let minor_rate = (np - nm) / two_h;
-            if minor_rate.abs() > ZERO_TOL {
+            if minor_rate.abs() > zero_tol {
                 seeding.seed(index, SurfaceSeed::TorusMinorRadius { rate: minor_rate });
             }
             let omega = extract_axis_omega(*a0, *ap, *am, two_h);
-            push_rotate(seeding, index, omega);
+            push_rotate(seeding, index, omega, zero_tol);
             let velocity = (*cp - *cm) / two_h;
-            push_translate(seeding, index, velocity);
+            push_translate(seeding, index, velocity, zero_tol);
         }
         // find_match guarantees kinds agree, so the mixed arms are unreachable.
         _ => unreachable!("matched surfaces share a kind"),
@@ -597,45 +684,106 @@ fn extract_seeds(
 }
 
 /// Push a `Translate` seed unless it is numerically zero in every component.
-fn push_translate(seeding: &mut ParamSeeding, index: usize, velocity: Vec3) {
-    if velocity.x.abs() > ZERO_TOL || velocity.y.abs() > ZERO_TOL || velocity.z.abs() > ZERO_TOL {
+fn push_translate(seeding: &mut ParamSeeding, index: usize, velocity: Vec3, zero_tol: f64) {
+    if velocity.x.abs() > zero_tol || velocity.y.abs() > zero_tol || velocity.z.abs() > zero_tol {
         seeding.seed(index, SurfaceSeed::Translate { velocity });
     }
 }
 
 /// Push a `Rotate` seed unless it is numerically zero in every component.
-fn push_rotate(seeding: &mut ParamSeeding, index: usize, angular_velocity: Vec3) {
-    if angular_velocity.x.abs() > ZERO_TOL
-        || angular_velocity.y.abs() > ZERO_TOL
-        || angular_velocity.z.abs() > ZERO_TOL
+fn push_rotate(seeding: &mut ParamSeeding, index: usize, angular_velocity: Vec3, zero_tol: f64) {
+    if angular_velocity.x.abs() > zero_tol
+        || angular_velocity.y.abs() > zero_tol
+        || angular_velocity.z.abs() > zero_tol
     {
         seeding.seed(index, SurfaceSeed::Rotate { angular_velocity });
     }
 }
 
+/// Pre-extracted base-build metadata shared across all `K` parameter probes
+/// in a single backward pass (avoids recomputing the base topology signature,
+/// bounding scale, and live surface identities per parameter).
+#[derive(Debug, Clone)]
+pub struct PreparedSynthesis {
+    base_sig: TopologySignature,
+    base_infos: Vec<(usize, SurfInfo)>,
+    tols: SynthTols,
+}
+
+/// Extract base-build signature, scale-aware tolerances, and live surface
+/// identities once for reuse across multiple [`synthesize_from_builds`] calls.
+pub fn prepare_synthesis(base: &BRepSolid) -> Result<PreparedSynthesis, DiffError> {
+    let base_sig = topology_signature(base);
+    let base_infos = build_infos(base)?;
+    let tols = SynthTols::from_scale(solid_bbox_diag(base));
+    Ok(PreparedSynthesis {
+        base_sig,
+        base_infos,
+        tols,
+    })
+}
+
+/// Synthesize a [`ParamSeeding`] directly from a pre-prepared base build and
+/// borrowed `±h` perturbed builds (zero `BRepSolid` cloning).
+pub fn synthesize_from_builds(
+    prepared: &PreparedSynthesis,
+    plus: &BRepSolid,
+    minus: &BRepSolid,
+    h: f64,
+) -> Result<ParamSeeding, DiffError> {
+    let plus_sig = topology_signature(plus);
+    let minus_sig = topology_signature(minus);
+    if plus_sig != prepared.base_sig {
+        return Err(DiffError::Frozen(FrozenError::TopologyChanged {
+            expected: prepared.base_sig,
+            actual: plus_sig,
+        }));
+    }
+    if minus_sig != prepared.base_sig {
+        return Err(DiffError::Frozen(FrozenError::TopologyChanged {
+            expected: prepared.base_sig,
+            actual: minus_sig,
+        }));
+    }
+
+    let plus_infos = build_infos(plus)?;
+    let minus_infos = build_infos(minus)?;
+
+    let mut seeding = ParamSeeding::new();
+    for &(sidx, ref base_info) in &prepared.base_infos {
+        let mp = find_match(
+            sidx,
+            base_info,
+            prepared.base_sig,
+            plus_sig,
+            &plus_infos,
+            &prepared.tols,
+        )?;
+        let mm = find_match(
+            sidx,
+            base_info,
+            prepared.base_sig,
+            minus_sig,
+            &minus_infos,
+            &prepared.tols,
+        )?;
+        debug_assert_eq!(base_info.kind(), mp.kind());
+        debug_assert_eq!(base_info.kind(), mm.kind());
+        extract_seeds(
+            &mut seeding,
+            sidx,
+            base_info,
+            &mp,
+            &mm,
+            h,
+            prepared.tols.zero_tol,
+        );
+    }
+    Ok(seeding)
+}
+
 /// Synthesize the [`ParamSeeding`] for parameter `k` of a build function, by
 /// central-difference probing the *surface fields* at θ_k ± h.
-///
-/// The returned seeding is keyed by store index into `build(theta)`. Because
-/// the boolean/fillet stores are order-nondeterministic, that seeding is only
-/// meaningful against a base built **identically** — evaluate it against the
-/// very `BRepSolid` the caller obtains from `build(theta)` (or a clone), never
-/// a separately enumerated one. (In the seam's optimizer loop, `build(theta)`
-/// is called once per iterate and both the plan and the seeding are derived
-/// from that one instance.)
-///
-/// # Errors
-///
-/// - [`DiffError::ParameterOutOfRange`] if `k` is out of bounds.
-/// - [`DiffError::Frozen`] with [`FrozenError::TopologyChanged`] if either
-///   probe crosses a topology change (a differing signature, or a base
-///   surface with no perturbed counterpart) — a subgradient with no
-///   meaningful derivative.
-/// - [`DiffError::AmbiguousMatch`] if two genuinely distinct surfaces both
-///   fall within `MATCH_TOL` of a base surface (a violated feature-separation
-///   assumption, surfaced rather than guessed).
-/// - [`DiffError::UnsupportedSynthesis`] for a surface kind outside the seed
-///   vocabulary (plane / cylinder / sphere / cone / torus).
 pub fn synthesize_seeding(
     build: &dyn Fn(&[f64]) -> BRepSolid,
     theta: &[f64],
@@ -649,31 +797,28 @@ pub fn synthesize_seeding(
         });
     }
     let base = build(theta);
-    synthesize_one(build, theta, &base, k, h)
+    let prepared = prepare_synthesis(&base)?;
+    synthesize_one(build, theta, &prepared, k, h)
 }
 
 /// Synthesize a seeding per parameter of a build function in one base build.
-///
-/// Equivalent to calling [`synthesize_seeding`] for every `k`, but builds the
-/// base once. As with [`synthesize_seeding`], the returned seedings key into
-/// the internally built `build(theta)` and must be evaluated against a base
-/// built identically.
 pub fn synthesize_all(
     build: &dyn Fn(&[f64]) -> BRepSolid,
     theta: &[f64],
     h: f64,
 ) -> Result<Vec<ParamSeeding>, DiffError> {
     let base = build(theta);
+    let prepared = prepare_synthesis(&base)?;
     (0..theta.len())
-        .map(|k| synthesize_one(build, theta, &base, k, h))
+        .map(|k| synthesize_one(build, theta, &prepared, k, h))
         .collect()
 }
 
-/// Core probe: given an already-built `base`, difference parameter `k`.
+/// Core probe: given a prepared base, difference parameter `k`.
 fn synthesize_one(
     build: &dyn Fn(&[f64]) -> BRepSolid,
     theta: &[f64],
-    base: &BRepSolid,
+    prepared: &PreparedSynthesis,
     k: usize,
     h: f64,
 ) -> Result<ParamSeeding, DiffError> {
@@ -683,35 +828,5 @@ fn synthesize_one(
     theta_minus[k] -= h;
     let plus = build(&theta_plus);
     let minus = build(&theta_minus);
-
-    // Cheap first check: a changed signature is an unambiguous topology change.
-    let base_sig = topology_signature(base);
-    let plus_sig = topology_signature(&plus);
-    let minus_sig = topology_signature(&minus);
-    if plus_sig != base_sig {
-        return Err(DiffError::Frozen(FrozenError::TopologyChanged {
-            expected: base_sig,
-            actual: plus_sig,
-        }));
-    }
-    if minus_sig != base_sig {
-        return Err(DiffError::Frozen(FrozenError::TopologyChanged {
-            expected: base_sig,
-            actual: minus_sig,
-        }));
-    }
-
-    let base_infos = build_infos(base)?;
-    let plus_infos = build_infos(&plus)?;
-    let minus_infos = build_infos(&minus)?;
-
-    let mut seeding = ParamSeeding::new();
-    for (i, base_info) in base_infos.iter().enumerate() {
-        let mp = find_match(i, base_info, base_sig, plus_sig, &plus_infos)?;
-        let mm = find_match(i, base_info, base_sig, minus_sig, &minus_infos)?;
-        debug_assert_eq!(base_info.kind(), mp.kind());
-        debug_assert_eq!(base_info.kind(), mm.kind());
-        extract_seeds(&mut seeding, i, base_info, &mp, &mm, h);
-    }
-    Ok(seeding)
+    synthesize_from_builds(prepared, &plus, &minus, h)
 }

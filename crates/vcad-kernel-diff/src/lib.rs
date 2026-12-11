@@ -65,7 +65,10 @@ pub use second_order::{
     evaluate_with_second_derivative, volume_with_second_derivative, SeamMeshSecond,
     SecondOrderSeeding,
 };
-pub use synthesize::{synthesize_all, synthesize_seeding};
+pub use synthesize::{
+    prepare_synthesis, synthesize_all, synthesize_from_builds, synthesize_seeding,
+    PreparedSynthesis,
+};
 pub use vcad_kernel_tessellate::frozen::mesh_volume;
 
 /// Downcast a `dyn Surface` to its concrete struct, with the store's

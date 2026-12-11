@@ -107,6 +107,9 @@ pub enum LossKind {
     /// should have emptied, and no mesh fallback could replace it. The
     /// representation is fine; the geometry is wrong.
     BooleanMissedCut,
+    /// Analytic B-rep shelling failed and fell back to the mesh-offset
+    /// triangle-soup approximation.
+    ShellFallback(String),
 }
 
 impl LossKind {
@@ -119,13 +122,14 @@ impl LossKind {
             LossKind::MeshOperandConcat => "mesh-operand-concat",
             LossKind::MeshSource => "mesh-source",
             LossKind::BooleanMissedCut => "boolean-missed-cut",
+            LossKind::ShellFallback(_) => "shell-fallback",
         }
     }
 
     /// The fidelity a solid drops to when this loss occurs.
     pub fn resulting_fidelity(&self) -> SolidFidelity {
         match self {
-            LossKind::BooleanFallback(_) => SolidFidelity::TriangleSoup,
+            LossKind::BooleanFallback(_) | LossKind::ShellFallback(_) => SolidFidelity::TriangleSoup,
             // The B-rep survived: only the geometry is wrong.
             LossKind::BooleanMissedCut => SolidFidelity::Analytic,
             _ => SolidFidelity::MeshOnly,
@@ -172,6 +176,9 @@ impl std::fmt::Display for LossKind {
                 "the cut was missed: material the tool should have removed is still \
                  present, and no fallback could produce a sound replacement"
             ),
+            LossKind::ShellFallback(e) => {
+                write!(f, "fell back to the mesh shell approximation: {e}")
+            }
         }
     }
 }

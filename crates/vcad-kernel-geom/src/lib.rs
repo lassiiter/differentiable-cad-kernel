@@ -190,12 +190,13 @@ pub struct Plane<S = f64> {
 }
 
 impl Plane {
-    /// Create a plane from origin and two orthogonal direction vectors.
-    /// The vectors do not need to be normalized.
+    /// Create a plane from origin and two direction vectors spanning the plane.
+    /// `x_dir` is normalized and `y_dir` is Gram–Schmidt orthogonalized so
+    /// `(x_dir, y_dir, normal_dir)` is always a right-handed orthonormal frame.
     pub fn new(origin: Point3, x_dir: Vec3, y_dir: Vec3) -> Self {
         let x = Dir3::new_normalize(x_dir);
-        let y = Dir3::new_normalize(y_dir);
         let n = Dir3::new_normalize(x_dir.cross(y_dir));
+        let y = Dir3::new_normalize(n.as_ref().cross(x.as_ref()));
         Self {
             origin,
             x_dir: x,

@@ -265,7 +265,7 @@ fn m12_tilted_cylinder_and_cone_axes() {
         let a = Solid::cube(10.0, 8.0, 6.0)
             .translate(-5.0, -4.0, -3.0)
             .rotate(pitch_deg, 0.0, yaw_deg);
-        let b = Solid::cube(8.0, 8.0, 12.0).translate(0.0, 0.0, -6.0);
+        let b = Solid::cube(16.0, 8.0, 12.0).translate(-8.0, 0.0, -6.0);
         let (res, degraded) = a
             .try_boolean_reported(&b, BooleanOp::Difference)
             .expect("oblique box boolean");

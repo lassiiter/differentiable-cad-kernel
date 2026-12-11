@@ -382,12 +382,21 @@ pub struct Program {
     used_params: BTreeSet<usize>,
     /// Transitive parameter dependencies for each node in the DAG (enables subtree caching).
     node_deps: Vec<BTreeSet<usize>>,
+    /// Nodes reachable from `spec.output` (dead branches are skipped at evaluation).
+    reachable: Vec<bool>,
 }
 
 impl Program {
     pub fn from_spec(spec: ProgramSpec) -> Result<Self, CoreError> {
         if spec.nodes.is_empty() {
             return Err(CoreError::InvalidSpec("program has no nodes".into()));
+        }
+        if !spec.param_names.is_empty() && spec.param_names.len() != spec.num_params {
+            return Err(CoreError::InvalidSpec(format!(
+                "param_names length {} does not match num_params {}",
+                spec.param_names.len(),
+                spec.num_params
+            )));
         }
         if spec.output >= spec.nodes.len() {
             return Err(CoreError::InvalidSpec(format!(
@@ -398,6 +407,7 @@ impl Program {
         }
         // Validate DAG topological ordering and compute transitive parameter dependencies per node.
         let mut node_deps: Vec<BTreeSet<usize>> = Vec::with_capacity(spec.nodes.len());
+        let mut parents: Vec<Vec<usize>> = Vec::with_capacity(spec.nodes.len());
         for (i, node) in spec.nodes.iter().enumerate() {
             let check_ref = |r: usize| -> Result<(), CoreError> {
                 if r >= i {
@@ -408,6 +418,7 @@ impl Program {
                 Ok(())
             };
             let mut deps = BTreeSet::new();
+            let mut node_parents = Vec::new();
             node.collect_params(&mut deps);
             match node {
                 NodeOp::Union { a, b }
@@ -417,6 +428,8 @@ impl Program {
                     check_ref(*b)?;
                     deps.extend(node_deps[*a].iter().copied());
                     deps.extend(node_deps[*b].iter().copied());
+                    node_parents.push(*a);
+                    node_parents.push(*b);
                 }
                 NodeOp::Fillet { target, .. }
                 | NodeOp::Chamfer { target, .. }
@@ -428,10 +441,24 @@ impl Program {
                 | NodeOp::Mirror { target, .. } => {
                     check_ref(*target)?;
                     deps.extend(node_deps[*target].iter().copied());
+                    node_parents.push(*target);
                 }
                 _ => {}
             }
             node_deps.push(deps);
+            parents.push(node_parents);
+        }
+        let mut reachable = vec![false; spec.nodes.len()];
+        let mut stack = vec![spec.output];
+        while let Some(u) = stack.pop() {
+            if !reachable[u] {
+                reachable[u] = true;
+                for &p in &parents[u] {
+                    if !reachable[p] {
+                        stack.push(p);
+                    }
+                }
+            }
         }
         let used_params = node_deps[spec.output].clone();
         for &idx in &used_params {
@@ -446,6 +473,7 @@ impl Program {
             spec,
             used_params,
             node_deps,
+            reachable,
         })
     }
 
@@ -500,6 +528,13 @@ impl Program {
                 got: theta.len(),
             });
         }
+        if base_solids.len() != self.spec.nodes.len() {
+            return Err(CoreError::InvalidSpec(format!(
+                "base_solids length {} does not match node count {}",
+                base_solids.len(),
+                self.spec.nodes.len()
+            )));
+        }
         let result = catch_unwind(AssertUnwindSafe(|| {
             self.build_solids_inner(theta, Some((changed_param, base_solids)))
         }));
@@ -535,6 +570,18 @@ impl Program {
             .ok_or_else(|| CoreError::DegradedToMesh("solid has no B-rep payload".into()))
     }
 
+    /// Export the exact B-rep solid at `theta` directly to ISO 10303-21 STEP bytes
+    /// without paying for tessellation or frozen-plan capture.
+    pub fn export_step_bytes(&self, theta: &[f64]) -> Result<Vec<u8>, CoreError> {
+        let brep = self.build_brep(theta)?;
+        let res = catch_unwind(AssertUnwindSafe(|| Solid::from_brep(brep).to_step_buffer()));
+        match res {
+            Ok(Ok(bytes)) => Ok(bytes),
+            Ok(Err(e)) => Err(CoreError::StepExport(e.to_string())),
+            Err(payload) => Err(CoreError::KernelPanic(panic_message(payload))),
+        }
+    }
+
     fn build_solids_inner(
         &self,
         theta: &[f64],
@@ -543,6 +590,10 @@ impl Program {
         let mut solids: Vec<Solid> = Vec::with_capacity(self.spec.nodes.len());
 
         for (i, node) in self.spec.nodes.iter().enumerate() {
+            if !self.reachable[i] {
+                solids.push(Solid::empty());
+                continue;
+            }
             if let Some((changed_param, base_solids)) = cache {
                 if !self.node_deps[i].contains(&changed_param) {
                     solids.push(base_solids[i].clone());
@@ -756,9 +807,13 @@ impl Program {
                 }
                 NodeOp::Shell { target, thickness } => {
                     let t = thickness.eval(theta)?;
-                    solids[*target]
-                        .shell(t)
-                        .map_err(|e| CoreError::CadBuild(format!("node {i} shell: {e}")))?
+                    let (res, degraded) = solids[*target].shell_reported(t);
+                    if let Some(reason) = degraded {
+                        return Err(CoreError::DegradedToMesh(format!(
+                            "node {i} shell degraded to mesh approximation: {reason}"
+                        )));
+                    }
+                    res.map_err(|e| CoreError::CadBuild(format!("node {i} shell: {e}")))?
                 }
                 NodeOp::ShellOpen {
                     target,
@@ -788,7 +843,27 @@ impl Program {
                     z_deg.eval(theta)?,
                 ),
                 NodeOp::Scale { target, x, y, z } => {
-                    solids[*target].scale(x.eval(theta)?, y.eval(theta)?, z.eval(theta)?)
+                    let (sx, sy, sz) = (x.eval(theta)?, y.eval(theta)?, z.eval(theta)?);
+                    if sx <= 0.0 || sy <= 0.0 || sz <= 0.0 {
+                        return Err(CoreError::CadBuild(format!(
+                            "node {i} scale requires strictly positive factors, got ({sx}, {sy}, {sz})"
+                        )));
+                    }
+                    let is_uniform = (sx - sy).abs() <= 1e-12 * sx.max(sy).max(1.0)
+                        && (sy - sz).abs() <= 1e-12 * sy.max(sz).max(1.0);
+                    if !is_uniform {
+                        if let Some(brep) = solids[*target].as_brep() {
+                            let has_curved = brep.geometry.surfaces.iter().any(|s| {
+                                s.surface_type() != vcad_kernel_geom::SurfaceKind::Plane
+                            });
+                            if has_curved {
+                                return Err(CoreError::CadBuild(format!(
+                                    "node {i} non-uniform scale ({sx}, {sy}, {sz}) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly"
+                                )));
+                            }
+                        }
+                    }
+                    solids[*target].scale(sx, sy, sz)
                 }
                 NodeOp::Mirror {
                     target,
@@ -807,7 +882,7 @@ impl Program {
     }
 }
 
-fn panic_message(payload: Box<dyn std::any::Any + Send>) -> String {
+pub(crate) fn panic_message(payload: Box<dyn std::any::Any + Send>) -> String {
     if let Some(s) = payload.downcast_ref::<&str>() {
         (*s).to_string()
     } else if let Some(s) = payload.downcast_ref::<String>() {

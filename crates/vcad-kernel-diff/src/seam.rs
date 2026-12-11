@@ -68,6 +68,198 @@ pub(crate) fn checked_index(
     Ok(ci)
 }
 
+/// Trimmed-face axis-aligned bounding box used to prevent distant coplanar or
+/// coaxial surfaces from injecting spurious infinite-surface constraints.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct FaceAabb {
+    min: Point3,
+    max: Point3,
+}
+
+impl FaceAabb {
+    fn unbounded() -> Self {
+        Self {
+            min: Point3::new(f64::NEG_INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY),
+            max: Point3::new(f64::INFINITY, f64::INFINITY, f64::INFINITY),
+        }
+    }
+
+    fn contains_padded(&self, p: &Point3, pad: f64) -> bool {
+        p.x >= self.min.x - pad
+            && p.x <= self.max.x + pad
+            && p.y >= self.min.y - pad
+            && p.y <= self.max.y + pad
+            && p.z >= self.min.z - pad
+            && p.z <= self.max.z + pad
+    }
+}
+
+/// Compute a conservative 3D AABB of a trimmed face from its loop vertices and
+/// analytic surface geometry.
+fn face_aabb(brep: &BRepSolid, face_id: vcad_kernel_topo::FaceId) -> FaceAabb {
+    use vcad_kernel_geom::{
+        ConeSurface, CylinderSurface, SphereSurface, SurfaceKind, TorusSurface,
+    };
+    let topo = &brep.topology;
+    let face = &topo.faces[face_id];
+    let surface = brep.geometry.surfaces[face.surface_index].as_ref();
+
+    let mut pts: Vec<Point3> = Vec::new();
+    let loops = std::iter::once(face.outer_loop).chain(face.inner_loops.iter().copied());
+    for loop_id in loops {
+        for he in topo.loop_half_edges(loop_id) {
+            pts.push(topo.vertices[topo.half_edges[he].origin].point);
+        }
+    }
+
+    let pts_aabb = |ps: &[Point3]| -> FaceAabb {
+        let mut min = Point3::new(f64::INFINITY, f64::INFINITY, f64::INFINITY);
+        let mut max = Point3::new(f64::NEG_INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY);
+        for p in ps {
+            min.x = min.x.min(p.x);
+            min.y = min.y.min(p.y);
+            min.z = min.z.min(p.z);
+            max.x = max.x.max(p.x);
+            max.y = max.y.max(p.y);
+            max.z = max.z.max(p.z);
+        }
+        FaceAabb { min, max }
+    };
+
+    match surface.surface_type() {
+        SurfaceKind::Plane => {
+            if pts.len() >= 3 {
+                pts_aabb(&pts)
+            } else {
+                // Degenerate circular cap (1 or 2 seam vertices): cannot bound
+                // by loop vertices alone without the adjacent wall's radius.
+                FaceAabb::unbounded()
+            }
+        }
+        SurfaceKind::Cylinder => {
+            if let Some(c) = surface.as_any().downcast_ref::<CylinderSurface>() {
+                if pts.is_empty() {
+                    return FaceAabb::unbounded();
+                }
+                let a = *c.axis.as_ref();
+                let mut t_min = f64::INFINITY;
+                let mut t_max = f64::NEG_INFINITY;
+                for p in &pts {
+                    let t = (*p - c.center).dot(a);
+                    t_min = t_min.min(t);
+                    t_max = t_max.max(t);
+                }
+                let p0 = c.center + a * t_min;
+                let p1 = c.center + a * t_max;
+                let rx = c.radius * (1.0 - a.x * a.x).max(0.0).sqrt();
+                let ry = c.radius * (1.0 - a.y * a.y).max(0.0).sqrt();
+                let rz = c.radius * (1.0 - a.z * a.z).max(0.0).sqrt();
+                FaceAabb {
+                    min: Point3::new(p0.x.min(p1.x) - rx, p0.y.min(p1.y) - ry, p0.z.min(p1.z) - rz),
+                    max: Point3::new(p0.x.max(p1.x) + rx, p0.y.max(p1.y) + ry, p0.z.max(p1.z) + rz),
+                }
+            } else {
+                FaceAabb::unbounded()
+            }
+        }
+        SurfaceKind::Cone => {
+            if let Some(c) = surface.as_any().downcast_ref::<ConeSurface>() {
+                if pts.is_empty() {
+                    return FaceAabb::unbounded();
+                }
+                let a = *c.axis.as_ref();
+                let mut t_min = f64::INFINITY;
+                let mut t_max = f64::NEG_INFINITY;
+                let mut r_max = 0.0_f64;
+                for p in &pts {
+                    let d = *p - c.apex;
+                    let t = d.dot(a);
+                    t_min = t_min.min(t);
+                    t_max = t_max.max(t);
+                    r_max = r_max.max((d - a * t).norm());
+                }
+                r_max = r_max.max(t_min.abs().max(t_max.abs()) * c.half_angle.tan());
+                let p0 = c.apex + a * t_min;
+                let p1 = c.apex + a * t_max;
+                let rx = r_max * (1.0 - a.x * a.x).max(0.0).sqrt();
+                let ry = r_max * (1.0 - a.y * a.y).max(0.0).sqrt();
+                let rz = r_max * (1.0 - a.z * a.z).max(0.0).sqrt();
+                FaceAabb {
+                    min: Point3::new(p0.x.min(p1.x) - rx, p0.y.min(p1.y) - ry, p0.z.min(p1.z) - rz),
+                    max: Point3::new(p0.x.max(p1.x) + rx, p0.y.max(p1.y) + ry, p0.z.max(p1.z) + rz),
+                }
+            } else {
+                FaceAabb::unbounded()
+            }
+        }
+        SurfaceKind::Sphere => {
+            if let Some(s) = surface.as_any().downcast_ref::<SphereSurface>() {
+                let r = s.radius;
+                FaceAabb {
+                    min: Point3::new(s.center.x - r, s.center.y - r, s.center.z - r),
+                    max: Point3::new(s.center.x + r, s.center.y + r, s.center.z + r),
+                }
+            } else {
+                FaceAabb::unbounded()
+            }
+        }
+        SurfaceKind::Torus => {
+            if let Some(t) = surface.as_any().downcast_ref::<TorusSurface>() {
+                let r = t.major_radius + t.minor_radius;
+                FaceAabb {
+                    min: Point3::new(t.center.x - r, t.center.y - r, t.center.z - r),
+                    max: Point3::new(t.center.x + r, t.center.y + r, t.center.z + r),
+                }
+            } else {
+                FaceAabb::unbounded()
+            }
+        }
+        _ => FaceAabb::unbounded(),
+    }
+}
+
+/// Characteristic bounding-box diagonal of the solid (combining topology
+/// vertices AND analytic surface extents so 1-vertex solids like a Torus or
+/// 2-vertex Cylinders report their true geometric scale rather than 0).
+pub(crate) fn solid_bbox_diag(brep: &BRepSolid) -> f64 {
+    use vcad_kernel_geom::{CylinderSurface, SphereSurface, SurfaceKind, TorusSurface};
+    let mut min = Point3::new(f64::INFINITY, f64::INFINITY, f64::INFINITY);
+    let mut max = Point3::new(f64::NEG_INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY);
+    let mut any = false;
+    let mut geom_scale = 0.0_f64;
+    for (_, v) in &brep.topology.vertices {
+        any = true;
+        min.x = min.x.min(v.point.x);
+        min.y = min.y.min(v.point.y);
+        min.z = min.z.min(v.point.z);
+        max.x = max.x.max(v.point.x);
+        max.y = max.y.max(v.point.y);
+        max.z = max.z.max(v.point.z);
+    }
+    for s in &brep.geometry.surfaces {
+        match s.surface_type() {
+            SurfaceKind::Sphere => {
+                if let Some(sp) = s.as_any().downcast_ref::<SphereSurface>() {
+                    geom_scale = geom_scale.max(2.0 * sp.radius);
+                }
+            }
+            SurfaceKind::Torus => {
+                if let Some(t) = s.as_any().downcast_ref::<TorusSurface>() {
+                    geom_scale = geom_scale.max(2.0 * (t.major_radius + t.minor_radius));
+                }
+            }
+            SurfaceKind::Cylinder => {
+                if let Some(c) = s.as_any().downcast_ref::<CylinderSurface>() {
+                    geom_scale = geom_scale.max(2.0 * c.radius);
+                }
+            }
+            _ => {}
+        }
+    }
+    let vert_diag = if any { (max - min).norm() } else { 0.0 };
+    vert_diag.max(geom_scale).max(1e-6)
+}
+
 /// Adjacency and referenced-surface context for implicit vertex
 /// differentiation, built once per evaluation.
 pub(crate) struct IncidenceContext {
@@ -78,6 +270,10 @@ pub(crate) struct IncidenceContext {
     /// boolean left in the store without a bounding face can never
     /// contribute a spurious constraint row.
     pub referenced: BTreeSet<usize>,
+    /// Conservative trimmed-face AABBs per referenced surface index.
+    pub surface_aabbs: HashMap<usize, Vec<FaceAabb>>,
+    /// Scale-aware geometric incidence tolerance.
+    pub incidence_tol: f64,
 }
 
 pub(crate) fn incidence_context(
@@ -87,30 +283,69 @@ pub(crate) fn incidence_context(
     let topo = &brep.topology;
     let mut adjacent: HashMap<VertexId, BTreeSet<usize>> = HashMap::new();
     let mut referenced: BTreeSet<usize> = BTreeSet::new();
+    let mut surface_aabbs: HashMap<usize, Vec<FaceAabb>> = HashMap::new();
+    let mut face_boxes: Vec<(vcad_kernel_topo::FaceId, usize, FaceAabb)> =
+        Vec::with_capacity(faces.len());
+    let mut vertex_curved_boxes: HashMap<VertexId, Vec<FaceAabb>> = HashMap::new();
     for &face_id in faces {
         let face = &topo.faces[face_id];
         referenced.insert(face.surface_index);
+        let aabb = face_aabb(brep, face_id);
+        let is_curved = brep.geometry.surfaces[face.surface_index].surface_type()
+            != vcad_kernel_geom::SurfaceKind::Plane;
+        face_boxes.push((face_id, face.surface_index, aabb));
         let loops = std::iter::once(face.outer_loop).chain(face.inner_loops.iter().copied());
         for loop_id in loops {
             for he in topo.loop_half_edges(loop_id) {
-                adjacent
-                    .entry(topo.half_edges[he].origin)
-                    .or_default()
-                    .insert(face.surface_index);
+                let vid = topo.half_edges[he].origin;
+                adjacent.entry(vid).or_default().insert(face.surface_index);
+                if is_curved {
+                    vertex_curved_boxes.entry(vid).or_default().push(aabb);
+                }
             }
         }
     }
+    // A planar face bounded by a curved trim arc may bulge past the AABB of its
+    // discrete chord vertices; union in the AABB of any adjacent curved face
+    // sharing a loop vertex so curved rim vertices are never clipped, while
+    // disjoint purely planar pads keep their exact tight polygon AABBs.
+    for (face_id, sidx, mut aabb) in face_boxes {
+        if brep.geometry.surfaces[sidx].surface_type() == vcad_kernel_geom::SurfaceKind::Plane {
+            let face = &topo.faces[face_id];
+            let loops = std::iter::once(face.outer_loop).chain(face.inner_loops.iter().copied());
+            for loop_id in loops {
+                for he in topo.loop_half_edges(loop_id) {
+                    let vid = topo.half_edges[he].origin;
+                    if let Some(cboxes) = vertex_curved_boxes.get(&vid) {
+                        for cb in cboxes {
+                            aabb.min.x = aabb.min.x.min(cb.min.x);
+                            aabb.min.y = aabb.min.y.min(cb.min.y);
+                            aabb.min.z = aabb.min.z.min(cb.min.z);
+                            aabb.max.x = aabb.max.x.max(cb.max.x);
+                            aabb.max.y = aabb.max.y.max(cb.max.y);
+                            aabb.max.z = aabb.max.z.max(cb.max.z);
+                        }
+                    }
+                }
+            }
+        }
+        surface_aabbs.entry(sidx).or_default().push(aabb);
+    }
+    let scale = solid_bbox_diag(brep);
+    let incidence_tol = (1e-5 * scale).min(INCIDENCE_TOL).max(1e-8);
     IncidenceContext {
         adjacent,
         referenced,
+        surface_aabbs,
+        incidence_tol,
     }
 }
 
 /// The constraint set of a topology vertex = topological adjacency ∪
-/// geometric incidence. The union matters: after a boolean, a rim vertex
-/// may carry half-edges of only one of its two defining faces (the other
-/// keeps an untrimmed seam loop), so loop membership alone
-/// under-constrains it.
+/// trimmed-face geometric incidence. The union matters: after a boolean, a rim
+/// vertex may carry half-edges of only one of its two defining faces (the other
+/// keeps an untrimmed seam loop), while AABB gating prevents unrelated distant
+/// coplanar or coaxial surfaces from injecting spurious infinite-surface rows.
 pub(crate) fn vertex_incident_surfaces(
     brep: &BRepSolid,
     ctx: &IncidenceContext,
@@ -118,10 +353,22 @@ pub(crate) fn vertex_incident_surfaces(
     x: &Point3,
 ) -> BTreeSet<usize> {
     let mut incident: BTreeSet<usize> = ctx.adjacent.get(&vid).cloned().unwrap_or_default();
+    let tol = ctx.incidence_tol;
     for &sidx in &ctx.referenced {
+        if incident.contains(&sidx) {
+            continue;
+        }
+        let in_box = ctx
+            .surface_aabbs
+            .get(&sidx)
+            .map(|boxes| boxes.iter().any(|b| b.contains_padded(x, tol)))
+            .unwrap_or(true);
+        if !in_box {
+            continue;
+        }
         let surface = brep.geometry.surfaces[sidx].as_ref();
         if let Some(res) = surface_residual(surface, x) {
-            if res < INCIDENCE_TOL {
+            if res < tol {
                 incident.insert(sidx);
             }
         }

@@ -1134,9 +1134,14 @@ fn capture_plan_inner(
                         }
                     };
                     if let Some((r, p, k)) = merged {
+                        let old_cell = cell(&base_positions[e]);
+                        let new_cell = cell(&p);
                         nodes[e] = r;
                         base_positions[e] = p;
                         node_kinds[e] = k;
+                        if new_cell != old_cell {
+                            dedup.entry(new_cell).or_default().push(existing);
+                        }
                     }
                     existing
                 }

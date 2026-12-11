@@ -16,7 +16,7 @@ dependencies = [
 
 [project.optional-dependencies]
 sim = ["mujoco>=3.0", "usd-core>=24.0"]
-render = ["nvdiffrast"]
+collision = ["coacd>=1.0"]
 test = ["pytest>=7"]
 
 [tool.pytest.ini_options]

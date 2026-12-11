@@ -551,9 +551,10 @@ pub fn surface_residual(surface: &dyn Surface, x: &Point3) -> Option<f64> {
 /// the safe branch.
 pub(crate) const DEPENDENT_TOL: f64 = 1e-6;
 
-/// Absolute tolerance for the consistency residual of dependent rows
-/// (velocity units, mm per unit θ).
-const CONSISTENCY_TOL: f64 = 1e-6;
+/// Absolute baseline tolerance for the consistency residual of dependent rows
+/// (velocity units, model units per unit θ). Scaled by `(1 + max_rhs_scale)`
+/// so large-velocity parameters do not false-trigger.
+pub(crate) const CONSISTENCY_TOL: f64 = 1e-6;
 
 /// Solve the implicit vertex system for `ẋ`.
 ///
@@ -568,6 +569,14 @@ pub fn solve_vertex_velocity(rows: &[ConstraintRow]) -> Result<Vec3, DiffError> 
     // Orthonormal basis directions with their solution coefficients:
     // ẋ = Σ c_k e_k satisfies every processed row.
     let mut basis: Vec<(Vec3, f64)> = Vec::new();
+    let max_rhs_scale = rows
+        .iter()
+        .filter_map(|row| {
+            let norm = row.gradient.norm();
+            (norm >= f64::MIN_POSITIVE).then(|| (row.rhs / norm).abs())
+        })
+        .fold(0.0_f64, f64::max);
+    let tol = CONSISTENCY_TOL * (1.0 + max_rhs_scale);
 
     for row in rows {
         let norm = row.gradient.norm();
@@ -584,7 +593,7 @@ pub fn solve_vertex_velocity(rows: &[ConstraintRow]) -> Result<Vec3, DiffError> 
         let res = g.norm();
         if res > DEPENDENT_TOL {
             basis.push((g / res, r / res));
-        } else if r.abs() > CONSISTENCY_TOL {
+        } else if r.abs() > tol {
             return Err(DiffError::InconsistentConstraints { residual: r.abs() });
         }
     }
@@ -596,25 +605,12 @@ pub fn solve_vertex_velocity(rows: &[ConstraintRow]) -> Result<Vec3, DiffError> 
     Ok(v)
 }
 
-/// The reverse-mode companion of [`solve_vertex_velocity`]: the solution's
-/// sensitivity `m_j = ∂ẋ/∂rhs_j` to each row's right-hand side, so that
-/// `ẋ = Σ_j m_j · rhs_j` for any rhs assignment over the same gradients.
-///
-/// The Gram–Schmidt solution is linear in the rhs vector with coefficients
-/// determined by the gradients alone; this runs the same elimination while
-/// carrying each basis coefficient as a linear functional over the rows
-/// (a vector of weights) instead of a scalar, then transposes. Rows dropped
-/// as dependent get a **zero column**: their rhs never enters the solution.
-/// In the forward path a dependent row's rhs is consistency-checked against
-/// the rows that were kept; the pullback has no concrete rhs to check, so it
-/// *presumes* the seedings it will be contracted against are consistent
-/// (every copy of a moving surface seeded together, as
-/// [`crate::ParamSeeding::seed_where`] does) — inconsistency detection
-/// remains the forward solve's job.
-pub fn row_pullbacks(rows: &[ConstraintRow]) -> Vec<Vec3> {
-    // Basis directions with their coefficients as linear functionals over
-    // the rows: ẋ = Σ_k e_k (α_k · rhs).
+/// Companion of [`row_pullbacks`] that also returns the linear residual
+/// functionals `α` for every row dropped as dependent (`α · rhs == r`, the
+/// exact quantity [`solve_vertex_velocity`] checks against `CONSISTENCY_TOL`).
+pub(crate) fn row_pullbacks_with_checks(rows: &[ConstraintRow]) -> (Vec<Vec3>, Vec<Vec<f64>>) {
     let mut basis: Vec<(Vec3, Vec<f64>)> = Vec::new();
+    let mut dep_alphas: Vec<Vec<f64>> = Vec::new();
 
     for (j, row) in rows.iter().enumerate() {
         let norm = row.gradient.norm();
@@ -637,6 +633,8 @@ pub fn row_pullbacks(rows: &[ConstraintRow]) -> Vec<Vec3> {
                 *ai /= res;
             }
             basis.push((g / res, alpha));
+        } else {
+            dep_alphas.push(alpha);
         }
     }
 
@@ -646,7 +644,14 @@ pub fn row_pullbacks(rows: &[ConstraintRow]) -> Vec<Vec3> {
             *mj += *e * *aj;
         }
     }
-    m
+    (m, dep_alphas)
+}
+
+/// The reverse-mode companion of [`solve_vertex_velocity`]: the solution's
+/// sensitivity `m_j = ∂ẋ/∂rhs_j` to each row's right-hand side, so that
+/// `ẋ = Σ_j m_j · rhs_j` for any rhs assignment over the same gradients.
+pub fn row_pullbacks(rows: &[ConstraintRow]) -> Vec<Vec3> {
+    row_pullbacks_with_checks(rows).0
 }
 
 #[cfg(test)]

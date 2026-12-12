@@ -46,7 +46,7 @@ pub use sweep_rotate::{DEFAULT_COVER_MM, DEFAULT_SAG_MM, MAX_SWEEP_SAMPLES};
 pub mod provenance;
 pub use provenance::{DegradeEvent, LossKind, SolidFidelity};
 
-use vcad_kernel_booleans::{boolean_op_reported, BooleanResult};
+use vcad_kernel_booleans::{boolean_op_reported, boolean_op_reported_exact, BooleanResult};
 pub use vcad_kernel_booleans::{BooleanError, BooleanOp, BooleanReport, DegradeReason, Fidelity};
 use vcad_kernel_math::{Point3, Transform, Vec3};
 use vcad_kernel_primitives::BRepSolid;
@@ -625,8 +625,27 @@ impl Solid {
         other: &Solid,
         op: BooleanOp,
     ) -> Result<(Solid, Option<DegradeEvent>), BooleanError> {
+        self.try_boolean_reported_impl(other, op, false)
+    }
+
+    /// Reported boolean that rejects candidate face pairs that require
+    /// the generic proximity sampler. Callers must still check degradation.
+    pub fn try_boolean_reported_exact(
+        &self,
+        other: &Solid,
+        op: BooleanOp,
+    ) -> Result<(Solid, Option<DegradeEvent>), BooleanError> {
+        self.try_boolean_reported_impl(other, op, true)
+    }
+
+    fn try_boolean_reported_impl(
+        &self,
+        other: &Solid,
+        op: BooleanOp,
+        exact_ssi: bool,
+    ) -> Result<(Solid, Option<DegradeEvent>), BooleanError> {
         let before = self.provenance.len() + other.provenance.len();
-        let result = self.try_boolean(other, op)?;
+        let result = self.try_boolean_impl(other, op, exact_ssi)?;
         // Anything appended beyond the two operands' inherited ledgers was
         // caused by this operation.
         let event = result.provenance.get(before).cloned();
@@ -772,6 +791,15 @@ impl Solid {
     }
 
     fn try_boolean(&self, other: &Solid, op: BooleanOp) -> Result<Solid, BooleanError> {
+        self.try_boolean_impl(other, op, false)
+    }
+
+    fn try_boolean_impl(
+        &self,
+        other: &Solid,
+        op: BooleanOp,
+        exact_ssi: bool,
+    ) -> Result<Solid, BooleanError> {
         // Both operands' histories carry forward regardless of which path
         // runs — a loss upstream stays visible downstream.
         let inherited = || {
@@ -793,7 +821,12 @@ impl Solid {
                 // raw `0` sentinel (e.g. a BRep built outside the primitive
                 // constructors) must not drive a 0-vertex circle loop.
                 let segments = resolve_segments(self.segments.max(other.segments));
-                let (result, report) = boolean_op_reported(a.as_ref(), b.as_ref(), op, segments)?;
+                let boolean = if exact_ssi {
+                    boolean_op_reported_exact
+                } else {
+                    boolean_op_reported
+                };
+                let (result, report) = boolean(a.as_ref(), b.as_ref(), op, segments)?;
                 let BooleanResult::BRep(brep) = result;
                 let names = match (&self.names, &other.names) {
                     // A degraded result is triangle soup: every face is an

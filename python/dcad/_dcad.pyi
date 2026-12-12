@@ -23,6 +23,11 @@ class TopologySignature:
     def connectivity_hash(self) -> int: ...
 
 class CaptureHandle:
+    def validate_reuse(
+        self, program: Program, theta: Sequence[float], circle_segments: int,
+        height_segments: int, retain_for_grad: bool,
+        expected_signature: TopologySignature | None = None,
+    ) -> None: ...
     @property
     def num_vertices(self) -> int: ...
     @property

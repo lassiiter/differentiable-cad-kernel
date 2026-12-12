@@ -29,6 +29,13 @@ pub enum SsiError {
         /// Reported kind of the second surface of the pair.
         b: SurfaceKind,
     },
+    /// No supported intersection routine could resolve this candidate pair.
+    Uncertified {
+        /// Kind of the first surface.
+        a: SurfaceKind,
+        /// Kind of the second surface.
+        b: SurfaceKind,
+    },
 }
 
 impl std::fmt::Display for SsiError {
@@ -39,6 +46,12 @@ impl std::fmt::Display for SsiError {
                 "surface-surface intersection failed for pair {a:?} × {b:?}: \
                  a surface's reported kind does not match its concrete type"
             ),
+            SsiError::Uncertified { a, b } => {
+                write!(
+                    f,
+                    "uncertified surface-surface intersection for {a:?} × {b:?}"
+                )
+            }
         }
     }
 }
@@ -90,13 +103,41 @@ pub enum IntersectionCurve {
 
 /// Compute the intersection of two surfaces.
 ///
-/// Dispatches to specialized routines based on surface type. Analytic pairs
-/// with no closed-form routine degrade gracefully to the sampled/marching
-/// fallback. The only error is [`SsiError::SurfaceKindMismatch`], returned
-/// when a surface's reported kind disagrees with its concrete type — a
-/// condition that previously panicked and, in the browser, poisoned the
-/// WASM instance.
+/// Dispatches to specialized routines based on surface type, with a
+/// best-effort grid sampler for unsupported pairs.
 pub fn intersect_surfaces(a: &dyn Surface, b: &dyn Surface) -> Result<IntersectionCurve, SsiError> {
+    intersect_with_mode(a, b, SsiMode::BestEffort)
+}
+
+#[derive(Clone, Copy)]
+pub(crate) enum SsiMode {
+    BestEffort,
+    Exact,
+}
+
+pub(crate) fn intersect_with_mode(
+    a: &dyn Surface,
+    b: &dyn Surface,
+    mode: SsiMode,
+) -> Result<IntersectionCurve, SsiError> {
+    let fallback = |samples| match mode {
+        SsiMode::BestEffort => Ok(marching_ssi(a, b, samples)),
+        SsiMode::Exact => Err(SsiError::Uncertified {
+            a: a.surface_type(),
+            b: b.surface_type(),
+        }),
+    };
+    let cylinder_sphere = |c: &CylinderSurface, s: &SphereSurface| {
+        if matches!(mode, SsiMode::Exact) {
+            let offset = s.center - c.center;
+            let distance = offset.cross(*c.axis.as_ref()).norm();
+            let tol = 1e-9 * offset.norm().max(c.radius).max(s.radius).max(1.0);
+            if (distance - c.radius).abs() > s.radius + tol {
+                return Ok(IntersectionCurve::Empty);
+            }
+        }
+        coaxial_cylinder_sphere(c, s).map_or_else(|| fallback(16), Ok)
+    };
     match (a.surface_type(), b.surface_type()) {
         (SurfaceKind::Plane, SurfaceKind::Plane) => match (downcast_plane(a), downcast_plane(b)) {
             (Some(pa), Some(pb)) => Ok(plane_plane(pa, pb)),
@@ -142,23 +183,19 @@ pub fn intersect_surfaces(a: &dyn Surface, b: &dyn Surface) -> Result<Intersecti
         }
         (SurfaceKind::Cylinder, SurfaceKind::Cylinder) => {
             match (downcast_cylinder(a), downcast_cylinder(b)) {
-                (Some(ca), Some(cb)) => Ok(cylinder_cylinder(ca, cb)),
+                (Some(ca), Some(cb)) => cylinder_cylinder(ca, cb).map_or_else(|| fallback(64), Ok),
                 _ => Err(kind_mismatch(a, b)),
             }
         }
         (SurfaceKind::Cylinder, SurfaceKind::Sphere) => {
             match (downcast_cylinder(a), downcast_sphere(b)) {
-                (Some(c), Some(s)) => {
-                    Ok(coaxial_cylinder_sphere(c, s).unwrap_or_else(|| marching_ssi(a, b, 16)))
-                }
+                (Some(c), Some(s)) => cylinder_sphere(c, s),
                 _ => Err(kind_mismatch(a, b)),
             }
         }
         (SurfaceKind::Sphere, SurfaceKind::Cylinder) => {
             match (downcast_sphere(a), downcast_cylinder(b)) {
-                (Some(s), Some(c)) => {
-                    Ok(coaxial_cylinder_sphere(c, s).unwrap_or_else(|| marching_ssi(a, b, 16)))
-                }
+                (Some(s), Some(c)) => cylinder_sphere(c, s),
                 _ => Err(kind_mismatch(a, b)),
             }
         }
@@ -175,32 +212,26 @@ pub fn intersect_surfaces(a: &dyn Surface, b: &dyn Surface) -> Result<Intersecti
         | (SurfaceKind::Torus, SurfaceKind::Cylinder)
         | (SurfaceKind::Sphere, SurfaceKind::Torus)
         | (SurfaceKind::Torus, SurfaceKind::Sphere)
-        | (SurfaceKind::Torus, SurfaceKind::Torus) => {
-            // Complex torus intersections: use marching/sampling method
-            Ok(marching_ssi(a, b, 64))
-        }
-        // B-spline intersections: use marching/sampling method
-        (SurfaceKind::BSpline, _) | (_, SurfaceKind::BSpline) => Ok(marching_ssi(a, b, 64)),
+        | (SurfaceKind::Torus, SurfaceKind::Torus)
+        | (SurfaceKind::BSpline, _)
+        | (_, SurfaceKind::BSpline) => fallback(64),
         // BilinearSurface (from sweep) — approximate as plane for fast analytic SSI
         (SurfaceKind::Bilinear, _) => match downcast_bilinear(a) {
             Some(bl) => match bl.to_approximate_plane() {
-                Some(plane) => intersect_surfaces(&plane, b),
+                Some(plane) => intersect_with_mode(&plane, b, mode),
                 // Degenerate patch with no plane approximation — sample.
-                None => Ok(marching_ssi(a, b, 16)),
+                None => fallback(16),
             },
             None => Err(kind_mismatch(a, b)),
         },
         (_, SurfaceKind::Bilinear) => match downcast_bilinear(b) {
             Some(bl) => match bl.to_approximate_plane() {
-                Some(plane) => intersect_surfaces(a, &plane),
-                None => Ok(marching_ssi(a, b, 16)),
+                Some(plane) => intersect_with_mode(a, &plane, mode),
+                None => fallback(16),
             },
             None => Err(kind_mismatch(a, b)),
         },
-        _ => {
-            // Unsupported pair — use marching with fewer samples.
-            Ok(marching_ssi(a, b, 16))
-        }
+        _ => fallback(16),
     }
 }
 
@@ -937,7 +968,7 @@ fn perpendicular_unequal_cylinders(
 }
 
 #[allow(clippy::similar_names)]
-fn cylinder_cylinder(a: &CylinderSurface, b: &CylinderSurface) -> IntersectionCurve {
+fn cylinder_cylinder(a: &CylinderSurface, b: &CylinderSurface) -> Option<IntersectionCurve> {
     use vcad_kernel_math::Vec3;
 
     let axis_a = a.axis.as_ref();
@@ -947,7 +978,7 @@ fn cylinder_cylinder(a: &CylinderSurface, b: &CylinderSurface) -> IntersectionCu
     // Parallel axes: coaxial is handled by coincident-face logic; distinct
     // parallel axes meet in 0, 1 or 2 shared generators.
     if (1.0 - dot_ab.abs()).abs() < 1e-9 {
-        return parallel_cylinders(a, b);
+        return Some(parallel_cylinders(a, b));
     }
 
     // Only the perpendicular intersecting equal-radii case has a clean
@@ -955,11 +986,11 @@ fn cylinder_cylinder(a: &CylinderSurface, b: &CylinderSurface) -> IntersectionCu
     // with a denser grid than the catch-all.
     if dot_ab.abs() <= 1e-6 && (a.radius - b.radius).abs() > 1e-6 {
         if let Some(curve) = perpendicular_unequal_cylinders(a, b) {
-            return curve;
+            return Some(curve);
         }
     }
     if dot_ab.abs() > 1e-6 || (a.radius - b.radius).abs() > 1e-6 {
-        return marching_ssi(a as &dyn Surface, b as &dyn Surface, 64);
+        return None;
     }
 
     // Closest points on the two axis lines. With perpendicular axes
@@ -975,7 +1006,7 @@ fn cylinder_cylinder(a: &CylinderSurface, b: &CylinderSurface) -> IntersectionCu
 
     // Skew (axes don't actually intersect) — sample.
     if skew_distance > 1e-6 {
-        return marching_ssi(a as &dyn Surface, b as &dyn Surface, 64);
+        return None;
     }
 
     // Perpendicular intersecting axes, equal radii. The SSI is two ellipses
@@ -1009,7 +1040,7 @@ fn cylinder_cylinder(a: &CylinderSurface, b: &CylinderSurface) -> IntersectionCu
         curve_minus.push(p_intersect + lateral - axial);
     }
 
-    IntersectionCurve::TwoSampled(curve_plus, curve_minus)
+    Some(IntersectionCurve::TwoSampled(curve_plus, curve_minus))
 }
 
 // =============================================================================
@@ -1153,10 +1184,8 @@ fn refine_crossing_v(torus: &TorusSurface, plane: &Plane, u: f64, v_a: f64, v_b:
 // General marching SSI for complex surface pairs
 // =============================================================================
 
-/// Sample-based surface-surface intersection using a grid march approach.
-///
-/// This is used for complex surface pairs (torus-torus, B-spline, etc.)
-/// where no closed-form solution exists.
+/// Best-effort proximity samples for legacy callers. The grid can miss
+/// intersections and its point order does not establish curve connectivity.
 fn marching_ssi(a: &dyn Surface, b: &dyn Surface, n_samples: usize) -> IntersectionCurve {
     let mut points = Vec::new();
 

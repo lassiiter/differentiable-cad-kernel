@@ -94,6 +94,27 @@ struct PyCapture {
 
 #[pymethods]
 impl PyCapture {
+    #[pyo3(signature = (program, theta, circle_segments, height_segments, retain_for_grad, expected_signature=None))]
+    fn validate_reuse(
+        &self,
+        program: &PyProgram,
+        theta: Vec<f64>,
+        circle_segments: u32,
+        height_segments: u32,
+        retain_for_grad: bool,
+        expected_signature: Option<&PyTopoSig>,
+    ) -> PyResult<()> {
+        self.inner
+            .validate_reuse(
+                &program.inner,
+                &theta,
+                (circle_segments, height_segments),
+                expected_signature.map(|sig| sig.inner),
+                retain_for_grad,
+            )
+            .map_err(core_err_to_py)
+    }
+
     #[getter]
     fn num_vertices(&self) -> usize {
         self.inner.positions().len()

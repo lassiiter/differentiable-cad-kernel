@@ -231,7 +231,7 @@ def test_torus_and_chamfer_and_boolean_union_and_shell_autograd() -> None:
         assert rel < 1e-6, f"shell_open {name} rel={rel:.2e}"
 
 
-def test_topology_change_detection_and_trust_region_recovery() -> None:
+def test_topology_change_detection_and_trust_region_recovery(monkeypatch) -> None:
     # Box with hole; when hole_x moves past box wall, topology changes.
     m = dc.Model()
     hole_x = m.param("hole_x", 5.0, bounds=(2.0, 12.0))
@@ -264,6 +264,19 @@ def test_topology_change_detection_and_trust_region_recovery() -> None:
         allow_topology_change=False,
         circle_segments=16,
     )
+    forward = prog_f.forward
+    reused_in_backward = 0
+
+    def track_reuse(theta, **kwargs):
+        nonlocal reused_in_backward
+        result = forward(theta, **{**kwargs, "retain_handle": True})
+        handle = kwargs.get("pre_captured")
+        if handle is not None and torch.is_grad_enabled():
+            assert result[-1].handle is handle
+            reused_in_backward += 1
+        return result
+
+    monkeypatch.setattr(prog_f, "forward", track_reuse)
     res = opt.optimize(
         torch.tensor([1.0], dtype=torch.float64),
         lambda v, f, _: ((mesh_signed_volume(v, f) - target_vol) / target_vol) ** 2,
@@ -272,6 +285,7 @@ def test_topology_change_detection_and_trust_region_recovery() -> None:
     )
     assert abs(float(res.best_theta[0]) - 3.2) < 0.05
     assert res.best_loss < 1e-4
+    assert reused_in_backward > 0
 
 
 def test_bilinear_sweep_and_gpu_pose_composition() -> None:
@@ -915,3 +929,51 @@ def test_sprint4b_hollow_mug_curved_d_handle_and_normals() -> None:
 
     step_bytes = meta.handle.export_step_bytes()
     assert b"ISO-10303-21;" in step_bytes
+
+
+@pytest.mark.parametrize("forward", ["forward", "forward_with_normals"])
+def test_pre_captured_must_match_forward_request(forward: str) -> None:
+    model = dc.Model()
+    side = model.param("side", 2.0)
+    program = model.compile(model.cube(side, 3.0, 4.0))
+    other = dc.Model()
+    radius = other.param("radius", 2.0)
+    cylinder = other.compile(other.cylinder(radius, 3.0))
+
+    theta = program.initial_theta()
+    handle = program.capture(theta)
+    inference_handle = program.capture(theta, retain_for_grad=False)
+    run = getattr(program, forward)
+
+    reused = run(theta, pre_captured=handle, retain_handle=True)
+    uncached = run(theta)
+    assert reused[-1].handle is handle
+    for cached_tensor, fresh_tensor in zip(reused[:-1], uncached[:-1]):
+        torch.testing.assert_close(cached_tensor, fresh_tensor)
+    valid, fresh = reused[0], uncached[0]
+    torch.testing.assert_close(
+        torch.autograd.grad(valid[:, 0].square().sum(), theta)[0],
+        torch.autograd.grad(fresh[:, 0].square().sum(), theta)[0],
+    )
+    with pytest.raises(dc.DcadError, match="theta differs"):
+        run(theta + 3.0, pre_captured=handle)
+    resized_theta = theta + 3.0
+    resized = run(resized_theta)[0]
+    assert resized[:, 0].max().item() == 5.0
+    assert torch.autograd.grad(resized[:, 0].square().sum(), resized_theta)[0].item() == 40.0
+    with pytest.raises(dc.DcadError, match="different program"):
+        getattr(cylinder, forward)(theta, pre_captured=handle)
+    with pytest.raises(dc.DcadError, match="tessellation differs"):
+        run(theta, circle_segments=32, pre_captured=handle)
+    with pytest.raises(dc.TopologyChangedError):
+        run(theta, pre_captured=handle, expected_signature=cylinder.capture(theta).signature)
+    with pytest.raises(dc.DcadError, match="without gradient state"):
+        run(theta, pre_captured=inference_handle)
+    with torch.no_grad():
+        torch.testing.assert_close(run(theta, pre_captured=inference_handle)[0], fresh)
+        minimal = program.capture(theta, circle_segments=3, height_segments=1)
+        result = run(
+            theta, circle_segments=0, height_segments=0,
+            pre_captured=minimal, retain_handle=True,
+        )
+        assert result[-1].handle is minimal

@@ -78,8 +78,8 @@ All numbers measured on an RTX 2080 SUPER (Windows, Python 3.12, Rust 1.97).
 
 | Limit | Effect today |
 |---|---|
-| Second-order `lift_surface_second` does not yet handle `SurfaceSeed::Rotate`, `Bilinear`, or `BSpline` | First-order forward + reverse AD and analytical normals work on all 7 surface kinds; second-order Hessians on those return `UnsupportedSeed` / `UnsupportedConstraint` |
-| Non-representable curved-curved Boolean intersections (e.g. `Torus × Cylinder`, hyperbolic `Plane × Cone`) | Raised fail-closed as `CadBuildError`; use analytic `Sketch2D` arc profiles (e.g. `hollow_mug_d_handle`) for exact B-rep handles and cutouts |
+| Rust second-order seam evaluation has partial coverage | Frozen-UV bilinear and B-spline samples support second-order lifting. Their seam and topology-vertex constraints lack second-order support, and rotation seeds lack second-order support. The Python autograd bridge exposes first-order gradients. |
+| Curved Boolean intersections outside supported SSI routines | Exact-mode CAD raises `CadBuildError` for candidate face pairs that require the generic proximity sampler (for example, crossing `Torus × Cylinder`). Specialized sampled intersections still have coverage limits. |
 
 ## License and attribution
 

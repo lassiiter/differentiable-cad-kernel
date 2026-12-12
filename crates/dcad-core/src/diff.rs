@@ -74,6 +74,7 @@ pub struct BackwardTiming {
 pub struct Capture {
     program: Arc<Program>,
     theta: Vec<f64>,
+    tessellation_segments: (u32, u32),
     /// Intermediate DAG solids retained only when gradients may be requested
     /// (`None` for no-grad inference captures, saving RAM).
     base_solids: Option<Vec<Solid>>,
@@ -177,6 +178,7 @@ impl Capture {
         Ok(Self {
             program,
             theta,
+            tessellation_segments: (tess.circle_segments, tess.height_segments),
             base_solids: retain_for_grad.then_some(base_solids),
             canonical,
             plan,
@@ -191,6 +193,53 @@ impl Capture {
             capture_ms,
             seeding_cache: Mutex::new(None),
         })
+    }
+
+    /// Check that a handle represents the requested forward evaluation.
+    pub fn validate_reuse(
+        &self,
+        program: &Arc<Program>,
+        theta: &[f64],
+        tessellation_segments: (u32, u32),
+        expected_signature: Option<TopoSig>,
+        retain_for_grad: bool,
+    ) -> Result<(), CoreError> {
+        if !Arc::ptr_eq(&self.program, program) {
+            return Err(CoreError::InvalidSpec(
+                "capture belongs to a different program".into(),
+            ));
+        }
+        if theta.len() != self.theta.len()
+            || theta
+                .iter()
+                .zip(&self.theta)
+                .any(|(a, b)| a.to_bits() != b.to_bits())
+        {
+            return Err(CoreError::InvalidSpec(
+                "capture theta differs from requested theta".into(),
+            ));
+        }
+        let (circle, height) = tessellation_segments;
+        if self.tessellation_segments != (circle.max(3), height.max(1)) {
+            return Err(CoreError::InvalidSpec(
+                "capture tessellation differs from requested tessellation".into(),
+            ));
+        }
+        if let Some(expected) = expected_signature {
+            if self.signature != expected {
+                return Err(CoreError::TopologyChanged {
+                    expected,
+                    actual: self.signature,
+                    context: "reused capture against expected signature".into(),
+                });
+            }
+        }
+        if retain_for_grad && self.base_solids.is_none() {
+            return Err(CoreError::InvalidSpec(
+                "capture was created without gradient state".into(),
+            ));
+        }
+        Ok(())
     }
 
     pub fn theta(&self) -> &[f64] {

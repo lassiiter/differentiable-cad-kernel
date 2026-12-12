@@ -3,6 +3,7 @@
 //! Used as a broadphase filter: only face pairs with overlapping AABBs
 //! need surface-surface intersection tests.
 
+use vcad_kernel_geom::CylinderSurface;
 use vcad_kernel_math::{Point3, Vec3};
 use vcad_kernel_primitives::BRepSolid;
 use vcad_kernel_topo::FaceId;
@@ -148,6 +149,123 @@ fn revolution_band_aabb(c0: Point3, r0: f64, c1: Point3, r1: f64, axis: &Vec3) -
         aabb.include_point(&(c + e));
     }
     aabb
+}
+
+/// Prove separation along the common normal of the two cylinder axes.
+/// For a partial extruded wall, use its trimmed angular interval. Other
+/// cylinders are bounded by a full turn, independent of their axial trims.
+pub(crate) fn cylinder_faces_are_separated(
+    a: &BRepSolid,
+    face_a: FaceId,
+    b: &BRepSolid,
+    face_b: FaceId,
+) -> bool {
+    let (Some(ca), Some(cb)) = (cylinder_surface(a, face_a), cylinder_surface(b, face_b)) else {
+        return false;
+    };
+    let across = ca.axis.as_ref().cross(cb.axis.as_ref());
+    if across.norm() < 1e-9 {
+        return false;
+    }
+    let direction = across.normalize();
+    let (a_lo, a_hi) = cylinder_radial_range(a, face_a, ca, direction);
+    let (b_lo, b_hi) = cylinder_radial_range(b, face_b, cb, direction);
+    let delta = cb.center - ca.center;
+    let shift = delta.dot(direction);
+    let tol = 1e-9 * delta.norm().max(ca.radius).max(cb.radius).max(1.0);
+    a_hi + tol < b_lo + shift || b_hi + shift + tol < a_lo
+}
+
+fn cylinder_surface(brep: &BRepSolid, face: FaceId) -> Option<&CylinderSurface> {
+    let surface = brep.topology.faces.get(face)?.surface_index;
+    brep.geometry.surfaces.get(surface)?.as_any().downcast_ref()
+}
+
+fn cylinder_radial_range(
+    brep: &BRepSolid,
+    face: FaceId,
+    cylinder: &CylinderSurface,
+    direction: Vec3,
+) -> (f64, f64) {
+    use std::f64::consts::{PI, TAU};
+
+    let Some((u_lo, u_hi)) = cylinder_strip_angles(brep, face, cylinder) else {
+        return (-cylinder.radius, cylinder.radius);
+    };
+    let radial_y = cylinder.axis.as_ref().cross(cylinder.ref_dir.as_ref());
+    let peak = radial_y
+        .dot(direction)
+        .atan2(cylinder.ref_dir.as_ref().dot(direction));
+    let lo = (u_lo - peak).cos() * cylinder.radius;
+    let hi = (u_hi - peak).cos() * cylinder.radius;
+    let covers = |u: f64| (u - u_lo).rem_euclid(TAU) <= u_hi - u_lo;
+    (
+        if covers(peak + PI) {
+            -cylinder.radius
+        } else {
+            lo.min(hi)
+        },
+        if covers(peak) {
+            cylinder.radius
+        } else {
+            lo.max(hi)
+        },
+    )
+}
+
+/// Recognize the rectangular UV trim of an extruded arc from its ordered
+/// boundary: two circular rims connected by two axial generators.
+fn cylinder_strip_angles(
+    brep: &BRepSolid,
+    face: FaceId,
+    cylinder: &CylinderSurface,
+) -> Option<(f64, f64)> {
+    use std::f64::consts::{FRAC_PI_2, PI, TAU};
+    const ANGULAR_TOL: f64 = 1e-9;
+
+    let topo = &brep.topology;
+    let face = &topo.faces[face];
+    let axis = cylinder.axis.as_ref();
+    let radial_x = cylinder.ref_dir.as_ref();
+    let radial_y = axis.cross(radial_x);
+    let uv: Vec<_> = topo
+        .loop_half_edges(face.outer_loop)
+        .map(|he| {
+            let rel = topo.vertices[topo.half_edges[he].origin].point - cylinder.center;
+            (rel.dot(radial_y).atan2(rel.dot(radial_x)), rel.dot(axis))
+        })
+        .collect();
+    if uv.len() < 8 || !face.inner_loops.is_empty() {
+        return None;
+    }
+
+    let axial_tol = 1e-9 * cylinder.radius.max(1.0);
+    let (mut u, _) = uv[0];
+    let (mut lo, mut hi) = (u, u);
+    let mut axial_edges = 0;
+    let mut angular_travel = 0.0;
+    for ((a, v_a), (b, v_b)) in uv.iter().zip(uv.iter().cycle().skip(1)) {
+        let du = (b - a + PI).rem_euclid(TAU) - PI;
+        let dv = (v_b - v_a).abs();
+        if du.abs() <= ANGULAR_TOL && dv > axial_tol {
+            axial_edges += 1;
+        } else if du.abs() <= ANGULAR_TOL || du.abs() > FRAC_PI_2 || dv > axial_tol {
+            return None;
+        }
+        u += du;
+        lo = lo.min(u);
+        hi = hi.max(u);
+        angular_travel += du.abs();
+    }
+    let span = hi - lo;
+    if axial_edges != 2
+        || (u - uv[0].0).abs() > ANGULAR_TOL
+        || (angular_travel - 2.0 * span).abs() > ANGULAR_TOL
+        || span >= TAU - ANGULAR_TOL
+    {
+        return None;
+    }
+    Some((lo - ANGULAR_TOL, hi + ANGULAR_TOL))
 }
 
 /// Compute the AABB for a face from its boundary vertex positions.

@@ -7,7 +7,7 @@ use vcad_kernel_tessellate::{tessellate_brep, TriangleMesh};
 use crate::bbox;
 use crate::cyl_cyl;
 use crate::pipeline::{brep_boolean, non_overlapping_boolean};
-use crate::ssi::SsiError;
+use crate::ssi::{SsiError, SsiMode};
 use crate::validate::{validate_boolean_result, ValidityError};
 
 /// Error from a CSG boolean operation.
@@ -379,8 +379,30 @@ pub fn boolean_op_reported(
     op: BooleanOp,
     segments: u32,
 ) -> Result<(BooleanResult, BooleanReport), BooleanError> {
+    boolean_op_with_ssi_mode(solid_a, solid_b, op, segments, SsiMode::BestEffort)
+}
+
+/// Reported boolean for exact-mode callers. Candidate face pairs that need
+/// the generic proximity sampler return [`SsiError::Uncertified`]. Specialized
+/// SSI routines and the existing fidelity report still apply.
+pub fn boolean_op_reported_exact(
+    solid_a: &BRepSolid,
+    solid_b: &BRepSolid,
+    op: BooleanOp,
+    segments: u32,
+) -> Result<(BooleanResult, BooleanReport), BooleanError> {
+    boolean_op_with_ssi_mode(solid_a, solid_b, op, segments, SsiMode::Exact)
+}
+
+fn boolean_op_with_ssi_mode(
+    solid_a: &BRepSolid,
+    solid_b: &BRepSolid,
+    op: BooleanOp,
+    segments: u32,
+    ssi_mode: SsiMode,
+) -> Result<(BooleanResult, BooleanReport), BooleanError> {
     crate::timing::timed(crate::timing::Kind::Boolean, || {
-        boolean_op_reported_untimed(solid_a, solid_b, op, segments)
+        boolean_op_reported_untimed(solid_a, solid_b, op, segments, ssi_mode)
     })
 }
 
@@ -389,6 +411,7 @@ fn boolean_op_reported_untimed(
     solid_b: &BRepSolid,
     op: BooleanOp,
     segments: u32,
+    ssi_mode: SsiMode,
 ) -> Result<(BooleanResult, BooleanReport), BooleanError> {
     // Analytic surfaces of both operands, kept so the mesh fallback's
     // result can be re-projected onto them (defect D: BSP splitting and
@@ -461,7 +484,14 @@ fn boolean_op_reported_untimed(
     // can only detect from the inside: a spherical face cut by intersecting
     // circles, which the cap splitter cannot partition.
     let mut sphere_unrepresentable = false;
-    let result = brep_boolean(solid_a, solid_b, op, segments, &mut sphere_unrepresentable)?;
+    let result = brep_boolean(
+        solid_a,
+        solid_b,
+        op,
+        segments,
+        ssi_mode,
+        &mut sphere_unrepresentable,
+    )?;
     let result_mesh = result.to_mesh(segments);
 
     // Sound unconditionally: a bounded solid always has positive volume.

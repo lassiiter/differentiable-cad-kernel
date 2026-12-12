@@ -26,6 +26,28 @@ class CaptureMeta:
     handle: Any = None
 
 
+def _capture_for_forward(
+    theta: torch.Tensor,
+    rust_program: _dcad.Program,
+    circle_segments: int,
+    height_segments: int,
+    expected_signature: Optional[_dcad.TopologySignature],
+    pre_captured: Optional[_dcad.CaptureHandle],
+    retain_for_grad: bool,
+) -> _dcad.CaptureHandle:
+    theta_list = theta.detach().to(device="cpu", dtype=torch.float64).tolist()
+    # Callers sample grad mode outside Function.apply.
+    keep_solids = bool(retain_for_grad and theta.requires_grad)
+    if pre_captured is not None:
+        pre_captured.validate_reuse(
+            rust_program, theta_list, circle_segments, height_segments, keep_solids, expected_signature,
+        )
+        return pre_captured
+    return rust_program.capture(
+        theta_list, circle_segments, height_segments, expected_signature, keep_solids,
+    )
+
+
 class BRepDiffFunction(torch.autograd.Function):
     """Differentiable B-rep CAD forward/backward op backed by vcad-kernel-diff.
 
@@ -65,20 +87,10 @@ class BRepDiffFunction(torch.autograd.Function):
                 f"BRepDiffFunction outputs float32 or float64 vertices, got {out_dtype}"
             )
 
-        if pre_captured is not None:
-            cap = pre_captured
-        else:
-            theta_list = theta.detach().to(device="cpu", dtype=torch.float64).tolist()
-            # Note: PyTorch disables `torch.is_grad_enabled()` inside `Function.forward`,
-            # so callers pass `retain_for_grad` sampled outside `.apply()`.
-            keep_solids = bool(retain_for_grad and theta.requires_grad)
-            cap = rust_program.capture(
-                theta_list,
-                int(circle_segments),
-                int(height_segments),
-                expected_signature,
-                keep_solids,
-            )
+        cap = _capture_for_forward(
+            theta, rust_program, int(circle_segments), int(height_segments),
+            expected_signature, pre_captured, retain_for_grad,
+        )
 
         verts_np = np.frombuffer(cap.vertices_f64_bytes(), dtype=np.float64).reshape(-1, 3).copy()
         faces_np = np.frombuffer(cap.triangles_u32_bytes(), dtype=np.uint32).reshape(-1, 3).astype(np.int32)
@@ -173,18 +185,10 @@ class BRepDiffNormalsFunction(torch.autograd.Function):
                 f"BRepDiffNormalsFunction outputs float32 or float64 tensors, got {out_dtype}"
             )
 
-        if pre_captured is not None:
-            cap = pre_captured
-        else:
-            theta_list = theta.detach().to(device="cpu", dtype=torch.float64).tolist()
-            keep_solids = bool(retain_for_grad and theta.requires_grad)
-            cap = rust_program.capture(
-                theta_list,
-                int(circle_segments),
-                int(height_segments),
-                expected_signature,
-                keep_solids,
-            )
+        cap = _capture_for_forward(
+            theta, rust_program, int(circle_segments), int(height_segments),
+            expected_signature, pre_captured, retain_for_grad,
+        )
 
         verts_np = np.frombuffer(cap.vertices_f64_bytes(), dtype=np.float64).reshape(-1, 3).copy()
         faces_np = np.frombuffer(cap.triangles_u32_bytes(), dtype=np.uint32).reshape(-1, 3).astype(np.int32)

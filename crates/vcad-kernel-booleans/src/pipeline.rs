@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 
 use rayon::prelude::*;
+use vcad_kernel_geom::SurfaceKind;
 use vcad_kernel_math::Point3;
 use vcad_kernel_primitives::BRepSolid;
 use vcad_kernel_tessellate::tessellate_brep;
@@ -1335,6 +1336,7 @@ pub(crate) fn brep_boolean(
     solid_b: &BRepSolid,
     op: BooleanOp,
     segments: u32,
+    ssi_mode: ssi::SsiMode,
     sphere_unrepresentable: &mut bool,
 ) -> Result<BooleanResult, BooleanError> {
     debug_bool!("\n========== BREP BOOLEAN START ==========");
@@ -1391,7 +1393,15 @@ pub(crate) fn brep_boolean(
                 return Ok(None);
             };
 
-            let curve = ssi::intersect_surfaces(surf_a.as_ref(), surf_b.as_ref())?;
+            let curve = match ssi::intersect_with_mode(surf_a.as_ref(), surf_b.as_ref(), ssi_mode) {
+                Err(ssi::SsiError::Uncertified {
+                    a: SurfaceKind::Cylinder,
+                    b: SurfaceKind::Cylinder,
+                }) if bbox::cylinder_faces_are_separated(solid_a, face_a, solid_b, face_b) => {
+                    return Ok(None);
+                }
+                result => result?,
+            };
 
             if matches!(curve, ssi::IntersectionCurve::Empty) {
                 return Ok(None);

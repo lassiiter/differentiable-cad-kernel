@@ -1432,7 +1432,7 @@ fn run_boolean(
     op: BooleanOp,
 ) -> Result<Solid, CoreError> {
     let (res, degraded) = a
-        .try_boolean_reported(b, op)
+        .try_boolean_reported_exact(b, op)
         .map_err(|e| CoreError::CadBuild(format!("node {node_idx} boolean {op:?}: {e}")))?;
     if let Some(ev) = degraded {
         return Err(CoreError::DegradedToMesh(format!(

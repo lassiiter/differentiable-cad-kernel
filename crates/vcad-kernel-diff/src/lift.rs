@@ -546,6 +546,67 @@ mod tests {
     use super::*;
 
     #[test]
+    fn bilinear_and_bspline_lifts_carry_frozen_uv_acceleration() {
+        let corners = [
+            Point3::new(0.0, 0.0, 0.0),
+            Point3::new(1.0, 0.0, 0.0),
+            Point3::new(0.0, 1.0, 0.0),
+            Point3::new(1.0, 1.0, 1.0),
+        ];
+        let bilinear = BilinearSurface::new(corners[0], corners[1], corners[2], corners[3]);
+        let knots = vec![0.0, 0.0, 1.0, 1.0];
+        let bspline = BSplineSurface::new(corners.to_vec(), 2, 2, knots.clone(), knots, 1, 1);
+        let uv = Point2::new(0.25, 0.5);
+        let weight = uv.x * uv.y;
+        let velocity = Vec3::new(0.0, 4.0, 8.0);
+        let acceleration = Vec3::new(2.0, 0.0, 6.0);
+        let cases: [(&dyn Surface, fn(Vec3) -> SurfaceSeed); 2] = [
+            (&bilinear, |velocity| SurfaceSeed::BilinearCorner {
+                corner: 3,
+                velocity,
+            }),
+            (&bspline, |velocity| SurfaceSeed::BSplineControlPoint {
+                index: 3,
+                velocity,
+            }),
+        ];
+
+        for (surface, seed) in cases {
+            let lifted =
+                lift_surface_second(surface, &[seed(velocity)], &[seed(acceleration)]).unwrap();
+            let (p, v, a) = lifted.evaluate_with_acceleration(uv);
+            assert!((p - surface.evaluate(uv)).norm() < 1e-12);
+            assert!((v - velocity * weight).norm() < 1e-12);
+            assert!((a - acceleration * weight).norm() < 1e-12);
+            assert!(matches!(
+                crate::implicit::constraint_row_2(surface, &[], &[], &p, &v),
+                Err(DiffError::UnsupportedConstraint(kind)) if kind == surface.surface_type()
+            ));
+        }
+    }
+
+    #[test]
+    fn rotating_plane_rejects_second_order_velocity_seed() {
+        let plane = Plane::new(Point3::origin(), Vec3::x(), Vec3::y());
+        let seeds = [SurfaceSeed::Rotate {
+            angular_velocity: Vec3::x(),
+        }];
+        let uv = Point2::new(0.0, 1.0);
+        let (p, v) = lift_surface(&plane, &seeds)
+            .unwrap()
+            .evaluate_with_velocity(uv);
+        assert!((v - Vec3::z()).norm() < 1e-12);
+        assert!(matches!(
+            lift_surface_second(&plane, &seeds, &[]),
+            Err(DiffError::UnsupportedSeed { .. })
+        ));
+        assert!(matches!(
+            crate::implicit::constraint_row_2(&plane, &seeds, &[], &p, &v),
+            Err(DiffError::UnsupportedSeed { .. })
+        ));
+    }
+
+    #[test]
     fn plane_offset_lift_matches_exact_velocity() {
         // Plane translating along its normal: dx/dθ = ẑ everywhere.
         let plane = Plane::new(Point3::new(0.0, 0.0, 2.0), Vec3::x(), Vec3::y());

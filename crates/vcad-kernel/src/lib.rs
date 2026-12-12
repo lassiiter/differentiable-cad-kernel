@@ -1040,7 +1040,16 @@ impl Solid {
         // Never pass unrecognized holes to an outer-loop-only rebuild.
         let holes = count_inner_loop_faces(brep);
         let is_planar = brep_is_all_planar(brep);
-        let axial = if is_planar {
+        let axial = if is_planar && holes > 0 {
+            match arc_blend::planar_openings(brep, radius) {
+                Some(Ok(blend)) => Some(blend),
+                Some(Err(e)) => {
+                    report.declined = Some(e.clone());
+                    return (Err(e), report);
+                }
+                None => None,
+            }
+        } else if is_planar {
             None
         } else {
             arc_blend::build(brep, radius)
@@ -1052,7 +1061,7 @@ impl Solid {
             return (Err(e), report);
         }
 
-        let filleted = if is_planar {
+        let filleted = if is_planar && holes == 0 {
             // All-or-nothing rebuild: every edge or none.
             report.requested = brep.topology.edges.len();
             match vcad_kernel_fillet::fillet_all_edges_checked(brep, radius) {

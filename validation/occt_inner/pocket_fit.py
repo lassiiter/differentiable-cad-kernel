@@ -25,15 +25,25 @@ def observe(x):
 
 def solve(start, observations, method):
     p = program("top", start) if method == "dcad" else None
+    row = solve_model(p,start,observations,observe,BOUNDS,128)
+    row["method"] = method
+    if p is not None:
+        x = row["prediction"]
+        row["geometry"] = compare("top", x, 2*min(x[1]-x[-1], x[2]/2-x[-1]))
+        row["ok"] &= row["geometry"]["ok"]
+    return row
+
+
+def solve_model(p, start, observations, reference_at, bounds, segments):
     trace = []
 
     def fun(x):
         row = dict(x=x.copy())
         if p is None:
-            y = observe(x)
+            y = reference_at(x)
         else:
             t = torch.tensor(x, requires_grad=True)
-            v, f, _ = p(t, circle_segments=128, height_segments=2, mesh_dtype=torch.float64)
+            v, f, _ = p(t, circle_segments=segments, height_segments=2, mesh_dtype=torch.float64)
             a, b, c = v[f.long()].unbind(1)
             area = .5*torch.linalg.vector_norm(torch.linalg.cross(b-a, c-a), dim=1).sum()
             obs = torch.cat([moments(v, f), area[None]])
@@ -48,13 +58,10 @@ def solve(start, observations, method):
             fun(x)
         return trace[-1]["jac"]/SCALE[:, None]
 
-    fit = least_squares(fun, start, bounds=BOUNDS, x_scale="jac", jac=jac if p else "3-point",
+    fit = least_squares(fun, start, bounds=bounds, x_scale="jac", jac=jac if p else "3-point",
                         max_nfev=35, ftol=1e-12, gtol=1e-12, xtol=1e-12)
     row = dict(calls=trace, status=fit.message, nfev=fit.nfev, prediction=fit.x,
                spectrum=np.linalg.svd(fit.jac, compute_uv=False), residual=fit.fun, ok=fit.success)
-    if p is not None:
-        row["geometry"] = compare("top", fit.x, 2*min(fit.x[1]-fit.x[-1], fit.x[2]/2-fit.x[-1]))
-        row["ok"] &= row["geometry"]["ok"]
     return row
 
 

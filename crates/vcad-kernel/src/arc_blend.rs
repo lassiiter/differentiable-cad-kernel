@@ -13,6 +13,10 @@ use vcad_kernel_topo::{Face, FaceId, HalfEdgeId, Orientation, ShellType, Topolog
 
 const EPS: f64 = 1e-6;
 
+mod planar;
+
+pub(super) use planar::build as planar_openings;
+
 #[derive(Clone, Copy)]
 struct Arc {
     center: Point3,

@@ -217,7 +217,15 @@ impl BandFrame {
                 return None;
             }
             let x = *c.ref_dir.as_ref();
-            return (x.dot(self.axis).abs() < 1e-9).then_some(x);
+            if x.dot(self.axis).abs() >= 1e-9 {
+                return None;
+            }
+            // A straight rim on a polygonal opening points into the
+            // void. Its cylinder reference is opposite the radial ray
+            // of the adjacent torus. Project the center separation onto
+            // that reference so the cylinder's axial origin is immaterial.
+            let offset = (c.center - self.center).dot(x);
+            return Some(if self.major > 0. && offset < 0. { -x } else { x });
         }
         let b = Self::from_surface(s)?;
         let delta = b.center - self.center;
@@ -272,8 +280,10 @@ fn band_limits(brep: &BRepSolid, ci: &CanonicalIndex, face: usize) -> Option<([u
         let u = d.dot(a.axis.cross(a.reference)).atan2(d.dot(a.reference));
         limits.push((slot, u));
     }
-    // Sectors with two parallel straight trims have no moving azimuth.
-    if !curved {
+    // A torus sector between two straight sides still follows both
+    // contact directions when the part rotates or the corner changes.
+    // Keep the existing frame for spheres bounded only by cylinders.
+    if !curved && a.major == 0. {
         return None;
     }
     let &[(start, u), (end, w)] = limits.as_slice() else {

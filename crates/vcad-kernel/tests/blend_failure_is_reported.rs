@@ -139,8 +139,8 @@ fn each_decline_names_its_own_cause() {
         BlendError::NoTargetEdges
     );
 
-    // A through bore now supports roundovers. Chamfers still need the
-    // inner-loop guard, as do fillets on a rectangular opening.
+    // Circular and rectangular through cuts support roundovers.
+    // Chamfers still need the inner-loop guard.
     let bored = Solid::cube(40.0, 40.0, 10.0)
         .difference(&Solid::cylinder(6.0, 30.0, 24).translate(20.0, 20.0, -10.0));
     let v = bored.fillet(1.0).unwrap().signed_volume();
@@ -148,9 +148,24 @@ fn each_decline_names_its_own_cause() {
     let square = Solid::cube(40.0, 40.0, 10.0)
         .try_difference(&Solid::cube(12.0, 12.0, 30.0).translate(14.0, 14.0, -10.0))
         .unwrap();
-    for result in [bored.chamfer(1.0), square.fillet(1.0)] {
+    let rounded = square.fillet(1.).unwrap();
+    let v = rounded.signed_volume();
+    assert!((v - 14472.199362).abs() < 9., "rounded volume {v}");
+    let t = &rounded.as_brep().unwrap().topology;
+    assert_eq!(
+        t.faces.values().map(|f| f.inner_loops.len()).sum::<usize>(),
+        2
+    );
+    for result in [bored.chamfer(1.0), square.chamfer(1.0)] {
         assert!(matches!(result, Err(BlendError::InnerLoops { faces: 2 })));
     }
+    let pocket = Solid::cube(40., 40., 10.)
+        .try_difference(&Solid::cube(12., 12., 30.).translate(14., 14., 5.))
+        .unwrap();
+    assert!(matches!(
+        pocket.fillet(1.),
+        Err(BlendError::InnerLoops { faces: 1 })
+    ));
 }
 
 #[test]

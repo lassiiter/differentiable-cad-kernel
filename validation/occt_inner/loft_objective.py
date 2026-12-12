@@ -12,7 +12,7 @@ import torch
 from models import environment
 
 
-def study(n):
+def program(n):
     model = dcad.Model()
     height = model.param("height", 200., bounds=(100., 300.))
     radius = model.param("radius", 48., bounds=(25., 60.))
@@ -24,7 +24,11 @@ def study(n):
         a = scale*radius
         profiles.append(dict(origin=(0., 0., height*fraction),
                              points=[(a*math.cos(t), a*ratio*math.sin(t)) for t in angles]))
-    p = model.compile(model.loft(profiles))
+    return model.compile(model.loft(profiles))
+
+
+def study(n):
+    p = program(n)
     x = torch.tensor([200., 48., .6], dtype=torch.float64, requires_grad=True)
     def evaluate(t, dtype=torch.float64):
         v, f, _ = p(t, circle_segments=96, height_segments=2, mesh_dtype=dtype)

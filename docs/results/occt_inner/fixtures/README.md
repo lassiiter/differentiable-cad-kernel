@@ -1,5 +1,7 @@
 # Replaying ignored Rust cases against OpenCASCADE
 
+[Rational evaluation](rational.md) compares curve tangents, knot insertion, surface partials and weight scaling with OCCT.
+
 [Moving knots](knot.md) covers automatic knot derivatives and recovery of three parameters from OCCT ray measurements.
 
 [Moving spline intersections](patch.md) checks acceleration against OCCT and recovers two hidden control heights from volume and first moment.

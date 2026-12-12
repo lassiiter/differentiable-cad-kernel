@@ -158,11 +158,7 @@ fn ders_basis_funs(
                 d = a[s2][0] * ndu[rk as usize][pk as usize];
             }
             let j1 = if rk >= -1 { 1 } else { (-rk) as usize };
-            let j2 = if (r as isize - 1) <= pk {
-                k - 1
-            } else {
-                p - r
-            };
+            let j2 = if (r as isize - 1) <= pk { k - 1 } else { p - r };
             for j in j1..=j2 {
                 let denom = ndu[(pk + 1) as usize][(rk + j as isize) as usize];
                 a[s2][j] = if denom.abs() > 1e-30 {
@@ -278,17 +274,20 @@ impl BSplineCurve {
 
     /// Compute the tangent vector at parameter `t`.
     ///
-    /// Uses the derivative formula: C'(t) = sum of p/Δknot * ΔP * N_{i,p-1}(t).
-    /// Falls back to finite differences for robustness.
+    /// Uses the active span at repeated knots, including the one-sided
+    /// derivatives at both endpoints.
     pub fn tangent(&self, t: f64) -> Vec3 {
-        if self.degree == 0 || self.control_points.len() < 2 {
-            return Vec3::zeros();
-        }
-        let (t_min, t_max) = self.parameter_domain();
-        let dt = (t_max - t_min) * 1e-7;
-        let p0 = self.eval((t - dt).max(t_min));
-        let p1 = self.eval((t + dt).min(t_max));
-        (p1 - p0) / (2.0 * dt)
+        let (lo, hi) = self.parameter_domain();
+        let t = t.clamp(lo, hi);
+        let span = find_span(&self.knots, self.control_points.len() - 1, self.degree, t);
+        let d = ders_basis_funs(&self.knots, span, self.degree, t, 1);
+        let start = span - self.degree;
+        let origin = self.control_points[start];
+        d[1].iter()
+            .enumerate()
+            .fold(Vec3::zeros(), |sum, (i, &db)| {
+                sum + (self.control_points[start + i] - origin) * db
+            })
     }
 
     /// Parameter domain `(t_min, t_max)`.
@@ -363,23 +362,6 @@ impl vcad_kernel_geom::Curve3d for BSplineCurve {
 
     fn clone_box(&self) -> Box<dyn vcad_kernel_geom::Curve3d> {
         Box::new(self.clone())
-    }
-}
-
-/// Finite-difference stencil `(a, b)` around `t` with half-width `h`, kept
-/// inside `[lo, hi]`. At a domain edge the stencil goes one-sided, and the
-/// caller divides by the ACTUAL span `b - a`: clamping one end while still
-/// dividing by `2h` halved every boundary derivative, and a forward-only
-/// step at the upper edge evaluated the same clamped point twice — a zero
-/// derivative, and a NURBS normal that fell back to +Z along whole edges.
-fn fd_span(t: f64, h: f64, lo: f64, hi: f64) -> (f64, f64) {
-    let h = h.max(f64::MIN_POSITIVE);
-    let a = (t - h).max(lo);
-    let b = (t + h).min(hi);
-    if b > a {
-        (a, b)
-    } else {
-        (t, t + h)
     }
 }
 
@@ -785,7 +767,7 @@ impl WeightedPoint {
     /// Convert from homogeneous coordinates.
     pub fn from_homogeneous(h: [f64; 4]) -> Self {
         let w = h[3];
-        if w.abs() < 1e-30 {
+        if w == 0. {
             Self {
                 point: Point3::origin(),
                 weight: 0.0,
@@ -834,25 +816,17 @@ impl NurbsCurve {
         let span = find_span(&self.knots, n, self.degree, t);
         let basis = basis_functions(&self.knots, span, self.degree, t);
 
-        let mut hx = 0.0;
-        let mut hy = 0.0;
-        let mut hz = 0.0;
-        let mut hw = 0.0;
-
-        for (i, &b) in basis.iter().enumerate() {
-            let idx = span - self.degree + i;
-            let h = self.control_points[idx].to_homogeneous();
-            hx += b * h[0];
-            hy += b * h[1];
-            hz += b * h[2];
-            hw += b * h[3];
+        let active = &self.control_points[span - self.degree..=span];
+        let scale = active.iter().map(|p| p.weight.abs()).fold(0., f64::max);
+        let origin = active[0].point;
+        let mut sum = Vec3::zeros();
+        let mut weight = 0.;
+        for (cp, b) in active.iter().zip(basis) {
+            let w = b * (cp.weight / scale);
+            sum += (cp.point - origin) * w;
+            weight += w;
         }
-
-        if hw.abs() < 1e-30 {
-            Point3::origin()
-        } else {
-            Point3::new(hx / hw, hy / hw, hz / hw)
-        }
+        origin + sum / weight
     }
 
     /// Parameter domain.
@@ -976,12 +950,21 @@ impl vcad_kernel_geom::Curve3d for NurbsCurve {
     }
 
     fn tangent(&self, t: f64) -> Vec3 {
-        // Finite-difference tangent for NURBS
-        let (t_min, t_max) = self.parameter_domain();
-        let dt = (t_max - t_min) * 1e-6;
-        let p0 = self.eval((t - dt).max(t_min));
-        let p1 = self.eval((t + dt).min(t_max));
-        (p1 - p0) / (2.0 * dt)
+        let (lo, hi) = self.parameter_domain();
+        let t = t.clamp(lo, hi);
+        let span = find_span(&self.knots, self.control_points.len() - 1, self.degree, t);
+        let d = ders_basis_funs(&self.knots, span, self.degree, t, 1);
+        let active = &self.control_points[span - self.degree..=span];
+        let scale = active.iter().map(|p| p.weight.abs()).fold(0., f64::max);
+        let point = self.eval(t);
+        let mut sum = Vec3::zeros();
+        let mut weight = 0.;
+        for (i, cp) in active.iter().enumerate() {
+            let w = cp.weight / scale;
+            sum += (cp.point - point) * (d[1][i] * w);
+            weight += d[0][i] * w;
+        }
+        sum / weight
     }
 
     fn domain(&self) -> (f64, f64) {
@@ -1000,6 +983,49 @@ impl vcad_kernel_geom::Curve3d for NurbsCurve {
 // =============================================================================
 // NURBS surface
 // =============================================================================
+
+/// Project a tensor product in homogeneous coordinates and differentiate
+/// the quotient through order two. The caller supplies active basis rows
+/// [B, B', B''] and a Cartesian point and weight at local indices (i, j).
+/// Weights must be positive and can be scaled by any common factor.
+#[allow(clippy::type_complexity)]
+pub fn rational_derivatives<S: Scalar>(
+    bu: &[[S; 3]],
+    bv: &[[S; 3]],
+    pole: impl Fn(usize, usize) -> (tang::Point3<S>, S),
+) -> (
+    tang::Point3<S>,
+    tang::Vec3<S>,
+    tang::Vec3<S>,
+    tang::Vec3<S>,
+    tang::Vec3<S>,
+    tang::Vec3<S>,
+) {
+    let origin = pole(0, 0).0;
+    let mut a = [tang::Vec3::new(S::ZERO, S::ZERO, S::ZERO); 6];
+    let mut w = [S::ZERO; 6];
+    for (j, y) in bv.iter().enumerate() {
+        for (i, x) in bu.iter().enumerate() {
+            let (p, weight) = pole(i, j);
+            let d = p - origin;
+            for (k, (r, s)) in [(0, 0), (1, 0), (0, 1), (2, 0), (1, 1), (0, 2)]
+                .into_iter()
+                .enumerate()
+            {
+                let f = x[r] * y[s] * weight;
+                a[k] += d * f;
+                w[k] += f;
+            }
+        }
+    }
+    let p = a[0] / w[0];
+    let du = (a[1] - p * w[1]) / w[0];
+    let dv = (a[2] - p * w[2]) / w[0];
+    let duu = (a[3] - p * w[3] - du * (w[1] + w[1])) / w[0];
+    let duv = (a[4] - p * w[4] - du * w[2] - dv * w[1]) / w[0];
+    let dvv = (a[5] - p * w[5] - dv * (w[2] + w[2])) / w[0];
+    (origin + p, du, dv, duu, duv, dvv)
+}
 
 /// A rational tensor-product NURBS surface.
 #[derive(Debug, Clone)]
@@ -1062,29 +1088,59 @@ impl NurbsSurface {
         let basis_u = basis_functions(&self.knots_u, span_u, self.degree_u, u);
         let basis_v = basis_functions(&self.knots_v, span_v, self.degree_v, v);
 
-        let mut hx = 0.0;
-        let mut hy = 0.0;
-        let mut hz = 0.0;
-        let mut hw = 0.0;
-
+        let (i0, j0) = (span_u - self.degree_u, span_v - self.degree_v);
+        let scale = self.active_scale(i0, j0);
+        let origin = self.wcp(i0, j0).point;
+        let mut sum = Vec3::zeros();
+        let mut weight = 0.;
         for (j, &bv) in basis_v.iter().enumerate() {
-            let v_idx = span_v - self.degree_v + j;
             for (i, &bu) in basis_u.iter().enumerate() {
-                let u_idx = span_u - self.degree_u + i;
-                let w = bu * bv;
-                let h = self.wcp(u_idx, v_idx).to_homogeneous();
-                hx += w * h[0];
-                hy += w * h[1];
-                hz += w * h[2];
-                hw += w * h[3];
+                let cp = self.wcp(i0 + i, j0 + j);
+                let w = bu * bv * (cp.weight / scale);
+                sum += (cp.point - origin) * w;
+                weight += w;
             }
         }
+        origin + sum / weight
+    }
 
-        if hw.abs() < 1e-30 {
-            Point3::origin()
-        } else {
-            Point3::new(hx / hw, hy / hw, hz / hw)
-        }
+    /// Cartesian pole grid with the same knots. Its polynomial basis gives
+    /// the unweighted factors for rational control and weight sensitivities.
+    pub fn pole_grid(&self) -> BSplineSurface {
+        BSplineSurface::new(
+            self.control_points.iter().map(|cp| cp.point).collect(),
+            self.n_u,
+            self.n_v,
+            self.knots_u.clone(),
+            self.knots_v.clone(),
+            self.degree_u,
+            self.degree_v,
+        )
+    }
+
+    /// Position and analytic first and second partials on the active span.
+    pub fn eval_derivs(&self, u: f64, v: f64) -> (Point3, Vec3, Vec3, Vec3, Vec3, Vec3) {
+        let rows = |k: &[f64], n: usize, p: usize, x: f64| {
+            let x = x.clamp(k[p], k[n]);
+            let span = find_span(k, n - 1, p, x);
+            let d = ders_basis_funs(k, span, p, x, 2);
+            let basis: Vec<_> = (0..=p).map(|i| [d[0][i], d[1][i], d[2][i]]).collect();
+            (span - p, basis)
+        };
+        let (i, bu) = rows(&self.knots_u, self.n_u, self.degree_u, u);
+        let (j, bv) = rows(&self.knots_v, self.n_v, self.degree_v, v);
+        let scale = self.active_scale(i, j);
+        rational_derivatives(&bu, &bv, |a, b| {
+            let cp = self.wcp(i + a, j + b);
+            (cp.point, cp.weight / scale)
+        })
+    }
+
+    // Use a common scale for all terms, including the derivative sums.
+    fn active_scale(&self, i: usize, j: usize) -> f64 {
+        (j..=j + self.degree_v)
+            .flat_map(|v| (i..=i + self.degree_u).map(move |u| self.wcp(u, v).weight.abs()))
+            .fold(0., f64::max)
     }
 
     /// Parameter domain.
@@ -1200,7 +1256,8 @@ impl vcad_kernel_geom::Surface for NurbsSurface {
     }
 
     fn normal(&self, uv: Point2) -> Dir3 {
-        let n = self.d_du(uv).cross(self.d_dv(uv));
+        let (_, du, dv, ..) = self.eval_derivs(uv.x, uv.y);
+        let n = du.cross(dv);
         if n.norm() < 1e-15 {
             Dir3::new_normalize(Vec3::z())
         } else {
@@ -1209,19 +1266,28 @@ impl vcad_kernel_geom::Surface for NurbsSurface {
     }
 
     fn d_du(&self, uv: Point2) -> Vec3 {
-        let ((u_min, u_max), _) = self.parameter_domain();
-        let (a, b) = fd_span(uv.x, (u_max - u_min) * 1e-7, u_min, u_max);
-        (self.eval(b, uv.y) - self.eval(a, uv.y)) / (b - a)
+        self.eval_derivs(uv.x, uv.y).1
     }
 
     fn d_dv(&self, uv: Point2) -> Vec3 {
-        let (_, (v_min, v_max)) = self.parameter_domain();
-        let (a, b) = fd_span(uv.y, (v_max - v_min) * 1e-7, v_min, v_max);
-        (self.eval(uv.x, b) - self.eval(uv.x, a)) / (b - a)
+        self.eval_derivs(uv.x, uv.y).2
     }
 
     fn domain(&self) -> ((f64, f64), (f64, f64)) {
         self.parameter_domain()
+    }
+
+    fn has_linear_boundary(&self) -> bool {
+        // A polynomial boundary stays affine under common weight scaling.
+        let w = self.control_points[0].weight;
+        self.n_u <= 4
+            && self.n_v <= 4
+            && self.control_points.iter().enumerate().all(|(index, cp)| {
+                let (u, v) = (index % self.n_u, index / self.n_u);
+                let interior = u > 0 && v > 0 && u + 1 < self.n_u && v + 1 < self.n_v;
+                cp.weight.is_finite() && cp.weight > 0. && (interior || cp.weight == w)
+            })
+            && vcad_kernel_geom::Surface::has_linear_boundary(&self.pole_grid())
     }
 
     fn surface_type(&self) -> SurfaceKind {
@@ -1262,7 +1328,7 @@ impl vcad_kernel_geom::Surface for NurbsSurface {
 mod tests {
     use super::*;
 
-    /// Finite-difference derivatives must hold at the domain edges, where
+    /// Derivatives must hold at the domain edges, where
     /// STEP face boundaries live: a clamped one-sided stencil divided by
     /// the full 2h halved them (B-spline), and a forward-only stencil at the
     /// upper edge evaluated one clamped point twice — zero (NURBS), so the
@@ -1296,6 +1362,56 @@ mod tests {
                 assert!(s.normal(uv).as_ref().z < -0.999);
             }
         }
+    }
+
+    #[test]
+    fn rational_endpoints_and_projective_scaling() {
+        use vcad_kernel_geom::{Curve3d, Surface};
+        let mut circle = NurbsCurve::circle(Point3::origin(), 7.);
+        let reference = circle.clone();
+        for scale in [1e-40, 1., 1e40] {
+            for (p, base) in circle
+                .control_points
+                .iter_mut()
+                .zip(&reference.control_points)
+            {
+                p.weight = base.weight * scale;
+            }
+            let inserted = circle.insert_knot(0.12);
+            let barrel = NurbsSurface::extrusion(&circle, Vec3::z() * 12.);
+            for u in [0., 0.12, 0.25, 0.83, 1.] {
+                let p = reference.eval(u);
+                assert!((circle.eval(u) - p).norm() < 1e-12);
+                assert!((inserted.eval(u) - p).norm() < 1e-12);
+                let (_, du, dv, duu, duv, dvv) = barrel.eval_derivs(u, 0.7);
+                assert!((circle.tangent(u) - du).norm() < 1e-12);
+                assert!((dv - Vec3::z() * 12.).norm() < 1e-12);
+                assert!(duv.norm() < 1e-12 && dvv.norm() < 1e-12);
+                assert!(
+                    (barrel.normal(Point2::new(u, 0.7)).as_ref().dot(p.coords()) - 7.).abs()
+                        < 1e-12
+                );
+                assert!((p.coords().dot(duu) + du.dot(du)).abs() < 1e-10);
+            }
+            for t in [0., 1.] {
+                assert!((circle.tangent(t) - Vec3::y() * (56. * 0.5_f64.sqrt())).norm() < 1e-12);
+            }
+        }
+    }
+
+    #[test]
+    fn polynomial_curve_endpoint_tangents() {
+        let curve = BSplineCurve::new(
+            vec![
+                Point3::origin(),
+                Point3::new(5., 0., 0.),
+                Point3::new(5., 10., 0.),
+            ],
+            vec![-2., -2., -2., 3., 3., 3.],
+            2,
+        );
+        assert!((curve.tangent(-2.) - Vec3::x() * 2.).norm() < 1e-12);
+        assert!((curve.tangent(3.) - Vec3::y() * 4.).norm() < 1e-12);
     }
 
     // ---- B-spline curve tests ----

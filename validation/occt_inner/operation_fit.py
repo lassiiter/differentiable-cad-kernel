@@ -36,12 +36,12 @@ def measure(program, x, segments, grad=False):
     return (4*high-low)/3
 
 
-def optimize(program, observed, initial, segments):
+def optimize(program, observed, initial, segments, evaluator=measure):
     x = float(initial)
     history = []
     reason = "budget"
     for _ in range(15):
-        y, jac = measure(program, [x], segments, True)
+        y, jac = evaluator(program, [x], segments, True)
         residual = (y-observed)/UNITS
         direction = jac[:, 0]/UNITS
         loss = float(residual @ residual)
@@ -58,7 +58,7 @@ def optimize(program, observed, initial, segments):
         for k in range(10):
             trial = x + step/2**k
             try:
-                trial_y = measure(program, [trial], segments)
+                trial_y = evaluator(program, [trial], segments)
                 norm = np.linalg.norm((trial_y-observed)/UNITS)
                 if norm**2 < loss:
                     x = trial
@@ -75,9 +75,9 @@ def optimize(program, observed, initial, segments):
     return dict(history=history, reason=reason)
 
 
-def compare_fd(program, item, segments):
+def compare_fd(program, item, segments, evaluator=measure):
     x = np.array([item["x"]])
-    fn = lambda t: measure(program, t, segments)
+    fn = lambda t: evaluator(program, t, segments)
     fd = np.array([central(fn, x, h)[:, 0] for h in STEPS])
     lim = LIMITS["rebuilt"]
     ratio = abs(fd-item["jac"])/(lim["atol"]*UNITS+lim["rtol"]*abs(fd))

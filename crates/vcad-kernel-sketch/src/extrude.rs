@@ -5,6 +5,7 @@ use std::f64::consts::PI;
 
 use vcad_kernel_geom::{BilinearSurface, Circle3d, CylinderSurface, GeometryStore, Line3d, Plane};
 use vcad_kernel_math::{Dir3, Point2, Point3, Vec3};
+use vcad_kernel_nurbs::BSplineSurface;
 use vcad_kernel_primitives::BRepSolid;
 use vcad_kernel_topo::{HalfEdgeId, Orientation, ShellType, Topology, VertexId};
 
@@ -153,7 +154,7 @@ fn canonicalize_extrusion(
 /// # Returns
 ///
 /// A B-rep solid with:
-/// - One lateral face per segment (planar for lines, cylindrical for arcs)
+/// - Planar line walls and cylindrical or ruled spline arc walls
 /// - Two cap faces (bottom at profile plane, top translated by direction)
 ///
 /// # Errors
@@ -176,9 +177,9 @@ fn canonicalize_extrusion(
 /// // Creates a 10x5x20 box
 /// ```
 pub fn extrude(profile: &SketchProfile, direction: Vec3) -> Result<BRepSolid, SketchError> {
-    let dir_len = direction.norm();
-    if dir_len < 1e-12 {
-        return Err(SketchError::ZeroExtrusion);
+    check_prism_direction(profile, direction)?;
+    if !profile.is_line_only() && oblique(profile, direction) {
+        return extrude_arc_panels(profile, &[], direction);
     }
 
     // Re-frame a backwards extrusion before any winding decision is made.
@@ -559,6 +560,74 @@ fn arc_sample_count(start: Point2, end: Point2, center: Point2, ccw: bool, floor
     n.max(floor).max(2)
 }
 
+// For a sheared prism the circular rail is perpendicular to the sketch
+// normal, not to the generators. Use a clamped polynomial panel, linear
+// along the generators. On a span <= pi/4 the scalar degree-11 Hermite
+// interpolation error in sin or cos is bounded by (pi/8)^12 / 12!.
+// The same control rows drive STEP, tessellation and material motion.
+fn arc_panel(
+    a: Point3,
+    b: Point3,
+    center: Point3,
+    normal: Vec3,
+    direction: Vec3,
+) -> (BSplineSurface, [(u32, u32); 2]) {
+    const DEG: usize = 11;
+    let x = a - center;
+    let y = b - center;
+    let span = normal.dot(x.cross(y)).atan2(x.dot(y));
+    let mut controls = Vec::with_capacity(2 * (DEG + 1));
+    for i in 0..=DEG {
+        // Invert the endpoint forward differences of the Bezier
+        // controls, matching derivatives through order five.
+        let (k, p, step) = if i <= DEG / 2 {
+            (i, a, span)
+        } else {
+            (DEG - i, b, -span)
+        };
+        let mut delta = p - center;
+        let mut control = p;
+        for j in 0..k {
+            let s = step * (k - j) as f64 / ((j + 1) * (DEG - j)) as f64;
+            delta = normal.cross(delta) * s;
+            control += delta;
+        }
+        controls.push(control);
+    }
+    for i in 0..=DEG {
+        controls.push(controls[i] + direction);
+    }
+    let knots = [vec![0.; DEG + 1], vec![1.; DEG + 1]].concat();
+    let panel = BSplineSurface::new(controls, DEG + 1, 2, knots, vec![0., 0., 1., 1.], DEG, 1);
+    let per_turn = (2. * PI / span.abs()).round() as u32;
+    (panel, [(4, per_turn.max(1)), (2, u32::MAX)])
+}
+
+fn panel_count(start: Point2, end: Point2, center: Point2, ccw: bool) -> usize {
+    let a = start - center;
+    let b = end - center;
+    let sweep = (a.x * b.y - a.y * b.x).atan2(a.x * b.x + a.y * b.y);
+    let sweep = if ccw { sweep } else { -sweep };
+    let sweep = if sweep <= 0. { sweep + 2. * PI } else { sweep };
+    // Avoid a partition change directly at a quarter or half turn.
+    (sweep * 4. / PI).round() as usize + 1
+}
+
+fn check_prism_direction(profile: &SketchProfile, direction: Vec3) -> Result<(), SketchError> {
+    let length = direction.norm();
+    if length < 1e-12 {
+        return Err(SketchError::ZeroExtrusion);
+    }
+    if direction.dot(*profile.normal.as_ref()).abs() < 1e-12 * length.max(1.) {
+        return Err(SketchError::CoplanarExtrusion);
+    }
+    Ok(())
+}
+
+fn oblique(profile: &SketchProfile, direction: Vec3) -> bool {
+    direction.cross(*profile.normal.as_ref()).norm() > 1e-12 * direction.norm()
+}
+
 /// Shared vertex cache keyed on a 1e-9 grid (see [`extrude`]).
 type VertexCache = HashMap<[i64; 3], VertexId>;
 
@@ -595,6 +664,7 @@ fn build_loop_walls(
     direction: Vec3,
     arc_segs: usize,
     by_sweep: bool,
+    panels: bool,
     vertex_cache: &mut VertexCache,
     he_map: &mut HashMap<([i64; 3], [i64; 3]), HalfEdgeId>,
     all_faces: &mut Vec<vcad_kernel_topo::FaceId>,
@@ -631,7 +701,9 @@ fn build_loop_walls(
                 center,
                 ccw,
             } => {
-                let n = if by_sweep {
+                let n = if panels {
+                    panel_count(*start, *end, *center, *ccw)
+                } else if by_sweep {
                     arc_sample_count(*start, *end, *center, *ccw, arc_segs)
                 } else {
                     arc_segs.max(2)
@@ -671,6 +743,38 @@ fn build_loop_walls(
         let slice_len = end_idx - start_idx + 1;
         let bot_slice: Vec<VertexId> = (0..slice_len).map(|k| bot_chain[start_idx + k]).collect();
         let top_slice: Vec<VertexId> = (0..slice_len).map(|k| top_chain[start_idx + k]).collect();
+
+        if panels {
+            if let SketchSegment::Arc { center, .. } = seg {
+                for j in 0..slice_len - 1 {
+                    let vertices = [
+                        bot_slice[j],
+                        bot_slice[j + 1],
+                        top_slice[j + 1],
+                        top_slice[j],
+                    ];
+                    let (panel, grid) = arc_panel(
+                        topo.vertices[vertices[0]].point,
+                        topo.vertices[vertices[1]].point,
+                        profile.to_3d(*center),
+                        *profile.normal.as_ref(),
+                        direction,
+                    );
+                    let hes = vertices.map(|v| topo.add_half_edge(v));
+                    let loop_id = topo.add_loop(&hes);
+                    let surface = geom.add_surface(Box::new(panel));
+                    // Control rows already follow the loop winding, even on a hole.
+                    let face = topo.add_face(loop_id, surface, Orientation::Forward);
+                    topo.faces[face].bezier_grid = Some(grid);
+                    all_faces.push(face);
+                    for (k, he) in hes.into_iter().enumerate() {
+                        let key = |v| quantize_1e9(topo.vertices[v].point);
+                        he_map.insert((key(vertices[k]), key(vertices[(k + 1) % 4])), he);
+                    }
+                }
+                continue;
+            }
+        }
 
         // Outer loop: bot_0 → ... → bot_k → top_k → top_{k-1} → ... → top_0.
         // Each pair of consecutive vertices contributes one half-edge.
@@ -780,6 +884,7 @@ fn extrude_with_arcs(profile: &SketchProfile, direction: Vec3, arc_segs: usize) 
         direction,
         arc_segs,
         false,
+        false,
         &mut vertex_cache,
         &mut he_map,
         &mut all_faces,
@@ -831,10 +936,8 @@ fn extrude_with_arcs(profile: &SketchProfile, direction: Vec3, arc_segs: usize) 
 /// clockwise and hole loops clockwise (viewed from the +normal direction),
 /// so callers may pass loops in either orientation.
 ///
-/// Arc segments (in the outer profile or holes) become analytic
-/// `CylinderSurface` walls, as in a hole-free arc extrusion, sampled along
-/// their rims in proportion to their sweep (32 per turn), so a circle comes
-/// out as fine as a `Cylinder` however many arcs it was drawn with.
+/// Arc segments in either loop become cylindrical walls for normal
+/// extrusions and clamped ruled spline panels for oblique extrusions.
 ///
 /// # Preconditions
 ///
@@ -851,16 +954,32 @@ pub fn extrude_with_holes(
     holes: &[Vec<SketchSegment>],
     direction: Vec3,
 ) -> Result<BRepSolid, SketchError> {
-    if holes.is_empty() {
+    build_prism(profile, holes, direction, oblique(profile, direction))
+}
+
+/// Extrude a profile with ruled spline panels for circular walls.
+/// Keeps the representation stable for a parameterized shear at zero.
+pub fn extrude_arc_panels(
+    profile: &SketchProfile,
+    holes: &[Vec<SketchSegment>],
+    direction: Vec3,
+) -> Result<BRepSolid, SketchError> {
+    build_prism(profile, holes, direction, true)
+}
+
+fn build_prism(
+    profile: &SketchProfile,
+    holes: &[Vec<SketchSegment>],
+    direction: Vec3,
+    panels: bool,
+) -> Result<BRepSolid, SketchError> {
+    if holes.is_empty() && !panels {
         return extrude(profile, direction);
     }
-    let dir_len = direction.norm();
-    if dir_len < 1e-12 {
-        return Err(SketchError::ZeroExtrusion);
-    }
+    check_prism_direction(profile, direction)?;
 
     if let Some((flipped, flipped_holes)) = canonicalize_extrusion(profile, holes, direction) {
-        return extrude_with_holes(&flipped, &flipped_holes, direction);
+        return build_prism(&flipped, &flipped_holes, direction, panels);
     }
 
     let arc_segs = ExtrudeOptions::default().arc_segments as usize;
@@ -896,10 +1015,7 @@ pub fn extrude_with_holes(
     let mut all_faces = Vec::new();
     let mut he_map: HashMap<([i64; 3], [i64; 3]), HalfEdgeId> = HashMap::new();
 
-    // Lateral walls. Arcs stay analytic (one CylinderSurface face each, a
-    // hole's walls `Reversed`), exactly as in a hole-free arc extrusion —
-    // polygonizing them here made every arc-bearing profile with holes a
-    // coarse, lossy chord polygon in the B-rep itself.
+    // The outer and inner loops must share the same extrusion model.
     let (outer_bot, outer_top) = build_loop_walls(
         &mut topo,
         &mut geom,
@@ -908,6 +1024,7 @@ pub fn extrude_with_holes(
         direction,
         arc_segs,
         true,
+        panels,
         &mut vertex_cache,
         &mut he_map,
         &mut all_faces,
@@ -923,6 +1040,7 @@ pub fn extrude_with_holes(
                 direction,
                 arc_segs,
                 true,
+                panels,
                 &mut vertex_cache,
                 &mut he_map,
                 &mut all_faces,
@@ -1679,6 +1797,54 @@ mod tests {
 
         let result = extrude(&profile, Vec3::zeros());
         assert!(matches!(result, Err(SketchError::ZeroExtrusion)));
+    }
+
+    #[test]
+    fn oblique_arc_walls_follow_both_translated_circles() {
+        let profile = SketchProfile::circle(Point3::origin(), Vec3::z(), 6., 2);
+        for z in [12., -12.] {
+            let d = Vec3::new(4., 3., z);
+            let solid = extrude(&profile, d).unwrap();
+            let mut walls = 0;
+            for (_, face) in solid.topology.faces.iter() {
+                let surface = &solid.geometry.surfaces[face.surface_index];
+                if face.bezier_grid.is_none() {
+                    assert_eq!(surface.surface_type(), vcad_kernel_geom::SurfaceKind::Plane);
+                    continue;
+                }
+                walls += 1;
+                for u in [0., 0.25, 0.5, 0.75, 1.] {
+                    for v in [0., 0.4, 1.] {
+                        let uv = Point2::new(u, v);
+                        let base = surface.evaluate(uv) - d * v;
+                        assert!(base.z.abs() < 1e-12);
+                        assert!((base.x.hypot(base.y) - 6.).abs() < 1e-11);
+                        let normal = *surface.normal(uv).as_ref();
+                        assert!(normal.dot(d).abs() < 1e-11);
+                        assert!(normal.dot(base - Point3::origin()) > 0.);
+                    }
+                }
+            }
+            assert!(walls > 0);
+            assert!(solid.topology.half_edges.values().all(|h| h.twin.is_some()));
+            let mesh = vcad_kernel_tessellate::tessellate_brep(&solid, 128);
+            assert!((signed_mesh_volume(&mesh) / (432. * PI) - 1.).abs() < 0.001);
+        }
+    }
+
+    #[test]
+    fn coplanar_direction_cannot_enclose_volume() {
+        let profile = SketchProfile::rectangle(Point3::origin(), Vec3::x(), Vec3::y(), 10., 8.);
+        let hole = SketchProfile::circle(Point3::new(3., 4., 0.), Vec3::z(), 1., 2);
+        let d = Vec3::new(4., 3., 0.);
+        assert!(matches!(
+            extrude(&profile, d),
+            Err(SketchError::CoplanarExtrusion)
+        ));
+        assert!(matches!(
+            extrude_with_holes(&profile, &[hole.segments], d),
+            Err(SketchError::CoplanarExtrusion)
+        ));
     }
 
     #[test]

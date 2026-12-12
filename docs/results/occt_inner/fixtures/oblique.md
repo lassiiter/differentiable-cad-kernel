@@ -1,5 +1,7 @@
 # Oblique extrusions with circular edges
 
+See the [ruled panel fix](oblique_fix.md) for the follow-up and inverse tests.
+
 On [build 115](annulus_fix.md) the explicit vector (4, 3, 12) produced a valid STEP solid for a 40 × 30 plate with a 6 mm circular hole. The volume was 12967.43375 mm³. The [OCCT comparison](oblique_split115.json) and exact section integral both give 13042.83197 mm³. The cylindrical wall is wrong even though the file opens. The largest imported tolerance was 0.459 mm. For a more steeply slanted rounded plate the volume discrepancy reached 8.2%.
 
 Translation of the top section in its plane preserves volume. At (0, 0, 12) the derivative of volume with respect to X displacement instead reached 182.4 mm² for the bored plate. Both straight-sided controls passed. All eleven other cases failed at least one check. Two failed during construction because closing the already closed two-arc circle introduced a zero-length third segment.

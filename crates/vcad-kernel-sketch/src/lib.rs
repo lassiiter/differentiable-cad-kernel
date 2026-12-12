@@ -29,7 +29,9 @@ mod extrude;
 mod profile;
 mod revolve;
 
-pub use extrude::{extrude, extrude_with_holes, extrude_with_options, ExtrudeOptions};
+pub use extrude::{
+    extrude, extrude_arc_panels, extrude_with_holes, extrude_with_options, ExtrudeOptions,
+};
 pub use profile::{SketchProfile, SketchSegment};
 pub use revolve::revolve;
 
@@ -60,6 +62,10 @@ pub enum SketchError {
     /// Extrusion direction has zero length.
     #[error("extrusion direction is zero")]
     ZeroExtrusion,
+
+    /// Extruding within the profile plane produces zero volume.
+    #[error("extrusion direction lies in the sketch plane")]
+    CoplanarExtrusion,
 
     /// Revolution axis has zero length.
     #[error("revolution axis is zero")]

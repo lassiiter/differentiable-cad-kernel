@@ -463,7 +463,9 @@ class Sketch2D:
         """Close the outer loop back to the starting point with a line segment."""
         if self._start is None or self._cursor is None:
             raise ValueError("Cannot close an empty Sketch2D")
-        if self._cursor != self._start:
+        # Constants and recomputed expressions may have distinct Expr
+        # objects even when both endpoints have identical symbolic trees.
+        if any(a.to_dict() != b.to_dict() for a, b in zip(self._cursor, self._start)):
             self._segments.append(
                 {
                     "kind": "line",

@@ -142,6 +142,35 @@ pub struct ProfileSpec {
 }
 
 impl ProfileSpec {
+    // An explicit vector can pass through the normal direction.
+    // Select the same family of ruled panels at zero shear as on
+    // either side if an active parameter tilts the extrusion.
+    fn variable_shear(&self, direction: &[Expr; 3], theta: &[f64]) -> Result<bool, CoreError> {
+        use crate::expr::eval_vec3_dual;
+        let mut used = BTreeSet::new();
+        for v in [direction, &self.x_dir, &self.y_dir] {
+            collect_vec3(v, &mut used);
+        }
+        for i in used {
+            let Some(d) = eval_vec3_dual(direction, theta, i)? else {
+                return Ok(true);
+            };
+            for axis in [&self.x_dir, &self.y_dir] {
+                let Some(a) = eval_vec3_dual(axis, theta, i)? else {
+                    return Ok(true);
+                };
+                let dot = d[0] * a[0] + d[1] * a[1] + d[2] * a[2];
+                let size = (0..3)
+                    .map(|k| (d[k].dual * a[k].real).abs() + (a[k].dual * d[k].real).abs())
+                    .sum::<f64>();
+                if dot.dual.abs() > 1e-12 * size {
+                    return Ok(true);
+                }
+            }
+        }
+        Ok(false)
+    }
+
     pub fn collect_params(&self, used: &mut BTreeSet<usize>) {
         collect_vec3(&self.origin, used);
         collect_vec3(&self.x_dir, used);
@@ -1000,7 +1029,18 @@ impl Program {
                     let prof = profile.build(theta)?;
                     let d = eval_vec3(direction, theta)?;
                     let dir = Vec3::new(d[0], d[1], d[2]);
-                    if holes.is_empty() {
+                    let curved = !prof.is_line_only() || holes.iter().any(|h| {
+                        h.segments.iter().any(|s| matches!(s, SegmentSpec::Arc { .. }))
+                    });
+                    if curved && profile.variable_shear(direction, theta)? {
+                        let loops = holes
+                            .iter()
+                            .map(|h| h.build(theta))
+                            .collect::<Result<Vec<_>, _>>()?;
+                        let brep = vcad_kernel_sketch::extrude_arc_panels(&prof, &loops, dir)
+                            .map_err(|e| CoreError::CadBuild(format!("node {i} extrude: {e}")))?;
+                        Solid::from_brep(brep)
+                    } else if holes.is_empty() {
                         Solid::extrude(prof, dir)
                             .map_err(|e| CoreError::CadBuild(format!("node {i} extrude: {e}")))?
                     } else {

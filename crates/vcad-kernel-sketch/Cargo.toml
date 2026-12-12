@@ -13,6 +13,7 @@ repository.workspace = true
 [dependencies]
 vcad-kernel-math = { workspace = true }
 vcad-kernel-topo = { workspace = true }
+vcad-kernel-nurbs = { workspace = true }
 vcad-kernel-geom = { workspace = true }
 vcad-kernel-primitives = { workspace = true }
 thiserror.workspace = true

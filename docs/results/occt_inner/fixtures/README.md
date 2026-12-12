@@ -1,5 +1,7 @@
 # Replaying ignored Rust cases against OpenCASCADE
 
+[STEP trim curves](bore_step.md) fixes the large opening volume miss and checks both parameter curves after OCCT readback.
+
 [Planar cap connectivity](bore_cap.md) checks eight corner transitions, normal motion and the earlier build's regression suite.
 
 [Moving roof grids](bore_motion.md) resolves the three roof transitions and isolates a separate flat-cap transition near a corner.

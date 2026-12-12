@@ -1,0 +1,20 @@
+[
+  {
+    "case": 0,
+    "valid": true,
+    "solids": 1,
+    "volume_error": -7.73070496506989e-12
+  },
+  {
+    "case": 1,
+    "valid": true,
+    "solids": 1,
+    "volume_error": -1.819444150896743e-09
+  },
+  {
+    "case": 2,
+    "valid": true,
+    "solids": 1,
+    "volume_error": -4.652929419535212e-08
+  }
+]

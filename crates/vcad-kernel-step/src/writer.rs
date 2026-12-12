@@ -1,5 +1,6 @@
 //! STEP file writer: converts BRepSolid to STEP format.
 
+mod bore;
 mod rim;
 
 use std::collections::HashMap;
@@ -998,26 +999,47 @@ impl<'a> StepWriter<'a> {
         let mut cid = self.write_spline(curve, None);
         let (a, b) = self.solid.topology.edge_faces(edge);
         let mut refs = Vec::new();
-        if a != b {
-            for face in [a, b].into_iter().flatten() {
-                let idx = self.solid.topology.faces[face].surface_index;
+        let indices = [a, b].map(|face| face.map(|id| self.solid.topology.faces[id].surface_index));
+        let pair = |i: usize, j: usize| {
+            let surfaces = &self.solid.geometry.surfaces;
+            let (roof, wall) = (indices[i]?, indices[j]?);
+            let (points, pc) = bore::pair(
+                surfaces[roof].as_any().downcast_ref::<BSplineSurface>()?,
+                surfaces[wall].as_any().downcast_ref::<CylinderSurface>()?,
+                curve,
+            )?;
+            Some((roof, points, wall, pc))
+        };
+        let mut pcurves = Vec::new();
+        if let Some((roof, points, wall, pc)) = pair(0, 1).or_else(|| pair(1, 0)) {
+            let uv: Vec<_> = pc
+                .control_points
+                .iter()
+                .map(|p| [p.point.x, p.point.y])
+                .collect();
+            pcurves.push((roof, self.write_spline(curve, Some(&points))));
+            pcurves.push((wall, self.write_spline(&pc, Some(&uv))));
+        } else if a != b {
+            for idx in indices.into_iter().flatten() {
                 if let Some(points) = self.affine_trim(idx, curve) {
-                    let pc = self.write_spline(curve, Some(&points));
-                    let ctx = self.alloc_id();
-                    self.emit(ctx,"( GEOMETRIC_REPRESENTATION_CONTEXT(2) PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE','') )");
-                    let rep = self.alloc_id();
-                    self.emit(
-                        rep,
-                        &format!("DEFINITIONAL_REPRESENTATION('',(#{pc}),#{ctx})"),
-                    );
-                    let id = self.alloc_id();
-                    self.emit(
-                        id,
-                        &format!("PCURVE('',#{},#{rep})", self.surface_map[&idx]),
-                    );
-                    refs.push(format!("#{id}"));
+                    pcurves.push((idx, self.write_spline(curve, Some(&points))));
                 }
             }
+        }
+        for (idx, pc) in pcurves {
+            let ctx = self.alloc_id();
+            self.emit(ctx,"( GEOMETRIC_REPRESENTATION_CONTEXT(2) PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE','') )");
+            let rep = self.alloc_id();
+            self.emit(
+                rep,
+                &format!("DEFINITIONAL_REPRESENTATION('',(#{pc}),#{ctx})"),
+            );
+            let id = self.alloc_id();
+            self.emit(
+                id,
+                &format!("PCURVE('',#{},#{rep})", self.surface_map[&idx]),
+            );
+            refs.push(format!("#{id}"));
         }
         if !refs.is_empty() {
             let id = self.alloc_id();

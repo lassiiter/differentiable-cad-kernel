@@ -1,0 +1,2122 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "b1e9c445f6eb0c884bf2e212c293d04b6dc4017869344feace76daf545e74143",
+      "_extrusion.py": "9e2b94790e4ebca31e7e2980f44eee440c7c9610eccb643aeb1c5902d191564c",
+      "autograd.py": "57155de2beb0f097a0416663ada2798c92108f333a405cb698ef50ae658bf662",
+      "cad.py": "3c8d811e9f7e28824e369e23027a07b9bf0fa0bc101c489993b7291b377b61b5",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "rows": [
+    {
+      "axis": "x",
+      "angle": 10,
+      "kind": "bore",
+      "tests": {
+        "rim": {
+          "valid": true,
+          "volume": 1565.8052682641678,
+          "errors": {},
+          "edge_tol": 9.536838531494141e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -6.067736717341177e-05,
+          "sha256": "1854967bd854aca04919d56d48ebc6215978135437a3db91db9c858727c9b8bb"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.805269071749,
+          "errors": {},
+          "edge_tol": 9.536838531494141e-07,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -5.9869785900446004e-05,
+          "sha256": "edb8a0d9c83285d0fe0a77fd4089b5cf4fb1fa284bad53c1415b8cbf8fad9ce8"
+        },
+        "both": {
+          "valid": true,
+          "volume": 1565.8052661805327,
+          "errors": {},
+          "edge_tol": 1.1980505132528664e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -6.276100225477421e-05,
+          "sha256": "80bfc9a5abe4d767f5989b416bf767f46045b899ed1c17725af9a05b91a52504"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 1565.8052661805327,
+          "errors": {},
+          "edge_tol": 1.1980505132528664e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -6.276100225477421e-05,
+          "sha256": "9517a1124346ba9df126932b289dc57be5ccd7439d8c210828f2ed5dc3b2d4e6"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 1565.805265253781,
+          "errors": {},
+          "edge_tol": 1.018534801644681e-06,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -6.368775393639226e-05,
+          "sha256": "d001711dfbebb489468295bf02bcbef46bee4b8c4c64b512609559a0971e0289"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 10,
+      "kind": "shell",
+      "tests": {
+        "rim": {
+          "valid": true,
+          "volume": 169.64600093461746,
+          "errors": {},
+          "edge_tol": 8.596390082780705e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -2.3592313596054737e-06,
+          "sha256": "5cc73fd8a5d4058956fe5dad3dfc7ee4ac161d610b3fc5a079b0d68b39063a63"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.64599992181388,
+          "errors": {},
+          "edge_tol": 8.596390082780705e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -3.3720349392751814e-06,
+          "sha256": "c458056d41e0781e96f49e5f4c94699fd5c397af982cd4b2837eed29cef8f2f9"
+        },
+        "both": {
+          "valid": true,
+          "volume": 169.64600062664846,
+          "errors": {},
+          "edge_tol": 1.0728943347930908e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -2.6672003627936647e-06,
+          "sha256": "ac5c4c5dc72493c46e018c808015ecae603069a29a0e0a22e4199d5317744323"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 169.64600062664846,
+          "errors": {},
+          "edge_tol": 1.0728943347930908e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -2.6672003627936647e-06,
+          "sha256": "8e40f887ef54a850532576d8845b56585d2a1eb8e81b9c1eeeda2c8daf2cc911"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 169.6459997277535,
+          "errors": {},
+          "edge_tol": 1.018534801644681e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -3.566095330143071e-06,
+          "sha256": "3513f8bae2feec436d65ad8114cb0fa58cd1b7ccd202aef4c16e749d42ff36a9"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 10,
+      "kind": "cylinder",
+      "tests": {
+        "rim": {
+          "valid": true,
+          "volume": 226.19466613069986,
+          "errors": {},
+          "edge_tol": 4.768419265747071e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -4.927765246520721e-06,
+          "sha256": "c3dc64615090c9c592272863502e5b09264502a4390ab32f69ecd8caac778c5d"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.19466456992066,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -6.488544443072897e-06,
+          "sha256": "b0588e145f84e28d127c75bfc79e2c6e3b0d31274cff8b82badc1431d2fc4103"
+        },
+        "both": {
+          "valid": true,
+          "volume": 226.19466609435497,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -4.964110132732458e-06,
+          "sha256": "cfa4b85c7c258c1b3959be2608f50d55452681e9aa5ffa7841f111f0f4c5f78f"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 226.19466609435497,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -4.964110132732458e-06,
+          "sha256": "bccf8c3c4f09c4853724665f5c75015bf326c0d124774e2a0da73774caf5276c"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 226.19466609435497,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -4.964110132732458e-06,
+          "sha256": "b1e5303128af5baeb0ddcc752e4fdccd3cc12d2abf031357d99e6db323e96b1e"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 17,
+      "kind": "bore",
+      "tests": {
+        "rim": {
+          "valid": true,
+          "volume": 1565.943794424956,
+          "errors": {},
+          "edge_tol": 0.0020927619356582356,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.13846548342098686,
+          "sha256": "c917fd2b5e0775849c45ba18ef7c4d829bcfe6d97a76ac0df31b3686ab8e56b6"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.943787793015,
+          "errors": {},
+          "edge_tol": 0.0020927619356582356,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 0.1384588514799816,
+          "sha256": "7f2482383429cade583c286eb78e83c633bc0e696f86d6613fae2b10130b3d5e"
+        },
+        "both": {
+          "valid": true,
+          "volume": 1565.9437897513762,
+          "errors": {},
+          "edge_tol": 0.0020927619356582356,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.13846080984126274,
+          "sha256": "0b11802a617c08fe70bfc0de59318546f28525746c6c577e3d2dc599886e386f"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 1565.9437897513762,
+          "errors": {},
+          "edge_tol": 0.0020927619356582356,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.13846080984126274,
+          "sha256": "da893fd65c503eade4066859d30e4e2e9cf2519f9b0b888d71c555be7fca789c"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 1565.9436859586867,
+          "errors": {},
+          "edge_tol": 0.0020927619356582356,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.13835701715174764,
+          "sha256": "d18b78f08a3d1db1ef0a087ca641e8032af5735e63c192102b096e15596bbfd9"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 17,
+      "kind": "shell",
+      "tests": {
+        "rim": {
+          "valid": false,
+          "volume": 169.5727849596954,
+          "errors": {
+            "Faces3": [
+              "EXTRUSION",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Wires5": [
+              "Wire",
+              [
+                "BRepCheck_SelfIntersectingWire"
+              ]
+            ]
+          },
+          "edge_tol": 0.0018325078860316549,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.07321833415340961,
+          "sha256": "294a8ae16cfd4f12b2720eaef58388910ecfe586ad675bd8930b4ed594ddc5f4"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.57278428102973,
+          "errors": {},
+          "edge_tol": 0.0018325078860316549,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -0.07321901281909504,
+          "sha256": "9f6624c059481950a160830f4cf88445d91232cc191516c44137f078bbb2e897"
+        },
+        "both": {
+          "valid": true,
+          "volume": 169.5727828217524,
+          "errors": {},
+          "edge_tol": 0.0018325078860316549,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -0.07322047209640914,
+          "sha256": "4691440a2419f294a8e68924361bcc388e6d13ae7a9a5655f4928765422d720d"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 169.5727828217524,
+          "errors": {},
+          "edge_tol": 0.0018325078860316549,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -0.07322047209640914,
+          "sha256": "9b24b6cb9c1ef0dca7f56aac6d49231a8b2c5e8a0f4247cb1462960f9349bebe"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 169.6466479054945,
+          "errors": {},
+          "edge_tol": 0.0013776939107839141,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.0006446116456686468,
+          "sha256": "40b5a620c0baee133cb67cfbe462a0693294c60dca7581cfbfcb10fc2efd6c0b"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 17,
+      "kind": "cylinder",
+      "tests": {
+        "rim": {
+          "valid": true,
+          "volume": 226.2616442693189,
+          "errors": {},
+          "edge_tol": 0.0020383266629157145,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.06697321085380281,
+          "sha256": "8b260907a5840505243cc3a0ed62bd4698d3d29dd32333930f5887c5162c61db"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.26164643884263,
+          "errors": {},
+          "edge_tol": 0.0020383266629157145,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 0.06697538037752793,
+          "sha256": "78cc5b1e768aaf7b76ea5ccbf3caa499e09ff7caddbd67f7584b4fe413a8c53e"
+        },
+        "both": {
+          "valid": true,
+          "volume": 226.26164380625372,
+          "errors": {},
+          "edge_tol": 0.0020383266629157145,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.06697274778861129,
+          "sha256": "8a6a8173ede787724eaf9d416458097a27c78da22012c6525f8aa3742515ddd0"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 226.26164380625372,
+          "errors": {},
+          "edge_tol": 0.0020383266629157145,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.06697274778861129,
+          "sha256": "d0c9df1765c9abd23d54bac7a11f860fe1d396c744974a0e661a177705c0360a"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 226.26164380625372,
+          "errors": {},
+          "edge_tol": 0.0020383266629157145,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.06697274778861129,
+          "sha256": "95cf339a57fd442eb7b5184962afc822b76cc72716291768c49b04218e88c0da"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 31,
+      "kind": "bore",
+      "tests": {
+        "rim": {
+          "valid": false,
+          "volume": 1565.8054254715748,
+          "errors": {
+            "Faces6": [
+              "EXTRUSION",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Wires8": [
+              "Wire",
+              [
+                "BRepCheck_SelfIntersectingWire"
+              ]
+            ]
+          },
+          "edge_tol": 1.0662509623430086e-06,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 9.653003985476971e-05,
+          "sha256": "0580d1413b9e7ce8d849f4985c9dd8479949afcf9d7a0b53fc7212d0b8545fd3"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.8054313458551,
+          "errors": {},
+          "edge_tol": 1.0662509623430086e-06,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.00010240432015962142,
+          "sha256": "85ed4bd8a45c695a42ceb9c485ebbcb1af447df5d28863e09e4631140c7a69cc"
+        },
+        "both": {
+          "valid": true,
+          "volume": 1565.8054266874292,
+          "errors": {},
+          "edge_tol": 1.819669028025743e-06,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 9.774589420885604e-05,
+          "sha256": "f84abdff8f053d55b356cd4beb67f2978d60f6987f1906f555950df0daeedd4f"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 1565.8054266874292,
+          "errors": {},
+          "edge_tol": 1.819669028025743e-06,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 9.774589420885604e-05,
+          "sha256": "1209c9e3fe733214fa10caae79205f2cb23d7b05514b775ea2473d1faf760212"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 1565.8054266874292,
+          "errors": {},
+          "edge_tol": 1.819669028025743e-06,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 9.774589420885604e-05,
+          "sha256": "8516b0b0f018f3179bf066c546402ba1a3f3c68aa062af9366ae7d25c2b92245"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 31,
+      "kind": "shell",
+      "tests": {
+        "rim": {
+          "valid": false,
+          "volume": 169.64600031480077,
+          "errors": {
+            "Faces3": [
+              "EXTRUSION",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Wires5": [
+              "Wire",
+              [
+                "BRepCheck_SelfIntersectingWire"
+              ]
+            ]
+          },
+          "edge_tol": 1.0662509623430086e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -2.9790480482461135e-06,
+          "sha256": "bc9dc71a970502bcd5779fe6cec2a6df2df4f8cb3b37b0abab2854eeddb06c2b"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.6459981766047,
+          "errors": {},
+          "edge_tol": 1.0662509623430086e-06,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -5.117244114671848e-06,
+          "sha256": "c7e035c6239cdeeadcb58aae1430f892279deef43e3bd0d0f19fc7c39a04863c"
+        },
+        "both": {
+          "valid": true,
+          "volume": 169.64600017104416,
+          "errors": {},
+          "edge_tol": 1.7841791168917701e-06,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -3.122804656641165e-06,
+          "sha256": "48e9dfec1732338facf32cf5bb2312da64579565bbd1e5349c1305b16fe15713"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 169.64600017104416,
+          "errors": {},
+          "edge_tol": 1.7841791168917701e-06,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -3.122804656641165e-06,
+          "sha256": "b58148eef63a50ba570a97d59193eba813afe07c0f2ce468001ea3f4c5d3c77f"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 169.64600140284946,
+          "errors": {},
+          "edge_tol": 1.7841791168917701e-06,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -1.8909993571014638e-06,
+          "sha256": "df8ae8efab4594fa63a45bcf39b8d58d83cf94af2f5f916d40d93f1d3e6208e6"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 31,
+      "kind": "cylinder",
+      "tests": {
+        "rim": {
+          "valid": true,
+          "volume": 226.1946687973328,
+          "errors": {},
+          "edge_tol": 8.344658613204955e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -2.261132294734125e-06,
+          "sha256": "2baedbc2beb050834370cb37288fd92cfdb894b445e1e4103973822cb94acb6a"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.19466573519924,
+          "errors": {},
+          "edge_tol": 7.152628898620606e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -5.323265867218652e-06,
+          "sha256": "c0627c56c319e6b3a0dedbcd9f15b1f017ca48cb1d734be192e59d25add1efc7"
+        },
+        "both": {
+          "valid": true,
+          "volume": 226.19466881928406,
+          "errors": {},
+          "edge_tol": 7.152628898620606e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -2.2391810432509374e-06,
+          "sha256": "0f516922f7d48bb015d9c6e748a104dfb884d310fc7680eca1e15ba8b818352a"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 226.19466881928406,
+          "errors": {},
+          "edge_tol": 7.152628898620606e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -2.2391810432509374e-06,
+          "sha256": "18e3fcf059b73078879267427d7022729a8c8bfa8acfcb4dd9917a529668d997"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 226.19466881928406,
+          "errors": {},
+          "edge_tol": 7.152628898620606e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -2.2391810432509374e-06,
+          "sha256": "e4a51fd5d66d73eecb7aef059aacae2390b4db92915a7c07c8aeafd2fba8e259"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 45,
+      "kind": "bore",
+      "tests": {
+        "rim": {
+          "valid": true,
+          "volume": 1565.805558377899,
+          "errors": {},
+          "edge_tol": 1.0662509623430086e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.00022943636395211797,
+          "sha256": "b25fb67a5da7344282fcbddd4d04a9d2cff132368c2139c9d34d15aa10df683a"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.805558191946,
+          "errors": {},
+          "edge_tol": 1.0662509623430086e-06,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 0.00022925041093913023,
+          "sha256": "2604d532b865f85b78acafc68dbb05ec4ad8775d0f67fcc53d29e24a246ee57e"
+        },
+        "both": {
+          "valid": true,
+          "volume": 1565.8055616677268,
+          "errors": {},
+          "edge_tol": 1.0662509623430086e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.00023272619182534982,
+          "sha256": "5de870ccc237c41b42a68b1d42a3f9af49f849288044f84433869605d4d69fb2"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 1565.8055616677268,
+          "errors": {},
+          "edge_tol": 1.0662509623430086e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.00023272619182534982,
+          "sha256": "9b9a6ec9c78a063a87c5bc7d283285498ef0f3148b91b52d8d2c957a7a12f9a7"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 1565.8055595781834,
+          "errors": {},
+          "edge_tol": 1.0662509623430086e-06,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.00023063664843903098,
+          "sha256": "0a61586fc3d8a2d2e22807043be8ec351056ba576e5f076baa552d6e36720d2d"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 45,
+      "kind": "shell",
+      "tests": {
+        "rim": {
+          "valid": true,
+          "volume": 169.66253487998296,
+          "errors": {},
+          "edge_tol": 0.002325396572726203,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": 0.016531586134135523,
+          "sha256": "ab1b711b1089c9049c723f4af4a737498c66b5a4ff117576620fb0dbb326de81"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.6625343873881,
+          "errors": {},
+          "edge_tol": 0.002325396572726203,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.01653109353927107,
+          "sha256": "f7c3b5574b96449b1c7b99bf11a0eb6c75674bf406a5ef2581727bcf6b62de59"
+        },
+        "both": {
+          "valid": true,
+          "volume": 169.6625356549783,
+          "errors": {},
+          "edge_tol": 0.002325396572726203,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.0165323611294923,
+          "sha256": "393543d521fe65ba0cb95abb1034ecb14fa737a4a79abc1f2976a12d17d7cfeb"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 169.6625356549783,
+          "errors": {},
+          "edge_tol": 0.002325396572726203,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.0165323611294923,
+          "sha256": "9bb4491a83dcc73c639316a86d887c6ac221ffa17fca7c38ff47b8d679e4ed5b"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 169.8040347896448,
+          "errors": {},
+          "edge_tol": 0.002325396572726203,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.1580314957959672,
+          "sha256": "072b6bf371cf53cd888d6f0f5059923d31a7529f1bd2f39ff713123a48c49f36"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 45,
+      "kind": "cylinder",
+      "tests": {
+        "rim": {
+          "valid": true,
+          "volume": 226.1946634374008,
+          "errors": {},
+          "edge_tol": 4.768419265747071e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -7.621064298746205e-06,
+          "sha256": "02d39cf4d0f68b7472f9ff044fa1fe7b080ebe2713a71dd001a9763a847aa2ca"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.19465952954937,
+          "errors": {},
+          "edge_tol": 4.915174074976345e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -1.1528915734970724e-05,
+          "sha256": "1e746833eb9dd2ce324586017e9f47c193c5231d0a075845a0c6c69ef55f6113"
+        },
+        "both": {
+          "valid": true,
+          "volume": 226.1946633970732,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -7.661391890678715e-06,
+          "sha256": "7c8728f407f5fdc9c28033de075d79da620727dd175de2ab32a01c45797228ab"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 226.1946633970732,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -7.661391890678715e-06,
+          "sha256": "bd68188a0e13eee3bd3719fe19fa01428abc22b903dfb3cf0d21fddc68d112be"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 226.1946633970732,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -7.661391890678715e-06,
+          "sha256": "f2daaf7f282a222797e8b5c4aa52669c103a26967044618cc9b9b61d43622424"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 51,
+      "kind": "bore",
+      "tests": {
+        "rim": {
+          "valid": true,
+          "volume": 1565.803563617239,
+          "errors": {},
+          "edge_tol": 0.0017358164344567157,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -0.0017653242960022908,
+          "sha256": "e237e045c7aa40b5cc312912d9503bdd4fe3cce049d2e9ccc9cc62e8494b754c"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.8035646249245,
+          "errors": {},
+          "edge_tol": 0.0017358164344567157,
+          "bad": 4,
+          "infinite": "TopAbs_OUT",
+          "error": -0.001764316610433525,
+          "sha256": "1e1d5e42db467e71db114065ee3fd0d48e23d43cd6124a6690971b05f78ed4f5"
+        },
+        "both": {
+          "valid": true,
+          "volume": 1565.8035674420007,
+          "errors": {},
+          "edge_tol": 0.0017358164344567157,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": -0.001761499534268296,
+          "sha256": "1b2f871a44ba18a0d127af3a68d5e4375eb8e409f1d2b0faff4ab6f5a4c0e6eb"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 1565.8035674420007,
+          "errors": {},
+          "edge_tol": 0.0017358164344567157,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": -0.001761499534268296,
+          "sha256": "8e2057141e602de40ffa4993beb4c0708dc765b02dc7e08e855f5fe2dc0bcb74"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 1565.607975215814,
+          "errors": {},
+          "edge_tol": 0.0016245950029063795,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": -0.19735372572108645,
+          "sha256": "2ffde6bd2f27f3c1c490e1a20e9a5c5fcfd4ac8e6ea1113c42a9e6a0b9426201"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 51,
+      "kind": "shell",
+      "tests": {
+        "rim": {
+          "valid": true,
+          "volume": 169.56438152484293,
+          "errors": {},
+          "edge_tol": 0.002359255549570136,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -0.08162176900589202,
+          "sha256": "e8fe401ead768151e4dff83e8dcabd69b7cbd7646e59953e07057a1bf3e2310b"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.56438600599697,
+          "errors": {},
+          "edge_tol": 0.002359255549570136,
+          "bad": 4,
+          "infinite": "TopAbs_OUT",
+          "error": -0.08161728785185574,
+          "sha256": "b4bc185428927af656e88464df1f03871409a2d3fb68d69e0911248fd23581fe"
+        },
+        "both": {
+          "valid": true,
+          "volume": 169.56438156209833,
+          "errors": {},
+          "edge_tol": 0.002359255549570136,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -0.08162173175048792,
+          "sha256": "a7280db33fc3d5f881c2abf16d5895fd0e7d6d8bde8cf2bc83f83f6ba1dc4c89"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 169.56438156209833,
+          "errors": {},
+          "edge_tol": 0.002359255549570136,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -0.08162173175048792,
+          "sha256": "372d8e8a4be8edd51bddba378ca030c7a1cb7af4c4d417ddf7427f40e33bfc60"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 169.77498655360307,
+          "errors": {},
+          "edge_tol": 0.0031583163081804417,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.12898325975424996,
+          "sha256": "9219db193a8c074f79af09511c00623fef3a6c5fd99db88f00d294792fed52eb"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 51,
+      "kind": "cylinder",
+      "tests": {
+        "rim": {
+          "valid": true,
+          "volume": 226.3479093533588,
+          "errors": {},
+          "edge_tol": 0.002371281722388794,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.153238294893697,
+          "sha256": "86a405d889fde79269a2b5faa045735d204d8baaa4073c6200c99eec4c749488"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.34791284591844,
+          "errors": {},
+          "edge_tol": 0.002371281722388794,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.15324178745333938,
+          "sha256": "f388cd71ed9a0d45ade1e304290882a40d8680ae5297b5e29bb38f670b9a6428"
+        },
+        "both": {
+          "valid": true,
+          "volume": 226.34790757110284,
+          "errors": {},
+          "edge_tol": 0.002371281722388794,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 0.15323651263773286,
+          "sha256": "da9b3ff969a8f784cb527ae424a1ba4c1f795a7379b9f33d37efc224e92c1468"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 226.34790757110284,
+          "errors": {},
+          "edge_tol": 0.002371281722388794,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 0.15323651263773286,
+          "sha256": "04c934116c7e17398b2537cd498a74cd89abab058b6a79ec8c727885b90fd913"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 226.34790757110284,
+          "errors": {},
+          "edge_tol": 0.002371281722388794,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 0.15323651263773286,
+          "sha256": "96c765708b92ad849e050288edfc625cdc4d9db81adfbe50956c15aa4c1d752a"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 63,
+      "kind": "bore",
+      "tests": {
+        "rim": {
+          "valid": true,
+          "volume": 1565.4833696082321,
+          "errors": {},
+          "edge_tol": 0.0020095445503234234,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.321959333302857,
+          "sha256": "7a20d9250baf05dd1b0506bf8f5901770c2c3ae5a83ff221683ccc289aeada71"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.4833696082321,
+          "errors": {},
+          "edge_tol": 0.0020095445503234234,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.321959333302857,
+          "sha256": "6e28feea6986bd7fa879fc0d3467fd985dccb8fbb0f027b5779021ddb87ec1ca"
+        },
+        "both": {
+          "valid": true,
+          "volume": 1565.4833695844163,
+          "errors": {},
+          "edge_tol": 0.0020095445503234234,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.32195935711865786,
+          "sha256": "8c4caa1fb094f1b40aec84cbbd7b3623d2f988f07392865a346b1d97c1c7ac4e"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 1565.4833695844163,
+          "errors": {},
+          "edge_tol": 0.0020095445503234234,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.32195935711865786,
+          "sha256": "b0ff555c7b8d58cf682fc1292c99a3f1ede47ffb32de496d58b17ae3ca803a54"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 1566.208711779137,
+          "errors": {},
+          "edge_tol": 0.0012270366146145224,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.4033828376020665,
+          "sha256": "179d2be13e1839eafb7c9b11e46f3e6b8e774253cc22d36a8d8e81c88bff08a1"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 63,
+      "kind": "shell",
+      "tests": {
+        "rim": {
+          "valid": true,
+          "volume": 169.64630405652147,
+          "errors": {},
+          "edge_tol": 0.002527555429128346,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": 0.0003007626726514445,
+          "sha256": "4e0031f8517c3161984af817fd34e1b70a182db054dd707115cb142b3b4e68f9"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.64630445351682,
+          "errors": {},
+          "edge_tol": 0.002527555429128346,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.0003011596679982631,
+          "sha256": "5c03b366585300a16fed997ae69d3c1ce953ae546439e031b67503104aae4be2"
+        },
+        "both": {
+          "valid": true,
+          "volume": 169.64630447137867,
+          "errors": {},
+          "edge_tol": 0.002527555429128346,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.0003011775298489283,
+          "sha256": "253ddb662a6a602310f2d35c8829c8c4cf22dd757b6e7ac88db1f6ee8ac8d5e4"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 169.64630447137867,
+          "errors": {},
+          "edge_tol": 0.002527555429128346,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.0003011775298489283,
+          "sha256": "763e47ecebe61b524839b9837d2c6b483ce00dc251ee591ca352538901738b81"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 169.6662905972036,
+          "errors": {},
+          "edge_tol": 0.0021710980946406163,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.020287303354791675,
+          "sha256": "a179149a4bbca1da60095b70f74c497e5893ac44241dbfa330cada1826a6d8b0"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 63,
+      "kind": "cylinder",
+      "tests": {
+        "rim": {
+          "valid": true,
+          "volume": 226.19466303433052,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -8.024134587003573e-06,
+          "sha256": "05d1623b80aaf0a20460405f42b266f1715f8ba9e7ac839c6ee84bdb98074f2e"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.19466303433052,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -8.024134587003573e-06,
+          "sha256": "a0625d740ba7a55d203b574e78b8616dd3a74ec3f76f05cc69246a79f401e2a1"
+        },
+        "both": {
+          "valid": true,
+          "volume": 226.19466305814626,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -8.000318842960041e-06,
+          "sha256": "0ad224167e765e76a89c484bb11f2bbb8e4a105b66dedabad7d523c32309f3fe"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 226.19466305814626,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -8.000318842960041e-06,
+          "sha256": "dba8e03be4ff0304b3922a3b7a2bc3a4835c25773b84198f9c3faa7f261e24f0"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 226.19466305814626,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -8.000318842960041e-06,
+          "sha256": "b385b1bebb3821248400d6dbb9f986807ed3900f855cfc938ddd4ac61d3ff591"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 73,
+      "kind": "bore",
+      "tests": {
+        "rim": {
+          "valid": true,
+          "volume": 1565.7836897086124,
+          "errors": {},
+          "edge_tol": 0.0018908651668464894,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.021639232922552765,
+          "sha256": "19460ae0faa423f603e604ef04d782ba90b9c5494acbb0db9f2712a2a6fda13a"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.7836907215963,
+          "errors": {},
+          "edge_tol": 0.0018908651668464894,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.021638219938722614,
+          "sha256": "4ea35b46a641cdd91c903c1eb324fe2d8e73e47a098237409628792fd1ef079e"
+        },
+        "both": {
+          "valid": true,
+          "volume": 1565.7836924829642,
+          "errors": {},
+          "edge_tol": 0.0018908651668464894,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.021636458570810646,
+          "sha256": "46573e222c31f167414078029369f895133b5e1274aaeccef4ba005f99940471"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 1565.7836924829642,
+          "errors": {},
+          "edge_tol": 0.0018908651668464894,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.021636458570810646,
+          "sha256": "a810491b46884143d2233b6d6762afa2f241a2967702e1be65ece2068937d69d"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 1565.8034793482293,
+          "errors": {},
+          "edge_tol": 0.002125382531618315,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.0018495933056783542,
+          "sha256": "da97c00afc88e3883b794614794fa59b75e361fe48288b404f140ea4bb2df428"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 73,
+      "kind": "shell",
+      "tests": {
+        "rim": {
+          "valid": true,
+          "volume": 169.61754322208904,
+          "errors": {},
+          "edge_tol": 0.0038600598359025823,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.028460071759781158,
+          "sha256": "587ce021e8ccec793403c0554a7d571a9d30601a179c6c29feb1e98a9f409b15"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.6175423560381,
+          "errors": {},
+          "edge_tol": 0.0038600598359025823,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -0.028460937810734777,
+          "sha256": "a4eaaf7099d3634daa84555968dd3f3f04dde0637d10ffff1eda94b04ff46fa8"
+        },
+        "both": {
+          "valid": true,
+          "volume": 169.61754423695282,
+          "errors": {},
+          "edge_tol": 0.0038600598359025823,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.028459056895997037,
+          "sha256": "869c5a349165f28c0d82f53345b6b8d72cef13c8d3ba6cf1cdccbdd3e9bb7fef"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 169.61754423695282,
+          "errors": {},
+          "edge_tol": 0.0038600598359025823,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.028459056895997037,
+          "sha256": "ad0b3eae617d2e3bc02696f65493de9b56a9c1e4333eba2a235c640d6ef55826"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 169.59626449166797,
+          "errors": {},
+          "edge_tol": 0.0022283749750274117,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.04973880218085469,
+          "sha256": "81f4203bdb5c2905999595555038ded48142e007c662cd8c14da2fd037e480af"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 73,
+      "kind": "cylinder",
+      "tests": {
+        "rim": {
+          "valid": true,
+          "volume": 226.19467319579897,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 2.137333865448454e-06,
+          "sha256": "16f43b5acd80e57d80a664ba6bcf63d012e57001e2e67613c7254e487f129f6c"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.19467152597085,
+          "errors": {},
+          "edge_tol": 5.840097040368571e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 4.6750574256293476e-07,
+          "sha256": "d2cd0cb29aa13a6343f6501405287eab8e6be41142774649bf6f62302344a9b0"
+        },
+        "both": {
+          "valid": true,
+          "volume": 226.19467320896584,
+          "errors": {},
+          "edge_tol": 5.840097040368571e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 2.1505007339328586e-06,
+          "sha256": "5a4478fdb39054802127650eab1308f1fc6e4b01cbc323bd97bcf245d33ee3af"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 226.19467320896584,
+          "errors": {},
+          "edge_tol": 5.840097040368571e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 2.1505007339328586e-06,
+          "sha256": "1666832ef7858c118c9912cd73e70ec7020e6704c8e814fec4228b36678efda2"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 226.19467320896584,
+          "errors": {},
+          "edge_tol": 5.840097040368571e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 2.1505007339328586e-06,
+          "sha256": "bffb691486dea5e3397740bef76197a60d1a0f61cd2023f2f7d7aaf374fecdbf"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 89,
+      "kind": "bore",
+      "tests": {
+        "rim": {
+          "valid": true,
+          "volume": 1565.696615252453,
+          "errors": {},
+          "edge_tol": 0.0026066842968426344,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -0.1087136890819238,
+          "sha256": "a009386f8d4c45b6a6c2af0f8b19ba3fe0d5935cfd4451973d91cb18d6cfd1a8"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.6966119451322,
+          "errors": {},
+          "edge_tol": 0.0026066842968426344,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.10871699640279076,
+          "sha256": "afcd61b551ee2430f58f37c92f090b2df552474ce5dc95d77d4559892837c96e"
+        },
+        "both": {
+          "valid": true,
+          "volume": 1565.6966116215024,
+          "errors": {},
+          "edge_tol": 0.0026066842968426344,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -0.10871732003261059,
+          "sha256": "4a5edc493070b5bfa77fa4e70fbb0a08a06be5238e90c734ef8aedc3cb3287cf"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 1565.6966116215024,
+          "errors": {},
+          "edge_tol": 0.0026066842968426344,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -0.10871732003261059,
+          "sha256": "87794e16877b30b33a0fda2a5f1fbe0bdeb283bf7abba20b8a4ae07adaf15d48"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 1565.6966116215024,
+          "errors": {},
+          "edge_tol": 0.0026066842968426344,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -0.10871732003261059,
+          "sha256": "1b07a8a0b5cb434387b9e4f1f15fda79bb97f0173cc63d0d51684bf54e399d34"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 89,
+      "kind": "shell",
+      "tests": {
+        "rim": {
+          "valid": true,
+          "volume": 169.75727403013028,
+          "errors": {},
+          "edge_tol": 0.0028125822966425704,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.11127073628145467,
+          "sha256": "f4c7ac96a5580cad87934134dd3ef4810988632a9b645b16451302bec4e0237f"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.7572733323365,
+          "errors": {},
+          "edge_tol": 0.0028125822966425704,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.11127003848767458,
+          "sha256": "05612ed808566563947df43b7fb9a923e97b92a7d5b4f43db08f479559264c70"
+        },
+        "both": {
+          "valid": true,
+          "volume": 169.75727333757857,
+          "errors": {},
+          "edge_tol": 0.0028125822966425704,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.11127004372974625,
+          "sha256": "be078370afa414eb4eb7f0ac4c8c601debcd9046d387674105902b07bdd195da"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 169.75727333757857,
+          "errors": {},
+          "edge_tol": 0.0028125822966425704,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.11127004372974625,
+          "sha256": "da11fa8dd45b1b611aa0351211f1fd1d7086b53574dc0ede23836c442c586cbd"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 170.1878730786614,
+          "errors": {},
+          "edge_tol": 0.002331773125889473,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.541869784812576,
+          "sha256": "64950cd3a09ac3f5658c51e236515c0cfbcb829fb9326df942b38aa69fd7323a"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 89,
+      "kind": "cylinder",
+      "tests": {
+        "rim": {
+          "valid": true,
+          "volume": 226.17945639604812,
+          "errors": {},
+          "edge_tol": 0.002494646220333843,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.015214662416980218,
+          "sha256": "bed2b9e71d31d2265a95b6cec9a7aad036f87175526d7f138702292bf62bb895"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.17945510677214,
+          "errors": {},
+          "edge_tol": 0.002494646220333843,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.015215951692965746,
+          "sha256": "67048f8061634af719eed34ed83aba509ed223129eb1345c7597a9342cfc675e"
+        },
+        "both": {
+          "valid": true,
+          "volume": 226.17945525247774,
+          "errors": {},
+          "edge_tol": 0.002494646220333843,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.015215805987367048,
+          "sha256": "374571259a535b38406d1e5b3f3c0ffc116367bfc2077adba3787a32498a3866"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 226.17945525247774,
+          "errors": {},
+          "edge_tol": 0.002494646220333843,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.015215805987367048,
+          "sha256": "e4ef9d8f5281f26bd42d50f07d357eb291378de669a88a3b506f08f164a34329"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 226.17945525247774,
+          "errors": {},
+          "edge_tol": 0.002494646220333843,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.015215805987367048,
+          "sha256": "1e691b265f093e3f128527659a78a98b5655dce4dbc089f9f54e866a1c3176da"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 115,
+      "kind": "bore",
+      "tests": {
+        "rim": {
+          "valid": true,
+          "volume": 1565.8942619962693,
+          "errors": {},
+          "edge_tol": 0.003137622343050089,
+          "bad": 4,
+          "infinite": "TopAbs_OUT",
+          "error": 0.08893305473429791,
+          "sha256": "91b27471b4a7dc3a56e91e3571290df7a114832665babff316848bbcaec3446f"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.8942628603372,
+          "errors": {},
+          "edge_tol": 0.003137622343050089,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.08893391880224044,
+          "sha256": "5430fd4c42aa26775143524bf20670f1a76a556d2cf50d58c01a8d9892aa371f"
+        },
+        "both": {
+          "valid": true,
+          "volume": 1565.8942619190323,
+          "errors": {},
+          "edge_tol": 0.003137622343050089,
+          "bad": 4,
+          "infinite": "TopAbs_OUT",
+          "error": 0.08893297749727935,
+          "sha256": "0f88adb94936233fb5118527cb349eae1153145ad3ab99959ce3dd6546c11858"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 1565.8942619190323,
+          "errors": {},
+          "edge_tol": 0.003137622343050089,
+          "bad": 4,
+          "infinite": "TopAbs_OUT",
+          "error": 0.08893297749727935,
+          "sha256": "c49f976eceda27a4f56719f06bab47166ab96ec1b3cdc8975f99cbcc44d47fa8"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 1565.7903401979772,
+          "errors": {},
+          "edge_tol": 0.003137622343050089,
+          "bad": 4,
+          "infinite": "TopAbs_OUT",
+          "error": -0.01498874355775115,
+          "sha256": "5f0baa0035de420c18ed0d76ff5b67830e5ef95f2239382519ff299311d2a207"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 115,
+      "kind": "shell",
+      "tests": {
+        "rim": {
+          "valid": true,
+          "volume": 169.565686161633,
+          "errors": {},
+          "edge_tol": 0.002969908115694646,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -0.08031713221581072,
+          "sha256": "8b9a0f8759be4681afa78aaf831707a077b23b08277c8f13c2088cef8f628789"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.56568175565968,
+          "errors": {},
+          "edge_tol": 0.002969908115694646,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": -0.08032153818913912,
+          "sha256": "8a227a52bc496f9c071d3e62ee3e7b1536010fe07ee52cd28da47fe832afec25"
+        },
+        "both": {
+          "valid": true,
+          "volume": 169.5656868920978,
+          "errors": {},
+          "edge_tol": 0.002969908115694646,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": -0.08031640175101984,
+          "sha256": "8eef8039f00ee12bd84aa8f5be0077f1832c3b89755c34d210941e977fadf233"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 169.5656868920978,
+          "errors": {},
+          "edge_tol": 0.002969908115694646,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": -0.08031640175101984,
+          "sha256": "f6ea20ac1936863373f07d7992f469ccca4fdf996eb631c3b0892a8d19d09211"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 169.81353525022877,
+          "errors": {},
+          "edge_tol": 0.003294668115279947,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": 0.16753195637994622,
+          "sha256": "1f9201285dd77db5ab77035a84cc4e5a32bf6818fabc67ac7ee272dfb846f22c"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 115,
+      "kind": "cylinder",
+      "tests": {
+        "rim": {
+          "valid": true,
+          "volume": 226.2378809005367,
+          "errors": {},
+          "edge_tol": 0.003464826741668375,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.0432098420716045,
+          "sha256": "5c287f27fe518191fefd80672592bc9bb9f09c4dd7f81e1639b5455c8e0ead86"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.2378809005367,
+          "errors": {},
+          "edge_tol": 0.003464826741668375,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.0432098420716045,
+          "sha256": "b25946c730909d3a34995ecb921af559a8e574d5fe1f98bab472623241f1bf3d"
+        },
+        "both": {
+          "valid": true,
+          "volume": 226.2378809005367,
+          "errors": {},
+          "edge_tol": 0.003464826741668375,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.0432098420716045,
+          "sha256": "ce03e3a77516019cc1152ad02c9fdcf69be6f5b87b6014006485f39b7d168709"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 226.2378809005367,
+          "errors": {},
+          "edge_tol": 0.003464826741668375,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.0432098420716045,
+          "sha256": "6022a9945c4bdaf16d5826e50ffe27f1ceaa12f3310307f4923748c5efa31776"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 226.2378809005367,
+          "errors": {},
+          "edge_tol": 0.003464826741668375,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.0432098420716045,
+          "sha256": "1f779005e2440737b13e85e41ded3d6d362e71861027c35ab1a073bbfdda4c68"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 137,
+      "kind": "bore",
+      "tests": {
+        "rim": {
+          "valid": true,
+          "volume": 1567.0003365563039,
+          "errors": {},
+          "edge_tol": 0.003758324057466222,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 1.1950076147688833,
+          "sha256": "e0db1ffbd387ab843470215cc5051b11746be74cb5225102a4475dcc88cd3ec8"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1567.0003447508473,
+          "errors": {},
+          "edge_tol": 0.003758324057466222,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 1.195015809312281,
+          "sha256": "6eb28a07d5f94f8fa87a9630f73186af81e1be764150e92f7b626d8533c7242a"
+        },
+        "both": {
+          "valid": true,
+          "volume": 1567.0003390253469,
+          "errors": {},
+          "edge_tol": 0.003758324057466222,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 1.1950100838118942,
+          "sha256": "e71f905ed372bc68f7ec8cc9a437a9dd43de3d8a24969dd70d847e771a660901"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 1567.0003390253469,
+          "errors": {},
+          "edge_tol": 0.003758324057466222,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 1.1950100838118942,
+          "sha256": "c021630d29d12cb7200554e2e5c101de02634659f32a5155fbe4b7567eafa53d"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 1565.7915918079566,
+          "errors": {},
+          "edge_tol": 0.0026760642648562226,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.013737133578388239,
+          "sha256": "f99bac370363e60b96d6286bfd3fe50a3f36e4b44fb4d7ceca7882e2bff8f6d1"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 137,
+      "kind": "shell",
+      "tests": {
+        "rim": {
+          "valid": true,
+          "volume": 169.64601529104394,
+          "errors": {},
+          "edge_tol": 1.1921048164367676e-06,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 1.1997195116464354e-05,
+          "sha256": "5b6150b19da533b35b1f6d27adf2fc176c85469915b3ecda67058612b63efad5"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.6460132325325,
+          "errors": {},
+          "edge_tol": 1.3539707982262925e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 9.93868368937001e-06,
+          "sha256": "7607512c87fef70ee55c7b075a82ed5fb0981b3dd743f8c640023a596b28a0fd"
+        },
+        "both": {
+          "valid": true,
+          "volume": 169.64601459399324,
+          "errors": {},
+          "edge_tol": 1.7841791168917701e-06,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 1.1300144421966252e-05,
+          "sha256": "42049ab77a5c062d47c3e9a693a3da3459aec6e37c4c542d3537a0a09758a9dd"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 169.64601459399324,
+          "errors": {},
+          "edge_tol": 1.7841791168917701e-06,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 1.1300144421966252e-05,
+          "sha256": "27cc69cdf1a7e4040cb7816dafdecd69de0228821627d3725d97a8df7113da7b"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 169.64601608692223,
+          "errors": {},
+          "edge_tol": 1.7841791168917701e-06,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 1.2793073409511635e-05,
+          "sha256": "8c47e55abf4ea12c16ba6858c4aef14b9292f75727115683b5076b3b489a9c5c"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 137,
+      "kind": "cylinder",
+      "tests": {
+        "rim": {
+          "valid": false,
+          "volume": 226.19468618046685,
+          "errors": {
+            "Faces0": [
+              "EXTRUSION",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ]
+          },
+          "edge_tol": 2.3842096328735353e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 1.5122001741474378e-05,
+          "sha256": "7f81131302c96d3834dc4a5908c5481043d27ce267bac290b83d24a529ae8108"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.19468232776055,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 1.1269295441707072e-05,
+          "sha256": "864fa08c9a90c686c057f064842b46f0fc6c31a314669b66bde6e1743036dd2b"
+        },
+        "both": {
+          "valid": true,
+          "volume": -226.1946851620553,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 84,
+          "infinite": "TopAbs_IN",
+          "error": -452.3893562205204,
+          "sha256": "47e147f6c96abc30d7ea7b4d16d95a2b4d523a48628a081b79317a766d61700d"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": -226.1946851620553,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 84,
+          "infinite": "TopAbs_IN",
+          "error": -452.3893562205204,
+          "sha256": "d6b12ffde5f5e6a0cee78c7716f18ea28c90f6a707dfb29e25b70308e14d5203"
+        },
+        "circle": {
+          "valid": true,
+          "volume": -226.1946851620553,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 84,
+          "infinite": "TopAbs_IN",
+          "error": -452.3893562205204,
+          "sha256": "216c5bc391eb5b5be45f68c47850c194f83f1f23fd8686681a61adff37e08e5e"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": -52,
+      "kind": "bore",
+      "tests": {
+        "rim": {
+          "valid": true,
+          "volume": 1565.8053924948167,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 6.355328173413e-05,
+          "sha256": "6455ed054fffe0a1eb6eec4166fb75d7aab4ee2a553f3d26ee9db31c187ea0b1"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.805396659158,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 6.77176230965415e-05,
+          "sha256": "7469e608b7c7f10c745d41ecda995327ef31782a03585d8de83e70973990ef1c"
+        },
+        "both": {
+          "valid": true,
+          "volume": 1565.8053909696996,
+          "errors": {},
+          "edge_tol": 6.419680903890819e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 6.20281646206422e-05,
+          "sha256": "3f1d8d9c4bb582ca63e0520a45ad59354a0edf5b32540cabb42b9a3cd5ba1a9a"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 1565.8053909696996,
+          "errors": {},
+          "edge_tol": 6.419680903890819e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 6.20281646206422e-05,
+          "sha256": "72f3cd6db6cca0322be86ee626dd6f003f00b462bb95b2bf60607f2b8deb208e"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 1565.8053924494825,
+          "errors": {},
+          "edge_tol": 6.419680903890819e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 6.350794751597277e-05,
+          "sha256": "b4d96260a6862342bfd781dd1da51b845ab9a4d617258889b0d067d94a17bf1d"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": -52,
+      "kind": "shell",
+      "tests": {
+        "rim": {
+          "valid": true,
+          "volume": 169.6464447477109,
+          "errors": {},
+          "edge_tol": 0.0007648286233294496,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 0.00044145386206650983,
+          "sha256": "6c4263b582fb766d0fa9efd2eccdc92084768e7116cd38dc3c3dc82f98a12648"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.64644390368147,
+          "errors": {},
+          "edge_tol": 0.0007648286233294496,
+          "bad": 4,
+          "infinite": "TopAbs_OUT",
+          "error": 0.00044060983265126197,
+          "sha256": "1507f0374258351cc9a2e0ceacdfdd141981352acfe0cedfef94e7208060dbe5"
+        },
+        "both": {
+          "valid": true,
+          "volume": 169.64644384543877,
+          "errors": {},
+          "edge_tol": 0.0007648286233294496,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 0.00044055158994638077,
+          "sha256": "d3a5b9338e70d8d7bd7a8cf094f94036145420203a1c7a294eeec709ee918d54"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 169.64644384543877,
+          "errors": {},
+          "edge_tol": 0.0007648286233294496,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 0.00044055158994638077,
+          "sha256": "15a897157bfeb6ec65a25af56aae0718c504791afe139c3e7104794455064b65"
+        },
+        "circle": {
+          "valid": true,
+          "volume": -169.64397421073292,
+          "errors": {},
+          "edge_tol": 0.002925585959815722,
+          "bad": 83,
+          "infinite": "TopAbs_OUT",
+          "error": -339.28997750458177,
+          "sha256": "8fa1f0acd08e9a5a5f4237056d1185476a16d949262c9a0ffe9ceda01d4de173"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": -52,
+      "kind": "cylinder",
+      "tests": {
+        "rim": {
+          "valid": true,
+          "volume": 226.1829586436636,
+          "errors": {},
+          "edge_tol": 0.002021317853134611,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -0.011712414801507975,
+          "sha256": "7395e204ebb5007b87b37f63c64ad6d2b7e6141792b3c305ea52bb6e0a50ccd5"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.18295328657663,
+          "errors": {},
+          "edge_tol": 0.002021317853134611,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -0.011717771888470452,
+          "sha256": "1a6f44274127f8d9752bc938ce86422e01b26472e5d2c0064f734c7cdc70469c"
+        },
+        "both": {
+          "valid": true,
+          "volume": 226.18295728494218,
+          "errors": {},
+          "edge_tol": 0.002021317853134611,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.011713773522927795,
+          "sha256": "2b212f57bf53425f9a1aaa180647ac8420d31b101a9548693a72e4fff2be4359"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 226.18295728494218,
+          "errors": {},
+          "edge_tol": 0.002021317853134611,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.011713773522927795,
+          "sha256": "41e3f4609bec5949ea7f461a92c78c06b5862e31ea54dfe728a8e8a0316f42ce"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 226.18295728494218,
+          "errors": {},
+          "edge_tol": 0.002021317853134611,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.011713773522927795,
+          "sha256": "a3c1c37df598a1ded81d57469b33838375c8850e5bd2164daaa2da415b814d51"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 24,
+      "kind": "bore",
+      "tests": {
+        "rim": {
+          "valid": true,
+          "volume": 1565.8052875871454,
+          "errors": {},
+          "edge_tol": 1.1246294345698266e-06,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -4.135438962293847e-05,
+          "sha256": "af5829cef07786c9aa02d402ad8c3ef3196119a1e121ae1bce3bc18a9b15d2d6"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.805292046945,
+          "errors": {},
+          "edge_tol": 1.1246294345698266e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -3.6894590039082686e-05,
+          "sha256": "da1911435e100c13a0bd11b54e82bee8bdfbdba827cf9d68d027efe62aba0c7c"
+        },
+        "both": {
+          "valid": true,
+          "volume": 1565.8052891444233,
+          "errors": {},
+          "edge_tol": 1.1246294345698266e-06,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -3.979711163992761e-05,
+          "sha256": "a855066e32b2579a0d54e41db73d087b354a005ad7930fc01c56283dc6cbd614"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 1565.8052891444233,
+          "errors": {},
+          "edge_tol": 1.1246294345698266e-06,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -3.979711163992761e-05,
+          "sha256": "c2313987fe0a60bf2e0df9070c93629fee5a619d981212a7e9fe3fa5e54f6082"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 1565.8052891444233,
+          "errors": {},
+          "edge_tol": 1.1246294345698266e-06,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -3.979711163992761e-05,
+          "sha256": "d7c2dd4ed6d2e2410c44ee1b84dc59c8e686563dfa8769c2d645fdf433087e41"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 24,
+      "kind": "shell",
+      "tests": {
+        "rim": {
+          "valid": true,
+          "volume": 169.64601753881567,
+          "errors": {},
+          "edge_tol": 5.960524082183838e-07,
+          "bad": 6,
+          "infinite": "TopAbs_OUT",
+          "error": 1.4244966848764307e-05,
+          "sha256": "7eae09676362408fee729703607a1e255b8b0fb09a226338593400f1efa7fc35"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.6460171545768,
+          "errors": {},
+          "edge_tol": 9.61105629310135e-07,
+          "bad": 4,
+          "infinite": "TopAbs_OUT",
+          "error": 1.386072798936766e-05,
+          "sha256": "0fa8790b5894e74ddd0280cabc75cb4b0259f610eb6713db70b3da942311111e"
+        },
+        "both": {
+          "valid": true,
+          "volume": 169.6460199185312,
+          "errors": {},
+          "edge_tol": 9.83034814995269e-07,
+          "bad": 4,
+          "infinite": "TopAbs_OUT",
+          "error": 1.662468238805559e-05,
+          "sha256": "b974a2c64c028527769dcbee12364fd7559a79eb41efc658262f73bd46979766"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 169.6460199185312,
+          "errors": {},
+          "edge_tol": 9.83034814995269e-07,
+          "bad": 4,
+          "infinite": "TopAbs_OUT",
+          "error": 1.662468238805559e-05,
+          "sha256": "c2598ec14cd9d6a42e30def2588f6c9fc36d56e09aca939d3cb7d2370f9f0593"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 169.64601948701875,
+          "errors": {},
+          "edge_tol": 9.83034814995269e-07,
+          "bad": 4,
+          "infinite": "TopAbs_OUT",
+          "error": 1.6193169926737028e-05,
+          "sha256": "1b097014735673565ec8c4d5f5d8253760359058c8e50fe98e860b0298b6b5bd"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 24,
+      "kind": "cylinder",
+      "tests": {
+        "rim": {
+          "valid": true,
+          "volume": 226.1946848177818,
+          "errors": {},
+          "edge_tol": 4.915174074976345e-07,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 1.3759316686901002e-05,
+          "sha256": "e392ba3e9e526940f39f25ba61282c85d888e542fe2f92f21d474de9daf771b9"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.1946841385863,
+          "errors": {},
+          "edge_tol": 5.462910557642925e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 1.3080121192388106e-05,
+          "sha256": "a5a70ea72c4a51749a6b1cb3da0442cab9f5b311a93ce7d71fe725ae9af9388f"
+        },
+        "both": {
+          "valid": true,
+          "volume": 226.19468690254075,
+          "errors": {},
+          "edge_tol": 9.61105629310135e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 1.5844075647919453e-05,
+          "sha256": "b4f61849c039311077f9f33c708a2423c2708eef4feccc6697f3532d104d2a2c"
+        },
+        "reverse": {
+          "valid": true,
+          "volume": 226.19468690254075,
+          "errors": {},
+          "edge_tol": 9.61105629310135e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 1.5844075647919453e-05,
+          "sha256": "ada7646267a1242f14191aefb173591c02f55e27f3725988a45751aed155af0f"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 226.19468690254075,
+          "errors": {},
+          "edge_tol": 9.61105629310135e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 1.5844075647919453e-05,
+          "sha256": "3829332ec2ef5dd925f7aa51949e8881d715342acf404b47591cd2a51b8c84e8"
+        }
+      }
+    }
+  ]
+}

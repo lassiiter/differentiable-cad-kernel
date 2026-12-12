@@ -1,0 +1,3518 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "b1e9c445f6eb0c884bf2e212c293d04b6dc4017869344feace76daf545e74143",
+      "_extrusion.py": "9e2b94790e4ebca31e7e2980f44eee440c7c9610eccb643aeb1c5902d191564c",
+      "autograd.py": "57155de2beb0f097a0416663ada2798c92108f333a405cb698ef50ae658bf662",
+      "cad.py": "3c8d811e9f7e28824e369e23027a07b9bf0fa0bc101c489993b7291b377b61b5",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "rows": [
+    {
+      "axis": "x",
+      "angle": 10,
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -1565.805272004835,
+          "errors": {},
+          "edge_tol": 9.83034814995269e-07,
+          "bad": 50,
+          "infinite": "TopAbs_OUT",
+          "error": -3131.61060094637,
+          "sha256": "dc964f5be72d4f585cf654b701a475a583a93185b754303e5424d135849417f4"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.8052680701194,
+          "errors": {},
+          "edge_tol": 9.536838531494141e-07,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -6.0871415598739986e-05,
+          "sha256": "12dee36f5d8d9d8ee688892b048d01a39148a23352659b3a189fe0a681710fd2"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 1565.8052673374161,
+          "errors": {},
+          "edge_tol": 1.018534801644681e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -6.160411885502981e-05,
+          "sha256": "303ea290eeb1dc3b8f0c802da705408fa045762bfcabb0cb7b8c0bf37eef69d5"
+        },
+        "all": {
+          "valid": true,
+          "volume": 1565.8052683238177,
+          "errors": {},
+          "edge_tol": 1.018534801644681e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -6.061771728127496e-05,
+          "sha256": "bcfaedcb516f08af577f8c5045349ebc08033177d6a21326962c659a9ac067f3"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 1565.8052682641678,
+          "errors": {},
+          "edge_tol": 1.1980505132528664e-06,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -6.067736717341177e-05,
+          "sha256": "9df2d08c7fc5c129b0c84fa4f8f2c8e74914f0be438bae9bf55ce42ff4dc0248"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 1565.8052673374161,
+          "errors": {},
+          "edge_tol": 1.018534801644681e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -6.160411885502981e-05,
+          "sha256": "e2cd9714279260048882dfef673397b895ed521ed184b3c3511e6fa0f2befa31"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 1565.8052683238177,
+          "errors": {},
+          "edge_tol": 1.018534801644681e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -6.061771728127496e-05,
+          "sha256": "207af3a1ab24fc372ce5a36f559482368881cfc26c75fea6e42ddc2b4db00f6d"
+        },
+        "extrude_1.E-7": {
+          "valid": true,
+          "volume": 1565.805268249125,
+          "errors": {},
+          "edge_tol": 9.536838531494141e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -6.0692409988405416e-05,
+          "sha256": "0b32bb6dcfc50ef919f5ec318128f359235fa0b163e82090fbcf7e447a7ed318"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 10,
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -169.64600479631378,
+          "errors": {},
+          "edge_tol": 7.251290509609608e-07,
+          "bad": 51,
+          "infinite": "TopAbs_OUT",
+          "error": -339.2920080901626,
+          "sha256": "1741b47623200ca441d736ec766784e39b6c0dbaf1f63d1237fa8a92b002c5d1"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.64600256655086,
+          "errors": {},
+          "edge_tol": 7.152628898620606e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -7.272979587469308e-07,
+          "sha256": "a53c034374e11a01b14eefd0c1f13cd02c6a4a7a5f21e3dbba034a30a55d1453"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 169.6460011797588,
+          "errors": {},
+          "edge_tol": 1.018534801644681e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -2.114090023042081e-06,
+          "sha256": "fc004215271288fe250b7d2cb2a3ccf6d212815772070c5523ba20af64fdb6f9"
+        },
+        "all": {
+          "valid": true,
+          "volume": 169.64600117975877,
+          "errors": {},
+          "edge_tol": 1.018534801644681e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -2.1140900514637906e-06,
+          "sha256": "812ab315d91bcd7e9564e08649cd8aca5dd555cf1b94f4ecb93f29dd1fb39754"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 169.64600251826727,
+          "errors": {},
+          "edge_tol": 1.0728943347930908e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -7.755815545351652e-07,
+          "sha256": "61d8c3b3d40c48f98bbb5779046006a0e0ac497931198c7d5d3e4cb6219750b4"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 169.6460011797588,
+          "errors": {},
+          "edge_tol": 1.018534801644681e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -2.114090023042081e-06,
+          "sha256": "88bf633071630e02329a35d89eef73441ebbe661ea597fc725e1085b3fbc9f08"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 169.64600117975877,
+          "errors": {},
+          "edge_tol": 1.018534801644681e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -2.1140900514637906e-06,
+          "sha256": "d64729a8fd535c133cf0bfdaff2a2bc4ca1a3e7bd3a22f130c7fb8c6197d1a2c"
+        },
+        "extrude_1.E-7": {
+          "valid": true,
+          "volume": 169.64600001669447,
+          "errors": {},
+          "edge_tol": 7.539532859194234e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -3.2771543487797317e-06,
+          "sha256": "e793920a102a9080b7bbe942df290ad5f0bafdcedddb479cb98eeffa83b34f9d"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 10,
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.19466903341785,
+          "errors": {},
+          "edge_tol": 7.152628898620606e-07,
+          "bad": 66,
+          "infinite": "TopAbs_OUT",
+          "error": -2.0250472516636364e-06,
+          "sha256": "6c28d63e48cd0a8fe7ea3f2499f3af3d67725a4a6a0b5760c5e33febba8955bc"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.19466697434544,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -4.084119666458719e-06,
+          "sha256": "2c4873ed5ccea3b21090fe7ed9e8fc61028c1343415f06970970d26796de840a"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 226.19466697434544,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -4.084119666458719e-06,
+          "sha256": "7bfbc9bcbf8e708bb5d40db32d1e627850665e74a3761710fba05f9e3eb27047"
+        },
+        "all": {
+          "valid": true,
+          "volume": 226.19466697434538,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -4.0841197233021376e-06,
+          "sha256": "bc6839e9f484f62a45d7967493aacc213680cf894dc880a8912968c0e8222324"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 226.19466697434544,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -4.084119666458719e-06,
+          "sha256": "2cb486f17c419bca8b560e7962678cfe6ce6d0fdc5e32563bad4fd529f9880bc"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 226.19466697434544,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -4.084119666458719e-06,
+          "sha256": "d0d953ce7117987d9452fbd6804171ece8ad4e35462e09edc84d2e37083faa0c"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 226.19466697434538,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -4.0841197233021376e-06,
+          "sha256": "bbca8ad5a3eda553b1e9bc279d8a4afba433b0505cd5d18b693f20af09e7f52a"
+        },
+        "extrude_1.E-7": {
+          "valid": true,
+          "volume": 226.19466497508935,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -6.083375751586573e-06,
+          "sha256": "ad6f9db3b31bb2e27c85103549db18bcb4dd362829f7a4da86b6b1afc0dbad27"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 17,
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 1565.9437919776465,
+          "errors": {},
+          "edge_tol": 0.0020927619356582356,
+          "bad": 62,
+          "infinite": "TopAbs_OUT",
+          "error": 0.1384630361114887,
+          "sha256": "c95c026dfdfca30fac3cc3bee90180e3163f84a0dab76fd7cc6d0a3e7403ede9"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.9437955107837,
+          "errors": {},
+          "edge_tol": 0.0020927619356582356,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 0.13846656924874878,
+          "sha256": "6f9f0b0543bdee340ead1982516e663217579e7bf62c69899d066cc3ebe73922"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 1565.9436917180942,
+          "errors": {},
+          "edge_tol": 0.0020927619356582356,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 0.13836277655923368,
+          "sha256": "83f8d88603e09d91726184a12dec4b88ab9643fc5534a3b275920891671e89c1"
+        },
+        "all": {
+          "valid": true,
+          "volume": 1565.9436959932689,
+          "errors": {},
+          "edge_tol": 0.0020927619356582356,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 0.1383670517338942,
+          "sha256": "5c702e1c80b0655f63c9af1ee4afac4ef4e83ea11dcf140e1c6bc7225d79418e"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 1565.943796895979,
+          "errors": {},
+          "edge_tol": 0.0020927619356582356,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.13846795444396776,
+          "sha256": "ff439c04363de876412b3d5e55934657860a5ddd8e41629a120cb2e24db5cfa7"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 1565.9436931032894,
+          "errors": {},
+          "edge_tol": 0.0020927619356582356,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.13836416175445265,
+          "sha256": "c213ad2557fb0672670645b17070c0548a481eec76fc7ed28f9021d0772d7fb2"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 1565.943697378464,
+          "errors": {},
+          "edge_tol": 0.0020927619356582356,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.13836843692911316,
+          "sha256": "8aa715a78fccafaf62e92e47ea3e2d3488bc14141e2688d03582b540809f5612"
+        },
+        "extrude_1.E-7": {
+          "valid": true,
+          "volume": 1565.9437903492808,
+          "errors": {},
+          "edge_tol": 0.0020927619356582356,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.13846140774580817,
+          "sha256": "653a1ca49df73f011d04e9da53eea56b70b89bea2fcfb1fffc5ae36b18dc7305"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 17,
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -169.57278202306424,
+          "errors": {},
+          "edge_tol": 0.0018325078860316549,
+          "bad": 62,
+          "infinite": "TopAbs_IN",
+          "error": -339.21878531691306,
+          "sha256": "e471dc8060b889e43aace037a817e10ab1a2e51b43f808b9fe91d0ccc4c20d31"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.57278128460652,
+          "errors": {},
+          "edge_tol": 0.0018325078860316549,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -0.0732220092423006,
+          "sha256": "772765065490eafa38abedab0ae83e5509d0f9e6deb66e012f341f1e5ecd9a15"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 169.6466472094258,
+          "errors": {},
+          "edge_tol": 0.0013776939107839141,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.0006439155769726312,
+          "sha256": "d02908101c4eb0d0f92f7c67fb7e06dec4a51f5fa582bc6b4bf93139887fd990"
+        },
+        "all": {
+          "valid": true,
+          "volume": 169.6466482333932,
+          "errors": {},
+          "edge_tol": 0.0013776939107839141,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.0006449395443723915,
+          "sha256": "6a1ad270f71b5e78b3960b7ab5fd96c9c411d5f562aa5207b1852de16388943a"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 169.57278263469786,
+          "errors": {},
+          "edge_tol": 0.0018325078860316549,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.07322065915096232,
+          "sha256": "77bc2e08848ab35723fa01e3446082730b2a6155d36b493933c448d57860e906"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 169.64664754452735,
+          "errors": {},
+          "edge_tol": 0.0013776939107839141,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.0006442506785333535,
+          "sha256": "16816a57726780b23e5585bff8c7f61b683c75e2b1a926d6cad7190a3f83a9b7"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 169.64664856849475,
+          "errors": {},
+          "edge_tol": 0.0013776939107839141,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.0006452746459331138,
+          "sha256": "41c17054b77aefc94b37e56579d30ecb8888f9a0283c7fa63ffc8c75f4a435a7"
+        },
+        "extrude_1.E-7": {
+          "valid": true,
+          "volume": 169.57278422262831,
+          "errors": {},
+          "edge_tol": 0.0018325078860316549,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -0.07321907122050675,
+          "sha256": "a147e8c3dea13185a0333310eccd455b6b1fa94b6c172c05098bfd0ed79dc3b7"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 17,
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.2616470592346,
+          "errors": {},
+          "edge_tol": 0.0020383266629157145,
+          "bad": 59,
+          "infinite": "TopAbs_OUT",
+          "error": 0.06697600076950039,
+          "sha256": "2e03f405f364dbae5db9a57baeda5231c6e6a03879c94e76aad0932b311b848e"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.2616423905092,
+          "errors": {},
+          "edge_tol": 0.0020383266629157145,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.06697133204409056,
+          "sha256": "e9708433c097eb0c70371904db39206dacf2ab1dbe91cd85480a2580f5d97532"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 226.2616423905092,
+          "errors": {},
+          "edge_tol": 0.0020383266629157145,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.06697133204409056,
+          "sha256": "f212b3ac7633de5722162a100747c6b3b2b7b738a6fdd7f360ebb5d224bcc19f"
+        },
+        "all": {
+          "valid": true,
+          "volume": 226.26164239050914,
+          "errors": {},
+          "edge_tol": 0.0020383266629157145,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.06697133204403372,
+          "sha256": "8c133a1e3b8bb7c97a05fbd59e126c2aeb69d2ed9bd633410b8a2e63fa773eec"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 226.2616423905092,
+          "errors": {},
+          "edge_tol": 0.0020383266629157145,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.06697133204409056,
+          "sha256": "2c3b3e863a04d48a897353fd42e4d47dd5e3d7a3c01c36a611a14b200216bc35"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 226.2616423905092,
+          "errors": {},
+          "edge_tol": 0.0020383266629157145,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.06697133204409056,
+          "sha256": "e66a3050402681ad8f1a4eda12ea7e20ea3668f68cde330f6abf803c39168e25"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 226.26164239050914,
+          "errors": {},
+          "edge_tol": 0.0020383266629157145,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.06697133204403372,
+          "sha256": "b40c706b30eeba14fba5582961ff52d1ad0c4f1e55311ce383201485c710cc8e"
+        },
+        "extrude_1.E-7": {
+          "valid": true,
+          "volume": 226.2616442410621,
+          "errors": {},
+          "edge_tol": 0.0020383266629157145,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.06697318259699614,
+          "sha256": "7cd04fe3cff5ec349941a584db56c4c4f45b5f4925c61822fd19072fba179489"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 31,
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -1565.8054259367523,
+          "errors": {},
+          "edge_tol": 1.0728943347930908e-06,
+          "bad": 53,
+          "infinite": "TopAbs_IN",
+          "error": -3131.6107548782875,
+          "sha256": "71e5e76d30e05488d6b7920a33c93d255ad3a13563429d614ef89be1a0a6a274"
+        },
+        "extrude": {
+          "valid": false,
+          "volume": 1565.8054235485968,
+          "errors": {
+            "Faces6": [
+              "EXTRUSION",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Wires8": [
+              "Wire",
+              [
+                "BRepCheck_SelfIntersectingWire"
+              ]
+            ]
+          },
+          "edge_tol": 1.0662509623430086e-06,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 9.460706178288092e-05,
+          "sha256": "5c3f889e7b641e6c00265943b49cb05a1df29ebfb80bbc65d39d591c121dc810"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 1565.8054242871638,
+          "errors": {},
+          "edge_tol": 1.0662509623430086e-06,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 9.534562877888675e-05,
+          "sha256": "a5dbc4cd1a2c9a14d15bff27862dc90e3d6e7b8aa1147deea450522b9d2e1c2e"
+        },
+        "all": {
+          "valid": true,
+          "volume": 1565.805424769661,
+          "errors": {},
+          "edge_tol": 1.0662509623430086e-06,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 9.582812594999268e-05,
+          "sha256": "ef8f46bb1c730d025589f69fca64a5496dc4e889362d2b84af54f1a6f4f9273b"
+        },
+        "extrude_1.E-5": {
+          "valid": false,
+          "volume": 1565.8054227347975,
+          "errors": {
+            "Faces6": [
+              "EXTRUSION",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Wires8": [
+              "Wire",
+              [
+                "BRepCheck_SelfIntersectingWire"
+              ]
+            ]
+          },
+          "edge_tol": 1.819669028025743e-06,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": 9.379326252201281e-05,
+          "sha256": "41d0610f96c62a2a7bcec55d939ce181733c9e3e11e512cb8f1d2dcc5bb2534d"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 1565.8054227347975,
+          "errors": {},
+          "edge_tol": 1.819669028025743e-06,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": 9.379326252201281e-05,
+          "sha256": "6b922ccb81392387e45349f38862c34e0f56d7ddc8bf8da68092fb43fc063ff8"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 1565.8054232172947,
+          "errors": {},
+          "edge_tol": 1.819669028025743e-06,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": 9.427575969311874e-05,
+          "sha256": "6fda1db8d86056e3830b42f21d4c9b2ad8d65c09030d7ad02419ec95c1ffb298"
+        },
+        "extrude_1.E-7": {
+          "valid": true,
+          "volume": 1565.8054281358634,
+          "errors": {},
+          "edge_tol": 1.0662509623430086e-06,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 9.919432841343223e-05,
+          "sha256": "5815fc29439f3888c923ef68079ce94a984f469b5949dab99e0c327931e0b00b"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 31,
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 169.64600077080905,
+          "errors": {},
+          "edge_tol": 1.0728943347930908e-06,
+          "bad": 62,
+          "infinite": "TopAbs_OUT",
+          "error": -2.5230397682207695e-06,
+          "sha256": "8aa1f23307de63dc8cd7f9fc9cbe3ad66b893eb44a2220edd53b2620348ad13c"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.64600110547332,
+          "errors": {},
+          "edge_tol": 9.310636256222026e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -2.188375503919815e-06,
+          "sha256": "c85f140881cc074f270992fd96fd700c1bb0811c21fcb5068bea9616629582e1"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 169.64600233727867,
+          "errors": {},
+          "edge_tol": 9.310636256222026e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -9.56570147536695e-07,
+          "sha256": "73b081f3ce7e73c02d371e737f62f32b288db67baa044816c229a61890052516"
+        },
+        "all": {
+          "valid": true,
+          "volume": 169.64600233727873,
+          "errors": {},
+          "edge_tol": 9.310636256222026e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -9.565700906932761e-07,
+          "sha256": "1064a99d2013bdde51a9a1eecb7fe58e9de2ac9ddb09d821231db7c93e1b5d19"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 169.64600097698474,
+          "errors": {},
+          "edge_tol": 1.7841791168917701e-06,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -2.316864083695691e-06,
+          "sha256": "753ec6b56f8e8840d0e38c36368da89215318dad16d11b50a1d349b30dafbe89"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 169.64600220879004,
+          "errors": {},
+          "edge_tol": 1.7841791168917701e-06,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -1.08505878415599e-06,
+          "sha256": "f834e3f69acd5b25eb08b8b6c39018d66011b436119a2e549e07dee52581c6be"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 169.6460022087901,
+          "errors": {},
+          "edge_tol": 1.7841791168917701e-06,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -1.0850587273125711e-06,
+          "sha256": "63ac4f1d809340d9ac878d2e7f0238aeda661fa881647ab89590fcfad969041c"
+        },
+        "extrude_1.E-7": {
+          "valid": true,
+          "volume": 169.64599843461303,
+          "errors": {},
+          "edge_tol": 9.310636256222026e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -4.859235787080252e-06,
+          "sha256": "59e4be81830f0b6593a9d20b7fdcc06426ced53cba699948def90bec2b12ebee"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 31,
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.1946698685201,
+          "errors": {},
+          "edge_tol": 7.539532859194234e-07,
+          "bad": 66,
+          "infinite": "TopAbs_OUT",
+          "error": -1.189945010082738e-06,
+          "sha256": "c5183380c30da5b87d420661f5743c04bd1cb6ce196477743a28bff0004804ff"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.19467047250177,
+          "errors": {},
+          "edge_tol": 7.433979765853603e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -5.859633347427007e-07,
+          "sha256": "04175c98dc137a692f3c2d938cafc3ae21ae8527be44536f8a39798dd339fdc8"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 226.19467047250177,
+          "errors": {},
+          "edge_tol": 7.433979765853603e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -5.859633347427007e-07,
+          "sha256": "747a44b7e774f7043eb1b5ce8a7b51be7e710353ce83fc020de207800d371454"
+        },
+        "all": {
+          "valid": true,
+          "volume": 226.19467047250177,
+          "errors": {},
+          "edge_tol": 7.433979765853603e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -5.859633347427007e-07,
+          "sha256": "43b6cf6336a7745e6a4057058a7a73f17cd9ee42ad900e93bec777ad6f001dae"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 226.19467047250177,
+          "errors": {},
+          "edge_tol": 7.433979765853603e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -5.859633347427007e-07,
+          "sha256": "65389e78de072d147b711b5ac134383a64f9d96a5c9da4ea4e8b0ed9d3552a1f"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 226.19467047250177,
+          "errors": {},
+          "edge_tol": 7.433979765853603e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -5.859633347427007e-07,
+          "sha256": "3a7a1c0e5266eb8e3807453e30d7390b25ac0747ad31367139222a66affc224b"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 226.19467047250177,
+          "errors": {},
+          "edge_tol": 7.433979765853603e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -5.859633347427007e-07,
+          "sha256": "a50dc602daf7c014735861299914fb6203f8d0b623efa5cfec249443ac0f3406"
+        },
+        "extrude_1.E-7": {
+          "valid": true,
+          "volume": 226.1946657200338,
+          "errors": {},
+          "edge_tol": 7.152628898620606e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -5.338431293466783e-06,
+          "sha256": "db41ad5e0ba32b78f4b33514ea39cea53334f3a2929f9e943a48a6e604b705a1"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 45,
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 1565.805568099944,
+          "errors": {},
+          "edge_tol": 1.0662509623430086e-06,
+          "bad": 61,
+          "infinite": "TopAbs_OUT",
+          "error": 0.00023915840893096174,
+          "sha256": "cc4df2f28de149ca2cd6e8f7632ea5561d70baa03ed620cf25e1557ee9e3084b"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.8055518363508,
+          "errors": {},
+          "edge_tol": 1.0662509623430086e-06,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.0002228948158062849,
+          "sha256": "a1413e7569ee5a1c09c8e373e1975bc694e822779c91b640b33cd984fd7f7b1b"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 1565.8055563168916,
+          "errors": {},
+          "edge_tol": 1.0662509623430086e-06,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 0.0002273753566441883,
+          "sha256": "aee703e4cef37dcceca25fe5c7dc73f53eaac3719873343742565104d4e95678"
+        },
+        "all": {
+          "valid": true,
+          "volume": 1565.8055527203599,
+          "errors": {},
+          "edge_tol": 1.0662509623430086e-06,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 0.00022377882487489842,
+          "sha256": "ad83aed36762a9ce67f682db6e102c4fb50794a75e40b492d8824345a9a49d20"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 1565.8055576431132,
+          "errors": {},
+          "edge_tol": 1.1246294345698266e-06,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 0.00022870157818033476,
+          "sha256": "25efccae1253d71e90d9545c5b3415b3c67fdbb67bf640cfad10220573e18bab"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 1565.8055563168916,
+          "errors": {},
+          "edge_tol": 1.0662509623430086e-06,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 0.0002273753566441883,
+          "sha256": "9c9d53260d75f03002e67763e11d72c3bf359f2e6d4081856d044d14528fb283"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 1565.8055527203599,
+          "errors": {},
+          "edge_tol": 1.0662509623430086e-06,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 0.00022377882487489842,
+          "sha256": "e5b358358f71f5f8adc2f416b8d3ddb964c1d034c43f3f52dc62d92f7f52570b"
+        },
+        "extrude_1.E-7": {
+          "valid": false,
+          "volume": 1977.5695292922069,
+          "errors": {
+            "Faces0": [
+              "PLANE",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Faces1": [
+              "PLANE",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Faces2": [
+              "PLANE",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Faces3": [
+              "PLANE",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Faces4": [
+              "PLANE",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Faces5": [
+              "PLANE",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Faces6": [
+              "EXTRUSION",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Wires8": [
+              "Wire",
+              [
+                "BRepCheck_SelfIntersectingWire"
+              ]
+            ]
+          },
+          "edge_tol": 1e-07,
+          "bad": 48,
+          "infinite": "TopAbs_OUT",
+          "error": 411.7642003506719,
+          "sha256": "868e3fa15586afde95a7ae883bcdf163578fb5b65d48c0fe25cff1f8d5c7c031"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 45,
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -169.66254198734117,
+          "errors": {},
+          "edge_tol": 0.002325396572726203,
+          "bad": 66,
+          "infinite": "TopAbs_OUT",
+          "error": -339.30854528119,
+          "sha256": "73510f6df0a7329983cdcb3b4760d65c392d96888554e4c1fea3507e2994c3e1"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.6625359762869,
+          "errors": {},
+          "edge_tol": 0.002325396572726203,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": 0.016532682438082702,
+          "sha256": "fd9482109f5fab0d4efd7fc7e4a97b95eba616fd609780c62fd8bba31a0429b1"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 169.80403401464943,
+          "errors": {},
+          "edge_tol": 0.002325396572726203,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": 0.15803072080061042,
+          "sha256": "8ace39770f2d71be86389632a2b6f14801f6c3d4ea338069a5950fdad5e03a01"
+        },
+        "all": {
+          "valid": true,
+          "volume": 169.80403401464943,
+          "errors": {},
+          "edge_tol": 0.002325396572726203,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": 0.15803072080061042,
+          "sha256": "88d202a1ddb26134ed4117e7cfd9f4470c53975ca9e4e5c22b7bc0ea76ab00b3"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 169.6625359762869,
+          "errors": {},
+          "edge_tol": 0.002325396572726203,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": 0.016532682438082702,
+          "sha256": "1149d9eaf98b7ac9e377f13d2241d0c0c9b03c6cc8f69dcf09c5bfd0b74ed6eb"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 169.80403401464943,
+          "errors": {},
+          "edge_tol": 0.002325396572726203,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": 0.15803072080061042,
+          "sha256": "0041398f990afe4e0d50359896ca1864947929bb08348a8e81f1f6b90bdefee6"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 169.80403401464943,
+          "errors": {},
+          "edge_tol": 0.002325396572726203,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": 0.15803072080061042,
+          "sha256": "e54978d80b8c9ad481b19415bf7dc0bf251803a38523008b08c1b7d0b5bcbbca"
+        },
+        "extrude_1.E-7": {
+          "valid": false,
+          "volume": 169.66253770788,
+          "errors": {
+            "Faces0": [
+              "EXTRUSION",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Faces1": [
+              "PLANE",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Faces2": [
+              "PLANE",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Faces3": [
+              "EXTRUSION",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ]
+          },
+          "edge_tol": 1e-07,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": 0.016534414031184497,
+          "sha256": "71ba879ca0e47fee6ca3bdc5b9b5830dc94d86ba48561cfc2a00b2542ad31bbe"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 45,
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.1946621429092,
+          "errors": {},
+          "edge_tol": 5.462910557642925e-07,
+          "bad": 65,
+          "infinite": "TopAbs_OUT",
+          "error": -8.915555895327998e-06,
+          "sha256": "f42e855db5b9380e1a3ca203d1d4a129288e87d27a957b0bae863baedcdd7284"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.19466270734696,
+          "errors": {},
+          "edge_tol": 4.915174074976345e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -8.351118140126346e-06,
+          "sha256": "2229d9a4c1c3a83c2701227f1137be08617768b694ed858515a923b1d83b393b"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 226.19466270734696,
+          "errors": {},
+          "edge_tol": 4.915174074976345e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -8.351118140126346e-06,
+          "sha256": "5e1f3af2e70dcdd27d321f3b3b4212891edf37d254206298dc8f91238b49f4ae"
+        },
+        "all": {
+          "valid": true,
+          "volume": 226.19466270734696,
+          "errors": {},
+          "edge_tol": 4.915174074976345e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -8.351118140126346e-06,
+          "sha256": "1e180248c35582e59ad7dc037b83bfea15ecfa43d3e5eda152e092bf46f7e499"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 226.19466270734696,
+          "errors": {},
+          "edge_tol": 4.915174074976345e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -8.351118140126346e-06,
+          "sha256": "9ed7af9706afa1dca6baa7618d49956bee9f8d2c9e58ad35476aab0bfe225ccb"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 226.19466270734696,
+          "errors": {},
+          "edge_tol": 4.915174074976345e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -8.351118140126346e-06,
+          "sha256": "a998b52c38f0971baa39284af48f2be73a655d847bda4eb5d9573deda07e23a5"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 226.19466270734696,
+          "errors": {},
+          "edge_tol": 4.915174074976345e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -8.351118140126346e-06,
+          "sha256": "963dab043515f921413180a04bec7bba6274e6049a6dae2a2e65f05f8479f736"
+        },
+        "extrude_1.E-7": {
+          "valid": true,
+          "volume": 226.19466419411685,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -6.864348250701369e-06,
+          "sha256": "1486b26cd2f982eeabd411d2b91ca89df6bf4f066bd9361e7e6a7327279fce8c"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 51,
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 1565.8035690702193,
+          "errors": {},
+          "edge_tol": 0.0017358164344567157,
+          "bad": 69,
+          "infinite": "TopAbs_OUT",
+          "error": -0.0017598713156985468,
+          "sha256": "557bf633c24230b49b2f11f146a41704d0a4857db2428bf673d3eabd5f98781f"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.803571001096,
+          "errors": {},
+          "edge_tol": 0.0017358164344567157,
+          "bad": 4,
+          "infinite": "TopAbs_OUT",
+          "error": -0.0017579404388925468,
+          "sha256": "8e7e02a693583fdb8af676952b7dbf094ba95d66d14a63077a5883ec555769b2"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 1565.6079793087256,
+          "errors": {},
+          "edge_tol": 0.0016245950029063795,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": -0.19734963280939155,
+          "sha256": "9ddb5b0a7787a71af91f5cff5d0ed43490102c0e0a1ccfb556d750a0e2acff4d"
+        },
+        "all": {
+          "valid": true,
+          "volume": 1565.6079874164525,
+          "errors": {},
+          "edge_tol": 0.0016245950029063795,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": -0.1973415250824928,
+          "sha256": "c43147955020c6eae8a6ef3b256e9009496a3e4c7d4dcdd80f5c4d19688d114d"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 1565.803565408211,
+          "errors": {},
+          "edge_tol": 0.0017358164344567157,
+          "bad": 4,
+          "infinite": "TopAbs_OUT",
+          "error": -0.0017635333240377804,
+          "sha256": "a93576cc07dfb9f760e75c57953bbe8667b19b52fd05214db9f88cd2ae7ce602"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 1565.6079731820241,
+          "errors": {},
+          "edge_tol": 0.0016245950029063795,
+          "bad": 4,
+          "infinite": "TopAbs_OUT",
+          "error": -0.19735575951085593,
+          "sha256": "96f1f83775c1ed83a6451e56e69796276f79f8c148923b4fb2a9eff09a1ca981"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 1565.607981289751,
+          "errors": {},
+          "edge_tol": 0.0016245950029063795,
+          "bad": 4,
+          "infinite": "TopAbs_OUT",
+          "error": -0.1973476517839572,
+          "sha256": "11139d813cfdc7d487677071b4dc6a0294302eedb7551cadf45e1843febdcf7c"
+        },
+        "extrude_1.E-7": {
+          "valid": true,
+          "volume": 1565.8035736003021,
+          "errors": {},
+          "edge_tol": 0.0017358164344567157,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -0.0017553412328652485,
+          "sha256": "7831dc64edbd775a217b5cb0792b533fcdb97e019d67aa4a1555f225712ed389"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 51,
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -169.5643769871936,
+          "errors": {},
+          "edge_tol": 0.002359255549570136,
+          "bad": 78,
+          "infinite": "TopAbs_OUT",
+          "error": -339.21038028104243,
+          "sha256": "1b628ac2857a12e40fad10cbf5fb19e3b6acd004c40ddb40e7569fbfa992f43d"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.56438339186468,
+          "errors": {},
+          "edge_tol": 0.002359255549570136,
+          "bad": 4,
+          "infinite": "TopAbs_OUT",
+          "error": -0.0816199019841406,
+          "sha256": "319f3cf43285de93c17c5d5c086b2be0341cace85aa4b448c79fcabe8a1d8ddd"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 169.77498861008453,
+          "errors": {},
+          "edge_tol": 0.0031583163081804417,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": 0.1289853162357133,
+          "sha256": "0eba9b216d087c4f0ee30d5dccf79aadb0d96226ef511341acaebf6046849fc5"
+        },
+        "all": {
+          "valid": true,
+          "volume": 169.77498861008453,
+          "errors": {},
+          "edge_tol": 0.0031583163081804417,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": 0.1289853162357133,
+          "sha256": "02e4f1f8359b4b89e8930395cfe68182c93b6de243d149788ee36fbfa133f0c8"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 169.56438189173244,
+          "errors": {},
+          "edge_tol": 0.002359255549570136,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -0.08162140211638302,
+          "sha256": "d354d85d35125efb6b1d30b3c52f4e00893b034e02a9268906dcdc73cbc492e3"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 169.77498688323718,
+          "errors": {},
+          "edge_tol": 0.0031583163081804417,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.12898358938835486,
+          "sha256": "fab55e4b1faf7625ed7fbeb2a304e82c7d6c74b4521443f0bf73a00a962318f6"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 169.77498688323715,
+          "errors": {},
+          "edge_tol": 0.0031583163081804417,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.12898358938832644,
+          "sha256": "666f6deb561617fc20980e3bcb867d2fc5dcd1382cf1a3f38b29bcefe1195155"
+        },
+        "extrude_1.E-7": {
+          "valid": false,
+          "volume": 169.610605897965,
+          "errors": {
+            "Faces0": [
+              "EXTRUSION",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Faces1": [
+              "PLANE",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Faces2": [
+              "PLANE",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Faces3": [
+              "EXTRUSION",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ]
+          },
+          "edge_tol": 1e-07,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -0.03539739588381963,
+          "sha256": "debe5573b3f155b24aff618e993b76c949f1accf8e68a0745d808f746d7c472e"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 51,
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.3479037412335,
+          "errors": {},
+          "edge_tol": 0.002371281722388794,
+          "bad": 75,
+          "infinite": "TopAbs_OUT",
+          "error": 0.1532326827683903,
+          "sha256": "9e55b7550f3d07b661c42a30dd8089de6cf22dc64ac3545bc8e34d4b3a5b450d"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.3479093533588,
+          "errors": {},
+          "edge_tol": 0.002371281722388794,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.153238294893697,
+          "sha256": "b302a04b54ecc5e3a46cff1fe4ed211ae21d4ec476871e0d29702a855367face"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 226.3479093533588,
+          "errors": {},
+          "edge_tol": 0.002371281722388794,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.153238294893697,
+          "sha256": "16a7ed3156f4e9ad051a54f05d3f132b3875e5bd7943a31b05f7cb91365a9f16"
+        },
+        "all": {
+          "valid": true,
+          "volume": 226.3479093533588,
+          "errors": {},
+          "edge_tol": 0.002371281722388794,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.153238294893697,
+          "sha256": "de19bf8f9c0320f1e0da95a9efcd38f78b20b476e3970da1f73cc9d98df27cc3"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 226.3479093533588,
+          "errors": {},
+          "edge_tol": 0.002371281722388794,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.153238294893697,
+          "sha256": "1fbd958fdc9c7bf4abc11c7819401ac88a235d7404e8790a594a50616dbd8ffe"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 226.3479093533588,
+          "errors": {},
+          "edge_tol": 0.002371281722388794,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.153238294893697,
+          "sha256": "6bd718c72a99d9c177bf56c703db51bc5e8d0763bd5ef818909e77e7d50ecf67"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 226.3479093533588,
+          "errors": {},
+          "edge_tol": 0.002371281722388794,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.153238294893697,
+          "sha256": "7f9491a604f523f53f9d3ecb274ae757b78ec71c55dc2f00c2c2527d9dc3e908"
+        },
+        "extrude_1.E-7": {
+          "valid": true,
+          "volume": 226.3479081734915,
+          "errors": {},
+          "edge_tol": 0.002371281722388794,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.1532371150263998,
+          "sha256": "9f5f9b65a696f03d086198e1ef1788fe08c9e8ab87afecec9a4c4a4c801f1633"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 63,
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 1565.4833709723566,
+          "errors": {},
+          "edge_tol": 0.0020095445503234234,
+          "bad": 75,
+          "infinite": "TopAbs_OUT",
+          "error": -0.3219579691783565,
+          "sha256": "604190b7413c6abe1a241c085fee3156919747215f7a7b02f39c3437c54c9094"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.4833696082321,
+          "errors": {},
+          "edge_tol": 0.0020095445503234234,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.321959333302857,
+          "sha256": "d5ace06e571dceb843119e16db746609438743acc9c5e84ac12eb4cce08e18ac"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 1566.2087118029528,
+          "errors": {},
+          "edge_tol": 0.0012270366146145224,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.4033828614178674,
+          "sha256": "b690ef380ef650fcfeda154a1be15cf2467840dec6c6ece4e53bb49c3c8888df"
+        },
+        "all": {
+          "valid": true,
+          "volume": 1566.2087050863388,
+          "errors": {},
+          "edge_tol": 0.0012270366146145224,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.4033761448038149,
+          "sha256": "2a08783d3cc26dd875dddff690f2b8fc074198cd29a01df1d3e2d8fb69c9ccb8"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 1565.4833696082321,
+          "errors": {},
+          "edge_tol": 0.0020095445503234234,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.321959333302857,
+          "sha256": "c73627eed9e1298972199b1f6c96af8162165205f516792c0eee83290aca1f46"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 1566.2087118029528,
+          "errors": {},
+          "edge_tol": 0.0012270366146145224,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.4033828614178674,
+          "sha256": "c79d8bc2ee13747d277a52fe1c6491ac47bdca666ff90adcf8b2f634094966a0"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 1566.2087050863388,
+          "errors": {},
+          "edge_tol": 0.0012270366146145224,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.4033761448038149,
+          "sha256": "7c5900cc3349725cdb9ab7ad46fb57bbf13e37ed65f7180d0844ffb6e98cdffe"
+        },
+        "extrude_1.E-7": {
+          "valid": true,
+          "volume": 1565.4833705136602,
+          "errors": {},
+          "edge_tol": 0.0020095445503234234,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -0.3219584278747334,
+          "sha256": "2e7c85eed2afde91b27c87fb371630537c51d59d503ec928423ee5b49e2ec1b6"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 63,
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 169.64630388149163,
+          "errors": {},
+          "edge_tol": 0.002527555429128346,
+          "bad": 82,
+          "infinite": "TopAbs_OUT",
+          "error": 0.0003005876428119336,
+          "sha256": "edded3cb705d9e54e0a8430995bb0b2b262698f4cf3894e4823bd0c1ac1a0287"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.64630445351682,
+          "errors": {},
+          "edge_tol": 0.002527555429128346,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.0003011596679982631,
+          "sha256": "3d8cec1536b2f82e958a4ab756489c45d2f936a9ab3057db9596b9cf14a99c6f"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 169.66629057934176,
+          "errors": {},
+          "edge_tol": 0.0021710980946406163,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.02028728549294101,
+          "sha256": "c254a7cc27f260b1b5193122c21a7394f048de1343c38f0d7201e1c8ddcaf557"
+        },
+        "all": {
+          "valid": true,
+          "volume": 169.6662905793417,
+          "errors": {},
+          "edge_tol": 0.0021710980946406163,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.020287285492884166,
+          "sha256": "d05b08a7194dcffa64cd22e72cc0fc6f9a018af2d4408dab29abd3e9384ba19e"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 169.64630445351682,
+          "errors": {},
+          "edge_tol": 0.002527555429128346,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.0003011596679982631,
+          "sha256": "f9838c6d802eeb5f1a16912976582137f570d88d76275fbd754203023ba23700"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 169.66629057934176,
+          "errors": {},
+          "edge_tol": 0.0021710980946406163,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.02028728549294101,
+          "sha256": "05221fe4638b948224ff9a7b4e7e8d1fc32f51c1328aaf42a05efe574f7b825f"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 169.6662905793417,
+          "errors": {},
+          "edge_tol": 0.0021710980946406163,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.020287285492884166,
+          "sha256": "aa643af0809cb6dd992ff44fbc0813c040d15e393d3f814495bf34fcd9646e2f"
+        },
+        "extrude_1.E-7": {
+          "valid": true,
+          "volume": 169.64507720374806,
+          "errors": {},
+          "edge_tol": 0.002527555429128346,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -0.0009260901007621669,
+          "sha256": "40188abea81c5d60e58138a838b0dd70b4a235c6333d1503fc1f4b450d241a85"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 63,
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.19466318964317,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 74,
+          "infinite": "TopAbs_OUT",
+          "error": -7.868821938927795e-06,
+          "sha256": "bf1814a89cbf7a286716874e235bd4f6f80655b6b0ed0a6b8fb6eeda5f8bdf4d"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.19466303433052,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -8.024134587003573e-06,
+          "sha256": "af4012674d7502203a0fe078264921980a0f634c4198c50abf8427f9b62251d2"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 226.19466303433052,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -8.024134587003573e-06,
+          "sha256": "9f896bb24f65b4947fe18eba11fa02f893c9ebedc89b1ff0e0ab20d230e98b45"
+        },
+        "all": {
+          "valid": true,
+          "volume": 226.1946630343304,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -8.02413470069041e-06,
+          "sha256": "9b42ba49d2e9f48c4711876ad07a01a66c48c7a2a1c65ac976571d70f4537cfa"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 226.19466303433052,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -8.024134587003573e-06,
+          "sha256": "9b401e0d20ca742e43088944b16aac70a689770fe16aa5f5f36d3907cde3823f"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 226.19466303433052,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -8.024134587003573e-06,
+          "sha256": "fd431d405448e957d28c3f3a9a752d4bb659d54cb24fbb2d9c1d499020934769"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 226.1946630343304,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -8.02413470069041e-06,
+          "sha256": "3b0c9efdbba5c2f6ea1f6b2db32ea2a758a269c5662b1635d4f6832aac93c914"
+        },
+        "extrude_1.E-7": {
+          "valid": true,
+          "volume": 226.19466235424414,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -8.704220959998565e-06,
+          "sha256": "3cb44b2f255f33dca18fee15090832ed8b910a0e40dc76b7ca3fe1041383d015"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 73,
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -1565.7836919663105,
+          "errors": {},
+          "edge_tol": 0.0018908651668464894,
+          "bad": 58,
+          "infinite": "TopAbs_IN",
+          "error": -3131.589020907845,
+          "sha256": "2781cc00f6b40545809455804e20e54b1df2f5eee13b4423b144158248d26b80"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.7836907215963,
+          "errors": {},
+          "edge_tol": 0.0018908651668464894,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.021638219938722614,
+          "sha256": "427d4e03332ea6ac7fbc8305367e3a169938820e591a4ecc826f2086cdc5c96b"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 1565.8034775868614,
+          "errors": {},
+          "edge_tol": 0.002125382531618315,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -0.001851354673590322,
+          "sha256": "1fb3faf07518d9df7684ba8d61da10a8139d2f9d9b9f31b7e79bd36d83e19968"
+        },
+        "all": {
+          "valid": true,
+          "volume": 1565.8034840302885,
+          "errors": {},
+          "edge_tol": 0.002125382531618315,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.0018449112465077633,
+          "sha256": "5654772658f9d7dbf2384078f0792d233457c2723fa9a4f634cb975249ed4fd6"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 1565.7836932092619,
+          "errors": {},
+          "edge_tol": 0.0018908651668464894,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -0.02163573227312554,
+          "sha256": "2ed6c9a62190155fc10eb73e5a98526192162f262d3aef40264e71aa08e9aa30"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 1565.8034800417008,
+          "errors": {},
+          "edge_tol": 0.002125382531618315,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -0.0018488998341581464,
+          "sha256": "c0229ab15837d2df126e1389cd2c2475e52e3e5ac5144226c9502d2283996e96"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 1565.8034820276514,
+          "errors": {},
+          "edge_tol": 0.002125382531618315,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -0.0018469138835826016,
+          "sha256": "e513105d97e8ebb7564643a3f18326515f61da2cfddc665060cb6dcd6ca33426"
+        },
+        "extrude_1.E-7": {
+          "valid": true,
+          "volume": 1565.7836917273337,
+          "errors": {},
+          "edge_tol": 0.0018908651668464894,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.0216372142012915,
+          "sha256": "c7eb8588f46c2dae14603777cb3b7767e1b96f9055358d3110894f970edf88e3"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 73,
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 169.61754423648247,
+          "errors": {},
+          "edge_tol": 0.0038600598359025823,
+          "bad": 68,
+          "infinite": "TopAbs_OUT",
+          "error": -0.028459057366347906,
+          "sha256": "54406718fdc01725563567c5ef91c03fcbb46a45d40f4f75e82809bf72037b39"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.61754254551028,
+          "errors": {},
+          "edge_tol": 0.0038600598359025823,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -0.028460748338545727,
+          "sha256": "8aa48711147ebf16fdf26fa4e129ec6984d0b230903eed8356c7961d770b5601"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 169.59626289005496,
+          "errors": {},
+          "edge_tol": 0.0022283749750274117,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.04974040379386224,
+          "sha256": "138616bee736f0f8013e336b2aa4c303f880d5900736eb71d3b50ad9c34acc2f"
+        },
+        "all": {
+          "valid": true,
+          "volume": 169.59626230292238,
+          "errors": {},
+          "edge_tol": 0.0022283749750274117,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.04974099092643769,
+          "sha256": "7d9ee6b4cf8ffe25c7ebc6c0e21d280d4c57a8ac94845f878367f3cc0d745324"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 169.61754356826896,
+          "errors": {},
+          "edge_tol": 0.0038600598359025823,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.028459725579864426,
+          "sha256": "bba5054781721a16f7c996129d958a3d40eb7d5d0904b132c2d65b035b78f3ac"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 169.59626379978243,
+          "errors": {},
+          "edge_tol": 0.0022283749750274117,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.04973949406638667,
+          "sha256": "e791c50abb17f69608b636347e89d09c96ca0bcb87a0a71fc73ac5ca8a4b5e61"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 169.59626205685268,
+          "errors": {},
+          "edge_tol": 0.0022283749750274117,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.04974123699614097,
+          "sha256": "b41e69d412ad9a7a82f30cb29ac61d97e6395afee7e04c2c2185e159a36f5e47"
+        },
+        "extrude_1.E-7": {
+          "valid": true,
+          "volume": 169.6175408669975,
+          "errors": {},
+          "edge_tol": 0.0038600598359025823,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": -0.028462426851319833,
+          "sha256": "4ebd8f58eb002e8915c6986fe654e4a646541e1e8cbb53c9407c40d97cda30be"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 73,
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.19467223195792,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 71,
+          "infinite": "TopAbs_OUT",
+          "error": 1.1734928193618543e-06,
+          "sha256": "72def93b1c429386b375fc11945d477d940050c1290bf43bcfe6cd2178eabe40"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.19467177535168,
+          "errors": {},
+          "edge_tol": 5.840097040368571e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 7.168865749918041e-07,
+          "sha256": "95b8619eb82d41539e3c2d1ef1f4b69c33e1a6d39d540843c0cdaa10e2bbff00"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 226.19467177535168,
+          "errors": {},
+          "edge_tol": 5.840097040368571e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 7.168865749918041e-07,
+          "sha256": "3a3dbbcc566bb2cdf435de6bf47c8dfc10a284d42523dd7896be491bba059ccd"
+        },
+        "all": {
+          "valid": true,
+          "volume": 226.19466889808476,
+          "errors": {},
+          "edge_tol": 5.840097040368571e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -2.1603803475045424e-06,
+          "sha256": "044d8862088e30ae916f06f2b4a2f1851f67a56113a2a6d84cce0dcdf87eee7d"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 226.19467177535168,
+          "errors": {},
+          "edge_tol": 5.840097040368571e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 7.168865749918041e-07,
+          "sha256": "2952347830169d8143e5ed75681d020430702b6ceba4847fd982645677f10798"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 226.19467177535168,
+          "errors": {},
+          "edge_tol": 5.840097040368571e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 7.168865749918041e-07,
+          "sha256": "f346c8be72aaca43507ec00c1fbe001852db3ef52eb3223743616fe8ff334871"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 226.19466889808476,
+          "errors": {},
+          "edge_tol": 5.840097040368571e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -2.1603803475045424e-06,
+          "sha256": "e917e1178f4ba54b1031cb5c7bbb9d7a44c84ddc653fa161bf1fab52e0968caa"
+        },
+        "extrude_1.E-7": {
+          "valid": true,
+          "volume": 226.19466976633615,
+          "errors": {},
+          "edge_tol": 5.960524082183838e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -1.292128956720262e-06,
+          "sha256": "06bff6214f439260faf81d05e14c6e0ef7b5eb16d90b9b843d862432df4b6a29"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 89,
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 1565.6966135742573,
+          "errors": {},
+          "edge_tol": 0.0026066842968426344,
+          "bad": 76,
+          "infinite": "TopAbs_OUT",
+          "error": -0.10871536727768216,
+          "sha256": "e660bfc019d0c24c7844d44899e031027d1ad2a69acad96f22b846357f5ca8d1"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.6966149597304,
+          "errors": {},
+          "edge_tol": 0.0026066842968426344,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.10871398180461256,
+          "sha256": "c3fffad818ab37eb410445d5f7544e1470bdcc710e0adfbfd3506369a6cdf0d9"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 1565.696615095588,
+          "errors": {},
+          "edge_tol": 0.0026066842968426344,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -0.10871384594702249,
+          "sha256": "2984ad216f6768dee5591095a17224335633c7d6b6569a4cea985b7a4d02bb67"
+        },
+        "all": {
+          "valid": true,
+          "volume": 1565.6966169996901,
+          "errors": {},
+          "edge_tol": 0.0026066842968426344,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -0.10871194184483102,
+          "sha256": "9a2004ce6d1a7a39518e46e6982a30bb3474b505ab2a9cc8a458b141fcec83db"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 1565.696615095588,
+          "errors": {},
+          "edge_tol": 0.0026066842968426344,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -0.10871384594702249,
+          "sha256": "d349b794c71ee86a395bac1426041edf8ea70bc210e640d499226a96429f7456"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 1565.696615095588,
+          "errors": {},
+          "edge_tol": 0.0026066842968426344,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -0.10871384594702249,
+          "sha256": "a2589361ccb524dbe107bfebe23f7970dacb92fc40d3693a6d297be515e3f058"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 1565.6966169996901,
+          "errors": {},
+          "edge_tol": 0.0026066842968426344,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -0.10871194184483102,
+          "sha256": "c8fb7e323459ec8eb69c2248d3808a077bb83012ea0eed01b5fc78e64f992761"
+        },
+        "extrude_1.E-7": {
+          "valid": true,
+          "volume": 1565.6966141054556,
+          "errors": {},
+          "edge_tol": 0.0026066842968426344,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.10871483607934351,
+          "sha256": "57e9f60fc5dcbeb8f05a5d5cdcc90981141a359f8f54bd3c243fc800d54ff7b1"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 89,
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -169.7572701475163,
+          "errors": {},
+          "edge_tol": 0.0028125822966425704,
+          "bad": 72,
+          "infinite": "TopAbs_OUT",
+          "error": -339.4032734413651,
+          "sha256": "a65818df3fb28f23e1af0378b8d97c932658bb2dc1666fe6ea55a4c6953f93b4"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.75727297246118,
+          "errors": {},
+          "edge_tol": 0.0028125822966425704,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.11126967861235926,
+          "sha256": "737827e46fe18d7f378aa2f64efec74733deeb8ddac8d5c8c0a4521d044e2931"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 170.18787256889394,
+          "errors": {},
+          "edge_tol": 0.002331773125889473,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.5418692750451157,
+          "sha256": "5c3ab4616c9b4e57e87caaeb6a9e3e530df213840353d5b4353d43203005be6d"
+        },
+        "all": {
+          "valid": true,
+          "volume": 170.18787256889388,
+          "errors": {},
+          "edge_tol": 0.002331773125889473,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.5418692750450589,
+          "sha256": "98768140d44227cca8809b6a68ce5f3e1f771a4154cc273917b894b91ea4e7b4"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 169.75727294686942,
+          "errors": {},
+          "edge_tol": 0.0028125822966425704,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.11126965302059943,
+          "sha256": "d1a3a7b0c3c1ae40ca336bb32e8534e988209a1ee2e7412b8b962992e3a23803"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 170.18787258422907,
+          "errors": {},
+          "edge_tol": 0.002331773125889473,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.541869290380248,
+          "sha256": "e37f07755b038d24391a2b70d9fd4023be1e1a3aee7d8c3582e9fd95f3753ce7"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 170.187872584229,
+          "errors": {},
+          "edge_tol": 0.002331773125889473,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.5418692903801912,
+          "sha256": "32498784b9d039f6fa8722dfbe79aa75e73bedd933fa20b120ecabd6ed55975f"
+        },
+        "extrude_1.E-7": {
+          "valid": true,
+          "volume": 169.7572734921559,
+          "errors": {},
+          "edge_tol": 0.0028125822966425704,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.11127019830706786,
+          "sha256": "28b4b2e821815520a6e06ca2e33e8b9eb4494d476eafeaf693589eb34581c02d"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 89,
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.1794551137013,
+          "errors": {},
+          "edge_tol": 0.002494646220333843,
+          "bad": 76,
+          "infinite": "TopAbs_OUT",
+          "error": -0.01521594476380983,
+          "sha256": "88ae44dd1ae350b6c308fe7808856710a2045978158c283c0a08491872d7a771"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.1794553484275,
+          "errors": {},
+          "edge_tol": 0.002494646220333843,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.015215710037608687,
+          "sha256": "b0c36139ce5394af2f348d2446c6f55ded9a9ba1f4e71b9e48a44be8a08e94df"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 226.1794553484275,
+          "errors": {},
+          "edge_tol": 0.002494646220333843,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.015215710037608687,
+          "sha256": "4b4a215148cd4f3aa1b0ccc58a3a6553c5dc8a83cdf3548374e268cc44eadda9"
+        },
+        "all": {
+          "valid": true,
+          "volume": 226.1794553484275,
+          "errors": {},
+          "edge_tol": 0.002494646220333843,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.015215710037608687,
+          "sha256": "512623498fcf8efbbc076e5e89d81660284319f347704846fd583270beb35b4b"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 226.1794553484275,
+          "errors": {},
+          "edge_tol": 0.002494646220333843,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.015215710037608687,
+          "sha256": "7f1982bbdaf4dd320e0b11023d470014260dfe8435f6abcbcff8769c99c95f92"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 226.1794553484275,
+          "errors": {},
+          "edge_tol": 0.002494646220333843,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.015215710037608687,
+          "sha256": "4f4cb22e8c17b9de3e7f49c3b3bfd4efbce10d84a39d030e38a289753e129f49"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 226.1794553484275,
+          "errors": {},
+          "edge_tol": 0.002494646220333843,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.015215710037608687,
+          "sha256": "fe2247a43d53c09f9de652348940edc734f29d86caa3a9007098a68c02a21006"
+        },
+        "extrude_1.E-7": {
+          "valid": true,
+          "volume": 226.17945487183476,
+          "errors": {},
+          "edge_tol": 0.002494646220333843,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.01521618663034019,
+          "sha256": "40f2e51b53b4bbdd4522794b582a259a5ceb915091b967b93cae036aecc80739"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 115,
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -1565.8942579022728,
+          "errors": {},
+          "edge_tol": 0.003137622343050089,
+          "bad": 76,
+          "infinite": "TopAbs_IN",
+          "error": -3131.699586843808,
+          "sha256": "1e40229023ec546955ea575377ea05a340e82316dfaf2f0396e0337f6b0b314b"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.8942628937164,
+          "errors": {},
+          "edge_tol": 0.003137622343050089,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.08893395218137812,
+          "sha256": "8284ebf3c84fe5b2dd404a938208b49184b4e74e0fcfb427dd19fe5b3fcd3b40"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 1565.790340665025,
+          "errors": {},
+          "edge_tol": 0.003137622343050089,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -0.014988276509939169,
+          "sha256": "ec9610a3a97f9aa68d0692b649c48787e334c6ce521b3e2c46a3ac7a2ed357eb"
+        },
+        "all": {
+          "valid": true,
+          "volume": 1565.790339472462,
+          "errors": {},
+          "edge_tol": 0.003137622343050089,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -0.014989469073043438,
+          "sha256": "8ad400e9f0cacd630d5f3e50ffa960eebefaaa7662f56a8f03650e0f2fa3b41f"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 1565.8942597418284,
+          "errors": {},
+          "edge_tol": 0.003137622343050089,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": 0.08893080029338307,
+          "sha256": "e0d406434c99728bc0439dba5297be776044df1e86f1eee1a4874a5b79ba118f"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 1565.7903380207733,
+          "errors": {},
+          "edge_tol": 0.003137622343050089,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": -0.01499092076164743,
+          "sha256": "6afb976edb2fe67bca664597f54691f2caa056384cd389c96c1c87c27eeb9c4c"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 1565.7903363453179,
+          "errors": {},
+          "edge_tol": 0.003137622343050089,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -0.014992596217098253,
+          "sha256": "9529b47b04af47d548eea6be49564ab90bd4118c8ba367f2de3f4e4904f5892f"
+        },
+        "extrude_1.E-7": {
+          "valid": true,
+          "volume": 1565.8942608603381,
+          "errors": {},
+          "edge_tol": 0.003137622343050089,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.08893191880315499,
+          "sha256": "ec78c11081b3bafcf4931cb54bf79f564eb4c6bb1aa74a127f88b988ae377337"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 115,
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -169.5656921274253,
+          "errors": {},
+          "edge_tol": 0.002969908115694646,
+          "bad": 82,
+          "infinite": "TopAbs_OUT",
+          "error": -339.21169542127416,
+          "sha256": "8f1c63a90a588dbe89da9e3d4cd1ced15ca820069b8a536fa9708353afa86f1d"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.56568403996195,
+          "errors": {},
+          "edge_tol": 0.002969908115694646,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": -0.08031925388687,
+          "sha256": "915087b9c4e3beaec3a9070f9ab17ad7a3e5da0ed87daeead2fac9444679ea77"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 169.81353541088572,
+          "errors": {},
+          "edge_tol": 0.003294668115279947,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 0.16753211703689885,
+          "sha256": "0a6f15b390c9d8bbeb7dcce40bb8b5c377fac79aec92f471ed50cca0e7c5cd85"
+        },
+        "all": {
+          "valid": true,
+          "volume": 169.8135354108857,
+          "errors": {},
+          "edge_tol": 0.003294668115279947,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 0.16753211703687043,
+          "sha256": "55c6fe0364291db0759682a9cf5822342b3b157918ed2e193d25643f1c364ca8"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 169.56568556246452,
+          "errors": {},
+          "edge_tol": 0.002969908115694646,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": -0.08031773138429799,
+          "sha256": "c931607714b330cf881361b5758eccf55238d28c2728bac8f4c6a12097d92695"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 169.81353698912997,
+          "errors": {},
+          "edge_tol": 0.003294668115279947,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 0.16753369528115059,
+          "sha256": "992e4c55227f72adf64d731b7722cdb0674682f19eeb563a24f40f6eb42470e3"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 169.8135373051902,
+          "errors": {},
+          "edge_tol": 0.003294668115279947,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.16753401134138812,
+          "sha256": "e3cdfc19b109be268cbe5c6769fb338723c20cdc7ce65da5abd33494c9e01bb8"
+        },
+        "extrude_1.E-7": {
+          "valid": true,
+          "volume": 169.65103244359622,
+          "errors": {},
+          "edge_tol": 0.0025902792827977145,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.005029149747400652,
+          "sha256": "2b492f8d973ee7b2f893d69967016dd62f1287c23a05d92f5e2c27387cb04d26"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 115,
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.23788256803442,
+          "errors": {},
+          "edge_tol": 0.003464826741668375,
+          "bad": 72,
+          "infinite": "TopAbs_OUT",
+          "error": 0.04321150956931774,
+          "sha256": "caad8c33a06948d849f52fb74e62f08cb12ce17c1a311fca2d30d4fa9ae7f7fa"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.2378809005367,
+          "errors": {},
+          "edge_tol": 0.003464826741668375,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.0432098420716045,
+          "sha256": "dca7300ebdaf3520d121bffc4dd73a1e6ed9a35188cf3b4a1086f17e81d4af82"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 226.2378809005367,
+          "errors": {},
+          "edge_tol": 0.003464826741668375,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.0432098420716045,
+          "sha256": "0015e0511f48091a90823279281dada416730ef070ff558a6bd99233ac7ee478"
+        },
+        "all": {
+          "valid": true,
+          "volume": 226.2378809005367,
+          "errors": {},
+          "edge_tol": 0.003464826741668375,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.0432098420716045,
+          "sha256": "d9501bf40521ffb846f06b181e56631fe7e60f8a087a76c39bbec1b6819ba47e"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 226.2378809005367,
+          "errors": {},
+          "edge_tol": 0.003464826741668375,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.0432098420716045,
+          "sha256": "9e31d8a759a489bfb5465964d5ca70f340ac94f1ee4e9b7d48f21ffdb96dfc3d"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 226.2378809005367,
+          "errors": {},
+          "edge_tol": 0.003464826741668375,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.0432098420716045,
+          "sha256": "3fef5a706987d9b98c3fb4f4bbfb1d6946b0a54960c5d3af589d6f5bcf6a7dbe"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 226.2378809005367,
+          "errors": {},
+          "edge_tol": 0.003464826741668375,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.0432098420716045,
+          "sha256": "fd4f53897f7981a1880e4dc3cf9fb82a93cda6c57a82791dc40ee47a1fdda02e"
+        },
+        "extrude_1.E-7": {
+          "valid": true,
+          "volume": 226.2378825524483,
+          "errors": {},
+          "edge_tol": 0.003464826741668375,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.04321149398319335,
+          "sha256": "763d4d27cf453687e603f02e98f78b316c54c381fb394299218ebc41fd904228"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 137,
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -1567.0003368770813,
+          "errors": {},
+          "edge_tol": 0.003758324057466222,
+          "bad": 76,
+          "infinite": "TopAbs_OUT",
+          "error": -3132.805665818616,
+          "sha256": "3ef76ed1e2ecf4c1089c745f6fd02b331d717e8b7423f8fdbfb9805b1c682c5f"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1567.000339253292,
+          "errors": {},
+          "edge_tol": 0.003758324057466222,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 1.1950103117569597,
+          "sha256": "05970072ad7af5d6be0687c4ce3cf55361c3f5458cd970e83d834888d93c418e"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 1565.7915894500788,
+          "errors": {},
+          "edge_tol": 0.0026760642648562226,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.01373949145613551,
+          "sha256": "1a5028179b99ac062b10e40eb2b4624a3c6c2719a2319f8421721b63f5e5de01"
+        },
+        "all": {
+          "valid": true,
+          "volume": 1565.7915912733238,
+          "errors": {},
+          "edge_tol": 0.0026760642648562226,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.013737668211206255,
+          "sha256": "65846b6c1becfd91ad023e4b6e39582e1941432a0ddd72818b815fff473bfbaf"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 1567.0003365563039,
+          "errors": {},
+          "edge_tol": 0.003758324057466222,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 1.1950076147688833,
+          "sha256": "0b648d289d002d55b7501b485b151a97f1cc2d88a29fac8c323f9f555255ec3b"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 1565.7915874984503,
+          "errors": {},
+          "edge_tol": 0.0026760642648562226,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -0.013741443084654748,
+          "sha256": "2fd68c5f6085b8ef9397e407f534d75980958cbc02418608e8e326d03af3c477"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 1565.7915893216953,
+          "errors": {},
+          "edge_tol": 0.0026760642648562226,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -0.013739619839725492,
+          "sha256": "0cec76f92b7290d6860873fe478a924b332ec804692b9534e741bce4df4f5945"
+        },
+        "extrude_1.E-7": {
+          "valid": true,
+          "volume": 1567.0003403339233,
+          "errors": {},
+          "edge_tol": 0.003758324057466222,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 1.1950113923883237,
+          "sha256": "7664dabe4a6dfc8b2662c2aede4f405c8194eff7f40d7a1c3274b50148b93aba"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 137,
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -169.64601457338415,
+          "errors": {},
+          "edge_tol": 9.310636256222026e-07,
+          "bad": 80,
+          "infinite": "TopAbs_IN",
+          "error": -339.29201786723297,
+          "sha256": "d616c841a35c11bee0c6f2518ea0ad5093c1f9552f86abe7d25152488d7505e6"
+        },
+        "extrude": {
+          "valid": false,
+          "volume": 235.6194695329657,
+          "errors": {
+            "Faces0": [
+              "EXTRUSION",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Faces1": [
+              "PLANE",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Faces2": [
+              "PLANE",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Faces3": [
+              "EXTRUSION",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Wires5": [
+              "Wire",
+              [
+                "BRepCheck_SelfIntersectingWire"
+              ]
+            ]
+          },
+          "edge_tol": 1e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 65.97346623911687,
+          "sha256": "9cd822405f4414209299f93c92c3124c2cd093f78abaa72eb2a93b83e4dbe6b5"
+        },
+        "circle": {
+          "valid": false,
+          "volume": 169.64601840662422,
+          "errors": {
+            "Faces0": [
+              "EXTRUSION",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Faces1": [
+              "PLANE",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Faces2": [
+              "PLANE",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Faces3": [
+              "EXTRUSION",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ]
+          },
+          "edge_tol": 1e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 1.5112775400893952e-05,
+          "sha256": "c1205f794107767ba32ceacd6ea7aac8b670c35ed0e330641c06260f4b84582f"
+        },
+        "all": {
+          "valid": false,
+          "volume": 235.61947177235925,
+          "errors": {
+            "Faces0": [
+              "EXTRUSION",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Faces1": [
+              "PLANE",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Faces2": [
+              "PLANE",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Faces3": [
+              "EXTRUSION",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Wires0": [
+              "Wire",
+              [
+                "BRepCheck_SelfIntersectingWire"
+              ]
+            ],
+            "Wires5": [
+              "Wire",
+              [
+                "BRepCheck_SelfIntersectingWire"
+              ]
+            ]
+          },
+          "edge_tol": 1e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 65.97346847851043,
+          "sha256": "7c25609807108d4986812935a9cbf4bd11cc6d1e97418955b01558822cf6295f"
+        },
+        "extrude_1.E-5": {
+          "valid": false,
+          "volume": 235.6194695329657,
+          "errors": {
+            "Faces0": [
+              "EXTRUSION",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Faces1": [
+              "PLANE",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Faces2": [
+              "PLANE",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Faces3": [
+              "EXTRUSION",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Wires5": [
+              "Wire",
+              [
+                "BRepCheck_SelfIntersectingWire"
+              ]
+            ]
+          },
+          "edge_tol": 1e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 65.97346623911687,
+          "sha256": "55bb5bf2e2270b64ba69ac522d0deda32dae5819cbb76f9365c7a3ccd0a97401"
+        },
+        "circle_1.E-5": {
+          "valid": false,
+          "volume": 169.64601799847637,
+          "errors": {
+            "Faces0": [
+              "EXTRUSION",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Faces1": [
+              "PLANE",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Faces2": [
+              "PLANE",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Faces3": [
+              "EXTRUSION",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ]
+          },
+          "edge_tol": 1e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 1.4704627545825133e-05,
+          "sha256": "420fb4640b4d5c02dc56001272268c528d9410f2e847925603ad1812199f366a"
+        },
+        "all_1.E-5": {
+          "valid": false,
+          "volume": 235.61947177235925,
+          "errors": {
+            "Faces0": [
+              "EXTRUSION",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Faces1": [
+              "PLANE",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Faces2": [
+              "PLANE",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Faces3": [
+              "EXTRUSION",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Wires0": [
+              "Wire",
+              [
+                "BRepCheck_SelfIntersectingWire"
+              ]
+            ],
+            "Wires5": [
+              "Wire",
+              [
+                "BRepCheck_SelfIntersectingWire"
+              ]
+            ]
+          },
+          "edge_tol": 1e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 65.97346847851043,
+          "sha256": "ef5f6b1c28b3ccd2a1f741d1016b5266e845d1cd94ad50a56df86bf02b56c444"
+        },
+        "extrude_1.E-7": {
+          "valid": false,
+          "volume": 169.64601347543436,
+          "errors": {
+            "Faces0": [
+              "EXTRUSION",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Faces1": [
+              "PLANE",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Faces2": [
+              "PLANE",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Faces3": [
+              "EXTRUSION",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ]
+          },
+          "edge_tol": 1e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 1.0181585537338833e-05,
+          "sha256": "187b23b80218d6a7efcb600973a7463da004b67d8149517a1eeee4c6c72e39e5"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 137,
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.19468424493442,
+          "errors": {},
+          "edge_tol": 4.768419265747071e-07,
+          "bad": 73,
+          "infinite": "TopAbs_OUT",
+          "error": 1.3186469317361116e-05,
+          "sha256": "68e7945b11ae1198f38689ee1b7d3efdc0afc80e7397f6120b1601beb12ef6f0"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.1946868135665,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 1.5755101401282445e-05,
+          "sha256": "aa5671fd2cb34bccc79ae29d04616be5dc92b5cb48e2084b12b0b142b4960bc4"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 226.1946868135665,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 1.5755101401282445e-05,
+          "sha256": "056ec4399eb29c17c2d6fdaab5c1968984978dd213d1c33b136a9700b03f2bc2"
+        },
+        "all": {
+          "valid": false,
+          "volume": 226.1946868135665,
+          "errors": {
+            "Faces0": [
+              "EXTRUSION",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Wires0": [
+              "Wire",
+              [
+                "BRepCheck_SelfIntersectingWire"
+              ]
+            ]
+          },
+          "edge_tol": 1e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 1.5755101401282445e-05,
+          "sha256": "0d84c85cdfa15e86e4f3234a0b1ea5c37121a24eb1d93d7217e92f78ed9a2f04"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 226.1946868135665,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 1.5755101401282445e-05,
+          "sha256": "b2b44f8ffd871fa8f78b7f250342113bddbc2b0febb016942e6e3cc4782c131f"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 226.1946868135665,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 1.5755101401282445e-05,
+          "sha256": "52a8473099f388babfd652b3275b98af0fb2591090312cb9c488cc845521ecec"
+        },
+        "all_1.E-5": {
+          "valid": false,
+          "volume": 226.1946868135665,
+          "errors": {
+            "Faces0": [
+              "EXTRUSION",
+              [
+                "BRepCheck_UnorientableShape"
+              ]
+            ],
+            "Wires0": [
+              "Wire",
+              [
+                "BRepCheck_SelfIntersectingWire"
+              ]
+            ]
+          },
+          "edge_tol": 1e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 1.5755101401282445e-05,
+          "sha256": "d8cb5730bc0727d3f65906c385906f3f40e042a3e630ea86ed27bfe6cbf306b6"
+        },
+        "extrude_1.E-7": {
+          "valid": true,
+          "volume": 226.194681978701,
+          "errors": {},
+          "edge_tol": 2.3842096328735353e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 1.0920235894218422e-05,
+          "sha256": "42eb33db5d6ee7942af8e35ae3245ecb4fa6ca975a1b8f07f8e33b84ec740927"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": -52,
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -1565.8053941416497,
+          "errors": {},
+          "edge_tol": 9.61105629310135e-07,
+          "bad": 61,
+          "infinite": "TopAbs_OUT",
+          "error": -3131.610723083185,
+          "sha256": "f78d5b029075a48277c2fc32f33fdb8265cc31e9baf61a6c250b1c4c80b0c47e"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.8053921450107,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 6.320347574728657e-05,
+          "sha256": "2d2a36f70b8589f9f6f995bacd7100c584dac8b27c31a7b38e0390253e000a79"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 1565.8053904335727,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 6.149203773020417e-05,
+          "sha256": "05b758d4501538efcd81e72b529d6b12b9a187d094ade033409863af72575c29"
+        },
+        "all": {
+          "valid": true,
+          "volume": 1565.805393017288,
+          "errors": {},
+          "edge_tol": 5.960524082183838e-07,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": 6.407575301636825e-05,
+          "sha256": "18915cd6074d8619c1b925b0c45f6b992bfe0203211dc200a4739775c548d21b"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 1565.8053921450107,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 6.320347574728657e-05,
+          "sha256": "152f2831107dea28d6b24506cc73acc11a5ada56b6db07b5a234a0fae254bec3"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 1565.8053904335727,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 6.149203773020417e-05,
+          "sha256": "20e4977edf086e8710223d2729628031202bdd0e022e44889323dd673ed70fee"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 1565.805393017288,
+          "errors": {},
+          "edge_tol": 5.960524082183838e-07,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": 6.407575301636825e-05,
+          "sha256": "6a6ce66b402eba280025bcbeedf064358ea4b238333d4d90358e7b8aae3c5027"
+        },
+        "extrude_1.E-7": {
+          "valid": true,
+          "volume": 1565.8053905565237,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 6.161498868095805e-05,
+          "sha256": "b8984339856e8740d55a0e1688e00764f00b0cf3f757155ef1be3e36b4e6bca8"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": -52,
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 169.64645296908978,
+          "errors": {},
+          "edge_tol": 0.0007648286233294496,
+          "bad": 71,
+          "infinite": "TopAbs_OUT",
+          "error": 0.0004496752409579585,
+          "sha256": "7c56c85e5b62c92eb88b7eb881559862c85d47a04a0d413f5c99f8e2bb146fa5"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.64644891151812,
+          "errors": {},
+          "edge_tol": 0.0007648286233294496,
+          "bad": 4,
+          "infinite": "TopAbs_OUT",
+          "error": 0.000445617669299736,
+          "sha256": "80ac2898b10932c19f891750270612c3e777684218beabf48f096bb897dc6db0"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 169.64397567093596,
+          "errors": {},
+          "edge_tol": 0.002925585959815722,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -0.0020276229128626255,
+          "sha256": "707469d0a60e87a495f49aee73aeb95fe91a2cdcdecd4677828a97664e8e356a"
+        },
+        "all": {
+          "valid": true,
+          "volume": 169.64397498913968,
+          "errors": {},
+          "edge_tol": 0.002925585959815722,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -0.0020283047091425033,
+          "sha256": "2c18333fcf449ab928317bc7858a2447ab0273b47abf878d0b4d71af0fee18f6"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 169.64644891151812,
+          "errors": {},
+          "edge_tol": 0.0007648286233294496,
+          "bad": 4,
+          "infinite": "TopAbs_OUT",
+          "error": 0.000445617669299736,
+          "sha256": "f31aae82e714cd698891551c396468267ac97cafab4a21433606fcf4d27235c3"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 169.64397567093596,
+          "errors": {},
+          "edge_tol": 0.002925585959815722,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -0.0020276229128626255,
+          "sha256": "bffddfe7b70601cc9bd4c25f2c72bacf45395bbdfe7b1355febcf40e3a9f6cb8"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 169.64397498913968,
+          "errors": {},
+          "edge_tol": 0.002925585959815722,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -0.0020283047091425033,
+          "sha256": "0aab5c2e1076ec8784b688287681d9ea92985e596f34acbcafeeeb38e15c654b"
+        },
+        "extrude_1.E-7": {
+          "valid": true,
+          "volume": 169.62693127573726,
+          "errors": {},
+          "edge_tol": 0.0025002602374604196,
+          "bad": 6,
+          "infinite": "TopAbs_OUT",
+          "error": -0.01907201811155801,
+          "sha256": "dccbbbaa42adff14b7aa934bed5118661bbdfa4028d0c658df58cd4bd52d9e0c"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": -52,
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.1829639724035,
+          "errors": {},
+          "edge_tol": 0.002021317853134611,
+          "bad": 66,
+          "infinite": "TopAbs_OUT",
+          "error": -0.011707086061591099,
+          "sha256": "1b9cd8e1a6ba3c186243cd7a06b88da78336f3ebb5d4433316cd32631f6180e8"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.18295939360863,
+          "errors": {},
+          "edge_tol": 0.002021317853134611,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -0.011711664856477455,
+          "sha256": "c70b5bee916673f89a5933b3266028d23aeb7c157d0c83d0d0c28dcd17ed8053"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 226.18295939360863,
+          "errors": {},
+          "edge_tol": 0.002021317853134611,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -0.011711664856477455,
+          "sha256": "d4b2ba36eaccee2ad41fdf20dd3834317609ad7bb84784f7161527ea6b5a999a"
+        },
+        "all": {
+          "valid": true,
+          "volume": 226.1829573467313,
+          "errors": {},
+          "edge_tol": 0.002021317853134611,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -0.011713711733790433,
+          "sha256": "f9bc73cff0208c7e6900f9d262cbdb64c91fe2cb6dd14d708ac6ed39d08e9392"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 226.18295939360863,
+          "errors": {},
+          "edge_tol": 0.002021317853134611,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -0.011711664856477455,
+          "sha256": "fa4a8f7b947ecd02baca1c2ba15eb500b2d0aae384856f9a7b4b4a6160aac8a1"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 226.18295939360863,
+          "errors": {},
+          "edge_tol": 0.002021317853134611,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -0.011711664856477455,
+          "sha256": "0469cb6fa24e43baeb2a745c004022aecbd9994601262d5d0e203911b3e1d548"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 226.1829573467313,
+          "errors": {},
+          "edge_tol": 0.002021317853134611,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -0.011713711733790433,
+          "sha256": "1da6b131dea19cf7ef86fee5363ce875fb64a7d270598cabe1a6cc77e2357d49"
+        },
+        "extrude_1.E-7": {
+          "valid": true,
+          "volume": 226.232296839395,
+          "errors": {},
+          "edge_tol": 0.0027324555392949945,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.03762578092988633,
+          "sha256": "9882671b364a1e6d767245992765938bd7bb93637ab614b04ccdfe333328d8ff"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 24,
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -1565.8052864794674,
+          "errors": {},
+          "edge_tol": 1.1246294345698266e-06,
+          "bad": 66,
+          "infinite": "TopAbs_OUT",
+          "error": -3131.6106154210024,
+          "sha256": "375c0345da70174bcc6d9127643956601c00514455999c0c6a31c08c67ef9dfb"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.8052872373396,
+          "errors": {},
+          "edge_tol": 1.1246294345698266e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -4.1704195382408216e-05,
+          "sha256": "81aea80671bc73f98aafc03667df6aee03b80b9e3837ea48b016ffbba20309b7"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 1565.8052872373396,
+          "errors": {},
+          "edge_tol": 1.1246294345698266e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -4.1704195382408216e-05,
+          "sha256": "02b7c13a87382fc5944ca6150a2d4b6eecb90b155a5e5d058cc61b9016bcdcae"
+        },
+        "all": {
+          "valid": true,
+          "volume": 1565.8052993078638,
+          "errors": {},
+          "edge_tol": 1.1246294345698266e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -2.963367114716675e-05,
+          "sha256": "9b08ef6ae81682578be14491e1d57226e78b05efedea14d5de0af6ecea668788"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 1565.8052872373396,
+          "errors": {},
+          "edge_tol": 1.1246294345698266e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -4.1704195382408216e-05,
+          "sha256": "b25a62f0b38020333f78f74d2d49db00801a7b4cad1942bc65b51cf28c0208d0"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 1565.8052872373396,
+          "errors": {},
+          "edge_tol": 1.1246294345698266e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -4.1704195382408216e-05,
+          "sha256": "8a3e7c27ef1da488479de06699a679860d15599d64a4059875f0f5d266bf3f7c"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 1565.8052993078638,
+          "errors": {},
+          "edge_tol": 1.1246294345698266e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -2.963367114716675e-05,
+          "sha256": "6ef075ffd4276c9802a70f7db0cd3ab39c25914c173d00b971ff94fbc7adbbfe"
+        },
+        "extrude_1.E-7": {
+          "valid": true,
+          "volume": 1565.8052844117506,
+          "errors": {},
+          "edge_tol": 1.1246294345698266e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -4.452978441804589e-05,
+          "sha256": "58d1fa02efcad1ca00d665185f15e0e2bd7034cf651aebd3b84159315b479be0"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 24,
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -169.64602019439366,
+          "errors": {},
+          "edge_tol": 5.960524082183838e-07,
+          "bad": 62,
+          "infinite": "TopAbs_OUT",
+          "error": -339.2920234882425,
+          "sha256": "21af9eeacb27e5312434c6bc32bde2774a5e53927118ea2f98977787d5ccbfe4"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.64601741163395,
+          "errors": {},
+          "edge_tol": 6.743563196700664e-07,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": 1.411778512760975e-05,
+          "sha256": "c2e64b516b065cee1c29175fff5205c578e3918d7d5594479f46045647ec46f7"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 169.64601679183505,
+          "errors": {},
+          "edge_tol": 6.419680903890819e-07,
+          "bad": 4,
+          "infinite": "TopAbs_OUT",
+          "error": 1.3497986230959214e-05,
+          "sha256": "43417cb4e1097bb3ed1a49d0248fcc30d5ecd2713c2a74bd5f1cc55057ea55b9"
+        },
+        "all": {
+          "valid": true,
+          "volume": 169.64601249072854,
+          "errors": {},
+          "edge_tol": 6.743563196700664e-07,
+          "bad": 4,
+          "infinite": "TopAbs_OUT",
+          "error": 9.196879716455442e-06,
+          "sha256": "d3464f67bab3c4f9107113a1f1ce0d7ab9b7548862cb1f73534c08c43a3290ae"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 169.64601741163395,
+          "errors": {},
+          "edge_tol": 6.743563196700664e-07,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": 1.411778512760975e-05,
+          "sha256": "3a8cba6767dcc408438d17ecd526272934f07a76a568b290f338c9bab04a8cd0"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 169.64601679183505,
+          "errors": {},
+          "edge_tol": 6.419680903890819e-07,
+          "bad": 4,
+          "infinite": "TopAbs_OUT",
+          "error": 1.3497986230959214e-05,
+          "sha256": "b0c91ba40c75733d5fbec4a57aefdd3e0e02c3f8e7dcbe36d43b0496bf3cfd47"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 169.6460124907287,
+          "errors": {},
+          "edge_tol": 6.743563196700664e-07,
+          "bad": 4,
+          "infinite": "TopAbs_OUT",
+          "error": 9.196879886985698e-06,
+          "sha256": "16d5e01aeb329b6ea357feb5d9b8e0eb9e054371123f330bf4081c2e36693509"
+        },
+        "extrude_1.E-7": {
+          "valid": true,
+          "volume": -169.64601567643084,
+          "errors": {},
+          "edge_tol": 6.743563196700664e-07,
+          "bad": 80,
+          "infinite": "TopAbs_OUT",
+          "error": -339.2920189702796,
+          "sha256": "12d7a609e027ecd27db7c8cccf9e7f7b38a2f4520ce040677200fc8d051feb71"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 24,
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.194689733329,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 72,
+          "infinite": "TopAbs_OUT",
+          "error": 1.8674863895284943e-05,
+          "sha256": "7427edd6c5e6eb8c7fc3a70388ee5a35b8507f5fbe8f84cee3efad77cecf5cb0"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.19468482099123,
+          "errors": {},
+          "edge_tol": 5.462910557642925e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 1.3762526123173302e-05,
+          "sha256": "2237fbf876e27ef3deddaec0a9db4f8c5e994a5ee03159b0fe44d5ac4f41e4c8"
+        },
+        "circle": {
+          "valid": true,
+          "volume": 226.19468482099123,
+          "errors": {},
+          "edge_tol": 5.462910557642925e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 1.3762526123173302e-05,
+          "sha256": "7847e586bbc70f87ea5ab46a4290520502c874e38a4377e3ed8514e131259353"
+        },
+        "all": {
+          "valid": true,
+          "volume": 226.19468084790248,
+          "errors": {},
+          "edge_tol": 5.462910557642925e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 9.789437370955056e-06,
+          "sha256": "781dad7de2b7a49cbc2d5edb481c88298ebfb7d597bb2839203b0a106b49e6f8"
+        },
+        "extrude_1.E-5": {
+          "valid": true,
+          "volume": 226.19468482099123,
+          "errors": {},
+          "edge_tol": 5.462910557642925e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 1.3762526123173302e-05,
+          "sha256": "06ac797bbc5d6208c78014292ac3d52bb2a6a4665c6ee379c4f70093498563a1"
+        },
+        "circle_1.E-5": {
+          "valid": true,
+          "volume": 226.19468482099123,
+          "errors": {},
+          "edge_tol": 5.462910557642925e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 1.3762526123173302e-05,
+          "sha256": "0bf9b20ff0ffc18e4942430c57d7ce5b09f384163e6eaf002a992256e9841d89"
+        },
+        "all_1.E-5": {
+          "valid": true,
+          "volume": 226.19468084790248,
+          "errors": {},
+          "edge_tol": 5.462910557642925e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 9.789437370955056e-06,
+          "sha256": "80ca68cd35ab9f252359c13268b47e273202b7785ebbfd2ae3cfcecc76415bc6"
+        },
+        "extrude_1.E-7": {
+          "valid": true,
+          "volume": 226.19468577040098,
+          "errors": {},
+          "edge_tol": 6.743563196700664e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 1.4711935875766358e-05,
+          "sha256": "8861fd53c2e62b0a2d5f15c21e232fd79408b8f34176d70071dac7fb1b75c9f8"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "b1e9c445f6eb0c884bf2e212c293d04b6dc4017869344feace76daf545e74143",
+      "_extrusion.py": "9e2b94790e4ebca31e7e2980f44eee440c7c9610eccb643aeb1c5902d191564c",
+      "autograd.py": "57155de2beb0f097a0416663ada2798c92108f333a405cb698ef50ae658bf662",
+      "cad.py": "3c8d811e9f7e28824e369e23027a07b9bf0fa0bc101c489993b7291b377b61b5",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "runs": {
+    "190": {
+      "original": {
+        "count": 36,
+        "invalid": 0,
+        "negative": 15,
+        "infinity": 5,
+        "wrong": 2454,
+        "max_error": 3132.805665818616,
+        "max_edge": 0.0038600598359025823
+      },
+      "extrude": {
+        "count": 36,
+        "invalid": 2,
+        "negative": 0,
+        "infinity": 0,
+        "wrong": 39,
+        "max_error": 65.97346623911687,
+        "max_edge": 0.0038600598359025823
+      },
+      "circle": {
+        "count": 36,
+        "invalid": 1,
+        "negative": 0,
+        "infinity": 0,
+        "wrong": 33,
+        "max_error": 0.5418692750451157,
+        "max_edge": 0.003464826741668375
+      },
+      "all": {
+        "count": 36,
+        "invalid": 2,
+        "negative": 0,
+        "infinity": 0,
+        "wrong": 34,
+        "max_error": 65.97346847851043,
+        "max_edge": 0.003464826741668375
+      },
+      "extrude_1.E-5": {
+        "count": 36,
+        "invalid": 2,
+        "negative": 0,
+        "infinity": 0,
+        "wrong": 41,
+        "max_error": 65.97346623911687,
+        "max_edge": 0.0038600598359025823
+      },
+      "circle_1.E-5": {
+        "count": 36,
+        "invalid": 1,
+        "negative": 0,
+        "infinity": 0,
+        "wrong": 35,
+        "max_error": 0.541869290380248,
+        "max_edge": 0.003464826741668375
+      },
+      "all_1.E-5": {
+        "count": 36,
+        "invalid": 2,
+        "negative": 0,
+        "infinity": 0,
+        "wrong": 35,
+        "max_error": 65.97346847851043,
+        "max_edge": 0.003464826741668375
+      },
+      "extrude_1.E-7": {
+        "count": 36,
+        "invalid": 4,
+        "negative": 1,
+        "infinity": 0,
+        "wrong": 165,
+        "max_error": 411.7642003506719,
+        "max_edge": 0.0038600598359025823
+      }
+    },
+    "191": {
+      "rim": {
+        "count": 36,
+        "invalid": 4,
+        "negative": 0,
+        "infinity": 0,
+        "wrong": 35,
+        "max_error": 1.1950076147688833,
+        "max_edge": 0.0038600598359025823
+      },
+      "seam": {
+        "count": 36,
+        "invalid": 0,
+        "negative": 0,
+        "infinity": 0,
+        "wrong": 39,
+        "max_error": 1.195015809312281,
+        "max_edge": 0.0038600598359025823
+      },
+      "both": {
+        "count": 36,
+        "invalid": 0,
+        "negative": 1,
+        "infinity": 1,
+        "wrong": 113,
+        "max_error": 452.3893562205204,
+        "max_edge": 0.0038600598359025823
+      },
+      "reverse": {
+        "count": 36,
+        "invalid": 0,
+        "negative": 1,
+        "infinity": 1,
+        "wrong": 113,
+        "max_error": 452.3893562205204,
+        "max_edge": 0.0038600598359025823
+      },
+      "circle": {
+        "count": 36,
+        "invalid": 0,
+        "negative": 2,
+        "infinity": 1,
+        "wrong": 196,
+        "max_error": 452.3893562205204,
+        "max_edge": 0.003464826741668375
+      }
+    },
+    "192": {
+      "original": {
+        "count": 108,
+        "invalid": 0,
+        "negative": 46,
+        "infinity": 4,
+        "wrong": 6862,
+        "max_error": 3131.6108054545466,
+        "max_edge": 0.0037694739823925178
+      },
+      "extrude": {
+        "count": 108,
+        "invalid": 0,
+        "negative": 2,
+        "infinity": 1,
+        "wrong": 295,
+        "max_error": 339.2919992901974,
+        "max_edge": 0.0037694739823925178
+      },
+      "seam": {
+        "count": 108,
+        "invalid": 0,
+        "negative": 0,
+        "infinity": 0,
+        "wrong": 146,
+        "max_error": 0.6259540814528748,
+        "max_edge": 0.0037694739823925178
+      }
+    }
+  }
+}

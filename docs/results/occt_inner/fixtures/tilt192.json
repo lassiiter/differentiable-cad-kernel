@@ -1,0 +1,4560 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "b1e9c445f6eb0c884bf2e212c293d04b6dc4017869344feace76daf545e74143",
+      "_extrusion.py": "9e2b94790e4ebca31e7e2980f44eee440c7c9610eccb643aeb1c5902d191564c",
+      "autograd.py": "57155de2beb0f097a0416663ada2798c92108f333a405cb698ef50ae658bf662",
+      "cad.py": "3c8d811e9f7e28824e369e23027a07b9bf0fa0bc101c489993b7291b377b61b5",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "rows": [
+    {
+      "axis": "x",
+      "angle": 177.51582744127467,
+      "tx": [
+        -282202178.0267465,
+        -1642530916.6327028,
+        239895030.89696652
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 1565.8053546375081,
+          "errors": {},
+          "edge_tol": 9.541494054608379e-07,
+          "bad": 62,
+          "infinite": "TopAbs_OUT",
+          "error": 2.5695973135952954e-05,
+          "sha256": "432189c70c749749a081bd67d8e5ae5bdf22b8c58c87d1e50f7357db2255206e"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.8053537751168,
+          "errors": {},
+          "edge_tol": 9.541494054608379e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 2.4833581846905872e-05,
+          "sha256": "a98a3be7cec6194a2e1047c3c811f4365cb05e482bb72adce57aecc61d69f04c"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.8053562201826,
+          "errors": {},
+          "edge_tol": 9.541494054608379e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 2.727864762164245e-05,
+          "sha256": "dfdedb7f6dd1eb0effba9d3017532a9c11ed905b1ea5cdcf9b18db2bb1de2d8b"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 177.51582744127467,
+      "tx": [
+        -282202178.0267465,
+        -1642530916.6327028,
+        239895030.89696652
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -169.64600096801993,
+          "errors": {},
+          "edge_tol": 7.996882217572563e-07,
+          "bad": 58,
+          "infinite": "TopAbs_IN",
+          "error": -339.2920042618688,
+          "sha256": "983a708c363ada893b503cd6d5950a4426920ce5c32a155a01b595111d9d712f"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.64600171254585,
+          "errors": {},
+          "edge_tol": 7.754410462007524e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -1.5813029676792212e-06,
+          "sha256": "14de86d5515fc786cb453ea5155b7828524ea342203c4f7f47c135a5999a6711"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.64600152944905,
+          "errors": {},
+          "edge_tol": 7.754410462007524e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -1.7643997693994606e-06,
+          "sha256": "0c440b830d539f409a776ef95daadcad631061d2dedc3a7c83d8a04a7ecbfd4b"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 177.51582744127467,
+      "tx": [
+        -282202178.0267465,
+        -1642530916.6327028,
+        239895030.89696652
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.19466822249518,
+          "errors": {},
+          "edge_tol": 4.951183157656612e-07,
+          "bad": 63,
+          "infinite": "TopAbs_OUT",
+          "error": -2.8359699228985846e-06,
+          "sha256": "a0dd687695359e9de3bb0f8d98a9bd3ffab65523a431a11dab39eeb81e6af513"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.19466900901716,
+          "errors": {},
+          "edge_tol": 2.6656274058575215e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -2.049447942908955e-06,
+          "sha256": "ef9025ae5ae0404f8fd0afc9b9f33559d473c0922e6e139c94de9013c740b330"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.1946687089394,
+          "errors": {},
+          "edge_tol": 2.6656274058575215e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -2.3495257153172133e-06,
+          "sha256": "d29c94f7639aa392174a8ed530b849cc48b9bf6a558aae927a7e4668e5e67f54"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": -50.17652892316693,
+      "tx": [
+        -824080244.7464013,
+        390832068.4209077,
+        2476615199.4341354
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 1565.8052976056542,
+          "errors": {},
+          "edge_tol": 6.447292562085529e-07,
+          "bad": 58,
+          "infinite": "TopAbs_OUT",
+          "error": -3.133588074888394e-05,
+          "sha256": "345b58aa9fd8efd4ed7a9dc0e7518fa918fe1a42a21d3ee768e81388c39db6a7"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.8052922439497,
+          "errors": {},
+          "edge_tol": 5.960524082183838e-07,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": -3.6697585301226354e-05,
+          "sha256": "1f69171edbaa1ae27ea183b95538d6de453caf75f3e1653bd20ba9e9d0ee4df7"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.8052966799776,
+          "errors": {},
+          "edge_tol": 5.960524082183838e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -3.2261557407764485e-05,
+          "sha256": "2c9ad65bc5e7eea375d9ab8e2d3459004de684c559befaf402f2f9cdf2b052cf"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": -50.17652892316693,
+      "tx": [
+        -824080244.7464013,
+        390832068.4209077,
+        2476615199.4341354
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 169.64600352833105,
+          "errors": {},
+          "edge_tol": 6.078565721259023e-07,
+          "bad": 72,
+          "infinite": "TopAbs_OUT",
+          "error": 2.344822291888704e-07,
+          "sha256": "7f362e5bf69fa9409cae908a65ae6dbd91f318567074ac74a418660fcc359d3b"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.64600309850064,
+          "errors": {},
+          "edge_tol": 5.840097040368571e-07,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": -1.9534817852218112e-07,
+          "sha256": "f26c821b03ffd5c1eb7bac3c652e8f9de9b24a3b5008298fd2253f1b8b5d076a"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.64600528092146,
+          "errors": {},
+          "edge_tol": 5.840097040368571e-07,
+          "bad": 4,
+          "infinite": "TopAbs_OUT",
+          "error": 1.987072636211451e-06,
+          "sha256": "693d055501ac48a5217ca754c5f4dc7af7e6f0dcdbc03a547d6f1b881b3722f5"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": -50.17652892316693,
+      "tx": [
+        -824080244.7464013,
+        390832068.4209077,
+        2476615199.4341354
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.19467129577865,
+          "errors": {},
+          "edge_tol": 5.092674008223405e-07,
+          "bad": 74,
+          "infinite": "TopAbs_OUT",
+          "error": 2.373135430389084e-07,
+          "sha256": "f8504b10f098f40f654fd1ff2b8bbe4503ed3a706567c41efcee065101fc18ee"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.19467210146746,
+          "errors": {},
+          "edge_tol": 1e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 1.0430023564822477e-06,
+          "sha256": "b7d82555c8e7cf77ccf7be71f2b31840e9a9c1ef9fc329430b519eb0d8bd4090"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.19467210146746,
+          "errors": {},
+          "edge_tol": 1e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 1.0430023564822477e-06,
+          "sha256": "b22a55e53da5138d927de049509e3fa91f3b444d1ec321b22775b2f7a05adb44"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": -14.76788668689133,
+      "tx": [
+        1894592026.8151512,
+        -2801095997.7131157,
+        -2720308080.043618
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -1565.324541970757,
+          "errors": {},
+          "edge_tol": 0.0037694739823925178,
+          "bad": 65,
+          "infinite": "TopAbs_OUT",
+          "error": -3131.129870912292,
+          "sha256": "a6ff8c226f65327fbfaa94699eeffcf9d1f41123999f6be0b4ea0c5a9ba01295"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.3245510429417,
+          "errors": {},
+          "edge_tol": 0.0037694739823925178,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -0.48077789859326003,
+          "sha256": "537e20f2779469c3d4ebea0df6785b5a6d4bbf0cc238e2e818beffbaae4818e2"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.3245467324452,
+          "errors": {},
+          "edge_tol": 0.0037694739823925178,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.4807822090897389,
+          "sha256": "6096457c61fece334ed167eb602d9bcd0cb70d1aab70990e1d811ab0b17240f6"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": -14.76788668689133,
+      "tx": [
+        1894592026.8151512,
+        -2801095997.7131157,
+        -2720308080.043618
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -169.76399497317033,
+          "errors": {},
+          "edge_tol": 0.0030035344843757717,
+          "bad": 76,
+          "infinite": "TopAbs_IN",
+          "error": -339.40999826701915,
+          "sha256": "77847a532fb61919970201bd74c8d2ae4def4ff6e3c4acb2064fe8501bfd346c"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.76399200664918,
+          "errors": {},
+          "edge_tol": 0.0030035344843757717,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.11798871280035428,
+          "sha256": "68341797f310809129e81a891b5477e438fd1ff3ed7b6b2ea2c756f889b5fbe4"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.7639944600554,
+          "errors": {},
+          "edge_tol": 0.0030035344843757717,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.11799116620656491,
+          "sha256": "c7cdd02e6ef23975a2dcd60fa5287df1156c083d931033a99c3dd6bb96a8609d"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": -14.76788668689133,
+      "tx": [
+        1894592026.8151512,
+        -2801095997.7131157,
+        -2720308080.043618
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.13039220699653,
+          "errors": {},
+          "edge_tol": 0.003410538244370379,
+          "bad": 70,
+          "infinite": "TopAbs_OUT",
+          "error": -0.06427885146857193,
+          "sha256": "6a4207f8637c51597911ec3d410d48e7c27ebc45e5ca088c1c0c7fd15e7f5dd4"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.13038600513048,
+          "errors": {},
+          "edge_tol": 0.003410538244370379,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.06428505333462908,
+          "sha256": "45950a9f83c585e2e06a7cd2952118bd2e33a0ccd48393a93f50a92dbe03a1f0"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.13038953466415,
+          "errors": {},
+          "edge_tol": 0.003410538244370379,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.06428152380095753,
+          "sha256": "4c62d3d904ff8a73dbebb9f12314d6ecee3fb8c558dd7a5ccfe0680a1f287e5d"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": -58.49007420558472,
+      "tx": [
+        -991280084.1704899,
+        2475650010.2947454,
+        2010588829.9326766
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -1565.805393739744,
+          "errors": {},
+          "edge_tol": 1.1246294345698266e-06,
+          "bad": 68,
+          "infinite": "TopAbs_OUT",
+          "error": -3131.610722681279,
+          "sha256": "6a050120296590bcb191aae8282d9e66b40820fd47e883933436fc4463429127"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.8053892119403,
+          "errors": {},
+          "edge_tol": 1.0728943347930908e-06,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 6.027040535627748e-05,
+          "sha256": "e71e33378b691759541f379a03409d840ee684609e51ef64567ad80fb26a0029"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.8053892119403,
+          "errors": {},
+          "edge_tol": 1.0728943347930908e-06,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 6.027040535627748e-05,
+          "sha256": "6dfd38a8ba41eb360b42c0976f56588fe30039ce655116752cf7915478db0385"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": -58.49007420558472,
+      "tx": [
+        -991280084.1704899,
+        2475650010.2947454,
+        2010588829.9326766
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -169.64600545618075,
+          "errors": {},
+          "edge_tol": 1.2894585124171059e-06,
+          "bad": 73,
+          "infinite": "TopAbs_OUT",
+          "error": -339.2920087500296,
+          "sha256": "6db6be714da3809c76d7d2d0bc4fa9d0fe1fb002acccf035accc32e06b3b72a5"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.64600183276661,
+          "errors": {},
+          "edge_tol": 1.2894585124171059e-06,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -1.4610822063332307e-06,
+          "sha256": "d6cecfd25653972b5060f22e8d5ccd70418b18436fe459c041279a3bf2013c81"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.64600294942494,
+          "errors": {},
+          "edge_tol": 1.2894585124171059e-06,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -3.4442388141542324e-07,
+          "sha256": "f27ec9187c7a5a64d58d0746275ab4794d04d720593f5f20d4a1c9f12f96e89d"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": -58.49007420558472,
+      "tx": [
+        -991280084.1704899,
+        2475650010.2947454,
+        2010588829.9326766
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.19466872292497,
+          "errors": {},
+          "edge_tol": 5.462910557642925e-07,
+          "bad": 62,
+          "infinite": "TopAbs_OUT",
+          "error": -2.3355401310709567e-06,
+          "sha256": "9bd9223e431391f006a60f5cf21e062ed6cdbfbba8acbc2ca4a3df3b779537e1"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.19466594598413,
+          "errors": {},
+          "edge_tol": 1.1921048164367677e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -5.112480977231826e-06,
+          "sha256": "63bd36a7cffdcfcb79b36f5e65ae85848eaff0c739863d34456d9e956acbdbf7"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.19466757523645,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -3.483228653067272e-06,
+          "sha256": "3ef50e0cb6660b9d35513675666a4152d0989872f537f77a893d594940d032ba"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": -178.87066992631785,
+      "tx": [
+        -1774299979.2632115,
+        370548290.0921533,
+        -1847091170.3332412
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -1565.8053459676244,
+          "errors": {},
+          "edge_tol": 4.768419265747071e-07,
+          "bad": 56,
+          "infinite": "TopAbs_OUT",
+          "error": -3131.6106749091596,
+          "sha256": "d4eafdc3721a951e725fac089c2b235861cf6bcc4bd0a022937f86eeb00f618d"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.805347050378,
+          "errors": {},
+          "edge_tol": 4.768419265747071e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 1.8108843050868018e-05,
+          "sha256": "0de96a98a244a625468a747a7e998a5134551be8612e97c64c3a43c6ea1936db"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.805347050378,
+          "errors": {},
+          "edge_tol": 4.768419265747071e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 1.8108843050868018e-05,
+          "sha256": "edc1982f6337474422525bd8f92381a45a1a86f49f64f5c31385ba529d3aee82"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": -178.87066992631785,
+      "tx": [
+        -1774299979.2632115,
+        370548290.0921533,
+        -1847091170.3332412
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 169.646002322993,
+          "errors": {},
+          "edge_tol": 3.371781598350332e-07,
+          "bad": 53,
+          "infinite": "TopAbs_OUT",
+          "error": -9.708558081911178e-07,
+          "sha256": "78eb7b31e69ba7d56fccfd11c4284b55c8ffe6afb1f887ea8cd3f38fcf1e915c"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.64600184275437,
+          "errors": {},
+          "edge_tol": 3.371781598350332e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -1.4510944481571642e-06,
+          "sha256": "db87f542b2eda8a95f3843ceb9b3c063e59f9f561b06e0e06e079bf47b4bd297"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.64600184275437,
+          "errors": {},
+          "edge_tol": 3.371781598350332e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -1.4510944481571642e-06,
+          "sha256": "7d3b2766d14f8930aeab5ba1871a8a317ecbc3f6c6ada30e2919d71843240bd6"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": -178.87066992631785,
+      "tx": [
+        -1774299979.2632115,
+        370548290.0921533,
+        -1847091170.3332412
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.19466953255454,
+          "errors": {},
+          "edge_tol": 3.371781598350332e-07,
+          "bad": 68,
+          "infinite": "TopAbs_OUT",
+          "error": -1.5259105623499636e-06,
+          "sha256": "87780b91f7c244151c480ba3fedcd019c61bc331a9575a54f7328079f42b1f1b"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.1946690690499,
+          "errors": {},
+          "edge_tol": 1e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -1.9894152103461238e-06,
+          "sha256": "1b577bb6b02d3c272e0f52173b9b85a2c12c65bfbaa315ce02204457d49aafc9"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.1946690690499,
+          "errors": {},
+          "edge_tol": 1e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -1.9894152103461238e-06,
+          "sha256": "637148dd71f9a57051febbd170b81aa1707accb5dd465dcc65b7c06ee47dfaab"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": -159.53382742783026,
+      "tx": [
+        -683974260.1668739,
+        2852743196.653229,
+        -1119718631.5440142
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -1565.80528059651,
+          "errors": {},
+          "edge_tol": 1.3487126393401328e-06,
+          "bad": 55,
+          "infinite": "TopAbs_OUT",
+          "error": -3131.610609538045,
+          "sha256": "d5057beba509dc9101b9a6360a0384dae0afacc8476bba9404342f753bd5e4d0"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.805281004393,
+          "errors": {},
+          "edge_tol": 1.3487126393401328e-06,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -4.793714197148802e-05,
+          "sha256": "60fe10bfae217d993470291bcafc942388cc8112c66f948d864a94db710b0a76"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.805281004393,
+          "errors": {},
+          "edge_tol": 1.3487126393401328e-06,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -4.793714197148802e-05,
+          "sha256": "87a74d9d5ee64261019ae987953d1c286b22c56dfcdf00471354ea9fd75119bf"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": -159.53382742783026,
+      "tx": [
+        -683974260.1668739,
+        2852743196.653229,
+        -1119718631.5440142
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -169.64603203406796,
+          "errors": {},
+          "edge_tol": 5.840097040368571e-07,
+          "bad": 53,
+          "infinite": "TopAbs_OUT",
+          "error": -339.2920353279168,
+          "sha256": "c947e56377de4e5a1fd1cb4837a658be71b8bbef1df79f21991b5197f6c810c4"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.6460330852571,
+          "errors": {},
+          "edge_tol": 6.743563196700664e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 2.979140828074378e-05,
+          "sha256": "718604a3221b962ae22c657f884fedda35337500426716497568972f5ae8d955"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.6460330852571,
+          "errors": {},
+          "edge_tol": 6.743563196700664e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 2.979140828074378e-05,
+          "sha256": "02bc42a4eeba0a6ad8adc1b4130dc0f8b093ac9b61adb17399990f04a7dccd88"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": -159.53382742783026,
+      "tx": [
+        -683974260.1668739,
+        2852743196.653229,
+        -1119718631.5440142
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.18765717296662,
+          "errors": {},
+          "edge_tol": 0.0014198718889514037,
+          "bad": 68,
+          "infinite": "TopAbs_OUT",
+          "error": -0.007013885498480477,
+          "sha256": "ee0a0e8b083b3c10bf2430562487d36477a809422baee3c9b7461d653b308aef"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.1876566467571,
+          "errors": {},
+          "edge_tol": 0.0014198718889514037,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.007014411708013313,
+          "sha256": "2d13a0fb14f2b8054cdbc328db7ddf051e5c44ba97619d315d496440b514ee16"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.1876566467571,
+          "errors": {},
+          "edge_tol": 0.0014198718889514037,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.007014411708013313,
+          "sha256": "f8576432a771f42b55fd5318271c3abf301fa0cf08bc9454ae37c4afb5b255d9"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 2.5696986525919954,
+      "tx": [
+        -1661051270.7580807,
+        -2954257518.9056945,
+        155127719.2702094
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 1565.8052698513943,
+          "errors": {},
+          "edge_tol": 1.0699929347185464e-06,
+          "bad": 64,
+          "infinite": "TopAbs_OUT",
+          "error": -5.90901406667399e-05,
+          "sha256": "c766a67f2a10395ad2067a0cd0c43ff66013b9d7da56c09155ca8a94bb4a6768"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.8052711655534,
+          "errors": {},
+          "edge_tol": 1.0679156799255366e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -5.777598153144936e-05,
+          "sha256": "202617e6be3c7139240214b8f1a9a72553e4d5ff931faa4fc1fb346b35768111"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.8052713237676,
+          "errors": {},
+          "edge_tol": 1.0679156799255366e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -5.761776742474467e-05,
+          "sha256": "a9c4ef7e98cedd6db94143e4e42d301404cea85482ef4bb4637555674685cc45"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 2.5696986525919954,
+      "tx": [
+        -1661051270.7580807,
+        -2954257518.9056945,
+        155127719.2702094
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -169.02005063748703,
+          "errors": {},
+          "edge_tol": 0.002526715169703939,
+          "bad": 70,
+          "infinite": "TopAbs_OUT",
+          "error": -338.66605393133585,
+          "sha256": "bb44161e191c026380ca236bc050da890c5f098c7f3469076188f81b945164b8"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.02004942018252,
+          "errors": {},
+          "edge_tol": 0.002526715169703939,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.6259538736663046,
+          "sha256": "314e9daf1e9937c1ec4501a991ea8423c48aed7cca2c98110e06e9e19558a849"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.02004921239595,
+          "errors": {},
+          "edge_tol": 0.002526715169703939,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.6259540814528748,
+          "sha256": "2a60f3b7531796c7bfd33bf69da3f135c8bb082ab6291f27107cc398d55701dc"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 2.5696986525919954,
+      "tx": [
+        -1661051270.7580807,
+        -2954257518.9056945,
+        155127719.2702094
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.1946675339459,
+          "errors": {},
+          "edge_tol": 9.541494054608379e-07,
+          "bad": 70,
+          "infinite": "TopAbs_OUT",
+          "error": -3.524519200936993e-06,
+          "sha256": "fd72e7b5ab5412c3cc3ff2afa984814e865a194214bb6682876e89afb617ffbb"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.1946669829315,
+          "errors": {},
+          "edge_tol": 5.339578399627683e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -4.075533610148341e-06,
+          "sha256": "4e6513ec0e1b34270adb78ac567fc3b1240ce6950feacd81c7243f3867aea3a2"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.19466673919828,
+          "errors": {},
+          "edge_tol": 5.339578399627683e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -4.319266821539713e-06,
+          "sha256": "62365388356b7b24443a7aac239724eeb78441de9ef1a7ef9091b311a834827b"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 34.84963555432569,
+      "tx": [
+        -687368145.3747879,
+        -1629797078.023942,
+        1919616766.6883905
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 1565.8052517891945,
+          "errors": {},
+          "edge_tol": 1.390221167651236e-06,
+          "bad": 59,
+          "infinite": "TopAbs_OUT",
+          "error": -7.715234050920117e-05,
+          "sha256": "accd0a22a9d63d6a59d41a46c997465b04f454bcf1c030309a175c7d31fa4f3a"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.8052526633141,
+          "errors": {},
+          "edge_tol": 1.390221167651236e-06,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": -7.627822083122737e-05,
+          "sha256": "b310e00ad2217aec66051430926e5fdfd4700fbafa4b777fdd1bb3a52a8fa2db"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.8052556807245,
+          "errors": {},
+          "edge_tol": 1.390221167651236e-06,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": -7.326081049541244e-05,
+          "sha256": "6294680089fc840ececff34991bb829b6a575112dcd3032926de2a9b7b697efa"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 34.84963555432569,
+      "tx": [
+        -687368145.3747879,
+        -1629797078.023942,
+        1919616766.6883905
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 169.65529699664054,
+          "errors": {},
+          "edge_tol": 0.0016030861421490689,
+          "bad": 63,
+          "infinite": "TopAbs_OUT",
+          "error": 0.009293702791723035,
+          "sha256": "818d8a07dc1b5430f2d194e4e362463e866802fa85ddad67b78969f42f6e84e6"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.65529408658594,
+          "errors": {},
+          "edge_tol": 0.0016030861421490689,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 0.009290792737118636,
+          "sha256": "7d8e9fe96cb0196e870c394063e2e38345134eef32e9ff7760c9f7c6f66cfed9"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.65529474131168,
+          "errors": {},
+          "edge_tol": 0.0016030861421490689,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 0.00929144746285715,
+          "sha256": "d9d13f036d507cbdc5b17f2aa4ebbd71e8a20d3bdd4d43520d8f20cea6f4c1db"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 34.84963555432569,
+      "tx": [
+        -687368145.3747879,
+        -1629797078.023942,
+        1919616766.6883905
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.19467953770203,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 63,
+          "infinite": "TopAbs_OUT",
+          "error": 8.479236925040823e-06,
+          "sha256": "a2d5e2580756d69ca42965506599cef54ec7c6c7a034c8945c73db642716aa12"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.19467937384508,
+          "errors": {},
+          "edge_tol": 2.3842096328735353e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 8.31537997214582e-06,
+          "sha256": "cb0395f5e81d1777ae0033a0b3588edf27ea0ccc47695f877dc4026a0b0c34b5"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.19467937384508,
+          "errors": {},
+          "edge_tol": 2.3842096328735353e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 8.31537997214582e-06,
+          "sha256": "9e69fb5fe2c86ccc2589103e962880c9fe56deb50ae689816116d98c2173f80a"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": -36.8575797712636,
+      "tx": [
+        1353191816.0999455,
+        -138771325.5276748,
+        1810086455.046939
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 1565.8053484987895,
+          "errors": {},
+          "edge_tol": 7.402817336200301e-07,
+          "bad": 73,
+          "infinite": "TopAbs_OUT",
+          "error": 1.955725451807666e-05,
+          "sha256": "55b43a7958b2d5158bce0b0a260fb06139193ce747d4519c09149d3b211cbac9"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.8053441071297,
+          "errors": {},
+          "edge_tol": 7.152628898620606e-07,
+          "bad": 5,
+          "infinite": "TopAbs_OUT",
+          "error": 1.5165594732025056e-05,
+          "sha256": "86d96a992cfe9b9ffcb87e15981098f89df458c449822a36db7580d73cb115b5"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.8053461587451,
+          "errors": {},
+          "edge_tol": 7.152628898620606e-07,
+          "bad": 4,
+          "infinite": "TopAbs_OUT",
+          "error": 1.7217210142916883e-05,
+          "sha256": "23b53f833c1059850fe1f1c85dfbf5405a36c0d3525c468409a01834b32212de"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": -36.8575797712636,
+      "tx": [
+        1353191816.0999455,
+        -138771325.5276748,
+        1810086455.046939
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -169.65185020513573,
+          "errors": {},
+          "edge_tol": 0.0018047679794141467,
+          "bad": 58,
+          "infinite": "TopAbs_OUT",
+          "error": -339.2978534989845,
+          "sha256": "b5ca797c3ef8ddec8c85a644b056da4358356b75d48516b09c6e7888652c75db"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.65184764042635,
+          "errors": {},
+          "edge_tol": 0.0018047679794141467,
+          "bad": 5,
+          "infinite": "TopAbs_OUT",
+          "error": 0.005844346577532633,
+          "sha256": "8b4acf64ee3b4ca52360b7368e1c2b9c1a8f56cf735e0fd04e4c2d7427ea8d3f"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.65184989283807,
+          "errors": {},
+          "edge_tol": 0.0018047679794141467,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": 0.005846598989251106,
+          "sha256": "293e79d8320650d68102936afd919475bd22c6121aa3a9426541678b62d794dd"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": -36.8575797712636,
+      "tx": [
+        1353191816.0999455,
+        -138771325.5276748,
+        1810086455.046939
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.1946834158174,
+          "errors": {},
+          "edge_tol": 4.129572220032103e-07,
+          "bad": 73,
+          "infinite": "TopAbs_OUT",
+          "error": 1.2357352289882328e-05,
+          "sha256": "e9f6e334a5d858e98c27bf14cd68687219c07ec856f78b286bcb66958996c2ea"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.19467850152398,
+          "errors": {},
+          "edge_tol": 3.6863805562322586e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 7.4430588767882e-06,
+          "sha256": "7cfb3f7e43f901a21477913542ae18818f06c838fa3e44390a6b8a89b17c50cd"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.19467837221956,
+          "errors": {},
+          "edge_tol": 3.816597621843352e-07,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 7.313754451843124e-06,
+          "sha256": "a99e8575a8aa33f0c88026be5b2ad884e987504560e1dd4126cb3b16f019d4ed"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": -47.51206239800376,
+      "tx": [
+        -104082431.4270683,
+        1817722027.8146446,
+        504542948.73085994
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -1565.8052808433006,
+          "errors": {},
+          "edge_tol": 5.703523929594973e-07,
+          "bad": 64,
+          "infinite": "TopAbs_OUT",
+          "error": -3131.6106097848356,
+          "sha256": "6138e847607ce52dddc12aa5577ca3b45814b54dd8270f589f63323f07169761"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.805284511178,
+          "errors": {},
+          "edge_tol": 8.194365836464387e-07,
+          "bad": 11,
+          "infinite": "TopAbs_OUT",
+          "error": -4.443035709300602e-05,
+          "sha256": "af780192a35294e256f69eb31dea72bc0836e7f47a9559ec61cfea1b859dc972"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.8052838719893,
+          "errors": {},
+          "edge_tol": 8.194365836464387e-07,
+          "bad": 12,
+          "infinite": "TopAbs_OUT",
+          "error": -4.5069545649312204e-05,
+          "sha256": "87edd8c19d38c988ca17c7f1d7296581c7d2cf763d735c66ad98fdf9d5e0d1d9"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": -47.51206239800376,
+      "tx": [
+        -104082431.4270683,
+        1817722027.8146446,
+        504542948.73085994
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -169.64599314968683,
+          "errors": {},
+          "edge_tol": 1.0566279394754678e-06,
+          "bad": 73,
+          "infinite": "TopAbs_OUT",
+          "error": -339.29199644353565,
+          "sha256": "cc59ad4fd28a11c1dea12e1e7d7e8706c4f1f84b3a2f38704da403daa997c4c5"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": -169.6459959963486,
+          "errors": {},
+          "edge_tol": 8.971776809348228e-07,
+          "bad": 80,
+          "infinite": "TopAbs_IN",
+          "error": -339.2919992901974,
+          "sha256": "a87084ed0860ac821ebcbcb81b645276766030606c30fc5d5e0ad52baeb9eb10"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.64599600069994,
+          "errors": {},
+          "edge_tol": 8.971776809348228e-07,
+          "bad": 6,
+          "infinite": "TopAbs_OUT",
+          "error": -7.293148883036338e-06,
+          "sha256": "ed35bc56f4fdec3577fd03bfeca0616e96da4a11fdd32a557b07405668944841"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": -47.51206239800376,
+      "tx": [
+        -104082431.4270683,
+        1817722027.8146446,
+        504542948.73085994
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.19466029733337,
+          "errors": {},
+          "edge_tol": 4.42295387025971e-07,
+          "bad": 62,
+          "infinite": "TopAbs_OUT",
+          "error": -1.0761131733261209e-05,
+          "sha256": "435514ba4fe737f6e21a3b028768f1f5cb828ec1f47a9fa702328bf5facbff3a"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.19466007200958,
+          "errors": {},
+          "edge_tol": 4.045369535451482e-07,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": -1.0986455521333482e-05,
+          "sha256": "604f545e5ba1eb19249a22a8e06a4f95b8cdefca9e95a475d5cb411d22e42348"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.1946601634048,
+          "errors": {},
+          "edge_tol": 4.045369535451482e-07,
+          "bad": 5,
+          "infinite": "TopAbs_OUT",
+          "error": -1.0895060313487193e-05,
+          "sha256": "a87244f609b4710fdab5a80a571f260a4f6d1a52ae3042f55dd0caf80c260d5e"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": -19.30063762576745,
+      "tx": [
+        2151058678.7521443,
+        -94465204.36327788,
+        -28204770.978682347
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -1565.8053309205852,
+          "errors": {},
+          "edge_tol": 4.814760677918113e-07,
+          "bad": 62,
+          "infinite": "TopAbs_OUT",
+          "error": -3131.61065986212,
+          "sha256": "98899aa57cafb07ddab05e25fb7cda9da48196e4cb4c959a72e69c7c2980ea9c"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.805330898046,
+          "errors": {},
+          "edge_tol": 4.810723625672609e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 1.9565109141694847e-06,
+          "sha256": "fa8e6ed578e6eeadf4227235e751e041b34723c09371baaae85d81aff50cff10"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.805331522857,
+          "errors": {},
+          "edge_tol": 4.810723625672609e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 2.5813219508563634e-06,
+          "sha256": "ada2fd4e55e302d8757f7e0c39a978a7b0462a52669f007c61c56128219f1b3b"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": -19.30063762576745,
+      "tx": [
+        2151058678.7521443,
+        -94465204.36327788,
+        -28204770.978682347
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 169.6460009917696,
+          "errors": {},
+          "edge_tol": 4.77786874231807e-07,
+          "bad": 53,
+          "infinite": "TopAbs_OUT",
+          "error": -2.3020792241368326e-06,
+          "sha256": "d895f5ab8ff62e47a6c4e11a2f2e13ec40c30d1498c6af86be1a7c7002882029"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.64600128043725,
+          "errors": {},
+          "edge_tol": 4.778304420862023e-07,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -2.0134115743530856e-06,
+          "sha256": "81123e341a19bfaf02559d904af8531d964d38d195f100b1a1f6b033ff19c008"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.6460008213364,
+          "errors": {},
+          "edge_tol": 4.778304420862023e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -2.472512420581552e-06,
+          "sha256": "963d77bb18d25f528c932afee97d13b87b62e965df59cd9799b3a40ccab15f20"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": -19.30063762576745,
+      "tx": [
+        2151058678.7521443,
+        -94465204.36327788,
+        -28204770.978682347
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.19466928811593,
+          "errors": {},
+          "edge_tol": 4.768564784134146e-07,
+          "bad": 66,
+          "infinite": "TopAbs_OUT",
+          "error": -1.7703491721476894e-06,
+          "sha256": "0c9cc60804aa67fb16713841f9f0064d31cc36d5bd516ff379dcf99fcf748943"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.1946690446186,
+          "errors": {},
+          "edge_tol": 1e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -2.013846511772499e-06,
+          "sha256": "f1b9b80dbaec2265fb744132fbde01c91586e1f4387364003627f25bc9840ddf"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.1946687454779,
+          "errors": {},
+          "edge_tol": 1e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -2.3129871919991274e-06,
+          "sha256": "4bda4076a7fba0daa31ae1eff853fba8e59023343a0c85bdce63bccdbb59e7b1"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 10.402660554687799,
+      "tx": [
+        2634314944.2422276,
+        -26689509.406758737,
+        1049907931.90019
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -1565.8052927048439,
+          "errors": {},
+          "edge_tol": 7.277272664445192e-07,
+          "bad": 57,
+          "infinite": "TopAbs_OUT",
+          "error": -3131.6106216463786,
+          "sha256": "427759b0945e9b193ccd24dca1a42fe2f4054544a4ee86bd87a03b0951a382b7"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.8052957097348,
+          "errors": {},
+          "edge_tol": 7.277272664445192e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -3.323180021652661e-05,
+          "sha256": "a1a61e0e12759b094cf9e86b56771214d15a964622de7b2b9e2c2858033296e8"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.8052960678087,
+          "errors": {},
+          "edge_tol": 7.277272664445192e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -3.2873726240723045e-05,
+          "sha256": "0a26f5caa6f4ac2af54fbe0f15776ec4401a9b1f63cc2112556530196c23a82b"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 10.402660554687799,
+      "tx": [
+        2634314944.2422276,
+        -26689509.406758737,
+        1049907931.90019
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 169.64600957757807,
+          "errors": {},
+          "edge_tol": 5.418527021811922e-07,
+          "bad": 47,
+          "infinite": "TopAbs_OUT",
+          "error": 6.283729248934833e-06,
+          "sha256": "51d89cba2925e979565634eb3e260cdf06c0f7a66a3fc70b38ce19d125686b8d"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.6460079101152,
+          "errors": {},
+          "edge_tol": 4.965876996764476e-07,
+          "bad": 5,
+          "infinite": "TopAbs_OUT",
+          "error": 4.616266380708112e-06,
+          "sha256": "6a519e7674e8174aff010ab9a5039ae601933c0aef4ae42f01a908c71787fd72"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.6460069185857,
+          "errors": {},
+          "edge_tol": 4.965876996764476e-07,
+          "bad": 4,
+          "infinite": "TopAbs_OUT",
+          "error": 3.624736876872703e-06,
+          "sha256": "b9d4f33078811bbebc605a177806a309fdaff28b11f56e9e1c6506e857d1e912"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 10.402660554687799,
+      "tx": [
+        2634314944.2422276,
+        -26689509.406758737,
+        1049907931.90019
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.1946805259528,
+          "errors": {},
+          "edge_tol": 5.418527021811922e-07,
+          "bad": 62,
+          "infinite": "TopAbs_OUT",
+          "error": 9.46748770047634e-06,
+          "sha256": "f80730b91140a35995e32323c03a8b7202009ca35b41b32b07924d4c44de9a60"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.19467809852526,
+          "errors": {},
+          "edge_tol": 4.789328390829264e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 7.040060154395178e-06,
+          "sha256": "fd89d21f41fe02fcfe8784298ecc55fa90b24128c3d9379521ddc0920f6fedf4"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.19467707223097,
+          "errors": {},
+          "edge_tol": 4.792949154603627e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 6.013765869283816e-06,
+          "sha256": "0eb1b79105520b544d8a10c121c81a7ac7d9949b83c0a99675fa381e84d4ad37"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 88.17866557301494,
+      "tx": [
+        321065883.6266322,
+        73701622.87810844,
+        2533686385.0006638
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 1565.8054009553248,
+          "errors": {},
+          "edge_tol": 1.0951195809491512e-06,
+          "bad": 67,
+          "infinite": "TopAbs_OUT",
+          "error": 7.201378980425943e-05,
+          "sha256": "92d5eb681311bbc50f8742f1e1e7d29326b647c61e641eb50b9b9656261b4101"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.8054018274877,
+          "errors": {},
+          "edge_tol": 1.0666673853084422e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 7.288595270438236e-05,
+          "sha256": "d750c58d35363814d8b3b613a9009b19b3034bdebb530ee67f9e2afd2d66ae7a"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.805400354523,
+          "errors": {},
+          "edge_tol": 1.0666673853084422e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 7.14129880634573e-05,
+          "sha256": "5b140e8993f2ff4bc47e8cc41f2d4d00759ec9713da5cba3166a9de1215ec425"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 88.17866557301494,
+      "tx": [
+        321065883.6266322,
+        73701622.87810844,
+        2533686385.0006638
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -169.66610315119195,
+          "errors": {},
+          "edge_tol": 0.0009209261304202924,
+          "bad": 58,
+          "infinite": "TopAbs_OUT",
+          "error": -339.31210644504074,
+          "sha256": "93f2d63092d84a0e71c798af45baa729f6ef09123cc8be1937aef5686c06eef5"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.6661037355531,
+          "errors": {},
+          "edge_tol": 0.0009209261304202924,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.020100441704272498,
+          "sha256": "551085a3d96589a703d67fd0f0134190c196da297e0c4496741052f336e59034"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.6661027378405,
+          "errors": {},
+          "edge_tol": 0.0009209261304202924,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 0.02009944399168262,
+          "sha256": "fa7da51d8c024d38a0e992bd22206232da0c45c1abcc7012eb3aad7deea63ec3"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 88.17866557301494,
+      "tx": [
+        321065883.6266322,
+        73701622.87810844,
+        2533686385.0006638
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.22515215262104,
+          "errors": {},
+          "edge_tol": 0.0011659581707218203,
+          "bad": 67,
+          "infinite": "TopAbs_OUT",
+          "error": 0.030481094155931032,
+          "sha256": "ddfb92d3c4354f2d537d73f8dd394a7bb010b6bdbe908749d04d24d922093c35"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.22515356235255,
+          "errors": {},
+          "edge_tol": 0.0011659581707218203,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.030482503887441226,
+          "sha256": "e14c66e6939ed71c5389a80d14ce340b33189f08a70c82e5805da5727209ff26"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.22515355968667,
+          "errors": {},
+          "edge_tol": 0.0011659581707218203,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.030482501221570146,
+          "sha256": "ae627d9afb9a9c35ac7da62d4abaab8efa4621bea8955e10b5fddaf611954a84"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 167.62322664558758,
+      "tx": [
+        67105757.922155894,
+        -1427998894.8906646,
+        1440831250.870355
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -1565.8052402950698,
+          "errors": {},
+          "edge_tol": 1.018534801644681e-06,
+          "bad": 65,
+          "infinite": "TopAbs_IN",
+          "error": -3131.6105692366045,
+          "sha256": "d6b494c81dd5b568375df6a32bc6312c480fa14dda44b953d242bd13ad6f0fd8"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.8052417766116,
+          "errors": {},
+          "edge_tol": 1.018534801644681e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -8.716492334315262e-05,
+          "sha256": "41e1f9b0293bf6e5d284924b5bc7743dc5e60e02a31e68a50315f5ed07343f16"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.8052411236313,
+          "errors": {},
+          "edge_tol": 1.018534801644681e-06,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -8.781790370449016e-05,
+          "sha256": "9044348bd7b8eebb7ee9f055ac549d1b7379978b1dc3b092caefe60498a0a5ec"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 167.62322664558758,
+      "tx": [
+        67105757.922155894,
+        -1427998894.8906646,
+        1440831250.870355
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -169.64599946261563,
+          "errors": {},
+          "edge_tol": 7.183992586243896e-07,
+          "bad": 77,
+          "infinite": "TopAbs_OUT",
+          "error": -339.29200275646446,
+          "sha256": "bd41ec798a17531da0d72f19fbacf3deaa5f33bb17b44cb98d36969c2cf73dff"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.64599930083892,
+          "errors": {},
+          "edge_tol": 9.795273998575862e-07,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -3.993009897840238e-06,
+          "sha256": "9ccdd7f88bb60b3eb1cedaa357a46add733571ba4ce38bd3c9ae1c13e63000c6"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.64599922354057,
+          "errors": {},
+          "edge_tol": 9.795273998575862e-07,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -4.070308250447852e-06,
+          "sha256": "63a5171cee3b930f81c06cc06925d06bc64cd00e44b1a97161b18015157e3f71"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 167.62322664558758,
+      "tx": [
+        67105757.922155894,
+        -1427998894.8906646,
+        1440831250.870355
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.19466921330323,
+          "errors": {},
+          "edge_tol": 3.371781598350332e-07,
+          "bad": 67,
+          "infinite": "TopAbs_OUT",
+          "error": -1.8451618757353572e-06,
+          "sha256": "24a18145597a11cc209bbdb9a16ad5e37c82af7389599e6d66276089f0cfb1fe"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.19466572488895,
+          "errors": {},
+          "edge_tol": 2.3842096328735353e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -5.3335761549533345e-06,
+          "sha256": "6688e66c9cb5b0fc5ad6c8f3164ba28b77347be04620d87abccb9463cd5b07c5"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.19466572488895,
+          "errors": {},
+          "edge_tol": 2.3842096328735353e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -5.3335761549533345e-06,
+          "sha256": "d831942b0c847453f1700383b848075a04f86b2d6c7440b9ba185b7ee8b048f8"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": -77.419992135587,
+      "tx": [
+        -2427491353.0839033,
+        1720578427.5900352,
+        -609236669.9205937
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 1565.8053862834317,
+          "errors": {},
+          "edge_tol": 7.996882217572563e-07,
+          "bad": 66,
+          "infinite": "TopAbs_OUT",
+          "error": 5.73418967633188e-05,
+          "sha256": "24256523589a3a838788927470244c9f130b17e35826a86741fe059177558bb9"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.8053875760124,
+          "errors": {},
+          "edge_tol": 8.596390082780705e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 5.863447745468875e-05,
+          "sha256": "e2531bbcfaa0039e0ae3ef03357673dab9e176964b230bd43fd975caf98a0054"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.8053891831673,
+          "errors": {},
+          "edge_tol": 8.596390082780705e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 6.0241632354518515e-05,
+          "sha256": "9ae5c359905d17a99f83cf11335f2b26774acfbc87e4a4a75728f1aa01d4c348"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": -77.419992135587,
+      "tx": [
+        -2427491353.0839033,
+        1720578427.5900352,
+        -609236669.9205937
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -169.6460134149476,
+          "errors": {},
+          "edge_tol": 1.1246294345698266e-06,
+          "bad": 56,
+          "infinite": "TopAbs_OUT",
+          "error": -339.2920167087964,
+          "sha256": "2e4068a8e7e78949243ae79aeb5f4b44f0ee65304db0f11fac167b4fda7935cb"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.6460137294382,
+          "errors": {},
+          "edge_tol": 6.743563196700664e-07,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 1.0435589388180233e-05,
+          "sha256": "abff9a0eeb24d9beb043884eda80300428f464d0f9dae81e37abee2f97187ee8"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.64601209360475,
+          "errors": {},
+          "edge_tol": 6.743563196700664e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 8.79975593193194e-06,
+          "sha256": "dc0c0fe55349a6d9c4c9ee875f4262d35cc89b7e4934133bb25a53e93a7f74c8"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": -77.419992135587,
+      "tx": [
+        -2427491353.0839033,
+        1720578427.5900352,
+        -609236669.9205937
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.1946872515809,
+          "errors": {},
+          "edge_tol": 4.915174074976345e-07,
+          "bad": 66,
+          "infinite": "TopAbs_OUT",
+          "error": 1.6193115783380563e-05,
+          "sha256": "c6332f6f9678ad947359c92dff97d81aa7270214e1dad60007279936895bb888"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.1946848737996,
+          "errors": {},
+          "edge_tol": 4.768419265747071e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 1.3815334483524566e-05,
+          "sha256": "600b9370d1abc8b6c84e411381228d1fe01b96f5d9af5aefa7b0da36e6eb79c7"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.19468411984667,
+          "errors": {},
+          "edge_tol": 4.768419265747071e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 1.3061381565648844e-05,
+          "sha256": "4eea815d1438296949a7447b71a5a00aa827a517ca01e692456a989019ec2fd2"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 0.17168786999084773,
+      "tx": [
+        -1946060630.8113518,
+        657168499.4467697,
+        -1157308167.1119819
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -1565.8052942973945,
+          "errors": {},
+          "edge_tol": 9.536838531494141e-07,
+          "bad": 60,
+          "infinite": "TopAbs_OUT",
+          "error": -3131.6106232389293,
+          "sha256": "0edcc6b51c0395832dc8fe47065b8931b596c1c852d73e3b92c5099e1f505a6e"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.8052964756562,
+          "errors": {},
+          "edge_tol": 9.536838531494141e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -3.2465878803122905e-05,
+          "sha256": "772612b0bb20809566e71e47f7873e7666864051adf668364c4b7e6d0fbf7c69"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.8052964826857,
+          "errors": {},
+          "edge_tol": 9.536838531494141e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -3.24588493185729e-05,
+          "sha256": "01f97d633fdc67c6c05a7a226ccc028bcbfb344cabe9e8f944d90fe5b9b2639e"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 0.17168786999084773,
+      "tx": [
+        -1946060630.8113518,
+        657168499.4467697,
+        -1157308167.1119819
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -169.64600247440765,
+          "errors": {},
+          "edge_tol": 5.462910557642925e-07,
+          "bad": 54,
+          "infinite": "TopAbs_IN",
+          "error": -339.29200576825644,
+          "sha256": "ed0196c8ec1c2f3c89154153b3dd4a5a133821891dffbf3fff98f46937450665"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.6460014691211,
+          "errors": {},
+          "edge_tol": 2.3842096328735353e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -1.8247277182581456e-06,
+          "sha256": "573eda096b875cb9166d69fb8e0236501be54b86f77dacc7ced88966584e36b8"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.64600162545855,
+          "errors": {},
+          "edge_tol": 2.3842096328735353e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -1.6683902686054353e-06,
+          "sha256": "af42ad2f084a77891bd915bd7d7059ca6f2468a8ead469d6b34e0fc516bfba71"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 0.17168786999084773,
+      "tx": [
+        -1946060630.8113518,
+        657168499.4467697,
+        -1157308167.1119819
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.19466953163644,
+          "errors": {},
+          "edge_tol": 2.3842096328735353e-07,
+          "bad": 66,
+          "infinite": "TopAbs_OUT",
+          "error": -1.526828668829694e-06,
+          "sha256": "ce04225098d26c2b7a26ad2341084928c8391addc57f0d3ee1ec775387d7509e"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.19466812811953,
+          "errors": {},
+          "edge_tol": 1.1921048164367677e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -2.930345573304294e-06,
+          "sha256": "c18532494844dca08f3fb77e636d1bd57cc4a70fb3957240d9bf7ebdbb093947"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.19466812811953,
+          "errors": {},
+          "edge_tol": 1.1921048164367677e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -2.930345573304294e-06,
+          "sha256": "5322177d1e760bc3699745977c68d1ede821ee4856e887f8da19dc2ff289e063"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 23.062113899799385,
+      "tx": [
+        2964872563.4757457,
+        2877595604.281029,
+        759919820.0503073
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -1565.8052582527096,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 56,
+          "infinite": "TopAbs_OUT",
+          "error": -3131.6105871942445,
+          "sha256": "a1f507c0b6442c8d7add4e6693f1f27b7de27f1a86b8443142ad30e5b1f3d6bb"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.805256990397,
+          "errors": {},
+          "edge_tol": 6.848120799260728e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -7.195113789748575e-05,
+          "sha256": "b17d4ac30e44ecae550ddc3525305c02004209b445fb2e1e6784d0b5ef63f4fa"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.8052652470474,
+          "errors": {},
+          "edge_tol": 6.848120799260728e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -6.36944876077905e-05,
+          "sha256": "9be251d55a9aed36cb5afcc89fd053daaf25197931ce3b8346447ff96c2342d2"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 23.062113899799385,
+      "tx": [
+        2964872563.4757457,
+        2877595604.281029,
+        759919820.0503073
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -169.7230522849368,
+          "errors": {},
+          "edge_tol": 0.003244588967818444,
+          "bad": 47,
+          "infinite": "TopAbs_OUT",
+          "error": -339.3690555787856,
+          "sha256": "62d31d068985b8a94b473d76bffa033a4c87880ab10f398640df18bc677bf83a"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.7230458469739,
+          "errors": {},
+          "edge_tol": 0.003244588967818444,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.07704255312506803,
+          "sha256": "138d9427e71015014442a3d661e967a34d77d61c8abda78fd80bba9a3ee65ade"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.72304376805678,
+          "errors": {},
+          "edge_tol": 0.003244588967818444,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.077040474207962,
+          "sha256": "26213dbd44b7a3dd7d200324079bbe1b2434bff9e6f0718db0c51758b2aff331"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 23.062113899799385,
+      "tx": [
+        2964872563.4757457,
+        2877595604.281029,
+        759919820.0503073
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.19466250367776,
+          "errors": {},
+          "edge_tol": 1.0662509623430086e-06,
+          "bad": 61,
+          "infinite": "TopAbs_OUT",
+          "error": -8.554787342518466e-06,
+          "sha256": "e1bde5b7cafc7ed6287d129d622255d993a618e2644672c55b527bdad0f0a85f"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.19465907701107,
+          "errors": {},
+          "edge_tol": 6.848120799260728e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -1.198145403691342e-05,
+          "sha256": "cd4462407fa4e04c106cdd36a0fd2e577b6ba3d4fd2baa3f4559c1c0f4fe73f8"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.19465762354656,
+          "errors": {},
+          "edge_tol": 6.848120799260728e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -1.3434918542998275e-05,
+          "sha256": "ea23c8548765563ba46682761b97bd1fe9e72dff7516e13639cdc83bccefeb7e"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 67.59680921417234,
+      "tx": [
+        1397574090.5236025,
+        2286909997.992865,
+        149007282.9201985
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 1565.805366671227,
+          "errors": {},
+          "edge_tol": 1.0293775044876896e-06,
+          "bad": 64,
+          "infinite": "TopAbs_OUT",
+          "error": 3.772969193960307e-05,
+          "sha256": "cd6089681b5eba98154879b2d64975b1f69ca237ebd5b9f6266ca27666779d5f"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.8053679337652,
+          "errors": {},
+          "edge_tol": 1.0293775044876896e-06,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 3.899223020198406e-05,
+          "sha256": "56a57b437890ce7195cff0e97b22d86cef29fd7a9d9e0e3588abcfc93918769f"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.8053677029286,
+          "errors": {},
+          "edge_tol": 1.0293775044876896e-06,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 3.8761393625463825e-05,
+          "sha256": "36471b20fffa8d8a6c820a898a49254023e766fe53e89f1e210384cd11093087"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 67.59680921417234,
+      "tx": [
+        1397574090.5236025,
+        2286909997.992865,
+        149007282.9201985
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -169.6459937078759,
+          "errors": {},
+          "edge_tol": 5.724896432765028e-07,
+          "bad": 51,
+          "infinite": "TopAbs_OUT",
+          "error": -339.2919970017247,
+          "sha256": "f6a902aa9342b02a7f7a8f6779e47579a1a1e40686f12d863a2a0a40a5ae1757"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.64599568475722,
+          "errors": {},
+          "edge_tol": 5.623147172849133e-07,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -7.609091596805229e-06,
+          "sha256": "570751549fdfbab2ebca0184f1b99353a2269d34dfe8e49d33c4e9a2067ed8b3"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.64599626359004,
+          "errors": {},
+          "edge_tol": 5.623147172849133e-07,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": -7.030258785789556e-06,
+          "sha256": "16303147004df28c04e9ade35cc5aef19e2115b05e5d045a93546baad041bf07"
+        }
+      }
+    },
+    {
+      "axis": "x",
+      "angle": 67.59680921417234,
+      "tx": [
+        1397574090.5236025,
+        2286909997.992865,
+        149007282.9201985
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.1946600730732,
+          "errors": {},
+          "edge_tol": 4.851515109630128e-07,
+          "bad": 63,
+          "infinite": "TopAbs_OUT",
+          "error": -1.0985391895701468e-05,
+          "sha256": "5e2a0d14162583a50a66c5cc2401917f337792836e546a1bd4ddfb359a559c15"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.19465964246382,
+          "errors": {},
+          "edge_tol": 4.851515109630128e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -1.1416001285624588e-05,
+          "sha256": "1f28e450029e0baf927e9319d6436c14f358f6384865123e32bc49007c982511"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.19466034775309,
+          "errors": {},
+          "edge_tol": 4.851515109630128e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -1.0710712018635604e-05,
+          "sha256": "92bfeeafe40a271d5f15df219cf8823f8213b2e847ae6c00d3f4d655f163b5af"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 86.37195644830757,
+      "tx": [
+        2541328104.5683594,
+        1599511228.8234577,
+        188801323.50590095
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 1565.8051501270138,
+          "errors": {},
+          "edge_tol": 9.83034814995269e-07,
+          "bad": 66,
+          "infinite": "TopAbs_OUT",
+          "error": -0.0001788145211776282,
+          "sha256": "b61f88502e36bcf7609005de51055a0059c83ec64bcdb0384abb20f80b53a981"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.8051448318233,
+          "errors": {},
+          "edge_tol": 9.578656781658528e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.00018410971165394585,
+          "sha256": "e1016f9a958fb7fab06399173fe8c48f918299a49c72132232bf7c44e7d51469"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.8051446344732,
+          "errors": {},
+          "edge_tol": 9.578656781658528e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -0.00018430706177241518,
+          "sha256": "82db8859056129d39c97280604545b54f070fd5ada6327346443e79fe137cbfc"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 86.37195644830757,
+      "tx": [
+        2541328104.5683594,
+        1599511228.8234577,
+        188801323.50590095
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -169.64601190058738,
+          "errors": {},
+          "edge_tol": 9.61105629310135e-07,
+          "bad": 55,
+          "infinite": "TopAbs_OUT",
+          "error": -339.2920151944362,
+          "sha256": "a2fe06c7a8ee95ba9e9cff22a52c0b356696fc6e3d34b32b9040f34fbf2947f8"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.64601254823899,
+          "errors": {},
+          "edge_tol": 5.623147172849133e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 9.254390164414872e-06,
+          "sha256": "cdff34f40e08ab0c1e6dd3aa430a8ddad002a550625dc1d0db24abdbbfb287b1"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.64601272144975,
+          "errors": {},
+          "edge_tol": 5.623147172849133e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 9.427600929257096e-06,
+          "sha256": "3a4e421896b60af3cce75e5936396d7475d5a3d569af591c8741d42892a8530c"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 86.37195644830757,
+      "tx": [
+        2541328104.5683594,
+        1599511228.8234577,
+        188801323.50590095
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.19467672959615,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 66,
+          "infinite": "TopAbs_OUT",
+          "error": 5.671131049211908e-06,
+          "sha256": "fc3fed46c4a44f91e0c4325ab49b18d117ff19a77ba259507efe3a909c0fb8e0"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.19467712496782,
+          "errors": {},
+          "edge_tol": 2.4575870374881726e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 6.066502720614153e-06,
+          "sha256": "fdc61daae3d0e9b1f90f18881bc278ae6e219d8ce4ae05241c55011903285125"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.1946774044921,
+          "errors": {},
+          "edge_tol": 2.4575870374881726e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 6.3460269927873014e-06,
+          "sha256": "136393be3a9a6623da2a00ef47ca184297653ff4cf4ea479838266de4e5809fb"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": -65.99180209355265,
+      "tx": [
+        2444627371.022829,
+        1706310291.2650585,
+        -2326848500.0097985
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -1565.8053730235056,
+          "errors": {},
+          "edge_tol": 1.0662509623430086e-06,
+          "bad": 74,
+          "infinite": "TopAbs_OUT",
+          "error": -3131.610701965041,
+          "sha256": "11e0e1bf3dd0810a2f2a925b9b2677ff70a4d6a4cacabd457ddd0c7a334acaa8"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.8053598467268,
+          "errors": {},
+          "edge_tol": 1.0662509623430086e-06,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 3.090519180659612e-05,
+          "sha256": "36fd538db8ae14665fe82221f7c7f35f7e339d6a609b84e260226cba401761e1"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.8053604829538,
+          "errors": {},
+          "edge_tol": 1.0662509623430086e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 3.1541418820779654e-05,
+          "sha256": "e1369296a4c692daf0d57130698e7708a4f0c28ed042cebf60461bc0f7cbf221"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": -65.99180209355265,
+      "tx": [
+        2444627371.022829,
+        1706310291.2650585,
+        -2326848500.0097985
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -169.64601347777517,
+          "errors": {},
+          "edge_tol": 7.152628898620606e-07,
+          "bad": 69,
+          "infinite": "TopAbs_OUT",
+          "error": -339.292016771624,
+          "sha256": "50fd885a12082e67389783d5030436f246cfab2a7bde9cfc4ad4b1a194705435"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.64600599735013,
+          "errors": {},
+          "edge_tol": 7.152628898620606e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 2.703501309042622e-06,
+          "sha256": "dc86b7d9669750de9641b162012ce94ebb755e11c91f3d56d26deef0a42f47d1"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.64600799074492,
+          "errors": {},
+          "edge_tol": 7.152628898620606e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 4.696896098721481e-06,
+          "sha256": "1cfaf67e816fb47d643d3d3b89a436bee0d3caf61d971eac95973fb00f415a2b"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": -65.99180209355265,
+      "tx": [
+        2444627371.022829,
+        1706310291.2650585,
+        -2326848500.0097985
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.19468354961333,
+          "errors": {},
+          "edge_tol": 7.152628898620606e-07,
+          "bad": 69,
+          "infinite": "TopAbs_OUT",
+          "error": 1.24911482259904e-05,
+          "sha256": "06971ef71d8ab3f14f1eef96b09cb5eef130862006e3ea4cf10ce84068797b24"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.19467376088178,
+          "errors": {},
+          "edge_tol": 4.768419265747071e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 2.702416679767339e-06,
+          "sha256": "4921cca3e29b9b290112054277b6e5a7d75de576ae76bb7bcd16024ac5c0f3c3"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.19467678164693,
+          "errors": {},
+          "edge_tol": 4.768419265747071e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 5.723181828898305e-06,
+          "sha256": "88c6a2ae3ec52a50974af02683ecf8692367217f79994bca5b209e821d940cfc"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 170.1115751075526,
+      "tx": [
+        -1536542303.7786114,
+        -1096754266.2829223,
+        -1059807433.3307089
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 1565.8054493042098,
+          "errors": {},
+          "edge_tol": 9.536838531494141e-07,
+          "bad": 64,
+          "infinite": "TopAbs_OUT",
+          "error": 0.00012036267480652896,
+          "sha256": "4e635241a24059a559d2a6113c8cff657c23356ebe2db776c453cdb7da30c75d"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.8054527209965,
+          "errors": {},
+          "edge_tol": 9.902366315313224e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.00012377946154629171,
+          "sha256": "8de5644fffd6c9d9fb0f5a39e2b2f085f904bd87e46f1c02ce4c2c42417061a3"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.805451275784,
+          "errors": {},
+          "edge_tol": 9.902366315313224e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.00012233424899932288,
+          "sha256": "57defc75cbb9eb5828bf1a4c30d4e05132035c95acd1e8bc93da6150a2726670"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 170.1115751075526,
+      "tx": [
+        -1536542303.7786114,
+        -1096754266.2829223,
+        -1059807433.3307089
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 169.64600293295914,
+          "errors": {},
+          "edge_tol": 9.83034814995269e-07,
+          "bad": 64,
+          "infinite": "TopAbs_OUT",
+          "error": -3.6088968613512407e-07,
+          "sha256": "e01a15796dfc1bda23b21cbd15473a2bdaa68ddc998aea8612f5890f514fd626"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.6459990689845,
+          "errors": {},
+          "edge_tol": 1.0115344795050993e-06,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -4.2248643126185925e-06,
+          "sha256": "93bc14fec31dacfa417e995fdda2262bbc6f611d033d165d6fb6cf5bbbc3b5bd"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.64600059561286,
+          "errors": {},
+          "edge_tol": 1.0115344795050993e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -2.698235959996964e-06,
+          "sha256": "5eacc6404783bdde80c7c2906f8e477edb278dfa391777f6ab5eb85555eb92a6"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 170.1115751075526,
+      "tx": [
+        -1536542303.7786114,
+        -1096754266.2829223,
+        -1059807433.3307089
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.19466100921994,
+          "errors": {},
+          "edge_tol": 9.902366315313224e-07,
+          "bad": 70,
+          "infinite": "TopAbs_OUT",
+          "error": -1.004924516223582e-05,
+          "sha256": "061cd43bd74c4ad9b374294062528cc7f816c8e5b813e0e695972232ef2ecb65"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.19465689719914,
+          "errors": {},
+          "edge_tol": 9.902366315313224e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -1.4161265966095016e-05,
+          "sha256": "ec8ef947ddaf94dd4287b5b112b256e6ad50288ff4cfc4eb0404b23f40a343cf"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.1946587408754,
+          "errors": {},
+          "edge_tol": 9.902366315313224e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -1.2317589693111586e-05,
+          "sha256": "4f0f76e2db6a5a93185817ebfb00335b811425921c935f1bfe3bc4842b949d11"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 165.03662046424228,
+      "tx": [
+        1216817243.2971768,
+        -932338322.4169328,
+        -1090690229.0913577
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -1565.8052761412246,
+          "errors": {},
+          "edge_tol": 9.83034814995269e-07,
+          "bad": 45,
+          "infinite": "TopAbs_OUT",
+          "error": -3131.6106050827593,
+          "sha256": "2d9af7792ac41c57328991ba7b3d5ee6b922cac160820f6388bc811186508ef0"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.8052731571745,
+          "errors": {},
+          "edge_tol": 9.902366315313224e-07,
+          "bad": 4,
+          "infinite": "TopAbs_OUT",
+          "error": -5.5784360483812634e-05,
+          "sha256": "e44a672c018bc1bc6a684037c1008b60701860f1e3cb68346ba23d40382df648"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.8052721312743,
+          "errors": {},
+          "edge_tol": 9.83034814995269e-07,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -5.681026073034445e-05,
+          "sha256": "5430df4df22c68cd8748aad109e0db82c386707eda6d497119e2f99e0f18ebe3"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 165.03662046424228,
+      "tx": [
+        1216817243.2971768,
+        -932338322.4169328,
+        -1090690229.0913577
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 169.64599651585536,
+          "errors": {},
+          "edge_tol": 8.596390082780705e-07,
+          "bad": 61,
+          "infinite": "TopAbs_OUT",
+          "error": -6.777993462492304e-06,
+          "sha256": "8d9b123f10e790d339be08461c94230074bc5d53d7306a30a0d6e68279993e7a"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.64599722953034,
+          "errors": {},
+          "edge_tol": 8.678654063200249e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -6.064318483822717e-06,
+          "sha256": "0f6df9dea9bde31c95209deb93fceb4092295612d221f0932503e6043e7cfdc6"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.64599844737495,
+          "errors": {},
+          "edge_tol": 8.678654063200249e-07,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -4.846473871111812e-06,
+          "sha256": "7a9272d2bab724dc1a336d6d8e88397d7ccddbab3b99498a50abe8c6fc39bb2e"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 165.03662046424228,
+      "tx": [
+        1216817243.2971768,
+        -932338322.4169328,
+        -1090690229.0913577
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.19466390665536,
+          "errors": {},
+          "edge_tol": 3.371781598350332e-07,
+          "bad": 60,
+          "infinite": "TopAbs_OUT",
+          "error": -7.151809739980308e-06,
+          "sha256": "a7685bf9ced956a46ff3886b1019e6ba1e0cb91b5e95c69e26760939d2c287c2"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.1946640735503,
+          "errors": {},
+          "edge_tol": 4.768419265747071e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -6.9849147905642894e-06,
+          "sha256": "149b26cfc3e21c40562c622ba32673bfa8c114306e31dc2aa3d43de76d69c3ac"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.194665908422,
+          "errors": {},
+          "edge_tol": 4.768419265747071e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -5.150043108415048e-06,
+          "sha256": "6eb6c06fc2e6849fa5ee027189c7067ffc99ccfcbfa8f984b412bd37d88eca08"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 127.1821372182074,
+      "tx": [
+        -1215059523.81967,
+        1675822960.453564,
+        -217624824.80441082
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -1565.8053258235257,
+          "errors": {},
+          "edge_tol": 5.339578399627683e-07,
+          "bad": 61,
+          "infinite": "TopAbs_OUT",
+          "error": -3131.6106547650606,
+          "sha256": "92bb484606adcff20704092d866006245fa6c6b74bb57e7fad0f0e526aaaba6f"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.8053278842624,
+          "errors": {},
+          "edge_tol": 5.339578399627683e-07,
+          "bad": 5,
+          "infinite": "TopAbs_OUT",
+          "error": -1.0572725841484498e-06,
+          "sha256": "23a3fe4f8661b6f6e70ea0a737e20cf5cd7c70fa9cc6ff85e5850956b9842302"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.805326390436,
+          "errors": {},
+          "edge_tol": 5.339578399627683e-07,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -2.551098987169098e-06,
+          "sha256": "eebe5afed2ec1650b75f663bcabb80d9fef1d54429428bf260589b2265b322e8"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 127.1821372182074,
+      "tx": [
+        -1215059523.81967,
+        1675822960.453564,
+        -217624824.80441082
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -169.6493964325678,
+          "errors": {},
+          "edge_tol": 0.001428030277347021,
+          "bad": 57,
+          "infinite": "TopAbs_OUT",
+          "error": -339.29539972641663,
+          "sha256": "cb62c86cd7ba0dcb663437727644edafe776484e4af06c883312761078e0d6cf"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.6493952111864,
+          "errors": {},
+          "edge_tol": 0.001428030277347021,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": 0.0033919173375807077,
+          "sha256": "cce60c7a625c3720774dd9f6f3bdb8557b094f43af5c1ed48e75679c33bfe56a"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.64939735545943,
+          "errors": {},
+          "edge_tol": 0.001428030277347021,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.0033940616106065136,
+          "sha256": "9dbb780b132f1aea325f605a6f0baf3a1df945bfce1f065cb09efccd9824e80e"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 127.1821372182074,
+      "tx": [
+        -1215059523.81967,
+        1675822960.453564,
+        -217624824.80441082
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.22657936370555,
+          "errors": {},
+          "edge_tol": 0.0015567939505652848,
+          "bad": 66,
+          "infinite": "TopAbs_OUT",
+          "error": 0.03190830524044941,
+          "sha256": "1d52b0c937e64e608b6f14e285a4075f5621aecbf2b4d4e1638935bcd90c5314"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.22657689105776,
+          "errors": {},
+          "edge_tol": 0.0015567939505652848,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.031905832592656225,
+          "sha256": "6da6ea1e3acba275ee3a71659e55ff25b09fbbb63b664f354e8a86d4a85a2266"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.22657839546557,
+          "errors": {},
+          "edge_tol": 0.0015567939505652848,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.031907337000461666,
+          "sha256": "21f7544059799d4639bcf7792a8079c125f661fea92f27ddaa81509c982b3132"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 43.48170058518431,
+      "tx": [
+        1737617744.3320363,
+        2838471629.6200275,
+        -2235875279.9685683
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -1565.702216508395,
+          "errors": {},
+          "edge_tol": 0.003659052675563071,
+          "bad": 61,
+          "infinite": "TopAbs_OUT",
+          "error": -3131.50754544993,
+          "sha256": "09fa5bd47b1bad5f4db0ec4c685e4ec9ac07c6dc5e3c204daaa6326e2f1cf228"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.7022196995713,
+          "errors": {},
+          "edge_tol": 0.003659052675563071,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -0.10310924196369342,
+          "sha256": "9ae85922874b01bffe62cdf64c59b25ae2d0ec540bde43ce0983eda30eabcc90"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.70221744329,
+          "errors": {},
+          "edge_tol": 0.003659052675563071,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -0.10311149824497079,
+          "sha256": "b127a9b6db0bfba139730dbd2169a039987711d7e823fa99527c2462cb903c49"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 43.48170058518431,
+      "tx": [
+        1737617744.3320363,
+        2838471629.6200275,
+        -2235875279.9685683
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -169.51142463966252,
+          "errors": {},
+          "edge_tol": 0.002990217931187029,
+          "bad": 75,
+          "infinite": "TopAbs_OUT",
+          "error": -339.15742793351137,
+          "sha256": "4e50c756e4d3f5e5887fddde37650c12378dbb98ab64e3c80bc23ae747d88b67"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.51142364469698,
+          "errors": {},
+          "edge_tol": 0.002990217931187029,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": -0.13457964915184562,
+          "sha256": "0191ec522a724ab384faa59ddd4d78be871d8cfe668d05ab53b7c3a5c6ea3333"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.51142513210013,
+          "errors": {},
+          "edge_tol": 0.002990217931187029,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": -0.13457816174869208,
+          "sha256": "a8e62a629b954fc58569682f6b7d1a4284bcdc26965b1e9af1602bc6bfadb51e"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 43.48170058518431,
+      "tx": [
+        1737617744.3320363,
+        2838471629.6200275,
+        -2235875279.9685683
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.19468248083706,
+          "errors": {},
+          "edge_tol": 1.1680194080737143e-06,
+          "bad": 73,
+          "infinite": "TopAbs_OUT",
+          "error": 1.1422371954949995e-05,
+          "sha256": "dfed30fd99a88c5cf8624f62838a77260b288b127c6ad8a3788fe8e84541f66f"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.19467928544424,
+          "errors": {},
+          "edge_tol": 9.83034814995269e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 8.22697913349657e-06,
+          "sha256": "52e6513d821c92ceb5cf675a27d81bcd0cbcf031fe14221fa2f501c47fe0605b"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.19468187697254,
+          "errors": {},
+          "edge_tol": 9.83034814995269e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 1.081850743389623e-05,
+          "sha256": "d6f8891ab49793578a88d4bcabecfb3fb2be08d425c75b204f5b062c1467c43a"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": -30.485384057500823,
+      "tx": [
+        -1820879067.656809,
+        1466122639.9287336,
+        861750226.8005124
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -1565.8053181028972,
+          "errors": {},
+          "edge_tol": 7.996882217572563e-07,
+          "bad": 54,
+          "infinite": "TopAbs_OUT",
+          "error": -3131.610647044432,
+          "sha256": "8f7ed67f0989596ebf3997fc495fb2212417f24f6fe7c14608286fd0cbd58794"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.8053201594428,
+          "errors": {},
+          "edge_tol": 7.996882217572563e-07,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": -8.782092209003167e-06,
+          "sha256": "ade8b3c4a3475498628cabdba80923869f4b3757aaea428080789300a2be8273"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.8053214952095,
+          "errors": {},
+          "edge_tol": 7.996882217572563e-07,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -7.4463255259615835e-06,
+          "sha256": "62e4312403b52f19cdac4f749ef29a42b386d2c10d22842f5ed7b1ad16d2d78f"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": -30.485384057500823,
+      "tx": [
+        -1820879067.656809,
+        1466122639.9287336,
+        861750226.8005124
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 169.6448212418766,
+          "errors": {},
+          "edge_tol": 0.0014698179597832709,
+          "bad": 58,
+          "infinite": "TopAbs_OUT",
+          "error": -0.001182051972222098,
+          "sha256": "49414552e93069c13081abad14012cf4b6e3b41f50c356cf2bcefec6701390b4"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.644820958943,
+          "errors": {},
+          "edge_tol": 0.0014698179597832709,
+          "bad": 4,
+          "infinite": "TopAbs_OUT",
+          "error": -0.0011823349058204258,
+          "sha256": "988d5c94ab7a0de81a19712205dfa57a483370e5453e8d9f9952dd02c0cd0a3b"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.64481992974333,
+          "errors": {},
+          "edge_tol": 0.0014698179597832709,
+          "bad": 4,
+          "infinite": "TopAbs_OUT",
+          "error": -0.001183364105486362,
+          "sha256": "e11a4a4c55777db6f3bfb4ae9fbd3003f14cee4963d3591a39e5b6e88982e9b4"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": -30.485384057500823,
+      "tx": [
+        -1820879067.656809,
+        1466122639.9287336,
+        861750226.8005124
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.19468424643657,
+          "errors": {},
+          "edge_tol": 5.840097040368571e-07,
+          "bad": 63,
+          "infinite": "TopAbs_OUT",
+          "error": 1.3187971461547932e-05,
+          "sha256": "7a81ed25226fc3a64d9ac90759a04492e7b379d3c4a422e4b78490d60ba50306"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.1946812544793,
+          "errors": {},
+          "edge_tol": 7.539532859194234e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 1.01960141876134e-05,
+          "sha256": "44a25f8e3501efe7da4abbf26e92adc4c23d7dbd15aa8cced33d0c09fbdfbb6d"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.19468022527957,
+          "errors": {},
+          "edge_tol": 7.539532859194234e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 9.166814464833806e-06,
+          "sha256": "d477bbe18c0c6b2387c126ea4c2c5d772d5760275b3ddcf46d9f2c968b0d1539"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 173.9326965267678,
+      "tx": [
+        -98574713.03034826,
+        917465266.2109928,
+        647156840.8789645
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -1565.8053253126534,
+          "errors": {},
+          "edge_tol": 1.2731685020558513e-07,
+          "bad": 67,
+          "infinite": "TopAbs_OUT",
+          "error": -3131.6106542541884,
+          "sha256": "5b8c65f9f95646de5564772317204a6d53255f6c9a3ca9dda4eca65e06cc355b"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.8053242194972,
+          "errors": {},
+          "edge_tol": 1.3328137029287607e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -4.722037829196779e-06,
+          "sha256": "d29a09b95a9294dc175eea37ca03534fadd124f0bc847419e053ddfaf0a514a6"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.8053240870004,
+          "errors": {},
+          "edge_tol": 1.3328137029287607e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -4.854534608966787e-06,
+          "sha256": "40013fb5c64c9837e76e63c11e792d82d97a91347abc9a685a7b741bb6467e0b"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 173.9326965267678,
+      "tx": [
+        -98574713.03034826,
+        917465266.2109928,
+        647156840.8789645
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 169.64600201614934,
+          "errors": {},
+          "edge_tol": 2.388861753654006e-07,
+          "bad": 62,
+          "infinite": "TopAbs_OUT",
+          "error": -1.2776994822161214e-06,
+          "sha256": "5972d6ba5ee52baec94edf14eade172158041a2eb3678ceee72d973306a267c7"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.6460027230579,
+          "errors": {},
+          "edge_tol": 2.388861753654006e-07,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -5.707909167540492e-07,
+          "sha256": "4fe0e110bc4a0e7cf8439783e363b0d8a91100af5864135f1ea89636a30332c4"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.6460030109762,
+          "errors": {},
+          "edge_tol": 2.388861753654006e-07,
+          "bad": 4,
+          "infinite": "TopAbs_OUT",
+          "error": -2.8287263376114424e-07,
+          "sha256": "4cc5c2ed0ddfb6ecf9cf288608e2afb4433f78c9f9ed5895fb8444ebf633aed5"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 173.9326965267678,
+      "tx": [
+        -98574713.03034826,
+        917465266.2109928,
+        647156840.8789645
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.1946692025043,
+          "errors": {},
+          "edge_tol": 1.712030199815182e-07,
+          "bad": 72,
+          "infinite": "TopAbs_OUT",
+          "error": -1.855960817920277e-06,
+          "sha256": "12c683ee1c36c88735d0e1301dca58b1647e5cee88343b7b5e3e7ef117386798"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.19467020612282,
+          "errors": {},
+          "edge_tol": 1.2287935187440863e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -8.523422820871929e-07,
+          "sha256": "5cd30be43aa94119429ace2742183de8111c7d48287aaa665623c7d0036c2a72"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.19467038162193,
+          "errors": {},
+          "edge_tol": 1.2287935187440863e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -6.76843171731889e-07,
+          "sha256": "ace41116755b514d14d69756bebaf670118134f8fdcb0d4c27424fb7719dd4f7"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 51.39304320467903,
+      "tx": [
+        -1940530139.1074731,
+        -2550417186.5485177,
+        717537489.6192932
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 1565.8052707287645,
+          "errors": {},
+          "edge_tol": 7.539532859194234e-07,
+          "bad": 68,
+          "infinite": "TopAbs_OUT",
+          "error": -5.821277045470197e-05,
+          "sha256": "5aa8519b5502e44804c550b6c27c563771048573955320d36fb8a5db7321036d"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.8052707922966,
+          "errors": {},
+          "edge_tol": 7.539532859194234e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -5.8149238384430646e-05,
+          "sha256": "c6286ed85fa79cb634e063c362a075a7b1f23e08a618cad563976c69915564e8"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.8052707922966,
+          "errors": {},
+          "edge_tol": 7.539532859194234e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -5.8149238384430646e-05,
+          "sha256": "3f15c1f08b5c653f16441194f913278bbf20d8596439ba6630633b3a052c3bb2"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 51.39304320467903,
+      "tx": [
+        -1940530139.1074731,
+        -2550417186.5485177,
+        717537489.6192932
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 169.66855049884037,
+          "errors": {},
+          "edge_tol": 0.0020946726654311634,
+          "bad": 61,
+          "infinite": "TopAbs_OUT",
+          "error": 0.022547204991553826,
+          "sha256": "cb9c811efa464c82bb7e4d097d3f28a53ff7a78ef798d938cb36339a97b0afef"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.66855231792732,
+          "errors": {},
+          "edge_tol": 0.0020946726654311634,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.02254902407850068,
+          "sha256": "e7337fcda67ab715ea1d8fb62426dd950663bedfe1a5e958b93c60413b13c691"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.66855174329098,
+          "errors": {},
+          "edge_tol": 0.0020946726654311634,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.02254844944215506,
+          "sha256": "f142f96cb74c649d260b205d89b02a8907705edeefc3f049ce4c237f99c20b56"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 51.39304320467903,
+      "tx": [
+        -1940530139.1074731,
+        -2550417186.5485177,
+        717537489.6192932
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.19466943747022,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 68,
+          "infinite": "TopAbs_OUT",
+          "error": -1.6209948796586104e-06,
+          "sha256": "1a6d29ce6917d0cd577d9f60853a3ce0d1f5689432833e9aebd8d73a07e44730"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.19467091500434,
+          "errors": {},
+          "edge_tol": 4.915174074976345e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -1.4346076682159037e-07,
+          "sha256": "5a30579b894ccbc74b4b625ae6792229291b26ef346f73d5fcc62569d9a62598"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.1946713743597,
+          "errors": {},
+          "edge_tol": 4.915174074976345e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 3.1589459581482515e-07,
+          "sha256": "49294b92cddf559f7752fd7bed6d1c7b653de432d0d49b786a9cfb220e4054ff"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 59.01902713538624,
+      "tx": [
+        -709133849.1964195,
+        -2694625141.801838,
+        435484608.5431605
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -1565.805307563302,
+          "errors": {},
+          "edge_tol": 2.6656274058575215e-07,
+          "bad": 60,
+          "infinite": "TopAbs_OUT",
+          "error": -3131.610636504837,
+          "sha256": "3c061a6edaf7617dc986fe73658a4e256c0719b1db1dc5900210318df4085cb4"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.8053106071345,
+          "errors": {},
+          "edge_tol": 2.4575870374881726e-07,
+          "bad": 5,
+          "infinite": "TopAbs_OUT",
+          "error": -1.833440046539181e-05,
+          "sha256": "0a8c17b13c048a556dafb15934b95aa618f08b690cd6f0f5812866209c480c6e"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.8053087927078,
+          "errors": {},
+          "edge_tol": 2.4575870374881726e-07,
+          "bad": 4,
+          "infinite": "TopAbs_OUT",
+          "error": -2.0148827161392546e-05,
+          "sha256": "7a6c500525722b4ed1226415c9e9b17077387576768f484273eb76997ff67fbb"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 59.01902713538624,
+      "tx": [
+        -709133849.1964195,
+        -2694625141.801838,
+        435484608.5431605
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -169.61814005968873,
+          "errors": {},
+          "edge_tol": 0.0015210655974774773,
+          "bad": 53,
+          "infinite": "TopAbs_OUT",
+          "error": -339.2641433535375,
+          "sha256": "929be3b5cba07dea96e402e5ab9c8967bdd44ee8489a9810519d3ed1c0bf9f12"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.61814014389554,
+          "errors": {},
+          "edge_tol": 0.0015210655974774773,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": -0.027863149953276434,
+          "sha256": "f1418f9889b283753fa781ed57e8564fa290d353a72b541bce0bb86a922792f6"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.61813967981192,
+          "errors": {},
+          "edge_tol": 0.0015210655974774773,
+          "bad": 5,
+          "infinite": "TopAbs_OUT",
+          "error": -0.027863614036903073,
+          "sha256": "75a6b19383702dbb84637e1443d603d967d89c4319b58d066005de22d887a484"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 59.01902713538624,
+      "tx": [
+        -709133849.1964195,
+        -2694625141.801838,
+        435484608.5431605
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.19467021084503,
+          "errors": {},
+          "edge_tol": 4.951183157656612e-07,
+          "bad": 67,
+          "infinite": "TopAbs_OUT",
+          "error": -8.476200719087501e-07,
+          "sha256": "b6a94eab39eb277f0528b5b8ec9cfae0cf4181bb827563e2eb041d41adc7274c"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.1946690150857,
+          "errors": {},
+          "edge_tol": 4.805528146550675e-07,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -2.043379396354794e-06,
+          "sha256": "91a3a199c0ac86f9ccbb7ae96d56075cea762f61463447cf09f53922cf2ae395"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.19466967283998,
+          "errors": {},
+          "edge_tol": 4.805528146550675e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -1.3856251257493568e-06,
+          "sha256": "089d62396d73d17282362e47f071f3505b11d6f1c3660f9cf5947b5760415742"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 156.63127935783154,
+      "tx": [
+        955667320.9679296,
+        2473503766.8298235,
+        1911323516.8166697
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -1565.8052624188056,
+          "errors": {},
+          "edge_tol": 7.539532859194234e-07,
+          "bad": 57,
+          "infinite": "TopAbs_OUT",
+          "error": -3131.6105913603405,
+          "sha256": "c7a21c6dde70594d3deba60c2b22831803b26e7721ffebd73b55be9cbc89b8d8"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.8052626948477,
+          "errors": {},
+          "edge_tol": 7.539532859194234e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -6.624668731092243e-05,
+          "sha256": "c5bf3d67fa1e727730b640e09c6e73c5dfa501bb3f3c381c29706830b22f39f9"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.8052601681325,
+          "errors": {},
+          "edge_tol": 7.539532859194234e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -6.877340251776332e-05,
+          "sha256": "42842f2022df1a2fcf0c264a48567c848c59c2a14a8a4437ed39af14de24e226"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 156.63127935783154,
+      "tx": [
+        955667320.9679296,
+        2473503766.8298235,
+        1911323516.8166697
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -169.7069504929225,
+          "errors": {},
+          "edge_tol": 0.002409182617685395,
+          "bad": 44,
+          "infinite": "TopAbs_OUT",
+          "error": -339.3529537867713,
+          "sha256": "fc78489505e47dfb4aa0d6afe10910681865436b46a09f975642aa515a91d431"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.7069509600462,
+          "errors": {},
+          "edge_tol": 0.002409182617685395,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.06094766619739289,
+          "sha256": "4100b886f8c219c853a6f2c317db2a6622b9ebf5eef9effa5422827abcb9d81d"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.7069527286919,
+          "errors": {},
+          "edge_tol": 0.002409182617685395,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 0.06094943484308146,
+          "sha256": "4d42bc33d3e1ad513b2b333942283e337ca1e14ee5a23da331d6a31206f29d08"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 156.63127935783154,
+      "tx": [
+        955667320.9679296,
+        2473503766.8298235,
+        1911323516.8166697
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.19466251453926,
+          "errors": {},
+          "edge_tol": 5.840097040368571e-07,
+          "bad": 58,
+          "infinite": "TopAbs_OUT",
+          "error": -8.54392584415109e-06,
+          "sha256": "6a58dbe1de7798d8a47f33b4fb8e69cbc4024502a46a70844369e2f34515c0c5"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.19466236035345,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -8.698111656713081e-06,
+          "sha256": "b3e48c75d228a2ae6ebc8ef7357b748997f7c555a76f0967c7bfb301d32cae4b"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.19466503855745,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -6.019907658583179e-06,
+          "sha256": "326c19ec97a1b28baa2b2e534fcf2b6ff658db11986a06a49a7818947426bea3"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": -138.68860097594154,
+      "tx": [
+        1034985627.6246631,
+        -2724078360.8403597,
+        547144788.0114666
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 1565.8053380703298,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 70,
+          "infinite": "TopAbs_OUT",
+          "error": 9.128794772550464e-06,
+          "sha256": "47861caa5f71a4ab99ebefcf154a4f46bc570ac731e9d05e8b178e7dd391c6bc"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.805341790952,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": 1.2849417089455528e-05,
+          "sha256": "5e92212d31c1b38eb4610fd6dc54707845b8d3119451dd3de9f6075c64a03b73"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.8053403075646,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 1.1366029639248154e-05,
+          "sha256": "7b832db1a63e0ad8c06cd4b90baa2380d5c5870305640b5f183f72ad3a7a8fbf"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": -138.68860097594154,
+      "tx": [
+        1034985627.6246631,
+        -2724078360.8403597,
+        547144788.0114666
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 169.3128009764399,
+          "errors": {},
+          "edge_tol": 0.0014142717605282566,
+          "bad": 63,
+          "infinite": "TopAbs_OUT",
+          "error": -0.3332023174089329,
+          "sha256": "febf3af2ca6ae0ff43ec3e3af6db7a270778d51410aca774a67a0dd4de275765"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": -169.312802629782,
+          "errors": {},
+          "edge_tol": 0.0014142717605282566,
+          "bad": 81,
+          "infinite": "TopAbs_OUT",
+          "error": -338.95880592363085,
+          "sha256": "3acb4acd967ea39aa14a364e60e49d68f34448ed7efb4c3e2997ec874429dfbb"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.31280325786312,
+          "errors": {},
+          "edge_tol": 0.0014142717605282566,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": -0.3332000359856977,
+          "sha256": "64732bf89c2ea277bf5dc84731f714de1180b5ce662e73291ba22c888166227a"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": -138.68860097594154,
+      "tx": [
+        1034985627.6246631,
+        -2724078360.8403597,
+        547144788.0114666
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.19467036664514,
+          "errors": {},
+          "edge_tol": 4.915174074976345e-07,
+          "bad": 70,
+          "infinite": "TopAbs_OUT",
+          "error": -6.91819963094531e-07,
+          "sha256": "b5623c046ca98eff19180e529dcb35706a6265af371afc0bd27c18dd64fbd5fb"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.1946711227173,
+          "errors": {},
+          "edge_tol": 4.915174074976345e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 6.425219112315972e-08,
+          "sha256": "4df7a724ed137f00f77caf26b5e8733d108d45e32fe9d2e85c7be3e0bfd7e369"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.19467260610463,
+          "errors": {},
+          "edge_tol": 4.915174074976345e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 1.547639527643696e-06,
+          "sha256": "c192670c33a646277301dc823aa696e7c81f464144bdf83028ad3c843961d365"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 12.370456809793069,
+      "tx": [
+        -2454115013.1388793,
+        -2122035066.8781016,
+        756296623.3197974
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -1565.8053157201005,
+          "errors": {},
+          "edge_tol": 9.902366315313224e-07,
+          "bad": 61,
+          "infinite": "TopAbs_OUT",
+          "error": -3131.6106446616354,
+          "sha256": "fdf1d36d989625945e6eb6c5a4edfe1695e895b0552802bec8f4afa8f4bae7f0"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.805316145002,
+          "errors": {},
+          "edge_tol": 9.902366315313224e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -1.2796532928405213e-05,
+          "sha256": "65c85ec9a8ef7d161285e355b168370ad34fd3afed607c70dfdd10bd6f43d80b"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.805316785935,
+          "errors": {},
+          "edge_tol": 9.902366315313224e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -1.2155599961261032e-05,
+          "sha256": "04def95c07c5866fce6b788baa49bae10461a4531c7cf859ad914216cceb57a7"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 12.370456809793069,
+      "tx": [
+        -2454115013.1388793,
+        -2122035066.8781016,
+        756296623.3197974
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -169.68498397582783,
+          "errors": {},
+          "edge_tol": 0.001908795402949362,
+          "bad": 73,
+          "infinite": "TopAbs_OUT",
+          "error": -339.33098726967665,
+          "sha256": "9ac31c34fec38ebbd20fd4bce0a7fda4514653759fb6df474e9f117b316a6fd8"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.6849865782816,
+          "errors": {},
+          "edge_tol": 0.001908795402949362,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.03898328443278842,
+          "sha256": "6b02c2ca656ac5d7a937c8d2d65e313df99943adac100195b419709c73a696ad"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.6849847148654,
+          "errors": {},
+          "edge_tol": 0.001908795402949362,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.03898142101658664,
+          "sha256": "d767e7321d1353e0ed165e99cd272543066885ffea671500e10039d6f9848506"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 12.370456809793069,
+      "tx": [
+        -2454115013.1388793,
+        -2122035066.8781016,
+        756296623.3197974
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.19466055147993,
+          "errors": {},
+          "edge_tol": 9.61105629310135e-07,
+          "bad": 74,
+          "infinite": "TopAbs_OUT",
+          "error": -1.0506985177016759e-05,
+          "sha256": "15dba43304203674524301466d787da06e5d83d9b4b57d118f61924485463ad1"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.19466194176925,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -9.116695849797907e-06,
+          "sha256": "90297c313385cd04a5fa0816e3f481a16986fc6849700a393783d78e6f5ce8b5"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.19465977503754,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -1.1283427568287152e-05,
+          "sha256": "e17f70248936cb9336c0613b06f23d12ec9044c8a02fc1ce93008c1e717f165e"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 118.63548220298748,
+      "tx": [
+        -2770540398.447106,
+        -1160891646.722122,
+        2180015148.316708
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -1565.8054442652542,
+          "errors": {},
+          "edge_tol": 1.1680194080737143e-06,
+          "bad": 66,
+          "infinite": "TopAbs_OUT",
+          "error": -3131.6107732067894,
+          "sha256": "291b3062bc83198eab0aba1921f6350300b2fff82df5b95a24f60fd3d7de550f"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.8054436599825,
+          "errors": {},
+          "edge_tol": 1.3487126393401328e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.0001147184475485119,
+          "sha256": "25548117875d90b70e7f75e7cacde788dadfeeb3909d42b811b9b6f863755ef1"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.8054428241076,
+          "errors": {},
+          "edge_tol": 1.092582111528585e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.00011388257257749501,
+          "sha256": "686406a3dadd8d5b29b5a8b84e693c2e3b09b30d8cd854741d4a6e08e3a2abb7"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 118.63548220298748,
+      "tx": [
+        -2770540398.447106,
+        -1160891646.722122,
+        2180015148.316708
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 169.64600621685673,
+          "errors": {},
+          "edge_tol": 1.4305257797241212e-06,
+          "bad": 75,
+          "infinite": "TopAbs_OUT",
+          "error": 2.923007912158937e-06,
+          "sha256": "4c9c3bc883e45203e43f5d50f5864ecd74c379d93f80d19cd95f4dfb8c4326bf"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.64600210271374,
+          "errors": {},
+          "edge_tol": 1.7841791168917701e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -1.1911350839000079e-06,
+          "sha256": "db057251055af5e43da8d230c98d03f87954acb855c1159143b2ff5b331d771f"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.64600268244868,
+          "errors": {},
+          "edge_tol": 1.7841791168917701e-06,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -6.114001394053048e-07,
+          "sha256": "97adb9f00802a6d3235bbb7d8c4c7def076e09bc78febf8fa3b74e05ea329875"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 118.63548220298748,
+      "tx": [
+        -2770540398.447106,
+        -1160891646.722122,
+        2180015148.316708
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.19467961843534,
+          "errors": {},
+          "edge_tol": 7.152628898620606e-07,
+          "bad": 72,
+          "infinite": "TopAbs_OUT",
+          "error": 8.559970240185066e-06,
+          "sha256": "ee3b75041d4582a7f52765517c55e27ebeb545b52f2590d008adcebbd4e51daa"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.19467404090608,
+          "errors": {},
+          "edge_tol": 8.344658613204955e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 2.9824409750744962e-06,
+          "sha256": "ca4d9cda562177da4ae0f869c1a6256565f8df92f3000c21c37f70c75718669a"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.1946752207736,
+          "errors": {},
+          "edge_tol": 6.743563196700664e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 4.162308499644496e-06,
+          "sha256": "138078a557ccbcdc56f502540e4aaf13dd8aa6e5816c774b64303ad36fbd8e59"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": -107.63237157061532,
+      "tx": [
+        -409624372.31625515,
+        2452026372.9025135,
+        1760854271.9106941
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -1565.8053268510687,
+          "errors": {},
+          "edge_tol": 9.99165907191417e-07,
+          "bad": 59,
+          "infinite": "TopAbs_OUT",
+          "error": -3131.6106557926037,
+          "sha256": "5c21df330c5f2b883c985d7fa52fea56abed74796bcfd0d60f2629d70f8ec724"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.8053275396057,
+          "errors": {},
+          "edge_tol": 9.99165907191417e-07,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -1.401929239364108e-06,
+          "sha256": "0c7ea2e0a3b7c910ee1f7a490c39758e1c7df03c645b6ae8e8d284ed56b92efa"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.8053289009015,
+          "errors": {},
+          "edge_tol": 9.99165907191417e-07,
+          "bad": 4,
+          "infinite": "TopAbs_OUT",
+          "error": -4.0633494791109115e-08,
+          "sha256": "a96c3c0d876a31f1f7a1f028c99789a589286dbc497ec720930c484885d43849"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": -107.63237157061532,
+      "tx": [
+        -409624372.31625515,
+        2452026372.9025135,
+        1760854271.9106941
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -169.68329322965587,
+          "errors": {},
+          "edge_tol": 0.0019663510839741595,
+          "bad": 68,
+          "infinite": "TopAbs_OUT",
+          "error": -339.3292965235047,
+          "sha256": "3a30c596dba87d0ce937818170c21ee3745ea707f5a56c78c31df3b4c5d96138"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.6832938079764,
+          "errors": {},
+          "edge_tol": 0.0019663510839741595,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": 0.03729051412759077,
+          "sha256": "e3955b82c9e4fa88d4bf10377e39062d99f6a4443f773a2bea247014f9b9ceb7"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.6832921112961,
+          "errors": {},
+          "edge_tol": 0.0019663510839741595,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.03728881744729051,
+          "sha256": "b6f86ae9f0676a60706b5671abaa84cbed402ed5ad1a911778eb1eea92d29e5c"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": -107.63237157061532,
+      "tx": [
+        -409624372.31625515,
+        2452026372.9025135,
+        1760854271.9106941
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.19467042179997,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 67,
+          "infinite": "TopAbs_OUT",
+          "error": -6.366651348344021e-07,
+          "sha256": "911bddccd1cbb5e25abeab5340db35d8efff0e533e88cdcdd2734639564a7e1e"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.19467019997035,
+          "errors": {},
+          "edge_tol": 5.364471673965454e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -8.584947579493019e-07,
+          "sha256": "189841162eac0566cd455967102adb2df4e0f4854b3f3e894caf661a3bc80ca6"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.19466951679362,
+          "errors": {},
+          "edge_tol": 5.364471673965454e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -1.541671480254081e-06,
+          "sha256": "657200559adc8753158286c420ea4c55f6b224feeee1c13b727dc0a57a1bcf13"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": -41.324153660108465,
+      "tx": [
+        201387509.53691974,
+        -174630850.18826962,
+        2975365805.2173257
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -1565.8053731711307,
+          "errors": {},
+          "edge_tol": 5.623147172849133e-07,
+          "bad": 70,
+          "infinite": "TopAbs_OUT",
+          "error": -3131.6107021126654,
+          "sha256": "4eaea381d705834867fa2895813993e2190b931ab89294c4bcbc6474a2cc3cd9"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.8053615543613,
+          "errors": {},
+          "edge_tol": 6.364098204859395e-07,
+          "bad": 5,
+          "infinite": "TopAbs_OUT",
+          "error": 3.261282631683571e-05,
+          "sha256": "9155916c0da65281f4ecd9412df4a05d74fb6130ea741fe614733fb5559a8586"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.805365783906,
+          "errors": {},
+          "edge_tol": 6.364098204859395e-07,
+          "bad": 8,
+          "infinite": "TopAbs_OUT",
+          "error": 3.684237094603304e-05,
+          "sha256": "b483673c73478de384a0b4bcdb80c35a8809a63d44b986516675231f5825bb35"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": -41.324153660108465,
+      "tx": [
+        201387509.53691974,
+        -174630850.18826962,
+        2975365805.2173257
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -169.6418905078723,
+          "errors": {},
+          "edge_tol": 0.0013084749888554912,
+          "bad": 66,
+          "infinite": "TopAbs_OUT",
+          "error": -339.2878938017211,
+          "sha256": "27e40da86729b1713da91a94631a83b524884af748cc66e357f90da36382987f"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.64190577762875,
+          "errors": {},
+          "edge_tol": 0.0013084749888554912,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": -0.004097516220070929,
+          "sha256": "52c921c5404f1e9385263aa398e53d110d84c9935e70ebccf4485550d4a9ae1c"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.64190041443047,
+          "errors": {},
+          "edge_tol": 0.0013084749888554912,
+          "bad": 4,
+          "infinite": "TopAbs_OUT",
+          "error": -0.0041028794183546324,
+          "sha256": "dcfc3c6da82359d7d1a3543a98c087516d89fed5a3af79ab2cec9366c02d23e1"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": -41.324153660108465,
+      "tx": [
+        201387509.53691974,
+        -174630850.18826962,
+        2975365805.2173257
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.19466635580545,
+          "errors": {},
+          "edge_tol": 1.0662509623430086e-06,
+          "bad": 57,
+          "infinite": "TopAbs_OUT",
+          "error": -4.702659651911745e-06,
+          "sha256": "5716ec7e6d32cee2ae6de58a1ed0e1805b9112178e9975ca99742886a79d9c37"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.19467922520687,
+          "errors": {},
+          "edge_tol": 1.0662509623430086e-06,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": 8.16674176462584e-06,
+          "sha256": "f00fe720bf24c26a1287b98f466e74bf8ce0d36247deed0dcfdd794d3f8bad09"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.19467454972482,
+          "errors": {},
+          "edge_tol": 1.0662509623430086e-06,
+          "bad": 7,
+          "infinite": "TopAbs_OUT",
+          "error": 3.491259718657602e-06,
+          "sha256": "0597f1cde35fbfb46098a2a4378468ccd9de5a9fbbcd43eed78dcd5f68663a8d"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": -115.8493867840858,
+      "tx": [
+        -571601281.3528186,
+        28645133.922811538,
+        2957782228.4749227
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 1565.804761146535,
+          "errors": {},
+          "edge_tol": 0.0008541210401579078,
+          "bad": 63,
+          "infinite": "TopAbs_OUT",
+          "error": -0.000567795000051774,
+          "sha256": "a0376beecaabc24d0d11907dcaeea3790b3c8354afb00fb622bcdff0339baedb"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.8047626520136,
+          "errors": {},
+          "edge_tol": 0.0008541210401579078,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": -0.0005662895214300079,
+          "sha256": "79fe5a1050e2c847ed85ee33d8c5fd91b0206c1e1e561e4540bebf198e7795a7"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.8047607444055,
+          "errors": {},
+          "edge_tol": 0.0008541210401579078,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": -0.0005681971294961841,
+          "sha256": "ef1109ef3ab8a03ae42058618e9e19b81fa6226b44e7118af5c88467d6899ae1"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": -115.8493867840858,
+      "tx": [
+        -571601281.3528186,
+        28645133.922811538,
+        2957782228.4749227
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -169.6459982138605,
+          "errors": {},
+          "edge_tol": 9.832112688160703e-07,
+          "bad": 47,
+          "infinite": "TopAbs_OUT",
+          "error": -339.2920015077093,
+          "sha256": "eaf9b9bad90a0fbdfd897b54859c5c1bf4ce9488292079b0c11da70f562bc3ce"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.64599905095653,
+          "errors": {},
+          "edge_tol": 1.0151500488796474e-06,
+          "bad": 4,
+          "infinite": "TopAbs_OUT",
+          "error": -4.242892288175426e-06,
+          "sha256": "8c636d7ab9fb75221ba7860e5d32b2810a2b94995e391bbf221c9c872c2f5c9a"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.6459997648853,
+          "errors": {},
+          "edge_tol": 1.0151500488796474e-06,
+          "bad": 3,
+          "infinite": "TopAbs_OUT",
+          "error": -3.5289635320623347e-06,
+          "sha256": "ef195c7a99ef692a59eebd0a4ad282afcd64ed45dd2a20f84c88095f0b040eaa"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": -115.8493867840858,
+      "tx": [
+        -571601281.3528186,
+        28645133.922811538,
+        2957782228.4749227
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.19467180698015,
+          "errors": {},
+          "edge_tol": 9.83888557409803e-07,
+          "bad": 63,
+          "infinite": "TopAbs_OUT",
+          "error": 7.485150490538217e-07,
+          "sha256": "fe0a15c1402bc49bcd11523f705819039f71099404e9e033f9dc8c3bab7a58cc"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.19466940435942,
+          "errors": {},
+          "edge_tol": 1.0513874939572307e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -1.6541056879759708e-06,
+          "sha256": "afab39639e2dfc6c0712ef13902d9882506f644aad33abd6bedf4306cb569f04"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.1946704219666,
+          "errors": {},
+          "edge_tol": 1.0513874939572307e-06,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -6.364984983520117e-07,
+          "sha256": "e4b49d0b48f31a43f0b019ecaed4738b71e80d31ef1ca984e3d073485009a108"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 53.51920807042407,
+      "tx": [
+        -2987546247.9894133,
+        -2696451445.035068,
+        1224870087.772919
+      ],
+      "kind": "bore",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": -1565.8054765130114,
+          "errors": {},
+          "edge_tol": 1.092582111528585e-06,
+          "bad": 65,
+          "infinite": "TopAbs_OUT",
+          "error": -3131.6108054545466,
+          "sha256": "25536bd3be9fbf2cc3f279d721f07bcf3f6513f7d9235f4510694716b933c9eb"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 1565.8054761996198,
+          "errors": {},
+          "edge_tol": 1.0662509623430086e-06,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": 0.00014725808478033287,
+          "sha256": "ae109efd918b84b040f82d9a61abee43d08ef68a2e30474df8e680342f639784"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 1565.8054783883981,
+          "errors": {},
+          "edge_tol": 1.0662509623430086e-06,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": 0.00014944686313356215,
+          "sha256": "28dc2c49014d2f5800e2ad4fb02b489122a5620b3da7558b277e2dfdcf68f70e"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 53.51920807042407,
+      "tx": [
+        -2987546247.9894133,
+        -2696451445.035068,
+        1224870087.772919
+      ],
+      "kind": "shell",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 169.64599142050787,
+          "errors": {},
+          "edge_tol": 1.0662509623430086e-06,
+          "bad": 74,
+          "infinite": "TopAbs_OUT",
+          "error": -1.187334095220649e-05,
+          "sha256": "8102eacef634d43a496a9df41bca64157076a03269306a7c4fe703450dd735c2"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 169.64599855643684,
+          "errors": {},
+          "edge_tol": 7.152628898620606e-07,
+          "bad": 1,
+          "infinite": "TopAbs_OUT",
+          "error": -4.7374119844789675e-06,
+          "sha256": "76788e2faa292b4283c6e55a8d2ce7bb92b5e09bab118c193dc00c7b31709d70"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 169.6459903887984,
+          "errors": {},
+          "edge_tol": 7.152628898620606e-07,
+          "bad": 2,
+          "infinite": "TopAbs_OUT",
+          "error": -1.2905050425615627e-05,
+          "sha256": "e3af888cb04e0793adde7261570f461055d5a5a17ff0240382e0781ecf61d5d4"
+        }
+      }
+    },
+    {
+      "axis": "y",
+      "angle": 53.51920807042407,
+      "tx": [
+        -2987546247.9894133,
+        -2696451445.035068,
+        1224870087.772919
+      ],
+      "kind": "cylinder",
+      "tests": {
+        "original": {
+          "valid": true,
+          "volume": 226.1946564043924,
+          "errors": {},
+          "edge_tol": 7.152628898620606e-07,
+          "bad": 67,
+          "infinite": "TopAbs_OUT",
+          "error": -1.4654072714392896e-05,
+          "sha256": "6a30aba4123b8f012b3eae0428ff151c97ecafed2933c6f80580f6ec0505fea1"
+        },
+        "extrude": {
+          "valid": true,
+          "volume": 226.19466279889093,
+          "errors": {},
+          "edge_tol": 6.743563196700664e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -8.259574173052897e-06,
+          "sha256": "3ffe00e1c97b0c60c5d4cf9f26c19568c0eb1af80c1f2a66faa7d5500d8e2a71"
+        },
+        "seam": {
+          "valid": true,
+          "volume": 226.19465526616764,
+          "errors": {},
+          "edge_tol": 5.331254811715043e-07,
+          "bad": 0,
+          "infinite": "TopAbs_OUT",
+          "error": -1.5792297460848204e-05,
+          "sha256": "8efcca9339421d3f95a79d5147e1dc465ccbb87b91bdfb3eebd8e473d88e5954"
+        }
+      }
+    }
+  ]
+}

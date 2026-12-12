@@ -1,0 +1,3220 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "d5d19e9bae441d41c85d2d027e4d641506247a5a5910fdfa82aa2e7dc1db2985",
+      "autograd.py": "8a68710fd4e325be3c68cb709f6fbc0c1a2ec412625bfc479cc6f08ad1f798c0",
+      "cad.py": "9f9aa2bb75855ff79b9ba21f5652b8760d53fd442700f59e3ca2f7ebd7058c66",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "cases": {
+    "H01_fit": {
+      "rows": [
+        {
+          "segments": 96,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 4.210520820890906e-14,
+              "volume_error_mm3": -9.8487901167843e-10,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -4.210520820890906e-14,
+              "volume_error_mm3": -1.4574826345814529e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.846037211983287e-12,
+              "volume_error_mm3": -1.6365964139453126e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.791941595108426e-12,
+              "volume_error_mm3": -4.197645564474328e-10,
+              "ok": true
+            }
+          ],
+          "triangles": 6178,
+          "ok": true
+        },
+        {
+          "segments": 128,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.8610946117547655e-12,
+              "volume_error_mm3": -1.188605824875566e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.7768841953369474e-12,
+              "volume_error_mm3": -1.646657532550222e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.434066836976001e-12,
+              "volume_error_mm3": 4.35314034819001e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 3.0229013736615684e-12,
+              "volume_error_mm3": 7.116550126973209e-10,
+              "ok": true
+            }
+          ],
+          "triangles": 8938,
+          "ok": true
+        },
+        {
+          "segments": 192,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.2666590826503352e-13,
+              "volume_error_mm3": -1.868246946035157e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -2.2666590826503352e-13,
+              "volume_error_mm3": -4.1757262647657e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 6.150774334301445e-13,
+              "volume_error_mm3": 8.136638307565391e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.203911970115712e-12,
+              "volume_error_mm3": 5.952396908703861e-10,
+              "ok": true
+            }
+          ],
+          "triangles": 12250,
+          "ok": true
+        },
+        {
+          "segments": 256,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.2666590826503352e-13,
+              "volume_error_mm3": -2.0355939711613757e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.592323495280823e-12,
+              "volume_error_mm3": -4.8669422381131255e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.7968543319923924e-12,
+              "volume_error_mm3": 2.6111407480655657e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.8411244750993205e-12,
+              "volume_error_mm3": -2.810453536561397e-10,
+              "ok": true
+            }
+          ],
+          "triangles": 15058,
+          "ok": true
+        },
+        {
+          "segments": 384,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [
+                15710,
+                18876
+              ],
+              "flipped_f32": [
+                15710,
+                18876
+              ],
+              "area_error_mm2": 2.203579348687701e-05,
+              "volume_error_mm3": 4.6401216202696105e-11,
+              "ok": false
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.0605544220609886e-12,
+              "volume_error_mm3": -4.494887184680607e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -8.0464801488489e-13,
+              "volume_error_mm3": -2.10053086036055e-11,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [
+                15710,
+                18876
+              ],
+              "flipped_f32": [
+                15710,
+                18876
+              ],
+              "area_error_mm2": 4.0786650865556884e-05,
+              "volume_error_mm3": 1.8097356946356058e-10,
+              "ok": false
+            }
+          ],
+          "triangles": 21178,
+          "ok": false
+        },
+        {
+          "segments": 512,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.295685780888789e-12,
+              "volume_error_mm3": -3.0210300927535627e-10,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -5.233036226570675e-13,
+              "volume_error_mm3": -2.4645818719193358e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.1591144710720869e-12,
+              "volume_error_mm3": -7.423748282775477e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -6.598749324737696e-13,
+              "volume_error_mm3": 7.394019285733577e-10,
+              "ok": true
+            }
+          ],
+          "triangles": 27298,
+          "ok": true
+        }
+      ],
+      "ok": false
+    },
+    "H01_edit": {
+      "rows": [
+        {
+          "segments": 96,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.7768841953369474e-12,
+              "volume_error_mm3": -6.647368766543593e-10,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -4.210520820890906e-14,
+              "volume_error_mm3": -1.3847230584396186e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.7047808437430376e-14,
+              "volume_error_mm3": -6.802526320015545e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -2.7047808437430376e-14,
+              "volume_error_mm3": -2.5969348893539745e-10,
+              "ok": true
+            }
+          ],
+          "triangles": 6178,
+          "ok": true
+        },
+        {
+          "segments": 128,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.8610946117547655e-12,
+              "volume_error_mm3": -2.5728325026008747e-10,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.7768841953369474e-12,
+              "volume_error_mm3": -9.99097304887897e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.434066836976001e-12,
+              "volume_error_mm3": 7.627321274572552e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 3.0229013736615684e-12,
+              "volume_error_mm3": 7.625867159966049e-10,
+              "ok": true
+            }
+          ],
+          "triangles": 8938,
+          "ok": true
+        },
+        {
+          "segments": 192,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.592323495280823e-12,
+              "volume_error_mm3": -1.613588429538737e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -2.2666590826503352e-13,
+              "volume_error_mm3": -4.2339339256791675e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 6.150774334301445e-13,
+              "volume_error_mm3": 6.463168056303203e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -6.150774334301445e-13,
+              "volume_error_mm3": 4.2061670812998386e-10,
+              "ok": true
+            }
+          ],
+          "triangles": 12250,
+          "ok": true
+        },
+        {
+          "segments": 256,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.04565531181089e-12,
+              "volume_error_mm3": -1.9410065221769912e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.592323495280823e-12,
+              "volume_error_mm3": -4.292141586592635e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.7968543319923924e-12,
+              "volume_error_mm3": -2.627548734146501e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.8411244750993205e-12,
+              "volume_error_mm3": 1.9916784887996641e-10,
+              "ok": true
+            }
+          ],
+          "triangles": 15058,
+          "ok": true
+        },
+        {
+          "segments": 384,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [
+                15710,
+                18876
+              ],
+              "flipped_f32": [
+                15710,
+                18876
+              ],
+              "area_error_mm2": 2.2035795305866412e-05,
+              "volume_error_mm3": 4.746669834965189e-09,
+              "ok": false
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 7.584349814848679e-13,
+              "volume_error_mm3": 3.312215335338209e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -8.0464801488489e-13,
+              "volume_error_mm3": 1.6816958936516357e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [
+                15710,
+                18876
+              ],
+              "flipped_f32": [
+                15710,
+                18876
+              ],
+              "area_error_mm2": 4.0786650865556884e-05,
+              "volume_error_mm3": 1.2723672115910745e-09,
+              "ok": false
+            }
+          ],
+          "triangles": 21178,
+          "ok": false
+        },
+        {
+          "segments": 512,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 5.233036226570675e-13,
+              "volume_error_mm3": -1.4153245242454204e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.295685780888789e-12,
+              "volume_error_mm3": -3.752426369629802e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 6.598749324737696e-13,
+              "volume_error_mm3": -1.8119405975625114e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.1591144710720869e-12,
+              "volume_error_mm3": 1.7187723466705052e-10,
+              "ok": true
+            }
+          ],
+          "triangles": 27298,
+          "ok": true
+        }
+      ],
+      "ok": false
+    },
+    "H01_pitch": {
+      "rows": [
+        {
+          "segments": 96,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 4.210520820890906e-14,
+              "volume_error_mm3": -1.3996085956868853e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -4.210520820890906e-14,
+              "volume_error_mm3": -1.74852093914879e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.7047808437430376e-14,
+              "volume_error_mm3": 3.02001645913208e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.791941595108426e-12,
+              "volume_error_mm3": -1.278327554921077e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 6178,
+          "ok": true
+        },
+        {
+          "segments": 128,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.8610946117547655e-12,
+              "volume_error_mm3": -1.6106113664982047e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.7768841953369474e-12,
+              "volume_error_mm3": -1.937695837117559e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.434066836976001e-12,
+              "volume_error_mm3": 4.134861619764507e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 3.0229013736615684e-12,
+              "volume_error_mm3": 1.7957726972106514e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 8938,
+          "ok": true
+        },
+        {
+          "segments": 192,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.2666590826503352e-13,
+              "volume_error_mm3": -1.7081758785231216e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -2.2666590826503352e-13,
+              "volume_error_mm3": -3.768272638371428e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 6.150774334301445e-13,
+              "volume_error_mm3": 8.063878731423557e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.203911970115712e-12,
+              "volume_error_mm3": 1.6939092906120834e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 12250,
+          "ok": true
+        },
+        {
+          "segments": 256,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.2666590826503352e-13,
+              "volume_error_mm3": -1.9992141830904586e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.592323495280823e-12,
+              "volume_error_mm3": -4.590455848774155e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.7968543319923924e-12,
+              "volume_error_mm3": -3.5734232239903463e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.8411244750993205e-12,
+              "volume_error_mm3": -9.431574965468315e-10,
+              "ok": true
+            }
+          ],
+          "triangles": 15058,
+          "ok": true
+        },
+        {
+          "segments": 384,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [
+                15710,
+                18876
+              ],
+              "flipped_f32": [
+                15710,
+                18876
+              ],
+              "area_error_mm2": 2.2035791667887605e-05,
+              "volume_error_mm3": 3.519914359984e-10,
+              "ok": false
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.0605544220609886e-12,
+              "volume_error_mm3": -3.556288652450945e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -2.6236374184307465e-12,
+              "volume_error_mm3": -9.741557560616343e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [
+                15710,
+                18876
+              ],
+              "flipped_f32": [
+                15710,
+                18876
+              ],
+              "area_error_mm2": 4.078664904656748e-05,
+              "volume_error_mm3": -7.503490051519179e-10,
+              "ok": false
+            }
+          ],
+          "triangles": 21178,
+          "ok": false
+        },
+        {
+          "segments": 512,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.295685780888789e-12,
+              "volume_error_mm3": -1.5658385699168775e-10,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -5.233036226570675e-13,
+              "volume_error_mm3": -3.890669564299287e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.1591144710720869e-12,
+              "volume_error_mm3": 3.4901881384996614e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -6.598749324737696e-13,
+              "volume_error_mm3": 2.446368108088848e-10,
+              "ok": true
+            }
+          ],
+          "triangles": 27298,
+          "ok": true
+        }
+      ],
+      "ok": false
+    },
+    "H02_fit": {
+      "rows": [
+        {
+          "segments": 96,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.3404277687811827e-12,
+              "volume_error_mm3": 3.273740500908673e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.2975510383105302e-12,
+              "volume_error_mm3": -1.763278634214771e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.8887114094923163e-12,
+              "volume_error_mm3": -3.8003233893135757e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -6.972200594645983e-14,
+              "volume_error_mm3": -2.240843177681029e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 12984,
+          "ok": true
+        },
+        {
+          "segments": 128,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -4.785616347646737e-13,
+              "volume_error_mm3": 3.550226890247643e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 4.785616347646737e-13,
+              "volume_error_mm3": -1.181202025080097e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -7.568667914625848e-13,
+              "volume_error_mm3": 7.125996459578232e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -2.881112015629128e-12,
+              "volume_error_mm3": -1.4201068099239933e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 18792,
+          "ok": true
+        },
+        {
+          "segments": 192,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 5.566658245470535e-13,
+              "volume_error_mm3": -1.6791440460295348e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.262323578998803e-12,
+              "volume_error_mm3": 1.987912945367043e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.0621226120832716e-12,
+              "volume_error_mm3": 1.0618456114386277e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 7.568667914625848e-13,
+              "volume_error_mm3": -1.7256970297196972e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 25752,
+          "ok": true
+        },
+        {
+          "segments": 256,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 5.566658245470535e-13,
+              "volume_error_mm3": -2.34853214653441e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 3.0813129825446595e-12,
+              "volume_error_mm3": 1.6241150646578717e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.8110513089197866e-12,
+              "volume_error_mm3": -1.4440657558623116e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 7.93809462606987e-15,
+              "volume_error_mm3": 5.323679275193172e-10,
+              "ok": true
+            }
+          ],
+          "triangles": 31656,
+          "ok": true
+        },
+        {
+          "segments": 384,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 3.524874836458025e-12,
+              "volume_error_mm3": -8.062834067068536e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.9320933741795443e-12,
+              "volume_error_mm3": 1.343605271486581e-08,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.653122083666858e-12,
+              "volume_error_mm3": -5.311203254976249e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.984856723424855e-12,
+              "volume_error_mm3": 3.729362374471634e-10,
+              "ok": true
+            }
+          ],
+          "triangles": 44520,
+          "ok": true
+        },
+        {
+          "segments": 512,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.0541567618815861e-12,
+              "volume_error_mm3": 3.148770133520884e-10,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -2.583822045210127e-12,
+              "volume_error_mm3": -6.393936602400174e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.6677770275919102e-12,
+              "volume_error_mm3": -1.1913694475396142e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.9702017794998028e-12,
+              "volume_error_mm3": -2.324366810135814e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 57384,
+          "ok": true
+        }
+      ],
+      "ok": true
+    },
+    "H02_edit": {
+      "rows": [
+        {
+          "segments": 96,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -4.785616347646737e-13,
+              "volume_error_mm3": -4.409670739669025e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 4.785616347646737e-13,
+              "volume_error_mm3": -1.704880681074883e-11,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.8887114094923163e-12,
+              "volume_error_mm3": 1.0018086360474854e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -6.972200594645983e-14,
+              "volume_error_mm3": -1.6878703990030886e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 12984,
+          "ok": true
+        },
+        {
+          "segments": 128,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.3404277687811827e-12,
+              "volume_error_mm3": -4.671605213779628e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 4.785616347646737e-13,
+              "volume_error_mm3": -1.0647867032531622e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -7.568667914625848e-13,
+              "volume_error_mm3": -2.954803068888623e-11,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 7.568667914625848e-13,
+              "volume_error_mm3": -1.652937453577863e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 18792,
+          "ok": true
+        },
+        {
+          "segments": 192,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.262323578998803e-12,
+              "volume_error_mm3": -3.3089585516066222e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.262323578998803e-12,
+              "volume_error_mm3": 2.9919950961243558e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.0621226120832716e-12,
+              "volume_error_mm3": 1.3052303682314914e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.0621226120832716e-12,
+              "volume_error_mm3": -2.1768064017990696e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 25752,
+          "ok": true
+        },
+        {
+          "segments": 256,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 5.566658245470535e-13,
+              "volume_error_mm3": -2.232116824707475e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 3.0813129825446595e-12,
+              "volume_error_mm3": 3.3266891463767934e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.8110513089197866e-12,
+              "volume_error_mm3": -1.8660712974849503e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 7.93809462606987e-15,
+              "volume_error_mm3": -3.6985081663942765e-10,
+              "ok": true
+            }
+          ],
+          "triangles": 31656,
+          "ok": true
+        },
+        {
+          "segments": 384,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.9320933741795443e-12,
+              "volume_error_mm3": -1.4814922733030755e-08,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.7058854329121687e-12,
+              "volume_error_mm3": -7.489601383525724e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.984856723424855e-12,
+              "volume_error_mm3": -5.762312627055621e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.653122083666858e-12,
+              "volume_error_mm3": -1.9117144534064323e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 44520,
+          "ok": true
+        },
+        {
+          "segments": 512,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.0541567618815861e-12,
+              "volume_error_mm3": 1.883946509906309e-08,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -2.583822045210127e-12,
+              "volume_error_mm3": 1.637981072999395e-08,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -3.4867664311377666e-12,
+              "volume_error_mm3": -3.6360912059052453e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -3.789191183045659e-12,
+              "volume_error_mm3": -2.52809362333295e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 57384,
+          "ok": true
+        }
+      ],
+      "ok": true
+    },
+    "H02_pitch": {
+      "rows": [
+        {
+          "segments": 96,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.3404277687811827e-12,
+              "volume_error_mm3": 3.6811941273029447e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.2975510383105302e-12,
+              "volume_error_mm3": -2.4326667347196462e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.8887114094923163e-12,
+              "volume_error_mm3": -5.255514912150261e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -6.972200594645983e-14,
+              "volume_error_mm3": -1.062138044183314e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 12984,
+          "ok": true
+        },
+        {
+          "segments": 128,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -4.785616347646737e-13,
+              "volume_error_mm3": 3.855817110043347e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.3404277687811827e-12,
+              "volume_error_mm3": -1.95245353218354e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -2.5758561950084413e-12,
+              "volume_error_mm3": 1.3052303682314914e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.0621226120832716e-12,
+              "volume_error_mm3": -2.0021834190586674e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 18792,
+          "ok": true
+        },
+        {
+          "segments": 192,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 5.566658245470535e-13,
+              "volume_error_mm3": -2.2395252319284964e-10,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.262323578998803e-12,
+              "volume_error_mm3": 3.952421501196568e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -7.568667914625848e-13,
+              "volume_error_mm3": 6.834958155010895e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 7.568667914625848e-13,
+              "volume_error_mm3": -2.0603910799721348e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 25752,
+          "ok": true
+        },
+        {
+          "segments": 256,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 5.566658245470535e-13,
+              "volume_error_mm3": -9.80652115067926e-10,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -5.566658245470535e-13,
+              "volume_error_mm3": 3.5158640443455624e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -7.93809462606987e-15,
+              "volume_error_mm3": -8.328853162709038e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [
+                15036,
+                19960,
+                24884,
+                29808
+              ],
+              "area_error_mm2": 7.93809462606987e-15,
+              "volume_error_mm3": -9.664793410024686e-10,
+              "ok": false
+            }
+          ],
+          "triangles": 31656,
+          "ok": false
+        },
+        {
+          "segments": 384,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.1310397063368782e-13,
+              "volume_error_mm3": -1.0187413690410096e-08,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.9320933741795443e-12,
+              "volume_error_mm3": 1.088946754990161e-08,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.653122083666858e-12,
+              "volume_error_mm3": 2.9128410794498905e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.984856723424855e-12,
+              "volume_error_mm3": 1.100531998865506e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 44520,
+          "ok": true
+        },
+        {
+          "segments": 512,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.0541567618815861e-12,
+              "volume_error_mm3": -4.254424368355103e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -2.583822045210127e-12,
+              "volume_error_mm3": -6.583111500368943e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.6677770275919102e-12,
+              "volume_error_mm3": -2.18089968306856e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.9702017794998028e-12,
+              "volume_error_mm3": -2.891891504042121e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 57384,
+          "ok": true
+        }
+      ],
+      "ok": false
+    },
+    "I01_fit": {
+      "rows": [
+        {
+          "segments": 96,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.344624494554637e-12,
+              "volume_error_mm3": 8.408802543158345e-10,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -5.256350910087804e-13,
+              "volume_error_mm3": -4.575480883062255e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 3.375882906553329e-12,
+              "volume_error_mm3": 1.867342946937356e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 3.900074707630097e-12,
+              "volume_error_mm3": 1.648609804227874e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 13704,
+          "ok": true
+        },
+        {
+          "segments": 128,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.344624494554637e-12,
+              "volume_error_mm3": 8.408802543158345e-10,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -5.256350910087804e-13,
+              "volume_error_mm3": -4.575480883062255e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 3.375882906553329e-12,
+              "volume_error_mm3": 1.867342946937356e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 3.900074707630097e-12,
+              "volume_error_mm3": 1.648609804227874e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 13704,
+          "ok": true
+        },
+        {
+          "segments": 192,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -2.412237076754309e-12,
+              "volume_error_mm3": 2.8603172053109915e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.225741730337404e-12,
+              "volume_error_mm3": -9.317487004167901e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.1331213745080504e-12,
+              "volume_error_mm3": -1.1184114745432794e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 6.858680290378061e-13,
+              "volume_error_mm3": -9.471869955035572e-10,
+              "ok": true
+            }
+          ],
+          "triangles": 27192,
+          "ok": true
+        },
+        {
+          "segments": 256,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -5.932476732084524e-13,
+              "volume_error_mm3": 2.7730057139407904e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.412237076754309e-12,
+              "volume_error_mm3": -9.404798495538103e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.952110778053907e-12,
+              "volume_error_mm3": -1.2057229659134805e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.5048574325836626e-12,
+              "volume_error_mm3": -1.0344984868737583e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 27288,
+          "ok": true
+        },
+        {
+          "segments": 384,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.0834722835871844e-12,
+              "volume_error_mm3": -5.271554970320835e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -2.0834722835871844e-12,
+              "volume_error_mm3": 9.908097342581357e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.609601341101552e-12,
+              "volume_error_mm3": -5.926923507537651e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -2.0938806244430452e-13,
+              "volume_error_mm3": -2.6317783508034154e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 40872,
+          "ok": true
+        },
+        {
+          "segments": 512,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.339733879390792e-12,
+              "volume_error_mm3": 3.654690661214488e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 4.117234331246777e-12,
+              "volume_error_mm3": 7.840479154808122e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.175648550206688e-12,
+              "volume_error_mm3": 3.912250634563463e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.462330256885025e-12,
+              "volume_error_mm3": 1.4666422520903666e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 54552,
+          "ok": true
+        }
+      ],
+      "ok": true
+    },
+    "I01_edit": {
+      "rows": [
+        {
+          "segments": 96,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.2933543125370761e-12,
+              "volume_error_mm3": -2.069502791357536e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -2.344624494554637e-12,
+              "volume_error_mm3": -9.957097368840095e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -2.6209590053838383e-13,
+              "volume_error_mm3": -2.112468311388227e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.6209590053838383e-13,
+              "volume_error_mm3": 5.863199925570939e-10,
+              "ok": true
+            }
+          ],
+          "triangles": 13704,
+          "ok": true
+        },
+        {
+          "segments": 128,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.2933543125370761e-12,
+              "volume_error_mm3": -2.069502791357536e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -2.344624494554637e-12,
+              "volume_error_mm3": -9.957097368840095e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -2.6209590053838383e-13,
+              "volume_error_mm3": -2.112468311388227e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.6209590053838383e-13,
+              "volume_error_mm3": 5.863199925570939e-10,
+              "ok": true
+            }
+          ],
+          "triangles": 13704,
+          "ok": true
+        },
+        {
+          "segments": 192,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.225741730337404e-12,
+              "volume_error_mm3": 1.4051256824743064e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.412237076754309e-12,
+              "volume_error_mm3": 6.354925696783198e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.1331213745080504e-12,
+              "volume_error_mm3": 7.296817594593108e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 6.858680290378061e-13,
+              "volume_error_mm3": 9.736658146408672e-10,
+              "ok": true
+            }
+          ],
+          "triangles": 27192,
+          "ok": true
+        },
+        {
+          "segments": 256,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.225741730337404e-12,
+              "volume_error_mm3": 1.448781428159407e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.412237076754309e-12,
+              "volume_error_mm3": 6.3985814424682985e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.952110778053907e-12,
+              "volume_error_mm3": 7.878894203727782e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 4.323846836129519e-12,
+              "volume_error_mm3": 1.0173215603259678e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 27288,
+          "ok": true
+        },
+        {
+          "segments": 384,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.644828800413279e-13,
+              "volume_error_mm3": -1.4642988377389088e-08,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -2.0834722835871844e-12,
+              "volume_error_mm3": 1.642609492868985e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -3.4285907446474084e-12,
+              "volume_error_mm3": -5.572667882702831e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -2.028377465990161e-12,
+              "volume_error_mm3": 2.039386437502344e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 40872,
+          "ok": true
+        },
+        {
+          "segments": 512,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 3.1587232829366485e-12,
+              "volume_error_mm3": -3.3593324788583345e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.298244927700921e-12,
+              "volume_error_mm3": 9.23746301673134e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.175648550206688e-12,
+              "volume_error_mm3": -5.115315948600596e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.462330256885025e-12,
+              "volume_error_mm3": -3.232433209987562e-10,
+              "ok": true
+            }
+          ],
+          "triangles": 54552,
+          "ok": true
+        }
+      ],
+      "ok": true
+    },
+    "I01_pitch": {
+      "rows": [
+        {
+          "segments": 96,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.344624494554637e-12,
+              "volume_error_mm3": 1.3501972873086743e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -5.256350910087804e-13,
+              "volume_error_mm3": -4.2407868328098175e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 3.375882906553329e-12,
+              "volume_error_mm3": -1.719566600222322e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 3.900074707630097e-12,
+              "volume_error_mm3": -4.177621582002189e-10,
+              "ok": true
+            }
+          ],
+          "triangles": 13704,
+          "ok": true
+        },
+        {
+          "segments": 128,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.344624494554637e-12,
+              "volume_error_mm3": 1.3501972873086743e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -5.256350910087804e-13,
+              "volume_error_mm3": -4.2407868328098175e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 3.375882906553329e-12,
+              "volume_error_mm3": -1.719566600222322e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 3.900074707630097e-12,
+              "volume_error_mm3": -4.177621582002189e-10,
+              "ok": true
+            }
+          ],
+          "triangles": 13704,
+          "ok": true
+        },
+        {
+          "segments": 192,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -2.412237076754309e-12,
+              "volume_error_mm3": 5.945323233724764e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.225741730337404e-12,
+              "volume_error_mm3": -6.916420991487371e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.1331213745080504e-12,
+              "volume_error_mm3": -1.9042148968750894e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 6.858680290378061e-13,
+              "volume_error_mm3": -3.129974279758585e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 27192,
+          "ok": true
+        },
+        {
+          "segments": 256,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -5.932476732084524e-13,
+              "volume_error_mm3": 5.87256365758293e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.412237076754309e-12,
+              "volume_error_mm3": -7.003732482857572e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.952110778053907e-12,
+              "volume_error_mm3": -1.9769744730169236e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.5048574325836626e-12,
+              "volume_error_mm3": -3.217285771128786e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 27288,
+          "ok": true
+        },
+        {
+          "segments": 384,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.0834722835871844e-12,
+              "volume_error_mm3": -3.6708442952004816e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -2.0834722835871844e-12,
+              "volume_error_mm3": 8.263730921775903e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.609601341101552e-12,
+              "volume_error_mm3": -1.9688025654218677e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -2.0938806244430452e-13,
+              "volume_error_mm3": 1.6218937304302017e-10,
+              "ok": true
+            }
+          ],
+          "triangles": 40872,
+          "ok": true
+        },
+        {
+          "segments": 512,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.339733879390792e-12,
+              "volume_error_mm3": 3.858417474411624e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 4.117234331246777e-12,
+              "volume_error_mm3": 6.196112734002668e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.175648550206688e-12,
+              "volume_error_mm3": 2.2533322985296422e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.462330256885025e-12,
+              "volume_error_mm3": 2.499828233304413e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 54552,
+          "ok": true
+        }
+      ],
+      "ok": true
+    },
+    "I02_fit": {
+      "rows": [
+        {
+          "segments": 96,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.495698092630505e-12,
+              "volume_error_mm3": 8.388961192373756e-10,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.142280714461208e-12,
+              "volume_error_mm3": 2.1391716731322674e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 8.986561494950251e-13,
+              "volume_error_mm3": -7.30871196896743e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 9.203332540508313e-13,
+              "volume_error_mm3": -8.087975011950022e-10,
+              "ok": true
+            }
+          ],
+          "triangles": 6586,
+          "ok": true
+        },
+        {
+          "segments": 128,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 6.767086890846485e-13,
+              "volume_error_mm3": 8.898278225366596e-10,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -6.767086890846485e-13,
+              "volume_error_mm3": 2.182827418817368e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.862260345930622e-13,
+              "volume_error_mm3": 2.299328505372955e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.862260345930622e-13,
+              "volume_error_mm3": -5.212950626720669e-10,
+              "ok": true
+            }
+          ],
+          "triangles": 9538,
+          "ok": true
+        },
+        {
+          "segments": 192,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.758593271006248e-13,
+              "volume_error_mm3": 3.3944445587685834e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.6431300764452317e-12,
+              "volume_error_mm3": 3.568100759299142e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.862260345930622e-13,
+              "volume_error_mm3": -1.4841694540024264e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.862260345930622e-13,
+              "volume_error_mm3": -2.811884614040139e-10,
+              "ok": true
+            }
+          ],
+          "triangles": 13066,
+          "ok": true
+        },
+        {
+          "segments": 256,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.9948487306464813e-12,
+              "volume_error_mm3": 2.790540076791359e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.6431300764452317e-12,
+              "volume_error_mm3": 3.873690979094846e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -4.719002966169228e-13,
+              "volume_error_mm3": -8.486006064511997e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 4.719002966169228e-13,
+              "volume_error_mm3": -2.9070712503909135e-10,
+              "ok": true
+            }
+          ],
+          "triangles": 16066,
+          "ok": true
+        },
+        {
+          "segments": 384,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -3.1058211558132598e-12,
+              "volume_error_mm3": -9.782541166014624e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -2.3511470548243096e-12,
+              "volume_error_mm3": -3.982958296511185e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -2.2616075678882908e-12,
+              "volume_error_mm3": -1.319225062523799e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.3763712392034222e-12,
+              "volume_error_mm3": -1.0969038732877578e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 22594,
+          "ok": true
+        },
+        {
+          "segments": 512,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 8.119477312718004e-13,
+              "volume_error_mm3": 9.303238179825257e-10,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.007041672274056e-12,
+              "volume_error_mm3": 2.0221700980371793e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 6.793593465559411e-13,
+              "volume_error_mm3": 6.752527426101551e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -6.793593465559411e-13,
+              "volume_error_mm3": 1.1376896924542024e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 29122,
+          "ok": true
+        }
+      ],
+      "ok": true
+    },
+    "I02_edit": {
+      "rows": [
+        {
+          "segments": 96,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.142280714461208e-12,
+              "volume_error_mm3": -1.8750360708530422e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -6.767086890846485e-13,
+              "volume_error_mm3": -9.385583976673217e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -9.203332540508313e-13,
+              "volume_error_mm3": -7.599750273534767e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -8.986561494950251e-13,
+              "volume_error_mm3": -6.851062217538839e-10,
+              "ok": true
+            }
+          ],
+          "triangles": 6586,
+          "ok": true
+        },
+        {
+          "segments": 128,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.495698092630505e-12,
+              "volume_error_mm3": -1.7295169185693737e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.142280714461208e-12,
+              "volume_error_mm3": -1.251424575077209e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.862260345930622e-13,
+              "volume_error_mm3": -4.3217929235339625e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.862260345930622e-13,
+              "volume_error_mm3": -1.3143744426180604e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 9538,
+          "ok": true
+        },
+        {
+          "segments": 192,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.758593271006248e-13,
+              "volume_error_mm3": 5.713730044654142e-10,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.6431300764452317e-12,
+              "volume_error_mm3": 1.0142396367207596e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.862260345930622e-13,
+              "volume_error_mm3": -9.487722829604195e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.862260345930622e-13,
+              "volume_error_mm3": -1.4744455101300957e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 13066,
+          "ok": true
+        },
+        {
+          "segments": 256,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.9948487306464813e-12,
+              "volume_error_mm3": 6.732364110639821e-10,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -3.462119479991088e-12,
+              "volume_error_mm3": 1.0578953824058601e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -4.719002966169228e-13,
+              "volume_error_mm3": -4.0476719198601074e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 4.719002966169228e-13,
+              "volume_error_mm3": 2.1133395033956504e-10,
+              "ok": true
+            }
+          ],
+          "triangles": 16066,
+          "ok": true
+        },
+        {
+          "segments": 384,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 5.321576512784532e-13,
+              "volume_error_mm3": 8.560147979341792e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.2868317522674033e-12,
+              "volume_error_mm3": 4.551739984925973e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.3763712392034222e-12,
+              "volume_error_mm3": -5.625254706487226e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 4.426181643424343e-13,
+              "volume_error_mm3": 3.0007998863545993e-10,
+              "ok": true
+            }
+          ],
+          "triangles": 22594,
+          "ok": true
+        },
+        {
+          "segments": 512,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 8.119477312718004e-13,
+              "volume_error_mm3": 5.477797326847167e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.007041672274056e-12,
+              "volume_error_mm3": 8.6765372664388e-11,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 6.793593465559411e-13,
+              "volume_error_mm3": 6.89804657838522e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.1396300569899154e-12,
+              "volume_error_mm3": 1.166793522910936e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 29122,
+          "ok": true
+        }
+      ],
+      "ok": true
+    },
+    "I02_pitch": {
+      "rows": [
+        {
+          "segments": 96,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.495698092630505e-12,
+              "volume_error_mm3": 4.5327036568565404e-10,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 2.9612701180070644e-12,
+              "volume_error_mm3": 1.586198894454327e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 8.986561494950251e-13,
+              "volume_error_mm3": -3.452454433450214e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 9.203332540508313e-13,
+              "volume_error_mm3": -9.575365500502642e-11,
+              "ok": true
+            }
+          ],
+          "triangles": 6586,
+          "ok": true
+        },
+        {
+          "segments": 128,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.142280714461208e-12,
+              "volume_error_mm3": 2.9319929817361867e-10,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -2.495698092630505e-12,
+              "volume_error_mm3": 1.4188518693281083e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.6327633689527943e-12,
+              "volume_error_mm3": -2.0662460631371005e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -2.0052154381389187e-12,
+              "volume_error_mm3": 5.919264522979972e-10,
+              "ok": true
+            }
+          ],
+          "triangles": 9538,
+          "ok": true
+        },
+        {
+          "segments": 192,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.758593271006248e-13,
+              "volume_error_mm3": 2.9360592290750276e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.758593271006248e-13,
+              "volume_error_mm3": 4.2083850293472835e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.862260345930622e-13,
+              "volume_error_mm3": -6.50458020778899e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.862260345930622e-13,
+              "volume_error_mm3": 7.665494350383995e-10,
+              "ok": true
+            }
+          ],
+          "triangles": 13066,
+          "ok": true
+        },
+        {
+          "segments": 256,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.758593271006248e-13,
+              "volume_error_mm3": 2.60136517882259e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.758593271006248e-13,
+              "volume_error_mm3": 4.812289511324508e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -4.719002966169228e-13,
+              "volume_error_mm3": -2.228682516314251e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 4.719002966169228e-13,
+              "volume_error_mm3": -9.891990560007002e-10,
+              "ok": true
+            }
+          ],
+          "triangles": 16066,
+          "ok": true
+        },
+        {
+          "segments": 384,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.2868317522674033e-12,
+              "volume_error_mm3": -9.462399030990554e-09,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -2.3511470548243096e-12,
+              "volume_error_mm3": -3.29174232316376e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -2.2616075678882908e-12,
+              "volume_error_mm3": -9.990829274997282e-10,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -3.1953606427492787e-12,
+              "volume_error_mm3": -3.35245073368462e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 22594,
+          "ok": true
+        },
+        {
+          "segments": 512,
+          "moves": [
+            {
+              "parameter": "boss",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 8.119477312718004e-13,
+              "volume_error_mm3": 8.139084961555909e-10,
+              "ok": true
+            },
+            {
+              "parameter": "boss",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": 1.007041672274056e-12,
+              "volume_error_mm3": 3.3900501295036634e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": -0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -1.1396300569899154e-12,
+              "volume_error_mm3": 1.8321300032653198e-09,
+              "ok": true
+            },
+            {
+              "parameter": "bore",
+              "step": 0.0009,
+              "flipped": [],
+              "flipped_f32": [],
+              "area_error_mm2": -6.793593465559411e-13,
+              "volume_error_mm3": 1.3268645904229714e-09,
+              "ok": true
+            }
+          ],
+          "triangles": 29122,
+          "ok": true
+        }
+      ],
+      "ok": true
+    }
+  }
+}

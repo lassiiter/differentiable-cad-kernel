@@ -27,6 +27,8 @@ All twelve [renderer STEP files](raised_native113.json) matched the hashes of th
 
 ## Remaining failure
 
+The [annular cap study](annulus.md) extends this test to all parts and resolutions.
+
 A [wider edit check](raised_trust113.json) selected the resolution with the thinnest triangles for each of four fitted parts. Of 16 edits, two inverted two triangles each on the top annulus of H01 at 384 segments. Decreasing the post radius by 0.0009 mm or increasing the bore radius by that amount triggered it. The cap has just one hole. The nominal mesh passes at both precisions. A local derivative check alone does not guarantee orientation over the full edit interval.
 
 ## Reproduction

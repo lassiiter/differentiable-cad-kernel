@@ -3581,6 +3581,13 @@ fn earcut_polygon_with_holes(
         mesh.vertices.push(v.z as f32);
     }
 
+    if let Some(tris) = trim_ring::cap(outer_2d, inner_2d) {
+        for [a, b, c] in tris {
+            mesh.indices.extend(if reversed { [a, c, b] } else { [a, b, c] });
+        }
+        return Some(mesh);
+    }
+
     // A failed or empty triangulation must NOT silently produce a capless
     // (non-watertight) solid — signal the caller to fall back to the
     // bridge/ear-clip path instead.

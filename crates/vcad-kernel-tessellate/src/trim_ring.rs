@@ -247,3 +247,95 @@ pub(super) fn rings(
     }
     Some(mesh)
 }
+
+/// A convex hole in a convex quadrilateral. Join each side to its
+/// supporting rim vertex, then fan the intervening clockwise rim edges
+/// to the shared outer corner. Support order is invariant under uniform
+/// scaling and translation of the bore, unlike distance-based flips.
+/// Use only strictly nested, consistently wound, nondegenerate rings.
+pub(super) fn cap(outer: &[(f64, f64)], holes: &[Vec<(f64, f64)>]) -> Option<Vec<[u32; 3]>> {
+    let [hole] = holes else { return None };
+    let m = hole.len();
+    if outer.len() != 4 || m < 12 {
+        return None;
+    }
+    let point = |(x, y)| Point2::new(x, y);
+    let side = |i: usize| point(outer[i % 4]);
+    let rim = |i: usize| point(hole[i % m]);
+    let scale = (0..4)
+        .map(|i| (side(i) - side(i + 1)).norm_squared())
+        .fold(0., f64::max);
+    if !scale.is_finite() || scale <= 0. {
+        return None;
+    }
+    let eps = 1e-13 * scale;
+    if (0..m).any(|i| det(rim(i), rim(i + 1), rim(i + 2)) >= -eps) {
+        return None;
+    }
+    let mut support = [0; 4];
+    for (i, index) in support.iter_mut().enumerate() {
+        let (a, b) = (side(i), side(i + 1));
+        if det(a, b, side(i + 2)) <= eps {
+            return None;
+        }
+        let mut best = f64::INFINITY;
+        for j in 0..m {
+            let distance = det(a, b, rim(j));
+            if !distance.is_finite() || distance <= eps {
+                return None;
+            }
+            if distance < best - eps {
+                best = distance;
+                *index = j;
+            }
+        }
+    }
+    let mut tris = Vec::with_capacity(m + 4);
+    let idx = |i: usize| (4 + i % m) as u32;
+    for i in 0..4 {
+        let k = support[i];
+        let n = (support[(i + 3) % 4] + m - k) % m;
+        tris.push([i as u32, ((i + 1) % 4) as u32, idx(k)]);
+        for j in k..k + n {
+            if det(side(i), rim(j), rim(j + 1)) <= eps {
+                return None;
+            }
+            tris.push([i as u32, idx(j), idx(j + 1)]);
+        }
+    }
+    (tris.len() == m + 4).then_some(tris)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::cap;
+    use std::f64::consts::TAU;
+
+    #[test]
+    fn cap_support_survives_near_corner_radius_and_translation() {
+        let outer = [(0., 0.), (12., 0.), (12., 10.), (0., 10.)];
+        let circle = |x: f64, y: f64, r: f64| {
+            (0..384)
+                .map(|i| {
+                    let (s, c) = (-TAU * i as f64 / 384.).sin_cos();
+                    (x + r * c, y + r * s)
+                })
+                .collect::<Vec<_>>()
+        };
+        let tris = cap(&outer, &[circle(6., 5., 2.)]).unwrap();
+        assert_eq!(tris.len(), 388);
+        for dx in [-0.0005, 0., 0.0005] {
+            for dr in [-0.0005, 0., 0.0005] {
+                assert_eq!(
+                    cap(&outer, &[circle(0.6 + dx, 9.4, 0.5 + dr)]).unwrap(),
+                    tris
+                );
+            }
+        }
+        assert!(cap(&outer, &[circle(0.5, 3., 0.5)]).is_none());
+        assert!(cap(&outer, &[circle(1., 3., 2.)]).is_none());
+        let mut concave = circle(6., 5., 2.);
+        concave[5] = (6., 5.);
+        assert!(cap(&outer, &[concave]).is_none());
+    }
+}

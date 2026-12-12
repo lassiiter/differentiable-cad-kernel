@@ -1,5 +1,7 @@
 # Replaying ignored Rust cases against OpenCASCADE
 
+[Planar cap connectivity](bore_cap.md) checks eight corner transitions, normal motion and the earlier build's regression suite.
+
 [Moving roof grids](bore_motion.md) resolves the three roof transitions and isolates a separate flat-cap transition near a corner.
 
 [Round through cuts](bore.md) compares polynomial roof intersections with OCCT and disk integrals, including three changes in mesh connectivity.

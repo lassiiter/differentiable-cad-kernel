@@ -108,7 +108,8 @@ pub(crate) fn plan_edge_merges(solid: &BRepSolid) -> EdgeMergePlan {
         v1: VertexId,
         faces: Option<(vcad_kernel_topo::FaceId, vcad_kernel_topo::FaceId)>,
     }
-    let mut info: HashMap<EdgeId, EdgeInfo> = HashMap::new();
+    // The first visited edge fixes chain order and traversal in the file.
+    let mut info = std::collections::BTreeMap::<EdgeId, EdgeInfo>::new();
     for (eid, edge) in &topo.edges {
         let he = edge.half_edge;
         let v0 = topo.half_edges[he].origin;

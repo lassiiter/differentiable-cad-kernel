@@ -125,6 +125,18 @@ pub struct Solid {
     pub void_shells: Vec<ShellId>,
 }
 
+/// Material coordinates of the complete strips of a partial revolution.
+/// References are local to this topology and survive rigid transforms.
+#[derive(Debug, Clone)]
+pub struct PartialTurn {
+    /// Start and finish planes, in angular order.
+    pub meridians: [FaceId; 2],
+    /// Each pair of angular rails follows the solid's outward loop order.
+    pub strips: std::collections::BTreeMap<FaceId, [Vec<VertexId>; 2]>,
+    /// Carrier of the common axis and angular fraction at each station.
+    pub stations: std::collections::BTreeMap<VertexId, (FaceId, f64)>,
+}
+
 /// The topology data structure — arena-based storage for all B-rep entities.
 #[derive(Debug, Clone)]
 pub struct Topology {
@@ -142,6 +154,8 @@ pub struct Topology {
     pub shells: SlotMap<ShellId, Shell>,
     /// All solids.
     pub solids: SlotMap<SolidId, Solid>,
+    /// Present only for intact partial revolutions.
+    pub partial_turn: Option<Box<PartialTurn>>,
 }
 
 impl Topology {
@@ -155,6 +169,7 @@ impl Topology {
             faces: SlotMap::with_key(),
             shells: SlotMap::with_key(),
             solids: SlotMap::with_key(),
+            partial_turn: None,
         }
     }
 
@@ -172,6 +187,8 @@ impl Topology {
 
     /// Insert a half-edge with the given origin vertex.
     pub fn add_half_edge(&mut self, origin: VertexId) -> HalfEdgeId {
+        // Splitting a contour invalidates its original angular rails.
+        self.partial_turn = None;
         let he_id = self.half_edges.insert(HalfEdge {
             origin,
             twin: None,
@@ -239,6 +256,7 @@ impl Topology {
 
     /// Add an inner loop (hole) to a face.
     pub fn add_inner_loop(&mut self, face_id: FaceId, inner_loop: LoopId) {
+        self.partial_turn = None;
         self.faces[face_id].bezier_grid = None;
         self.faces[face_id].inner_loops.push(inner_loop);
         self.loops[inner_loop].face = Some(face_id);

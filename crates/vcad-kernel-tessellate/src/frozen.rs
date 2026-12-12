@@ -523,7 +523,8 @@ pub fn face_frame(surface: &dyn Surface) -> FaceFrame {
 }
 
 impl FaceFrame {
-    fn axis_line(&self) -> Option<(Point3, Vec3)> {
+    /// Origin and unit direction of a cylinder or cone axis.
+    pub fn axis_line(&self) -> Option<(Point3, Vec3)> {
         match *self {
             Self::Cylinder { center, axis, .. } => Some((center, axis)),
             Self::Cone { apex, axis, .. } => Some((apex, axis)),
@@ -962,6 +963,20 @@ pub fn signature_with_index(brep: &BRepSolid, ci: &CanonicalIndex) -> TopologySi
     for fh in face_hashes {
         fnv(&mut hash, &fh.to_le_bytes());
     }
+    // Intact partial turns also have a material ordering. Fingerprint
+    // every rail's canonical indices so a close pair can be resolved by
+    // station without weakening the ambiguity guard on other solids.
+    if let Some(turn) = &topo.partial_turn {
+        fnv(&mut hash, b"partial-turn");
+        for rails in turn.strips.values() {
+            for rail in rails {
+                fnv(&mut hash, &(rail.len() as u64).to_le_bytes());
+                for v in rail {
+                    fnv(&mut hash, &ci.vertex_index[v].to_le_bytes());
+                }
+            }
+        }
+    }
 
     TopologySignature {
         vertices: ci.vertices.len(),
@@ -1203,6 +1218,9 @@ fn tessellate_face_for_capture(
     let face = &topo.faces[face_id];
     let surface = &brep.geometry.surfaces[face.surface_index];
     let reversed = face.orientation == Orientation::Reversed;
+    if let Some(mesh) = crate::partial_strip(topo, &brep.geometry, face_id, Some(precise)) {
+        return mesh;
+    }
     if let Some(grid) = face.bezier_grid {
         return crate::spline_grid(
             surface.as_ref(),
@@ -1514,7 +1532,8 @@ fn capture_plan_inner(
         let corner_grid = kind == SurfaceKind::Sphere
             && !precise.is_empty()
             && topo.loop_len(face.outer_loop) == 3;
-        let vertex_tol = if corner_grid { 1e-8 } else { VERTEX_MATCH_TOL };
+        let exact_grid = corner_grid || (topo.partial_turn.is_some() && !precise.is_empty());
+        let vertex_tol = if exact_grid { 1e-8 } else { VERTEX_MATCH_TOL };
         for (v, mapped) in local_map.iter_mut().enumerate() {
             if !used[v] {
                 continue;
@@ -1570,7 +1589,7 @@ fn capture_plan_inner(
             };
 
             let candidate = find_near(&dedup, &base_positions, &position).filter(|&i| {
-                !corner_grid || (base_positions[i as usize] - position).norm_squared() < vertex_tol * vertex_tol
+                !exact_grid || (base_positions[i as usize] - position).norm_squared() < vertex_tol * vertex_tol
             });
             let idx = match candidate {
                 Some(existing) => {
@@ -2032,6 +2051,15 @@ fn evaluate_plan_impl(
                     return Err(FrozenError::CorrespondenceLost { node: i, distance });
                 }
                 p
+            }
+            NodeRecipe::TopoVertex { vertex } if topo.partial_turn.is_some() => {
+                let id = ci.vertices.get(vertex as usize).ok_or(FrozenError::RecipeOutOfRange)?;
+                let q = topo.vertices[*id].point;
+                let distance = (q - anchor).norm();
+                if !distance.is_finite() || distance > MATCH_TOL {
+                    return Err(FrozenError::CorrespondenceLost { node: i, distance });
+                }
+                q
             }
             NodeRecipe::TopoVertex { .. } => {
                 let (best, second_d2) = resolve_vertex(&anchor);

@@ -124,6 +124,8 @@ enum SurfInfo {
     /// paired with the centroid of its referencing face vertices to
     /// disambiguate distinct coplanar pads/flanges.
     Plane {
+        /// Structural identity of either end of an intact partial turn.
+        meridian: Option<usize>,
         /// Unit normal.
         normal: Vec3,
         /// A point on the plane.
@@ -216,6 +218,7 @@ fn surf_info(s: &dyn Surface, ref_point: Option<Point3>) -> Result<SurfInfo, Dif
         SurfaceKind::Plane => {
             let p = crate::downcast::<Plane>(s, SurfaceKind::Plane)?;
             Ok(SurfInfo::Plane {
+                meridian: None,
                 normal: *p.normal_dir.as_ref(),
                 origin: p.origin,
                 ref_point,
@@ -302,6 +305,9 @@ fn build_infos(brep: &BRepSolid) -> Result<Vec<(usize, SurfInfo)>, DiffError> {
             Point3::new(sum.x * inv, sum.y * inv, sum.z * inv)
         });
         let mut info = surf_info(brep.geometry.surfaces[sidx].as_ref(), ref_point)?;
+        if let (Some(turn), SurfInfo::Plane { meridian, .. }) = (&topo.partial_turn, &mut info) {
+            *meridian = turn.meridians.iter().position(|&id| topo.faces[id].surface_index == sidx);
+        }
         if let SurfInfo::Torus { seam, .. } = &mut info {
             *seam = split.get(&sidx).copied();
         }
@@ -315,12 +321,12 @@ fn reject(v: Vec3, axis: Vec3) -> Vec3 {
     v - axis * v.dot(axis)
 }
 
-/// Distance from `p` to a cone surface (signed radial offset in normal direction).
+/// Signed radial offset of a reference point in the cone normal direction.
 fn cone_point_residual(apex: Point3, axis: Vec3, half_angle: f64, p: Point3) -> f64 {
     let d = p - apex;
     let h = d.dot(axis);
     let rho = (d - axis * h).norm();
-    (rho * half_angle.cos() - h * half_angle.sin()).abs()
+    rho * half_angle.cos() - h * half_angle.sin()
 }
 
 /// Distinguish the complementary patches on a split circular rim.
@@ -340,14 +346,16 @@ fn same_surface(a: &SurfInfo, b: &SurfInfo, tols: &SynthTols) -> bool {
                 normal: na,
                 origin: oa,
                 ref_point: ra,
+                meridian: ma,
             },
             SurfInfo::Plane {
                 normal: nb,
                 origin: ob,
                 ref_point: rb,
+                meridian: mb,
             },
         ) => {
-            if na.cross(*nb).norm() >= tols.angle_tol {
+            if ma != mb || na.cross(*nb).norm() >= tols.angle_tol {
                 return false;
             }
             if (*oa - *ob).dot(*na).abs() >= tols.match_tol {
@@ -409,9 +417,13 @@ fn same_surface(a: &SurfInfo, b: &SurfInfo, tols: &SynthTols) -> bool {
             }
             match (ra, rb) {
                 (Some(p_a), Some(p_b)) => {
+                    // A trim's mean vertex lies inside a conical sector.
+                    // Compare signed support distances at both centroids.
                     (*p_a - *p_b).norm() < tols.ref_tol
-                        && cone_point_residual(*pb, *ab, *hb, *p_a) < tols.match_tol
-                        && cone_point_residual(*pa, *aa, *ha, *p_b) < tols.match_tol
+                        && [*p_a, *p_b].into_iter().all(|p| {
+                            (cone_point_residual(*pb, *ab, *hb, p)
+                                - cone_point_residual(*pa, *aa, *ha, p)).abs() < tols.match_tol
+                        })
                 }
                 _ => (*pa - *pb).norm() < tols.match_tol,
             }

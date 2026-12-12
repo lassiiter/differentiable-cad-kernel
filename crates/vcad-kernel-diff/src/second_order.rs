@@ -211,12 +211,20 @@ pub fn evaluate_with_second_derivative(
                 let x = topo.vertices[vid].point;
                 anchor_check(i, &x, &plan.base_positions[i])?;
                 let incident = vertex_incident_surfaces(brep, &ctx, vid, &x);
-                let rows1: Vec<ConstraintRow> = assemble_vertex_rows(brep, &incident, vel, &x)?
+                let rows1: Vec<ConstraintRow> = assemble_vertex_rows(brep, vid, &incident, vel, &x)?
                     .into_iter()
                     .map(|(_, row)| row)
                     .collect();
                 let xdot = solve_vertex_velocity(&rows1)?;
-                let rows2 = assemble_vertex_rows_second(brep, &incident, seeding, &x, &xdot)?;
+                let mut rows2 = assemble_vertex_rows_second(brep, &incident, seeding, &x, &xdot)?;
+                // The second-order implicit solve supports fixed axes.
+                // In this regime the material tangential constraint is
+                // linear in the projected acceleration of the carrier.
+                if topo.partial_turn.is_some() {
+                    let mut extra = Vec::new();
+                    crate::seam::partial_turn_rows(brep, vid, acc, &x, &mut extra);
+                    rows2.extend(extra.into_iter().map(|(_, row)| row));
+                }
                 let xddot = solve_vertex_velocity(&rows2)?;
                 positions.push(x);
                 velocities.push(xdot);

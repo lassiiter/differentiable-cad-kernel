@@ -2497,6 +2497,57 @@ fn fill_tiny_boundary_loops(
     }
 }
 
+/// Tessellate each pair of shared angular rails in lockstep. A rail on
+/// the axis reduces to one vertex, including at a pointed cone.
+fn partial_strip(
+    topo: &Topology,
+    geom: &GeometryStore,
+    id: FaceId,
+    mut precise: Option<&mut Vec<Point3>>,
+) -> Option<TriangleMesh> {
+    let [a, b] = topo.partial_turn.as_ref()?.strips.get(&id)?;
+    let face = &topo.faces[id];
+    let support = geom.surfaces[face.surface_index].as_ref();
+    let mut mesh = TriangleMesh::new();
+    let mut points = Vec::new();
+    let mut map = std::collections::BTreeMap::new();
+    let mut rail = |ids: &[vcad_kernel_topo::VertexId]| -> Vec<u32> {
+        ids.iter()
+            .map(|&v| {
+                *map.entry(v).or_insert_with(|| {
+                    let p = topo.vertices[v].point;
+                    let uv = frozen::invert_uv(support, &p).unwrap_or(Point2::new(0., 0.));
+                    let normal = *support.normal(uv);
+                    let n = if face.orientation == Orientation::Reversed {
+                        -normal
+                    } else {
+                        normal
+                    };
+                    let index = points.len() as u32;
+                    points.push(p);
+                    mesh.vertices.extend([p.x as f32, p.y as f32, p.z as f32]);
+                    mesh.normals.extend([n.x as f32, n.y as f32, n.z as f32]);
+                    index
+                })
+            })
+            .collect()
+    };
+    let (left, right) = (rail(a), rail(b));
+    for (a, b) in left.windows(2).zip(right.windows(2)) {
+        if a[0] != a[1] {
+            mesh.indices.extend([a[0], a[1], b[1]]);
+        }
+        if b[0] != b[1] {
+            mesh.indices.extend([a[0], b[1], b[0]]);
+        }
+    }
+    if let Some(buf) = precise.as_mut() {
+        buf.extend(points);
+    }
+    align_winding_to_normals(&mut mesh);
+    Some(mesh)
+}
+
 /// Tessellate a single B-rep face.
 fn tessellate_face(
     topo: &Topology,
@@ -2504,6 +2555,9 @@ fn tessellate_face(
     face_id: FaceId,
     params: &TessellationParams,
 ) -> TriangleMesh {
+    if let Some(mesh) = partial_strip(topo, geom, face_id, None) {
+        return mesh;
+    }
     let face = &topo.faces[face_id];
     let surface = &geom.surfaces[face.surface_index];
     let reversed = face.orientation == Orientation::Reversed;

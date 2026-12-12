@@ -420,6 +420,11 @@ pub(crate) fn vertex_incident_surfaces(
     x: &Point3,
 ) -> BTreeSet<usize> {
     let mut incident: BTreeSet<usize> = ctx.adjacent.get(&vid).cloned().unwrap_or_default();
+    // Intact sectors have paired rims. The opposite meridian at a
+    // half turn lies on the same infinite plane with different motion.
+    if brep.topology.partial_turn.as_ref().is_some_and(|s| s.stations.contains_key(&vid)) {
+        return incident;
+    }
     let tol = ctx.incidence_tol;
     let slab = (x.z / ctx.slab_width).floor() as i64;
     let patches = ctx.patch_slabs.get(&slab).into_iter().flatten();
@@ -482,7 +487,105 @@ pub(crate) enum RowSource {
         surface: usize,
         tangent: Vec3,
         offset: Vec3,
+        spin: Option<MeridianSpin>,
     },
+}
+
+/// Complete the tangential equation with the projected center velocity
+/// and the angular rates of the cut planes at a fixed material fraction.
+pub(crate) fn partial_turn_rows(
+    brep: &BRepSolid,
+    vertex: VertexId,
+    seeding: &ParamSeeding,
+    x: &Point3,
+    rows: &mut Vec<(RowSource, ConstraintRow)>,
+) {
+    let topo = &brep.topology;
+    let Some(turn) = &topo.partial_turn else {
+        return;
+    };
+    let Some(&(wall, fraction)) = turn.stations.get(&vertex) else {
+        return;
+    };
+    let surface = topo.faces[wall].surface_index;
+    let support = brep.geometry.surfaces[surface].as_ref();
+    let Some((origin, axis)) = vcad_kernel_tessellate::frozen::face_frame(support).axis_line()
+    else {
+        return;
+    };
+    let delta = *x - origin;
+    let offset = axis * delta.dot(axis);
+    let radial = delta - offset;
+    let radius = radial.norm();
+    let mut push = |tangent: Vec3, spin: Option<MeridianSpin>| {
+        let mut rhs: f64 = seeding
+            .get(surface)
+            .iter()
+            .map(|&s| rim_rhs(s, tangent, offset))
+            .sum();
+        if let Some(spin) = spin {
+            for (id, weight) in spin.weights() {
+                for seed in seeding.get(id) {
+                    if let crate::SurfaceSeed::Rotate { angular_velocity } = seed {
+                        rhs += spin.arm.dot(*angular_velocity) * weight;
+                    }
+                }
+            }
+        }
+        rows.push((
+            RowSource::Rim {
+                surface,
+                tangent,
+                offset,
+                spin,
+            },
+            ConstraintRow {
+                gradient: tangent,
+                rhs,
+            },
+        ));
+    };
+    if radius > 1e-9 {
+        let planes = turn.meridians.map(|id| topo.faces[id].surface_index);
+        let spin = MeridianSpin {
+            planes,
+            fraction,
+            arm: axis * radius,
+        };
+        push(axis.cross(radial) / radius, Some(spin));
+    } else {
+        // A point on the axis follows it in both transverse directions,
+        // even when the meridians coincide at half a turn. At an apex
+        // the cone equation has zero gradient, so also track its height.
+        let u = axis
+            .cross(if axis.x.abs() < 0.9 {
+                Vec3::x()
+            } else {
+                Vec3::y()
+            })
+            .normalize();
+        push(u, None);
+        push(axis.cross(u), None);
+        if delta.norm() < 1e-9 && support.surface_type() == vcad_kernel_geom::SurfaceKind::Cone {
+            push(axis, None);
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct MeridianSpin {
+    planes: [usize; 2],
+    fraction: f64,
+    pub(crate) arm: Vec3,
+}
+
+impl MeridianSpin {
+    pub(crate) fn weights(self) -> [(usize, f64); 2] {
+        [
+            (self.planes[0], 1. - self.fraction),
+            (self.planes[1], self.fraction),
+        ]
+    }
 }
 
 /// The first variation of the projected rim center along its tangent
@@ -507,7 +610,7 @@ pub(crate) fn rim_row(
         .map(|&seed| rim_rhs(seed, tangent, offset))
         .sum();
     Some((
-        RowSource::Rim { surface, tangent, offset },
+        RowSource::Rim { surface, tangent, offset, spin: None },
         ConstraintRow { gradient: tangent, rhs },
     ))
 }
@@ -656,11 +759,13 @@ fn carry_rows(
 /// check — disagreement is a hard error, never a silent average.
 pub(crate) fn assemble_vertex_rows(
     brep: &BRepSolid,
+    vertex: VertexId,
     incident: &BTreeSet<usize>,
     seeding: &ParamSeeding,
     x: &Point3,
 ) -> Result<Vec<(RowSource, ConstraintRow)>, DiffError> {
     let mut rows = Vec::new();
+    partial_turn_rows(brep, vertex, seeding, x, &mut rows);
     // Adjacent swept patches share *material* corners. At a fine resolution
     // their normals can be almost parallel, making an implicit intersection
     // ill-conditioned. Take the corner motion directly, retaining every
@@ -790,7 +895,7 @@ pub fn evaluate_with_sensitivity(
                 let x = topo.vertices[vid].point;
                 anchor_check(i, &x, &plan.base_positions[i])?;
                 let incident = vertex_incident_surfaces(brep, &ctx, vid, &x);
-                let rows: Vec<ConstraintRow> = assemble_vertex_rows(brep, &incident, seeding, &x)?
+                let rows: Vec<ConstraintRow> = assemble_vertex_rows(brep, vid, &incident, seeding, &x)?
                     .into_iter()
                     .map(|(_, row)| row)
                     .collect();
@@ -892,4 +997,46 @@ pub fn volume_with_derivative(seam: &SeamMesh) -> (f64, f64) {
         .collect();
     let vol = mesh_volume(&pts, &seam.triangles);
     (vol.real, vol.dual)
+}
+
+#[cfg(test)]
+#[test]
+fn partial_turn_transports_material_angles_and_their_pullbacks() {
+    use vcad_kernel_sketch::{revolve, SketchProfile};
+    use vcad_kernel_tessellate::frozen::{capture_plan, evaluate_plan};
+    use vcad_kernel_tessellate::TessellationParams;
+
+    let profile = SketchProfile::rectangle(Point3::new(5., 0., 0.), Vec3::x(), Vec3::z(), 3., 10.);
+    let build = |a| revolve(&profile, Point3::origin(), Vec3::z(), a).unwrap();
+    for degrees in [0.1_f64, 90., 180., 227.5, 359.999] {
+        let a = degrees.to_radians();
+        let h = 1e-7;
+        let base = build(a);
+        let plus = build(a + h);
+        let minus = build(a - h);
+        let plan = capture_plan(&base, &TessellationParams::from_segments(192)).unwrap();
+        let prepared = crate::prepare_synthesis(&base).unwrap();
+        let seed = crate::synthesize_from_builds(&prepared, &plus, &minus, h).unwrap();
+        let seam = evaluate_with_sensitivity(&base, &plan, &seed).unwrap();
+        let hi = evaluate_plan(&plus, &plan).unwrap();
+        let lo = evaluate_plan(&minus, &plan).unwrap();
+        let mut weights = Vec::new();
+        let mut expected = 0.;
+        for (i, p) in seam.positions.iter().enumerate() {
+            let fraction = p.y.atan2(p.x).rem_euclid(std::f64::consts::TAU) / a;
+            let velocity = Vec3::new(-p.y, p.x, 0.) * fraction;
+            let fd = (hi.positions[i] - lo.positions[i]) / (2. * h);
+            let u = i as f64;
+            let w = Vec3::new(u.cos(), (u * 0.73).sin(), u.sin());
+            weights.push(w);
+            expected += w.dot(velocity);
+            assert!((velocity - fd).norm() < 1e-6);
+            assert!((velocity - seam.velocities[i]).norm() < 1e-6);
+        }
+        let pullback = crate::evaluate_with_pullback(&base, &plan, &weights).unwrap();
+        assert!((pullback.contract_checked(&seed).unwrap() - expected).abs() < 1e-5);
+        let intervals = seam.positions.len() / 4 - 1;
+        let dv = 0.5 * 10. * (64. - 25.) * (a / intervals as f64).cos();
+        assert!((volume_with_derivative(&seam).1 - dv).abs() < 1e-5);
+    }
 }

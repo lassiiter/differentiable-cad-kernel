@@ -420,6 +420,13 @@ fn accumulate_row(
         cot.add_scalar(slot, col * lambda);
     }
 
+    // Pull the interpolated angular motion back to both meridian planes.
+    if let RowSource::Rim { spin: Some(spin), .. } = *source {
+        for (plane, weight) in spin.weights() {
+            cots.entry(plane).or_default().rotate += spin.arm * (lambda * weight);
+        }
+    }
+
     // Tangency rows also depend linearly on the incident plane's rotation.
     if let RowSource::Tangency {
         plane,
@@ -530,7 +537,7 @@ pub fn evaluate_with_pullback(
                 let x = topo.vertices[vid].point;
                 anchor_check(i, &x, &plan.base_positions[i])?;
                 let incident = vertex_incident_surfaces(brep, &ctx, vid, &x);
-                let sourced = assemble_vertex_rows(brep, &incident, &empty, &x)?;
+                let sourced = assemble_vertex_rows(brep, vid, &incident, &empty, &x)?;
                 let rows: Vec<ConstraintRow> = sourced.iter().map(|(_, row)| *row).collect();
                 let (m, dep_alphas) = row_pullbacks_with_checks(&rows);
                 for ((source, _), mj) in sourced.iter().zip(&m) {

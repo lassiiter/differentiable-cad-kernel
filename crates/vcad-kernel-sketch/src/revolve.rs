@@ -155,10 +155,9 @@ pub fn revolve(
     }
     let ccw = shoelace > 0.0;
 
-    // Angular facet count for swept faces that have no analytic surface
-    // (partial revolutions, cones): one facet per ~11.25° matches the
-    // default 32-segment circle tessellation.
-    let n_steps = ((angle / (2.0 * PI) * 32.0).ceil() as usize).max(1);
+    // Keep the rim sampling fixed as the angle varies. Each entire arc
+    // bounds a single pair of analytic faces, including across half turns.
+    let n_steps = 192;
 
     // Vertex rings: rings[j][i] = profile vertex i rotated by j·angle/n.
     // Full revolutions only need ring 0 (the seam).
@@ -171,7 +170,11 @@ pub fn revolve(
             .iter()
             .map(|seg| {
                 let p = profile.to_3d(seg.start());
-                let pr = rotate_point(&p, &axis_origin, axis.as_ref(), theta);
+                let pr = if radial(&p).norm() < tol.linear {
+                    p
+                } else {
+                    rotate_point(&p, &axis_origin, axis.as_ref(), theta)
+                };
                 get_or_create_vertex(&mut vertex_cache, &mut topo, pr)
             })
             .collect();
@@ -181,6 +184,8 @@ pub fn revolve(
     let end_verts: Vec<VertexId> = rings[n_rings - 1].clone();
 
     let mut all_faces = Vec::new();
+    let mut strips = std::collections::BTreeMap::new();
+    let mut carriers = vec![None; n_segments];
     let mut he_map: HashMap<([i64; 3], [i64; 3]), HalfEdgeId> = HashMap::new();
 
     // Build revolution faces for each line segment
@@ -281,38 +286,66 @@ pub fn revolve(
                 }
             }
         } else {
-            // Partial revolution: faceted angular sweep. A single flat
-            // quad spanning the whole angle (the previous implementation)
-            // collapses to zero volume at 180° and misrepresents every
-            // other angle.
-            for j in 0..n_steps {
-                let theta0 = angle * j as f64 / n_steps as f64;
-                let theta1 = angle * (j + 1) as f64 / n_steps as f64;
-                all_faces.extend(build_facet_quad(
-                    &mut topo,
-                    &mut geom,
-                    &mut vertex_cache,
-                    &axis_origin,
-                    axis.as_ref(),
-                    &p_start,
-                    &p_end,
-                    theta0,
-                    theta1,
-                    ccw,
-                    &mut he_map,
-                    quantize_pt,
-                ));
+            // One trimmed support per generator. A common angular grid
+            // makes the two adjacent rims identical in opposite directions.
+            let mut verts: Vec<_> = rings.iter().map(|r| r[i]).collect();
+            verts.extend(rings.iter().rev().map(|r| r[next_i]));
+            verts.dedup();
+            if !ccw {
+                verts.reverse();
             }
+            let outward = if ccw { dt > 0. } else { dt < 0. };
+            let orient = if outward {
+                Orientation::Forward
+            } else {
+                Orientation::Reversed
+            };
+            let support: Box<dyn vcad_kernel_geom::Surface> =
+                match surf_type {
+                    RevolveSurfaceType::Plane { .. } => {
+                        let sign = if ccw { -dr.signum() } else { dr.signum() };
+                        Box::new(Plane::from_normal(p_start, *axis.as_ref() * sign))
+                    }
+                    RevolveSurfaceType::Cylinder { radius } => Box::new(
+                        CylinderSurface::with_axis(axis_origin, *axis.as_ref(), radius),
+                    ),
+                    RevolveSurfaceType::Cone { apex, half_angle } => {
+                        let base = if on_axis[i] { p_end } else { p_start };
+                        let sense = (base - apex).dot(axis.as_ref()).signum();
+                        Box::new(ConeSurface {
+                            apex,
+                            half_angle,
+                            axis: Dir3::new_normalize(*axis.as_ref() * sense),
+                            ref_dir: Dir3::new_normalize(reference),
+                        })
+                    }
+                };
+            let orientation = if matches!(surf_type, RevolveSurfaceType::Plane { .. }) {
+                Orientation::Forward
+            } else {
+                orient
+            };
+            let idx = geom.add_surface(support);
+            let id = add_loop_face(
+                &mut topo,
+                idx,
+                orientation,
+                &verts,
+                &mut he_map,
+                quantize_pt,
+            );
+            all_faces.push(id);
+            if !matches!(surf_type, RevolveSurfaceType::Plane { .. }) {
+                carriers[i] = Some(id);
+                carriers[next_i] = Some(id);
+            }
+            let order = if ccw { [i, next_i] } else { [next_i, i] };
+            strips.insert(id, order.map(|k| rings.iter().map(|r| r[k]).collect()));
         }
     }
 
-    // For partial revolution, add closing side faces. Their loop winding
-    // must run opposite to the adjacent facet-quad edges so twins pair,
-    // which depends on the profile winding (see build_facet_quad).
+    // Close the two meridians against the swept faces.
     if !is_full {
-        // For a CCW profile the facet quads' θ=0 edge runs next_i → i, so
-        // the start cap walks the profile forward (not reversed); at
-        // θ=angle the quad edge runs i → next_i, so the end cap reverses.
         let start_face = build_side_face(
             &mut topo,
             &mut geom,
@@ -332,6 +365,20 @@ pub fn revolve(
             ccw,
         );
         all_faces.push(end_face);
+        if let Some(axis_face) = carriers.iter().flatten().copied().next() {
+            let mut stations = std::collections::BTreeMap::new();
+            for (j, ring) in rings.iter().enumerate() {
+                for (i, &v) in ring.iter().enumerate() {
+                    let fraction = j as f64 / n_steps as f64;
+                    stations.insert(v, (carriers[i].unwrap_or(axis_face), fraction));
+                }
+            }
+            topo.partial_turn = Some(Box::new(vcad_kernel_topo::PartialTurn {
+                meridians: [start_face, end_face],
+                strips,
+                stations,
+            }));
+        }
     }
 
     // Pair twin half-edges
@@ -594,94 +641,7 @@ fn build_full_annular_face(
     face_id
 }
 
-/// One angular facet of a swept profile segment: a planar quad between
-/// θ0 and θ1. Winding is chosen from the profile's (r, t) orientation so
-/// the quad normal points out of the solid: for a CCW profile the outward
-/// direction is (dt·radial − dr·axis), which corresponds to walking the
-/// quad start-edge before the θ1 arc.
-#[allow(clippy::too_many_arguments)]
-fn build_facet_quad<F>(
-    topo: &mut Topology,
-    geom: &mut GeometryStore,
-    vertex_cache: &mut HashMap<[i64; 3], VertexId>,
-    axis_origin: &Point3,
-    axis: &Vec3,
-    p_start: &Point3,
-    p_end: &Point3,
-    theta0: f64,
-    theta1: f64,
-    ccw: bool,
-    he_map: &mut HashMap<([i64; 3], [i64; 3]), HalfEdgeId>,
-    quantize_pt: F,
-) -> Option<vcad_kernel_topo::FaceId>
-where
-    F: Fn(Point3) -> [i64; 3],
-{
-    // Points on the axis are fixed by the rotation; keep them exact so the
-    // quantized vertex keys can't straddle a rounding boundary.
-    let rot = |p: &Point3, theta: f64| {
-        if point_to_line_distance(p, axis_origin, axis) < Tolerance::DEFAULT.linear {
-            *p
-        } else {
-            rotate_point(p, axis_origin, axis, theta)
-        }
-    };
-    let s0 = rot(p_start, theta0);
-    let s1 = rot(p_start, theta1);
-    let e0 = rot(p_end, theta0);
-    let e1 = rot(p_end, theta1);
-
-    let corners: [Point3; 4] = if ccw {
-        [s0, s1, e1, e0]
-    } else {
-        [s0, e0, e1, s1]
-    };
-
-    // An endpoint on the axis is fixed by the rotation, collapsing the
-    // quad to a triangle (a cone facet with its apex on the axis).
-    let quantize = &quantize_pt;
-    let mut corners: Vec<Point3> = corners.to_vec();
-    corners.dedup_by(|a, b| quantize(*a) == quantize(*b));
-    if corners.len() > 1 && quantize(corners[0]) == quantize(corners[corners.len() - 1]) {
-        corners.pop();
-    }
-    if corners.len() < 3 {
-        return None;
-    }
-    let last = corners.len() - 1;
-    let plane = Plane::new(
-        corners[0],
-        corners[1] - corners[0],
-        corners[last] - corners[0],
-    );
-    let surf_idx = geom.add_surface(Box::new(plane));
-
-    let vids: Vec<VertexId> = corners
-        .iter()
-        .map(|p| {
-            let key = quantize(*p);
-            *vertex_cache
-                .entry(key)
-                .or_insert_with(|| topo.add_vertex(*p))
-        })
-        .collect();
-
-    let hes: Vec<HalfEdgeId> = vids.iter().map(|&v| topo.add_half_edge(v)).collect();
-    let loop_id = topo.add_loop(&hes);
-    let face_id = topo.add_face(loop_id, surf_idx, Orientation::Forward);
-
-    for &he_id in &hes {
-        let he = &topo.half_edges[he_id];
-        let origin = topo.vertices[he.origin].point;
-        if let Some(next) = he.next {
-            let dest = topo.vertices[topo.half_edges[next].origin].point;
-            he_map.insert((quantize_pt(origin), quantize_pt(dest)), he_id);
-        }
-    }
-
-    Some(face_id)
-}
-
+/// Close a meridian with a plane oriented by the complete boundary.
 fn build_side_face<F>(
     topo: &mut Topology,
     geom: &mut GeometryStore,
@@ -693,35 +653,44 @@ fn build_side_face<F>(
 where
     F: Fn(Point3) -> [i64; 3],
 {
-    let positions: Vec<Point3> = verts.iter().map(|&v| topo.vertices[v].point).collect();
-    let n = positions.len();
-
-    // Create plane from vertices
-    let plane = if n >= 3 {
-        Plane::new(
-            positions[0],
-            positions[1] - positions[0],
-            positions[n - 1] - positions[0],
-        )
-    } else {
-        Plane::from_normal(positions[0], Vec3::z())
-    };
-    let surf_idx = geom.add_surface(Box::new(plane));
-
-    // Create half-edges
     let ordered_verts: Vec<VertexId> = if reversed {
         verts.iter().rev().copied().collect()
     } else {
         verts.to_vec()
     };
 
-    let hes: Vec<HalfEdgeId> = ordered_verts
-        .iter()
-        .map(|&v| topo.add_half_edge(v))
-        .collect();
-    let loop_id = topo.add_loop(&hes);
-    let face_id = topo.add_face(loop_id, surf_idx, Orientation::Forward);
+    let anchor = topo.vertices[ordered_verts[0]].point;
+    let normal = ordered_verts
+        .windows(2)
+        .fold(Vec3::new(0., 0., 0.), |sum, pair| {
+            sum + (topo.vertices[pair[0]].point - anchor)
+                .cross(topo.vertices[pair[1]].point - anchor)
+        });
+    let idx = geom.add_surface(Box::new(Plane::from_normal(anchor, normal)));
+    add_loop_face(
+        topo,
+        idx,
+        Orientation::Forward,
+        &ordered_verts,
+        he_map,
+        quantize_pt,
+    )
+}
 
+fn add_loop_face<F>(
+    topo: &mut Topology,
+    surface: usize,
+    orientation: Orientation,
+    verts: &[VertexId],
+    he_map: &mut HashMap<([i64; 3], [i64; 3]), HalfEdgeId>,
+    quantize_pt: F,
+) -> vcad_kernel_topo::FaceId
+where
+    F: Fn(Point3) -> [i64; 3],
+{
+    let hes: Vec<HalfEdgeId> = verts.iter().map(|&v| topo.add_half_edge(v)).collect();
+    let loop_id = topo.add_loop(&hes);
+    let face_id = topo.add_face(loop_id, surface, orientation);
     for &he_id in &hes {
         let he = &topo.half_edges[he_id];
         let origin = topo.vertices[he.origin].point;
@@ -752,12 +721,6 @@ fn pair_twin_half_edges(topo: &mut Topology, he_map: &HashMap<([i64; 3], [i64; 3
             }
         }
     }
-}
-
-fn point_to_line_distance(point: &Point3, line_origin: &Point3, line_dir: &Vec3) -> f64 {
-    let v = point - line_origin;
-    let proj = v.dot(line_dir) * line_dir;
-    (v - proj).norm()
 }
 
 fn rotate_point(point: &Point3, axis_origin: &Point3, axis: &Vec3, angle: f64) -> Point3 {
@@ -813,13 +776,19 @@ mod tests {
 
         let solid = revolve(&profile, Point3::origin(), Vec3::z(), PI / 2.0).unwrap();
 
-        // Partial revolutions sweep each profile segment into angular
-        // facets (90° → 8 steps at the default 32-per-turn density):
-        // 4 segments × 8 facets + 2 side caps.
-        assert_eq!(solid.topology.faces.len(), 4 * 8 + 2);
-
-        // 4 profile vertices × 9 rings.
-        assert_eq!(solid.topology.vertices.len(), 4 * 9);
+        let topo = &solid.topology;
+        assert_eq!(topo.faces.len(), 6);
+        assert_eq!(
+            topo.faces
+                .values()
+                .filter(|f| solid.geometry.surfaces[f.surface_index]
+                    .as_any()
+                    .is::<CylinderSurface>())
+                .count(),
+            2
+        );
+        assert_eq!(unpaired(&solid), 0);
+        assert_eq!(topo.vertices.len() + topo.faces.len(), topo.edges.len() + 2);
     }
 
     #[test]
@@ -891,8 +860,15 @@ mod tests {
     #[test]
     fn revolved_seams_follow_half_edge_order() {
         use vcad_kernel_math::Point2;
-        let points = [(0., 0.), (23., 0.), (29., 58.), (26., 58.), (20., 4.), (0., 4.)]
-            .map(|(x, y)| Point2::new(x, y));
+        let points = [
+            (0., 0.),
+            (23., 0.),
+            (29., 58.),
+            (26., 58.),
+            (20., 4.),
+            (0., 4.),
+        ]
+        .map(|(x, y)| Point2::new(x, y));
         let profile = SketchProfile::new(
             Point3::origin(),
             Vec3::x(),

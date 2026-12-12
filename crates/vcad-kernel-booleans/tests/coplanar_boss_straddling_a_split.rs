@@ -69,6 +69,15 @@ fn gear(teeth: usize, overhang: f64) -> BRepSolid {
             .unwrap()
             .into_brep()
             .expect("union returned no B-rep");
+        // Each paired segment must traverse the same endpoints in reverse.
+        // A spurious twin can break STEP loops even when the mesh welds.
+        let topo = &blank.topology;
+        for (id, h) in &topo.half_edges {
+            if let Some(twin) = h.twin {
+                assert_eq!(topo.half_edges[twin].twin, Some(id));
+                assert_eq!(h.origin, topo.half_edge_dest(twin), "tooth {i}");
+            }
+        }
     }
     blank
 }

@@ -54,3 +54,62 @@ $files = 'circle18','gear18','hub18','target19'
 $runs = foreach ($name in $files) { [PSCustomObject]@{ case=$name; log=(Get-Content "target/occt_inner/$name.log" -Raw) } }
 [PSCustomObject]@{ tests=$runs; repeats=(Get-Content target/occt_inner/gearrepeat18.json -Raw | ConvertFrom-Json) } | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 docs/results/occt_inner/fixtures/tests.json
 ```
+
+## Two gear fixes
+
+The arc splitter used to link the first edge of the first polygon to the last edge of the second, bypassing the actual shared arc. Matching reversed vertex pairs across the split repaired every loop gap and all edge counts. [With that fix alone](twins.json), both imports became valid single solids, yet the flush gear still lost 0.01866 mm³. Boundary sampling alone missed this error.
+
+At a cap junction, one rim segment may have no intermediate samples to fit a circle through. The writer now uses the actual plane and cylinder to reconstruct short arcs when the endpoints lie on their intersection. It leaves axial lines, ambiguous diameters and oblique cuts alone. [With both fixes](rims.json), all five STEP checks pass. The hub mesh defect remains visible in the separated case.
+
+| Gear | Relative volume error after pairing | With rim fix | Relative area error with rim fix | Largest sampled boundary error (mm) |
+|---|---:|---:|---:|---:|
+| Flush | 2.43e-6 | 1.20e-14 | 2.33e-14 | 5.10e-13 |
+| Overhanging | 2.43e-6 | 8.88e-16 | 2.55e-15 | 1.93e-14 |
+
+The fixture hashes identify local builds on parent `6f925f0f` with the split change first, then the writer change. To reproduce the intermediate result use this commit's `split.rs` with the parent writer. For the remaining commands use both fixes. The [regression data](suite19.json) includes version and binary hashes, limits, raw observations and both step sizes for frozen, rebuilt and OCCT differences. The 27 single-operation probes cover one example per public node. They do not establish derivatives of the full gear.
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path .\target\layer\pkg).Path
+$env:CUDA_VISIBLE_DEVICES = '-1'
+$env:OMP_NUM_THREADS = '1'
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:MKL_NUM_THREADS = '1'
+$python = '..\inverse-differentiable-renderer\.venv\Scripts\python.exe'
+$env:PYO3_PYTHON=(Resolve-Path $python).Path
+$env:CARGO_TARGET_DIR=(Resolve-Path target/occt_inner).Path + '\cargo'
+$env:CARGO_BUILD_JOBS='4'
+powershell -NoProfile -ExecutionPolicy Bypass -File validation/occt_inner/fixtures.ps1 twins *> target/occt_inner/fixture19.log; Get-Content target/occt_inner/fixture19.log -Tail 20
+$env:PYTHONPATH = (Resolve-Path .\target\occt_inner\pkg18).Path
+$env:CUDA_VISIBLE_DEVICES = '-1'
+$env:OMP_NUM_THREADS = '1'
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:MKL_NUM_THREADS = '1'
+$python = '..\inverse-differentiable-renderer\.venv\Scripts\python.exe'
+New-Item -ItemType Directory -Path docs/results/occt_inner/fixtures -Force | Out-Null
+& $python -B validation/occt_inner/fixtures.py twins docs/results/occt_inner/fixtures/twins.json
+powershell -NoProfile -ExecutionPolicy Bypass -File validation/occt_inner/fixtures.ps1 rims *> target/occt_inner/fixture20.log; Get-Content target/occt_inner/fixture20.log -Tail 20
+$env:PYTHONPATH = (Resolve-Path .\target\occt_inner\pkg18).Path
+$env:CUDA_VISIBLE_DEVICES = '-1'
+$env:OMP_NUM_THREADS = '1'
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:MKL_NUM_THREADS = '1'
+$python = '..\inverse-differentiable-renderer\.venv\Scripts\python.exe'
+New-Item -ItemType Directory -Path docs/results/occt_inner/fixtures -Force | Out-Null
+& $python -B validation/occt_inner/fixtures.py rims docs/results/occt_inner/fixtures/rims.json
+cargo build --locked --offline --release -p dcad-py --features extension-module
+if ($LASTEXITCODE -ne 0) {exit $LASTEXITCODE}
+New-Item -ItemType Directory -Force target/occt_inner/pkg19/dcad | Out-Null
+Copy-Item python/dcad/*.py target/occt_inner/pkg19/dcad
+Copy-Item target/occt_inner/cargo/release/_dcad.dll target/occt_inner/pkg19/dcad/_dcad.pyd
+
+$env:PYTHONPATH = (Resolve-Path .\target\occt_inner\pkg19).Path
+$env:CUDA_VISIBLE_DEVICES = '-1'
+$env:OMP_NUM_THREADS = '1'
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:MKL_NUM_THREADS = '1'
+$python = '..\inverse-differentiable-renderer\.venv\Scripts\python.exe'
+& $python -B -m pytest -q -p no:cacheprovider tests/test_gradcheck.py tests/test_boolean_intersections.py tests/test_sim_export.py *> target/occt_inner/pytest19.log
+cargo test --locked --offline --release --no-fail-fast *> target/occt_inner/rust19.log
+& $python -B -u validation/occt_inner/operations.py target/occt_inner/matrix19.json --frozen-steps 1e-5 5e-6
+& $python -B validation/occt_inner/fixture_summary.py 19 docs/results/occt_inner/fixtures/suite19.json
+```

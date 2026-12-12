@@ -1,0 +1,35 @@
+"""Collect fixture and regression evidence without replacing earlier rounds."""
+from pathlib import Path
+import hashlib
+import json
+import re
+import sys
+
+from summarize import ROOT, rust
+
+
+def text(name):
+    raw = (ROOT/name).read_bytes()
+    return raw.decode("utf-16" if raw.startswith(b"\xff\xfe") else "utf8").replace("\r\n", "\n")
+
+
+def collect(n):
+    matrix = json.loads(text(f"matrix{n}.json"))
+    assert all(r["ok"] for r in matrix["operations"].values())
+    package = ROOT/f"pkg{n}"/"dcad"/"_dcad.pyd"
+    digest = hashlib.sha256(package.read_bytes()).hexdigest()
+    assert digest == matrix["environment"]["sha256"]["_dcad.pyd"]
+    log = text(f"rust{n}.log")
+    cargo = rust(f"rust{n}.log")
+    assert cargo["groups"] and not cargo["failed"] and not cargo["errors"]
+    pytest = text(f"pytest{n}.log").strip().splitlines()[-1]
+    assert "passed" in pytest and "failed" not in pytest
+    tests = re.findall(r"^test (.*(?:gear_teeth|overhanging_teeth|split_cylinder_rims|through_hole_reconstructs|flanged_hub_mesh_validation).*?) \.\.\. ok$", log, re.M)
+    return dict(cargo=cargo, restored=tests, pytest=pytest, survey=matrix)
+
+
+if __name__ == "__main__":
+    n = int(sys.argv[1])
+    data = collect(n)
+    print(data["cargo"], data["restored"], data["pytest"], len(data["survey"]["operations"]))
+    Path(sys.argv[2]).write_text(json.dumps(data, indent=2, allow_nan=False)+"\n", encoding="utf8")

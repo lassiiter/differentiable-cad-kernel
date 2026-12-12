@@ -159,6 +159,38 @@ fn boolean_difference_reconstructs_arcs() {
 }
 
 #[test]
+fn split_cylinder_rims_have_no_transverse_chords() {
+    // Repeated flush bosses split the caps and leave some short rim
+    // segments with no intermediate vertex to fit a circle through.
+    let mut gear = make_cylinder(17.35, 8.0, 44);
+    for i in 0..16 {
+        let mut tooth = make_cube(1.2, 0.70, 8.0);
+        for t in [
+            Transform::translation(17.3, -0.42, 0.0),
+            Transform::rotation_z(std::f64::consts::TAU * i as f64 / 16.0),
+        ] {
+            for (_, v) in &mut tooth.topology.vertices {
+                v.point = t.apply_point(&v.point);
+            }
+            for s in &mut tooth.geometry.surfaces {
+                *s = s.transform(&t);
+            }
+        }
+        gear = boolean_op(&gear, &tooth, BooleanOp::Union, 44)
+            .unwrap()
+            .into_brep()
+            .unwrap();
+    }
+    let buf = write_step_to_buffer(&gear).unwrap();
+    let walls = cylindrical_face_edge_stats(&String::from_utf8_lossy(&buf));
+    assert!(walls.len() >= 16);
+    for (lines, arcs) in walls {
+        assert_eq!(lines, 2, "only the two axial sides should be straight");
+        assert!(arcs >= 2);
+    }
+}
+
+#[test]
 fn through_hole_reconstructs_full_circles() {
     // The annulus-style case from the field report: a plate with a round
     // through-hole. The plate faces carry the hole as full-circle inner

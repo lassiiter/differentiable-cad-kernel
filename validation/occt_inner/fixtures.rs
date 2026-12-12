@@ -74,6 +74,42 @@ fn main() {
         ("joined", hub(true), 32),
     ] {
         let path = Path::new(&base).join(name);
+        let t = &solid.as_brep().unwrap().topology;
+        let mut twin_errors = 0;
+        let mut orphans = 0;
+        let mut wrong_edges = 0;
+        for (id, h) in &t.half_edges {
+            if h.loop_id.is_none() {
+                continue;
+            }
+            if let Some(twin) = h.twin {
+                let other = &t.half_edges[twin];
+                if h.origin != t.half_edge_dest(twin)
+                    || other.origin != t.half_edge_dest(id)
+                    || other.twin != Some(id)
+                {
+                    if twin_errors < 2 {
+                        eprintln!(
+                            "{name} {id:?} {:?}->{:?} vs {:?}->{:?}",
+                            t.vertices[h.origin].point,
+                            t.vertices[t.half_edge_dest(id)].point,
+                            t.vertices[other.origin].point,
+                            t.vertices[t.half_edge_dest(twin)].point
+                        );
+                    }
+                    twin_errors += 1;
+                }
+            } else {
+                orphans += 1;
+            }
+            if let Some(e) = h.edge {
+                let start = t.edges[e].half_edge;
+                if start != id && h.twin != Some(start) {
+                    wrong_edges += 1;
+                }
+            }
+        }
+        eprintln!("{name} {twin_errors} twin errors {orphans} orphans {wrong_edges} wrong edges");
         let mesh = if n == 32 {
             solid.to_mesh(n)
         } else {

@@ -3310,13 +3310,24 @@ pub fn split_planar_face_by_arc(
         .topology
         .add_face(face2_loop, surface_index, orientation);
 
-    // Add twin edges for the chord (shared edge between face1 and face2)
-    // In face1, the chord goes from inside_end to inside_start (first edge after arc)
-    // In face2, the chord goes from inside_start to inside_end (last edge)
-    // These need to be matched correctly based on which edges share the intersection vertices
-    let chord_he1 = face1_hes[0]; // First edge of face1 starts at inside_end
-    let chord_he2 = face2_hes[face2_hes.len() - 1]; // Last edge of face2 ends at inside_end
-    brep.topology.add_edge(chord_he1, chord_he2);
+    // The faces share the sampled arc, not a chord. Both loops start
+    // with their own polygon walk, and duplicate removal above can shift
+    // the start of either arc. Pair only actual reversed segments.
+    let mut arc_edges = std::collections::HashMap::new();
+    for (i, &he) in face1_hes.iter().enumerate() {
+        let a = face1_verts[i];
+        let b = face1_verts[(i + 1) % face1_verts.len()];
+        if a != b {
+            arc_edges.insert((a, b), he);
+        }
+    }
+    for (i, &he) in face2_hes.iter().enumerate() {
+        let a = face2_verts[i];
+        let b = face2_verts[(i + 1) % face2_verts.len()];
+        if let Some(other) = arc_edges.remove(&(b, a)) {
+            brep.topology.add_edge(other, he);
+        }
+    }
 
     // Add faces to shell
     if let Some(shell_id) = brep.topology.faces[face_id].shell {

@@ -770,6 +770,49 @@ impl<'a> StepWriter<'a> {
         write_bspline_surface_with_knots("", 1, 1, &cp_ids, &knots, &mults, &knots, &mults)
     }
 
+    /// A split cap can leave just one rim segment between junctions.
+    /// There are no interior samples to fit, but a transverse plane and
+    /// cylinder determine the circle. Only infer short arcs with both
+    /// endpoints on both supports. Exclude seams and ambiguous diameters.
+    fn transverse_rim(&self, edge: EdgeId) -> Option<(Point3, f64, Dir3)> {
+        let topo = &self.solid.topology;
+        let (a, b) = topo.edge_faces(edge);
+        let surface = |f: FaceId| &self.solid.geometry.surfaces[topo.faces[f].surface_index];
+        let (a, b) = (surface(a?), surface(b?));
+        let (cap, band) = if a.surface_type() == SurfaceKind::Plane {
+            (a, b)
+        } else {
+            (b, a)
+        };
+        let plane = cap.as_any().downcast_ref::<Plane>()?;
+        let cyl = band.as_any().downcast_ref::<CylinderSurface>()?;
+        let axis = *cyl.axis.as_ref();
+        let r = cyl.radius;
+        let tol = fit_tol(r).min(1e-6);
+        if r <= tol || axis.cross(*plane.normal_dir.as_ref()).norm() * r > tol {
+            return None;
+        }
+        let he = topo.edges[edge].half_edge;
+        let p = topo.vertices[topo.half_edges[he].origin].point;
+        let q = topo.vertices[topo.half_edge_dest(he)].point;
+        let center = cyl.center + axis * (p - cyl.center).dot(axis);
+        let u = p - center;
+        let v = q - center;
+        if (center - plane.origin).dot(*plane.normal_dir.as_ref()).abs() > tol
+            || v.dot(axis).abs() > tol
+            || (u.norm() - r).abs() > tol
+            || (v.norm() - r).abs() > tol
+            || u.dot(v) <= 0.0
+        {
+            return None;
+        }
+        let turn = u.cross(v).dot(axis);
+        if turn.abs() <= tol * r {
+            return None;
+        }
+        Some((center, r, Dir3::new_normalize(axis * turn.signum())))
+    }
+
     /// A box fillet meets its spherical corner along a quarter circle.
     /// A single topological edge has no intermediate samples to fit.
     /// Verify the octant and tangent cylinder before using the short arc.
@@ -872,7 +915,9 @@ impl<'a> StepWriter<'a> {
                     ),
                 );
                 (eid, true)
-            } else if let Some((center, radius, normal)) = self.corner_arc(he) {
+            } else if let Some((center, radius, normal)) =
+                self.transverse_rim(edge_id).or_else(|| self.corner_arc(he))
+            {
                 self.write_arc_edge_curve(
                     self.vertex_map[&start_vid],
                     self.vertex_map[&end_vid],

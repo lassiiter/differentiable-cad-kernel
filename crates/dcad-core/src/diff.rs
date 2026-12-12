@@ -282,6 +282,17 @@ impl Capture {
         self.capture_ms
     }
 
+    /// A world-space point query on this capture's exact f64 mesh samples.
+    pub fn distance_query(&self) -> Option<vcad_kernel_tessellate::FrozenQuery> {
+        let positions = self.positions.iter()
+            .map(|p| vcad_kernel_math::Point3::new(p[0], p[1], p[2]))
+            .collect();
+        vcad_kernel_tessellate::FrozenQuery::new(&vcad_kernel_tessellate::frozen::FrozenMesh {
+            positions,
+            triangles: self.triangles.clone(),
+        })
+    }
+
     pub fn volume(&self) -> f64 {
         let pts: Vec<vcad_kernel_math::Point3> = self
             .positions

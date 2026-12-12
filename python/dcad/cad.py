@@ -10,7 +10,7 @@ from typing import Any, Optional, Sequence
 import torch
 
 from . import _dcad
-from .autograd import BRepDiffFunction, BRepDiffNormalsFunction, CaptureMeta
+from .autograd import BRepDiffFunction, BRepDiffNormalsFunction, CaptureMeta, _SignedDistance
 from .expr import Expr, ScalarLike, as_expr
 
 _VALID_OPEN_FACE_KEYS = frozenset({"name", "point", "normal"})
@@ -1094,6 +1094,40 @@ class CompiledProgram:
             retain_for_grad,
         )
         return verts, faces, meta
+
+    def signed_distance(
+        self,
+        theta: torch.Tensor,
+        points: torch.Tensor,
+        *,
+        circle_segments: int = 24,
+        height_segments: int = 2,
+        probe_h: float = 1e-6,
+        expected_signature: Optional[_dcad.TopologySignature] = None,
+        pre_captured: Optional[_dcad.CaptureHandle] = None,
+    ) -> torch.Tensor:
+        """Signed distance from world points (..., 3) to the captured triangle mesh.
+
+        Returns float64 distances of shape (...,), negative in material. Use
+        closed, consistently oriented meshes. Overlapping shells can have
+        interior faces. Native CPU queries use float64, so supply float64
+        coordinates when large offsets matter. First derivatives with respect
+        to both inputs follow the selected nearest triangle. At ties this gives
+        one branch. Exact contact with a nonzero upstream gradient raises
+        DiffError. The discrete inside/outside decision is not differentiated.
+        """
+        if points.ndim < 1 or points.shape[-1] != 3:
+            raise ValueError("points must have shape (..., 3)")
+        if points.device != theta.device:
+            raise ValueError("points and theta must be on the same device")
+        if points.dtype not in (torch.float32, torch.float64):
+            raise TypeError("points must be float32 or float64")
+        vertices, _, meta = self.forward(
+            theta, circle_segments=circle_segments, height_segments=height_segments,
+            probe_h=probe_h, expected_signature=expected_signature,
+            mesh_dtype=torch.float64, retain_handle=True, pre_captured=pre_captured,
+        )
+        return _SignedDistance.apply(vertices, points, meta.handle)
 
     def forward_with_normals(
         self,

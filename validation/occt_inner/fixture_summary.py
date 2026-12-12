@@ -24,7 +24,9 @@ def collect(n):
     assert cargo["groups"] and not cargo["failed"] and not cargo["errors"]
     pytest = text(f"pytest{n}.log").strip().splitlines()[-1]
     assert "passed" in pytest and "failed" not in pytest
-    tests = re.findall(r"^test (.*(?:gear_teeth|overhanging_teeth|split_cylinder_rims|through_hole_reconstructs|flanged_hub_mesh_validation).*?) \.\.\. ok$", log, re.M)
+    pattern = (r"^test (.*(?:gear_teeth|overhanging_teeth|split_cylinder_rims|through_hole_reconstructs|"
+               r"flanged_hub_mesh_validation|support_check_is_clean|full_shell_|seam_repair).*?) \.\.\. ok$")
+    tests = re.findall(pattern, log, re.M)
     data = dict(cargo=cargo, restored=tests, pytest=pytest, survey=matrix)
     if (ROOT/f"hub{n}.log").is_file():
         data["hub_test"] = text(f"hub{n}.log")

@@ -1,0 +1,853 @@
+{
+  "head": "418b2195cf41130ba48ff9780b3c588657a7d426",
+  "binary_sha256": "aca5e110dc8fcb94a188986dc4412d7501746b734b99016709b5822f14745203",
+  "manifold": "3.5.5",
+  "numpy": "2.5.4",
+  "columns": 396,
+  "distinct": 375,
+  "tolerance_mm": 0.001,
+  "cuts": [
+    {
+      "tool": "tool00_bottom-entry@105",
+      "reference_volume": 14299.66815029936,
+      "reference_components": 1,
+      "raw": {
+        "triangles": 4682,
+        "volume": 14299.665691669832,
+        "bad_directed": 66,
+        "component_volumes": null,
+        "max_matched_mm": 3.5750489146835207e-07,
+        "discrepancies": []
+      },
+      "cut": {
+        "triangles": 4624,
+        "volume": 14299.665524623773,
+        "bad_directed": 0,
+        "component_volumes": [
+          14299.665524623713
+        ],
+        "max_matched_mm": 3.5750489146835207e-07,
+        "discrepancies": []
+      },
+      "stripped": {
+        "triangles": 4586,
+        "volume": 14299.666107495892,
+        "bad_directed": 0,
+        "component_volumes": [
+          14299.666107495867
+        ],
+        "max_matched_mm": 3.5750489146835207e-07,
+        "discrepancies": []
+      },
+      "local": {
+        "triangles": 4624,
+        "volume": 14299.665524623773,
+        "bad_directed": 0,
+        "component_volumes": [
+          14299.665524623713
+        ],
+        "max_matched_mm": 3.5750489146835207e-07,
+        "discrepancies": []
+      }
+    },
+    {
+      "tool": "tool01_bottom-leg@105",
+      "reference_volume": 14258.165470210095,
+      "reference_components": 1,
+      "raw": {
+        "triangles": 6198,
+        "volume": 14258.161204330245,
+        "bad_directed": 530,
+        "component_volumes": null,
+        "max_matched_mm": 3.5750489146835207e-07,
+        "discrepancies": []
+      },
+      "cut": {
+        "triangles": 5822,
+        "volume": 14258.161208894506,
+        "bad_directed": 2,
+        "component_volumes": null,
+        "max_matched_mm": 3.5750489146835207e-07,
+        "discrepancies": []
+      },
+      "stripped": {
+        "triangles": 5512,
+        "volume": 14258.15970752152,
+        "bad_directed": 0,
+        "component_volumes": [
+          14258.159715209396
+        ],
+        "max_matched_mm": 3.5750489146835207e-07,
+        "discrepancies": []
+      },
+      "local": {
+        "triangles": 5822,
+        "volume": 14258.161208894502,
+        "bad_directed": 2,
+        "component_volumes": null,
+        "max_matched_mm": 3.5750489146835207e-07,
+        "discrepancies": []
+      }
+    },
+    {
+      "tool": "tool02_bottom-entry@225",
+      "reference_volume": 14231.009974371234,
+      "reference_components": 1,
+      "raw": {
+        "triangles": 6248,
+        "volume": 14231.00238090581,
+        "bad_directed": 68,
+        "component_volumes": null,
+        "max_matched_mm": 4.010522711150877e-07,
+        "discrepancies": []
+      },
+      "cut": {
+        "triangles": 6188,
+        "volume": 14231.002348031308,
+        "bad_directed": 2,
+        "component_volumes": null,
+        "max_matched_mm": 4.010522711150877e-07,
+        "discrepancies": []
+      },
+      "stripped": {
+        "triangles": 6090,
+        "volume": 14230.988773234552,
+        "bad_directed": 0,
+        "component_volumes": [
+          14230.98877323455
+        ],
+        "max_matched_mm": 4.624557339294455e-07,
+        "discrepancies": []
+      },
+      "local": {
+        "triangles": 6188,
+        "volume": 14231.002348031308,
+        "bad_directed": 2,
+        "component_volumes": null,
+        "max_matched_mm": 4.010522711150877e-07,
+        "discrepancies": []
+      }
+    },
+    {
+      "tool": "tool03_bottom-leg@225",
+      "reference_volume": 14189.507301218871,
+      "reference_components": 1,
+      "raw": {
+        "triangles": 7850,
+        "volume": 14189.49841454199,
+        "bad_directed": 410,
+        "component_volumes": null,
+        "max_matched_mm": 4.010522711150877e-07,
+        "discrepancies": []
+      },
+      "cut": {
+        "triangles": 7573,
+        "volume": 14189.498476102808,
+        "bad_directed": 6,
+        "component_volumes": null,
+        "max_matched_mm": 4.010522711150877e-07,
+        "discrepancies": []
+      },
+      "stripped": {
+        "triangles": 7246,
+        "volume": 14189.410477052932,
+        "bad_directed": 0,
+        "component_volumes": [
+          14189.41047933159
+        ],
+        "max_matched_mm": 0.02423739253251972,
+        "discrepancies": [
+          {
+            "column": [
+              219.7,
+              33.5
+            ],
+            "z": [
+              -0.6000000238418579,
+              -0.13370879868590424,
+              2.451963504160766,
+              27.0
+            ],
+            "reference": [
+              -0.6000000238418579,
+              -0.13225837463025122,
+              2.451963545763887,
+              27.0
+            ]
+          },
+          {
+            "column": [
+              219.7,
+              34.5
+            ],
+            "z": [
+              -0.6000000238418579,
+              -0.152981055248373,
+              2.4475444823312316,
+              27.0
+            ],
+            "reference": [
+              -0.6000000238418579,
+              -0.12874366271585327,
+              2.4475445040473667,
+              27.0
+            ]
+          },
+          {
+            "column": [
+              219.7,
+              35.5
+            ],
+            "z": [
+              -0.4240061010808874,
+              -0.16177551025185663,
+              -0.13638578974859564,
+              -0.12754014139355424,
+              2.4431253998192966,
+              26.824005926179936
+            ],
+            "reference": [
+              -0.42400610108088743,
+              -0.12754012591981018,
+              2.4431254623308463,
+              26.824005926179936
+            ]
+          }
+        ]
+      },
+      "local": {
+        "triangles": 7574,
+        "volume": 14189.498412769331,
+        "bad_directed": 4,
+        "component_volumes": null,
+        "max_matched_mm": 4.010522711150877e-07,
+        "discrepancies": []
+      }
+    },
+    {
+      "tool": "tool04_bottom-entry@345",
+      "reference_volume": 14162.351805328957,
+      "reference_components": 1,
+      "raw": {
+        "triangles": 8032,
+        "volume": 14162.339370301177,
+        "bad_directed": 92,
+        "component_volumes": null,
+        "max_matched_mm": 1.1824158387407913e-06,
+        "discrepancies": []
+      },
+      "cut": {
+        "triangles": 7943,
+        "volume": 14162.339620785046,
+        "bad_directed": 7,
+        "component_volumes": null,
+        "max_matched_mm": 1.1824158387407913e-06,
+        "discrepancies": []
+      },
+      "stripped": {
+        "triangles": 7830,
+        "volume": 14162.339892598355,
+        "bad_directed": 8,
+        "component_volumes": null,
+        "max_matched_mm": 1.1824158387407913e-06,
+        "discrepancies": []
+      },
+      "local": {
+        "triangles": 7948,
+        "volume": 14162.339337516582,
+        "bad_directed": 2,
+        "component_volumes": null,
+        "max_matched_mm": 1.1824158387407913e-06,
+        "discrepancies": []
+      }
+    },
+    {
+      "tool": "tool05_bottom-leg@345",
+      "reference_volume": 14120.849136283396,
+      "reference_components": 1,
+      "raw": {
+        "triangles": 9776,
+        "volume": 14120.8354529677,
+        "bad_directed": 502,
+        "component_volumes": null,
+        "max_matched_mm": 1.1824158387407913e-06,
+        "discrepancies": []
+      },
+      "cut": {
+        "triangles": 9426,
+        "volume": 14120.835452447158,
+        "bad_directed": 4,
+        "component_volumes": null,
+        "max_matched_mm": 1.1824158387407913e-06,
+        "discrepancies": []
+      },
+      "stripped": {
+        "triangles": 8976,
+        "volume": 14120.496013138067,
+        "bad_directed": 0,
+        "component_volumes": [
+          14120.49601313805
+        ],
+        "max_matched_mm": 0.00816753640209747,
+        "discrepancies": [
+          {
+            "column": [
+              339.7,
+              33.5
+            ],
+            "z": [
+              -0.6000000238418579,
+              -0.13345989849377987,
+              2.451963452181954,
+              27.0
+            ],
+            "reference": [
+              -0.6000000238418579,
+              -0.1322583055985913,
+              2.451963438682977,
+              27.0
+            ]
+          },
+          {
+            "column": [
+              339.7,
+              34.5
+            ],
+            "z": [
+              -0.6000000238418579,
+              -0.13691117348608087,
+              2.447544335022512,
+              27.0
+            ],
+            "reference": [
+              -0.6000000238418579,
+              -0.1287436370839834,
+              2.4475444509273485,
+              27.0
+            ]
+          }
+        ]
+      },
+      "local": {
+        "triangles": 9426,
+        "volume": 14120.835452447158,
+        "bad_directed": 4,
+        "component_volumes": null,
+        "max_matched_mm": 1.1824158387407913e-06,
+        "discrepancies": []
+      }
+    },
+    {
+      "tool": "tool06_top-entry@60",
+      "reference_volume": 14087.35365647677,
+      "reference_components": 1,
+      "raw": {
+        "triangles": 9862,
+        "volume": 14087.33678826254,
+        "bad_directed": 70,
+        "component_volumes": null,
+        "max_matched_mm": 1.1824158387407913e-06,
+        "discrepancies": []
+      },
+      "cut": {
+        "triangles": 9804,
+        "volume": 14087.336741189856,
+        "bad_directed": 4,
+        "component_volumes": null,
+        "max_matched_mm": 1.1824158387407913e-06,
+        "discrepancies": []
+      },
+      "stripped": {
+        "triangles": 9654,
+        "volume": 14087.33715297964,
+        "bad_directed": 14,
+        "component_volumes": null,
+        "max_matched_mm": 1.1824158387407913e-06,
+        "discrepancies": []
+      },
+      "local": {
+        "triangles": 9804,
+        "volume": 14087.336741189853,
+        "bad_directed": 4,
+        "component_volumes": null,
+        "max_matched_mm": 1.1824158387407913e-06,
+        "discrepancies": []
+      }
+    },
+    {
+      "tool": "tool07_top-leg@60",
+      "reference_volume": 14049.507064263376,
+      "reference_components": 1,
+      "raw": {
+        "triangles": 11432,
+        "volume": 14049.48990779391,
+        "bad_directed": 424,
+        "component_volumes": null,
+        "max_matched_mm": 1.1824158387407913e-06,
+        "discrepancies": []
+      },
+      "cut": {
+        "triangles": 11145,
+        "volume": 14049.490535103454,
+        "bad_directed": 13,
+        "component_volumes": null,
+        "max_matched_mm": 1.1824158387407913e-06,
+        "discrepancies": []
+      },
+      "stripped": {
+        "triangles": 10674,
+        "volume": 14048.863930387277,
+        "bad_directed": 0,
+        "component_volumes": [
+          14048.863930404896
+        ],
+        "max_matched_mm": 0.3419341523722359,
+        "discrepancies": [
+          {
+            "column": [
+              54.7,
+              33.5
+            ],
+            "z": [
+              -0.6000000238418579,
+              23.99595234190275,
+              26.09822479347488,
+              27.0
+            ],
+            "reference": [
+              -0.6000000238418579,
+              24.0,
+              26.098225399926484,
+              27.0
+            ]
+          },
+          {
+            "column": [
+              54.7,
+              34.5
+            ],
+            "z": [
+              -0.6000000238418579,
+              23.973668077457788,
+              26.095187246109123,
+              27.0
+            ],
+            "reference": [
+              -0.6000000238418579,
+              24.0,
+              26.09518731520215,
+              27.0
+            ]
+          },
+          {
+            "column": [
+              52.7,
+              33.5
+            ],
+            "z": [
+              -0.6000000238418579,
+              23.997162122147298,
+              25.963576707391393,
+              26.667977147213946
+            ],
+            "reference": [
+              -0.6000000238418579,
+              24.0,
+              25.96357677539434,
+              27.0
+            ]
+          },
+          {
+            "column": [
+              52.7,
+              34.5
+            ],
+            "z": [
+              -0.6000000238418579,
+              24.0,
+              25.96824634040971,
+              26.658065847627764
+            ],
+            "reference": [
+              -0.6000000238418579,
+              24.0,
+              25.96824647188293,
+              27.0
+            ]
+          }
+        ]
+      },
+      "local": {
+        "triangles": 11148,
+        "volume": 14049.48990451236,
+        "bad_directed": 4,
+        "component_volumes": null,
+        "max_matched_mm": 1.1824158387407913e-06,
+        "discrepancies": []
+      }
+    },
+    {
+      "tool": "tool08_top-entry@180",
+      "reference_volume": 14016.011589064827,
+      "reference_components": 1,
+      "raw": {
+        "triangles": 11570,
+        "volume": 14015.993269623063,
+        "bad_directed": 108,
+        "component_volumes": null,
+        "max_matched_mm": 1.1824158387407913e-06,
+        "discrepancies": []
+      },
+      "cut": {
+        "triangles": 11490,
+        "volume": 14015.993417344636,
+        "bad_directed": 8,
+        "component_volumes": null,
+        "max_matched_mm": 1.1824158387407913e-06,
+        "discrepancies": []
+      },
+      "stripped": {
+        "triangles": 11242,
+        "volume": 14015.9306360555,
+        "bad_directed": 20,
+        "component_volumes": null,
+        "max_matched_mm": 1.1824158387407913e-06,
+        "discrepancies": []
+      },
+      "local": {
+        "triangles": 11492,
+        "volume": 14015.99341734463,
+        "bad_directed": 8,
+        "component_volumes": null,
+        "max_matched_mm": 1.1824158387407913e-06,
+        "discrepancies": []
+      }
+    },
+    {
+      "tool": "tool09_top-leg@180",
+      "reference_volume": 13978.164986518063,
+      "reference_components": 1,
+      "raw": {
+        "triangles": 13157,
+        "volume": 13978.146072453077,
+        "bad_directed": 512,
+        "component_volumes": null,
+        "max_matched_mm": 5.606178065065137e-05,
+        "discrepancies": []
+      },
+      "cut": {
+        "triangles": 12797,
+        "volume": 13978.146463034514,
+        "bad_directed": 17,
+        "component_volumes": null,
+        "max_matched_mm": 5.606178065065137e-05,
+        "discrepancies": []
+      },
+      "stripped": {
+        "triangles": 12320,
+        "volume": 13977.94838724618,
+        "bad_directed": 0,
+        "component_volumes": [
+          13977.948387246159
+        ],
+        "max_matched_mm": 5.606178065065137e-05,
+        "discrepancies": []
+      },
+      "local": {
+        "triangles": 12800,
+        "volume": 13978.145754524312,
+        "bad_directed": 8,
+        "component_volumes": null,
+        "max_matched_mm": 5.606178065065137e-05,
+        "discrepancies": []
+      }
+    },
+    {
+      "tool": "tool10_top-entry@300",
+      "reference_volume": 13944.669506703764,
+      "reference_components": 1,
+      "raw": {
+        "triangles": 13304,
+        "volume": 13944.647048116809,
+        "bad_directed": 134,
+        "component_volumes": null,
+        "max_matched_mm": 5.606178065065137e-05,
+        "discrepancies": []
+      },
+      "cut": {
+        "triangles": 13195,
+        "volume": 13944.647000569903,
+        "bad_directed": 12,
+        "component_volumes": null,
+        "max_matched_mm": 5.606178065065137e-05,
+        "discrepancies": []
+      },
+      "stripped": {
+        "triangles": 12884,
+        "volume": 13944.645972787845,
+        "bad_directed": 0,
+        "component_volumes": [
+          13944.645972787823
+        ],
+        "max_matched_mm": 5.606178065065137e-05,
+        "discrepancies": []
+      },
+      "local": {
+        "triangles": 13195,
+        "volume": 13944.647000569903,
+        "bad_directed": 12,
+        "component_volumes": null,
+        "max_matched_mm": 5.606178065065137e-05,
+        "discrepancies": []
+      }
+    },
+    {
+      "tool": "tool11_top-leg@300",
+      "reference_volume": 13906.822915355977,
+      "reference_components": 1,
+      "raw": {
+        "triangles": 14924,
+        "volume": 13906.800074347595,
+        "bad_directed": 644,
+        "component_volumes": null,
+        "max_matched_mm": 5.606178065065137e-05,
+        "discrepancies": []
+      },
+      "cut": {
+        "triangles": 14445,
+        "volume": 13906.8004708276,
+        "bad_directed": 25,
+        "component_volumes": null,
+        "max_matched_mm": 5.606178065065137e-05,
+        "discrepancies": []
+      },
+      "stripped": {
+        "triangles": 13852,
+        "volume": 13911.594538364536,
+        "bad_directed": 6,
+        "component_volumes": null,
+        "max_matched_mm": 0.30022207781227905,
+        "discrepancies": [
+          {
+            "column": [
+              288.7,
+              33.5
+            ],
+            "z": [
+              -0.6000000238418579,
+              24.299999237060547,
+              25.6959846680364,
+              25.69610364947548,
+              25.69626229566308,
+              27.0
+            ],
+            "reference": [
+              -0.6000000238418579,
+              24.299999237060547,
+              25.695833235644653,
+              27.0
+            ]
+          },
+          {
+            "column": [
+              294.7,
+              33.5
+            ],
+            "z": [
+              -0.6000000238418579,
+              23.99836608216206,
+              26.099091143585092,
+              27.0
+            ],
+            "reference": [
+              -0.6000000238418579,
+              24.0,
+              26.098225371033173,
+              27.0
+            ]
+          },
+          {
+            "column": [
+              294.7,
+              34.5
+            ],
+            "z": [
+              -0.6000000238418579,
+              23.97269787589505,
+              26.10283905114417,
+              27.0
+            ],
+            "reference": [
+              -0.6000000238418579,
+              24.0,
+              26.09518730971494,
+              27.0
+            ]
+          },
+          {
+            "column": [
+              294.7,
+              35.5
+            ],
+            "z": [
+              -0.42400550444512963,
+              24.0,
+              26.102875266985304,
+              26.523783316546606
+            ],
+            "reference": [
+              -0.42400550444512963,
+              24.0,
+              26.092149248396705,
+              26.824005394358885
+            ]
+          }
+        ]
+      },
+      "local": {
+        "triangles": 14448,
+        "volume": 13906.800073978398,
+        "bad_directed": 16,
+        "component_volumes": null,
+        "max_matched_mm": 5.606178065065137e-05,
+        "discrepancies": []
+      }
+    },
+    {
+      "tool": "tool12_window@15",
+      "reference_volume": 13665.79835918069,
+      "reference_components": 1,
+      "raw": {
+        "triangles": 14880,
+        "volume": 13665.775368453571,
+        "bad_directed": 80,
+        "component_volumes": null,
+        "max_matched_mm": 5.606178065065137e-05,
+        "discrepancies": []
+      },
+      "cut": {
+        "triangles": 14822,
+        "volume": 13665.77536653908,
+        "bad_directed": 18,
+        "component_volumes": null,
+        "max_matched_mm": 5.606178065065137e-05,
+        "discrepancies": []
+      },
+      "stripped": {
+        "triangles": 14476,
+        "volume": 13665.071895578583,
+        "bad_directed": 0,
+        "component_volumes": [
+          13665.071895578565
+        ],
+        "max_matched_mm": 5.606178065065137e-05,
+        "discrepancies": [
+          {
+            "column": [
+              288.7,
+              35.5
+            ],
+            "z": [
+              -0.4240061373269396,
+              24.299999237060547,
+              25.695833250641634,
+              25.697390482126934,
+              25.71413413471671,
+              26.824005354108095
+            ],
+            "reference": [
+              -0.4240061373269396,
+              24.299999237060547,
+              25.69583326632246,
+              26.824005354108095
+            ]
+          }
+        ]
+      },
+      "local": {
+        "triangles": 14822,
+        "volume": 13665.775366539083,
+        "bad_directed": 18,
+        "component_volumes": null,
+        "max_matched_mm": 5.606178065065137e-05,
+        "discrepancies": []
+      }
+    },
+    {
+      "tool": "tool13_window@135",
+      "reference_volume": 13424.773841104825,
+      "reference_components": 1,
+      "raw": {
+        "triangles": 15266,
+        "volume": 13424.750737765413,
+        "bad_directed": 48,
+        "component_volumes": null,
+        "max_matched_mm": 5.606178065065137e-05,
+        "discrepancies": []
+      },
+      "cut": {
+        "triangles": 15234,
+        "volume": 13424.75074500811,
+        "bad_directed": 18,
+        "component_volumes": null,
+        "max_matched_mm": 5.606178065065137e-05,
+        "discrepancies": []
+      },
+      "stripped": {
+        "triangles": 14986,
+        "volume": 13424.750785573759,
+        "bad_directed": 28,
+        "component_volumes": null,
+        "max_matched_mm": 5.606178065065137e-05,
+        "discrepancies": []
+      },
+      "local": {
+        "triangles": 15234,
+        "volume": 13424.75074500811,
+        "bad_directed": 18,
+        "component_volumes": null,
+        "max_matched_mm": 5.606178065065137e-05,
+        "discrepancies": []
+      }
+    },
+    {
+      "tool": "tool14_window@255",
+      "reference_volume": 13183.749284973877,
+      "reference_components": 1,
+      "raw": {
+        "triangles": 15666,
+        "volume": 13183.72612337008,
+        "bad_directed": 56,
+        "component_volumes": null,
+        "max_matched_mm": 5.606178065065137e-05,
+        "discrepancies": []
+      },
+      "cut": {
+        "triangles": 15628,
+        "volume": 13183.726130914189,
+        "bad_directed": 18,
+        "component_volumes": null,
+        "max_matched_mm": 5.606178065065137e-05,
+        "discrepancies": []
+      },
+      "stripped": {
+        "triangles": 15314,
+        "volume": 13183.729452039288,
+        "bad_directed": 0,
+        "component_volumes": [
+          13183.729452039279
+        ],
+        "max_matched_mm": 5.606178065065137e-05,
+        "discrepancies": []
+      },
+      "local": {
+        "triangles": 15628,
+        "volume": 13183.726130914189,
+        "bad_directed": 18,
+        "component_volumes": null,
+        "max_matched_mm": 5.606178065065137e-05,
+        "discrepancies": []
+      }
+    }
+  ]
+}

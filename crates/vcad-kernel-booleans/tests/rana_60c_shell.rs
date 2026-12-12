@@ -31,11 +31,8 @@
 //!
 //! ## Status
 //!
-//! Layers 1–3 hold for the whole fifteen-void part. Layer 4, and
-//! `components == 1` on the full part, do not yet: see
-//! [`support_check_is_clean`], which records exactly what fails and why.
-//! The bottom-channel slice — the tube minus all three undercut J-slot
-//! channels — passes layers 1–3 as a single shell.
+//! Check all four layers. In particular, the narrow ledge under the
+//! second lower slot must stay attached through every later cut.
 //!
 //! ## What is approximated
 //!
@@ -464,7 +461,7 @@ fn build(tools: Vec<(String, TriangleMesh)>) -> TriangleMesh {
         shell = manifold_csg(&shell, &tool, BooleanOp::Difference);
         let report = check_manifold(&shell);
         assert!(
-            report.is_manifold(),
+            report.is_single_manifold_shell(),
             "intermediate solid stopped bounding a solid after subtracting \
              {name}: {report}\n{}",
             describe_defects(&shell)
@@ -696,7 +693,7 @@ fn bottom_channels_give_one_manifold_shell() {
 /// non-branching mesh. `build` audits after each cut, so a failure names
 /// the tool that caused it.
 ///
-/// Not asserted here: `components == 1`. See `full_shell_is_a_single_shell`.
+/// Also verify volume against Manifold on the same triangle operands.
 #[test]
 fn full_shell_is_manifold_at_every_step() {
     let shell = build(void_tools());
@@ -709,11 +706,12 @@ fn full_shell_is_manifold_at_every_step() {
     assert_eq!(report.degenerate_triangles, 0, "{report}");
     assert!(report.is_manifold(), "{report}");
 
-    // The blank is 14315.9 mm³; the fifteen voids remove roughly 8% of it.
-    // A gross departure means a boolean silently no-opped or ran away.
+    // Independent mesh CSG reference in docs/results/occt_inner/channels.
+    // Allow 10 ppm for f32 vertices and welds. A detached ledge alone
+    // accounts for about 0.92 mm³.
     assert!(
-        (12_500.0..14_000.0).contains(&report.signed_volume),
-        "shell volume {:.1} mm³ is not in the expected band: {report}",
+        (report.signed_volume / 13_183.749_284_974 - 1.0).abs() < 1e-5,
+        "shell volume {:.6} mm³ is not in the expected band: {report}",
         report.signed_volume
     );
 }
@@ -764,35 +762,10 @@ fn full_shell_is_deterministic_across_runs() {
     );
 }
 
-/// KNOWN GAP (ecto/vcad#840 follow-up). Two defects survive, both traced
-/// to the same region and both *below* the topological layer this PR
-/// fixed — the meshes are manifold; some material is classified wrong.
-///
-/// **The full part is manifold but comes out as two shells.** Subtracting
-/// `top-entry@60` — a notch at θ 56…64, z 23.8 and up — detaches a
-/// 0.92 mm³, 166-triangle wedge at θ 216…221, z −0.6…0.08, on the far side
-/// of the part from the cut that dislodged it. The wedge is the floor
-/// ledge under `bottom-leg@225`, which in the exact solid stays joined to
-/// the wall at the leg's far end (θ 206.6); it then stays byte-stable
-/// through every later boolean. A cut cannot change topology 150° away, so
-/// this is a classification fault in `mesh_csg`, not a repair gap.
-///
-/// **The support check finds one hairline crack.** On the bottom-channel
-/// slice, θ 219.7 / r 35.5 shows a 0.0126 mm gap at z −0.177 — directly
-/// under that same `bottom-leg@225` floor. On the full part the check
-/// additionally reports two mid-air starts out of 396 columns (θ 108.7
-/// z 1.485; θ 174.7 z 26.971).
-///
-/// The informative part is what the checker does *not* find: across 396
-/// columns, no crack anywhere except that one spot, on a part whose
-/// hand-rolled equivalent needed four rewrites to reach the same state.
-///
-/// Reproducing the fault needs the tube's facet seams where they are;
-/// re-tessellating at 400 segments moves the defect rather than removing
-/// it (it becomes 26 bad edges at `bottom-entry@345`), which is further
-/// evidence that the fault is in classification near a seam.
+/// Parity-based membrane cleanup used to open a 0.0126 mm gap under
+/// bottom-leg@225 and leave a disconnected ledge after the next cut.
+/// Check both the lower channel slice and the complete exported shell.
 #[test]
-#[ignore = "mesh_csg misclassifies a ledge under bottom-leg@225 — see doc comment"]
 fn support_check_is_clean() {
     let slice = build(bottom_channel_tools());
     let (columns, defects) = support_check(&slice);

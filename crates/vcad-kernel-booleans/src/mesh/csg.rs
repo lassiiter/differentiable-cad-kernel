@@ -912,6 +912,97 @@ pub fn mesh_csg(mesh_a: &TriangleMesh, mesh_b: &TriangleMesh, op: BooleanOp) -> 
     orient_outward(polygons_to_mesh(&out))
 }
 
+/// Release an isolated four-use seam shared by two narrow fans. A closed
+/// three-triangle fan (o,a,b), (o,b,c), (o,c,a) can be replaced by
+/// (a,b,c) without changing a single directed edge on its perimeter.
+/// This removes two of the four uses of o-a. Keep the candidate local
+/// and let the caller validate the whole mesh before accepting it.
+fn retriangulate_pinched_fans(mesh: &mut TriangleMesh) -> bool {
+    // Same reach as the branching weld, with an additional bound along
+    // the seam. A folded fan may extend beyond the end of the edge.
+    const WIDTH: f64 = 50.0 * DEFAULT_WELD_EPS;
+    const REACH: f64 = 0.5;
+    let branches = mesh.non_manifold_edges();
+    if branches.is_empty() || branches.iter().any(|e| e.2 != 4) {
+        return false;
+    }
+    let mut links = std::collections::HashMap::new();
+    for &(a, b, _) in &branches {
+        for v in [a, b] {
+            if links.insert(v, Vec::new()).is_some() {
+                return false; // intersecting branches
+            }
+        }
+    }
+    for (i, tri) in mesh.indices.chunks_exact(3).enumerate() {
+        for k in 0..3 {
+            if let Some(link) = links.get_mut(&tri[k]) {
+                link.push((i, tri[(k + 1) % 3], tri[(k + 2) % 3]));
+            }
+        }
+    }
+    let point = |v: u32| {
+        let j = v as usize * 3;
+        Point3::new(
+            mesh.vertices[j] as f64,
+            mesh.vertices[j + 1] as f64,
+            mesh.vertices[j + 2] as f64,
+        )
+    };
+    let mut replacements = Vec::new();
+    'edge: for (a, b, _) in branches {
+        let span = point(b) - point(a);
+        if !(DEFAULT_WELD_EPS..=REACH).contains(&span.norm()) {
+            return false;
+        }
+        let axis = span.normalize();
+        let close = |v| {
+            let d = point(v) - point(a);
+            d.norm() <= REACH && d.cross(axis).norm() <= WIDTH
+        };
+        for (o, start) in [(a, b), (b, a)] {
+            let link = &links[&o];
+            for &(i, x, p) in link {
+                if x != start || !close(p) || links.contains_key(&p) {
+                    continue;
+                }
+                for &(j, y, q) in link {
+                    if y != p || !close(q) || links.contains_key(&q) {
+                        continue;
+                    }
+                    let Some(&(k, _, _)) = link.iter().find(|&&(_, z, r)| z == q && r == start)
+                    else {
+                        continue;
+                    };
+                    let area = (point(p) - point(start)).cross(point(q) - point(start)).norm();
+                    if area <= 2.0 * DEFAULT_WELD_EPS.powi(2)
+                        || links[&start]
+                            .iter()
+                            .any(|&(_, s, t)| (s, t) == (p, q) || (s, t) == (q, p))
+                    {
+                        continue;
+                    }
+                    replacements.push((i, j, k, [start, p, q]));
+                    continue 'edge;
+                }
+            }
+        }
+        return false;
+    }
+    let mut dropped = vec![false; mesh.num_triangles()];
+    for (i, j, k, tri) in replacements {
+        mesh.indices[3 * i..3 * i + 3].copy_from_slice(&tri);
+        dropped[j] = true;
+        dropped[k] = true;
+    }
+    let mut i = 0;
+    mesh.indices.retain(|_| {
+        i += 1;
+        !dropped[(i - 1) / 3]
+    });
+    true
+}
+
 /// Boolean of two closed triangle meshes, repaired into a manifold shell.
 ///
 /// [`mesh_csg`] deliberately runs no repair passes, because callers that
@@ -925,15 +1016,29 @@ pub fn mesh_csg(mesh_a: &TriangleMesh, mesh_b: &TriangleMesh, op: BooleanOp) -> 
 ///
 /// This is the export-facing entry point: [`mesh_csg`] followed by
 /// [`make_manifold`], which welds the seam copies, drops slivers and
-/// cancels the double covers. It is deterministic and volume-preserving —
-/// a cancelling patch pair contributes nothing to the divergence integral,
-/// so repair cannot quietly change the part.
+/// cancels the double covers. Seam welding and local retriangulation can
+/// change volume slightly. The raw fragments remain available via `mesh_csg`.
 ///
 /// Chain it directly for multi-tool parts: differencing N tools one at a
 /// time keeps every intermediate a valid solid, so a failure is localised
 /// to the tool that caused it rather than surfacing at the end.
 pub fn manifold_csg(mesh_a: &TriangleMesh, mesh_b: &TriangleMesh, op: BooleanOp) -> TriangleMesh {
+    use vcad_kernel_tessellate::manifold::check_manifold;
+
     let mut out = mesh_csg(mesh_a, mesh_b, op);
+    // A parity probe through a branched mesh can delete good triangles
+    // far from the active cut. Prefer local seam repair if it suffices.
+    let mut local = make_manifold(&out, DEFAULT_WELD_EPS);
+    if check_manifold(&local).is_manifold() {
+        return local;
+    }
+    if retriangulate_pinched_fans(&mut local) {
+        let candidate = make_manifold(&local, DEFAULT_WELD_EPS);
+        if check_manifold(&candidate).is_manifold() {
+            return candidate;
+        }
+    }
+
     // Strip double covers that `make_manifold` cannot see. Its cancellation
     // matches triangles by vertex set, which catches a patch and its exact
     // mirror but not two patches covering the same surface with *different*
@@ -1043,6 +1148,24 @@ mod tests {
     use super::*;
     use vcad_kernel_primitives::make_cube;
     use vcad_kernel_tessellate::tessellate_brep;
+
+    #[test]
+    fn seam_repair_preserves_two_touching_tetrahedra() {
+        // Both narrow fans close onto an existing face. Neither is a
+        // retriangulation candidate, even though the edge has four uses.
+        let mut mesh = TriangleMesh::new();
+        mesh.vertices = vec![
+            0., 0., 0., 0.1, 0., 0., 0., 0.002, 0., 0., 0., 0.002,
+            0., -0.002, 0., 0., 0., -0.002,
+        ];
+        for (p, q) in [(2, 3), (4, 5)] {
+            mesh.indices.extend([0, 1, p, 0, p, q, 0, q, 1, 1, q, p]);
+        }
+        let before = mesh.indices.clone();
+        assert_eq!(mesh.non_manifold_edges(), vec![(0, 1, 4)]);
+        assert!(!retriangulate_pinched_fans(&mut mesh));
+        assert_eq!(mesh.indices, before);
+    }
 
     fn volume(mesh: &TriangleMesh) -> f64 {
         let mut vol = 0.0_f64;

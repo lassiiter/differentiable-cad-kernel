@@ -292,69 +292,60 @@ pub fn shell_brep_analytical(
         }
     }
 
-    // Step 2c: Copy outer faces (all faces, including open ones)
+    // Copy both boundaries of a closed shell with identical trim loops.
+    // Vertex pairs alone do not identify a periodic seam, or the two arcs
+    // of a circular hole. Preserve explicit twin links in each copy.
     let mut outer_face_ids = Vec::new();
-    let mut he_map_outer: HashMap<(VertexId, VertexId), HalfEdgeId> = HashMap::new();
-
-    for &old_face_id in &shell.faces {
-        let face = &topo.faces[old_face_id];
-        let surface = &geom.surfaces[face.surface_index];
-        let surf_idx = new_geom.add_surface(surface.clone_box());
-
-        let old_verts = topo.loop_vertices(face.outer_loop);
-        let new_verts: Vec<VertexId> = old_verts.iter().map(|v| outer_vertex_map[v]).collect();
-
-        let mut hes = Vec::new();
-        for (j, &nv) in new_verts.iter().enumerate() {
-            let he = new_topo.add_half_edge(nv);
-            hes.push(he);
-            let next_v = new_verts[(j + 1) % new_verts.len()];
-            he_map_outer.insert((nv, next_v), he);
-        }
-
-        let loop_id = new_topo.add_loop(&hes);
-        let face_id = new_topo.add_face(loop_id, surf_idx, face.orientation);
-        outer_face_ids.push(face_id);
-    }
-
-    // Step 2d: Create inner faces (offset surfaces, reversed orientation)
     let mut inner_face_ids = Vec::new();
-    let mut he_map_inner: HashMap<(VertexId, VertexId), HalfEdgeId> = HashMap::new();
-
-    for &old_face_id in &shell.faces {
-        if open_face_ids.contains(&old_face_id) {
-            continue;
-        }
-
-        let face = &topo.faces[old_face_id];
-        let offset_surface = &offset_surfaces[&old_face_id];
-        let surf_idx = new_geom.add_surface(offset_surface.clone_box());
-
-        // Inner face has reversed orientation compared to outer
-        let inner_orient = match face.orientation {
-            Orientation::Forward => Orientation::Reversed,
-            Orientation::Reversed => Orientation::Forward,
+    for inner in [false, true] {
+        let vertex_map = if inner {
+            &inner_vertex_map
+        } else {
+            &outer_vertex_map
         };
-
-        let old_verts = topo.loop_vertices(face.outer_loop);
-        // Keep the loop wound consistent with the offset surface's stored
-        // normal (which matches the outer face's): the tessellator reverses
-        // winding for `Orientation::Reversed` faces itself, so pre-reversing
-        // the loop here would cancel that flip and leave the cavity wound
-        // outward (counting as solid volume instead of void).
-        let new_verts: Vec<VertexId> = old_verts.iter().map(|v| inner_vertex_map[v]).collect();
-
-        let mut hes = Vec::new();
-        for (j, &nv) in new_verts.iter().enumerate() {
-            let he = new_topo.add_half_edge(nv);
-            hes.push(he);
-            let next_v = new_verts[(j + 1) % new_verts.len()];
-            he_map_inner.insert((nv, next_v), he);
+        let mut mapped = HashMap::<HalfEdgeId, HalfEdgeId>::new();
+        for &old_id in &shell.faces {
+            let face = &topo.faces[old_id];
+            let (surface, orientation) = if inner {
+                let Some(surface) = offset_surfaces.get(&old_id) else {
+                    continue;
+                };
+                // Loops keep the source order. The tessellator and STEP
+                // writer apply the cavity's reversed orientation once.
+                let reverse = match face.orientation {
+                    Orientation::Forward => Orientation::Reversed,
+                    Orientation::Reversed => Orientation::Forward,
+                };
+                (surface, reverse)
+            } else {
+                (&geom.surfaces[face.surface_index], face.orientation)
+            };
+            let surf_idx = new_geom.add_surface(surface.clone_box());
+            let mut copy_loop = |ring, dst: &mut Topology| {
+                let mut hes = Vec::new();
+                for h in topo.loop_half_edges(ring) {
+                    let edge = &topo.half_edges[h];
+                    let id = dst.add_half_edge(vertex_map[&edge.origin]);
+                    if let Some(&other) = edge.twin.and_then(|t| mapped.get(&t)) {
+                        dst.add_edge(id, other);
+                    }
+                    mapped.insert(h, id);
+                    hes.push(id);
+                }
+                dst.add_loop(&hes)
+            };
+            let ring = copy_loop(face.outer_loop, &mut new_topo);
+            let id = new_topo.add_face(ring, surf_idx, orientation);
+            for &hole in &face.inner_loops {
+                let ring = copy_loop(hole, &mut new_topo);
+                new_topo.add_inner_loop(id, ring);
+            }
+            if inner {
+                inner_face_ids.push(id);
+            } else {
+                outer_face_ids.push(id);
+            }
         }
-
-        let loop_id = new_topo.add_loop(&hes);
-        let face_id = new_topo.add_face(loop_id, surf_idx, inner_orient);
-        inner_face_ids.push(face_id);
     }
 
     // Step 2e: Create side wall faces for open face edges
@@ -382,12 +373,8 @@ pub fn shell_brep_analytical(
             // Quad: outer_a → outer_b → inner_b → inner_a
             let verts = [outer_a, outer_b, inner_b, inner_a];
             let mut hes = Vec::new();
-            for (k, &v) in verts.iter().enumerate() {
-                let he = new_topo.add_half_edge(v);
-                hes.push(he);
-                let next_v = verts[(k + 1) % 4];
-                // Store in combined map for twin pairing
-                he_map_outer.insert((v, next_v), he);
+            for v in verts {
+                hes.push(new_topo.add_half_edge(v));
             }
 
             let loop_id = new_topo.add_loop(&hes);

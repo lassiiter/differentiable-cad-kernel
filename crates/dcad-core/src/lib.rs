@@ -152,6 +152,53 @@ mod tests {
     }
 
     #[test]
+    fn stationary_shear_keeps_disk_correspondence() {
+        let c = Expr::constant;
+        let arc = |r: f64| SegmentSpec::Arc {
+            start: [c(r), c(0.)],
+            end: [c(-r), c(0.)],
+            center: [c(0.), c(0.)],
+            ccw: true,
+        };
+        let profile = ProfileSpec {
+            origin: [0., 0., 0.].map(c),
+            x_dir: [1., 0., 0.].map(c),
+            y_dir: [0., 1., 0.].map(c),
+            points: vec![],
+            segments: vec![arc(6.), arc(-6.)],
+        };
+        let spec = ProgramSpec {
+            num_params: 1,
+            param_names: vec!["lean".into()],
+            nodes: vec![NodeOp::Extrude {
+                profile,
+                holes: vec![],
+                direction: [
+                    Expr::Mul {
+                        a: Box::new(Expr::param(0)),
+                        b: Box::new(Expr::param(0)),
+                    },
+                    c(0.),
+                    c(12.),
+                ],
+            }],
+            output: 0,
+        };
+        let program = Arc::new(Program::from_spec(spec).unwrap());
+        let mut count = None;
+        for lean in [0., 0.0001, -0.0001, 0.25] {
+            let cap = Capture::new(program.clone(), vec![lean], 64, 2, None).unwrap();
+            let n = cap.positions().len();
+            assert_eq!(*count.get_or_insert(n), n);
+            // The upper ring moves by lean^2. Equal angular stations
+            // at both ends put mean X at lean^2 / 2.
+            let weights = vec![[1. / n as f64, 0., 0.]; n];
+            let (grad, _) = cap.backward(&weights, 1e-6).unwrap();
+            assert!((grad[0] - lean).abs() < 1e-7, "{lean}: {grad:?}");
+        }
+    }
+
+    #[test]
     fn revolved_hollow_cup_reverse_matches_fd() {
         // Hollow tapered cup revolved around Z axis:
         // theta = [r_bot, r_top, height, wall_t, floor_t]

@@ -1,5 +1,7 @@
 # Replaying ignored Rust cases against OpenCASCADE
 
+The [oblique extrusion study](oblique.md) covers [ruled circular walls](oblique_fix.md), [stationary shear and moving sketch frames](stationary.md).
+
 The [boss array study](raised.md) covers hollow rings, the [trimmed sketch derivative fix](raised_fix.md) and [annular cap recovery](annulus_fix.md) from independent OCCT measurements.
 
 The [post on an arc-sided extrusion](crest.md) and [variable arc sweep](arc_span.md) reports cover STEP validity, vertex and normal derivatives and recovery from independent measurements. The [annular sector cuts](sector_bridge.md) compare through and blind bores that cross both rims.

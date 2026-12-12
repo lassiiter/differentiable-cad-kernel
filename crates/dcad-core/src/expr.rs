@@ -6,7 +6,7 @@ use tang::{Dual, Scalar};
 use crate::error::CoreError;
 
 /// Scalar expression tree evaluated natively in Rust for zero-GIL probe builds.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 pub enum Expr {
     Const { value: f64 },

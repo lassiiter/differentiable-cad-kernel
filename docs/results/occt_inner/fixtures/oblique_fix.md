@@ -37,6 +37,8 @@ Both solvers initially stalled near the same wrong bore placement. After observi
 
 ## Remaining discrepancy
 
+The [stationary-point fix](stationary.md) covers the following two failures and new moving-frame cases.
+
 The [stationary shear probes](oblique_stationary117.json) include displacement a² and 1 − cos(a). At a = 0 the first derivative vanishes. Build 117 chooses the right cylinder there but switches to panels on either side, causing a topology rejection in the backward pass. The linear shear control passes.
 
 The release suite passed 1,032 tests with five ignored. All 28 selected Python tests, the 27-operation survey and 33 control records passed.

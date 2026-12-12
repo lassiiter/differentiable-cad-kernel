@@ -142,33 +142,53 @@ pub struct ProfileSpec {
 }
 
 impl ProfileSpec {
-    // An explicit vector can pass through the normal direction.
-    // Select the same family of ruled panels at zero shear as on
-    // either side if an active parameter tilts the extrusion.
-    fn variable_shear(&self, direction: &[Expr; 3], theta: &[f64]) -> Result<bool, CoreError> {
-        use crate::expr::eval_vec3_dual;
-        let mut used = BTreeSet::new();
-        for v in [direction, &self.x_dir, &self.y_dir] {
-            collect_vec3(v, &mut used);
-        }
-        for i in used {
-            let Some(d) = eval_vec3_dual(direction, theta, i)? else {
-                return Ok(true);
-            };
-            for axis in [&self.x_dir, &self.y_dir] {
-                let Some(a) = eval_vec3_dual(axis, theta, i)? else {
-                    return Ok(true);
+    // A local derivative cannot decide which surface family to build:
+    // a displacement such as t*t is stationary at zero, even though
+    // nearby shapes need ruled panels. Only use the ordinary prism
+    // dispatch when the in-plane components are known to be constant.
+    fn variable_shear(&self, direction: &[Expr; 3]) -> bool {
+        // Scalar depth in the sketch API expands to (x_dir × y_dir)*d.
+        // Recognize that identity even when the sketch frame moves.
+        if let Expr::Mul { b: depth, .. } = &direction[0] {
+            let normal_depth = (0..3).all(|i| {
+                let j = (i + 1) % 3;
+                let k = (i + 2) % 3;
+                let Expr::Mul { a, b } = &direction[i] else {
+                    return false;
                 };
-                let dot = d[0] * a[0] + d[1] * a[1] + d[2] * a[2];
-                let size = (0..3)
-                    .map(|k| (d[k].dual * a[k].real).abs() + (a[k].dual * d[k].real).abs())
-                    .sum::<f64>();
-                if dot.dual.abs() > 1e-12 * size {
-                    return Ok(true);
-                }
+                let Expr::Sub { a: pos, b: neg } = a.as_ref() else {
+                    return false;
+                };
+                let product = |e: &Expr, u: usize, v: usize| {
+                    matches!(
+                        e, Expr::Mul {a,b} if **a == self.x_dir[u] && **b == self.y_dir[v]
+                    )
+                };
+                b == depth && product(pos, j, k) && product(neg, k, j)
+            });
+            if normal_depth {
+                return false;
             }
         }
-        Ok(false)
+        fn constant(e: &Expr) -> Option<f64> {
+            match e {
+                Expr::Mul { a, b } => match (constant(a), constant(b)) {
+                    (Some(0.), _) | (_, Some(0.)) => Some(0.),
+                    (Some(x), Some(y)) => Some(x * y),
+                    _ => None,
+                },
+                Expr::Sub { a, b } if a == b => Some(0.),
+                _ => e.eval(&[]).ok(),
+            }
+        }
+        [&self.x_dir, &self.y_dir].iter().any(|axis| {
+            direction.iter().zip(axis.iter()).any(|(d, a)| {
+                !matches!(
+                    (constant(d), constant(a)),
+                    (Some(0.), _) | (_, Some(0.)) | (Some(_), Some(_))
+                )
+            })
+        })
     }
 
     pub fn collect_params(&self, used: &mut BTreeSet<usize>) {
@@ -1032,7 +1052,7 @@ impl Program {
                     let curved = !prof.is_line_only() || holes.iter().any(|h| {
                         h.segments.iter().any(|s| matches!(s, SegmentSpec::Arc { .. }))
                     });
-                    if curved && profile.variable_shear(direction, theta)? {
+                    if curved && profile.variable_shear(direction) {
                         let loops = holes
                             .iter()
                             .map(|h| h.build(theta))

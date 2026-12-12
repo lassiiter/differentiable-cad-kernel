@@ -30,6 +30,14 @@ The slotted clamp improved by 5.405 mm while the filleted bracket got 0.614 mm w
 
 **Exit when** every baseline case has a replayable trace and every failed evaluation has a recorded reason. Produce a ranked list of failure modes with a reproducible example or an explicit unresolved label for each.
 
+### Milestone 1 results
+
+The inverse renderer's `docs/results/layer1_m1/README.md` contains the ranked findings, controls, reproduction commands and traces. Across 43 fits, all 1,207 failed evaluations had recorded reasons and all 322 offline checkpoints reproduced their silhouette losses. The eight joint dcad autograd runs spent 82.97 of 200 seconds on rejected geometry.
+
+Start milestone 2 with the centered through-hole in `benchmarks/layer1_rim_diagnostic.py` in the inverse renderer. A 0.002 mm radius change reduced the sample count on each rim by one and invalidated the signature. Preserve the separate edge-cut regression, where the starting geometry genuinely has a different loop count. Also check the housing Boolean against the independent OpenCASCADE reproduction in `benchmarks/layer1_housing_diagnostic.py`.
+
+Measure local feature positions alongside surface error. The clamp fit reached 0.342 mm mean error while its slot center was 19.45 mm off. The six fitted silhouettes barely changed under a controlled slot shift. An overhead view exposed the shift.
+
 ## 2 — Verify derivatives and solids
 
 **Check the math and geometry independently.** A valid solid can have a bad gradient, and an accurate gradient can point toward an invalid solid.

@@ -1,0 +1,294 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "275787ead83e80eb5ff297dc1d0ed0e429a93ba99613f14874e23345e0b11591",
+      "_extrusion.py": "9e2b94790e4ebca31e7e2980f44eee440c7c9610eccb643aeb1c5902d191564c",
+      "autograd.py": "57155de2beb0f097a0416663ada2798c92108f333a405cb698ef50ae658bf662",
+      "cad.py": "3c8d811e9f7e28824e369e23027a07b9bf0fa0bc101c489993b7291b377b61b5",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "rows": [
+    {
+      "i": 0,
+      "name": "cup",
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 289860.89518083737,
+        "area": 183201.35366566307,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 3
+        },
+        "edges": {
+          "CIRCLE": 4,
+          "LINE": 2
+        }
+      },
+      "hash": "4dc0f7d10632c8c898caea7432df9b0b6c64086a7433780a6390de05a8c6063e",
+      "actual": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 289860.89518083783,
+        "area": 183201.35366566305,
+        "faces": {
+          "PLANE": 3,
+          "CONE": 2
+        },
+        "edges": {
+          "CIRCLE": 4,
+          "LINE": 2
+        }
+      },
+      "error": 1.5543122344752192e-15,
+      "ok": true,
+      "mesh": [
+        289653.99416169384,
+        289809.16161630955,
+        289847.96127032285
+      ]
+    },
+    {
+      "i": 0,
+      "name": "grip",
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 10132.41728065298,
+        "area": 5592.636140456307,
+        "faces": {
+          "PLANE": 40
+        },
+        "edges": {
+          "LINE": 114
+        }
+      },
+      "hash": "15781edc64307dd4f46ebe871b89f2f965b53d3e9107ee7152a2b85a526ee53d",
+      "actual": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 10132.417280652991,
+        "area": 5592.636140456304,
+        "faces": {
+          "PLANE": 40
+        },
+        "edges": {
+          "LINE": 114
+        }
+      },
+      "error": 1.1102230246251565e-15,
+      "ok": true,
+      "mesh": [
+        10132.417280652991,
+        10132.417280652991,
+        10132.417280652991
+      ]
+    },
+    {
+      "i": 0,
+      "name": "join",
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 299816.3233681857,
+        "area": 188462.378315841,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "hash": "2e33cce85b9f403252d3693920b6339d2d7b17271889d9fd9af148f7c1b58ac6",
+      "actual": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 289860.89518083737,
+        "area": 183201.353665663,
+        "faces": {
+          "PLANE": 3,
+          "CONE": 6
+        },
+        "edges": {
+          "CIRCLE": 12,
+          "LINE": 58
+        }
+      },
+      "error": -0.03320509062184285,
+      "ok": false,
+      "mesh": [
+        299860.1060140025,
+        299860.1060140025,
+        299860.1060140025
+      ]
+    },
+    {
+      "i": 0,
+      "name": "reverse",
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 299816.3233681857,
+        "area": 188462.378315841,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "exception": "CadBuildError('solid degraded out of exact B-rep representation: node 3 boolean Union degraded: DegradeEvent { op: \"union\", node: None, kind: BooleanFallback(WatertightnessSwap) }')",
+      "ok": false
+    },
+    {
+      "i": 1,
+      "name": "cup",
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 314851.3266359949,
+        "area": 199837.07745388497,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 3
+        },
+        "edges": {
+          "CIRCLE": 4,
+          "LINE": 2
+        }
+      },
+      "hash": "cff0d147a93fc92323ea7088d89d6f787f03bef0c99bf0d40ac0b6c3123683ba",
+      "actual": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 314851.32663599635,
+        "area": 199837.07745388502,
+        "faces": {
+          "PLANE": 3,
+          "CONE": 2
+        },
+        "edges": {
+          "CIRCLE": 4,
+          "LINE": 2
+        }
+      },
+      "error": 4.6629367034256575e-15,
+      "ok": true,
+      "mesh": [
+        314626.5875923797,
+        314795.13284888846,
+        314837.2776250451
+      ]
+    },
+    {
+      "i": 1,
+      "name": "grip",
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 10131.499584256882,
+        "area": 5591.595912865564,
+        "faces": {
+          "PLANE": 40
+        },
+        "edges": {
+          "LINE": 114
+        }
+      },
+      "hash": "7fd6255ae82fece46f00cccecbf50b60e3ba63290c8e3d1d38bcc8c4dce6f7df",
+      "actual": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 10131.499584256884,
+        "area": 5591.5959128655595,
+        "faces": {
+          "PLANE": 40
+        },
+        "edges": {
+          "LINE": 114
+        }
+      },
+      "error": 2.220446049250313e-16,
+      "ok": true,
+      "mesh": [
+        10131.49958425687,
+        10131.49958425687,
+        10131.49958425687
+      ]
+    },
+    {
+      "i": 1,
+      "name": "join",
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 324806.6888577674,
+        "area": 205097.55932422812,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "exception": "CadBuildError('solid degraded out of exact B-rep representation: node 2 boolean Union degraded: DegradeEvent { op: \"union\", node: None, kind: BooleanFallback(WatertightnessSwap) }')",
+      "ok": false
+    },
+    {
+      "i": 1,
+      "name": "reverse",
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 324806.6888577674,
+        "area": 205097.55932422812,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "hash": "aa068f46e199552ea865bd2e75d38e4aa35e133e728e74a1734223b86bed69ef",
+      "exception": "AssertionError()",
+      "ok": false
+    }
+  ]
+}

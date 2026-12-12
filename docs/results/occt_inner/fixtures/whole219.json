@@ -1,0 +1,370 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "275787ead83e80eb5ff297dc1d0ed0e429a93ba99613f14874e23345e0b11591",
+      "_extrusion.py": "9e2b94790e4ebca31e7e2980f44eee440c7c9610eccb643aeb1c5902d191564c",
+      "autograd.py": "57155de2beb0f097a0416663ada2798c92108f333a405cb698ef50ae658bf662",
+      "cad.py": "3c8d811e9f7e28824e369e23027a07b9bf0fa0bc101c489993b7291b377b61b5",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "rows": [
+    {
+      "name": "handle218_0_cup.step",
+      "hash": "4dc0f7d10632c8c898caea7432df9b0b6c64086a7433780a6390de05a8c6063e",
+      "shapes": [
+        {
+          "whole": {
+            "valid": true,
+            "solids": 1,
+            "shells": 1,
+            "volume": 289860.89518083783,
+            "area": 183201.35366566305,
+            "faces": {
+              "PLANE": 3,
+              "CONE": 2
+            },
+            "edges": {
+              "CIRCLE": 4,
+              "LINE": 2
+            }
+          },
+          "sub": [
+            {
+              "valid": true,
+              "solids": 1,
+              "shells": 1,
+              "volume": 289860.89518083783,
+              "area": 183201.35366566305,
+              "faces": {
+                "PLANE": 3,
+                "CONE": 2
+              },
+              "edges": {
+                "CIRCLE": 4,
+                "LINE": 2
+              }
+            }
+          ],
+          "shells": [
+            {
+              "valid": true,
+              "solids": 0,
+              "shells": 1,
+              "volume": 183201.35366566305,
+              "area": 183201.35366566305,
+              "faces": {
+                "PLANE": 3,
+                "CONE": 2
+              },
+              "edges": {
+                "CIRCLE": 4,
+                "LINE": 2
+              }
+            }
+          ],
+          "types": {
+            "Shell": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "handle218_0_grip.step",
+      "hash": "15781edc64307dd4f46ebe871b89f2f965b53d3e9107ee7152a2b85a526ee53d",
+      "shapes": [
+        {
+          "whole": {
+            "valid": true,
+            "solids": 1,
+            "shells": 1,
+            "volume": 10132.417280652991,
+            "area": 5592.636140456304,
+            "faces": {
+              "PLANE": 40
+            },
+            "edges": {
+              "LINE": 114
+            }
+          },
+          "sub": [
+            {
+              "valid": true,
+              "solids": 1,
+              "shells": 1,
+              "volume": 10132.417280652991,
+              "area": 5592.636140456304,
+              "faces": {
+                "PLANE": 40
+              },
+              "edges": {
+                "LINE": 114
+              }
+            }
+          ],
+          "shells": [
+            {
+              "valid": true,
+              "solids": 0,
+              "shells": 1,
+              "volume": 5592.636140456304,
+              "area": 5592.636140456304,
+              "faces": {
+                "PLANE": 40
+              },
+              "edges": {
+                "LINE": 114
+              }
+            }
+          ],
+          "types": {
+            "Shell": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "handle218_0_join.step",
+      "hash": "2e33cce85b9f403252d3693920b6339d2d7b17271889d9fd9af148f7c1b58ac6",
+      "shapes": [
+        {
+          "whole": {
+            "valid": true,
+            "solids": 1,
+            "shells": 2,
+            "volume": 299465.63472079724,
+            "area": 188614.82788744502,
+            "faces": {
+              "PLANE": 41,
+              "CONE": 6
+            },
+            "edges": {
+              "CIRCLE": 12,
+              "LINE": 236
+            }
+          },
+          "sub": [
+            {
+              "valid": true,
+              "solids": 1,
+              "shells": 1,
+              "volume": 289860.89518083737,
+              "area": 183201.353665663,
+              "faces": {
+                "PLANE": 3,
+                "CONE": 6
+              },
+              "edges": {
+                "CIRCLE": 12,
+                "LINE": 58
+              }
+            }
+          ],
+          "shells": [
+            {
+              "valid": true,
+              "solids": 0,
+              "shells": 1,
+              "volume": 183201.353665663,
+              "area": 183201.353665663,
+              "faces": {
+                "PLANE": 3,
+                "CONE": 6
+              },
+              "edges": {
+                "CIRCLE": 12,
+                "LINE": 58
+              }
+            },
+            {
+              "valid": true,
+              "solids": 0,
+              "shells": 1,
+              "volume": 5413.474221782041,
+              "area": 5413.474221782041,
+              "faces": {
+                "PLANE": 38
+              },
+              "edges": {
+                "LINE": 178
+              }
+            }
+          ],
+          "types": {
+            "Solid": 1,
+            "Shell": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "handle218_1_cup.step",
+      "hash": "cff0d147a93fc92323ea7088d89d6f787f03bef0c99bf0d40ac0b6c3123683ba",
+      "shapes": [
+        {
+          "whole": {
+            "valid": true,
+            "solids": 1,
+            "shells": 1,
+            "volume": 314851.32663599635,
+            "area": 199837.07745388502,
+            "faces": {
+              "PLANE": 3,
+              "CONE": 2
+            },
+            "edges": {
+              "CIRCLE": 4,
+              "LINE": 2
+            }
+          },
+          "sub": [
+            {
+              "valid": true,
+              "solids": 1,
+              "shells": 1,
+              "volume": 314851.32663599635,
+              "area": 199837.07745388502,
+              "faces": {
+                "PLANE": 3,
+                "CONE": 2
+              },
+              "edges": {
+                "CIRCLE": 4,
+                "LINE": 2
+              }
+            }
+          ],
+          "shells": [
+            {
+              "valid": true,
+              "solids": 0,
+              "shells": 1,
+              "volume": 199837.07745388502,
+              "area": 199837.07745388502,
+              "faces": {
+                "PLANE": 3,
+                "CONE": 2
+              },
+              "edges": {
+                "CIRCLE": 4,
+                "LINE": 2
+              }
+            }
+          ],
+          "types": {
+            "Shell": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "handle218_1_grip.step",
+      "hash": "7fd6255ae82fece46f00cccecbf50b60e3ba63290c8e3d1d38bcc8c4dce6f7df",
+      "shapes": [
+        {
+          "whole": {
+            "valid": true,
+            "solids": 1,
+            "shells": 1,
+            "volume": 10131.499584256884,
+            "area": 5591.5959128655595,
+            "faces": {
+              "PLANE": 40
+            },
+            "edges": {
+              "LINE": 114
+            }
+          },
+          "sub": [
+            {
+              "valid": true,
+              "solids": 1,
+              "shells": 1,
+              "volume": 10131.499584256884,
+              "area": 5591.5959128655595,
+              "faces": {
+                "PLANE": 40
+              },
+              "edges": {
+                "LINE": 114
+              }
+            }
+          ],
+          "shells": [
+            {
+              "valid": true,
+              "solids": 0,
+              "shells": 1,
+              "volume": 5591.5959128655595,
+              "area": 5591.5959128655595,
+              "faces": {
+                "PLANE": 40
+              },
+              "edges": {
+                "LINE": 114
+              }
+            }
+          ],
+          "types": {
+            "Shell": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "handle218_1_reverse.step",
+      "hash": "aa068f46e199552ea865bd2e75d38e4aa35e133e728e74a1734223b86bed69ef",
+      "shapes": [
+        {
+          "whole": {
+            "valid": true,
+            "solids": 0,
+            "shells": 1,
+            "volume": 205249.82988866986,
+            "area": 205249.82988866986,
+            "faces": {
+              "PLANE": 41,
+              "CONE": 6
+            },
+            "edges": {
+              "LINE": 236,
+              "CIRCLE": 12
+            }
+          },
+          "sub": [],
+          "shells": [
+            {
+              "valid": true,
+              "solids": 0,
+              "shells": 1,
+              "volume": 205249.82988866986,
+              "area": 205249.82988866986,
+              "faces": {
+                "PLANE": 41,
+                "CONE": 6
+              },
+              "edges": {
+                "LINE": 236,
+                "CIRCLE": 12
+              }
+            }
+          ],
+          "types": {
+            "Face": 47
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,387 @@
+[
+  {
+    "name": "pair222_0_0.step",
+    "hash": "6adb3e54f2b721aa3aae9f3c67a30f43ca32229c5d5f78b3310e4d111d422993",
+    "count": 15,
+    "unpaired": [
+      {
+        "id": 274,
+        "start": [
+          5.0,
+          0.0,
+          20.0
+        ],
+        "end": [
+          5.0,
+          0.0,
+          0.0
+        ],
+        "uses": [
+          [
+            327,
+            "PLANE",
+            "T"
+          ],
+          [
+            339,
+            "CYLINDRICAL_SURFACE",
+            "T"
+          ]
+        ],
+        "type": "LINE"
+      },
+      {
+        "id": 296,
+        "start": [
+          5.0,
+          0.0,
+          0.0
+        ],
+        "end": [
+          0.0,
+          5.0,
+          0.0
+        ],
+        "uses": [
+          [
+            333,
+            "PLANE",
+            "T"
+          ],
+          [
+            339,
+            "CYLINDRICAL_SURFACE",
+            "T"
+          ]
+        ],
+        "type": "CIRCLE"
+      },
+      {
+        "id": 308,
+        "start": [
+          0.0,
+          5.0,
+          20.0
+        ],
+        "end": [
+          5.0,
+          0.0,
+          20.0
+        ],
+        "uses": [
+          [
+            335,
+            "PLANE",
+            "T"
+          ],
+          [
+            339,
+            "CYLINDRICAL_SURFACE",
+            "T"
+          ]
+        ],
+        "type": "CIRCLE"
+      },
+      {
+        "id": 318,
+        "start": [
+          0.0,
+          5.0,
+          0.0
+        ],
+        "end": [
+          0.0,
+          5.0,
+          20.0
+        ],
+        "uses": [
+          [
+            337,
+            "PLANE",
+            "T"
+          ],
+          [
+            339,
+            "CYLINDRICAL_SURFACE",
+            "T"
+          ]
+        ],
+        "type": "LINE"
+      }
+    ]
+  },
+  {
+    "name": "pair222_0_10.step",
+    "hash": "af3025a58e2dc313d5d3077661b3111a5a943b51036635dc2340b6baa658a47e",
+    "count": 21,
+    "unpaired": [
+      {
+        "id": 458,
+        "start": [
+          0.0,
+          5.0,
+          20.0
+        ],
+        "end": [
+          0.0,
+          5.0,
+          0.0
+        ],
+        "uses": [
+          [
+            537,
+            "PLANE",
+            "T"
+          ],
+          [
+            553,
+            "CYLINDRICAL_SURFACE",
+            "T"
+          ]
+        ],
+        "type": "LINE"
+      },
+      {
+        "id": 486,
+        "start": [
+          0.0,
+          5.0,
+          0.0
+        ],
+        "end": [
+          5.0,
+          10.0,
+          0.0
+        ],
+        "uses": [
+          [
+            545,
+            "PLANE",
+            "T"
+          ],
+          [
+            553,
+            "CYLINDRICAL_SURFACE",
+            "T"
+          ]
+        ],
+        "type": "CIRCLE"
+      },
+      {
+        "id": 492,
+        "start": [
+          5.0,
+          10.0,
+          0.0
+        ],
+        "end": [
+          0.0,
+          15.0,
+          0.0
+        ],
+        "uses": [
+          [
+            545,
+            "PLANE",
+            "T"
+          ],
+          [
+            551,
+            "CYLINDRICAL_SURFACE",
+            "T"
+          ]
+        ],
+        "type": "CIRCLE"
+      },
+      {
+        "id": 506,
+        "start": [
+          0.0,
+          15.0,
+          20.0
+        ],
+        "end": [
+          5.0,
+          10.0,
+          20.0
+        ],
+        "uses": [
+          [
+            547,
+            "PLANE",
+            "T"
+          ],
+          [
+            551,
+            "CYLINDRICAL_SURFACE",
+            "T"
+          ]
+        ],
+        "type": "CIRCLE"
+      },
+      {
+        "id": 512,
+        "start": [
+          5.0,
+          10.0,
+          20.0
+        ],
+        "end": [
+          0.0,
+          5.0,
+          20.0
+        ],
+        "uses": [
+          [
+            547,
+            "PLANE",
+            "T"
+          ],
+          [
+            553,
+            "CYLINDRICAL_SURFACE",
+            "T"
+          ]
+        ],
+        "type": "CIRCLE"
+      },
+      {
+        "id": 523,
+        "start": [
+          0.0,
+          15.0,
+          0.0
+        ],
+        "end": [
+          0.0,
+          15.0,
+          20.0
+        ],
+        "uses": [
+          [
+            549,
+            "PLANE",
+            "T"
+          ],
+          [
+            551,
+            "CYLINDRICAL_SURFACE",
+            "T"
+          ]
+        ],
+        "type": "LINE"
+      }
+    ]
+  },
+  {
+    "name": "pair222_10_0.step",
+    "hash": "6f3fbc80981516fe44c2d475e1a2fd9b98dcbb3701005849151a9fbc74699f73",
+    "count": 18,
+    "unpaired": [
+      {
+        "id": 449,
+        "start": [
+          15.0,
+          0.0,
+          20.0
+        ],
+        "end": [
+          15.0,
+          0.0,
+          0.0
+        ],
+        "uses": [
+          [
+            509,
+            "PLANE",
+            "T"
+          ],
+          [
+            523,
+            "CYLINDRICAL_SURFACE",
+            "T"
+          ]
+        ],
+        "type": "LINE"
+      },
+      {
+        "id": 477,
+        "start": [
+          15.0,
+          0.0,
+          0.0
+        ],
+        "end": [
+          5.0,
+          0.0,
+          0.0
+        ],
+        "uses": [
+          [
+            517,
+            "PLANE",
+            "T"
+          ],
+          [
+            523,
+            "CYLINDRICAL_SURFACE",
+            "T"
+          ]
+        ],
+        "type": "CIRCLE"
+      },
+      {
+        "id": 490,
+        "start": [
+          5.0,
+          0.0,
+          20.0
+        ],
+        "end": [
+          15.0,
+          0.0,
+          20.0
+        ],
+        "uses": [
+          [
+            519,
+            "PLANE",
+            "T"
+          ],
+          [
+            523,
+            "CYLINDRICAL_SURFACE",
+            "T"
+          ]
+        ],
+        "type": "CIRCLE"
+      },
+      {
+        "id": 500,
+        "start": [
+          5.0,
+          0.0,
+          0.0
+        ],
+        "end": [
+          5.0,
+          0.0,
+          20.0
+        ],
+        "uses": [
+          [
+            521,
+            "PLANE",
+            "T"
+          ],
+          [
+            523,
+            "CYLINDRICAL_SURFACE",
+            "T"
+          ]
+        ],
+        "type": "LINE"
+      }
+    ]
+  }
+]

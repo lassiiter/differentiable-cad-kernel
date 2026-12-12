@@ -370,6 +370,62 @@ pub(crate) fn incidence_context(
         }
         surface_aabbs.entry(sidx).or_default().push(aabb);
     }
+    // A blind cut can stop partway down a sector. A ruling used to
+    // split the stock cylinder continues from the intersection at the
+    // floor to the opposite cap. Its two patches share the same support,
+    // so the cap endpoint lacks the cutter row that fixes its azimuth.
+    // Follow only a paired, axial edge to a real intersection with an
+    // exactly parallel cylinder. Do not extend arbitrary nearby faces.
+    if topo
+        .partial_turn
+        .as_ref()
+        .is_some_and(|s| s.strips.is_empty())
+    {
+        use vcad_kernel_geom::CylinderSurface;
+        let cylinder = |idx: usize| {
+            brep.geometry.surfaces[idx]
+                .as_any()
+                .downcast_ref::<CylinderSurface>()
+        };
+        let mut extra = Vec::new();
+        for (_, e) in &topo.half_edges {
+            let Some(k) = e.twin else { continue };
+            let peer = &topo.half_edges[k];
+            let support = |l| topo.loops[l].face.map(|f| topo.faces[f].surface_index);
+            let Some(id) = e.loop_id.and_then(support) else {
+                continue;
+            };
+            if peer.loop_id.and_then(support) != Some(id) {
+                continue;
+            }
+            let Some(stock) = cylinder(id) else { continue };
+            let (u, v) = (e.origin, peer.origin);
+            let (Some(at_cap), Some(at_floor)) = (adjacent.get(&u), adjacent.get(&v)) else {
+                continue;
+            };
+            if at_cap.len() != 2 || at_floor.len() < 3 {
+                continue;
+            }
+            let p = topo.vertices[u].point;
+            let q = topo.vertices[v].point;
+            let axis = *stock.axis.as_ref();
+            if (p - q).cross(axis).norm() > 1e-9 || (p - q).norm() < 1e-8 {
+                continue;
+            }
+            for &i in at_floor.difference(at_cap) {
+                let Some(tool) = cylinder(i) else { continue };
+                if axis.cross(*tool.axis.as_ref()).norm() < 1e-10
+                    && ((p - tool.center).cross(axis).norm() - tool.radius).abs() < 1e-8
+                    && (stock.center - tool.center).cross(axis).norm() > 1e-8
+                {
+                    extra.push((u, i));
+                }
+            }
+        }
+        for (v, i) in extra {
+            adjacent.entry(v).or_default().insert(i);
+        }
+    }
     let scale = solid_bbox_diag(brep);
     let incidence_tol = (1e-5 * scale).min(INCIDENCE_TOL).max(1e-8);
     // At high resolution a sweep can have tens of thousands of patches.
@@ -431,6 +487,15 @@ pub(crate) fn vertex_incident_surfaces(
     for &sidx in ctx.referenced.iter().chain(patches) {
         if incident.contains(&sidx) {
             continue;
+        }
+        // Both meridians of a half turn occupy one infinite plane.
+        // If this vertex already lies on one end, the opposite end
+        // cannot constrain it just because their padded boxes overlap.
+        if let Some(turn) = &brep.topology.partial_turn {
+            let planes = turn.meridians.map(|id| brep.topology.faces[id].surface_index);
+            if planes.contains(&sidx) && planes.iter().any(|i| incident.contains(i)) {
+                continue;
+            }
         }
         let in_box = ctx
             .surface_aabbs

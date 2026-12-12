@@ -2788,6 +2788,79 @@ struct CirclePolygonIntersection {
     angle: f64,
 }
 
+/// A polygon hit on a sampled cylinder rim is a chord intersection.
+/// The wall uses the analytic ruling instead. Match that ruling only
+/// when the adjacent surface owns both ends and one root lies on this
+/// short arc. Leave straight edges and ambiguous contacts alone.
+fn circular_rim_hit(
+    brep: &BRepSolid,
+    a: Point3,
+    b: Point3,
+    circle: &vcad_kernel_geom::Circle3d,
+) -> Option<(Point3, f64)> {
+    use vcad_kernel_geom::CylinderSurface;
+    let chord = b - a;
+    let len2 = chord.norm_squared();
+    if len2 < 1e-12 {
+        return None;
+    }
+    let cutter = CylinderSurface {
+        center: circle.center,
+        axis: circle.normal,
+        ref_dir: circle.x_dir,
+        radius: circle.radius,
+    };
+    let mut owners = std::collections::BTreeMap::new();
+    let mut found = None;
+    for f in brep.topology.faces.values() {
+        let Some(wall) = brep.geometry.surfaces[f.surface_index]
+            .as_any()
+            .downcast_ref::<CylinderSurface>()
+        else {
+            continue;
+        };
+        let axis = *wall.axis.as_ref();
+        let radius = wall.radius;
+        let sag2 = radius * radius - 0.25 * len2;
+        if sag2 <= 0.
+            || radius - sag2.sqrt() > 2e-3
+            || axis.cross(*circle.normal.as_ref()).norm() > 1e-10
+            || chord.dot(axis).abs() > 1e-8
+            || ((a - wall.center).cross(axis).norm() - radius).abs() > 1e-8
+            || ((b - wall.center).cross(axis).norm() - radius).abs() > 1e-8
+        {
+            continue;
+        }
+        let owner = owners.entry(f.surface_index).or_insert((false, false));
+        if *owner == (true, true) {
+            continue;
+        }
+        for he in brep.topology.loop_half_edges(f.outer_loop) {
+            let p = brep.topology.vertices[brep.topology.half_edges[he].origin].point;
+            owner.0 |= (p - a).norm_squared() < 1e-16;
+            owner.1 |= (p - b).norm_squared() < 1e-16;
+        }
+        if *owner != (true, true) {
+            continue;
+        }
+        let IntersectionCurve::TwoLines(u, v) = crate::ssi::parallel_cylinders(wall, &cutter)
+        else {
+            continue;
+        };
+        for line in [u, v] {
+            let p = line.origin + axis * (a - line.origin).dot(axis);
+            let t = (p - a).dot(chord) / len2;
+            if (0.0..=1.0).contains(&t) && (p - a - chord * t).norm() <= 2e-3 {
+                if found.is_some() {
+                    return None;
+                }
+                found = Some((p, t));
+            }
+        }
+    }
+    found
+}
+
 /// Find where a circle intersects a polygon's edges.
 ///
 /// Returns intersection points sorted by angle on the circle.
@@ -2998,6 +3071,22 @@ pub fn split_planar_face_by_arc(
         u_axis,
         v_axis,
     );
+
+    let mut intersections = intersections;
+    for hit in &mut intersections {
+        let i = hit.edge_index;
+        let j = (i + 1) % loop_verts.len();
+        if let Some((p, t)) = circular_rim_hit(brep, loop_verts[i], loop_verts[j], circle) {
+            let (x, y) = project(&p);
+            hit.point = p;
+            hit.point_2d = (x, y);
+            hit.t_along_edge = t;
+            hit.angle = (y - center_2d.1)
+                .atan2(x - center_2d.0)
+                .rem_euclid(std::f64::consts::TAU);
+        }
+    }
+    intersections.sort_by(|a, b| a.angle.total_cmp(&b.angle));
 
     // Fewer than 2 crossings: the circle doesn't cross the boundary at all
     // (fully inside/outside, handled by the caller) or only grazes it.

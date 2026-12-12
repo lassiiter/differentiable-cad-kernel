@@ -406,7 +406,8 @@ fn boolean_op_with_ssi_mode(
             boolean_op_reported_untimed(solid_a, solid_b, op, segments, ssi_mode)?;
         let BooleanResult::BRep(brep) = &mut result;
         if op == BooleanOp::Difference && report.reason.is_none() && brep.topology.partial_turn.is_none() {
-            brep.topology.partial_turn = crate::sector::rebind(solid_a, brep);
+            brep.topology.partial_turn = crate::sector::rebind(solid_a, brep)
+                .or_else(|| crate::sector::clipped(solid_a, brep));
         }
         Ok((result, report))
     })

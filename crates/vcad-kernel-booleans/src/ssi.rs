@@ -874,7 +874,7 @@ fn coaxial_cylinder_sphere(c: &CylinderSurface, s: &SphereSurface) -> Option<Int
 ///
 /// Tolerances are relative to the radii, not absolute coordinates, so the
 /// answer does not change when both cylinders are translated.
-fn parallel_cylinders(a: &CylinderSurface, b: &CylinderSurface) -> IntersectionCurve {
+pub(crate) fn parallel_cylinders(a: &CylinderSurface, b: &CylinderSurface) -> IntersectionCurve {
     let axis = *a.axis.as_ref();
     let delta = b.center - a.center;
     // Component of the centre offset perpendicular to the axis.

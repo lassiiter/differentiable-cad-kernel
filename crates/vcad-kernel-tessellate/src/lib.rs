@@ -2721,6 +2721,37 @@ fn tessellate_planar_face_with_geom(
     let flip = reversed && newell_normal(&outer_verts).dot(*surface_normal.as_ref()) >= 0.;
     let mut mesh = if !face.inner_loops.is_empty() {
         tessellate_planar_face_with_holes(topo, geom, face_id, params, flip)
+    } else if topo.partial_turn.as_ref().is_some_and(|s| s.strips.is_empty())
+        && (outer_verts[1] - outer_verts[0]).norm() > 1e-12
+        && newell_normal(&outer_verts).norm() > 1e-12
+    {
+        // A diagonal nearly tangent to a cut can invert under a small
+        // parameter edit. Improve interior edges in the exact cap frame
+        // before freezing. Keep all sampled boundary vertices unchanged.
+        let n = newell_normal(&outer_verts).normalize();
+        let u = (outer_verts[1] - outer_verts[0]).normalize();
+        let v = n.cross(u);
+        let uv: Vec<_> = outer_verts.iter().map(|p| {
+            let d = *p - outer_verts[0];
+            (d.dot(u), d.dot(v))
+        }).collect();
+        let candidate = earcut_polygon_with_holes(&uv, &[], &outer_verts, &[], false)
+            .and_then(|mut m| {
+                if m.num_vertices() != uv.len() || m.indices.len() != 3 * (uv.len() - 2) {
+                    return None;
+                }
+                let mut tris: Vec<_> = m.indices.chunks_exact(3)
+                    .map(|t| [t[0], t[1], t[2]]).collect();
+                delaunay_flip(&mut tris, &uv, &std::collections::HashSet::new());
+                if flip {
+                    for triangle in &mut tris {
+                        triangle.swap(1, 2);
+                    }
+                }
+                m.indices = tris.into_iter().flatten().collect();
+                planar_triangulation_is_sound(&outer_verts, &m).then_some(m)
+            });
+        candidate.unwrap_or_else(|| tessellate_planar_face_core(&outer_verts, flip))
     } else {
         tessellate_planar_face_core(&outer_verts, flip)
     };
@@ -4670,17 +4701,34 @@ fn cylindrical_face_grid(
         .downcast_ref::<vcad_kernel_geom::CylinderSurface>()
     {
         let target_segments = params.circle_segments_for_radius(cyl.radius.abs().max(1e-6));
+        // A sewn strip's loop can start in the middle of a rail. Start
+        // just after a generator so both monotone runs remain complete.
+        if topo.partial_turn.is_some() && verts.len() >= 4 {
+            let axial = |i: usize| {
+                let d = verts[(i + 1) % verts.len()] - verts[i];
+                d.cross(*cyl.axis.as_ref()).norm() < 1e-9
+            };
+            if let Some(i) = (0..verts.len()).find(|&i| {
+                axial((i + verts.len() - 1) % verts.len()) && !axial(i)
+            }) {
+                verts.rotate_left(i);
+            }
+        }
         if let Some(mesh) = tessellate_ruled_two_chain(
             cyl,
             &verts,
             reversed,
             target_segments,
             params.height_segments,
+            topo.partial_turn.is_some(),
             precise.as_deref_mut(),
-            // The ends of a rounded extrusion follow their tangent
-            // torus sectors. Other paired strips use their existing
-            // cylindrical frame, including sphere-ended box fillets.
+            // Clipped turns retain moving angular stations on their
+            // rails. Interior columns must follow both endpoints, as
+            // they do for tangent torus sectors on rounded extrusions.
             rulings.as_deref_mut().filter(|_| {
+                if topo.partial_turn.is_some() {
+                    return true;
+                }
                 topo.loop_half_edges(face.outer_loop).any(|he| {
                     topo.half_edges[he].twin
                         .and_then(|t| topo.half_edges[t].loop_id)
@@ -5281,6 +5329,7 @@ fn tessellate_ruled_two_chain(
     reversed: bool,
     target_segments: u32,
     height_rows: u32,
+    aligned_columns: bool,
     mut precise: Option<&mut Vec<Point3>>,
     rulings: Option<&mut Vec<Ruling>>,
 ) -> Option<TriangleMesh> {
@@ -5620,6 +5669,26 @@ fn tessellate_ruled_two_chain(
             false
         } else if j + 1 >= ib.len() {
             true
+        } else if aligned_columns && i == 0 && j == 0
+            && (chain_a[0].0 - chain_b[0].0).abs() <= RUN_EPS
+        {
+            // An end generator can contain a floor vertex. Step off
+            // its column on the opposite rail before fanning to it.
+            if (chain_b[1].0 - chain_b[0].0).abs() <= RUN_EPS {
+                true
+            } else if (chain_a[1].0 - chain_a[0].0).abs() <= RUN_EPS {
+                false
+            } else {
+                chain_a[1].0 <= chain_b[1].0
+            }
+        } else if aligned_columns && (a1 - b1).abs() <= RUN_EPS
+            && (chain_a[i + 1].0 - a1).abs() <= RUN_EPS
+            && (chain_b[j + 1].0 - b1).abs() <= RUN_EPS
+        {
+            // At the far end complete the split column first, with
+            // the opposite vertex still one column inside the strip.
+            (chain_a[i].0 - a1).abs() <= RUN_EPS ||
+                ((chain_b[j].0 - b1).abs() > RUN_EPS && j + 2 == ib.len())
         } else {
             // Advance the rail whose next vertex has the smaller u.
             chain_a[i + 1].0 <= chain_b[j + 1].0

@@ -125,7 +125,8 @@ pub struct Solid {
     pub void_shells: Vec<ShellId>,
 }
 
-/// Material coordinates of the complete strips of a partial revolution.
+/// Material coordinates of a partial revolution. A trimmed result can
+/// preserve surviving stations with an empty map of complete strips.
 /// References are local to this topology and survive rigid transforms.
 #[derive(Debug, Clone)]
 pub struct PartialTurn {

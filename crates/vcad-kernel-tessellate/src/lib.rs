@@ -510,7 +510,8 @@ impl Default for TriangleMesh {
 
 /// Tessellation parameters controlling mesh quality.
 ///
-/// `circle_segments` / `latitude_segments` set a fixed lower bound. When
+/// `circle_segments` / `latitude_segments` set a lower bound up to the
+/// 512-segment limit of the canonical circular grid. When
 /// `chord_tolerance` and/or `angular_tolerance` are also set, the per-feature
 /// segment count is raised so curvature error stays below the tolerance — a
 /// 1mm fillet then gets fewer triangles than a 100mm cylinder, while large
@@ -546,6 +547,9 @@ impl Default for TessellationParams {
 
 const ADAPTIVE_SEG_FLOOR: u32 = 3;
 const ADAPTIVE_SEG_CEIL: u32 = 256;
+// Explicit high-resolution captures can exceed the automatic refinement
+// budget. Keep their upper bound consistent with canonical_arc::arc_segments.
+const EXPLICIT_SEG_CEIL: u32 = 512;
 
 impl TessellationParams {
     /// Create params from a segment count hint (used for circular features).
@@ -573,8 +577,8 @@ impl TessellationParams {
     }
 
     /// Number of segments around the circumference of a feature with the
-    /// given radius. Always at least `circle_segments`; raised if a
-    /// chord or angular tolerance is set.
+    /// given radius. Automatic refinement stops at 256. Explicit requests
+    /// can go up to 512, the canonical rim grid limit.
     pub fn circle_segments_for_radius(&self, radius: f64) -> u32 {
         let mut n = self.circle_segments.max(ADAPTIVE_SEG_FLOOR);
         if let Some(tol) = self.chord_tolerance {
@@ -599,7 +603,8 @@ impl TessellationParams {
                 n = n.max(segs);
             }
         }
-        n.clamp(ADAPTIVE_SEG_FLOOR, ADAPTIVE_SEG_CEIL)
+        let limit = self.circle_segments.clamp(ADAPTIVE_SEG_CEIL, EXPLICIT_SEG_CEIL);
+        n.min(limit)
     }
 
     /// Number of latitude bands for a sphere of the given radius.
@@ -615,7 +620,7 @@ impl TessellationParams {
             .max(ADAPTIVE_SEG_FLOOR)
             .max(lon / 2)
             .max(balanced)
-            .clamp(ADAPTIVE_SEG_FLOOR, ADAPTIVE_SEG_CEIL)
+            .min(EXPLICIT_SEG_CEIL)
     }
 }
 
@@ -9872,6 +9877,23 @@ pub fn repair_watertightness(mesh: &mut TriangleMesh) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn explicit_resolution_can_exceed_the_adaptive_budget() {
+        let mut p = TessellationParams::from_tolerances(Some(1e-8), None);
+        assert_eq!(p.circle_segments_for_radius(50.), 256);
+        for n in [257, 384, 512] {
+            p.circle_segments = n;
+            assert_eq!(p.circle_segments_for_radius(50.), n);
+            let fixed = TessellationParams::from_segments(n);
+            assert_eq!(fixed.circle_segments_for_radius(1.), n);
+        }
+        assert!(p.latitude_segments_for_radius(1.) > 256);
+        p.circle_segments = u32::MAX;
+        p.latitude_segments = u32::MAX;
+        assert_eq!(p.circle_segments_for_radius(1.), 512);
+        assert_eq!(p.latitude_segments_for_radius(1.), 512);
+    }
+
     #[test]
     fn topology_edges_follow_face_ids_not_angle() {
         // Flat quad split in two triangles: no crease anywhere.

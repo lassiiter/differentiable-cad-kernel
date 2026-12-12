@@ -37,7 +37,7 @@ pub fn arc_segments(radius: f64, segments: u32) -> u32 {
     } else {
         3
     };
-    n.max(segments).clamp(3, 512)
+    n.max(segments).clamp(3, crate::EXPLICIT_SEG_CEIL)
 }
 
 /// Canonical full-circle polyline: every grid point of the sag-dense

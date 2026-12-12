@@ -9574,6 +9574,7 @@ fn solid_inset_grid(
         params,
         face.orientation == Orientation::Reversed,
         None,
+        None,
     )?;
     // The outer corners come first. A rectangular opening adds all
     // its shared rim samples at the end, after the private grid points.
@@ -9591,6 +9592,7 @@ fn whole_spline_grid(
     face_id: FaceId,
     params: &TessellationParams,
     reversed: bool,
+    rays: Option<&mut Vec<frozen::RingRay>>,
     samples: Option<(&mut Vec<Point3>, &mut Vec<Point2>)>,
 ) -> Option<TriangleMesh> {
     let face = &topo.faces[face_id];
@@ -9623,7 +9625,9 @@ fn whole_spline_grid(
             return None;
         }
         if topo.trim_stations.is_empty() {
-            return trim_ring::rings(topo, geom, face_id, params, n as usize, reversed, samples);
+            return trim_ring::rings(
+                topo, geom, face_id, params, n as usize, reversed, rays, samples,
+            );
         }
         return opening::opening_grid(topo, face_id, surface, n, reversed, samples);
     }
@@ -9689,7 +9693,7 @@ fn tessellate_bspline_face(
         return spline_grid(surface.as_ref(), patch_steps(grid, params), reversed, None);
     }
 
-    if let Some(mesh) = whole_spline_grid(topo, geom, face_id, params, reversed, None) {
+    if let Some(mesh) = whole_spline_grid(topo, geom, face_id, params, reversed, None, None) {
         return mesh;
     }
     if let Some(mesh) = periodic::cap(topo, geom, face_id, params, reversed, None, None) {

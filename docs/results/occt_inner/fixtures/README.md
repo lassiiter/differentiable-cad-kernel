@@ -1,5 +1,7 @@
 # Replaying ignored Rust cases against OpenCASCADE
 
+[Moving roof grids](bore_motion.md) resolves the three roof transitions and isolates a separate flat-cap transition near a corner.
+
 [Round through cuts](bore.md) compares polynomial roof intersections with OCCT and disk integrals, including three changes in mesh connectivity.
 
 [Matched extrusion profiles](paired.md) checks shared rim refinement, sliding inside fixed planes and six rerun inverse fits.

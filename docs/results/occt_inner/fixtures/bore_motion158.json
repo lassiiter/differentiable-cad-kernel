@@ -1,0 +1,1740 @@
+{
+  "tests": [
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "24",
+        "0",
+        "2",
+        "5.5",
+        "5",
+        "2"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 96,
+          "vertices": 2024,
+          "corners": 2808
+        },
+        {
+          "mask": 1,
+          "acc": 0,
+          "h": 0.0005,
+          "reverse": -1.3565835025264659,
+          "forward": -1.356583502526467,
+          "fd": -1.356583460719794,
+          "normal": 2.9294171142336772e-09,
+          "second": 6.927791672240992e-08
+        },
+        {
+          "mask": 1,
+          "acc": 0,
+          "h": 0.00025,
+          "reverse": -1.3565835025264659,
+          "forward": -1.356583502526467,
+          "fd": -1.35658349207247,
+          "normal": 7.3263505192755e-10,
+          "second": 2.8680325016686235e-07
+        },
+        {
+          "mask": 2,
+          "acc": 0,
+          "h": 0.0005,
+          "reverse": -0.41737526294070293,
+          "forward": -0.4173752629407,
+          "fd": -0.41737526241001843,
+          "normal": 1.5868997449751868e-10,
+          "second": 7.768443616288276e-08
+        },
+        {
+          "mask": 2,
+          "acc": 0,
+          "h": 0.00025,
+          "reverse": -0.41737526294070293,
+          "forward": -0.4173752629407,
+          "fd": -0.41737526281835946,
+          "normal": 4.060330450739465e-11,
+          "second": 2.3849180519575535e-07
+        },
+        {
+          "mask": 4,
+          "acc": 0,
+          "h": 0.0005,
+          "reverse": 0.6065514221687166,
+          "forward": 0.6065514221687203,
+          "fd": 0.606551421442753,
+          "normal": 4.050625396625866e-10,
+          "second": 7.914601567586094e-08
+        },
+        {
+          "mask": 4,
+          "acc": 0,
+          "h": 0.00025,
+          "reverse": 0.6065514221687166,
+          "forward": 0.6065514221687203,
+          "fd": 0.606551422004483,
+          "normal": 1.0221710922993473e-10,
+          "second": 3.78827835759286e-07
+        },
+        {
+          "mask": 8,
+          "acc": 0,
+          "h": 0.0005,
+          "reverse": 0.6959603499301208,
+          "forward": 0.69596034993012,
+          "fd": 0.6959603456707203,
+          "normal": 6.732464807304974e-10,
+          "second": 8.184241049478113e-08
+        },
+        {
+          "mask": 8,
+          "acc": 0,
+          "h": 0.00025,
+          "reverse": 0.6959603499301208,
+          "forward": 0.69596034993012,
+          "fd": 0.6959603488366221,
+          "normal": 1.6894141576250484e-10,
+          "second": 3.135358518763882e-07
+        },
+        {
+          "mask": 15,
+          "acc": 9,
+          "h": 0.0005,
+          "reverse": -0.4714469933683314,
+          "forward": -0.4714469933683293,
+          "fd": -0.471447471143145,
+          "normal": 2.6766288810883462e-08,
+          "second": 1.1502936781364962e-07
+        },
+        {
+          "mask": 15,
+          "acc": 9,
+          "h": 0.00025,
+          "reverse": -0.4714469933683314,
+          "forward": -0.4714469933683293,
+          "fd": -0.47144711281598023,
+          "normal": 6.692056211003471e-09,
+          "second": 3.174088445061164e-07
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "24",
+        "23",
+        "2",
+        "5.5",
+        "5",
+        "2"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 96,
+          "vertices": 2024,
+          "corners": 2808
+        },
+        {
+          "mask": 1,
+          "acc": 0,
+          "h": 0.0005,
+          "reverse": -0.9043281524432308,
+          "forward": -0.904328152443229,
+          "fd": -0.9043281149921879,
+          "normal": 2.929656452949669e-09,
+          "second": 6.712654819475993e-08
+        },
+        {
+          "mask": 1,
+          "acc": 0,
+          "h": 0.00025,
+          "reverse": -0.9043281524432308,
+          "forward": -0.904328152443229,
+          "fd": -0.9043281431114268,
+          "normal": 7.324370806600467e-10,
+          "second": 2.867812449835273e-07
+        },
+        {
+          "mask": 2,
+          "acc": 0,
+          "h": 0.0005,
+          "reverse": -0.3234949864697804,
+          "forward": -0.3234949864697823,
+          "fd": -0.3234949865017253,
+          "normal": 1.5903939226982028e-10,
+          "second": 7.247559421435717e-08
+        },
+        {
+          "mask": 2,
+          "acc": 0,
+          "h": 0.00025,
+          "reverse": -0.3234949864697804,
+          "forward": -0.3234949864697823,
+          "fd": -0.3234949863906595,
+          "normal": 4.1144459014492316e-11,
+          "second": 3.2167976491552196e-07
+        },
+        {
+          "mask": 4,
+          "acc": 0,
+          "h": 0.0005,
+          "reverse": 0.5186555713474967,
+          "forward": 0.5186555713474938,
+          "fd": 0.5186555699910261,
+          "normal": 4.051407305416712e-10,
+          "second": 8.953308827299211e-08
+        },
+        {
+          "mask": 4,
+          "acc": 0,
+          "h": 0.00025,
+          "reverse": 0.5186555713474967,
+          "forward": 0.5186555713474938,
+          "fd": 0.5186555709831183,
+          "normal": 1.0225863858951157e-10,
+          "second": 3.910172312467622e-07
+        },
+        {
+          "mask": 8,
+          "acc": 0,
+          "h": 0.0005,
+          "reverse": 0.6512472669935488,
+          "forward": 0.6512472669935472,
+          "fd": 0.6512472623521695,
+          "normal": 6.735995204331772e-10,
+          "second": 9.145694206420302e-08
+        },
+        {
+          "mask": 8,
+          "acc": 0,
+          "h": 0.00025,
+          "reverse": 0.6512472669935488,
+          "forward": 0.6512472669935472,
+          "fd": 0.651247265797545,
+          "normal": 1.6961077034946113e-10,
+          "second": 3.3878883454699687e-07
+        },
+        {
+          "mask": 15,
+          "acc": 9,
+          "h": 0.0005,
+          "reverse": -0.05792030057196562,
+          "forward": -0.057920300571967585,
+          "fd": -0.05792081142277479,
+          "normal": 2.6766285794237603e-08,
+          "second": 1.3011365255742842e-07
+        },
+        {
+          "mask": 15,
+          "acc": 9,
+          "h": 0.00025,
+          "reverse": -0.05792030057196562,
+          "forward": -0.057920300571967585,
+          "fd": -0.05792042823611682,
+          "normal": 6.691559682711462e-09,
+          "second": 3.164248481596087e-07
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "24",
+        "-31",
+        "1.15",
+        "3.1",
+        "6.7",
+        "1.45"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 96,
+          "vertices": 2024,
+          "corners": 2808
+        },
+        {
+          "mask": 1,
+          "acc": 0,
+          "h": 0.0005,
+          "reverse": 0.4480409984101086,
+          "forward": 0.4480409984101105,
+          "fd": 0.4480409975283827,
+          "normal": 4.8520063038877685e-09,
+          "second": 4.832213032734954e-08
+        },
+        {
+          "mask": 1,
+          "acc": 0,
+          "h": 0.00025,
+          "reverse": 0.4480409984101086,
+          "forward": 0.4480409984101105,
+          "fd": 0.44804099814696036,
+          "normal": 1.2140548503179455e-09,
+          "second": 2.4200213556375235e-07
+        },
+        {
+          "mask": 2,
+          "acc": 0,
+          "h": 0.0005,
+          "reverse": -0.23905142823385572,
+          "forward": -0.23905142823385708,
+          "fd": -0.23905142818113437,
+          "normal": 1.0223135412903454e-10,
+          "second": 5.2424745775944466e-08
+        },
+        {
+          "mask": 2,
+          "acc": 0,
+          "h": 0.00025,
+          "reverse": -0.23905142823385572,
+          "forward": -0.23905142823385708,
+          "fd": -0.23905142823310735,
+          "normal": 2.5697494968040934e-11,
+          "second": 2.414475679192964e-07
+        },
+        {
+          "mask": 4,
+          "acc": 0,
+          "h": 0.0005,
+          "reverse": 0.1685097737600655,
+          "forward": 0.16850977376006318,
+          "fd": 0.16850977409106185,
+          "normal": 1.3455996218725528e-10,
+          "second": 8.267176253161607e-08
+        },
+        {
+          "mask": 4,
+          "acc": 0,
+          "h": 0.00025,
+          "reverse": 0.1685097737600655,
+          "forward": 0.16850977376006318,
+          "fd": 0.16850977385618993,
+          "normal": 3.3984188737472664e-11,
+          "second": 2.9615984780047806e-07
+        },
+        {
+          "mask": 8,
+          "acc": 0,
+          "h": 0.0005,
+          "reverse": 0.8924221309570126,
+          "forward": 0.8924221309570116,
+          "fd": 0.892422129654903,
+          "normal": 4.0651969722787004e-10,
+          "second": 7.039932440922822e-08
+        },
+        {
+          "mask": 8,
+          "acc": 0,
+          "h": 0.00025,
+          "reverse": 0.8924221309570126,
+          "forward": 0.8924221309570116,
+          "fd": 0.8924221306497893,
+          "normal": 1.020354749024604e-10,
+          "second": 3.005585152028564e-07
+        },
+        {
+          "mask": 15,
+          "acc": 9,
+          "h": 0.0005,
+          "reverse": 1.269921474893331,
+          "forward": 1.269921474893329,
+          "fd": 1.269921354291811,
+          "normal": 3.338727111094534e-08,
+          "second": 1.6751433345103476e-07
+        },
+        {
+          "mask": 15,
+          "acc": 9,
+          "h": 0.00025,
+          "reverse": 1.269921474893331,
+          "forward": 1.269921474893329,
+          "fd": 1.2699214447104115,
+          "normal": 8.346621204305087e-09,
+          "second": 2.479688379460661e-07
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "24",
+        "57",
+        "-1.3",
+        "7.1",
+        "4.2",
+        "2.65"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 96,
+          "vertices": 2024,
+          "corners": 2808
+        },
+        {
+          "mask": 1,
+          "acc": 0,
+          "h": 0.0005,
+          "reverse": -0.3017102244452283,
+          "forward": -0.30171022444522383,
+          "fd": -0.30171020463328574,
+          "normal": 4.407327943673242e-09,
+          "second": 6.787449953848576e-08
+        },
+        {
+          "mask": 1,
+          "acc": 0,
+          "h": 0.00025,
+          "reverse": -0.3017102244452283,
+          "forward": -0.30171022444522383,
+          "fd": -0.3017102194907767,
+          "normal": 1.1025523840087372e-09,
+          "second": 2.635720902441765e-07
+        },
+        {
+          "mask": 2,
+          "acc": 0,
+          "h": 0.0005,
+          "reverse": 0.1272322897439215,
+          "forward": 0.12723228974392117,
+          "fd": 0.12723228964178276,
+          "normal": 9.34676288051811e-11,
+          "second": 8.642241985552976e-08
+        },
+        {
+          "mask": 2,
+          "acc": 0,
+          "h": 0.00025,
+          "reverse": 0.1272322897439215,
+          "forward": 0.12723228974392117,
+          "fd": 0.12723228972362058,
+          "normal": 2.384082248754064e-11,
+          "second": 3.992428400998842e-07
+        },
+        {
+          "mask": 4,
+          "acc": 0,
+          "h": 0.0005,
+          "reverse": -0.18884876544654672,
+          "forward": -0.18884876544654697,
+          "fd": -0.1888487655763752,
+          "normal": 1.305597556491926e-10,
+          "second": 1.0109391159815524e-07
+        },
+        {
+          "mask": 4,
+          "acc": 0,
+          "h": 0.00025,
+          "reverse": -0.18884876544654672,
+          "forward": -0.18884876544654697,
+          "fd": -0.18884876545869814,
+          "normal": 3.358214086021981e-11,
+          "second": 3.400500020950947e-07
+        },
+        {
+          "mask": 8,
+          "acc": 0,
+          "h": 0.0005,
+          "reverse": -0.36683930108153695,
+          "forward": -0.3668393010815377,
+          "fd": -0.36683930057375974,
+          "normal": 4.141700467208291e-10,
+          "second": 8.756136433645171e-08
+        },
+        {
+          "mask": 8,
+          "acc": 0,
+          "h": 0.00025,
+          "reverse": -0.36683930108153695,
+          "forward": -0.3668393010815377,
+          "fd": -0.36683930095745043,
+          "normal": 1.0398404238071061e-10,
+          "second": 3.994456471471726e-07
+        },
+        {
+          "mask": 15,
+          "acc": 9,
+          "h": 0.0005,
+          "reverse": -0.7301660012293905,
+          "forward": -0.7301660012293875,
+          "fd": -0.7301657025892658,
+          "normal": 2.6748541263562163e-08,
+          "second": 1.3973935739157963e-07
+        },
+        {
+          "mask": 15,
+          "acc": 9,
+          "h": 0.00025,
+          "reverse": -0.7301660012293905,
+          "forward": -0.7301660012293875,
+          "fd": -0.7301659265251832,
+          "normal": 6.687468461468092e-09,
+          "second": 3.620337884540703e-07
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "24",
+        "0",
+        "0",
+        "6",
+        "5",
+        "2"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 96,
+          "vertices": 2024,
+          "corners": 2808
+        },
+        {
+          "mask": 1,
+          "acc": 0,
+          "h": 0.0005,
+          "reverse": 1.3724059941612055,
+          "forward": 1.3724059941612063,
+          "fd": 1.372405888427952,
+          "normal": 7.929374212789497e-09,
+          "second": 7.685694801574504e-08
+        },
+        {
+          "mask": 1,
+          "acc": 0,
+          "h": 0.00025,
+          "reverse": 1.3724059941612055,
+          "forward": 1.3724059941612063,
+          "fd": 1.372405967731284,
+          "normal": 1.9827782193896346e-09,
+          "second": 2.62131532419072e-07
+        },
+        {
+          "mask": 2,
+          "acc": 0,
+          "h": 0.0005,
+          "reverse": -1.790234627208065e-15,
+          "forward": -1.193640070772844e-15,
+          "fd": 4.63303267917351e-12,
+          "normal": 1.7511970807938454e-12,
+          "second": 6.387478836707701e-08
+        },
+        {
+          "mask": 2,
+          "acc": 0,
+          "h": 0.00025,
+          "reverse": -1.790234627208065e-15,
+          "forward": -1.193640070772844e-15,
+          "fd": 2.734912076016022e-11,
+          "normal": 2.8421567321856855e-12,
+          "second": 2.308990589612227e-07
+        },
+        {
+          "mask": 4,
+          "acc": 0,
+          "h": 0.0005,
+          "reverse": 6.106226635438361e-15,
+          "forward": 2.301794114305421e-15,
+          "fd": -3.760978558395036e-12,
+          "normal": 1.783292457816909e-12,
+          "second": 7.9446057819464e-08
+        },
+        {
+          "mask": 4,
+          "acc": 0,
+          "h": 0.00025,
+          "reverse": 6.106226635438361e-15,
+          "forward": 2.301794114305421e-15,
+          "fd": 2.4222591829267012e-11,
+          "normal": 2.7465400791133424e-12,
+          "second": 2.8428508729298947e-07
+        },
+        {
+          "mask": 8,
+          "acc": 0,
+          "h": 0.0005,
+          "reverse": -5.383756410574746e-16,
+          "forward": -1.8508630194080223e-15,
+          "fd": 1.1781315710166341e-11,
+          "normal": 1.7768010396601657e-12,
+          "second": 5.7337833396485895e-08
+        },
+        {
+          "mask": 8,
+          "acc": 0,
+          "h": 0.00025,
+          "reverse": -5.383756410574746e-16,
+          "forward": -1.8508630194080223e-15,
+          "fd": 3.4460336783557414e-12,
+          "normal": 3.540079184188536e-12,
+          "second": 2.8488798746435766e-07
+        },
+        {
+          "mask": 15,
+          "acc": 9,
+          "h": 0.0005,
+          "reverse": 1.3724059941612095,
+          "forward": 1.3724059941612055,
+          "fd": 1.3724061562384469,
+          "normal": 3.0744430748743924e-08,
+          "second": 1.1460730669437147e-07
+        },
+        {
+          "mask": 15,
+          "acc": 9,
+          "h": 0.00025,
+          "reverse": 1.3724059941612095,
+          "forward": 1.3724059941612055,
+          "fd": 1.3724060346663762,
+          "normal": 7.686480240793568e-09,
+          "second": 2.583696973911951e-07
+        }
+      ],
+      "error": ""
+    }
+  ],
+  "stress": [
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "24",
+        "23",
+        "2",
+        "0.6",
+        "0.6",
+        "0.5",
+        "grid"
+      ],
+      "rc": 101,
+      "output": [
+        {
+          "rays": 0,
+          "vertices": 1363,
+          "corners": 2147
+        }
+      ],
+      "error": "\nthread 'main' (23988) panicked at validation/occt_inner/bore_motion.rs:27:5:\nassertion `left == right` failed\n  left: 0\n right: 96\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "24",
+        "23",
+        "2",
+        "0.6",
+        "5",
+        "0.5",
+        "grid"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 96,
+          "vertices": 2024,
+          "corners": 2808
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "24",
+        "23",
+        "2",
+        "0.6",
+        "9.4",
+        "0.5",
+        "grid"
+      ],
+      "rc": 101,
+      "output": [
+        {
+          "rays": 0,
+          "vertices": 1365,
+          "corners": 2149
+        }
+      ],
+      "error": "\nthread 'main' (24164) panicked at validation/occt_inner/bore_motion.rs:27:5:\nassertion `left == right` failed\n  left: 0\n right: 96\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "24",
+        "23",
+        "2",
+        "6",
+        "0.6",
+        "0.5",
+        "grid"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 96,
+          "vertices": 2024,
+          "corners": 2808
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "24",
+        "23",
+        "2",
+        "6",
+        "5",
+        "0.5",
+        "grid"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 96,
+          "vertices": 2024,
+          "corners": 2808
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "24",
+        "23",
+        "2",
+        "6",
+        "9.4",
+        "0.5",
+        "grid"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 96,
+          "vertices": 2024,
+          "corners": 2808
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "24",
+        "23",
+        "2",
+        "11.4",
+        "0.6",
+        "0.5",
+        "grid"
+      ],
+      "rc": 101,
+      "output": [
+        {
+          "rays": 0,
+          "vertices": 1369,
+          "corners": 2153
+        }
+      ],
+      "error": "\nthread 'main' (5740) panicked at validation/occt_inner/bore_motion.rs:27:5:\nassertion `left == right` failed\n  left: 0\n right: 96\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "24",
+        "23",
+        "2",
+        "11.4",
+        "5",
+        "0.5",
+        "grid"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 96,
+          "vertices": 2024,
+          "corners": 2808
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "24",
+        "23",
+        "2",
+        "11.4",
+        "9.4",
+        "0.5",
+        "grid"
+      ],
+      "rc": 101,
+      "output": [
+        {
+          "rays": 0,
+          "vertices": 1383,
+          "corners": 2167
+        }
+      ],
+      "error": "\nthread 'main' (11028) panicked at validation/occt_inner/bore_motion.rs:27:5:\nassertion `left == right` failed\n  left: 0\n right: 96\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "24",
+        "23",
+        "2",
+        "2.1",
+        "2.1",
+        "2",
+        "grid"
+      ],
+      "rc": 101,
+      "output": [
+        {
+          "rays": 0,
+          "vertices": 1482,
+          "corners": 2266
+        }
+      ],
+      "error": "\nthread 'main' (6712) panicked at validation/occt_inner/bore_motion.rs:27:5:\nassertion `left == right` failed\n  left: 0\n right: 96\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "24",
+        "23",
+        "2",
+        "2.1",
+        "5",
+        "2",
+        "grid"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 96,
+          "vertices": 2024,
+          "corners": 2808
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "24",
+        "23",
+        "2",
+        "2.1",
+        "7.9",
+        "2",
+        "grid"
+      ],
+      "rc": 101,
+      "output": [
+        {
+          "rays": 0,
+          "vertices": 1481,
+          "corners": 2265
+        }
+      ],
+      "error": "\nthread 'main' (19564) panicked at validation/occt_inner/bore_motion.rs:27:5:\nassertion `left == right` failed\n  left: 0\n right: 96\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "24",
+        "23",
+        "2",
+        "6",
+        "2.1",
+        "2",
+        "grid"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 96,
+          "vertices": 2024,
+          "corners": 2808
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "24",
+        "23",
+        "2",
+        "6",
+        "5",
+        "2",
+        "grid"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 96,
+          "vertices": 2024,
+          "corners": 2808
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "24",
+        "23",
+        "2",
+        "6",
+        "7.9",
+        "2",
+        "grid"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 96,
+          "vertices": 2024,
+          "corners": 2808
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "24",
+        "23",
+        "2",
+        "9.9",
+        "2.1",
+        "2",
+        "grid"
+      ],
+      "rc": 101,
+      "output": [
+        {
+          "rays": 0,
+          "vertices": 1492,
+          "corners": 2276
+        }
+      ],
+      "error": "\nthread 'main' (2172) panicked at validation/occt_inner/bore_motion.rs:27:5:\nassertion `left == right` failed\n  left: 0\n right: 96\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "24",
+        "23",
+        "2",
+        "9.9",
+        "5",
+        "2",
+        "grid"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 96,
+          "vertices": 2024,
+          "corners": 2808
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "24",
+        "23",
+        "2",
+        "9.9",
+        "7.9",
+        "2",
+        "grid"
+      ],
+      "rc": 101,
+      "output": [
+        {
+          "rays": 0,
+          "vertices": 1490,
+          "corners": 2274
+        }
+      ],
+      "error": "\nthread 'main' (10480) panicked at validation/occt_inner/bore_motion.rs:27:5:\nassertion `left == right` failed\n  left: 0\n right: 96\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "24",
+        "23",
+        "2",
+        "4.0",
+        "4.0",
+        "3.9",
+        "grid"
+      ],
+      "rc": 101,
+      "output": [
+        {
+          "rays": 0,
+          "vertices": 1515,
+          "corners": 2299
+        }
+      ],
+      "error": "\nthread 'main' (22576) panicked at validation/occt_inner/bore_motion.rs:27:5:\nassertion `left == right` failed\n  left: 0\n right: 96\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "24",
+        "23",
+        "2",
+        "4.0",
+        "5",
+        "3.9",
+        "grid"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 96,
+          "vertices": 2024,
+          "corners": 2808
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "24",
+        "23",
+        "2",
+        "4.0",
+        "6.0",
+        "3.9",
+        "grid"
+      ],
+      "rc": 101,
+      "output": [
+        {
+          "rays": 0,
+          "vertices": 1514,
+          "corners": 2298
+        }
+      ],
+      "error": "\nthread 'main' (12556) panicked at validation/occt_inner/bore_motion.rs:27:5:\nassertion `left == right` failed\n  left: 0\n right: 96\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "24",
+        "23",
+        "2",
+        "6",
+        "4.0",
+        "3.9",
+        "grid"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 96,
+          "vertices": 2024,
+          "corners": 2808
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "24",
+        "23",
+        "2",
+        "6",
+        "5",
+        "3.9",
+        "grid"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 96,
+          "vertices": 2024,
+          "corners": 2808
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "24",
+        "23",
+        "2",
+        "6",
+        "6.0",
+        "3.9",
+        "grid"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 96,
+          "vertices": 2024,
+          "corners": 2808
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "24",
+        "23",
+        "2",
+        "8.0",
+        "4.0",
+        "3.9",
+        "grid"
+      ],
+      "rc": 101,
+      "output": [
+        {
+          "rays": 0,
+          "vertices": 1512,
+          "corners": 2296
+        }
+      ],
+      "error": "\nthread 'main' (11248) panicked at validation/occt_inner/bore_motion.rs:27:5:\nassertion `left == right` failed\n  left: 0\n right: 96\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "24",
+        "23",
+        "2",
+        "8.0",
+        "5",
+        "3.9",
+        "grid"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 96,
+          "vertices": 2024,
+          "corners": 2808
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "24",
+        "23",
+        "2",
+        "8.0",
+        "6.0",
+        "3.9",
+        "grid"
+      ],
+      "rc": 101,
+      "output": [
+        {
+          "rays": 0,
+          "vertices": 1514,
+          "corners": 2298
+        }
+      ],
+      "error": "\nthread 'main' (23404) panicked at validation/occt_inner/bore_motion.rs:27:5:\nassertion `left == right` failed\n  left: 0\n right: 96\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "128",
+        "23",
+        "2",
+        "0.6",
+        "0.6",
+        "0.5",
+        "grid"
+      ],
+      "rc": 101,
+      "output": [
+        {
+          "rays": 0,
+          "vertices": 3285,
+          "corners": 4069
+        }
+      ],
+      "error": "\nthread 'main' (24088) panicked at validation/occt_inner/bore_motion.rs:27:5:\nassertion `left == right` failed\n  left: 0\n right: 512\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "128",
+        "23",
+        "2",
+        "0.6",
+        "5",
+        "0.5",
+        "grid"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 512,
+          "vertices": 34056,
+          "corners": 34840
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "128",
+        "23",
+        "2",
+        "0.6",
+        "9.4",
+        "0.5",
+        "grid"
+      ],
+      "rc": 101,
+      "output": [
+        {
+          "rays": 0,
+          "vertices": 3266,
+          "corners": 4050
+        }
+      ],
+      "error": "\nthread 'main' (18400) panicked at validation/occt_inner/bore_motion.rs:27:5:\nassertion `left == right` failed\n  left: 0\n right: 512\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "128",
+        "23",
+        "2",
+        "6",
+        "0.6",
+        "0.5",
+        "grid"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 512,
+          "vertices": 34056,
+          "corners": 34840
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "128",
+        "23",
+        "2",
+        "6",
+        "5",
+        "0.5",
+        "grid"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 512,
+          "vertices": 34056,
+          "corners": 34840
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "128",
+        "23",
+        "2",
+        "6",
+        "9.4",
+        "0.5",
+        "grid"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 512,
+          "vertices": 34056,
+          "corners": 34840
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "128",
+        "23",
+        "2",
+        "11.4",
+        "0.6",
+        "0.5",
+        "grid"
+      ],
+      "rc": 101,
+      "output": [
+        {
+          "rays": 0,
+          "vertices": 3250,
+          "corners": 4034
+        }
+      ],
+      "error": "\nthread 'main' (12012) panicked at validation/occt_inner/bore_motion.rs:27:5:\nassertion `left == right` failed\n  left: 0\n right: 512\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "128",
+        "23",
+        "2",
+        "11.4",
+        "5",
+        "0.5",
+        "grid"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 512,
+          "vertices": 34056,
+          "corners": 34840
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "128",
+        "23",
+        "2",
+        "11.4",
+        "9.4",
+        "0.5",
+        "grid"
+      ],
+      "rc": 101,
+      "output": [
+        {
+          "rays": 0,
+          "vertices": 3075,
+          "corners": 3859
+        }
+      ],
+      "error": "\nthread 'main' (12176) panicked at validation/occt_inner/bore_motion.rs:27:5:\nassertion `left == right` failed\n  left: 0\n right: 512\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "128",
+        "23",
+        "2",
+        "2.1",
+        "2.1",
+        "2",
+        "grid"
+      ],
+      "rc": 101,
+      "output": [
+        {
+          "rays": 0,
+          "vertices": 3302,
+          "corners": 4086
+        }
+      ],
+      "error": "\nthread 'main' (14652) panicked at validation/occt_inner/bore_motion.rs:27:5:\nassertion `left == right` failed\n  left: 0\n right: 512\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "128",
+        "23",
+        "2",
+        "2.1",
+        "5",
+        "2",
+        "grid"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 512,
+          "vertices": 34056,
+          "corners": 34840
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "128",
+        "23",
+        "2",
+        "2.1",
+        "7.9",
+        "2",
+        "grid"
+      ],
+      "rc": 101,
+      "output": [
+        {
+          "rays": 0,
+          "vertices": 3440,
+          "corners": 4224
+        }
+      ],
+      "error": "\nthread 'main' (23524) panicked at validation/occt_inner/bore_motion.rs:27:5:\nassertion `left == right` failed\n  left: 0\n right: 512\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "128",
+        "23",
+        "2",
+        "6",
+        "2.1",
+        "2",
+        "grid"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 512,
+          "vertices": 34056,
+          "corners": 34840
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "128",
+        "23",
+        "2",
+        "6",
+        "5",
+        "2",
+        "grid"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 512,
+          "vertices": 34056,
+          "corners": 34840
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "128",
+        "23",
+        "2",
+        "6",
+        "7.9",
+        "2",
+        "grid"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 512,
+          "vertices": 34056,
+          "corners": 34840
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "128",
+        "23",
+        "2",
+        "9.9",
+        "2.1",
+        "2",
+        "grid"
+      ],
+      "rc": 101,
+      "output": [
+        {
+          "rays": 0,
+          "vertices": 3379,
+          "corners": 4163
+        }
+      ],
+      "error": "\nthread 'main' (23672) panicked at validation/occt_inner/bore_motion.rs:27:5:\nassertion `left == right` failed\n  left: 0\n right: 512\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "128",
+        "23",
+        "2",
+        "9.9",
+        "5",
+        "2",
+        "grid"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 512,
+          "vertices": 34056,
+          "corners": 34840
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "128",
+        "23",
+        "2",
+        "9.9",
+        "7.9",
+        "2",
+        "grid"
+      ],
+      "rc": 101,
+      "output": [
+        {
+          "rays": 0,
+          "vertices": 3259,
+          "corners": 4043
+        }
+      ],
+      "error": "\nthread 'main' (7460) panicked at validation/occt_inner/bore_motion.rs:27:5:\nassertion `left == right` failed\n  left: 0\n right: 512\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "128",
+        "23",
+        "2",
+        "4.0",
+        "4.0",
+        "3.9",
+        "grid"
+      ],
+      "rc": 101,
+      "output": [
+        {
+          "rays": 0,
+          "vertices": 2959,
+          "corners": 3743
+        }
+      ],
+      "error": "\nthread 'main' (15880) panicked at validation/occt_inner/bore_motion.rs:27:5:\nassertion `left == right` failed\n  left: 0\n right: 512\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "128",
+        "23",
+        "2",
+        "4.0",
+        "5",
+        "3.9",
+        "grid"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 512,
+          "vertices": 34056,
+          "corners": 34840
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "128",
+        "23",
+        "2",
+        "4.0",
+        "6.0",
+        "3.9",
+        "grid"
+      ],
+      "rc": 101,
+      "output": [
+        {
+          "rays": 0,
+          "vertices": 2975,
+          "corners": 3759
+        }
+      ],
+      "error": "\nthread 'main' (15204) panicked at validation/occt_inner/bore_motion.rs:27:5:\nassertion `left == right` failed\n  left: 0\n right: 512\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "128",
+        "23",
+        "2",
+        "6",
+        "4.0",
+        "3.9",
+        "grid"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 512,
+          "vertices": 34056,
+          "corners": 34840
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "128",
+        "23",
+        "2",
+        "6",
+        "5",
+        "3.9",
+        "grid"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 512,
+          "vertices": 34056,
+          "corners": 34840
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "128",
+        "23",
+        "2",
+        "6",
+        "6.0",
+        "3.9",
+        "grid"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 512,
+          "vertices": 34056,
+          "corners": 34840
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "128",
+        "23",
+        "2",
+        "8.0",
+        "4.0",
+        "3.9",
+        "grid"
+      ],
+      "rc": 101,
+      "output": [
+        {
+          "rays": 0,
+          "vertices": 2944,
+          "corners": 3728
+        }
+      ],
+      "error": "\nthread 'main' (23484) panicked at validation/occt_inner/bore_motion.rs:27:5:\nassertion `left == right` failed\n  left: 0\n right: 512\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "128",
+        "23",
+        "2",
+        "8.0",
+        "5",
+        "3.9",
+        "grid"
+      ],
+      "rc": 0,
+      "output": [
+        {
+          "rays": 512,
+          "vertices": 34056,
+          "corners": 34840
+        }
+      ],
+      "error": ""
+    },
+    {
+      "cmd": [
+        "target\\occt_inner\\bore_motion158.exe",
+        "128",
+        "23",
+        "2",
+        "8.0",
+        "6.0",
+        "3.9",
+        "grid"
+      ],
+      "rc": 101,
+      "output": [
+        {
+          "rays": 0,
+          "vertices": 2978,
+          "corners": 3762
+        }
+      ],
+      "error": "\nthread 'main' (22112) panicked at validation/occt_inner/bore_motion.rs:27:5:\nassertion `left == right` failed\n  left: 0\n right: 512\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+    }
+  ]
+}

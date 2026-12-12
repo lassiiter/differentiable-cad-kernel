@@ -386,7 +386,7 @@ fn source_surface(source: &RowSource) -> usize {
 }
 
 /// Accumulate `grad_s · ∂S(u, v)/∂(corners / control_points)` into `cot`.
-fn accumulate_parametric_uv(
+pub(crate) fn accumulate_parametric_uv(
     surface: &dyn Surface,
     u: f64,
     v: f64,
@@ -630,6 +630,22 @@ pub fn evaluate_with_pullback(
         let w = mesh_gradient[i];
         weights.to_mut()[a] += w * (1.0 - t);
         weights.to_mut()[b] += w * t;
+    }
+    for ray in plan.ring_rays() {
+        let ray = ray?;
+        let id = *ci
+            .faces
+            .get(ray.face as usize)
+            .ok_or(FrozenError::RecipeOutOfRange)?;
+        let idx = topo.faces[id].surface_index;
+        let surface = brep.geometry.surfaces[idx].as_ref();
+        crate::slide::reverse(
+            ray,
+            plan,
+            surface,
+            weights.to_mut(),
+            cots.entry(idx).or_default(),
+        )?;
     }
     // Edge samples depend on sketch stations, which depend on trim ends.
     for sample in plan.rim_samples().rev() {

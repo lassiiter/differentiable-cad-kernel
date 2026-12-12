@@ -21,6 +21,7 @@ pub(super) fn rings(
     params: &TessellationParams,
     n: usize,
     reversed: bool,
+    capture: Option<&mut Vec<super::frozen::RingRay>>,
     samples: Option<(&mut Vec<Point3>, &mut Vec<Point2>)>,
 ) -> Option<TriangleMesh> {
     let face = &topo.faces[id];
@@ -56,37 +57,27 @@ pub(super) fn rings(
         o.y += q.y / m as f64;
         trim.push(q);
     }
-    // For a circular opening on an affine height patch, the chart rim
-    // is an ellipse. Moving the rim must not move all the interior UV
-    // samples: replay treats them as material coordinates. Construct the
-    // radial grid from a slightly larger, quantized guide. Only the final
-    // band meets the actual trim. Test visibility and winding as below.
+    // Assign rays in a canonical chart. The assignment depends on
+    // station directions, never on the hole centre or its radii. In
+    // the true chart the inner endpoints still follow the exact trim.
     let mut guide = trim.clone();
     let extent = trim.iter().fold(Point2::new(0., 0.), |e, q| {
         Point2::new(e.x.max((q.x - o.x).abs()), e.y.max((q.y - o.y).abs()))
     });
-    let step = 1. / (8 * n) as f64;
-    if extent.x.min(extent.y) > step
+    let elliptic = extent.x.min(extent.y) > 1e-10
         && trim.iter().all(|q| {
             let r = (q.x - o.x) / extent.x;
             let s = (q.y - o.y) / extent.y;
             (r * r + s * s - 1.).abs() < 1e-9
-        })
-    {
-        let snap = |x: f64| (x / step).round() * step;
-        let center = Point2::new(snap(o.x), snap(o.y));
-        let rx = snap(extent.x) + 2. * step;
-        let ry = snap(extent.y) + 2. * step;
-        if center.x.min(1. - center.x) > rx + 2. * pad
-            && center.y.min(1. - center.y) > ry + 2. * pad
-        {
-            let unit = |v: f64| (v * 1e10).round() / 1e10;
-            for q in &mut guide {
-                q.x = center.x + rx * unit((q.x - o.x) / extent.x);
-                q.y = center.y + ry * unit((q.y - o.y) / extent.y);
-            }
-            o = center;
+        });
+    if elliptic {
+        // Suppress inverse-map noise at angular ties.
+        let unit = |v: f64| (v * 1e10).round() / 1e10;
+        for q in &mut guide {
+            q.x = 0.5 + 0.25 * unit((q.x - o.x) / extent.x);
+            q.y = 0.5 + 0.25 * unit((q.y - o.y) / extent.y);
         }
+        o = Point2::new(0.5, 0.5);
     }
     let corner = |i: usize| match i % 4 {
         0 => Point2::new(0., 0.),
@@ -96,7 +87,14 @@ pub(super) fn rings(
     };
     let inset = |w: Point2| Point2::new(pad + (1. - 2. * pad) * w.x, pad + (1. - 2. * pad) * w.y);
     let start = angle(o, inset(corner(0)));
-    let phase = |q| (angle(o, q) - start).rem_euclid(TAU);
+    let phase = |q| {
+        let a = (angle(o, q) - start).rem_euclid(TAU);
+        if a > TAU - 1e-12 {
+            0.
+        } else {
+            a
+        }
+    };
     let first = (0..m).min_by(|&i, &j| phase(guide[i]).total_cmp(&phase(guide[j])))?;
     guide.rotate_left(first);
     trim.rotate_left(first);
@@ -126,7 +124,26 @@ pub(super) fn rings(
         if !(-1e-9..=1. + 1e-9).contains(&f) {
             return None;
         }
-        rays.push((outer, x + (y - x) * f, t));
+        let ends = [(k + m - 1) % m, k % m];
+        let [a, b] = ends.map(|index| trim[index]);
+        let inner = a + (b - a) * f;
+        // A fixed side midpoint can put a ray across the hole when
+        // the cut is close to two sides. Pull the outer point along
+        // its side toward the projection of its own inner point.
+        // The weight vanishes at corners and reaches one at mid-side.
+        let mut outer = outer;
+        let mut slide = [0.; 2];
+        if elliptic {
+            let weight = 1. - (2. * (i % n) as f64 / n as f64 - 1.).abs();
+            if (i / n) % 2 == 0 {
+                outer.x += weight * (inner.x - 0.5);
+                slide[0] = weight;
+            } else {
+                outer.y += weight * (inner.y - 0.5);
+                slide[1] = weight;
+            }
+        }
+        rays.push((outer, inner, t, ends, f, slide));
     }
     let mut pts = Vec::new();
     let mut coords = Vec::new();
@@ -156,7 +173,7 @@ pub(super) fn rings(
     let last = n / 2;
     for j in 0..=last {
         let t = j as f64 / (last as f64 + 0.5);
-        for (i, &(outer, inner, _)) in rays.iter().enumerate() {
+        for (i, &(outer, inner, ..)) in rays.iter().enumerate() {
             add(outer + (inner - outer) * t, None);
             if j > 0 {
                 let (x, y, z, w) = (idx(j - 1, i), idx(j - 1, i + 1), idx(j, i + 1), idx(j, i));
@@ -210,6 +227,19 @@ pub(super) fn rings(
         }
         let tri = if reversed { [x, z, y] } else { [x, y, z] };
         mesh.indices.extend(tri.map(|k| k as u32));
+    }
+    if let Some(out) = capture.filter(|_| elliptic) {
+        for (i, &(_, _, _, ends, fraction, slide)) in rays.iter().enumerate() {
+            let ends = ends.map(|k| base + k);
+            out.push(super::frozen::RingRay {
+                face: 0, // resolved with the node indices during welding
+                ends,
+                uv: ends.map(|k| coords[k]),
+                fraction,
+                slide,
+                nodes: (0..=last).map(|j| idx(j, i)).collect(),
+            });
+        }
     }
     if let Some((p, w)) = samples {
         p.extend(pts);

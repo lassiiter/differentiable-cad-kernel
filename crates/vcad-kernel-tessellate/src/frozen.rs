@@ -35,7 +35,7 @@ use std::collections::HashMap;
 use vcad_kernel_geom::{
     ConeSurface, CylinderSurface, Plane, SphereSurface, Surface, SurfaceKind, TorusSurface,
 };
-use vcad_kernel_math::{Point2, Point3, Vec3};
+use vcad_kernel_math::{Point2, Point3, Vec2, Vec3};
 use vcad_kernel_primitives::BRepSolid;
 use vcad_kernel_topo::{FaceId, Orientation, VertexId};
 
@@ -725,6 +725,52 @@ pub fn transport_uv(
     }
 }
 
+/// Interior samples along one ray of a trimmed spline grid. The
+/// outer point slides along an inset side. The inner point interpolates
+/// two rim stations whose chart coordinates change with the cut.
+#[derive(Debug, Clone)]
+pub struct RingRay {
+    /// Canonical slot of the trimmed surface.
+    pub face: u32,
+    /// Nodes of the two rim stations.
+    pub ends: [usize; 2],
+    /// Capture-time surface coordinates of those stations.
+    pub uv: [Point2; 2],
+    /// Interpolation weight of the second station.
+    pub fraction: f64,
+    pub(crate) slide: [f64; 2],
+    pub(crate) nodes: Vec<usize>,
+}
+
+impl RingRay {
+    /// Interpolate rim motion, then scale by the chart-axis weights.
+    pub fn motion(&self, [a, b]: [Vec2; 2], [u, v]: [f64; 2]) -> Vec2 {
+        let d = a + (b - a) * self.fraction;
+        Vec2::new(u * d.x, v * d.y)
+    }
+
+    /// Node, capture UV and weights of the interpolated u and v shifts.
+    pub fn samples<'a>(
+        &'a self,
+        plan: &'a FrozenPlan,
+    ) -> impl Iterator<Item = Result<(usize, Point2, [f64; 2]), FrozenError>> + 'a {
+        self.nodes.iter().enumerate().map(move |(i, &node)| {
+            let Some(&NodeRecipe::SurfaceUv { face, u, v }) = plan.nodes.get(node) else {
+                return Err(FrozenError::RecipeOutOfRange);
+            };
+            if face != self.face {
+                return Err(FrozenError::RecipeOutOfRange);
+            }
+            let t = i as f64 / (self.nodes.len() as f64 - 0.5);
+            Ok((
+                node,
+                Point2::new(u, v),
+                self.slide.map(|w| t + (1. - t) * w),
+            ))
+        })
+    }
+}
+
 /// A frozen tessellation: recipes for every node, frozen connectivity, and
 /// the topology signature of the B-rep the plan was captured from.
 #[derive(Debug, Clone)]
@@ -735,6 +781,7 @@ pub struct FrozenPlan {
     pub nodes: Vec<NodeRecipe>,
     disk_rims: Vec<Vec<usize>>,
     rim_samples: Vec<RimSample>,
+    ring_rays: Vec<RingRay>,
     /// Capture-time parameterization frame of each face in the canonical
     /// traversal (indexed by the same slots recipes use).
     pub face_frames: Vec<FaceFrame>,
@@ -806,6 +853,21 @@ impl RimSample {
 }
 
 impl FrozenPlan {
+    /// Rays with topological rim anchors and moving spline samples.
+    pub fn ring_rays(&self) -> impl Iterator<Item = Result<&RingRay, FrozenError>> {
+        self.ring_rays.iter().map(|ray| {
+            if ray
+                .ends
+                .iter()
+                .all(|&i| matches!(self.nodes.get(i), Some(NodeRecipe::TopoVertex { .. })))
+            {
+                Ok(ray)
+            } else {
+                Err(FrozenError::RecipeOutOfRange)
+            }
+        })
+    }
+
     /// Uniform arc samples depend only on endpoint vertices. Evaluate before
     /// rulings and disk centers, and scatter in reverse order for the adjoint.
     pub fn rim_samples(&self) -> impl DoubleEndedIterator<Item = Result<RimSample, FrozenError>> + '_ {
@@ -1538,6 +1600,7 @@ fn tessellate_face_for_capture(
     patch_uv: &mut Vec<Point2>,
     rims: &mut Vec<Option<crate::RimSample>>,
     material_strip: &mut bool,
+    rays: &mut Vec<RingRay>,
 ) -> crate::TriangleMesh {
     let topo = &brep.topology;
     let face = &topo.faces[face_id];
@@ -1560,7 +1623,13 @@ fn tessellate_face_for_capture(
 
     if surface.surface_type() == SurfaceKind::BSpline {
         if let Some(mesh) = crate::whole_spline_grid(
-            topo, &brep.geometry, face_id, params, reversed, Some((precise, patch_uv)),
+            topo,
+            &brep.geometry,
+            face_id,
+            params,
+            reversed,
+            Some(rays),
+            Some((precise, patch_uv)),
         ) {
             return mesh;
         }
@@ -1829,6 +1898,7 @@ fn capture_plan_inner(
     let mut material_strips = vec![false; ci.faces.len()];
     let mut bands = Vec::new();
     let mut split_nodes = Vec::new();
+    let mut ring_rays = Vec::new();
     let mut fans = Vec::new();
     for (fi, &face_id) in ci.faces.iter().enumerate() {
         let face = &topo.faces[face_id];
@@ -1838,6 +1908,7 @@ fn capture_plan_inner(
         let mut local_rulings = Vec::new();
         let mut coords = Vec::new();
         let mut rims = Vec::new();
+        let mut rays = Vec::new();
         let mesh = tessellate_face_for_capture(
             brep,
             face_id,
@@ -1847,6 +1918,7 @@ fn capture_plan_inner(
             &mut coords,
             &mut rims,
             &mut material_strips[fi],
+            &mut rays,
         );
         debug_assert!(precise.is_empty() || precise.len() == mesh.num_vertices());
         if mesh.indices.is_empty() {
@@ -2159,6 +2231,14 @@ fn capture_plan_inner(
                 rulings.push((fi_u32, i as usize, a, b, t));
             }
         }
+        let moving_chart = !rays.is_empty();
+        for mut ray in rays {
+            ray.face = fi_u32;
+            for i in ray.nodes.iter_mut().chain(&mut ray.ends) {
+                *i = local_map[*i] as usize;
+            }
+            ring_rays.push(ray);
+        }
         for tri in mesh.indices.as_chunks::<3>().0 {
             let a = local_map[tri[0] as usize];
             let b = local_map[tri[1] as usize];
@@ -2169,7 +2249,8 @@ fn capture_plan_inner(
             let mut corner_of = |node_idx: u32, local: u32| -> u32 {
                 *corner_map.entry((node_idx, fi_u32)).or_insert_with(|| {
                     let cid = corners.len() as u32;
-                    if !coords.is_empty() {
+                    // Sliding corners need the position term in the normal derivative.
+                    if !moving_chart && !coords.is_empty() {
                         patch_uv.resize(corners.len(), None);
                         patch_uv.push(Some(coords[local as usize]));
                     }
@@ -2215,6 +2296,7 @@ fn capture_plan_inner(
         }
     }
     Ok(FrozenPlan {
+        ring_rays,
         rim_samples: capture_rim_samples(brep, &ci, params, &nodes, &base_positions),
         signature,
         nodes,
@@ -2609,6 +2691,23 @@ fn evaluate_plan_impl(
             });
         }
         positions[s.node] = p;
+    }
+    for ray in plan.ring_rays() {
+        let ray = ray?;
+        let face = resolve_face(ray.face)?;
+        let surface = brep.geometry.surfaces[topo.faces[face].surface_index].as_ref();
+        let [a, b] = ray.ends.map(|i| invert_uv(surface, &positions[i]));
+        let da = a? - ray.uv[0];
+        let db = b? - ray.uv[1];
+        for sample in ray.samples(plan) {
+            let (node, uv, weights) = sample?;
+            let p = surface.evaluate(uv + ray.motion([da, db], weights));
+            let distance = (p - plan.base_positions[node]).norm();
+            if !distance.is_finite() || distance > MATCH_TOL {
+                return Err(FrozenError::CorrespondenceLost { node, distance });
+            }
+            positions[node] = p;
+        }
     }
     for sample in plan.rulings() {
         let (i, a, b, t) = sample?;

@@ -444,6 +444,24 @@ pub fn evaluate_with_second_derivative(
         velocities[s.node] = v;
         accelerations[s.node] = a;
     }
+    for ray in plan.ring_rays() {
+        let ray = ray?;
+        let id = *ci
+            .faces
+            .get(ray.face as usize)
+            .ok_or(FrozenError::RecipeOutOfRange)?;
+        let idx = topo.faces[id].surface_index;
+        let surface = brep.geometry.surfaces[idx].as_ref();
+        let patch = lifted.get(&ray.face).ok_or(FrozenError::RecipeOutOfRange)?;
+        crate::slide::second(
+            ray,
+            plan,
+            surface,
+            patch,
+            &mut velocities,
+            &mut accelerations,
+        )?;
+    }
     for sample in plan.rulings() {
         let (i, a, b, t) = sample?;
         positions[i] = positions[a] + (positions[b] - positions[a]) * t;

@@ -1268,6 +1268,17 @@ pub fn evaluate_with_sensitivity(
         positions[s.node] = x;
         velocities[s.node] = v;
     }
+    for ray in plan.ring_rays() {
+        let ray = ray?;
+        let id = *ci
+            .faces
+            .get(ray.face as usize)
+            .ok_or(FrozenError::RecipeOutOfRange)?;
+        let idx = topo.faces[id].surface_index;
+        let surface = brep.geometry.surfaces[idx].as_ref();
+        let patch = lifted.get(&ray.face).ok_or(FrozenError::RecipeOutOfRange)?;
+        crate::slide::first(ray, plan, surface, patch, &mut velocities)?;
+    }
     for sample in plan.rulings() {
         let (i, a, b, t) = sample?;
         positions[i] = positions[a] + (positions[b] - positions[a]) * t;

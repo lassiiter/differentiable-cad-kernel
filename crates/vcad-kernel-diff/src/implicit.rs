@@ -389,12 +389,6 @@ fn patch_row_2(
         DualSurface2::BSpline(patch) => {
             // Knot locations and parameter inputs are f64. Use the
             // analytical basis derivatives in the active span.
-            let mixed = |q: tang::Vec3<Dual<Dual<f64>>>| {
-                Vec3::new(q.x.real.dual, q.y.real.dual, q.z.real.dual)
-            };
-            let primal = |q: tang::Vec3<Dual<Dual<f64>>>| {
-                Vec3::new(q.x.real.real, q.y.real.real, q.z.real.real)
-            };
             // At an interior knot a span's one-sided result may not
             // define a two-sided derivative. Compare the adjacent
             // polynomial limits only when continuity is not guaranteed.
@@ -421,15 +415,7 @@ fn patch_row_2(
             };
             let us = limits(&patch.knots_u, patch.degree_u, uv.x, du);
             let vs = limits(&patch.knots_v, patch.degree_v, uv.y, dv);
-            let at = |i: usize| {
-                let (_, u, v, uu, uv, vv) = patch.eval_derivs(us[i], vs[i]);
-                let a = stt
-                    + (mixed(u) * du + mixed(v) * dv) * 2.
-                    + primal(uu) * (du * du)
-                    + primal(uv) * (2. * du * dv)
-                    + primal(vv) * (dv * dv);
-                [primal(u), primal(v), a]
-            };
+            let at = |i: usize| sliding_partials(&patch, us[i], vs[i], du, dv, stt);
             let left = at(0);
             if us[0] != us[1] || vs[0] != vs[1] {
                 let right = at(1);
@@ -700,6 +686,30 @@ fn cylinder_field_velocity(
         }
     }
     Ok((vc, rate))
+}
+
+/// S_u, S_v and total acceleration with zero chart acceleration.
+/// The latter includes motion of the patch as well as motion along it.
+pub(crate) fn sliding_partials(
+    patch: &crate::SeededSpline<tang::Dual<tang::Dual<f64>>>,
+    u: f64,
+    v: f64,
+    du: f64,
+    dv: f64,
+    stt: Vec3,
+) -> [Vec3; 3] {
+    use tang::Dual;
+    let mixed =
+        |q: tang::Vec3<Dual<Dual<f64>>>| Vec3::new(q.x.real.dual, q.y.real.dual, q.z.real.dual);
+    let primal =
+        |q: tang::Vec3<Dual<Dual<f64>>>| Vec3::new(q.x.real.real, q.y.real.real, q.z.real.real);
+    let (_, u, v, uu, uv, vv) = patch.eval_derivs(u, v);
+    let a = stt
+        + (mixed(u) * du + mixed(v) * dv) * 2.
+        + primal(uu) * (du * du)
+        + primal(uv) * (2. * du * dv)
+        + primal(vv) * (dv * dv);
+    [primal(u), primal(v), a]
 }
 
 /// Normalized incidence residual of a vertex against a surface: the

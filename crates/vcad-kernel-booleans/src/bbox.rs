@@ -113,7 +113,7 @@ pub fn face_render_aabb(brep: &BRepSolid, face_id: FaceId) -> Aabb3 {
 }
 
 /// Range of `measure` over every vertex of every loop of a face.
-fn face_axial_range(
+pub(crate) fn face_axial_range(
     brep: &BRepSolid,
     face_id: FaceId,
     measure: impl Fn(Point3) -> f64,

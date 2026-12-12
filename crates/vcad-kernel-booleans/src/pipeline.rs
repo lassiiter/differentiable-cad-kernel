@@ -1471,6 +1471,35 @@ pub(crate) fn brep_boolean(
             // Also verify the circle center is in the face's material region to
             // avoid creating nested inner loops (e.g. bore circle inside hub hole).
             if let ssi::IntersectionCurve::Circle(circle) = &curve {
+                // The cylinder's conservative AABB can overlap a plane
+                // beyond an end ring. The infinite surfaces intersect there,
+                // but neither bounded face should inherit a cut. Only use
+                // this exclusion for bands with two constant-height rims.
+                let beyond_band = |solid: &BRepSolid, id: FaceId| {
+                    let topo = &solid.topology;
+                    let face = &topo.faces[id];
+                    let Some(cyl) = solid.geometry.surfaces[face.surface_index]
+                        .as_any().downcast_ref::<vcad_kernel_geom::CylinderSurface>()
+                    else {
+                        return false;
+                    };
+                    let axis = *cyl.axis.as_ref();
+                    let measure = |p: Point3| (p - circle.center).dot(axis);
+                    let (lo, hi) = bbox::face_axial_range(solid, id, measure);
+                    let tol = 1e-7;
+                    if hi - lo <= tol || (lo <= tol && hi >= -tol) {
+                        return false;
+                    }
+                    topo.loop_half_edges(face.outer_loop).all(|he| {
+                        let z = measure(topo.vertices[topo.half_edges[he].origin].point);
+                        (z - lo).abs().min((z - hi).abs()) <= tol
+                    })
+                };
+                if (split::is_planar_face(&a, face_a) && beyond_band(&b, face_b))
+                    || (split::is_planar_face(&b, face_b) && beyond_band(&a, face_a))
+                {
+                    return Ok(None);
+                }
                 // The circle counts as touching a face when ANY of several
                 // rim probes lands in it (not center — center might not be in
                 // face for cylindrical; not a single rim point — a circle that

@@ -1,0 +1,498 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "51a2a057ee1934145657af1fa9751dbbd33bd39f19c7210c4b14e91e9c6d9fc9",
+      "autograd.py": "8a68710fd4e325be3c68cb709f6fbc0c1a2ec412625bfc479cc6f08ad1f798c0",
+      "cad.py": "0548419338d937d0fd5c6edd176ed9670d0dacb87e56bd54d1c2321a8f7a915d",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "gradient": false,
+  "scale": [
+    100.0,
+    10.0,
+    0.1,
+    0.1,
+    0.1
+  ],
+  "limits": {
+    "frozen": 1e-06,
+    "fresh": 1e-06,
+    "occt": 0.002,
+    "formula": 0.002,
+    "occt_fd": 1e-07
+  },
+  "cases": [
+    {
+      "occt_volume": 764551.764798702,
+      "reference_faces": 8,
+      "analytic": [
+        764551.764798702,
+        50766.689989119026,
+        0.0,
+        0.0,
+        49.63460251807036
+      ],
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          764551.7647987019,
+          -1.0658627581653675e-15,
+          -1.4073642508432983e-15,
+          49.634602518070366,
+          648.7944954688015,
+          -7.278498725457612e-15,
+          3.5849870209706294e-14,
+          594.74808304455,
+          5.135306620413495e-14,
+          836.9942952343575
+        ],
+        "area_mm2": 50766.689989119026,
+        "error": {
+          "volume_rel": 1.522661083093382e-16,
+          "area_rel": 0.0,
+          "center_mm": 7.117068786241892e-15,
+          "covariance_mm2": 3.410605131648481e-13
+        }
+      },
+      "inspection": {
+        "sha256": "730b0e468f912391071b02e9f2be7cc65cc4b6effa343ebac3e7c54f3090dce7",
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 8,
+        "reported_volume": 764551.7647987019,
+        "bottom_faces": 1,
+        "bottom_vertices": 4,
+        "bottom_at_bore_radius": 0,
+        "edge_uses": {
+          "2": 17
+        },
+        "ok": true
+      },
+      "boundary": {
+        "to_native": {
+          "samples": 55,
+          "max_mm": 9.062386313690414e-15,
+          "worst": [
+            37.0,
+            -9.062386313690414e-15,
+            91.0
+          ]
+        },
+        "to_ref": {
+          "samples": 63,
+          "max_mm": 1.549891365572522e-14,
+          "worst": [
+            6.9774335304369016e-15,
+            -37.00000000000001,
+            105.0
+          ]
+        },
+        "ok": true
+      },
+      "ok": true,
+      "rounded": false,
+      "cut": false,
+      "height": 105.0
+    },
+    {
+      "occt_volume": 845821.764798702,
+      "reference_faces": 8,
+      "analytic": [
+        845821.764798702,
+        54462.689989119026,
+        0.0,
+        0.0,
+        54.86106637573057
+      ],
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          845821.7647987019,
+          -2.563466038903222e-15,
+          -1.8850674139646882e-16,
+          54.86106637573057,
+          651.3124270731713,
+          6.364952812693504e-15,
+          1.7312839123890092e-14,
+          596.8220818040722,
+          -5.0286046490183094e-14,
+          1019.0809984733746
+        ],
+        "area_mm2": 54462.689989119026,
+        "error": {
+          "volume_rel": 1.3763576047802533e-16,
+          "area_rel": 0.0,
+          "center_mm": 2.829763133747615e-15,
+          "covariance_mm2": 4.547473508864641e-13
+        }
+      },
+      "inspection": {
+        "sha256": "91600691014ceabfadb06aaec83116e7aacde9cb80832c43fa00a79dfaec40e4",
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 8,
+        "reported_volume": 845821.7647987019,
+        "bottom_faces": 1,
+        "bottom_vertices": 4,
+        "bottom_at_bore_radius": 0,
+        "edge_uses": {
+          "2": 17
+        },
+        "ok": true
+      },
+      "boundary": {
+        "to_native": {
+          "samples": 55,
+          "max_mm": 9.062386313690414e-15,
+          "worst": [
+            37.0,
+            -9.062386313690414e-15,
+            101.5
+          ]
+        },
+        "to_ref": {
+          "samples": 63,
+          "max_mm": 1.549891365572522e-14,
+          "worst": [
+            6.9774335304369016e-15,
+            -37.00000000000001,
+            115.5
+          ]
+        },
+        "ok": true
+      },
+      "ok": true,
+      "rounded": false,
+      "cut": false,
+      "height": 115.5
+    },
+    {
+      "occt_volume": 401383.65404372197,
+      "reference_faces": 10,
+      "analytic": [
+        401383.6540437219,
+        72129.52003352961,
+        0.0,
+        0.0,
+        44.78004193163037
+      ],
+      "step": {
+        "ok": false,
+        "valid": false,
+        "solids": 0,
+        "shells": 1,
+        "zero_vectors": 0
+      },
+      "inspection": {
+        "sha256": "db6c2f3ce7523d6745a27bda0a4834200637fd39b57dba9994f2525188ca19c2",
+        "valid": false,
+        "solids": 0,
+        "shells": 1,
+        "faces": 11,
+        "reported_volume": 72209.62303480122,
+        "bottom_faces": 2,
+        "bottom_vertices": 133,
+        "bottom_at_bore_radius": 97,
+        "edge_uses": {
+          "2": 55,
+          "1": 64
+        },
+        "ok": false
+      },
+      "ok": false,
+      "rounded": false,
+      "cut": true,
+      "height": 105.0
+    },
+    {
+      "occt_volume": 444521.0024144488,
+      "reference_faces": 10,
+      "analytic": [
+        444521.002414449,
+        78068.61718819273,
+        0.0,
+        0.0,
+        49.996092257272224
+      ],
+      "step": {
+        "ok": false,
+        "valid": false,
+        "solids": 0,
+        "shells": 1,
+        "zero_vectors": 0
+      },
+      "inspection": {
+        "sha256": "474e4170f6b37405e5a4872657698c6d2d80517067d4c2f2540c10f207fe12ab",
+        "valid": false,
+        "solids": 0,
+        "shells": 1,
+        "faces": 11,
+        "reported_volume": 78148.72018946434,
+        "bottom_faces": 2,
+        "bottom_vertices": 133,
+        "bottom_at_bore_radius": 97,
+        "edge_uses": {
+          "2": 55,
+          "1": 64
+        },
+        "ok": false
+      },
+      "ok": false,
+      "rounded": false,
+      "cut": true,
+      "height": 115.5
+    },
+    {
+      "occt_volume": 760724.1264410588,
+      "reference_faces": 12,
+      "analytic": [
+        760724.1264410588,
+        49588.955109844224,
+        0.0,
+        0.0,
+        49.65540606911036
+      ],
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          760724.1264410588,
+          1.5805361680440534e-15,
+          -7.192294553800376e-16,
+          49.65540606911037,
+          642.5571007335615,
+          -9.395768057688486e-15,
+          -7.603364929154085e-14,
+          589.0928376153689,
+          5.814969185758867e-15,
+          837.6470411421784
+        ],
+        "area_mm2": 49588.955109844224,
+        "error": {
+          "volume_rel": 0.0,
+          "area_rel": 2.220446049250313e-16,
+          "center_mm": 7.254257717524483e-15,
+          "covariance_mm2": 3.410605131648481e-13
+        }
+      },
+      "inspection": {
+        "sha256": "c4f830ad20c5ff938086287099be5747ba6192e9830f5e11db19120a14032ff6",
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 12,
+        "reported_volume": 760724.1264410588,
+        "bottom_faces": 1,
+        "bottom_vertices": 8,
+        "bottom_at_bore_radius": 0,
+        "edge_uses": {
+          "2": 29
+        },
+        "ok": true
+      },
+      "boundary": {
+        "to_native": {
+          "samples": 99,
+          "max_mm": 1.0048591735576161e-14,
+          "worst": [
+            -42.94974746830583,
+            -40.94974746830583,
+            91.0
+          ]
+        },
+        "to_ref": {
+          "samples": 107,
+          "max_mm": 1.549891365572522e-14,
+          "worst": [
+            6.9774335304369016e-15,
+            -37.00000000000001,
+            105.0
+          ]
+        },
+        "ok": true
+      },
+      "ok": true,
+      "rounded": true,
+      "cut": false,
+      "height": 105.0
+    },
+    {
+      "occt_volume": 841552.4758613309,
+      "reference_faces": 12,
+      "analytic": [
+        841552.4758613307,
+        53158.76922992193,
+        0.0,
+        0.0,
+        54.88192227087929
+      ],
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          841552.4758613309,
+          9.359159818634275e-16,
+          3.895166532727465e-16,
+          54.8819222708793,
+          645.0363127168267,
+          -6.019646197396714e-15,
+          -9.355673875986652e-14,
+          591.1306706186649,
+          -6.310580604322628e-14,
+          1019.8093630403667
+        ],
+        "area_mm2": 53158.76922992193,
+        "error": {
+          "volume_rel": 0.0,
+          "area_rel": 2.220446049250313e-16,
+          "center_mm": 7.220289735673817e-15,
+          "covariance_mm2": 7.958078640513122e-13
+        }
+      },
+      "inspection": {
+        "sha256": "2c2b0f2b02493e6d8e0f11f0e07986322d926696042faa1626d973218012cd7d",
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 12,
+        "reported_volume": 841552.4758613309,
+        "bottom_faces": 1,
+        "bottom_vertices": 8,
+        "bottom_at_bore_radius": 0,
+        "edge_uses": {
+          "2": 29
+        },
+        "ok": true
+      },
+      "boundary": {
+        "to_native": {
+          "samples": 99,
+          "max_mm": 1.0048591735576161e-14,
+          "worst": [
+            -42.94974746830583,
+            -40.94974746830583,
+            101.5
+          ]
+        },
+        "to_ref": {
+          "samples": 107,
+          "max_mm": 1.549891365572522e-14,
+          "worst": [
+            6.9774335304369016e-15,
+            -37.00000000000001,
+            115.5
+          ]
+        },
+        "ok": true
+      },
+      "ok": true,
+      "rounded": true,
+      "cut": false,
+      "height": 115.5
+    },
+    {
+      "occt_volume": 397556.015686079,
+      "reference_faces": 14,
+      "analytic": [
+        397556.01568607875,
+        70951.78515425482,
+        0.0,
+        0.0,
+        44.773110231417945
+      ],
+      "step": {
+        "ok": false,
+        "valid": false,
+        "solids": 0,
+        "shells": 1,
+        "zero_vectors": 0
+      },
+      "inspection": {
+        "sha256": "e37f4e015994683e096514684cf1510c9ebaccaa461dbeacad1f997796e1eb72",
+        "valid": false,
+        "solids": 0,
+        "shells": 1,
+        "faces": 15,
+        "reported_volume": 71031.88815552642,
+        "bottom_faces": 2,
+        "bottom_vertices": 137,
+        "bottom_at_bore_radius": 97,
+        "edge_uses": {
+          "2": 67,
+          "1": 64
+        },
+        "ok": false
+      },
+      "ok": false,
+      "rounded": true,
+      "cut": true,
+      "height": 105.0
+    },
+    {
+      "occt_volume": 440251.71347707784,
+      "reference_faces": 14,
+      "analytic": [
+        440251.7134770778,
+        76764.69642899564,
+        0.0,
+        0.0,
+        49.98878132607697
+      ],
+      "step": {
+        "ok": false,
+        "valid": false,
+        "solids": 0,
+        "shells": 1,
+        "zero_vectors": 0
+      },
+      "inspection": {
+        "sha256": "b5fb6420a27194edccdd01f0c010fd2a798ed73ce72ef201d6f3b02729f011b3",
+        "valid": false,
+        "solids": 0,
+        "shells": 1,
+        "faces": 15,
+        "reported_volume": 76844.79943026723,
+        "bottom_faces": 2,
+        "bottom_vertices": 137,
+        "bottom_at_bore_radius": 97,
+        "edge_uses": {
+          "2": 67,
+          "1": 64
+        },
+        "ok": false
+      },
+      "ok": false,
+      "rounded": true,
+      "cut": true,
+      "height": 115.5
+    }
+  ]
+}

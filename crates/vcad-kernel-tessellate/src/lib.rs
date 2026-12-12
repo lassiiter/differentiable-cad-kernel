@@ -2714,16 +2714,15 @@ fn tessellate_planar_face_with_geom(
         return TriangleMesh::new();
     }
 
+    // A sewn cavity floor may already wind outward in its cutter
+    // frame. Cutting a second hole changes the triangulation path but
+    // preserves the orientation of the outer ring. Both paths project
+    // relative to that ring, so determine the flip before dispatch.
+    let flip = reversed && newell_normal(&outer_verts).dot(*surface_normal.as_ref()) >= 0.;
     let mut mesh = if !face.inner_loops.is_empty() {
-        tessellate_planar_face_with_holes(topo, geom, face_id, params, reversed)
+        tessellate_planar_face_with_holes(topo, geom, face_id, params, flip)
     } else {
-        // Through-cut walls can already follow the outward traversal
-        // so their rims twin with both stock caps. Retain their cutter
-        // frames and avoid flipping their triangles a second time.
-        let outward = reversed
-            && topo.loop_half_edges(face.outer_loop).all(|h| topo.half_edges[h].twin.is_some())
-            && newell_normal(&outer_verts).dot(*surface_normal.as_ref()) < 0.;
-        tessellate_planar_face_core(&outer_verts, reversed && !outward)
+        tessellate_planar_face_core(&outer_verts, flip)
     };
 
     let face_normal = if reversed {

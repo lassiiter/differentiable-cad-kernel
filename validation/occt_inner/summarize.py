@@ -9,7 +9,7 @@ ROOT = Path("target/occt_inner")
 
 def rust(name):
     raw = (ROOT / name).read_bytes()
-    log = raw.decode("utf-16" if raw.startswith(b"\xff\xfe") else "utf8", errors="replace")
+    log = raw.decode("utf-16" if raw.startswith(b"\xff\xfe") else "utf8", errors="replace").replace("\r\n", "\n")
     counts = re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;", log)
     if not counts:
         raise ValueError(f"Missing test counts in {name}")

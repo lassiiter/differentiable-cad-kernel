@@ -1,0 +1,174 @@
+{
+  "rust6": {
+    "groups": 111,
+    "passed": 973,
+    "failed": 1,
+    "ignored": 8,
+    "failed_tests": [
+      "crates\\vcad-kernel\\src\\lib.rs - (line 10)"
+    ],
+    "failures": [],
+    "errors": [
+      "error[E0463]: can't find crate for `vcad_kernel`",
+      "error: aborting due to 1 previous error",
+      "error: doctest failed, to rerun pass `-p dcad-core --doc`",
+      "error[E0460]: found possibly newer version of crate `vcad_kernel_sweep` which `vcad_kernel` depends on",
+      "error: aborting due to 1 previous error",
+      "error: doctest failed, to rerun pass `-p vcad-kernel --doc`",
+      "error: 2 targets failed:"
+    ],
+    "ignored_tests": [
+      "tests::diag_porkchop_boundary_edges",
+      "tests::diag_porkchop_fillet_trace",
+      "tests::test_flanged_hub_mesh_validation",
+      "gear_teeth_are_manifold",
+      "support_check_is_clean",
+      "flywheel_hits_target_inertia_with_less_mass",
+      "through_hole_reconstructs_full_circles",
+      "crates\\stepperoni\\src\\lib.rs - (line 27)"
+    ]
+  },
+  "rust7": {
+    "groups": 112,
+    "passed": 975,
+    "failed": 1,
+    "ignored": 8,
+    "failed_tests": [
+      "rod_is_closed"
+    ],
+    "failures": [
+      "thread 'rod_is_closed' (1332) panicked at crates\\vcad-kernel\\tests\\fusor_cathode_grid.rs:219:5:\nr-rod: 1328 triangles (ceiling 1200)"
+    ],
+    "errors": [
+      "error: test failed, to rerun pass `-p vcad-kernel --test fusor_cathode_grid`",
+      "error: 1 target failed:"
+    ],
+    "ignored_tests": [
+      "tests::diag_porkchop_boundary_edges",
+      "tests::diag_porkchop_fillet_trace",
+      "tests::test_flanged_hub_mesh_validation",
+      "gear_teeth_are_manifold",
+      "support_check_is_clean",
+      "flywheel_hits_target_inertia_with_less_mass",
+      "through_hole_reconstructs_full_circles",
+      "crates\\stepperoni\\src\\lib.rs - (line 27)"
+    ]
+  },
+  "focused8": {
+    "groups": 3,
+    "passed": 11,
+    "failed": 1,
+    "ignored": 0,
+    "failed_tests": [
+      "cathode_grid"
+    ],
+    "failures": [
+      "thread 'cathode_grid' (18036) panicked at crates\\vcad-kernel\\tests\\fusor_cathode_grid.rs:279:5:\ncathode-grid: 21230 non-manifold, 12518 folded, 30 boundary edges\ncathode-grid: 100876 triangles (ceiling 30000)"
+    ],
+    "errors": [
+      "error: test failed, to rerun pass `-p vcad-kernel --test fusor_cathode_grid`",
+      "error: 1 target failed:"
+    ],
+    "ignored_tests": []
+  },
+  "rust8": {
+    "groups": 112,
+    "passed": 976,
+    "failed": 1,
+    "ignored": 8,
+    "failed_tests": [
+      "cathode_grid"
+    ],
+    "failures": [
+      "thread 'cathode_grid' (14032) panicked at crates\\vcad-kernel\\tests\\fusor_cathode_grid.rs:279:5:\ncathode-grid: 21230 non-manifold, 12518 folded, 30 boundary edges\ncathode-grid: 100876 triangles (ceiling 30000)"
+    ],
+    "errors": [
+      "error: test failed, to rerun pass `-p vcad-kernel --test fusor_cathode_grid`",
+      "error: 1 target failed:"
+    ],
+    "ignored_tests": [
+      "tests::diag_porkchop_boundary_edges",
+      "tests::diag_porkchop_fillet_trace",
+      "tests::test_flanged_hub_mesh_validation",
+      "gear_teeth_are_manifold",
+      "support_check_is_clean",
+      "flywheel_hits_target_inertia_with_less_mass",
+      "through_hole_reconstructs_full_circles",
+      "crates\\stepperoni\\src\\lib.rs - (line 27)"
+    ]
+  },
+  "focused9": {
+    "groups": 3,
+    "passed": 12,
+    "failed": 0,
+    "ignored": 0,
+    "failed_tests": [],
+    "failures": [],
+    "errors": [],
+    "ignored_tests": []
+  },
+  "focused13": {
+    "groups": 6,
+    "passed": 129,
+    "failed": 1,
+    "ignored": 0,
+    "failed_tests": [
+      "loft::tests::twisted_rectangle_has_ruled_sides_and_integrated_section_volume"
+    ],
+    "failures": [
+      "thread 'loft::tests::twisted_rectangle_has_ruled_sides_and_integrated_section_volume' (2292) panicked at crates\\vcad-kernel-sweep\\src\\loft.rs:456:9:\nassertion failed: (signed_volume(&solid) / expected - 1.0).abs() < 1e-5"
+    ],
+    "errors": [
+      "error: test failed, to rerun pass `-p vcad-kernel-sweep --lib`",
+      "error: 1 target failed:"
+    ],
+    "ignored_tests": []
+  },
+  "rust13": {
+    "groups": 112,
+    "passed": 977,
+    "failed": 1,
+    "ignored": 8,
+    "failed_tests": [
+      "loft::tests::twisted_rectangle_has_ruled_sides_and_integrated_section_volume"
+    ],
+    "failures": [
+      "thread 'loft::tests::twisted_rectangle_has_ruled_sides_and_integrated_section_volume' (17076) panicked at crates\\vcad-kernel-sweep\\src\\loft.rs:456:9:\nassertion failed: (signed_volume(&solid) / expected - 1.0).abs() < 1e-5"
+    ],
+    "errors": [
+      "error: test failed, to rerun pass `-p vcad-kernel-sweep --lib`",
+      "error: 1 target failed:"
+    ],
+    "ignored_tests": [
+      "tests::diag_porkchop_boundary_edges",
+      "tests::diag_porkchop_fillet_trace",
+      "tests::test_flanged_hub_mesh_validation",
+      "gear_teeth_are_manifold",
+      "support_check_is_clean",
+      "flywheel_hits_target_inertia_with_less_mass",
+      "through_hole_reconstructs_full_circles",
+      "crates\\stepperoni\\src\\lib.rs - (line 27)"
+    ]
+  },
+  "pytest7": [
+    ">       assert meta.backward_timing_ms[\"synthesis_ms\"] < 25.0",
+    "E       assert 49.4308 < 25.0",
+    "",
+    "tests\\test_gradcheck.py:894: AssertionError",
+    "=========================== short test summary info ===========================",
+    "FAILED tests/test_gradcheck.py::test_sprint4b_hollow_mug_curved_d_handle_and_normals",
+    "1 failed, 27 passed in 37.27s"
+  ],
+  "pytest7repeat": [
+    "............................                                             [100%]",
+    "28 passed in 35.74s"
+  ],
+  "pytest8": [
+    "............................                                             [100%]",
+    "28 passed in 42.13s"
+  ],
+  "pytest13": [
+    "............................                                             [100%]",
+    "28 passed in 110.88s (0:01:50)"
+  ]
+}

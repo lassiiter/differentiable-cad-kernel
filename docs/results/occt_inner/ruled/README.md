@@ -2,6 +2,8 @@
 
 [Survey of all 27 public DAG variants](matrix14.json) passed every check for 26 programs on `e7fcada3`. The 64-interval helical sweep still differs from a smooth OCCT sweep in both mesh and STEP properties and in profile-radius derivatives. All 27 compared successfully with fresh and frozen finite differences of their own discretizations. One program and one varied scalar per variant is limited coverage. In particular the simple loft in this survey did not expose the twisted-panel defect below. The survey uses 128 circle segments, independent and rebuilt steps 1e−4 and 5e−5, and frozen steps 1e−5 and 5e−6. Limits and observable scales are in the JSON.
 
+The [final test summary](tests.json) records 978 Rust tests passed, zero failed and eight ignored by the existing suite. The 130 focused passes overlap the full suite. All 28 selected Python tests passed. [Earlier runs](history.json) retain the failed attempts. The first run encountered a shared build artifact collision during documentation tests. The next two sphere grids failed the coarse triangle budget and the compound Boolean test respectively. One timing assertion missed its threshold under concurrent load and passed on rerun. The first twisted-rectangle volume check failed before diagonal balancing. These are development runs on intermediate sources. The final run used the same thresholds.
+
 ## Elliptical shoulder
 
 An elliptical section transitioning to a circular one generally has skew corresponding edges. The previous builder assigned one plane to all four panel corners. Its implicit vertex constraints disagreed and the reverse pass correctly rejected them. [Earlier reproducer](loft-before.json) records all four failures on 6b4edfc4. Planar panels still use planes. A skew panel now uses the exact bilinear interpolation of its two section edges. The STEP writer represents this as a degree-one tensor-product spline.
@@ -17,6 +19,8 @@ An elliptical section transitioning to a circular one generally has skew corresp
 Each section is an affine image of a regular polygon. Between successive rings its semiaxes interpolate linearly. Integrating their product gives an independent quadratic formula for the volume. The same test constructs CadQuery polygon wires and an OCCT ruled loft. STEP checks include validity, counts, volume, area, centroid and all six independent covariance entries. The Python probe checks reconstructed and frozen central differences at two scales each. Fresh triangulation changed in four of the 32-point perturbed builds, so each build uses its own triangles and rematches every landmark spatially. The raw report records the count. No equality of triangle indices across builds is assumed.
 
 A rotated-rectangle Rust test checks a separate case. For rotation angle θ, integrating the determinant of the linear interpolation between identity and rotation gives (2 + cos θ)/3 times the untwisted prism volume. The first panel tessellator biased this integral by using a single diagonal direction. Alternating diagonals on an even grid cancels the signed bias without changing any boundary edge.
+
+The [split-normal test](loft_normals.json) uses a separate mean squared projection of the unit normals onto a fixed direction, independent of vertex order. Both shoulder sizes pass fresh steps 1e−4 and 1e−5 and frozen steps 5e−6 and 1e−6. Maximum absolute derivative error was below 6e−10. The test uses 32 circle segments and checks only this scalar normal loss.
 
 ## Recovering three dimensions
 
@@ -78,6 +82,7 @@ $env:OPENBLAS_NUM_THREADS = '1'
 $env:MKL_NUM_THREADS = '1'
 $python = '..\inverse-differentiable-renderer\.venv\Scripts\python.exe'
 & $python -B -u validation/occt_inner/loft.py
+& $python -B -u validation/occt_inner/loft_normals.py
 & $python -B -u validation/occt_inner/loft_objective.py target/occt_inner/standalone.json
 & $python -B -u validation/occt_inner/loft_fit.py
 & $python -B -u validation/occt_inner/helix.py

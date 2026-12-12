@@ -1,0 +1,57 @@
+{
+  "angle_error": [
+    6.992223688939703e-09,
+    4.3763055401768725e-09
+  ],
+  "center": 3.773227466410582e-10,
+  "initial": [
+    3.4489175959606655e-09,
+    4.3763055401768725e-09
+  ],
+  "steps": [
+    8,
+    9,
+    10,
+    6,
+    9,
+    9,
+    15,
+    7
+  ],
+  "formula": {
+    "coarse": [
+      8.089371371156062e-05,
+      8.08937137124488e-05,
+      8.089371370978427e-05
+    ],
+    "fine": [
+      2.0223386878903682e-05,
+      2.0223386878903682e-05,
+      2.0223386876239147e-05
+    ],
+    "refined": [
+      1.0927170279728671e-10,
+      1.0927303506491626e-10,
+      1.0927747595701476e-10
+    ]
+  },
+  "reference": 2.8267115440514558e-15,
+  "fd": {
+    "fresh": [
+      5.603046397327615e-06,
+      4.740127010802095e-06
+    ],
+    "occt": [
+      5.603046300038291e-06,
+      4.685047506562942e-06
+    ]
+  },
+  "logs": {
+    "diag": "\nrunning 2 tests\ntest tests::diag_porkchop_boundary_edges ... pork-chop mesh: 28112 tris, 14058 verts\nboundary edges:  0\nnon-manifold edges: 0\nboundary loops: 0\nok\ntest tests::diag_porkchop_fillet_trace ... fillet trace: 0 junctions considered\n  built: 0, skipped: 0\nok\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 93 filtered out; finished in 0.05s\n\n",
+    "void": "\nrunning 1 test\nocct block cavities=1 exact=3458.125 mesh=3458.1250000000027 frozen=3458.1250000000027\nocct sphere cavities=1 exact=856.4112473379677 mesh=856.1013910368702 frozen=856.1013965707726\nocct torus cavities=1 exact=5459.124934352551 mesh=5458.028789567112 frozen=5458.028843126105\nocct cylinder cavities=1 exact=1168.7706419058277 mesh=1168.6719279288 frozen=1168.5620429797104\nocct bore cavities=1 exact=3734.486978745478 mesh=3734.5016833828895 frozen=3734.4376544300508\nocct multiple cavities=2 exact=15470.44263153228 mesh=15471.097327690712 frozen=15471.097331877832\ntest occt_void_reference_files ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 1.60s\n\n",
+    "fly": "\nrunning 1 test\ntest flywheel_hits_target_inertia_with_less_mass has been running for over 60 seconds\niter 0: theta (3.0000, 2.5000) J 1.169897 g (-0.00420, -0.09844)\niter 10: theta (3.6602, 5.4470) J 0.944474 g (-0.00454, +0.01175)\niter 20: theta (4.7238, 5.4434) J 0.938959 g (-0.00574, +0.01195)\niter 30: theta (6.0700, 5.4194) J 0.929999 g (-0.00714, +0.01091)\niter 40: theta (7.7442, 5.3650) J 0.916176 g (-0.00868, +0.00919)\niter 50: theta (9.9407, 5.2800) J 0.894656 g (-0.00994, +0.01169)\niter 60: theta (12.0000, 4.9768) J 0.870544 g (-0.01171, +0.00166)\niter 70: theta (12.0000, 4.9586) J 0.870529 g (-0.01193, +0.00000)\niter 80: theta (12.0000, 4.9586) J 0.870529 g (-0.01193, +0.00000)\nstop: StepConverged\ntest flywheel_hits_target_inertia_with_less_mass ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 187.06s\n\n"
+  },
+  "dll": "b78613f8dc9f1517cd22c9e62aaf93e58966a83e1f30249d14f5790106de8b77",
+  "mass_change": -0.1330465235249041,
+  "inertia_miss": -0.0059696790612745465
+}

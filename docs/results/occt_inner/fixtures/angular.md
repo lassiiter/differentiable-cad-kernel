@@ -32,3 +32,19 @@ Every native prediction exported as one valid solid with one shell. Maximum impo
 ## Reproduction and scope
 
 Run the [recorded PowerShell commands](angular_commands126.json) at the CAD root. The [audit](angular_report126.json) includes the raw angular test output, 1,048 passing Rust tests, four ignored tests, 28 passing Python tests and 27 CPU operation checks. [Three rotated fillet controls](six_fields126.json) passed. These are directional second derivatives in Rust on fixed topology. No second-order Python binding or general implicit spline acceleration is established here.
+
+## Two-resolution recovery
+
+For a circular sector with equal angular subdivisions of width d, the polygon's centroid along each bisector has a factor cos(d/2). Continuous angular integration gives sin(d/2)/(d/2) instead. The radial factors are identical for the two polygons bounding this annulus. The ratio of polygonal to smooth centroid is therefore (d/2) cot(d/2), with leading error proportional to d squared. Halving d allows Richardson extrapolation of the centroid, its Jacobian and its Hessian on this fixed branch.
+
+The [refinement check](../../../../validation/occt_inner/angular_refine.py) evaluates both meshes at every trial and combines each result as (4 fine - coarse)/3. It requires 1,028 and 2,052 nodes, corresponding to four rails of 256 and 512 intervals each. This is a validation-level calculation specific to the sector family. The kernel still returns each individual mesh's derivatives.
+
+[All eight fits](angular_refine126.json) passed, including the original four and both starts for two new withheld pairs (106.9, 17.6) and (243.1, -45.7) degrees. The loss still uses only the two centroid coordinates from OCCT. The maximum sweep and yaw errors were 7.00e-9 and 4.38e-9 degrees or less. All eight predicted STEP models imported as one valid solid and one shell, with maximum centroid discrepancy below 3.78e-10 mm.
+
+At six additional points the largest component errors against independent polar integration were below 1.10e-10 for each of the centroid, Jacobian and Hessian, using radians. Across the original starts and three directions at two steps, first and second directional derivative errors were below 5.61e-6 and 4.75e-6 against both rebuilt meshes and OCCT. Both original single-resolution JSON results reproduced byte for byte. The exact-data accuracy here does not establish performance on noisy measurements or other topologies.
+
+## Explicit reruns of ignored tests
+
+The [supplemental audit](angular_extra126.json) and [PowerShell commands](angular_extra_commands126.json) cover all four tests ignored by the default suite. Both rim diagnostics ran, with zero boundary and non-manifold edges. The native STEP reader passed on [six OCCT cavity models](void_external126.json), including a solid with two cavities.
+
+The [flywheel optimizer](flywheel126.json) stopped at printed dimensions of 12 and 4.9586 mm. At those rounded values the smooth mass decrease is 13.305% and the inertia shortfall is 0.597%. The objective penalizes inertia deviation while rewarding mass reduction. The separate Python model passed STEP and derivative checks at both printed endpoints.

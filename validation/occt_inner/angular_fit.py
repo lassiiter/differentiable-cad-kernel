@@ -31,8 +31,8 @@ def center(s):
     return np.array(s.Center().toTuple())[:2]
 
 
-def native(x, path=None):
-    args = [EXE, *map(str, x), str(N)]
+def native(x, path=None, *, resolution=N):
+    args = [EXE, *map(str, x), str(resolution)]
     if path:
         args.append(path)
     raw = subprocess.check_output(args)
@@ -116,14 +116,14 @@ def fit(start, target, evaluate=native):
     return x, trace
 
 
-def checks(start):
+def checks(start, evaluate=native):
     x = np.radians(start)
-    value, j, h, n = native(x)
+    value, j, h, n = evaluate(x)
     rows = []
     for direction in np.array([[1., 0.], [0., 1.], [1., 1.]]):
         for step in [.001, .0005]:
             pair = [x+sgn*direction*step for sgn in [-1, 1]]
-            mesh = [native(p) for p in pair]
+            mesh = [evaluate(p) for p in pair]
             for mode, (a, b, c) in [
                     ("fresh", (mesh[0][0], value, mesh[1][0])),
                     ("occt", tuple(center(occt(t)) for t in [pair[0], x, pair[1]]))]:

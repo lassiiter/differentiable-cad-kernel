@@ -3573,6 +3573,30 @@ fn earcut_polygon_with_holes(
     // degenerate triangle and to assumptions about which ring the first
     // triangle came from) and normalize to the same convention as
     // `ear_clip_triangulate` (CCW in the projected frame unless `reversed`).
+    // For a single bore, limit the change to nested convex rims.
+    // A concave Boolean trim can carry extra stations from intersecting
+    // walls. Retain its existing bridge connectivity unless degenerate.
+    let convex = |rim: &[(f64, f64)]| {
+        let mut sign = 0.0;
+        for i in 0..rim.len() {
+            let a = rim[i];
+            let b = rim[(i + 1) % rim.len()];
+            let c = rim[(i + 2) % rim.len()];
+            let turn = (b.0 - a.0) * (c.1 - b.1) - (b.1 - a.1) * (c.0 - b.0);
+            if turn * sign < 0.0 {
+                return false;
+            }
+            if turn != 0.0 {
+                sign = turn.signum();
+            }
+        }
+        sign != 0.0
+    };
+    let holes = match inner_2d {
+        [] => false,
+        [bore] => convex(outer_2d) && convex(bore),
+        _ => true,
+    };
     let mut area2 = 0.0;
     let mut collinear = false;
     for t in &tris {
@@ -3582,7 +3606,7 @@ fn earcut_polygon_with_holes(
         let (cx, cy) = (data[2 * t[2]], data[2 * t[2] + 1]);
         let det = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
         area2 += det;
-        if inner_2d.len() <= 1 {
+        if !holes {
             // A slot that reaches the rim leaves no hole but its straight
             // sides may still carry intermediate vertices from a cavity.
             // Treat roundoff slivers on either type of cap identically.
@@ -3592,9 +3616,10 @@ fn earcut_polygon_with_holes(
         }
     }
     let mut flip = (area2 > 0.0) == reversed;
-    if inner_2d.len() > 1 || collinear {
-        // Earcut's bridges between holes can leave three nearly collinear
-        // vertices on a long diagonal. In f32 that sliver can collapse.
+    if holes || collinear {
+        // Even one bore can leave a diagonal nearly tangent to its rim.
+        // A small radius edit with frozen indices can invert that triangle.
+        // Several holes also admit flat bridges between aligned stations.
         // Lawson flips use CCW coordinates and only touch interior edges
         // (two incident triangles), preserving every sampled boundary.
         if area2 < 0.0 {
@@ -3602,7 +3627,6 @@ fn earcut_polygon_with_holes(
                 tri.swap(1, 2);
             }
         }
-        let holes = inner_2d.len() > 1;
         delaunay_flip_core(&mut tris, &uv, &std::collections::HashSet::new(), None, holes);
         if holes {
             repair_flat_bridges(&mut tris, &uv);
@@ -6201,7 +6225,7 @@ fn delaunay_flip_core(
     }
     let mut stack: Vec<(u32, u32)> = edges.keys().copied().collect();
     stack.sort_unstable(); // deterministic result regardless of hash order
-    // With several densely sampled holes, exhausting a depth-first
+    // With densely sampled rings, exhausting a depth-first
     // budget near one ring can leave another ring's original earcut
     // bridges untouched. Process the initial edges before revisits.
     let mut work = std::collections::VecDeque::from(stack);
@@ -11578,6 +11602,44 @@ mod face_id_tests {
 #[cfg(test)]
 mod delaunay_flip_tests {
     use super::*;
+
+    #[test]
+    fn annulus_keeps_winding_when_the_bore_grows() {
+        // Unequal sample counts give earcut a long diagonal nearly
+        // tangent to the bore. Reuse connectivity after a radius edit.
+        let ring = |n: usize, radius: f64| {
+            (0..n)
+                .map(|i| {
+                    let t = std::f64::consts::TAU * i as f64 / n as f64;
+                    (radius * t.cos(), radius * t.sin())
+                })
+                .collect::<Vec<_>>()
+        };
+        let mut outer = ring(408, 3.735563801520777);
+        let mut bore = ring(460, 2.6682598582291264);
+        let lift = |p: &(f64, f64)| Point3::new(p.0, p.1, 0.0);
+        bore.reverse();
+        outer.rotate_left(52);
+        let mesh = earcut_polygon_with_holes(
+            &outer,
+            std::slice::from_ref(&bore),
+            &outer.iter().map(lift).collect::<Vec<_>>(),
+            &[bore.iter().map(lift).collect()],
+            false,
+        )
+        .unwrap();
+        assert_eq!(mesh.indices.len(), 3 * (outer.len() + bore.len()));
+        for step in [0., 0.0009] {
+            let mut uv = outer.clone();
+            let s = 1.0 + step / 2.6682598582291264;
+            uv.extend(bore.iter().map(|p| (s * p.0, s * p.1)));
+            for t in mesh.indices.chunks_exact(3) {
+                let (a, b, c) = (uv[t[0] as usize], uv[t[1] as usize], uv[t[2] as usize]);
+                let det = (b.0 - a.0) * (c.1 - a.1) - (b.1 - a.1) * (c.0 - a.0);
+                assert!(det > 0., "step {step} on {t:?} gave {det}");
+            }
+        }
+    }
 
     #[test]
     fn planar_bridge_chain_preserves_the_four_ring_stations() {

@@ -1,5 +1,7 @@
 # Frozen edits on annular caps
 
+See the [convex rim fix and inverse comparisons](annulus_fix.md) for the follow-up.
+
 The [initial failure](raised_fix.md) occurs even with one hole in a plane. The [Rust reproducer and commands](annulus_commands114.json) use 408 outer and 460 inner stations. With fixed triangle indices, increasing the bore radius by 0.0009 mm makes the signed double area of triangle (1, 750, 751) negative. The [logs](annulus_logs114.json) include the failure and the twelve-post control. Build 114 is a rejected experiment. Its source changes are stored as replay data only in this commit.
 
 ## Sweep

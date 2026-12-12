@@ -82,11 +82,11 @@ def measure(model, t, n):
     return torch.stack(value)
 
 
-def fit(start, target, segments, method, path):
+def fit(start, target, segments, method, path, measurement=measure):
     model = program(physical(start)) if method == "dcad" else None
     read = lambda t: observe(reference(physical(t)))
     row = solve_model(model, start, target, read, [b[:len(start)] for b in BOUNDS], segments,
-                      measurement=measure, scale=np.array(SCALE[:len(start)]))
+                      measurement=measurement, scale=np.array(SCALE[:len(start)]))
     d = physical(row["prediction"])
     row.update(dimensions=d, residual_observed=read(row["prediction"])-target)
     if model:

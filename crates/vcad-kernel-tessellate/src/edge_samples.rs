@@ -232,6 +232,49 @@ fn shared_circle(c1: Carrier, c2: Carrier, a: Point3, b: Point3) -> Option<Circl
     }
 }
 
+/// A tilted, distant STEP circle may have endpoints a few ulps off both
+/// supports. Only retry a rejected plane/cylinder pair. Use the true
+/// section of the two surfaces, and require both endpoints to agree
+/// with its height and radius. Never expand the allowance past 2 nm.
+fn rounded_section(
+    s1: &dyn Surface,
+    s2: &dyn Surface,
+    a: Point3,
+    b: Point3,
+) -> Option<Circle> {
+    let (plane, cyl) = if let Some(p) = s1.as_any().downcast_ref::<Plane>() {
+        (p, s2.as_any().downcast_ref::<CylinderSurface>()?)
+    } else {
+        (s2.as_any().downcast_ref::<Plane>()?, s1.as_any().downcast_ref::<CylinderSurface>()?)
+    };
+    let axis = *cyl.axis.as_ref();
+    let normal = *plane.normal_dir.as_ref();
+    if normal.cross(axis).norm() > 1e-9 {
+        return None;
+    }
+    let height = (plane.origin - cyl.center).dot(normal) / axis.dot(normal);
+    let center = cyl.center + axis * height;
+    let tol = (4. * f64::EPSILON * center.coords().norm())
+        .min(2. * ON_CURVE_TOL)
+        .min(1e-5 * cyl.radius);
+    if tol <= ON_CURVE_TOL || (b - a).dot(axis).abs() > tol {
+        return None;
+    }
+    let radius = |p: Point3| {
+        let v = p - cyl.center;
+        let h = v.dot(axis);
+        let r = (v - axis * h).norm();
+        ((p - plane.origin).dot(normal).abs() <= tol
+            && (h - height).abs() <= tol
+            && (r - cyl.radius).abs() <= tol)
+            .then_some(r)
+    };
+    if (radius(a)? - radius(b)?).abs() > tol {
+        return None;
+    }
+    Some(Circle { center, radius: cyl.radius })
+}
+
 /// Interior samples of half-edge `he`, from its origin toward its
 /// destination (endpoints excluded). Empty when the edge is straight, its
 /// curve is undecidable, or it is already as dense as the target spacing.
@@ -325,7 +368,9 @@ pub(crate) fn edge_interior_samples(
     let (Some(c1), Some(c2)) = (carrier(s1), carrier(s2)) else {
         return Vec::new();
     };
-    let Some(circle) = shared_circle(c1, c2, a, b) else {
+    let Some(circle) = shared_circle(c1, c2, a, b)
+        .or_else(|| rounded_section(s1, s2, a, b))
+    else {
         return Vec::new();
     };
     let floor = UNIFORM_ARC_GRID.with(|grid| {
@@ -593,6 +638,33 @@ mod tests {
             center: Point3::origin(),
             radius: r,
         }
+    }
+
+    #[test]
+    fn distant_section_requires_two_consistent_supports() {
+        let base = Point3::new(1e9, -2e9, 3e9);
+        let z = Vec3::z();
+        let plane = Plane::from_normal(base, z);
+        let cylinder = CylinderSurface::with_axis(base - z, z, 3.);
+        let a = base + Vec3::x() * 3.;
+        let b = base + Vec3::y() * 3. + z * 1.5e-6;
+        assert!(shared_circle(carrier(&plane).unwrap(), carrier(&cylinder).unwrap(), a, b).is_none());
+        for arc in [
+            rounded_section(&plane, &cylinder, a, b),
+            rounded_section(&cylinder, &plane, b, a),
+        ] {
+            let circle = arc.unwrap();
+            assert_eq!(circle.center, base);
+            assert_eq!(circle.radius, 3.);
+        }
+        assert!(rounded_section(&plane, &cylinder, a, b + z * 2e-6).is_none());
+        assert!(rounded_section(&plane, &cylinder, a, b + Vec3::y() * 3e-6).is_none());
+        let oblique = Plane::from_normal(base, z + Vec3::x() * 1e-6);
+        assert!(rounded_section(&oblique, &cylinder, a, b).is_none());
+        let origin = Point3::origin();
+        let local = Plane::from_normal(origin, z);
+        let c = CylinderSurface::with_axis(origin, z, 3.);
+        assert!(rounded_section(&local, &c, origin + (a - base), origin + (b - base)).is_none());
     }
 
     #[test]

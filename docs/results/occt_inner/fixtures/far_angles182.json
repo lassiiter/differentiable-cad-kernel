@@ -1,0 +1,1484 @@
+[
+  {
+    "name": "0.0_10000000.0_cylinder",
+    "expected": 226.1946710584651,
+    "base": {
+      "valid": true,
+      "volume": 226.19467105488752,
+      "bad": 9
+    },
+    "alt": {
+      "valid": true,
+      "volume": 226.19467105488752,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 226.1946710552653,
+      "bad": 0
+    }
+  },
+  {
+    "name": "0.0_10000000.0_bore",
+    "expected": 1565.805328941535,
+    "base": {
+      "valid": true,
+      "volume": 1565.8053289451125,
+      "bad": 0
+    },
+    "alt": {
+      "valid": true,
+      "volume": 1565.8053289451125,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 1565.8053289447348,
+      "bad": 0
+    }
+  },
+  {
+    "name": "0.0_10000000.0_shell",
+    "expected": 169.64600329384882,
+    "base": {
+      "valid": true,
+      "volume": 169.64600328851068,
+      "bad": 6
+    },
+    "alt": {
+      "valid": true,
+      "volume": 169.64600328851068,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 169.64600329187664,
+      "bad": 0
+    }
+  },
+  {
+    "name": "0.0_1000000000.0_cylinder",
+    "expected": 226.1946710584651,
+    "base": {
+      "valid": true,
+      "volume": 226.19467103624208,
+      "bad": 72
+    },
+    "alt": {
+      "valid": true,
+      "volume": 226.19467103624208,
+      "bad": 5
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 226.19467435238607,
+      "bad": 5
+    }
+  },
+  {
+    "name": "0.0_1000000000.0_bore",
+    "expected": 1565.805328941535,
+    "base": {
+      "valid": true,
+      "volume": -1565.8053289637578,
+      "bad": 72
+    },
+    "alt": {
+      "valid": true,
+      "volume": 1565.8053289637578,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 1565.805325647614,
+      "bad": 33
+    }
+  },
+  {
+    "name": "0.0_1000000000.0_shell",
+    "expected": 169.64600329384882,
+    "base": {
+      "valid": true,
+      "volume": -169.64600374608676,
+      "bad": 72
+    },
+    "alt": {
+      "valid": true,
+      "volume": 169.64600374608676,
+      "bad": 5
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 169.6460042116483,
+      "bad": 3
+    }
+  },
+  {
+    "name": "10.0_10000000.0_cylinder",
+    "expected": 226.1946710584651,
+    "base": {
+      "valid": true,
+      "volume": 226.19467095781118,
+      "bad": 22
+    },
+    "alt": {
+      "valid": true,
+      "volume": 226.1946709338922,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 226.19467090949485,
+      "bad": 0
+    }
+  },
+  {
+    "name": "10.0_10000000.0_bore",
+    "expected": 1565.805328941535,
+    "base": {
+      "valid": true,
+      "volume": 1565.805328628581,
+      "bad": 0
+    },
+    "alt": {
+      "valid": true,
+      "volume": 1565.805328624433,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 1565.8053286454765,
+      "bad": 0
+    }
+  },
+  {
+    "name": "10.0_10000000.0_shell",
+    "expected": 169.64600329384882,
+    "base": {
+      "valid": true,
+      "volume": 169.64600321975985,
+      "bad": 14
+    },
+    "alt": {
+      "valid": true,
+      "volume": 169.64600319898673,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": false,
+      "volume": 169.64600318917118,
+      "bad": 0
+    }
+  },
+  {
+    "name": "10.0_1000000000.0_cylinder",
+    "expected": 226.1946710584651,
+    "base": {
+      "valid": true,
+      "volume": 226.19466903341785,
+      "bad": 66
+    },
+    "alt": {
+      "valid": true,
+      "volume": 226.19466697434544,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": false,
+      "volume": 226.1946650913885,
+      "bad": 3
+    }
+  },
+  {
+    "name": "10.0_1000000000.0_bore",
+    "expected": 1565.805328941535,
+    "base": {
+      "valid": true,
+      "volume": -1565.805272004835,
+      "bad": 50
+    },
+    "alt": {
+      "valid": true,
+      "volume": 1565.8052680701194,
+      "bad": 2
+    },
+    "reverse": {
+      "valid": false,
+      "volume": 1565.8052679000139,
+      "bad": 21
+    }
+  },
+  {
+    "name": "10.0_1000000000.0_shell",
+    "expected": 169.64600329384882,
+    "base": {
+      "valid": true,
+      "volume": -169.64600479631378,
+      "bad": 51
+    },
+    "alt": {
+      "valid": true,
+      "volume": 169.64600256655086,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": false,
+      "volume": 169.64599230789634,
+      "bad": 5
+    }
+  },
+  {
+    "name": "17.0_10000000.0_cylinder",
+    "expected": 226.1946710584651,
+    "base": {
+      "valid": true,
+      "volume": 226.19467111045327,
+      "bad": 14
+    },
+    "alt": {
+      "valid": true,
+      "volume": 226.19467117504956,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 226.19467119606207,
+      "bad": 0
+    }
+  },
+  {
+    "name": "17.0_10000000.0_bore",
+    "expected": 1565.805328941535,
+    "base": {
+      "valid": true,
+      "volume": 1565.8053285583094,
+      "bad": 0
+    },
+    "alt": {
+      "valid": true,
+      "volume": 1565.8053285992196,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 1565.8053286134398,
+      "bad": 0
+    }
+  },
+  {
+    "name": "17.0_10000000.0_shell",
+    "expected": 169.64600329384882,
+    "base": {
+      "valid": true,
+      "volume": 169.64600335875394,
+      "bad": 11
+    },
+    "alt": {
+      "valid": true,
+      "volume": 169.6460033802183,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 169.6460033411765,
+      "bad": 0
+    }
+  },
+  {
+    "name": "17.0_1000000000.0_cylinder",
+    "expected": 226.1946710584651,
+    "base": {
+      "valid": true,
+      "volume": 226.2616470592346,
+      "bad": 59
+    },
+    "alt": {
+      "valid": true,
+      "volume": 226.2616423905092,
+      "bad": 1
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 226.2616379014577,
+      "bad": 6
+    }
+  },
+  {
+    "name": "17.0_1000000000.0_bore",
+    "expected": 1565.805328941535,
+    "base": {
+      "valid": true,
+      "volume": 1565.9437919776465,
+      "bad": 62
+    },
+    "alt": {
+      "valid": true,
+      "volume": 1565.9437955107837,
+      "bad": 2
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 1565.943794023474,
+      "bad": 5
+    }
+  },
+  {
+    "name": "17.0_1000000000.0_shell",
+    "expected": 169.64600329384882,
+    "base": {
+      "valid": true,
+      "volume": -169.57278202306424,
+      "bad": 62
+    },
+    "alt": {
+      "valid": true,
+      "volume": 169.57278128460652,
+      "bad": 1
+    },
+    "reverse": {
+      "valid": false,
+      "volume": 169.572777461953,
+      "bad": 10
+    }
+  },
+  {
+    "name": "31.0_10000000.0_cylinder",
+    "expected": 226.1946710584651,
+    "base": {
+      "valid": true,
+      "volume": 226.19467123171157,
+      "bad": 6
+    },
+    "alt": {
+      "valid": true,
+      "volume": 226.19467118408036,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 226.19467117627917,
+      "bad": 0
+    }
+  },
+  {
+    "name": "31.0_10000000.0_bore",
+    "expected": 1565.805328941535,
+    "base": {
+      "valid": true,
+      "volume": 1565.805328847386,
+      "bad": 0
+    },
+    "alt": {
+      "valid": true,
+      "volume": 1565.8053289329932,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 1565.8053289087877,
+      "bad": 0
+    }
+  },
+  {
+    "name": "31.0_10000000.0_shell",
+    "expected": 169.64600329384882,
+    "base": {
+      "valid": true,
+      "volume": 169.64600341707228,
+      "bad": 6
+    },
+    "alt": {
+      "valid": true,
+      "volume": 169.64600338412995,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 169.64600336484335,
+      "bad": 0
+    }
+  },
+  {
+    "name": "31.0_1000000000.0_cylinder",
+    "expected": 226.1946710584651,
+    "base": {
+      "valid": true,
+      "volume": 226.1946698685201,
+      "bad": 66
+    },
+    "alt": {
+      "valid": true,
+      "volume": 226.19467047250177,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": false,
+      "volume": 226.19467129626636,
+      "bad": 10
+    }
+  },
+  {
+    "name": "31.0_1000000000.0_bore",
+    "expected": 1565.805328941535,
+    "base": {
+      "valid": true,
+      "volume": -1565.8054259367523,
+      "bad": 53
+    },
+    "alt": {
+      "valid": false,
+      "volume": 1565.8054235485968,
+      "bad": 1
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 1565.8054243746076,
+      "bad": 22
+    }
+  },
+  {
+    "name": "31.0_1000000000.0_shell",
+    "expected": 169.64600329384882,
+    "base": {
+      "valid": true,
+      "volume": 169.64600077080905,
+      "bad": 62
+    },
+    "alt": {
+      "valid": true,
+      "volume": 169.64600110547332,
+      "bad": 1
+    },
+    "reverse": {
+      "valid": false,
+      "volume": 169.64600340923602,
+      "bad": 11
+    }
+  },
+  {
+    "name": "45.0_10000000.0_cylinder",
+    "expected": 226.1946710584651,
+    "base": {
+      "valid": true,
+      "volume": 226.1946710678389,
+      "bad": 12
+    },
+    "alt": {
+      "valid": true,
+      "volume": 226.19467104670122,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 226.1946710641286,
+      "bad": 0
+    }
+  },
+  {
+    "name": "45.0_10000000.0_bore",
+    "expected": 1565.805328941535,
+    "base": {
+      "valid": true,
+      "volume": 1565.805329299823,
+      "bad": 0
+    },
+    "alt": {
+      "valid": true,
+      "volume": 1565.805329318738,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 1565.8053293086382,
+      "bad": 0
+    }
+  },
+  {
+    "name": "45.0_10000000.0_shell",
+    "expected": 169.64600329384882,
+    "base": {
+      "valid": true,
+      "volume": 169.6460033020005,
+      "bad": 10
+    },
+    "alt": {
+      "valid": true,
+      "volume": 169.64600328665887,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 169.64600330737426,
+      "bad": 0
+    }
+  },
+  {
+    "name": "45.0_1000000000.0_cylinder",
+    "expected": 226.1946710584651,
+    "base": {
+      "valid": true,
+      "volume": 226.1946621429092,
+      "bad": 65
+    },
+    "alt": {
+      "valid": true,
+      "volume": 226.19466270734696,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": false,
+      "volume": 226.1946625433203,
+      "bad": 6
+    }
+  },
+  {
+    "name": "45.0_1000000000.0_bore",
+    "expected": 1565.805328941535,
+    "base": {
+      "valid": true,
+      "volume": 1565.805568099944,
+      "bad": 61
+    },
+    "alt": {
+      "valid": true,
+      "volume": 1565.8055518363508,
+      "bad": 1
+    },
+    "reverse": {
+      "valid": false,
+      "volume": 1565.8055529513779,
+      "bad": 17
+    }
+  },
+  {
+    "name": "45.0_1000000000.0_shell",
+    "expected": 169.64600329384882,
+    "base": {
+      "valid": true,
+      "volume": -169.66254198734117,
+      "bad": 66
+    },
+    "alt": {
+      "valid": true,
+      "volume": 169.6625359762869,
+      "bad": 3
+    },
+    "reverse": {
+      "valid": false,
+      "volume": -169.66253328472516,
+      "bad": 75
+    }
+  },
+  {
+    "name": "51.0_10000000.0_cylinder",
+    "expected": 226.1946710584651,
+    "base": {
+      "valid": true,
+      "volume": 226.1946710727728,
+      "bad": 3
+    },
+    "alt": {
+      "valid": true,
+      "volume": 226.19467106546705,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 226.19467103972778,
+      "bad": 0
+    }
+  },
+  {
+    "name": "51.0_10000000.0_bore",
+    "expected": 1565.805328941535,
+    "base": {
+      "valid": true,
+      "volume": 1565.8053292409897,
+      "bad": 0
+    },
+    "alt": {
+      "valid": true,
+      "volume": 1565.8053292657278,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 1565.8053292657494,
+      "bad": 0
+    }
+  },
+  {
+    "name": "51.0_10000000.0_shell",
+    "expected": 169.64600329384882,
+    "base": {
+      "valid": true,
+      "volume": 169.6460033098407,
+      "bad": 3
+    },
+    "alt": {
+      "valid": true,
+      "volume": 169.6460033034846,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 169.64600329761566,
+      "bad": 0
+    }
+  },
+  {
+    "name": "51.0_1000000000.0_cylinder",
+    "expected": 226.1946710584651,
+    "base": {
+      "valid": true,
+      "volume": 226.3479037412335,
+      "bad": 75
+    },
+    "alt": {
+      "valid": true,
+      "volume": 226.3479093533588,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 226.34790331598393,
+      "bad": 11
+    }
+  },
+  {
+    "name": "51.0_1000000000.0_bore",
+    "expected": 1565.805328941535,
+    "base": {
+      "valid": true,
+      "volume": 1565.8035690702193,
+      "bad": 69
+    },
+    "alt": {
+      "valid": true,
+      "volume": 1565.803571001096,
+      "bad": 4
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 1565.8035733526012,
+      "bad": 19
+    }
+  },
+  {
+    "name": "51.0_1000000000.0_shell",
+    "expected": 169.64600329384882,
+    "base": {
+      "valid": true,
+      "volume": -169.5643769871936,
+      "bad": 78
+    },
+    "alt": {
+      "valid": true,
+      "volume": 169.56438339186468,
+      "bad": 4
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 169.56437684035058,
+      "bad": 16
+    }
+  },
+  {
+    "name": "63.0_10000000.0_cylinder",
+    "expected": 226.1946710584651,
+    "base": {
+      "valid": true,
+      "volume": 226.19467096950137,
+      "bad": 3
+    },
+    "alt": {
+      "valid": true,
+      "volume": 226.19467096327026,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 226.19467095403235,
+      "bad": 0
+    }
+  },
+  {
+    "name": "63.0_10000000.0_bore",
+    "expected": 1565.805328941535,
+    "base": {
+      "valid": true,
+      "volume": 1565.8053293283651,
+      "bad": 0
+    },
+    "alt": {
+      "valid": true,
+      "volume": 1565.8053292941784,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 1565.8053293130768,
+      "bad": 0
+    }
+  },
+  {
+    "name": "63.0_10000000.0_shell",
+    "expected": 169.64600329384882,
+    "base": {
+      "valid": true,
+      "volume": 169.64600326481604,
+      "bad": 2
+    },
+    "alt": {
+      "valid": true,
+      "volume": 169.64600327106882,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 169.64600314291448,
+      "bad": 0
+    }
+  },
+  {
+    "name": "63.0_1000000000.0_cylinder",
+    "expected": 226.1946710584651,
+    "base": {
+      "valid": true,
+      "volume": 226.19466318964317,
+      "bad": 74
+    },
+    "alt": {
+      "valid": true,
+      "volume": 226.19466303433052,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 226.19466212108307,
+      "bad": 16
+    }
+  },
+  {
+    "name": "63.0_1000000000.0_bore",
+    "expected": 1565.805328941535,
+    "base": {
+      "valid": true,
+      "volume": 1565.4833709723566,
+      "bad": 75
+    },
+    "alt": {
+      "valid": true,
+      "volume": 1565.4833696082321,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 1565.4833724373684,
+      "bad": 25
+    }
+  },
+  {
+    "name": "63.0_1000000000.0_shell",
+    "expected": 169.64600329384882,
+    "base": {
+      "valid": true,
+      "volume": 169.64630388149163,
+      "bad": 82
+    },
+    "alt": {
+      "valid": true,
+      "volume": 169.64630445351682,
+      "bad": 1
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 169.64630705606268,
+      "bad": 12
+    }
+  },
+  {
+    "name": "73.0_10000000.0_cylinder",
+    "expected": 226.1946710584651,
+    "base": {
+      "valid": true,
+      "volume": 226.1946711764906,
+      "bad": 4
+    },
+    "alt": {
+      "valid": true,
+      "volume": 226.1946711755994,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 226.19467119022994,
+      "bad": 0
+    }
+  },
+  {
+    "name": "73.0_10000000.0_bore",
+    "expected": 1565.805328941535,
+    "base": {
+      "valid": true,
+      "volume": 1565.805329091154,
+      "bad": 0
+    },
+    "alt": {
+      "valid": true,
+      "volume": 1565.8053290595,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 1565.805329042701,
+      "bad": 0
+    }
+  },
+  {
+    "name": "73.0_10000000.0_shell",
+    "expected": 169.64600329384882,
+    "base": {
+      "valid": true,
+      "volume": 169.64600332302265,
+      "bad": 4
+    },
+    "alt": {
+      "valid": true,
+      "volume": 169.64600338019667,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 169.6460034154201,
+      "bad": 0
+    }
+  },
+  {
+    "name": "73.0_1000000000.0_cylinder",
+    "expected": 226.1946710584651,
+    "base": {
+      "valid": true,
+      "volume": 226.19467223195792,
+      "bad": 71
+    },
+    "alt": {
+      "valid": true,
+      "volume": 226.19467177535168,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": false,
+      "volume": 226.19467039936174,
+      "bad": 20
+    }
+  },
+  {
+    "name": "73.0_1000000000.0_bore",
+    "expected": 1565.805328941535,
+    "base": {
+      "valid": true,
+      "volume": -1565.7836919663105,
+      "bad": 58
+    },
+    "alt": {
+      "valid": true,
+      "volume": 1565.7836907215963,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 1565.7836935472053,
+      "bad": 34
+    }
+  },
+  {
+    "name": "73.0_1000000000.0_shell",
+    "expected": 169.64600329384882,
+    "base": {
+      "valid": true,
+      "volume": 169.61754423648247,
+      "bad": 68
+    },
+    "alt": {
+      "valid": true,
+      "volume": 169.61754254551028,
+      "bad": 1
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 169.61754093367222,
+      "bad": 10
+    }
+  },
+  {
+    "name": "89.0_10000000.0_cylinder",
+    "expected": 226.1946710584651,
+    "base": {
+      "valid": true,
+      "volume": 226.1946709946268,
+      "bad": 25
+    },
+    "alt": {
+      "valid": true,
+      "volume": 226.19467107570472,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 226.19467109854816,
+      "bad": 0
+    }
+  },
+  {
+    "name": "89.0_10000000.0_bore",
+    "expected": 1565.805328941535,
+    "base": {
+      "valid": true,
+      "volume": 1565.8053303250574,
+      "bad": 0
+    },
+    "alt": {
+      "valid": true,
+      "volume": 1565.8053302423723,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 1565.805330234058,
+      "bad": 0
+    }
+  },
+  {
+    "name": "89.0_10000000.0_shell",
+    "expected": 169.64600329384882,
+    "base": {
+      "valid": true,
+      "volume": 169.64600323612453,
+      "bad": 12
+    },
+    "alt": {
+      "valid": true,
+      "volume": 169.6460033053683,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 169.6460033221881,
+      "bad": 0
+    }
+  },
+  {
+    "name": "89.0_1000000000.0_cylinder",
+    "expected": 226.1946710584651,
+    "base": {
+      "valid": true,
+      "volume": 226.1794551137013,
+      "bad": 76
+    },
+    "alt": {
+      "valid": true,
+      "volume": 226.1794553484275,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 226.1794563363856,
+      "bad": 18
+    }
+  },
+  {
+    "name": "89.0_1000000000.0_bore",
+    "expected": 1565.805328941535,
+    "base": {
+      "valid": true,
+      "volume": 1565.6966135742573,
+      "bad": 76
+    },
+    "alt": {
+      "valid": true,
+      "volume": 1565.6966149597304,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 1565.696614446261,
+      "bad": 31
+    }
+  },
+  {
+    "name": "89.0_1000000000.0_shell",
+    "expected": 169.64600329384882,
+    "base": {
+      "valid": true,
+      "volume": -169.7572701475163,
+      "bad": 72
+    },
+    "alt": {
+      "valid": true,
+      "volume": 169.75727297246118,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": -169.75726861736865,
+      "bad": 70
+    }
+  },
+  {
+    "name": "90.0_10000000.0_cylinder",
+    "expected": 226.1946710584651,
+    "base": {
+      "valid": true,
+      "volume": 226.19467105488752,
+      "bad": 12
+    },
+    "alt": {
+      "valid": true,
+      "volume": 226.19467105488752,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 226.19467105703842,
+      "bad": 0
+    }
+  },
+  {
+    "name": "90.0_10000000.0_bore",
+    "expected": 1565.805328941535,
+    "base": {
+      "valid": true,
+      "volume": 1565.8053289451123,
+      "bad": 0
+    },
+    "alt": {
+      "valid": true,
+      "volume": 1565.8053289451123,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 1565.8053289429613,
+      "bad": 0
+    }
+  },
+  {
+    "name": "90.0_10000000.0_shell",
+    "expected": 169.64600329384882,
+    "base": {
+      "valid": true,
+      "volume": 169.64600328851068,
+      "bad": 9
+    },
+    "alt": {
+      "valid": true,
+      "volume": 169.64600328851068,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 169.64600328373317,
+      "bad": 0
+    }
+  },
+  {
+    "name": "90.0_1000000000.0_cylinder",
+    "expected": 226.1946710584651,
+    "base": {
+      "valid": true,
+      "volume": 226.19467047048312,
+      "bad": 66
+    },
+    "alt": {
+      "valid": true,
+      "volume": 226.19467047048312,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": -226.19467162626984,
+      "bad": 82
+    }
+  },
+  {
+    "name": "90.0_1000000000.0_bore",
+    "expected": 1565.805328941535,
+    "base": {
+      "valid": true,
+      "volume": -1565.8053295295167,
+      "bad": 78
+    },
+    "alt": {
+      "valid": true,
+      "volume": 1565.8053295295167,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 1565.80532837373,
+      "bad": 39
+    }
+  },
+  {
+    "name": "90.0_1000000000.0_shell",
+    "expected": 169.64600329384882,
+    "base": {
+      "valid": true,
+      "volume": -169.67938568865122,
+      "bad": 66
+    },
+    "alt": {
+      "valid": true,
+      "volume": 169.67938568865122,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 169.67938686172408,
+      "bad": 1
+    }
+  },
+  {
+    "name": "115.0_10000000.0_cylinder",
+    "expected": 226.1946710584651,
+    "base": {
+      "valid": true,
+      "volume": 226.19467112025046,
+      "bad": 2
+    },
+    "alt": {
+      "valid": true,
+      "volume": 226.1946710704814,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 226.19467107907246,
+      "bad": 0
+    }
+  },
+  {
+    "name": "115.0_10000000.0_bore",
+    "expected": 1565.805328941535,
+    "base": {
+      "valid": true,
+      "volume": 1565.8053282631538,
+      "bad": 0
+    },
+    "alt": {
+      "valid": true,
+      "volume": 1565.8053282728624,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": false,
+      "volume": 1565.8053283341073,
+      "bad": 0
+    }
+  },
+  {
+    "name": "115.0_10000000.0_shell",
+    "expected": 169.64600329384882,
+    "base": {
+      "valid": true,
+      "volume": 169.6460034709395,
+      "bad": 2
+    },
+    "alt": {
+      "valid": true,
+      "volume": 169.64600341421198,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": false,
+      "volume": 169.64600331248135,
+      "bad": 0
+    }
+  },
+  {
+    "name": "115.0_1000000000.0_cylinder",
+    "expected": 226.1946710584651,
+    "base": {
+      "valid": true,
+      "volume": 226.23788256803442,
+      "bad": 72
+    },
+    "alt": {
+      "valid": true,
+      "volume": 226.2378809005367,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 226.23786856180982,
+      "bad": 25
+    }
+  },
+  {
+    "name": "115.0_1000000000.0_bore",
+    "expected": 1565.805328941535,
+    "base": {
+      "valid": true,
+      "volume": -1565.8942579022728,
+      "bad": 76
+    },
+    "alt": {
+      "valid": true,
+      "volume": 1565.8942628937164,
+      "bad": 1
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 1565.8942625276457,
+      "bad": 32
+    }
+  },
+  {
+    "name": "115.0_1000000000.0_shell",
+    "expected": 169.64600329384882,
+    "base": {
+      "valid": true,
+      "volume": -169.5656921274253,
+      "bad": 82
+    },
+    "alt": {
+      "valid": true,
+      "volume": 169.56568403996195,
+      "bad": 3
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 169.56567693702607,
+      "bad": 17
+    }
+  },
+  {
+    "name": "137.0_10000000.0_cylinder",
+    "expected": 226.1946710584651,
+    "base": {
+      "valid": true,
+      "volume": 226.1946709908591,
+      "bad": 32
+    },
+    "alt": {
+      "valid": true,
+      "volume": 226.19467093663323,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 226.19467092082843,
+      "bad": 0
+    }
+  },
+  {
+    "name": "137.0_10000000.0_bore",
+    "expected": 1565.805328941535,
+    "base": {
+      "valid": true,
+      "volume": 1565.8053284721973,
+      "bad": 0
+    },
+    "alt": {
+      "valid": true,
+      "volume": 1565.8053285239175,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 1565.8053285626443,
+      "bad": 0
+    }
+  },
+  {
+    "name": "137.0_10000000.0_shell",
+    "expected": 169.64600329384882,
+    "base": {
+      "valid": true,
+      "volume": 169.64600323874689,
+      "bad": 18
+    },
+    "alt": {
+      "valid": true,
+      "volume": 169.6460031913626,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 169.64600317887545,
+      "bad": 0
+    }
+  },
+  {
+    "name": "137.0_1000000000.0_cylinder",
+    "expected": 226.1946710584651,
+    "base": {
+      "valid": true,
+      "volume": 226.19468424493442,
+      "bad": 73
+    },
+    "alt": {
+      "valid": true,
+      "volume": 226.1946868135665,
+      "bad": 1
+    },
+    "reverse": {
+      "valid": false,
+      "volume": 226.19469120462261,
+      "bad": 17
+    }
+  },
+  {
+    "name": "137.0_1000000000.0_bore",
+    "expected": 1565.805328941535,
+    "base": {
+      "valid": true,
+      "volume": -1567.0003368770813,
+      "bad": 76
+    },
+    "alt": {
+      "valid": true,
+      "volume": 1567.000339253292,
+      "bad": 1
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 1567.0003494621901,
+      "bad": 26
+    }
+  },
+  {
+    "name": "137.0_1000000000.0_shell",
+    "expected": 169.64600329384882,
+    "base": {
+      "valid": true,
+      "volume": -169.64601457338415,
+      "bad": 80
+    },
+    "alt": {
+      "valid": false,
+      "volume": 235.6194695329657,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": false,
+      "volume": 169.64601847164792,
+      "bad": 20
+    }
+  },
+  {
+    "name": "180.0_10000000.0_cylinder",
+    "expected": 226.1946710584651,
+    "base": {
+      "valid": true,
+      "volume": 226.19467105488758,
+      "bad": 18
+    },
+    "alt": {
+      "valid": true,
+      "volume": 226.19467105488758,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 226.1946710436389,
+      "bad": 0
+    }
+  },
+  {
+    "name": "180.0_10000000.0_bore",
+    "expected": 1565.805328941535,
+    "base": {
+      "valid": true,
+      "volume": 1565.8053289451125,
+      "bad": 0
+    },
+    "alt": {
+      "valid": true,
+      "volume": 1565.8053289451125,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 1565.805328956361,
+      "bad": 0
+    }
+  },
+  {
+    "name": "180.0_10000000.0_shell",
+    "expected": 169.64600329384882,
+    "base": {
+      "valid": true,
+      "volume": 169.64600328851068,
+      "bad": 15
+    },
+    "alt": {
+      "valid": true,
+      "volume": 169.64600328851068,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 169.64600329230166,
+      "bad": 0
+    }
+  },
+  {
+    "name": "180.0_1000000000.0_cylinder",
+    "expected": 226.1946710584651,
+    "base": {
+      "valid": true,
+      "volume": 226.19467103624208,
+      "bad": 69
+    },
+    "alt": {
+      "valid": true,
+      "volume": 226.19467103624208,
+      "bad": 7
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 226.19466809556928,
+      "bad": 1
+    }
+  },
+  {
+    "name": "180.0_1000000000.0_bore",
+    "expected": 1565.805328941535,
+    "base": {
+      "valid": true,
+      "volume": 1565.8053289637578,
+      "bad": 69
+    },
+    "alt": {
+      "valid": true,
+      "volume": 1565.8053289637578,
+      "bad": 0
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 1565.8053319044304,
+      "bad": 39
+    }
+  },
+  {
+    "name": "180.0_1000000000.0_shell",
+    "expected": 169.64600329384882,
+    "base": {
+      "valid": true,
+      "volume": -169.64600374608676,
+      "bad": 57
+    },
+    "alt": {
+      "valid": true,
+      "volume": 169.64600374608676,
+      "bad": 7
+    },
+    "reverse": {
+      "valid": true,
+      "volume": 169.64600100502767,
+      "bad": 3
+    }
+  }
+]

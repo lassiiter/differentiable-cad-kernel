@@ -1,0 +1,106 @@
+{
+  "compound_direct206": {
+    "n": 90,
+    "exceptions": 0,
+    "invalid": 0,
+    "negative": 0,
+    "infinite": 0,
+    "wrong": 174,
+    "worst": 0.0005601751911727959,
+    "peak_edge": 0.0029460646363644112,
+    "peak_center": 0.0030598462565587046,
+    "bad": []
+  },
+  "compound_direct217": {
+    "n": 90,
+    "exceptions": 0,
+    "invalid": 0,
+    "negative": 1,
+    "infinite": 1,
+    "wrong": 278,
+    "worst": 2.000000008004478,
+    "peak_edge": 0.002899939149496996,
+    "peak_center": 0.0034118690233063474,
+    "bad": [
+      "29_solid.step"
+    ]
+  },
+  "compound_repeat206": {
+    "n": 90,
+    "exceptions": 0,
+    "invalid": 0,
+    "negative": 0,
+    "infinite": 0,
+    "wrong": 189,
+    "worst": 0.0019088680195697982,
+    "peak_edge": 0.004018970575182675,
+    "peak_center": 0.006597438293018396,
+    "bad": []
+  },
+  "compound_repeat217": {
+    "n": 90,
+    "exceptions": 0,
+    "invalid": 0,
+    "negative": 2,
+    "infinite": 2,
+    "wrong": 341,
+    "worst": 2.000000008004478,
+    "peak_edge": 0.003397730681609914,
+    "peak_center": 0.010733425832861469,
+    "bad": [
+      "29_solid.step",
+      "29_tube.step"
+    ]
+  },
+  "tilt_direct206": {
+    "n": 144,
+    "exceptions": 0,
+    "invalid": 0,
+    "negative": 0,
+    "infinite": 0,
+    "wrong": 180,
+    "worst": 0.0036897658133106435,
+    "peak_edge": 0.0037694739823925178,
+    "bad": []
+  },
+  "tilt_direct217": {
+    "n": 144,
+    "exceptions": 0,
+    "invalid": 2,
+    "negative": 1,
+    "infinite": 1,
+    "wrong": 323,
+    "worst": 2.000001005684389,
+    "peak_edge": 0.0036604488480782055,
+    "bad": [
+      "190_009.step",
+      "192_087.step",
+      "192_100.step"
+    ]
+  },
+  "tilt_repeat206": {
+    "n": 144,
+    "exceptions": 0,
+    "invalid": 0,
+    "negative": 0,
+    "infinite": 0,
+    "wrong": 157,
+    "worst": 0.0058209306084699925,
+    "peak_edge": 0.004431380337054087,
+    "bad": []
+  },
+  "tilt_repeat217": {
+    "n": 144,
+    "exceptions": 0,
+    "invalid": 2,
+    "negative": 0,
+    "infinite": 0,
+    "wrong": 260,
+    "worst": 0.2629726522410106,
+    "peak_edge": 0.003325758247326639,
+    "bad": [
+      "190_009.step",
+      "192_087.step"
+    ]
+  }
+}

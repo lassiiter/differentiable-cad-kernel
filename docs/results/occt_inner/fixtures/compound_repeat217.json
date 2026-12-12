@@ -1,0 +1,3951 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "b9e7476373bef01c31a64d4248444dc7e35c61477e92004304f37f4164b70dda",
+      "_extrusion.py": "9e2b94790e4ebca31e7e2980f44eee440c7c9610eccb643aeb1c5902d191564c",
+      "autograd.py": "57155de2beb0f097a0416663ada2798c92108f333a405cb698ef50ae658bf662",
+      "cad.py": "3c8d811e9f7e28824e369e23027a07b9bf0fa0bc101c489993b7291b377b61b5",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "rows": [
+    {
+      "name": "00_solid.step",
+      "kind": "solid",
+      "r": 1.4749079700628331,
+      "h": 7.8684406434850285,
+      "angles": [
+        -50.61451183848848,
+        -136.15148429947604,
+        65.0124816144432
+      ],
+      "tx": [
+        0.0,
+        -0.0,
+        -0.0
+      ],
+      "reference": 53.77351064129912,
+      "hash": "dfa1ae53c44224e5c7f9332d6c75c49c78a5def51547d304905f5ec1db0c0100",
+      "seams": 0,
+      "cylinders": 1,
+      "extrusions": 0,
+      "valid": true,
+      "volume": 53.77351064129913,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": 2.220446049250313e-16,
+      "center_error": 4.440892098500626e-16,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "00_bore.step",
+      "kind": "bore",
+      "r": 1.4749079700628331,
+      "h": 7.8684406434850285,
+      "angles": [
+        -50.61451183848848,
+        -136.15148429947604,
+        65.0124816144432
+      ],
+      "tx": [
+        0.0,
+        -0.0,
+        -0.0
+      ],
+      "reference": 459.7256909167444,
+      "hash": "fb90723fbf25c472c0a00778968fec1d703bebf2eeb4057ccab6cfde0ad6dabf",
+      "seams": 0,
+      "cylinders": 1,
+      "extrusions": 0,
+      "valid": true,
+      "volume": 459.7256909167444,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": 0.0,
+      "center_error": 9.155133597044475e-16,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "00_tube.step",
+      "kind": "tube",
+      "r": 1.4749079700628331,
+      "h": 7.8684406434850285,
+      "angles": [
+        -50.61451183848848,
+        -136.15148429947604,
+        65.0124816144432
+      ],
+      "tx": [
+        0.0,
+        -0.0,
+        -0.0
+      ],
+      "reference": 40.33013298097434,
+      "hash": "f0debdb17988e2461b2bbfccd0d0da57b0624da7e417a2ca8b4257c844a4e812",
+      "seams": 0,
+      "cylinders": 2,
+      "extrusions": 0,
+      "valid": true,
+      "volume": 40.33013298097435,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": 2.220446049250313e-16,
+      "center_error": 1.0877919644084146e-15,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "01_solid.step",
+      "kind": "solid",
+      "r": 1.37737974239352,
+      "h": 10.724346397945343,
+      "angles": [
+        136.1234516388932,
+        -59.05220999445156,
+        127.8278833292382
+      ],
+      "tx": [
+        -10346238.406969666,
+        -6647682.11972222,
+        8508539.29212795
+      ],
+      "reference": 63.918722840302806,
+      "hash": "e627fd76a53e8c6a050ea797dac461003bfc81f93ce33fde4dc34e944cc98f07",
+      "seams": 0,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 63.918722826617326,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": -2.141075094996836e-10,
+      "center_error": 3.839941346661803e-09,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "01_bore.step",
+      "kind": "bore",
+      "r": 1.37737974239352,
+      "h": 10.724346397945343,
+      "angles": [
+        136.1234516388932,
+        -59.05220999445156,
+        127.8278833292382
+      ],
+      "tx": [
+        -10346238.406969666,
+        -6647682.11972222,
+        8508539.29212795
+      ],
+      "reference": 546.4601189289984,
+      "hash": "c17e9c4a4ef478a2022a5545f273b1f8eeffab6a37d315d064e95d78f09512fc",
+      "seams": 0,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 546.4601189035179,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": -4.662836783353441e-11,
+      "center_error": 2.634178031930877e-09,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "01_tube.step",
+      "kind": "tube",
+      "r": 1.37737974239352,
+      "h": 10.724346397945343,
+      "angles": [
+        136.1234516388932,
+        -59.05220999445156,
+        127.8278833292382
+      ],
+      "tx": [
+        -10346238.406969666,
+        -6647682.11972222,
+        8508539.29212795
+      ],
+      "reference": 47.9390421302271,
+      "hash": "b0aa3e0b44501c6620fccd21ff59e6b1eebd39f4a32ba509200e58df8da0fa99",
+      "seams": 0,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 47.93904213425758,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": 8.407519125341878e-11,
+      "center_error": 7.508562643358995e-09,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "02_solid.step",
+      "kind": "solid",
+      "r": 3.4418100464903256,
+      "h": 15.442941353323295,
+      "angles": [
+        -11.406113394735257,
+        -158.82259528132926,
+        108.36358592779334
+      ],
+      "tx": [
+        -367836312.5800117,
+        1847995133.0656004,
+        -122970832.31558137
+      ],
+      "reference": 574.7165329569461,
+      "hash": "734c572904b7a40811ed248582f7bc52a1b1b13d68f66b91aa9d9c25df12b43f",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 574.7165366260559,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          4,
+          "TopAbs_OUT"
+        ],
+        [
+          5,
+          "TopAbs_OUT"
+        ],
+        [
+          14,
+          "TopAbs_OUT"
+        ],
+        [
+          24,
+          "TopAbs_IN"
+        ],
+        [
+          36,
+          "TopAbs_OUT"
+        ],
+        [
+          59,
+          "TopAbs_OUT"
+        ],
+        [
+          67,
+          "TopAbs_OUT"
+        ]
+      ],
+      "relative": 6.3842078290576865e-09,
+      "center_error": 6.143906154658885e-08,
+      "edge_tolerance": 2.462100516106892e-07
+    },
+    {
+      "name": "02_bore.step",
+      "kind": "bore",
+      "r": 3.4418100464903256,
+      "h": 15.442941353323295,
+      "angles": [
+        -11.406113394735257,
+        -158.82259528132926,
+        108.36358592779334
+      ],
+      "tx": [
+        -367836312.5800117,
+        1847995133.0656004,
+        -122970832.31558137
+      ],
+      "reference": 4913.422092847103,
+      "hash": "5e0424ffb78aa244d5bb29381b72d75d0f620873a11f089d85c4faad6c828f80",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 4913.422095914884,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          0,
+          "TopAbs_IN"
+        ],
+        [
+          31,
+          "TopAbs_IN"
+        ],
+        [
+          49,
+          "TopAbs_OUT"
+        ],
+        [
+          56,
+          "TopAbs_IN"
+        ],
+        [
+          57,
+          "TopAbs_IN"
+        ],
+        [
+          63,
+          "TopAbs_IN"
+        ],
+        [
+          69,
+          "TopAbs_IN"
+        ],
+        [
+          71,
+          "TopAbs_IN"
+        ]
+      ],
+      "relative": 6.243674466333005e-10,
+      "center_error": 1.4901161193847656e-08,
+      "edge_tolerance": 2.4979147679785424e-07
+    },
+    {
+      "name": "02_tube.step",
+      "kind": "tube",
+      "r": 3.4418100464903256,
+      "h": 15.442941353323295,
+      "angles": [
+        -11.406113394735257,
+        -158.82259528132926,
+        108.36358592779334
+      ],
+      "tx": [
+        -367836312.5800117,
+        1847995133.0656004,
+        -122970832.31558137
+      ],
+      "reference": 431.03739971770955,
+      "hash": "cd02f4d3f3cc7a35c37fe98091a550f271c0ea71f480ba2235c8b417f5b90956",
+      "seams": 2,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 431.037402501996,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          0,
+          "TopAbs_IN"
+        ],
+        [
+          7,
+          "TopAbs_IN"
+        ],
+        [
+          13,
+          "TopAbs_OUT"
+        ],
+        [
+          17,
+          "TopAbs_IN"
+        ],
+        [
+          24,
+          "TopAbs_IN"
+        ],
+        [
+          31,
+          "TopAbs_IN"
+        ],
+        [
+          35,
+          "TopAbs_IN"
+        ],
+        [
+          39,
+          "TopAbs_OUT"
+        ],
+        [
+          49,
+          "TopAbs_IN"
+        ],
+        [
+          63,
+          "TopAbs_IN"
+        ],
+        [
+          67,
+          "TopAbs_OUT"
+        ],
+        [
+          72,
+          "TopAbs_IN"
+        ],
+        [
+          75,
+          "TopAbs_IN"
+        ],
+        [
+          76,
+          "TopAbs_IN"
+        ]
+      ],
+      "relative": 6.45950071209711e-09,
+      "center_error": 0.0,
+      "edge_tolerance": 2.462100516106892e-07
+    },
+    {
+      "name": "03_solid.step",
+      "kind": "solid",
+      "r": 2.5170021046310143,
+      "h": 15.755964819438756,
+      "angles": [
+        67.32097373846656,
+        -61.27721920196606,
+        16.96696028554652
+      ],
+      "tx": [
+        -1919272236.09265,
+        -1787683967.1423762,
+        -681202524.7915266
+      ],
+      "reference": 313.5898753623067,
+      "hash": "ae70aae69c38d2fab956b75e52cad207bced7570c1a2ff00bbb8acf68f97b59d",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 313.5898733883208,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          55,
+          "TopAbs_IN"
+        ]
+      ],
+      "relative": -6.294801124795413e-09,
+      "center_error": 0.0,
+      "edge_tolerance": 2.3842096328735353e-07
+    },
+    {
+      "name": "03_bore.step",
+      "kind": "bore",
+      "r": 2.5170021046310143,
+      "h": 15.755964819438756,
+      "angles": [
+        67.32097373846656,
+        -61.27721920196606,
+        16.96696028554652
+      ],
+      "tx": [
+        -1919272236.09265,
+        -1787683967.1423762,
+        -681202524.7915266
+      ],
+      "reference": 2680.972850686642,
+      "hash": "a4cdb30f74860f9e73225024bf6117b6b3d6091092a5f4c98d6a3377f15f3e16",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 2680.972888814693,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          28,
+          "TopAbs_IN"
+        ],
+        [
+          49,
+          "TopAbs_OUT"
+        ]
+      ],
+      "relative": 1.422172224430085e-08,
+      "center_error": 3.371747880871523e-07,
+      "edge_tolerance": 3.371781598350332e-07
+    },
+    {
+      "name": "03_tube.step",
+      "kind": "tube",
+      "r": 2.5170021046310143,
+      "h": 15.755964819438756,
+      "angles": [
+        67.32097373846656,
+        -61.27721920196606,
+        16.96696028554652
+      ],
+      "tx": [
+        -1919272236.09265,
+        -1787683967.1423762,
+        -681202524.7915266
+      ],
+      "reference": 235.19240652173,
+      "hash": "9b06624a0f1ebd2c40734736ab581bb9de35e64179d238fcc18ca86c6e216bb8",
+      "seams": 2,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 235.19239467379577,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          7,
+          "TopAbs_IN"
+        ],
+        [
+          34,
+          "TopAbs_IN"
+        ],
+        [
+          65,
+          "TopAbs_OUT"
+        ]
+      ],
+      "relative": -5.0375496329913005e-08,
+      "center_error": 5.462855929083633e-07,
+      "edge_tolerance": 3.576314449310303e-07
+    },
+    {
+      "name": "04_solid.step",
+      "kind": "solid",
+      "r": 5.451419583817073,
+      "h": 7.200708932060665,
+      "angles": [
+        -148.00743719699443,
+        49.15071516636033,
+        -137.97936148271123
+      ],
+      "tx": [
+        -2702604661.429456,
+        -446266358.0895767,
+        475514849.59532696
+      ],
+      "reference": 672.2709559500546,
+      "hash": "c906eea61ea44bc7a29335ef062623756dfacb7f76b716bf7f5eed0f07791024",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 672.2709205525265,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          8,
+          "TopAbs_OUT"
+        ],
+        [
+          26,
+          "TopAbs_IN"
+        ],
+        [
+          31,
+          "TopAbs_OUT"
+        ],
+        [
+          38,
+          "TopAbs_OUT"
+        ],
+        [
+          48,
+          "TopAbs_IN"
+        ],
+        [
+          68,
+          "TopAbs_OUT"
+        ]
+      ],
+      "relative": -5.2653662652168975e-08,
+      "center_error": 4.915124923727108e-07,
+      "edge_tolerance": 5.462910557642925e-07
+    },
+    {
+      "name": "04_bore.step",
+      "kind": "bore",
+      "r": 5.451419583817073,
+      "h": 7.200708932060665,
+      "angles": [
+        -148.00743719699443,
+        49.15071516636033,
+        -137.97936148271123
+      ],
+      "tx": [
+        -2702604661.429456,
+        -446266358.0895767,
+        475514849.59532696
+      ],
+      "reference": 5747.443788243845,
+      "hash": "66533da96e3f28d2ce2ce3903fd41c2874e0702a955ec49318ea6d9efbbd3c6d",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 5747.443945192608,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          6,
+          "TopAbs_IN"
+        ],
+        [
+          32,
+          "TopAbs_IN"
+        ],
+        [
+          40,
+          "TopAbs_IN"
+        ],
+        [
+          60,
+          "TopAbs_IN"
+        ]
+      ],
+      "relative": 2.7307576866419936e-08,
+      "center_error": 0.0,
+      "edge_tolerance": 5.90061779711308e-07
+    },
+    {
+      "name": "04_tube.step",
+      "kind": "tube",
+      "r": 5.451419583817073,
+      "h": 7.200708932060665,
+      "angles": [
+        -148.00743719699443,
+        49.15071516636033,
+        -137.97936148271123
+      ],
+      "tx": [
+        -2702604661.429456,
+        -446266358.0895767,
+        475514849.59532696
+      ],
+      "reference": 504.203216962541,
+      "hash": "ba2613866eeb910cd91eec870f78ba260ef454adf96b4a479eb5706c26991264",
+      "seams": 2,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 504.1679704882789,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          4,
+          "TopAbs_IN"
+        ],
+        [
+          30,
+          "TopAbs_IN"
+        ],
+        [
+          57,
+          "TopAbs_IN"
+        ],
+        [
+          63,
+          "TopAbs_IN"
+        ]
+      ],
+      "relative": -6.990529428674286e-05,
+      "center_error": 0.000199035188814401,
+      "edge_tolerance": 0.0011665165538217643
+    },
+    {
+      "name": "05_solid.step",
+      "kind": "solid",
+      "r": 2.456084541506771,
+      "h": 7.478183472486412,
+      "angles": [
+        -135.8468475358267,
+        -118.32829368234209,
+        73.00772297492983
+      ],
+      "tx": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "reference": 141.720479203413,
+      "hash": "bf667fcc3e4d3aad934e773c52c6f4420eeeeb1c3bfd80d3074551b0ccb73ca4",
+      "seams": 0,
+      "cylinders": 1,
+      "extrusions": 0,
+      "valid": true,
+      "volume": 141.72047920341305,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": 4.440892098500626e-16,
+      "center_error": 7.691850745534255e-16,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "05_bore.step",
+      "kind": "bore",
+      "r": 2.456084541506771,
+      "h": 7.478183472486412,
+      "angles": [
+        -135.8468475358267,
+        -118.32829368234209,
+        73.00772297492983
+      ],
+      "tx": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "reference": 1211.6104089511068,
+      "hash": "b8707832f0377ee4fb3b08d4db3a75a6443fe10ef3f746f1477da6370d99e185",
+      "seams": 0,
+      "cylinders": 1,
+      "extrusions": 0,
+      "valid": true,
+      "volume": 1211.6104089511068,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": 0.0,
+      "center_error": 9.930136612989092e-16,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "05_tube.step",
+      "kind": "tube",
+      "r": 2.456084541506771,
+      "h": 7.478183472486412,
+      "angles": [
+        -135.8468475358267,
+        -118.32829368234209,
+        73.00772297492983
+      ],
+      "tx": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "reference": 106.29035940255976,
+      "hash": "eedd146f4896a0af83df768617219cc226aa0ab4eb3e2aea1f55542069563dd2",
+      "seams": 0,
+      "cylinders": 2,
+      "extrusions": 0,
+      "valid": true,
+      "volume": 106.29035940255977,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": 2.220446049250313e-16,
+      "center_error": 8.005932084973442e-16,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "06_solid.step",
+      "kind": "solid",
+      "r": 1.9434522134874366,
+      "h": 18.404078538213454,
+      "angles": [
+        -16.89874267584466,
+        -72.70607814830504,
+        -114.39374801592021
+      ],
+      "tx": [
+        2660988.9125056174,
+        23214383.952422705,
+        -20803212.098122913
+      ],
+      "reference": 218.3794075991756,
+      "hash": "e21a2126dc938594b1ae0aadc644095d0b3b16e76527ad0f43b191fff5e19a95",
+      "seams": 0,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 218.3794075075829,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": -4.1942005424289164e-10,
+      "center_error": 7.34801117240428e-09,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "06_bore.step",
+      "kind": "bore",
+      "r": 1.9434522134874366,
+      "h": 18.404078538213454,
+      "angles": [
+        -16.89874267584466,
+        -72.70607814830504,
+        -114.39374801592021
+      ],
+      "tx": [
+        2660988.9125056174,
+        23214383.952422705,
+        -20803212.098122913
+      ],
+      "reference": 1866.9903237341418,
+      "hash": "48068aca9c40aba2a442111402872ccd10964eee870443860991e2043dd94ccf",
+      "seams": 0,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1866.990323303566,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": -2.3062574072696407e-10,
+      "center_error": 5.288895541616039e-09,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "06_tube.step",
+      "kind": "tube",
+      "r": 1.9434522134874366,
+      "h": 18.404078538213454,
+      "angles": [
+        -16.89874267584466,
+        -72.70607814830504,
+        -114.39374801592021
+      ],
+      "tx": [
+        2660988.9125056174,
+        23214383.952422705,
+        -20803212.098122913
+      ],
+      "reference": 163.7845556993817,
+      "hash": "cc895e0b539cee9c3222a0eba369728e63197566e683d40730221adbb75363c4",
+      "seams": 0,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 163.78455571660487,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": 1.051574383126308e-10,
+      "center_error": 1.2667356532751996e-08,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "07_solid.step",
+      "kind": "solid",
+      "r": 5.64333123691951,
+      "h": 12.893292242597983,
+      "angles": [
+        171.11525039864023,
+        168.4869934708655,
+        169.85533143093073
+      ],
+      "tx": [
+        -1233238145.103274,
+        -2315530955.306867,
+        -1613164395.1874533
+      ],
+      "reference": 1289.9853655669824,
+      "hash": "9cd86c92ba6e40f1255375a02145f5136ac66f4f2f823683e069076a3730c348",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1289.9853805940156,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": 1.1648995101865012e-08,
+      "center_error": 0.0,
+      "edge_tolerance": 4.768419265747071e-07
+    },
+    {
+      "name": "07_bore.step",
+      "kind": "bore",
+      "r": 5.64333123691951,
+      "h": 12.893292242597983,
+      "angles": [
+        171.11525039864023,
+        168.4869934708655,
+        169.85533143093073
+      ],
+      "tx": [
+        -1233238145.103274,
+        -2315530955.306867,
+        -1613164395.1874533
+      ],
+      "reference": 11028.467481204469,
+      "hash": "8a4c912425a9da4d8824f0c0d2753739e53cfa7e74048ae38b9b2cf6e086c2cb",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 11028.4675107572,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": 2.6796771468440284e-09,
+      "center_error": 2.384185791015625e-07,
+      "edge_tolerance": 5.331254811715043e-07
+    },
+    {
+      "name": "07_tube.step",
+      "kind": "tube",
+      "r": 5.64333123691951,
+      "h": 12.893292242597983,
+      "angles": [
+        171.11525039864023,
+        168.4869934708655,
+        169.85533143093073
+      ],
+      "tx": [
+        -1233238145.103274,
+        -2315530955.306867,
+        -1613164395.1874533
+      ],
+      "reference": 967.4890241752369,
+      "hash": "0164e56fe957affa2374fd09537d5e1d2d8f69c6a7f7a10ce76fa4a44bc105a1",
+      "seams": 2,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 967.5900541710519,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": 0.00010442495293538911,
+      "center_error": 0.0005696050883542195,
+      "edge_tolerance": 0.0015989094462686738
+    },
+    {
+      "name": "08_solid.step",
+      "kind": "solid",
+      "r": 1.9587624259901313,
+      "h": 14.766404968490985,
+      "angles": [
+        -65.94632987800833,
+        16.376490269725423,
+        133.8842262438053
+      ],
+      "tx": [
+        2140312083.5294445,
+        1686385121.318466,
+        -1043642011.7093344
+      ],
+      "reference": 177.98695638312736,
+      "hash": "01bfed78fcd9fe71816aceb75ef3b41f68c4cba78169fe613930dd553a9d8a1d",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 177.98695192876613,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": -2.5026335226385754e-08,
+      "center_error": 3.371747880871523e-07,
+      "edge_tolerance": 5.331254811715043e-07
+    },
+    {
+      "name": "08_bore.step",
+      "kind": "bore",
+      "r": 1.9587624259901313,
+      "h": 14.766404968490985,
+      "angles": [
+        -65.94632987800833,
+        16.376490269725423,
+        133.8842262438053
+      ],
+      "tx": [
+        2140312083.5294445,
+        1686385121.318466,
+        -1043642011.7093344
+      ],
+      "reference": 1521.66327847225,
+      "hash": "6650e68b8867cde2e046df869ab40b383a3f316f20df6f5d3ad9dd06956e3910",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1521.663283987809,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          0,
+          "TopAbs_IN"
+        ],
+        [
+          13,
+          "TopAbs_IN"
+        ],
+        [
+          17,
+          "TopAbs_OUT"
+        ],
+        [
+          41,
+          "TopAbs_IN"
+        ]
+      ],
+      "relative": 3.6246907697545794e-09,
+      "center_error": 2.6656007498500226e-07,
+      "edge_tolerance": 4.2981950413903524e-07
+    },
+    {
+      "name": "08_tube.step",
+      "kind": "tube",
+      "r": 1.9587624259901313,
+      "h": 14.766404968490985,
+      "angles": [
+        -65.94632987800833,
+        16.376490269725423,
+        133.8842262438053
+      ],
+      "tx": [
+        2140312083.5294445,
+        1686385121.318466,
+        -1043642011.7093344
+      ],
+      "reference": 133.49021728734556,
+      "hash": "382461762da12db67fd317bdbc885d7ef964fa97d97fd5c87d0aa913df8851e3",
+      "seams": 2,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 133.4902103080257,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          2,
+          "TopAbs_IN"
+        ],
+        [
+          32,
+          "TopAbs_IN"
+        ],
+        [
+          34,
+          "TopAbs_IN"
+        ]
+      ],
+      "relative": -5.228338084695139e-08,
+      "center_error": 4.76837158203125e-07,
+      "edge_tolerance": 5.840097040368571e-07
+    },
+    {
+      "name": "09_solid.step",
+      "kind": "solid",
+      "r": 2.442180237727687,
+      "h": 5.8468066631541635,
+      "angles": [
+        -41.019082173979314,
+        -144.3651380387717,
+        -37.06318512156719
+      ],
+      "tx": [
+        1154339586.802874,
+        2805463660.4465,
+        -2463043665.2734947
+      ],
+      "reference": 109.55293852543112,
+      "hash": "40051adebb4cb5dd74b43c0c2ab9ba6ce26852e99af3001178f2a2948a3df9a2",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 109.5529345458034,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          49,
+          "TopAbs_IN"
+        ]
+      ],
+      "relative": -3.6326070040892944e-08,
+      "center_error": 4.76837158203125e-07,
+      "edge_tolerance": 5.331254811715043e-07
+    },
+    {
+      "name": "09_bore.step",
+      "kind": "bore",
+      "r": 2.442180237727687,
+      "h": 5.8468066631541635,
+      "angles": [
+        -41.019082173979314,
+        -144.3651380387717,
+        -37.06318512156719
+      ],
+      "tx": [
+        1154339586.802874,
+        2805463660.4465,
+        -2463043665.2734947
+      ],
+      "reference": 936.6005632684627,
+      "hash": "694cdfbd63b66a471ad2646f3a3aa85af308796e77399d876f13f45800e3bf43",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 936.6005467066411,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          32,
+          "TopAbs_IN"
+        ],
+        [
+          63,
+          "TopAbs_IN"
+        ],
+        [
+          67,
+          "TopAbs_IN"
+        ]
+      ],
+      "relative": -1.7682907915705925e-08,
+      "center_error": 2.384185791015625e-07,
+      "edge_tolerance": 6.743563196700664e-07
+    },
+    {
+      "name": "09_tube.step",
+      "kind": "tube",
+      "r": 2.442180237727687,
+      "h": 5.8468066631541635,
+      "angles": [
+        -41.019082173979314,
+        -144.3651380387717,
+        -37.06318512156719
+      ],
+      "tx": [
+        1154339586.802874,
+        2805463660.4465,
+        -2463043665.2734947
+      ],
+      "reference": 82.16470389407333,
+      "hash": "da57a4b1981030dfdff56de1f70a5cd0d8d63283c61209dd1846ae761a675263",
+      "seams": 2,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 82.16714249678571,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          3,
+          "TopAbs_IN"
+        ],
+        [
+          16,
+          "TopAbs_IN"
+        ],
+        [
+          29,
+          "TopAbs_IN"
+        ],
+        [
+          30,
+          "TopAbs_IN"
+        ],
+        [
+          49,
+          "TopAbs_IN"
+        ]
+      ],
+      "relative": 2.9679443809937922e-05,
+      "center_error": 7.302189333506833e-05,
+      "edge_tolerance": 0.0017078082116919792
+    },
+    {
+      "name": "10_solid.step",
+      "kind": "solid",
+      "r": 5.798913851024132,
+      "h": 16.643711083724114,
+      "angles": [
+        -89.81094338435739,
+        38.25963153281927,
+        30.752444456141035
+      ],
+      "tx": [
+        -0.0,
+        0.0,
+        -0.0
+      ],
+      "reference": 1758.3015332145617,
+      "hash": "854de2e0c956c9d006ffffa12f3d1f430b0ee60b3fdbf50616aeb1e65e2f6522",
+      "seams": 0,
+      "cylinders": 1,
+      "extrusions": 0,
+      "valid": true,
+      "volume": 1758.301533214562,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": 2.220446049250313e-16,
+      "center_error": 2.2063309516022545e-15,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "10_bore.step",
+      "kind": "bore",
+      "r": 5.798913851024132,
+      "h": 16.643711083724114,
+      "angles": [
+        -89.81094338435739,
+        38.25963153281927,
+        30.752444456141035
+      ],
+      "tx": [
+        -0.0,
+        0.0,
+        -0.0
+      ],
+      "reference": 15032.241294214795,
+      "hash": "2c08daff254842c58c9dd5ae21744151d56b7532fd4a0e1df3068a4a9569d6bf",
+      "seams": 0,
+      "cylinders": 1,
+      "extrusions": 0,
+      "valid": true,
+      "volume": 15032.241294214788,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": -4.440892098500626e-16,
+      "center_error": 3.3232593448441795e-15,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "10_tube.step",
+      "kind": "tube",
+      "r": 5.798913851024132,
+      "h": 16.643711083724114,
+      "angles": [
+        -89.81094338435739,
+        38.25963153281927,
+        30.752444456141035
+      ],
+      "tx": [
+        -0.0,
+        0.0,
+        -0.0
+      ],
+      "reference": 1318.7261499109213,
+      "hash": "5a6ae0493d096936c91c69d1ceca690a13e9700acc010693acffc149a1004111",
+      "seams": 0,
+      "cylinders": 2,
+      "extrusions": 0,
+      "valid": true,
+      "volume": 1318.7261499109218,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": 4.440892098500626e-16,
+      "center_error": 3.8468282204637e-15,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "11_solid.step",
+      "kind": "solid",
+      "r": 3.3915323188819415,
+      "h": 4.331687599693604,
+      "angles": [
+        -132.15148537032601,
+        138.35465738606115,
+        -47.20587020477825
+      ],
+      "tx": [
+        23810758.437442362,
+        -13543885.793840777,
+        -19618043.610056512
+      ],
+      "reference": 156.5304812351991,
+      "hash": "fe3ea9885ae4ecbaf6d3a822bd373cb69cf0cb8daa5aca6fdc9c249512d0ddb4",
+      "seams": 0,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 156.53048117619412,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": -3.76955133774004e-10,
+      "center_error": 7.679882693323606e-09,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "11_bore.step",
+      "kind": "bore",
+      "r": 3.3915323188819415,
+      "h": 4.331687599693604,
+      "angles": [
+        -132.15148537032601,
+        138.35465738606115,
+        -47.20587020477825
+      ],
+      "tx": [
+        23810758.437442362,
+        -13543885.793840777,
+        -19618043.610056512
+      ],
+      "reference": 1338.2255087529068,
+      "hash": "18ada904edb04f68bdd4ae26727d0068e4838dd10305928252d8647d3030753f",
+      "seams": 0,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1338.2255107964434,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": 1.5270495978825238e-09,
+      "center_error": 4.16500117164066e-09,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "11_tube.step",
+      "kind": "tube",
+      "r": 3.3915323188819415,
+      "h": 4.331687599693604,
+      "angles": [
+        -132.15148537032601,
+        138.35465738606115,
+        -47.20587020477825
+      ],
+      "tx": [
+        23810758.437442362,
+        -13543885.793840777,
+        -19618043.610056512
+      ],
+      "reference": 117.39786092639932,
+      "hash": "ba0cdd9521cfb5497db376b66da603b6d4db6a6628574d4809f56cc913f87662",
+      "seams": 0,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 117.39786089991699,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": -2.2557755663399348e-10,
+      "center_error": 8.33000234328132e-09,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "12_solid.step",
+      "kind": "solid",
+      "r": 2.841255426892002,
+      "h": 8.776769191707624,
+      "angles": [
+        123.08122474521201,
+        -6.541021431366403,
+        54.799134800456244
+      ],
+      "tx": [
+        2669958560.888735,
+        -2926564985.799364,
+        2598130668.9904675
+      ],
+      "reference": 222.58972185272015,
+      "hash": "33f2e2dd143c5fc9a9b7ecf94d3017246c7fb9aa28c533c2ab07046b206765bd",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 222.58972051673115,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          57,
+          "TopAbs_OUT"
+        ]
+      ],
+      "relative": -6.0020246550607226e-09,
+      "center_error": 4.76837158203125e-07,
+      "edge_tolerance": 8.259144440064206e-07
+    },
+    {
+      "name": "12_bore.step",
+      "kind": "bore",
+      "r": 2.841255426892002,
+      "h": 8.776769191707624,
+      "angles": [
+        123.08122474521201,
+        -6.541021431366403,
+        54.799134800456244
+      ],
+      "tx": [
+        2669958560.888735,
+        -2926564985.799364,
+        2598130668.9904675
+      ],
+      "reference": 1902.9855490059094,
+      "hash": "a73653f5368258a90de14287f04dc386c9f10849b296bd0b7c07f8fceff419d6",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1902.9855963470163,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          33,
+          "TopAbs_IN"
+        ],
+        [
+          61,
+          "TopAbs_IN"
+        ]
+      ],
+      "relative": 2.4877281346036284e-08,
+      "center_error": 9.5367431640625e-07,
+      "edge_tolerance": 6.743563196700664e-07
+    },
+    {
+      "name": "12_tube.step",
+      "kind": "tube",
+      "r": 2.841255426892002,
+      "h": 8.776769191707624,
+      "angles": [
+        123.08122474521201,
+        -6.541021431366403,
+        54.799134800456244
+      ],
+      "tx": [
+        2669958560.888735,
+        -2926564985.799364,
+        2598130668.9904675
+      ],
+      "reference": 166.9422913895401,
+      "hash": "a6a0eb54471dd98b8d561ab28885563bab5411f35a6867e9175be1cd8cf78482",
+      "seams": 2,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 167.44300406653053,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": 0.002999315948180481,
+      "center_error": 0.010733425832861469,
+      "edge_tolerance": 0.003397730681609914
+    },
+    {
+      "name": "13_solid.step",
+      "kind": "solid",
+      "r": 5.160221278934577,
+      "h": 12.705786571075713,
+      "angles": [
+        138.3026949528608,
+        -152.04272180799603,
+        -129.87340398335562
+      ],
+      "tx": [
+        1511108196.6007402,
+        -1863098275.0201025,
+        1941110054.7371767
+      ],
+      "reference": 1062.8894079340726,
+      "hash": "4957a54fac6dd8e594a54d1a32f71d0e678b1939235316905159422e6b2ea117",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1062.8893936982195,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          67,
+          "TopAbs_OUT"
+        ]
+      ],
+      "relative": -1.3393541165029887e-08,
+      "center_error": 0.0,
+      "edge_tolerance": 4.768419265747071e-07
+    },
+    {
+      "name": "13_bore.step",
+      "kind": "bore",
+      "r": 5.160221278934577,
+      "h": 12.705786571075713,
+      "angles": [
+        138.3026949528608,
+        -152.04272180799603,
+        -129.87340398335562
+      ],
+      "tx": [
+        1511108196.6007402,
+        -1863098275.0201025,
+        1941110054.7371767
+      ],
+      "reference": 9086.956786029466,
+      "hash": "804d61f9f77922b4f158ecf99d0c1ab4403cc5b053ced379fa683c501b958056",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 9086.91579284681,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          4,
+          "TopAbs_IN"
+        ],
+        [
+          71,
+          "TopAbs_IN"
+        ]
+      ],
+      "relative": -4.511211357249856e-06,
+      "center_error": 3.1083236484915045e-05,
+      "edge_tolerance": 0.0027993863752142647
+    },
+    {
+      "name": "13_tube.step",
+      "kind": "tube",
+      "r": 5.160221278934577,
+      "h": 12.705786571075713,
+      "angles": [
+        138.3026949528608,
+        -152.04272180799603,
+        -129.87340398335562
+      ],
+      "tx": [
+        1511108196.6007402,
+        -1863098275.0201025,
+        1941110054.7371767
+      ],
+      "reference": 797.1670559505545,
+      "hash": "4b37f39ef7ce3b84d89ea2d97f83067c174524068fcf9e3d42d1c719608a344a",
+      "seams": 2,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 797.1670415860466,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          3,
+          "TopAbs_IN"
+        ],
+        [
+          7,
+          "TopAbs_IN"
+        ],
+        [
+          56,
+          "TopAbs_IN"
+        ]
+      ],
+      "relative": -1.8019445047201543e-08,
+      "center_error": 7.152557373046875e-07,
+      "edge_tolerance": 5.840097040368571e-07
+    },
+    {
+      "name": "14_solid.step",
+      "kind": "solid",
+      "r": 5.675309919161676,
+      "h": 9.15426821153395,
+      "angles": [
+        -173.53961079972896,
+        55.68033254283412,
+        25.15743427491742
+      ],
+      "tx": [
+        285231016.7544161,
+        1114508238.6326504,
+        1598989510.578007
+      ],
+      "reference": 926.3021468727737,
+      "hash": "c4241709e3f63883c92fb81d72305d5ed2287e8aee78f94666873e7a316db5bf",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 926.3021600506576,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          41,
+          "TopAbs_OUT"
+        ]
+      ],
+      "relative": 1.4226334110745142e-08,
+      "center_error": 0.0,
+      "edge_tolerance": 3.424060399630364e-07
+    },
+    {
+      "name": "14_bore.step",
+      "kind": "bore",
+      "r": 5.675309919161676,
+      "h": 9.15426821153395,
+      "angles": [
+        -173.53961079972896,
+        55.68033254283412,
+        25.15743427491742
+      ],
+      "tx": [
+        285231016.7544161,
+        1114508238.6326504,
+        1598989510.578007
+      ],
+      "reference": 7919.231781413433,
+      "hash": "d9e7199924ed1ea6dedb92deb7b650698b3f8ca53f4c3929ae303651c0c29ec2",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 7919.23172902782,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          10,
+          "TopAbs_IN"
+        ],
+        [
+          17,
+          "TopAbs_OUT"
+        ],
+        [
+          37,
+          "TopAbs_IN"
+        ],
+        [
+          58,
+          "TopAbs_IN"
+        ]
+      ],
+      "relative": -6.614986780562049e-09,
+      "center_error": 2.457562461863554e-07,
+      "edge_tolerance": 3.424060399630364e-07
+    },
+    {
+      "name": "14_tube.step",
+      "kind": "tube",
+      "r": 5.675309919161676,
+      "h": 9.15426821153395,
+      "angles": [
+        -173.53961079972896,
+        55.68033254283412,
+        25.15743427491742
+      ],
+      "tx": [
+        285231016.7544161,
+        1114508238.6326504,
+        1598989510.578007
+      ],
+      "reference": 694.7266101545804,
+      "hash": "5e0001eee39cdf12b10af238fcc2a5155d6ead1a3d57a0a9127c0825205e8660",
+      "seams": 2,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 694.7266187730778,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          0,
+          "TopAbs_IN"
+        ],
+        [
+          34,
+          "TopAbs_IN"
+        ],
+        [
+          42,
+          "TopAbs_OUT"
+        ],
+        [
+          60,
+          "TopAbs_IN"
+        ],
+        [
+          63,
+          "TopAbs_IN"
+        ],
+        [
+          77,
+          "TopAbs_IN"
+        ]
+      ],
+      "relative": 1.2405595661846291e-08,
+      "center_error": 3.5762786865234375e-07,
+      "edge_tolerance": 3.424060399630364e-07
+    },
+    {
+      "name": "15_solid.step",
+      "kind": "solid",
+      "r": 1.701572303109554,
+      "h": 11.017098357522634,
+      "angles": [
+        169.4442932972691,
+        37.657775100262995,
+        -54.30866917010239
+      ],
+      "tx": [
+        0.0,
+        -0.0,
+        0.0
+      ],
+      "reference": 100.21158127592491,
+      "hash": "22cb02c10d655634ad1fb9547be6848bfbd30533a3e11ada2387fafb519e9126",
+      "seams": 0,
+      "cylinders": 1,
+      "extrusions": 0,
+      "valid": true,
+      "volume": 100.21158127592497,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": 6.661338147750939e-16,
+      "center_error": 1.616509124176106e-15,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "15_bore.step",
+      "kind": "bore",
+      "r": 1.701572303109554,
+      "h": 11.017098357522634,
+      "angles": [
+        169.4442932972691,
+        37.657775100262995,
+        -54.30866917010239
+      ],
+      "tx": [
+        0.0,
+        -0.0,
+        0.0
+      ],
+      "reference": 856.7385296311955,
+      "hash": "d6baa5b729f226cb813ae2e413fa75c23eef4ebd7c939c4589a160132efd4898",
+      "seams": 0,
+      "cylinders": 1,
+      "extrusions": 0,
+      "valid": true,
+      "volume": 856.7385296311953,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": -2.220446049250313e-16,
+      "center_error": 2.475075345743422e-15,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "15_tube.step",
+      "kind": "tube",
+      "r": 1.701572303109554,
+      "h": 11.017098357522634,
+      "angles": [
+        169.4442932972691,
+        37.657775100262995,
+        -54.30866917010239
+      ],
+      "tx": [
+        0.0,
+        -0.0,
+        0.0
+      ],
+      "reference": 75.15868595694369,
+      "hash": "f5fb8f42305b962b182167e523e1d6187e92a19c986efe199e79539682a21f37",
+      "seams": 0,
+      "cylinders": 2,
+      "extrusions": 0,
+      "valid": true,
+      "volume": 75.15868595694369,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": 0.0,
+      "center_error": 1.3506446028928519e-15,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "16_solid.step",
+      "kind": "solid",
+      "r": 5.866734530442292,
+      "h": 9.570085599815073,
+      "angles": [
+        133.5333028349654,
+        131.29816680399824,
+        90.86876213417298
+      ],
+      "tx": [
+        -19965016.490560643,
+        1058213.6792606888,
+        -2642862.367994452
+      ],
+      "reference": 1034.805119745579,
+      "hash": "1a1ef47dab52abd3c53f53f90eee0bbc605f2030f95577a90022883513235355",
+      "seams": 0,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1034.8051197850898,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": 3.8181902084488684e-11,
+      "center_error": 3.7614941646818794e-09,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "16_bore.step",
+      "kind": "bore",
+      "r": 5.866734530442292,
+      "h": 9.570085599815073,
+      "angles": [
+        133.5333028349654,
+        131.29816680399824,
+        90.86876213417298
+      ],
+      "tx": [
+        -19965016.490560643,
+        1058213.6792606888,
+        -2642862.367994452
+      ],
+      "reference": 8846.855876912994,
+      "hash": "f079d8779593908bda5cd0367cbcc7a95c555c3ec6738ae4f597471a368f6f35",
+      "seams": 0,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 8846.855873354296,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": -4.0225567321527933e-10,
+      "center_error": 3.839941346661803e-09,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "16_tube.step",
+      "kind": "tube",
+      "r": 5.866734530442292,
+      "h": 9.570085599815073,
+      "angles": [
+        133.5333028349654,
+        131.29816680399824,
+        90.86876213417298
+      ],
+      "tx": [
+        -19965016.490560643,
+        1058213.6792606888,
+        -2642862.367994452
+      ],
+      "reference": 776.1038398091841,
+      "hash": "4e56f43ed8c9b71742625342748747c7599609f035d030609d66faecce7e660c",
+      "seams": 0,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 776.1038399104538,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": 1.3048473412879957e-10,
+      "center_error": 7.59827386219088e-09,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "17_solid.step",
+      "kind": "solid",
+      "r": 1.2655405349176174,
+      "h": 8.04130833089151,
+      "angles": [
+        25.57798419592345,
+        120.72430642670145,
+        9.29945143378805
+      ],
+      "tx": [
+        -156769194.40315285,
+        -2717451107.6112094,
+        -290231430.4309645
+      ],
+      "reference": 40.460263568240336,
+      "hash": "cef27048c0e695f00cda7f5a2f5a853e60adddf5c0d267855af0f17ef3f2afd2",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 40.43152393030712,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          8,
+          "TopAbs_OUT"
+        ],
+        [
+          21,
+          "TopAbs_IN"
+        ],
+        [
+          29,
+          "TopAbs_OUT"
+        ],
+        [
+          33,
+          "TopAbs_OUT"
+        ],
+        [
+          35,
+          "TopAbs_OUT"
+        ],
+        [
+          39,
+          "TopAbs_OUT"
+        ],
+        [
+          60,
+          "TopAbs_OUT"
+        ]
+      ],
+      "relative": -0.000710317615325029,
+      "center_error": 0.002195214996897298,
+      "edge_tolerance": 0.0016945746507730966
+    },
+    {
+      "name": "17_bore.step",
+      "kind": "bore",
+      "r": 1.2655405349176174,
+      "h": 8.04130833089151,
+      "angles": [
+        25.57798419592345,
+        120.72430642670145,
+        9.29945143378805
+      ],
+      "tx": [
+        -156769194.40315285,
+        -2717451107.6112094,
+        -290231430.4309645
+      ],
+      "reference": 345.9067931729422,
+      "hash": "fa7e7ddd87b46c7d8a61089cff3992eb39727535df4af93f414d96f86ff5ff4b",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 345.8995287692307,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          0,
+          "TopAbs_IN"
+        ],
+        [
+          2,
+          "TopAbs_IN"
+        ],
+        [
+          7,
+          "TopAbs_IN"
+        ],
+        [
+          21,
+          "TopAbs_OUT"
+        ],
+        [
+          37,
+          "TopAbs_IN"
+        ],
+        [
+          39,
+          "TopAbs_IN"
+        ],
+        [
+          77,
+          "TopAbs_OUT"
+        ]
+      ],
+      "relative": -2.1001043792323593e-05,
+      "center_error": 7.091760535183264e-05,
+      "edge_tolerance": 0.0010899222739156325
+    },
+    {
+      "name": "17_tube.step",
+      "kind": "tube",
+      "r": 1.2655405349176174,
+      "h": 8.04130833089151,
+      "angles": [
+        25.57798419592345,
+        120.72430642670145,
+        9.29945143378805
+      ],
+      "tx": [
+        -156769194.40315285,
+        -2717451107.6112094,
+        -290231430.4309645
+      ],
+      "reference": 30.345197676180256,
+      "hash": "7b36aca81f4b9f5634edf4340e633f45188c8c18925114e2ddf7c10086e0b726",
+      "seams": 2,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 30.343201547876404,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          6,
+          "TopAbs_IN"
+        ],
+        [
+          9,
+          "TopAbs_OUT"
+        ],
+        [
+          25,
+          "TopAbs_IN"
+        ],
+        [
+          29,
+          "TopAbs_IN"
+        ],
+        [
+          39,
+          "TopAbs_OUT"
+        ],
+        [
+          49,
+          "TopAbs_IN"
+        ],
+        [
+          61,
+          "TopAbs_IN"
+        ],
+        [
+          77,
+          "TopAbs_IN"
+        ],
+        [
+          81,
+          "TopAbs_IN"
+        ]
+      ],
+      "relative": -6.578069865126324e-05,
+      "center_error": 0.00020748204974983426,
+      "edge_tolerance": 0.0011214717986277988
+    },
+    {
+      "name": "18_solid.step",
+      "kind": "solid",
+      "r": 3.9879787675086105,
+      "h": 9.896226826584057,
+      "angles": [
+        -11.74119768374021,
+        152.70748009129392,
+        -61.76780993134504
+      ],
+      "tx": [
+        2533283059.950376,
+        1437437667.8968844,
+        2964370200.3190465
+      ],
+      "reference": 494.4531961245825,
+      "hash": "0e7addcc04753947288386743cbb7990efb5acd13a15ca13083fa28743e6741e",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 494.4532044255095,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          37,
+          "TopAbs_OUT"
+        ],
+        [
+          71,
+          "TopAbs_OUT"
+        ]
+      ],
+      "relative": 1.6788094470143733e-08,
+      "center_error": 6.743495761743046e-07,
+      "edge_tolerance": 6.743563196700664e-07
+    },
+    {
+      "name": "18_bore.step",
+      "kind": "bore",
+      "r": 3.9879787675086105,
+      "h": 9.896226826584057,
+      "angles": [
+        -11.74119768374021,
+        152.70748009129392,
+        -61.76780993134504
+      ],
+      "tx": [
+        2533283059.950376,
+        1437437667.8968844,
+        2964370200.3190465
+      ],
+      "reference": 4227.22702132424,
+      "hash": "56687aaaf80f72dff692c2ca34897cbd0379ca362ae8cc63defc19a2fef7f281",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 4227.227011403559,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          8,
+          "TopAbs_IN"
+        ]
+      ],
+      "relative": -2.3468531562542694e-09,
+      "center_error": 5.331201499700045e-07,
+      "edge_tolerance": 1.092582111528585e-06
+    },
+    {
+      "name": "18_tube.step",
+      "kind": "tube",
+      "r": 3.9879787675086105,
+      "h": 9.896226826584057,
+      "angles": [
+        -11.74119768374021,
+        152.70748009129392,
+        -61.76780993134504
+      ],
+      "tx": [
+        2533283059.950376,
+        1437437667.8968844,
+        2964370200.3190465
+      ],
+      "reference": 370.839897093437,
+      "hash": "b0f1e0b38f6d4a7fd60170806f0177f66929b8c2caae18241c0865a768ab0eef",
+      "seams": 2,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 370.83992041942327,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": 6.29004226482266e-08,
+      "center_error": 5.331201499700045e-07,
+      "edge_tolerance": 9.536838531494141e-07
+    },
+    {
+      "name": "19_solid.step",
+      "kind": "solid",
+      "r": 2.3050887750074853,
+      "h": 11.185018118198046,
+      "angles": [
+        17.51358697188735,
+        -86.603961486078,
+        -178.4477772572183
+      ],
+      "tx": [
+        887878875.1411872,
+        -1330475529.4602427,
+        -1590780075.2549942
+      ],
+      "reference": 186.70754838284495,
+      "hash": "165e7596dfc4ee479eb3b2fce73f7331389549863661f12b560470d51f99418a",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 186.70755053025601,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": 1.1501468888397426e-08,
+      "center_error": 3.371747880871523e-07,
+      "edge_tolerance": 3.371781598350332e-07
+    },
+    {
+      "name": "19_bore.step",
+      "kind": "bore",
+      "r": 2.3050887750074853,
+      "h": 11.185018118198046,
+      "angles": [
+        17.51358697188735,
+        -86.603961486078,
+        -178.4477772572183
+      ],
+      "tx": [
+        887878875.1411872,
+        -1330475529.4602427,
+        -1590780075.2549942
+      ],
+      "reference": 1596.218205879094,
+      "hash": "29e97718eb626d6fe02ba8ed718e43799d4b19d1e8aa8681566cdd6171cf6f46",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1596.2182247991157,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": 1.1853029668884574e-08,
+      "center_error": 2.6656007498500226e-07,
+      "edge_tolerance": 3.371781598350332e-07
+    },
+    {
+      "name": "19_tube.step",
+      "kind": "tube",
+      "r": 2.3050887750074853,
+      "h": 11.185018118198046,
+      "angles": [
+        17.51358697188735,
+        -86.603961486078,
+        -178.4477772572183
+      ],
+      "tx": [
+        887878875.1411872,
+        -1330475529.4602427,
+        -1590780075.2549942
+      ],
+      "reference": 140.03066128713368,
+      "hash": "58dcb3cac1ab89580a05373df57d0b2e6c19beb2c779ed85388a2049ee8986e4",
+      "seams": 2,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 140.03066418283436,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": 2.0679047363358904e-08,
+      "center_error": 7.152557373046875e-07,
+      "edge_tolerance": 3.371781598350332e-07
+    },
+    {
+      "name": "20_solid.step",
+      "kind": "solid",
+      "r": 3.4482767385882296,
+      "h": 13.436034793474676,
+      "angles": [
+        75.06890038301759,
+        -86.0107531754558,
+        156.45864180000797
+      ],
+      "tx": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "reference": 501.90927062553675,
+      "hash": "a8c92c3e9c46d9a69a1817fc0a44fd13bf5916da5845d9a42b046aeefe9b0325",
+      "seams": 0,
+      "cylinders": 1,
+      "extrusions": 0,
+      "valid": true,
+      "volume": 501.90927062553686,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": 2.220446049250313e-16,
+      "center_error": 2.3222395305563762e-15,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "20_bore.step",
+      "kind": "bore",
+      "r": 3.4482767385882296,
+      "h": 13.436034793474676,
+      "angles": [
+        75.06890038301759,
+        -86.0107531754558,
+        156.45864180000797
+      ],
+      "tx": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "reference": 4290.971213596582,
+      "hash": "5c858395f2b521bb649145c223c0040bd52b1fbed098664d772a689ae3615621",
+      "seams": 0,
+      "cylinders": 1,
+      "extrusions": 0,
+      "valid": true,
+      "volume": 4290.971213596584,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": 4.440892098500626e-16,
+      "center_error": 3.808081158439002e-15,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "20_tube.step",
+      "kind": "tube",
+      "r": 3.4482767385882296,
+      "h": 13.436034793474676,
+      "angles": [
+        75.06890038301759,
+        -86.0107531754558,
+        156.45864180000797
+      ],
+      "tx": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "reference": 376.43195296915263,
+      "hash": "7830ff4bd57a8f84bcd98291b3b8cd14d94da6a5e4665755f27eeb61e0b4a3fb",
+      "seams": 0,
+      "cylinders": 2,
+      "extrusions": 0,
+      "valid": true,
+      "volume": 376.43195296915275,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": 2.220446049250313e-16,
+      "center_error": 4.375202337749427e-15,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "21_solid.step",
+      "kind": "solid",
+      "r": 4.244048573507429,
+      "h": 17.07201593960579,
+      "angles": [
+        171.5366770280641,
+        -107.15591562271089,
+        -140.53320223047137
+      ],
+      "tx": [
+        21997214.94339652,
+        13283572.440884406,
+        22907987.537682198
+      ],
+      "reference": 966.0405841304363,
+      "hash": "bf2a7c6f965115dfbd16211b16d76f580078fa6aa9b68d44779d95efcd26147a",
+      "seams": 0,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 966.040583572366,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": -5.776882305852382e-10,
+      "center_error": 9.125060374972142e-09,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "21_bore.step",
+      "kind": "bore",
+      "r": 4.244048573507429,
+      "h": 17.07201593960579,
+      "angles": [
+        171.5366770280641,
+        -107.15591562271089,
+        -140.53320223047137
+      ],
+      "tx": [
+        21997214.94339652,
+        13283572.440884406,
+        22907987.537682198
+      ],
+      "reference": 8258.967467374017,
+      "hash": "eeee284d21f01548a143c0f860569127cb2e61a4e71c81a830c27f38a2fe7402",
+      "seams": 0,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 8258.967465946582,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": -1.7283463549233602e-10,
+      "center_error": 5.268356063861754e-09,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "21_tube.step",
+      "kind": "tube",
+      "r": 4.244048573507429,
+      "h": 17.07201593960579,
+      "angles": [
+        171.5366770280641,
+        -107.15591562271089,
+        -140.53320223047137
+      ],
+      "tx": [
+        21997214.94339652,
+        13283572.440884406,
+        22907987.537682198
+      ],
+      "reference": 724.5304380978273,
+      "hash": "0c8e23460dfe5450b4952d156f1bbafbf731731a524680913daab9f7625b5efa",
+      "seams": 0,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 724.5304375525659,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": -7.525721157364273e-10,
+      "center_error": 5.587935447692871e-09,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "22_solid.step",
+      "kind": "solid",
+      "r": 2.235964731901638,
+      "h": 14.637631669609904,
+      "angles": [
+        178.22524407038065,
+        153.07823834598787,
+        -14.432695574396462
+      ],
+      "tx": [
+        2753152460.381524,
+        731720492.8367573,
+        -1568547527.043823
+      ],
+      "reference": 229.90614828809794,
+      "hash": "1f20172b17618cd22a5871965bb06e4291dba38ae57b33cdf1cc7bc157c46102",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 229.90612924874313,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": -8.281359564765722e-08,
+      "center_error": 4.76837158203125e-07,
+      "edge_tolerance": 6.743563196700664e-07
+    },
+    {
+      "name": "22_bore.step",
+      "kind": "bore",
+      "r": 2.235964731901638,
+      "h": 14.637631669609904,
+      "angles": [
+        178.22524407038065,
+        153.07823834598787,
+        -14.432695574396462
+      ],
+      "tx": [
+        2753152460.381524,
+        731720492.8367573,
+        -1568547527.043823
+      ],
+      "reference": 1965.5358485480472,
+      "hash": "50d259ef1675418eeab26af8cd84e4cd8ee385aad33fd7dbee5753baa5d4c59f",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1965.6123968195084,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          4,
+          "TopAbs_IN"
+        ],
+        [
+          5,
+          "TopAbs_IN"
+        ],
+        [
+          11,
+          "TopAbs_IN"
+        ]
+      ],
+      "relative": 3.894524310910086e-05,
+      "center_error": 0.00022442487249947515,
+      "edge_tolerance": 0.0025269644370098108
+    },
+    {
+      "name": "22_tube.step",
+      "kind": "tube",
+      "r": 2.235964731901638,
+      "h": 14.637631669609904,
+      "angles": [
+        178.22524407038065,
+        153.07823834598787,
+        -14.432695574396462
+      ],
+      "tx": [
+        2753152460.381524,
+        731720492.8367573,
+        -1568547527.043823
+      ],
+      "reference": 172.42961121607345,
+      "hash": "8f76f4b293304bed85395cd5504cb12a9a7d6a2bb182e3f6ad80105d5564e8d6",
+      "seams": 2,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 172.40106366480543,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": -0.00016556060798766925,
+      "center_error": 0.0007133578014422119,
+      "edge_tolerance": 0.002109248938049431
+    },
+    {
+      "name": "23_solid.step",
+      "kind": "solid",
+      "r": 2.199363387907995,
+      "h": 9.934544757393073,
+      "angles": [
+        43.57732111815761,
+        170.26952372950075,
+        -44.17024525939826
+      ],
+      "tx": [
+        -1267748787.7186658,
+        1663172557.0490446,
+        122425941.68424948
+      ],
+      "reference": 150.97040699026473,
+      "hash": "e6ead6e953a0af65b8dde469faaf1751e47d3e2695b87efc7294da29e6c1742d",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 150.9704026673321,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          11,
+          "TopAbs_OUT"
+        ],
+        [
+          14,
+          "TopAbs_OUT"
+        ],
+        [
+          48,
+          "TopAbs_IN"
+        ],
+        [
+          50,
+          "TopAbs_IN"
+        ],
+        [
+          52,
+          "TopAbs_IN"
+        ],
+        [
+          54,
+          "TopAbs_IN"
+        ],
+        [
+          68,
+          "TopAbs_OUT"
+        ]
+      ],
+      "relative": -2.8634304594099547e-08,
+      "center_error": 2.384185791015625e-07,
+      "edge_tolerance": 2.4979147679785424e-07
+    },
+    {
+      "name": "23_bore.step",
+      "kind": "bore",
+      "r": 2.199363387907995,
+      "h": 9.934544757393073,
+      "angles": [
+        43.57732111815761,
+        170.26952372950075,
+        -44.17024525939826
+      ],
+      "tx": [
+        -1267748787.7186658,
+        1663172557.0490446,
+        122425941.68424948
+      ],
+      "reference": 1290.690784995487,
+      "hash": "aa0c1b4dd8799761beeb140e94274839724c7061e7f9b1adc245ea878587fe20",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1290.690773534798,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          5,
+          "TopAbs_IN"
+        ],
+        [
+          17,
+          "TopAbs_OUT"
+        ],
+        [
+          38,
+          "TopAbs_IN"
+        ],
+        [
+          56,
+          "TopAbs_IN"
+        ],
+        [
+          58,
+          "TopAbs_IN"
+        ],
+        [
+          71,
+          "TopAbs_IN"
+        ],
+        [
+          73,
+          "TopAbs_OUT"
+        ]
+      ],
+      "relative": -8.879500246194993e-09,
+      "center_error": 3.375038997204937e-07,
+      "edge_tolerance": 3.384926995565731e-07
+    },
+    {
+      "name": "23_tube.step",
+      "kind": "tube",
+      "r": 2.199363387907995,
+      "h": 9.934544757393073,
+      "angles": [
+        43.57732111815761,
+        170.26952372950075,
+        -44.17024525939826
+      ],
+      "tx": [
+        -1267748787.7186658,
+        1663172557.0490446,
+        122425941.68424948
+      ],
+      "reference": 113.22780524269857,
+      "hash": "8a7292287dd9a5338f37785a5a402d4026e75e70950e943b3b40c3112073356b",
+      "seams": 2,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 113.19107746866517,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          0,
+          "TopAbs_IN"
+        ],
+        [
+          2,
+          "TopAbs_IN"
+        ],
+        [
+          3,
+          "TopAbs_IN"
+        ],
+        [
+          11,
+          "TopAbs_OUT"
+        ],
+        [
+          40,
+          "TopAbs_OUT"
+        ],
+        [
+          45,
+          "TopAbs_IN"
+        ],
+        [
+          52,
+          "TopAbs_IN"
+        ],
+        [
+          54,
+          "TopAbs_IN"
+        ],
+        [
+          57,
+          "TopAbs_IN"
+        ],
+        [
+          58,
+          "TopAbs_IN"
+        ],
+        [
+          59,
+          "TopAbs_IN"
+        ]
+      ],
+      "relative": -0.0003243706257015644,
+      "center_error": 0.001263521668518732,
+      "edge_tolerance": 0.001195005226433338
+    },
+    {
+      "name": "24_solid.step",
+      "kind": "solid",
+      "r": 1.7759429984412776,
+      "h": 12.570804035645468,
+      "angles": [
+        144.8757150208254,
+        -145.7615017618808,
+        -83.98860073809585
+      ],
+      "tx": [
+        -1255384635.9691873,
+        607519523.4611827,
+        -650128801.7387506
+      ],
+      "reference": 124.55781283218053,
+      "hash": "2d830c440f757cd9b3544c960dd65a09f784fb43fd1cd792230fc65b68825d5b",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 124.55781272686535,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          2,
+          "TopAbs_OUT"
+        ],
+        [
+          11,
+          "TopAbs_OUT"
+        ],
+        [
+          14,
+          "TopAbs_OUT"
+        ],
+        [
+          40,
+          "TopAbs_OUT"
+        ]
+      ],
+      "relative": -8.45512437841478e-10,
+      "center_error": 1.1920928955078125e-07,
+      "edge_tolerance": 2.9200485201842857e-07
+    },
+    {
+      "name": "24_bore.step",
+      "kind": "bore",
+      "r": 1.7759429984412776,
+      "h": 12.570804035645468,
+      "angles": [
+        144.8757150208254,
+        -145.7615017618808,
+        -83.98860073809585
+      ],
+      "tx": [
+        -1255384635.9691873,
+        607519523.4611827,
+        -650128801.7387506
+      ],
+      "reference": 1064.8816839452184,
+      "hash": "c477b9ccdf4ad0258b42793c29e5c9f06bcd2442524c9c91aa979a61e0ba3cf3",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1064.881697369673,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          5,
+          "TopAbs_IN"
+        ],
+        [
+          13,
+          "TopAbs_IN"
+        ],
+        [
+          30,
+          "TopAbs_IN"
+        ],
+        [
+          39,
+          "TopAbs_IN"
+        ],
+        [
+          42,
+          "TopAbs_IN"
+        ],
+        [
+          60,
+          "TopAbs_IN"
+        ],
+        [
+          70,
+          "TopAbs_IN"
+        ]
+      ],
+      "relative": 1.2606522270530718e-08,
+      "center_error": 2.384185791015625e-07,
+      "edge_tolerance": 2.9200485201842857e-07
+    },
+    {
+      "name": "24_tube.step",
+      "kind": "tube",
+      "r": 1.7759429984412776,
+      "h": 12.570804035645468,
+      "angles": [
+        144.8757150208254,
+        -145.7615017618808,
+        -83.98860073809585
+      ],
+      "tx": [
+        -1255384635.9691873,
+        607519523.4611827,
+        -650128801.7387506
+      ],
+      "reference": 93.4183596241354,
+      "hash": "95fcd01da65fc73d3ab3f2086475121591ce03afd80b2c49f9d7a37249e9cd54",
+      "seams": 2,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 93.41836003095699,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          0,
+          "TopAbs_IN"
+        ],
+        [
+          3,
+          "TopAbs_IN"
+        ],
+        [
+          5,
+          "TopAbs_IN"
+        ],
+        [
+          11,
+          "TopAbs_OUT"
+        ],
+        [
+          14,
+          "TopAbs_OUT"
+        ],
+        [
+          28,
+          "TopAbs_IN"
+        ],
+        [
+          29,
+          "TopAbs_IN"
+        ],
+        [
+          35,
+          "TopAbs_IN"
+        ],
+        [
+          40,
+          "TopAbs_OUT"
+        ],
+        [
+          56,
+          "TopAbs_IN"
+        ],
+        [
+          57,
+          "TopAbs_IN"
+        ],
+        [
+          59,
+          "TopAbs_IN"
+        ],
+        [
+          61,
+          "TopAbs_IN"
+        ]
+      ],
+      "relative": 4.354835381192856e-09,
+      "center_error": 1.6858739404357614e-07,
+      "edge_tolerance": 2.9200485201842857e-07
+    },
+    {
+      "name": "25_solid.step",
+      "kind": "solid",
+      "r": 3.4773623703890615,
+      "h": 15.14601884400824,
+      "angles": [
+        -4.662283820347341,
+        0.06273707023544262,
+        -136.91044361870806
+      ],
+      "tx": [
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "reference": 575.3713937239174,
+      "hash": "c681fb69670d0333d2b1e815d42c7ac02900e1bae36ec21fe2ed20d737aba79c",
+      "seams": 0,
+      "cylinders": 1,
+      "extrusions": 0,
+      "valid": true,
+      "volume": 575.3713937239175,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": 2.220446049250313e-16,
+      "center_error": 1.840942954086403e-15,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "25_bore.step",
+      "kind": "bore",
+      "r": 3.4773623703890615,
+      "h": 15.14601884400824,
+      "angles": [
+        -4.662283820347341,
+        0.06273707023544262,
+        -136.91044361870806
+      ],
+      "tx": [
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "reference": 4919.020691766158,
+      "hash": "981d52c931429558b2423408b3d40c38d544d4d48768523c88e98aca15c1a6ac",
+      "seams": 0,
+      "cylinders": 1,
+      "extrusions": 0,
+      "valid": true,
+      "volume": 4919.02069176616,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": 4.440892098500626e-16,
+      "center_error": 3.780357304041996e-15,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "25_tube.step",
+      "kind": "tube",
+      "r": 3.4773623703890615,
+      "h": 15.14601884400824,
+      "angles": [
+        -4.662283820347341,
+        0.06273707023544262,
+        -136.91044361870806
+      ],
+      "tx": [
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "reference": 431.52854529293813,
+      "hash": "72b6192addb7587df0749baafd1138990ae7b67b3486e830b9c532f743fb528b",
+      "seams": 0,
+      "cylinders": 2,
+      "extrusions": 0,
+      "valid": true,
+      "volume": 431.5285452929383,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": 4.440892098500626e-16,
+      "center_error": 1.3774403514400317e-16,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "26_solid.step",
+      "kind": "solid",
+      "r": 1.3695878266140349,
+      "h": 11.5005298525445,
+      "angles": [
+        -82.54325409970963,
+        78.60706472501658,
+        79.10630300209652
+      ],
+      "tx": [
+        11734126.590061039,
+        -18279525.84316677,
+        3972104.2099705483
+      ],
+      "reference": 67.77156220586545,
+      "hash": "07907a230c9ea72b33f8e8fd4fcd9535d97cdbe8cf28df464c63b426ec516250",
+      "seams": 0,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 67.77156221615752,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": 1.518640768694013e-10,
+      "center_error": 4.16500117164066e-09,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "26_bore.step",
+      "kind": "bore",
+      "r": 1.3695878266140349,
+      "h": 11.5005298525445,
+      "angles": [
+        -82.54325409970963,
+        78.60706472501658,
+        79.10630300209652
+      ],
+      "tx": [
+        11734126.590061039,
+        -18279525.84316677,
+        3972104.2099705483
+      ],
+      "reference": 579.399185361536,
+      "hash": "371a7dc928fd28d2713d575d60a03ea22b4ebbdc439f80bea5f125a96cfaa6c5",
+      "seams": 0,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 579.3991851704504,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": -3.2979941000377266e-10,
+      "center_error": 6.7158625935464895e-09,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "26_tube.step",
+      "kind": "tube",
+      "r": 1.3695878266140349,
+      "h": 11.5005298525445,
+      "angles": [
+        -82.54325409970963,
+        78.60706472501658,
+        79.10630300209652
+      ],
+      "tx": [
+        11734126.590061039,
+        -18279525.84316677,
+        3972104.2099705483
+      ],
+      "reference": 50.82867165439909,
+      "hash": "320ec29fa06e3d835e76f2aeb74cb7ddfe66e2fc792a77c3993e6b253da1078b",
+      "seams": 0,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 50.828671654251906,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": -2.8956836928273333e-12,
+      "center_error": 4.656612873077393e-10,
+      "edge_tolerance": 1e-07
+    },
+    {
+      "name": "27_solid.step",
+      "kind": "solid",
+      "r": 5.592997141509362,
+      "h": 13.769477841228005,
+      "angles": [
+        -26.80230123795198,
+        6.118181414766013,
+        -149.17698138641634
+      ],
+      "tx": [
+        -2408527436.6340265,
+        -351197923.7037983,
+        2661669665.940799
+      ],
+      "reference": 1353.1830180539162,
+      "hash": "6472e8e3626b528113b9e5453105d0f6ae32a964134590d347deea4a802bfddb",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1353.1830576121204,
+      "infinite": "TopAbs_OUT",
+      "failures": [],
+      "relative": 2.923344721850185e-08,
+      "center_error": 1.1920928955078125e-07,
+      "edge_tolerance": 5.331254811715043e-07
+    },
+    {
+      "name": "27_bore.step",
+      "kind": "bore",
+      "r": 5.592997141509362,
+      "h": 13.769477841228005,
+      "angles": [
+        -26.80230123795198,
+        6.118181414766013,
+        -149.17698138641634
+      ],
+      "tx": [
+        -2408527436.6340265,
+        -351197923.7037983,
+        2661669665.940799
+      ],
+      "reference": 11568.762955823495,
+      "hash": "6921f51623d3cdab1cbbfc8bcaf4aab098a18182eaa8c1569b146c411d0b0cc1",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 11568.763017159436,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          13,
+          "TopAbs_IN"
+        ],
+        [
+          17,
+          "TopAbs_OUT"
+        ],
+        [
+          28,
+          "TopAbs_IN"
+        ],
+        [
+          43,
+          "TopAbs_IN"
+        ],
+        [
+          63,
+          "TopAbs_IN"
+        ]
+      ],
+      "relative": 5.301858285733374e-09,
+      "center_error": 4.805480091749757e-07,
+      "edge_tolerance": 6.769853991131463e-07
+    },
+    {
+      "name": "27_tube.step",
+      "kind": "tube",
+      "r": 5.592997141509362,
+      "h": 13.769477841228005,
+      "angles": [
+        -26.80230123795198,
+        6.118181414766013,
+        -149.17698138641634
+      ],
+      "tx": [
+        -2408527436.6340265,
+        -351197923.7037983,
+        2661669665.940799
+      ],
+      "reference": 1014.8872635404372,
+      "hash": "480b102bcffe59d87f56f420fe35ea29c854d017967af695ff5f6804bdc9b90a",
+      "seams": 2,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 1014.5040843036184,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          41,
+          "TopAbs_OUT"
+        ],
+        [
+          61,
+          "TopAbs_IN"
+        ]
+      ],
+      "relative": -0.0003775584250432784,
+      "center_error": 0.0015950958138921298,
+      "edge_tolerance": 0.0019338501003171803
+    },
+    {
+      "name": "28_solid.step",
+      "kind": "solid",
+      "r": 1.2672834337921035,
+      "h": 11.675023924051562,
+      "angles": [
+        -109.04434969914634,
+        -162.93960144631225,
+        -5.339205168807553
+      ],
+      "tx": [
+        1765318559.8717957,
+        -1094264281.6027608,
+        -2256453007.484853
+      ],
+      "reference": 58.90540784879617,
+      "hash": "817593e63058553e8a7afb46ef127b3145092e9f4a5c8f1117ea0b4e17cd1c5b",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 58.905403132525784,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          24,
+          "TopAbs_IN"
+        ]
+      ],
+      "relative": -8.006515128666791e-08,
+      "center_error": 4.76837158203125e-07,
+      "edge_tolerance": 5.331254811715043e-07
+    },
+    {
+      "name": "28_bore.step",
+      "kind": "bore",
+      "r": 1.2672834337921035,
+      "h": 11.675023924051562,
+      "angles": [
+        -109.04434969914634,
+        -162.93960144631225,
+        -5.339205168807553
+      ],
+      "tx": [
+        1765318559.8717957,
+        -1094264281.6027608,
+        -2256453007.484853
+      ],
+      "reference": 503.5998021900062,
+      "hash": "55286935898dbf21731e4467b0e8a1253c476d38285bf6c9f1df0ada450ca9a8",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 503.5998074419561,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          63,
+          "TopAbs_IN"
+        ]
+      ],
+      "relative": 1.04288164770594e-08,
+      "center_error": 3.371747880871523e-07,
+      "edge_tolerance": 7.152628898620606e-07
+    },
+    {
+      "name": "28_tube.step",
+      "kind": "tube",
+      "r": 1.2672834337921035,
+      "h": 11.675023924051562,
+      "angles": [
+        -109.04434969914634,
+        -162.93960144631225,
+        -5.339205168807553
+      ],
+      "tx": [
+        1765318559.8717957,
+        -1094264281.6027608,
+        -2256453007.484853
+      ],
+      "reference": 44.17905588659714,
+      "hash": "381e04b20c3f8207be7d199a3fd540fb33b6e1c7027b571e21fac3917e24158c",
+      "seams": 2,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 44.17905238727327,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          3,
+          "TopAbs_IN"
+        ],
+        [
+          24,
+          "TopAbs_IN"
+        ],
+        [
+          29,
+          "TopAbs_IN"
+        ],
+        [
+          30,
+          "TopAbs_IN"
+        ],
+        [
+          63,
+          "TopAbs_IN"
+        ]
+      ],
+      "relative": -7.920775568770466e-08,
+      "center_error": 5.840038639982171e-07,
+      "edge_tolerance": 9.536838531494141e-07
+    },
+    {
+      "name": "29_solid.step",
+      "kind": "solid",
+      "r": 2.23694694117235,
+      "h": 5.665121020256833,
+      "angles": [
+        52.39351152809121,
+        118.53723478983335,
+        101.37932350718211
+      ],
+      "tx": [
+        -586265658.3354826,
+        -1545375179.5590978,
+        -707765694.9506385
+      ],
+      "reference": 89.05748586941718,
+      "hash": "ce1b0d0556d0ef6ca83c7f755e06c09082a5dfe9374b8b74a3eae95a3fdd289c",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": -89.05748658227589,
+      "infinite": "TopAbs_IN",
+      "failures": [
+        [
+          0,
+          "TopAbs_OUT"
+        ],
+        [
+          1,
+          "TopAbs_OUT"
+        ],
+        [
+          2,
+          "TopAbs_OUT"
+        ],
+        [
+          3,
+          "TopAbs_OUT"
+        ],
+        [
+          4,
+          "TopAbs_OUT"
+        ],
+        [
+          5,
+          "TopAbs_OUT"
+        ],
+        [
+          6,
+          "TopAbs_OUT"
+        ],
+        [
+          7,
+          "TopAbs_OUT"
+        ],
+        [
+          8,
+          "TopAbs_OUT"
+        ],
+        [
+          9,
+          "TopAbs_OUT"
+        ],
+        [
+          10,
+          "TopAbs_OUT"
+        ],
+        [
+          11,
+          "TopAbs_OUT"
+        ],
+        [
+          12,
+          "TopAbs_OUT"
+        ],
+        [
+          13,
+          "TopAbs_OUT"
+        ],
+        [
+          14,
+          "TopAbs_OUT"
+        ],
+        [
+          15,
+          "TopAbs_OUT"
+        ],
+        [
+          16,
+          "TopAbs_IN"
+        ],
+        [
+          17,
+          "TopAbs_IN"
+        ],
+        [
+          18,
+          "TopAbs_IN"
+        ],
+        [
+          19,
+          "TopAbs_IN"
+        ],
+        [
+          20,
+          "TopAbs_IN"
+        ],
+        [
+          21,
+          "TopAbs_IN"
+        ],
+        [
+          22,
+          "TopAbs_IN"
+        ],
+        [
+          23,
+          "TopAbs_IN"
+        ],
+        [
+          24,
+          "TopAbs_IN"
+        ],
+        [
+          25,
+          "TopAbs_IN"
+        ],
+        [
+          26,
+          "TopAbs_IN"
+        ],
+        [
+          27,
+          "TopAbs_IN"
+        ],
+        [
+          28,
+          "TopAbs_OUT"
+        ],
+        [
+          29,
+          "TopAbs_OUT"
+        ],
+        [
+          30,
+          "TopAbs_OUT"
+        ],
+        [
+          31,
+          "TopAbs_OUT"
+        ],
+        [
+          32,
+          "TopAbs_OUT"
+        ],
+        [
+          33,
+          "TopAbs_OUT"
+        ],
+        [
+          34,
+          "TopAbs_OUT"
+        ],
+        [
+          35,
+          "TopAbs_OUT"
+        ],
+        [
+          36,
+          "TopAbs_OUT"
+        ],
+        [
+          37,
+          "TopAbs_OUT"
+        ],
+        [
+          38,
+          "TopAbs_OUT"
+        ],
+        [
+          39,
+          "TopAbs_OUT"
+        ],
+        [
+          40,
+          "TopAbs_OUT"
+        ],
+        [
+          41,
+          "TopAbs_OUT"
+        ],
+        [
+          42,
+          "TopAbs_OUT"
+        ],
+        [
+          43,
+          "TopAbs_OUT"
+        ],
+        [
+          44,
+          "TopAbs_IN"
+        ],
+        [
+          45,
+          "TopAbs_IN"
+        ],
+        [
+          46,
+          "TopAbs_IN"
+        ],
+        [
+          47,
+          "TopAbs_IN"
+        ],
+        [
+          48,
+          "TopAbs_IN"
+        ],
+        [
+          49,
+          "TopAbs_IN"
+        ],
+        [
+          50,
+          "TopAbs_IN"
+        ],
+        [
+          51,
+          "TopAbs_IN"
+        ],
+        [
+          52,
+          "TopAbs_IN"
+        ],
+        [
+          53,
+          "TopAbs_IN"
+        ],
+        [
+          54,
+          "TopAbs_IN"
+        ],
+        [
+          55,
+          "TopAbs_IN"
+        ],
+        [
+          56,
+          "TopAbs_OUT"
+        ],
+        [
+          57,
+          "TopAbs_OUT"
+        ],
+        [
+          58,
+          "TopAbs_OUT"
+        ],
+        [
+          59,
+          "TopAbs_OUT"
+        ],
+        [
+          60,
+          "TopAbs_OUT"
+        ],
+        [
+          61,
+          "TopAbs_OUT"
+        ],
+        [
+          62,
+          "TopAbs_OUT"
+        ],
+        [
+          63,
+          "TopAbs_OUT"
+        ],
+        [
+          64,
+          "TopAbs_OUT"
+        ],
+        [
+          65,
+          "TopAbs_OUT"
+        ],
+        [
+          66,
+          "TopAbs_OUT"
+        ],
+        [
+          67,
+          "TopAbs_OUT"
+        ],
+        [
+          68,
+          "TopAbs_OUT"
+        ],
+        [
+          69,
+          "TopAbs_OUT"
+        ],
+        [
+          70,
+          "TopAbs_OUT"
+        ],
+        [
+          71,
+          "TopAbs_OUT"
+        ],
+        [
+          72,
+          "TopAbs_IN"
+        ],
+        [
+          73,
+          "TopAbs_IN"
+        ],
+        [
+          74,
+          "TopAbs_IN"
+        ],
+        [
+          75,
+          "TopAbs_IN"
+        ],
+        [
+          76,
+          "TopAbs_IN"
+        ],
+        [
+          77,
+          "TopAbs_IN"
+        ],
+        [
+          78,
+          "TopAbs_IN"
+        ],
+        [
+          79,
+          "TopAbs_IN"
+        ],
+        [
+          80,
+          "TopAbs_IN"
+        ],
+        [
+          82,
+          "TopAbs_IN"
+        ],
+        [
+          83,
+          "TopAbs_IN"
+        ]
+      ],
+      "relative": -2.000000008004478,
+      "center_error": 1.1920928955078125e-07,
+      "edge_tolerance": 2.3842096328735353e-07
+    },
+    {
+      "name": "29_bore.step",
+      "kind": "bore",
+      "r": 2.23694694117235,
+      "h": 5.665121020256833,
+      "angles": [
+        52.39351152809121,
+        118.53723478983335,
+        101.37932350718211
+      ],
+      "tx": [
+        -586265658.3354826,
+        -1545375179.5590978,
+        -707765694.9506385
+      ],
+      "reference": 761.3788598578446,
+      "hash": "f07a0516f8fcf1c9fadba6a11b1ab2a70560211ff127c21ecfa6721272c96024",
+      "seams": 1,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 761.3788703565159,
+      "infinite": "TopAbs_OUT",
+      "failures": [
+        [
+          4,
+          "TopAbs_IN"
+        ],
+        [
+          15,
+          "TopAbs_IN"
+        ],
+        [
+          65,
+          "TopAbs_IN"
+        ]
+      ],
+      "relative": 1.3789023922683441e-08,
+      "center_error": 2.6656007498500226e-07,
+      "edge_tolerance": 3.371781598350332e-07
+    },
+    {
+      "name": "29_tube.step",
+      "kind": "tube",
+      "r": 2.23694694117235,
+      "h": 5.665121020256833,
+      "angles": [
+        52.39351152809121,
+        118.53723478983335,
+        101.37932350718211
+      ],
+      "tx": [
+        -586265658.3354826,
+        -1545375179.5590978,
+        -707765694.9506385
+      ],
+      "reference": 66.79311440206288,
+      "hash": "6f9252c79470b8ccaa530e63f20ebf58ac209b7c2fe8c32e600dc20768075757",
+      "seams": 2,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": -66.79311485062459,
+      "infinite": "TopAbs_IN",
+      "failures": [
+        [
+          0,
+          "TopAbs_IN"
+        ],
+        [
+          2,
+          "TopAbs_IN"
+        ],
+        [
+          3,
+          "TopAbs_IN"
+        ],
+        [
+          4,
+          "TopAbs_IN"
+        ],
+        [
+          7,
+          "TopAbs_IN"
+        ],
+        [
+          8,
+          "TopAbs_OUT"
+        ],
+        [
+          9,
+          "TopAbs_OUT"
+        ],
+        [
+          10,
+          "TopAbs_OUT"
+        ],
+        [
+          11,
+          "TopAbs_OUT"
+        ],
+        [
+          12,
+          "TopAbs_OUT"
+        ],
+        [
+          13,
+          "TopAbs_OUT"
+        ],
+        [
+          14,
+          "TopAbs_OUT"
+        ],
+        [
+          15,
+          "TopAbs_OUT"
+        ],
+        [
+          16,
+          "TopAbs_IN"
+        ],
+        [
+          17,
+          "TopAbs_IN"
+        ],
+        [
+          18,
+          "TopAbs_IN"
+        ],
+        [
+          19,
+          "TopAbs_IN"
+        ],
+        [
+          20,
+          "TopAbs_IN"
+        ],
+        [
+          21,
+          "TopAbs_IN"
+        ],
+        [
+          22,
+          "TopAbs_IN"
+        ],
+        [
+          23,
+          "TopAbs_IN"
+        ],
+        [
+          24,
+          "TopAbs_IN"
+        ],
+        [
+          25,
+          "TopAbs_IN"
+        ],
+        [
+          26,
+          "TopAbs_IN"
+        ],
+        [
+          27,
+          "TopAbs_IN"
+        ],
+        [
+          28,
+          "TopAbs_IN"
+        ],
+        [
+          29,
+          "TopAbs_IN"
+        ],
+        [
+          30,
+          "TopAbs_IN"
+        ],
+        [
+          31,
+          "TopAbs_IN"
+        ],
+        [
+          32,
+          "TopAbs_IN"
+        ],
+        [
+          33,
+          "TopAbs_IN"
+        ],
+        [
+          34,
+          "TopAbs_IN"
+        ],
+        [
+          35,
+          "TopAbs_IN"
+        ],
+        [
+          36,
+          "TopAbs_OUT"
+        ],
+        [
+          37,
+          "TopAbs_OUT"
+        ],
+        [
+          38,
+          "TopAbs_OUT"
+        ],
+        [
+          39,
+          "TopAbs_OUT"
+        ],
+        [
+          40,
+          "TopAbs_OUT"
+        ],
+        [
+          41,
+          "TopAbs_OUT"
+        ],
+        [
+          42,
+          "TopAbs_OUT"
+        ],
+        [
+          43,
+          "TopAbs_OUT"
+        ],
+        [
+          44,
+          "TopAbs_IN"
+        ],
+        [
+          45,
+          "TopAbs_IN"
+        ],
+        [
+          46,
+          "TopAbs_IN"
+        ],
+        [
+          47,
+          "TopAbs_IN"
+        ],
+        [
+          48,
+          "TopAbs_IN"
+        ],
+        [
+          49,
+          "TopAbs_IN"
+        ],
+        [
+          50,
+          "TopAbs_IN"
+        ],
+        [
+          51,
+          "TopAbs_IN"
+        ],
+        [
+          52,
+          "TopAbs_IN"
+        ],
+        [
+          53,
+          "TopAbs_IN"
+        ],
+        [
+          54,
+          "TopAbs_IN"
+        ],
+        [
+          55,
+          "TopAbs_IN"
+        ],
+        [
+          56,
+          "TopAbs_IN"
+        ],
+        [
+          58,
+          "TopAbs_IN"
+        ],
+        [
+          59,
+          "TopAbs_IN"
+        ],
+        [
+          60,
+          "TopAbs_IN"
+        ],
+        [
+          61,
+          "TopAbs_IN"
+        ],
+        [
+          63,
+          "TopAbs_IN"
+        ],
+        [
+          64,
+          "TopAbs_OUT"
+        ],
+        [
+          65,
+          "TopAbs_OUT"
+        ],
+        [
+          66,
+          "TopAbs_OUT"
+        ],
+        [
+          67,
+          "TopAbs_OUT"
+        ],
+        [
+          68,
+          "TopAbs_OUT"
+        ],
+        [
+          69,
+          "TopAbs_OUT"
+        ],
+        [
+          70,
+          "TopAbs_OUT"
+        ],
+        [
+          71,
+          "TopAbs_OUT"
+        ],
+        [
+          72,
+          "TopAbs_IN"
+        ],
+        [
+          73,
+          "TopAbs_IN"
+        ],
+        [
+          74,
+          "TopAbs_IN"
+        ],
+        [
+          75,
+          "TopAbs_IN"
+        ],
+        [
+          76,
+          "TopAbs_IN"
+        ],
+        [
+          77,
+          "TopAbs_IN"
+        ],
+        [
+          78,
+          "TopAbs_IN"
+        ],
+        [
+          79,
+          "TopAbs_IN"
+        ],
+        [
+          80,
+          "TopAbs_IN"
+        ],
+        [
+          82,
+          "TopAbs_IN"
+        ],
+        [
+          83,
+          "TopAbs_IN"
+        ]
+      ],
+      "relative": -2.0000000067156876,
+      "center_error": 2.384185791015625e-07,
+      "edge_tolerance": 2.9200485201842857e-07
+    }
+  ],
+  "seed": 502730
+}

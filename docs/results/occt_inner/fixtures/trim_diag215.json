@@ -1,0 +1,936 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "275787ead83e80eb5ff297dc1d0ed0e429a93ba99613f14874e23345e0b11591",
+      "_extrusion.py": "9e2b94790e4ebca31e7e2980f44eee440c7c9610eccb643aeb1c5902d191564c",
+      "autograd.py": "57155de2beb0f097a0416663ada2798c92108f333a405cb698ef50ae658bf662",
+      "cad.py": "3c8d811e9f7e28824e369e23027a07b9bf0fa0bc101c489993b7291b377b61b5",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "rows": [
+    {
+      "name": "09_tube",
+      "mode": "original",
+      "valid": true,
+      "volume": 82.11867726536181,
+      "edges": [
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 5.331254811715043e-07,
+          "a": 6.283185253944661,
+          "b": 9.424778002648583
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 4.768419265747071e-07,
+          "a": 4.1879204073610365e-08,
+          "b": 3.141592600354868
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 1.1680194080737143e-06,
+          "a": 6.149606816033604e-08,
+          "b": 3.1415927546453495
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 8.259144440064206e-07,
+          "a": 5.3234924973027744e-08,
+          "b": 3.141592611710589
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Ellipse",
+          "tolerance": 4.768419265747071e-07,
+          "a": 4.1879204073610365e-08,
+          "b": 3.141592600354868
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Ellipse",
+          "tolerance": 5.331254811715043e-07,
+          "a": 6.283185253944661,
+          "b": 9.424778002648583
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Circle",
+          "tolerance": 4.768419265747071e-07,
+          "a": 6.283184770570263,
+          "b": 12.566370077749848
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Ellipse",
+          "tolerance": 8.259144440064206e-07,
+          "a": 5.3234924973027744e-08,
+          "b": 3.141592611710589
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Circle",
+          "tolerance": 1.1680194080737143e-06,
+          "a": 6.149606816033604e-08,
+          "b": 3.1415927546453495
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 0.0027892001023740996,
+          "a": 2.0211112996586753e-07,
+          "b": 6.283185509290716
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_Line",
+          "tolerance": 4.768419265747071e-07,
+          "a": 6.283184770570263,
+          "b": 12.566370077749848
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 0.0027892001023740996,
+          "a": 2.0211112996586753e-07,
+          "b": 6.283185509290716
+        }
+      ]
+    },
+    {
+      "name": "09_tube",
+      "mode": "wall",
+      "valid": true,
+      "volume": 82.11867773050797,
+      "edges": [
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 5.331254811715043e-07,
+          "a": 6.283185253944661,
+          "b": 9.424778002648583
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 5.331254811715043e-07,
+          "a": 4.1879204073610365e-08,
+          "b": 3.141592600354868
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 1.092582111528585e-06,
+          "a": 6.149606816033604e-08,
+          "b": 3.1415927546453495
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 8.259144440064206e-07,
+          "a": 5.3234924973027744e-08,
+          "b": 3.141592611710589
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Ellipse",
+          "tolerance": 5.331254811715043e-07,
+          "a": 4.1879204073610365e-08,
+          "b": 3.141592600354868
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Ellipse",
+          "tolerance": 5.331254811715043e-07,
+          "a": 6.283185253944661,
+          "b": 9.424778002648583
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Circle",
+          "tolerance": 2.3842096328735353e-07,
+          "a": 6.283184770570263,
+          "b": 12.566370077749848
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Ellipse",
+          "tolerance": 8.259144440064206e-07,
+          "a": 5.3234924973027744e-08,
+          "b": 3.141592611710589
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Circle",
+          "tolerance": 1.092582111528585e-06,
+          "a": 6.149606816033604e-08,
+          "b": 3.1415927546453495
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 0.0027892001023740996,
+          "a": 2.0211112996586753e-07,
+          "b": 6.283185509290716
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_Line",
+          "tolerance": 2.3842096328735353e-07,
+          "a": 6.283184770570263,
+          "b": 12.566370077749848
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_Line",
+          "tolerance": 0.0027892001023740996,
+          "a": 2.0211112996586753e-07,
+          "b": 6.283185509290716
+        }
+      ]
+    },
+    {
+      "name": "09_tube",
+      "mode": "cap",
+      "valid": true,
+      "volume": 82.11867726536181,
+      "edges": [
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 5.331254811715043e-07,
+          "a": 6.283185253944661,
+          "b": 9.424778002648583
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 4.768419265747071e-07,
+          "a": 4.1879204073610365e-08,
+          "b": 3.141592600354868
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 1.1680194080737143e-06,
+          "a": 6.149606816033604e-08,
+          "b": 3.1415927546453495
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 8.259144440064206e-07,
+          "a": 5.3234924973027744e-08,
+          "b": 3.141592611710589
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Ellipse",
+          "tolerance": 4.768419265747071e-07,
+          "a": 4.1879204073610365e-08,
+          "b": 3.141592600354868
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Ellipse",
+          "tolerance": 5.331254811715043e-07,
+          "a": 6.283185253944661,
+          "b": 9.424778002648583
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Circle",
+          "tolerance": 4.768419265747071e-07,
+          "a": 6.283184770570263,
+          "b": 12.566370077749848
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Ellipse",
+          "tolerance": 8.259144440064206e-07,
+          "a": 5.3234924973027744e-08,
+          "b": 3.141592611710589
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Circle",
+          "tolerance": 1.1680194080737143e-06,
+          "a": 6.149606816033604e-08,
+          "b": 3.1415927546453495
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 0.0027892001023740996,
+          "a": 2.0211112996586753e-07,
+          "b": 6.283185509290716
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_Line",
+          "tolerance": 4.768419265747071e-07,
+          "a": 6.283184770570263,
+          "b": 12.566370077749848
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 0.0027892001023740996,
+          "a": 2.0211112996586753e-07,
+          "b": 6.283185509290716
+        }
+      ]
+    },
+    {
+      "name": "09_tube",
+      "mode": "pair",
+      "valid": true,
+      "volume": 82.11867773050797,
+      "edges": [
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 5.331254811715043e-07,
+          "a": 6.283185253944661,
+          "b": 9.424778002648583
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 5.331254811715043e-07,
+          "a": 4.1879204073610365e-08,
+          "b": 3.141592600354868
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 1.092582111528585e-06,
+          "a": 6.149606816033604e-08,
+          "b": 3.1415927546453495
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 8.259144440064206e-07,
+          "a": 5.3234924973027744e-08,
+          "b": 3.141592611710589
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Ellipse",
+          "tolerance": 5.331254811715043e-07,
+          "a": 4.1879204073610365e-08,
+          "b": 3.141592600354868
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Ellipse",
+          "tolerance": 5.331254811715043e-07,
+          "a": 6.283185253944661,
+          "b": 9.424778002648583
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Circle",
+          "tolerance": 2.3842096328735353e-07,
+          "a": 6.283184770570263,
+          "b": 12.566370077749848
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Ellipse",
+          "tolerance": 8.259144440064206e-07,
+          "a": 5.3234924973027744e-08,
+          "b": 3.141592611710589
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Circle",
+          "tolerance": 1.092582111528585e-06,
+          "a": 6.149606816033604e-08,
+          "b": 3.1415927546453495
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 0.0027892001023740996,
+          "a": 2.0211112996586753e-07,
+          "b": 6.283185509290716
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_Line",
+          "tolerance": 2.3842096328735353e-07,
+          "a": 6.283184770570263,
+          "b": 12.566370077749848
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_Line",
+          "tolerance": 0.0027892001023740996,
+          "a": 2.0211112996586753e-07,
+          "b": 6.283185509290716
+        }
+      ]
+    },
+    {
+      "name": "17_solid",
+      "mode": "original",
+      "valid": true,
+      "volume": 40.4791475997513,
+      "edges": [
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 0.0017717661243169497,
+          "a": 6.283184946334356,
+          "b": 9.424778626633774
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 0.0015308535647696761,
+          "a": 6.65864394265587e-07,
+          "b": 3.141592292744563
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 1.0699929347185464e-06,
+          "a": 0.0,
+          "b": 3.1415929845828434
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 1.079496823786354e-06,
+          "a": 3.309930503016816e-07,
+          "b": 3.1415926512650283
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 0.0015308535647696761,
+          "a": 6.65864394265587e-07,
+          "b": 3.141592292744563
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 0.0017717661243169497,
+          "a": 6.283184946334356,
+          "b": 9.424778626633774
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Ellipse",
+          "tolerance": 1.079496823786354e-06,
+          "a": 3.309930503016816e-07,
+          "b": 3.1415926512650283
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Ellipse",
+          "tolerance": 1.0699929347185464e-06,
+          "a": 0.0,
+          "b": 3.1415929845828434
+        }
+      ]
+    },
+    {
+      "name": "17_solid",
+      "mode": "wall",
+      "valid": true,
+      "volume": 40.47914723848926,
+      "edges": [
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 0.0017717661243169497,
+          "a": 6.283184946334356,
+          "b": 9.424778626633774
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 0.0015308535647696761,
+          "a": 6.65864394265587e-07,
+          "b": 3.141592292744563
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 1.0699929347185464e-06,
+          "a": 0.0,
+          "b": 3.1415929845828434
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 1.1107225120088912e-06,
+          "a": 3.309930503016816e-07,
+          "b": 3.1415926512650283
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 0.0015308535647696761,
+          "a": 6.65864394265587e-07,
+          "b": 3.141592292744563
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 0.0017717661243169497,
+          "a": 6.283184946334356,
+          "b": 9.424778626633774
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Ellipse",
+          "tolerance": 1.1107225120088912e-06,
+          "a": 3.309930503016816e-07,
+          "b": 3.1415926512650283
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Ellipse",
+          "tolerance": 1.0699929347185464e-06,
+          "a": 0.0,
+          "b": 3.1415929845828434
+        }
+      ]
+    },
+    {
+      "name": "17_solid",
+      "mode": "cap",
+      "valid": true,
+      "volume": 40.4791475997513,
+      "edges": [
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 0.0017717661243169497,
+          "a": 6.283184946334356,
+          "b": 9.424778626633774
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 0.0015308535647696761,
+          "a": 6.65864394265587e-07,
+          "b": 3.141592292744563
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 1.0699929347185464e-06,
+          "a": 0.0,
+          "b": 3.1415929845828434
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 1.079496823786354e-06,
+          "a": 3.309930503016816e-07,
+          "b": 3.1415926512650283
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 0.0015308535647696761,
+          "a": 6.65864394265587e-07,
+          "b": 3.141592292744563
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 0.0017717661243169497,
+          "a": 6.283184946334356,
+          "b": 9.424778626633774
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Ellipse",
+          "tolerance": 1.079496823786354e-06,
+          "a": 3.309930503016816e-07,
+          "b": 3.1415926512650283
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Ellipse",
+          "tolerance": 1.0699929347185464e-06,
+          "a": 0.0,
+          "b": 3.1415929845828434
+        }
+      ]
+    },
+    {
+      "name": "17_solid",
+      "mode": "pair",
+      "valid": true,
+      "volume": 40.47914723848926,
+      "edges": [
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 0.0017717661243169497,
+          "a": 6.283184946334356,
+          "b": 9.424778626633774
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 0.0015308535647696761,
+          "a": 6.65864394265587e-07,
+          "b": 3.141592292744563
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 1.0699929347185464e-06,
+          "a": 0.0,
+          "b": 3.1415929845828434
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 1.1107225120088912e-06,
+          "a": 3.309930503016816e-07,
+          "b": 3.1415926512650283
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 0.0015308535647696761,
+          "a": 6.65864394265587e-07,
+          "b": 3.141592292744563
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 0.0017717661243169497,
+          "a": 6.283184946334356,
+          "b": 9.424778626633774
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Ellipse",
+          "tolerance": 1.1107225120088912e-06,
+          "a": 3.309930503016816e-07,
+          "b": 3.1415926512650283
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Ellipse",
+          "tolerance": 1.0699929347185464e-06,
+          "a": 0.0,
+          "b": 3.1415929845828434
+        }
+      ]
+    },
+    {
+      "name": "02_bore",
+      "mode": "original",
+      "valid": true,
+      "volume": 4913.4220917529765,
+      "edges": [
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Circle",
+          "tolerance": 9.924764820101719e-07,
+          "a": 5.009222516405524e-08,
+          "b": 6.283185357271812
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Circle",
+          "tolerance": 4.917432367801667e-07,
+          "a": 7.811106386202965e-08,
+          "b": 6.2831853852906505
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_Line",
+          "tolerance": 9.924764820101719e-07,
+          "a": 5.009222516405524e-08,
+          "b": 6.283185357271812
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_Line",
+          "tolerance": 4.917432367801667e-07,
+          "a": 7.811106386202965e-08,
+          "b": 6.2831853852906505
+        }
+      ]
+    },
+    {
+      "name": "02_bore",
+      "mode": "wall",
+      "valid": true,
+      "volume": 4913.42209179006,
+      "edges": [
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Circle",
+          "tolerance": 1.0081262236479284e-06,
+          "a": 5.009222516405524e-08,
+          "b": 6.283185357271812
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Circle",
+          "tolerance": 4.887993180469095e-07,
+          "a": 7.811106386202965e-08,
+          "b": 6.2831853852906505
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_Line",
+          "tolerance": 1.0081262236479284e-06,
+          "a": 5.009222516405524e-08,
+          "b": 6.283185357271812
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_Line",
+          "tolerance": 4.887993180469095e-07,
+          "a": 7.811106386202965e-08,
+          "b": 6.2831853852906505
+        }
+      ]
+    },
+    {
+      "name": "02_bore",
+      "mode": "cap",
+      "valid": true,
+      "volume": 4913.4220917529765,
+      "edges": [
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Circle",
+          "tolerance": 9.924764820101719e-07,
+          "a": 5.009222516405524e-08,
+          "b": 6.283185357271812
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Circle",
+          "tolerance": 4.917432367801667e-07,
+          "a": 7.811106386202965e-08,
+          "b": 6.2831853852906505
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_Line",
+          "tolerance": 9.924764820101719e-07,
+          "a": 5.009222516405524e-08,
+          "b": 6.283185357271812
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_Line",
+          "tolerance": 4.917432367801667e-07,
+          "a": 7.811106386202965e-08,
+          "b": 6.2831853852906505
+        }
+      ]
+    },
+    {
+      "name": "02_bore",
+      "mode": "pair",
+      "valid": true,
+      "volume": 4913.42209179006,
+      "edges": [
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Circle",
+          "tolerance": 1.0081262236479284e-06,
+          "a": 5.009222516405524e-08,
+          "b": 6.283185357271812
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Circle",
+          "tolerance": 4.887993180469095e-07,
+          "a": 7.811106386202965e-08,
+          "b": 6.2831853852906505
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_Line",
+          "tolerance": 1.0081262236479284e-06,
+          "a": 5.009222516405524e-08,
+          "b": 6.283185357271812
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_Line",
+          "tolerance": 4.887993180469095e-07,
+          "a": 7.811106386202965e-08,
+          "b": 6.2831853852906505
+        }
+      ]
+    },
+    {
+      "name": "24_bore",
+      "mode": "original",
+      "valid": true,
+      "volume": 1064.9055650840044,
+      "edges": [
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Circle",
+          "tolerance": 2.6656274058575215e-07,
+          "a": 6.283185139629758,
+          "b": 12.566370446809344
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 0.0011634429146157063,
+          "a": 6.283185112424782,
+          "b": 12.566370419604368
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_Line",
+          "tolerance": 2.6656274058575215e-07,
+          "a": 6.283185139629758,
+          "b": 12.566370446809344
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 0.0011634429146157063,
+          "a": 6.283185112424782,
+          "b": 12.566370419604368
+        }
+      ]
+    },
+    {
+      "name": "24_bore",
+      "mode": "wall",
+      "valid": true,
+      "volume": 1064.9055648786498,
+      "edges": [
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Circle",
+          "tolerance": 2.9200485201842857e-07,
+          "a": 6.283185139629758,
+          "b": 12.566370446809344
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 0.0011634429146157063,
+          "a": 6.283185112424782,
+          "b": 12.566370419604368
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_Line",
+          "tolerance": 2.9200485201842857e-07,
+          "a": 6.283185139629758,
+          "b": 12.566370446809344
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_Line",
+          "tolerance": 0.0011634429146157063,
+          "a": 6.283185112424782,
+          "b": 12.566370419604368
+        }
+      ]
+    },
+    {
+      "name": "24_bore",
+      "mode": "cap",
+      "valid": true,
+      "volume": 1064.9055650840044,
+      "edges": [
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Circle",
+          "tolerance": 2.6656274058575215e-07,
+          "a": 6.283185139629758,
+          "b": 12.566370446809344
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 0.0011634429146157063,
+          "a": 6.283185112424782,
+          "b": 12.566370419604368
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_Line",
+          "tolerance": 2.6656274058575215e-07,
+          "a": 6.283185139629758,
+          "b": 12.566370446809344
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 0.0011634429146157063,
+          "a": 6.283185112424782,
+          "b": 12.566370419604368
+        }
+      ]
+    },
+    {
+      "name": "24_bore",
+      "mode": "pair",
+      "valid": true,
+      "volume": 1064.9055648786498,
+      "edges": [
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_Circle",
+          "tolerance": 2.9200485201842857e-07,
+          "a": 6.283185139629758,
+          "b": 12.566370446809344
+        },
+        {
+          "face": "PLANE",
+          "trim": "GeomAbs_BSplineCurve",
+          "tolerance": 0.0011634429146157063,
+          "a": 6.283185112424782,
+          "b": 12.566370419604368
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_Line",
+          "tolerance": 2.9200485201842857e-07,
+          "a": 6.283185139629758,
+          "b": 12.566370446809344
+        },
+        {
+          "face": "EXTRUSION",
+          "trim": "GeomAbs_Line",
+          "tolerance": 0.0011634429146157063,
+          "a": 6.283185112424782,
+          "b": 12.566370419604368
+        }
+      ]
+    }
+  ]
+}

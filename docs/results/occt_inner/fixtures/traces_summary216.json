@@ -1,0 +1,347 @@
+{
+  "direct": {
+    "original": {
+      "n": 54,
+      "exceptions": 0,
+      "invalid": 0,
+      "negative": 0,
+      "infinite": 0,
+      "wrong": 174,
+      "worst": 0.0005601751911727959,
+      "peak_edge": 0.0029460646363644112,
+      "peak_center": 0.0030598462565587046
+    },
+    "local": {
+      "n": 54,
+      "exceptions": 0,
+      "invalid": 0,
+      "negative": 0,
+      "infinite": 0,
+      "wrong": 0,
+      "worst": 1.2057168907730897e-07,
+      "peak_edge": 1.2378773914795306e-06,
+      "peak_center": 6.687745772375983e-07
+    },
+    "rim": {
+      "n": 54,
+      "exceptions": 9,
+      "invalid": 0,
+      "negative": 0,
+      "infinite": 0,
+      "wrong": 157,
+      "worst": 0.000560169530029575,
+      "peak_edge": 0.0027892001023740996,
+      "peak_center": 0.003060732783726464
+    },
+    "primary": {
+      "n": 54,
+      "exceptions": 9,
+      "invalid": 0,
+      "negative": 0,
+      "infinite": 0,
+      "wrong": 157,
+      "worst": 0.000560169530029575,
+      "peak_edge": 0.0027892001023740996,
+      "peak_center": 0.003060732783726464
+    },
+    "wall": {
+      "n": 54,
+      "exceptions": 0,
+      "invalid": 0,
+      "negative": 0,
+      "infinite": 0,
+      "wrong": 198,
+      "worst": 0.000560169530029575,
+      "peak_edge": 0.0029460646363644112,
+      "peak_center": 0.003060732783726464
+    },
+    "cap": {
+      "n": 54,
+      "exceptions": 0,
+      "invalid": 0,
+      "negative": 0,
+      "infinite": 0,
+      "wrong": 174,
+      "worst": 0.0005601751911727959,
+      "peak_edge": 0.0029460646363644112,
+      "peak_center": 0.0030598462565587046
+    },
+    "pair": {
+      "n": 54,
+      "exceptions": 0,
+      "invalid": 0,
+      "negative": 0,
+      "infinite": 0,
+      "wrong": 198,
+      "worst": 0.000560169530029575,
+      "peak_edge": 0.0029460646363644112,
+      "peak_center": 0.003060732783726464
+    },
+    "pair_same": {
+      "n": 54,
+      "exceptions": 0,
+      "invalid": 0,
+      "negative": 0,
+      "infinite": 0,
+      "wrong": 198,
+      "worst": 0.000560169530029575,
+      "peak_edge": 0.0029460646363644112,
+      "peak_center": 0.003060732783726464
+    },
+    "align": {
+      "n": 54,
+      "exceptions": 0,
+      "invalid": 0,
+      "negative": 0,
+      "infinite": 0,
+      "wrong": 174,
+      "worst": 0.0005601751911727959,
+      "peak_edge": 0.0029458796100226303,
+      "peak_center": 0.0030598462565587046
+    },
+    "plane": {
+      "n": 54,
+      "exceptions": 0,
+      "invalid": 0,
+      "negative": 0,
+      "infinite": 0,
+      "wrong": 174,
+      "worst": 0.0005601751911727959,
+      "peak_edge": 0.0029460646363644112,
+      "peak_center": 0.0030598462565587046
+    },
+    "origin": {
+      "n": 54,
+      "exceptions": 0,
+      "invalid": 0,
+      "negative": 1,
+      "infinite": 1,
+      "wrong": 261,
+      "worst": 2.000000008187108,
+      "peak_edge": 0.0029460646363644112,
+      "peak_center": 0.002951921471316677
+    },
+    "orient": {
+      "n": 54,
+      "exceptions": 0,
+      "invalid": 0,
+      "negative": 0,
+      "infinite": 0,
+      "wrong": 174,
+      "worst": 0.0005601751911725739,
+      "peak_edge": 0.0029460646363644112,
+      "peak_center": 0.003060073521755483
+    },
+    "3.0E-6": {
+      "n": 54,
+      "exceptions": 0,
+      "invalid": 0,
+      "negative": 1,
+      "infinite": 1,
+      "wrong": 245,
+      "worst": 2.000000008649115,
+      "peak_edge": 0.0029460646363644112,
+      "peak_center": 0.0030598462565587046
+    },
+    "1.0E-5": {
+      "n": 54,
+      "exceptions": 0,
+      "invalid": 0,
+      "negative": 1,
+      "infinite": 1,
+      "wrong": 245,
+      "worst": 2.000000008649115,
+      "peak_edge": 0.0029460646363644112,
+      "peak_center": 0.0030598462565587046
+    }
+  },
+  "repeat": {
+    "original": {
+      "n": 54,
+      "exceptions": 0,
+      "invalid": 0,
+      "negative": 0,
+      "infinite": 0,
+      "wrong": 189,
+      "worst": 0.0019088680195697982,
+      "peak_edge": 0.004018970575182675,
+      "peak_center": 0.006597438293018396
+    },
+    "local": {
+      "n": 54,
+      "exceptions": 0,
+      "invalid": 0,
+      "negative": 0,
+      "infinite": 0,
+      "wrong": 0,
+      "worst": 1.154925680646457e-07,
+      "peak_edge": 1.4015247577349823e-06,
+      "peak_center": 7.041716069712819e-07
+    },
+    "rim": {
+      "n": 54,
+      "exceptions": 9,
+      "invalid": 0,
+      "negative": 0,
+      "infinite": 0,
+      "wrong": 156,
+      "worst": 0.0019088670689627607,
+      "peak_edge": 0.004018970575182675,
+      "peak_center": 0.006597051630816291
+    },
+    "primary": {
+      "n": 54,
+      "exceptions": 9,
+      "invalid": 0,
+      "negative": 0,
+      "infinite": 0,
+      "wrong": 156,
+      "worst": 0.0019088670689627607,
+      "peak_edge": 0.004018970575182675,
+      "peak_center": 0.006597051630816291
+    },
+    "wall": {
+      "n": 54,
+      "exceptions": 0,
+      "invalid": 0,
+      "negative": 0,
+      "infinite": 0,
+      "wrong": 194,
+      "worst": 0.0019088670689627607,
+      "peak_edge": 0.004018970575182675,
+      "peak_center": 0.006597051630816291
+    },
+    "cap": {
+      "n": 54,
+      "exceptions": 0,
+      "invalid": 0,
+      "negative": 0,
+      "infinite": 0,
+      "wrong": 189,
+      "worst": 0.0019088680195697982,
+      "peak_edge": 0.004018970575182675,
+      "peak_center": 0.006597438293018396
+    },
+    "pair": {
+      "n": 54,
+      "exceptions": 0,
+      "invalid": 0,
+      "negative": 0,
+      "infinite": 0,
+      "wrong": 194,
+      "worst": 0.0019088670689627607,
+      "peak_edge": 0.004018970575182675,
+      "peak_center": 0.006597051630816291
+    },
+    "pair_same": {
+      "n": 54,
+      "exceptions": 0,
+      "invalid": 0,
+      "negative": 0,
+      "infinite": 0,
+      "wrong": 194,
+      "worst": 0.0019088670689627607,
+      "peak_edge": 0.004018970575182675,
+      "peak_center": 0.006597051630816291
+    },
+    "align": {
+      "n": 54,
+      "exceptions": 0,
+      "invalid": 0,
+      "negative": 0,
+      "infinite": 0,
+      "wrong": 190,
+      "worst": 0.0019089156191112178,
+      "peak_edge": 0.004018970575182675,
+      "peak_center": 0.006597028228392284
+    },
+    "plane": {
+      "n": 54,
+      "exceptions": 0,
+      "invalid": 0,
+      "negative": 0,
+      "infinite": 0,
+      "wrong": 189,
+      "worst": 0.0019088680195697982,
+      "peak_edge": 0.004018970575182675,
+      "peak_center": 0.006597438293018396
+    },
+    "origin": {
+      "n": 54,
+      "exceptions": 0,
+      "invalid": 0,
+      "negative": 0,
+      "infinite": 0,
+      "wrong": 188,
+      "worst": 0.0019088680195697982,
+      "peak_edge": 0.004018970575182675,
+      "peak_center": 0.006597438293018396
+    },
+    "orient": {
+      "n": 54,
+      "exceptions": 0,
+      "invalid": 0,
+      "negative": 0,
+      "infinite": 0,
+      "wrong": 189,
+      "worst": 0.0019088680195697982,
+      "peak_edge": 0.004018970575182675,
+      "peak_center": 0.006596747186023238
+    },
+    "3.0E-6": {
+      "n": 54,
+      "exceptions": 0,
+      "invalid": 0,
+      "negative": 0,
+      "infinite": 0,
+      "wrong": 178,
+      "worst": 0.0019088716257381622,
+      "peak_edge": 0.004018970575182675,
+      "peak_center": 0.006597502826418494
+    },
+    "1.0E-5": {
+      "n": 54,
+      "exceptions": 0,
+      "invalid": 0,
+      "negative": 0,
+      "infinite": 0,
+      "wrong": 178,
+      "worst": 0.0019088716257381622,
+      "peak_edge": 0.004018970575182675,
+      "peak_center": 0.006597502826418494
+    }
+  },
+  "near": {
+    "n": 90,
+    "exceptions": 0,
+    "invalid": 0,
+    "negative": 0,
+    "infinite": 0,
+    "wrong": 0,
+    "worst": 6.661338147750939e-16,
+    "peak_edge": 0.0,
+    "peak_center": 5.978733960281817e-15
+  },
+  "translate": {
+    "n": 90,
+    "exceptions": 0,
+    "invalid": 53,
+    "negative": 0,
+    "infinite": 24,
+    "wrong": 3664,
+    "worst": 0.0002899492534994552,
+    "peak_edge": 0.0,
+    "peak_center": 0.00167677631053116
+  },
+  "location": {
+    "n": 90,
+    "exceptions": 0,
+    "invalid": 53,
+    "negative": 0,
+    "infinite": 23,
+    "wrong": 3664,
+    "worst": 5.001698610840322e-09,
+    "peak_edge": 0.0,
+    "peak_center": 1.4901161193847656e-08
+  }
+}

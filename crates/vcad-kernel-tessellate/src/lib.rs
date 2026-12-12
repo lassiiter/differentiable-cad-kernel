@@ -2716,6 +2716,20 @@ fn tessellate_planar_face_with_geom(
     params: &TessellationParams,
     reversed: bool,
 ) -> TriangleMesh {
+    planar_face_grid(topo, geom, face_id, params, reversed, None)
+}
+
+// Frozen capture must never reconstruct planar samples by rounding the
+// display mesh back to f64. Keep each emitted vertex in the same order
+// as the f32 buffer, including fan rotations and hole winding changes.
+fn planar_face_grid(
+    topo: &Topology,
+    geom: &GeometryStore,
+    face_id: FaceId,
+    params: &TessellationParams,
+    reversed: bool,
+    mut precise: Option<&mut Vec<Point3>>,
+) -> TriangleMesh {
     let face = &topo.faces[face_id];
     let surface = &geom.surfaces[face.surface_index];
     let surface_normal = surface.normal(Point2::new(0.0, 0.0));
@@ -2733,11 +2747,16 @@ fn tessellate_planar_face_with_geom(
     // preserves the orientation of the outer ring. Both paths project
     // relative to that ring, so determine the flip before dispatch.
     let flip = reversed && newell_normal(&outer_verts).dot(*surface_normal.as_ref()) >= 0.;
-    let mut mesh = if let Some(mesh) = opening::planar(topo, face_id, &outer_verts, flip) {
+    let mut mesh = if let Some(mesh) =
+        opening::planar(topo, face_id, &outer_verts, flip, precise.as_deref_mut())
+    {
         mesh
     } else if !face.inner_loops.is_empty() {
-        tessellate_planar_face_with_holes(topo, geom, face_id, params, flip)
-    } else if topo.partial_turn.as_ref().is_some_and(|s| s.strips.is_empty())
+        tessellate_planar_face_with_holes(topo, geom, face_id, params, flip, precise)
+    } else if topo
+        .partial_turn
+        .as_ref()
+        .is_some_and(|s| s.strips.is_empty())
         && (outer_verts[1] - outer_verts[0]).norm() > 1e-12
         && newell_normal(&outer_verts).norm() > 1e-12
     {
@@ -2765,11 +2784,18 @@ fn tessellate_planar_face_with_geom(
                     }
                 }
                 m.indices = tris.into_iter().flatten().collect();
-                planar_triangulation_is_sound(&outer_verts, &m).then_some(m)
+                planar_triangulation_is_sound(&outer_verts, &m, 0).then_some(m)
             });
-        candidate.unwrap_or_else(|| tessellate_planar_face_core(&outer_verts, flip))
+        if let Some(m) = candidate {
+            if let Some(out) = precise {
+                out.extend_from_slice(&outer_verts);
+            }
+            m
+        } else {
+            tessellate_planar_face_core(&outer_verts, flip, precise)
+        }
     } else {
-        tessellate_planar_face_core(&outer_verts, flip)
+        tessellate_planar_face_core(&outer_verts, flip, precise)
     };
 
     let face_normal = if reversed {
@@ -2831,8 +2857,34 @@ fn align_winding_to_normals(mesh: &mut TriangleMesh) {
 }
 
 /// Core tessellation logic for a planar polygon without holes.
-fn tessellate_planar_face_core(outer_verts: &[Point3], reversed: bool) -> TriangleMesh {
-    let mesh = tessellate_planar_face_fan_or_clip(outer_verts, reversed);
+fn tessellate_planar_face_core(
+    outer_verts: &[Point3],
+    reversed: bool,
+    precise: Option<&mut Vec<Point3>>,
+) -> TriangleMesh {
+    // Remove duplicate neighbours once so the fan, clipping and exact
+    // position buffers have the same indexing even at repeated corners.
+    let n = outer_verts.len();
+    if n < 3 {
+        return TriangleMesh::new();
+    }
+    if (0..n).any(|i| outer_verts[i] == outer_verts[(i + 1) % n]) {
+        let distinct: Vec<_> = (0..n)
+            .filter(|&i| outer_verts[i] != outer_verts[(i + 1) % n])
+            .map(|i| outer_verts[i])
+            .collect();
+        return tessellate_planar_face_core(&distinct, reversed, precise);
+    }
+    let (mesh, offset) = tessellate_planar_face_fan_or_clip(outer_verts, reversed);
+    let finish = |mesh: TriangleMesh, offset: usize| {
+        if let Some(out) = precise {
+            if mesh.num_vertices() == n {
+                out.extend_from_slice(&outer_verts[offset..]);
+                out.extend_from_slice(&outer_verts[..offset]);
+            }
+        }
+        mesh
+    };
     // A boundary with collinear vertices (a straight side that a neighbour
     // splits and this face does not — every merged coplanar face has them)
     // defeats both paths above: a fan from a vertex on that side, or the
@@ -2842,8 +2894,8 @@ fn tessellate_planar_face_core(outer_verts: &[Point3], reversed: bool) -> Triang
     // solid is welded. Earcut with the dropped boundary points re-inserted
     // triangulates the same ring with no such triangle; it is consulted
     // only when the first answer is defective.
-    if planar_triangulation_is_sound(outer_verts, &mesh) {
-        return mesh;
+    if planar_triangulation_is_sound(outer_verts, &mesh, offset) {
+        return finish(mesh, offset);
     }
     let normal = newell_normal(outer_verts);
     let Some(e1) = outer_verts
@@ -2851,10 +2903,10 @@ fn tessellate_planar_face_core(outer_verts: &[Point3], reversed: bool) -> Triang
         .map(|w| w[1] - w[0])
         .find(|e| e.norm() > 1e-12)
     else {
-        return mesh;
+        return finish(mesh, offset);
     };
     if normal.norm() < 1e-12 {
-        return mesh;
+        return finish(mesh, offset);
     }
     let u_axis = e1.normalize();
     let v_axis = normal.cross(e1).normalize();
@@ -2867,14 +2919,14 @@ fn tessellate_planar_face_core(outer_verts: &[Point3], reversed: bool) -> Triang
         })
         .collect();
     match earcut_polygon_with_holes(&uv, &[], outer_verts, &[], reversed) {
-        Some(alt) if planar_triangulation_is_sound(outer_verts, &alt) => alt,
-        _ => mesh,
+        Some(alt) if planar_triangulation_is_sound(outer_verts, &alt, 0) => finish(alt, 0),
+        _ => finish(mesh, offset),
     }
 }
 
 /// Whether `mesh` triangulates the ring `verts` with no zero-area triangle
 /// and no lost or doubled area.
-fn planar_triangulation_is_sound(verts: &[Point3], mesh: &TriangleMesh) -> bool {
+fn planar_triangulation_is_sound(verts: &[Point3], mesh: &TriangleMesh, offset: usize) -> bool {
     let polygon_area = 0.5 * newell_normal(verts).norm();
     // A triangulation of a simple ring that adds no vertices has exactly
     // n − 2 triangles; fewer means boundary vertices were dropped (an ear
@@ -2883,16 +2935,7 @@ fn planar_triangulation_is_sound(verts: &[Point3], mesh: &TriangleMesh) -> bool 
     if polygon_area <= 0.0 || mesh.indices.len() / 3 != verts.len().saturating_sub(2) {
         return false;
     }
-    // Measured in f64 from the ring itself where the indices allow it; the
-    // mesh's own f32 positions otherwise.
-    let p = |i: u32| {
-        let b = i as usize * 3;
-        Point3::new(
-            mesh.vertices[b] as f64,
-            mesh.vertices[b + 1] as f64,
-            mesh.vertices[b + 2] as f64,
-        )
-    };
+    let p = |i: u32| verts[(offset + i as usize) % verts.len()];
     let scale = polygon_area.sqrt();
     let mut total = 0.0;
     for t in mesh.indices.chunks(3) {
@@ -2911,7 +2954,10 @@ fn planar_triangulation_is_sound(verts: &[Point3], mesh: &TriangleMesh) -> bool 
 
 /// Fan triangulation where one vertex sees the whole ring, ear clipping
 /// otherwise.
-fn tessellate_planar_face_fan_or_clip(outer_verts: &[Point3], reversed: bool) -> TriangleMesh {
+fn tessellate_planar_face_fan_or_clip(
+    outer_verts: &[Point3],
+    reversed: bool,
+) -> (TriangleMesh, usize) {
     // Find the best fan center vertex index.
     // For faces with curved boundaries (like quarter disks), we need to pick a vertex
     // that's at the junction of straight edges, not on the curved portion.
@@ -2959,25 +3005,18 @@ fn tessellate_planar_face_fan_or_clip(outer_verts: &[Point3], reversed: bool) ->
             let polygon_area = 0.5 * signed.norm();
             let mut fan_area = 0.0;
             for t in mesh.indices.chunks(3) {
-                let p = |i: u32| {
-                    let b = i as usize * 3;
-                    Point3::new(
-                        mesh.vertices[b] as f64,
-                        mesh.vertices[b + 1] as f64,
-                        mesh.vertices[b + 2] as f64,
-                    )
-                };
+                let p = |i: u32| outer_verts[(fan_center + i as usize) % n];
                 fan_area += 0.5 * (p(t[1]) - p(t[0])).cross(p(t[2]) - p(t[0])).norm();
             }
             if (fan_area - polygon_area).abs() > polygon_area.max(1e-12) * 1e-6 {
-                return tessellate_concave_polygon(outer_verts, reversed);
+                return (tessellate_concave_polygon(outer_verts, reversed), 0);
             }
 
-            mesh
+            (mesh, fan_center)
         }
         None => {
             // Polygon is too concave for fan triangulation - use ear clipping
-            tessellate_concave_polygon(outer_verts, reversed)
+            (tessellate_concave_polygon(outer_verts, reversed), 0)
         }
     }
 }
@@ -3078,13 +3117,12 @@ fn find_best_fan_center(verts: &[Point3]) -> Option<usize> {
         return Some(0); // Simple polygons are fine with vertex 0
     }
 
-    // Compute polygon winding (signed area) to know expected triangle orientation
-    let polygon_signed_area: f64 = (0..n)
-        .map(|i| {
-            let j = (i + 1) % n;
-            verts[i].x * verts[j].y - verts[j].x * verts[i].y
-        })
-        .sum();
+    // Use the polygon plane, even for vertical or distant faces.
+    let normal = newell_normal(verts);
+    if normal.norm() < 1e-12 {
+        return None;
+    }
+    let normal = normal.normalize();
 
     // Helper: check if a fan center produces valid triangles
     // A valid fan center is one where ALL fan triangles have the same winding as the polygon
@@ -3095,12 +3133,7 @@ fn find_best_fan_center(verts: &[Point3]) -> Option<usize> {
             let v2_idx = (center_idx + i + 1) % n;
             let v1 = &verts[v1_idx];
             let v2 = &verts[v2_idx];
-            // Compute signed area of triangle (center, v1, v2)
-            let tri_area =
-                (v1.x - center.x) * (v2.y - center.y) - (v2.x - center.x) * (v1.y - center.y);
-            // Triangle should have same sign as polygon (both positive or both negative)
-            // Use a small tolerance to avoid issues with degenerate triangles
-            if tri_area.abs() > 1e-10 && (tri_area > 0.0) != (polygon_signed_area > 0.0) {
+            if (*v1 - *center).cross(*v2 - *center).dot(normal) < -1e-10 {
                 return false; // This fan center produces a flipped triangle
             }
         }
@@ -3296,11 +3329,8 @@ fn inset_grid(
 /// convexity or which vertex the loop starts at. Not normalized.
 fn newell_normal(verts: &[Point3]) -> Vec3 {
     let mut n = Vec3::zeros();
-    for (i, a) in verts.iter().enumerate() {
-        let b = verts[(i + 1) % verts.len()];
-        n.x += (a.y - b.y) * (a.z + b.z);
-        n.y += (a.z - b.z) * (a.x + b.x);
-        n.z += (a.x - b.x) * (a.y + b.y);
+    for tri in verts.windows(2).skip(1) {
+        n += (tri[0] - verts[0]).cross(tri[1] - verts[0]);
     }
     n
 }
@@ -3314,6 +3344,7 @@ fn tessellate_planar_face_with_holes(
     face_id: FaceId,
     params: &TessellationParams,
     reversed: bool,
+    precise: Option<&mut Vec<Point3>>,
 ) -> TriangleMesh {
     let face = &topo.faces[face_id];
 
@@ -3335,6 +3366,9 @@ fn tessellate_planar_face_with_holes(
 
     if inner_loops.is_empty() {
         // No valid inner loops, fall back to simple triangulation
+        if let Some(out) = precise {
+            out.extend_from_slice(&outer_verts);
+        }
         return tessellate_simple_polygon(&outer_verts, reversed);
     }
 
@@ -3406,6 +3440,14 @@ fn tessellate_planar_face_with_holes(
     if let Some(mesh) =
         earcut_polygon_with_holes(&outer_2d, &inner_2d, &outer_verts, &inner_loops, reversed)
     {
+        if let Some(out) = precise {
+            out.extend(
+                outer_verts
+                    .iter()
+                    .chain(inner_loops.iter().flatten())
+                    .copied(),
+            );
+        }
         return mesh;
     }
     // earcut failed — fall through to the bridge + ear-clip path below.
@@ -3413,7 +3455,14 @@ fn tessellate_planar_face_with_holes(
     // After merging overlapping arcs, use bridge+ear-clip directly.
     // The merged holes are well-shaped (no more overlapping semicircles),
     // so bridge construction works reliably.
-    triangulate_polygon_with_holes(&outer_2d, &inner_2d, &outer_verts, &inner_loops, reversed)
+    triangulate_polygon_with_holes(
+        &outer_2d,
+        &inner_2d,
+        &outer_verts,
+        &inner_loops,
+        reversed,
+        precise,
+    )
 }
 
 /// Boundary-vertex count above which planar-face triangulation switches
@@ -3994,6 +4043,7 @@ fn triangulate_polygon_with_holes(
     outer_3d: &[Point3],
     inner_3d: &[Vec<Point3>],
     reversed: bool,
+    precise: Option<&mut Vec<Point3>>,
 ) -> TriangleMesh {
     let mut mesh = TriangleMesh::new();
 
@@ -4014,6 +4064,9 @@ fn triangulate_polygon_with_holes(
         all_verts_2d.extend_from_slice(inner_loop_2d);
     }
 
+    if let Some(out) = precise {
+        out.extend_from_slice(&all_verts_3d);
+    }
     // Add all vertices to mesh
     for v in &all_verts_3d {
         mesh.vertices.push(v.x as f32);
@@ -11188,7 +11241,7 @@ mod tests {
 
     #[test]
     fn planar_face_with_duplicate_corner_far_from_origin_is_not_empty() {
-        let mesh = tessellate_planar_face_core(&far_sliver_quad(), false);
+        let mesh = tessellate_planar_face_core(&far_sliver_quad(), false, None);
         assert!(!mesh.indices.is_empty());
     }
 
@@ -11594,7 +11647,7 @@ mod tests {
         let inner_3d = vec![hole_3d];
 
         let mesh =
-            triangulate_polygon_with_holes(&outer_2d, &inner_2d, &outer_3d, &inner_3d, false);
+            triangulate_polygon_with_holes(&outer_2d, &inner_2d, &outer_3d, &inner_3d, false, None);
 
         println!(
             "Square with hole: {} triangles, {} vertices",

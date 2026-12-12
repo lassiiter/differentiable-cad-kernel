@@ -174,6 +174,7 @@ pub(super) fn planar(
     face_id: FaceId,
     outer: &[Point3],
     flip: bool,
+    precise: Option<&mut Vec<Point3>>,
 ) -> Option<TriangleMesh> {
     if topo.trim_stations.is_empty() {
         return None;
@@ -232,6 +233,9 @@ pub(super) fn planar(
         }
         let tri = if flip { [a, c, b] } else { [a, b, c] };
         mesh.indices.extend(tri.map(|i| i as u32));
+    }
+    if let Some(out) = precise {
+        out.extend(points);
     }
     Some(mesh)
 }

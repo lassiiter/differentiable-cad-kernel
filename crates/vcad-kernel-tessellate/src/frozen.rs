@@ -1660,6 +1660,16 @@ fn tessellate_face_for_capture(
     if surface.surface_type() == SurfaceKind::Plane && topo.loop_len(face.outer_loop) <= 1 {
         return crate::tessellate_degenerate_cap(brep, face_id, params, reversed, Some(precise));
     }
+    if surface.surface_type() == SurfaceKind::Plane {
+        return crate::planar_face_grid(
+            topo,
+            &brep.geometry,
+            face_id,
+            params,
+            reversed,
+            Some(precise),
+        );
+    }
     if surface.surface_type() == SurfaceKind::Cylinder {
         return crate::cylindrical_face_grid(
             topo,

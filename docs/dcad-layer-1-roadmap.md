@@ -1,12 +1,36 @@
 # Making dcad the geometry engine for inverse rendering
 
-**Five milestones toward more accurate, editable CAD per second**
+**Five milestones toward accurate, editable CAD**
 
-The goal is to recover a valid CAD model from photographs within a fixed time budget. A user should be able to change a dimension afterward, rebuild the part, and export the same geometry they saw during fitting. Keep CadAssembly as the default until dcad demonstrates that complete workflow.
+The goal is to recover accurate, valid CAD from observations. A user should be able to change a dimension afterward, rebuild the part, and export the same geometry they saw during fitting. Keep CadAssembly as the default until dcad demonstrates that complete workflow.
+
+## Current priority — accurate CAD from a single photograph
+
+Use one RGB image for every reconstruction decision. Other photographs and scans belong only in the evaluator. Record time as a cost. Judge success by the accuracy of the resulting editable part.
+
+The [first six-object pilot](https://github.com/lassiiter/inverse-differentiable-renderer/blob/68ee0f779efc10adeee73159dc76f66d8f5930db/docs/results/single_photo/README.md) used calibrated table contact, single-image prompts and sparse landmarks. The outer loop chose among supplied programs using the input image alone. The inner loop adjusted dimensions and pose from three starts. All programs and parameters were frozen before scoring. The seed is the landmark initialization of the selected family.
+
+| Mean across six objects | Seed | After refinement |
+| --- | ---: | ---: |
+| Input silhouette IoU, higher is better | 0.954 | 0.980 |
+| Other seven silhouettes, mean IoU | 0.880 | 0.872 |
+| Bidirectional surface error, lower is better | 4.19 mm | 4.84 mm |
+
+**Every input silhouette improved and every 3D error increased.** Keep the seed as a baseline. Neither this observation nor the earlier timed experiments establish which gradient method recovers more accurate models from photographs.
+
+1. **Preserve visible evidence.** Test retaining corner and rim reprojection errors during refinement. The pilot used them to initialize a fit, then optimized silhouette loss with a weak parameter penalty. Compare against the seed with identical shape candidates.
+2. **Test the program choice.** Include plausible noncircular cross sections and score structural alternatives against the single image. Record ambiguity when several programs explain it. Restart the topology check on a structural change. Do not select a program using hidden views.
+3. **Separate pose, scale and dimensions.** With a calibrated table, optimize in-plane pose and dimensions together. Without a metric reference report scale ambiguity. Keep pose outside CAD evaluation until the [fresh rebuild discrepancies](results/revolved-solids.md) are resolved.
+4. **Freeze before validation.** Predeclare a new evaluation set and tolerances. Keep these six cases for development. Measure independent surface distance, visible and hidden feature placement, unseen silhouettes and failure counts. Compare autograd and finite differences with identical observations, programs, starts and accuracy criteria. The [controlled OpenCASCADE comparison](results/occt_inner/README.md) tests known families and noiseless measurements separately.
+5. **Verify edits and export.** Reimport the fitted and edited parts and check validity, dimensions and volume. All twelve pilot files passed. The bowl, bottle and mug needed OpenCASCADE reconstruction. Resolve [native revolve export failures](results/revolved-solids.md) and verify handle unions before claiming a fully native path. Simulation and unaided program generation remain open.
+
+## Earlier synthetic experiments
+
+The renderer's [paired follow-up](https://github.com/lassiiter/inverse-differentiable-renderer/blob/fbffa74c5ebe813a9b1393c1cc251bbd28fbd31d/docs/results/layer1_solver/README.md) used pose recovery, smaller parameter groups after CAD failures, step reduction and restarts. Autograd won 8/8 pairs at 10 seconds and 6/8 at 25 seconds. Its primary median advantage was 1.878 mm with p = 0.0390625, missing the original p < 0.02 requirement. On the clamp, perfect binary mask overlap concealed a 22.30 mm slot offset. The [structural experiment](https://github.com/lassiiter/inverse-differentiable-renderer/blob/d348a480b5532c7080c0ba48ba6beb86e4426860/docs/results/layer1_solver/structure.md) used an extra camera to distinguish three supplied programs and defer an unrepresented opening. It did not test open-ended program generation.
 
 The inverse renderer owns the cameras, images, loss and experiment runner. **dcad owns Layer 1** — the parametric solid, tessellation, surface normals, derivatives and export. During fitting, the renderer sends gradients back through dcad to update dimensions and pose. The final export comes from the accepted CAD program and parameters.
 
-## December 2026 decision
+## Original December 2026 decision
 
 **Retain CadAssembly as the default.** The equal-time comparison tested two ways to optimize the same dcad geometry. Autograd won four of eight pairs against direct finite differences. Its mean error was lower, driven largely by the housing, but its median paired error was worse. The required test failed. The results do not establish how the two CAD engines compare on real photographs.
 

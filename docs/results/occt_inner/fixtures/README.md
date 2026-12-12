@@ -1,5 +1,7 @@
 # Replaying ignored Rust cases against OpenCASCADE
 
+[Transverse cuts](transverse.md) extend the section tests to tilted stock, two independent slopes and the zero-tilt derivative limit.
+
 [Parallel cuts through ruled spline walls](prism.md) cover bores, bosses, disconnected results, island winding and finite-difference accuracy.
 
 [Renderer integration checks](integration119.md) put six reported failures on a single pinned CPU build and recover the original loft objective.

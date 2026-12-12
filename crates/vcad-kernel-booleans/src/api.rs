@@ -437,7 +437,7 @@ fn boolean_op_reported_untimed(
         return Ok((result, report));
     }
 
-    if let Some(s) = crate::prism::parallel_cut(solid_a, solid_b, op) {
+    if let Some(s) = crate::prism::transverse_cut(solid_a, solid_b, op) {
         let result = BooleanResult::BRep(Box::new(s));
         let report = BooleanReport::analytic(op).with_result(&result);
         return Ok((result, report));

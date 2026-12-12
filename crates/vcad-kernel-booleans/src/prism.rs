@@ -1,6 +1,6 @@
-//! Parallel sections of extrusions with complete ruled spline walls.
+//! Transverse sections of extrusions with complete ruled spline walls.
 //!
-//! A translated control row gives an exact section at every depth. A convex
+//! Projecting a control row along the rulings is affine and exact. A convex
 //! planar operand can bound that depth interval if all other planes strictly
 //! contain the section hull. Never approximate a cut across a panel here.
 use vcad_kernel_geom::{GeometryStore, Plane};
@@ -28,6 +28,27 @@ fn plane(s: &BRepSolid, id: FaceId) -> Option<(Point3, Vec3)> {
 
 fn across(t: &Topology, he: HalfEdgeId) -> Option<FaceId> {
     t.loops[t.half_edges[t.half_edges[he].twin?].loop_id?].face
+}
+
+#[derive(Clone, Copy)]
+struct Cut {
+    face: FaceId,
+    origin: Point3,
+    normal: Vec3,
+}
+
+impl Cut {
+    fn distance(self, p: Point3) -> f64 {
+        (p - self.origin).dot(self.normal)
+    }
+
+    fn project(self, p: Point3, delta: Vec3) -> Point3 {
+        p - delta * (self.distance(p) / self.normal.dot(delta))
+    }
+
+    fn tangent(self, v: Vec3, delta: Vec3) -> Vec3 {
+        v - delta * (v.dot(self.normal) / self.normal.dot(delta))
+    }
 }
 
 struct Prism<'a> {
@@ -125,76 +146,99 @@ impl<'a> Prism<'a> {
         })
     }
 
-    // Find the entering and leaving planes. Require a unique supporting
-    // face at each crossing, so a cap seam cannot straddle several faces.
-    fn overlap(&self, stock: &BRepSolid) -> Option<([f64; 2], [Option<FaceId>; 2])> {
-        let mut range = [0., 1.];
-        let mut cuts = [None, None];
+    // Intersect one generator with the convex stock to find the candidate
+    // entering and leaving faces. Then certify the same interval ordering
+    // for every control point. Each half-space test is affine in the
+    // starting point, so the entire profile satisfies the same constraints.
+    fn overlap(&self, stock: &BRepSolid) -> Option<[Option<Cut>; 2]> {
         let t = &stock.topology;
-        let mut sides = Vec::new();
+        let mut planes = Vec::new();
+        let mut cuts = [None, None];
+        let mut range = [0., 1.];
+        let seed = *self.hull.first()?;
         for (id, f) in &t.faces {
-            let (point, n) = plane(stock, id)?;
-            if !f.inner_loops.is_empty()
-                || t.vertices.values().any(|v| (v.point - point).dot(n) > EPS)
+            let (origin, normal) = plane(stock, id)?;
+            let cut = Cut {
+                face: id,
+                origin,
+                normal,
+            };
+            if !f.inner_loops.is_empty() || t.vertices.values().any(|v| cut.distance(v.point) > EPS)
             {
                 return None;
             }
-            if n.cross(self.normal).norm() > 1e-12 {
-                sides.push((point, n));
+            planes.push(cut);
+            let rate = self.delta.dot(normal);
+            if rate.abs() <= EPS {
                 continue;
             }
-            let j = usize::from(n.dot(self.normal) > 0.);
-            let height = (point - self.base).dot(self.normal);
-            if height.abs() < CLEAR || (height - self.depth).abs() < CLEAR {
-                return None;
-            }
-            if height > 0. && height < self.depth {
-                if cuts[j].replace(id).is_some() {
-                    return None;
-                }
-                range[j] = height / self.depth;
-            } else if (height < 0.) == (j == 1) {
-                return None;
+            let at = -cut.distance(seed) / rate;
+            if rate < 0. && at > range[0] {
+                range[0] = at;
+                cuts[0] = Some(cut);
+            } else if rate > 0. && at < range[1] {
+                range[1] = at;
+                cuts[1] = Some(cut);
             }
         }
-        if cuts == [None, None] || (range[1] - range[0]) * self.depth < CLEAR {
+        if cuts.iter().all(Option::is_none) || range[1] <= range[0] {
             return None;
         }
-        for (point, n) in sides {
-            for &p in &self.hull {
-                if range
-                    .iter()
-                    .any(|&a| (p + self.delta * a - point).dot(n) >= -CLEAR)
-                {
+        for &p in &self.hull {
+            let ends = [p, p + self.delta];
+            let mut clipped = ends;
+            for i in 0..2 {
+                if let Some(cut) = cuts[i] {
+                    if cut.distance(ends[i]) < CLEAR {
+                        return None;
+                    }
+                    clipped[i] = cut.project(ends[i], self.delta);
+                }
+                if planes.iter().any(|q| {
+                    cuts[i].map(|c| c.face) != Some(q.face) && q.distance(clipped[i]) >= -CLEAR
+                }) {
                     return None;
                 }
             }
+            if (clipped[1] - clipped[0]).dot(self.normal) < CLEAR {
+                return None;
+            }
         }
-        Some((range, cuts))
+        Some(cuts)
     }
 
-    fn section(&self, lo: f64, hi: f64) -> Option<BRepSolid> {
+    fn section(&self, cuts: [Option<Cut>; 2]) -> Option<BRepSolid> {
         let mut s = self.source.clone();
-        let shift = [self.delta * lo, self.delta * (hi - 1.)];
         for v in s.topology.vertices.values_mut() {
             let height = (v.point - self.base).dot(self.normal);
             let j = usize::from(height > self.depth * 0.5);
             if (height - self.depth * j as f64).abs() > EPS {
                 return None;
             }
-            v.point += shift[j];
+            if let Some(cut) = cuts[j] {
+                v.point = cut.project(v.point, self.delta);
+            }
         }
         for (id, f) in &s.topology.faces {
             let surface = &mut s.geometry.surfaces[f.surface_index];
             if let Some(i) = self.caps.iter().position(|&c| c == id) {
-                let mut cap = surface.as_any().downcast_ref::<Plane>()?.clone();
-                cap.origin += shift[i];
-                *surface = Box::new(cap);
+                if let Some(cut) = cuts[i] {
+                    // Project the old cap axes too. Their cross product
+                    // keeps the original winding, even on a mirrored cut.
+                    let cap = surface.as_any().downcast_ref::<Plane>()?;
+                    *surface = Box::new(Plane::new(
+                        cut.project(cap.origin, self.delta),
+                        cut.tangent(*cap.x_dir.as_ref(), self.delta),
+                        cut.tangent(*cap.y_dir.as_ref(), self.delta),
+                    ));
+                }
             } else if f.bezier_grid.is_some() {
                 let mut b = surface.as_any().downcast_ref::<BSplineSurface>()?.clone();
-                for (row, d) in b.control_points.chunks_mut(b.n_u).zip(shift) {
-                    for p in row {
-                        *p += d;
+                for (row, cut) in b.control_points.chunks_mut(b.n_u).zip(cuts) {
+                    if let Some(c) = cut {
+                        for p in row {
+                            *p = c.project(*p, self.delta);
+                        }
                     }
                 }
                 *surface = Box::new(b);
@@ -245,35 +289,37 @@ fn assemble(
     })
 }
 
-pub(crate) fn parallel_cut(a: &BRepSolid, b: &BRepSolid, op: BooleanOp) -> Option<BRepSolid> {
+pub(crate) fn transverse_cut(a: &BRepSolid, b: &BRepSolid, op: BooleanOp) -> Option<BRepSolid> {
     let (prism, stock, first) = if let Some(p) = Prism::recognize(a) {
         (p, b, true)
     } else {
         (Prism::recognize(b)?, a, false)
     };
-    let ([lo, hi], cuts) = prism.overlap(stock)?;
+    let cuts = prism.overlap(stock)?;
     if op == BooleanOp::Intersection {
-        return prism.section(lo, hi);
+        return prism.section(cuts);
     }
     if op == BooleanOp::Difference && !first {
         let joins = prism
             .caps
             .into_iter()
             .zip(cuts)
-            .filter_map(|(id, cut)| Some((id, cut?)))
+            .filter_map(|(id, cut)| Some((id, cut?.face)))
             .collect();
-        return assemble(Some(stock), vec![(prism.section(lo, hi)?, joins)], true);
+        return assemble(Some(stock), vec![(prism.section(cuts)?, joins)], true);
     }
     let union = op == BooleanOp::Union;
     let mut parts = Vec::new();
-    for (i, (start, end)) in [(0., lo), (hi, 1.)].into_iter().enumerate() {
-        if let Some(host) = cuts[i] {
+    for (i, cut) in cuts.into_iter().enumerate() {
+        if let Some(c) = cut {
             let joins = if union {
-                vec![(prism.caps[1 - i], host)]
+                vec![(prism.caps[1 - i], c.face)]
             } else {
                 Vec::new()
             };
-            parts.push((prism.section(start, end)?, joins));
+            let mut ends = [None, None];
+            ends[1 - i] = Some(c);
+            parts.push((prism.section(ends)?, joins));
         }
     }
     if !union && parts.len() == 1 {
@@ -316,7 +362,7 @@ mod tests {
             }
         }
         let narrow = make_cube(15., 25., 7.);
-        assert!(parallel_cut(&p, &narrow, BooleanOp::Intersection).is_none());
+        assert!(transverse_cut(&p, &narrow, BooleanOp::Intersection).is_none());
         assert!(boolean_op_reported_exact(&p, &narrow, BooleanOp::Intersection, 64).is_err());
     }
 
@@ -330,7 +376,7 @@ mod tests {
             extrude_with_holes(&ring(6.), &[ring(3.).segments], Vec3::new(4., 3., 12.)).unwrap();
         for h in [7., 18.] {
             let stock = make_cube(30., 25., h);
-            let s = parallel_cut(&stock, &tool, BooleanOp::Difference).unwrap();
+            let s = transverse_cut(&stock, &tool, BooleanOp::Difference).unwrap();
             let plan = capture_plan(&s, &TessellationParams::default()).unwrap();
             let mut directed = HashSet::new();
             for &[a, b, c] in &plan.triangles {
@@ -341,5 +387,43 @@ mod tests {
             assert!(!directed.is_empty());
             assert!(directed.iter().all(|&(a, b)| directed.contains(&(b, a))));
         }
+    }
+
+    #[test]
+    fn transverse_caps_follow_the_stock_plane_over_the_whole_rim() {
+        use vcad_kernel_math::Transform;
+        let profile = SketchProfile::circle(Point3::new(12., 10., -6.), Vec3::z(), 4., 2);
+        let p = extrude(&profile, Vec3::new(4., 3., 22.)).unwrap();
+        let mut stock = make_cube(30., 25., 7.);
+        let transform = Transform::rotation_y(0.16);
+        for v in stock.topology.vertices.values_mut() {
+            v.point = transform.apply_point(&v.point);
+        }
+        for s in &mut stock.geometry.surfaces {
+            *s = s.transform(&transform);
+        }
+        let (crate::BooleanResult::BRep(s), report) =
+            boolean_op_reported_exact(&stock, &p, BooleanOp::Intersection, 64).unwrap();
+        assert!(report.reason.is_none());
+        let n = Vec3::new(0.16_f64.sin(), 0., 0.16_f64.cos());
+        let mut panels = 0;
+        for f in s
+            .topology
+            .faces
+            .values()
+            .filter(|f| f.bezier_grid.is_some())
+        {
+            let b = s.geometry.surfaces[f.surface_index]
+                .as_any()
+                .downcast_ref::<BSplineSurface>()
+                .unwrap();
+            for (j, row) in b.control_points.chunks(b.n_u).enumerate() {
+                for point in row {
+                    assert!(((*point - Point3::origin()).dot(n) - 7. * j as f64).abs() < 1e-10);
+                }
+            }
+            panels += 1;
+        }
+        assert!(panels > 0);
     }
 }

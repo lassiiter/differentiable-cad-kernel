@@ -1,6 +1,8 @@
 # Replaying ignored Rust cases against OpenCASCADE
 
-[Supplemental Rust checks](supplement.md) distinguish the remaining rim-only fillet defect from the whole-solid result and replay the flywheel and external STEP tests.
+[Rim-only fillets](rim.md) preserve sharp vertical edges and compare three STEP solids with OCCT and independent section integrals.
+
+[Supplemental Rust checks](supplement.md) distinguish the original rim-only fillet defect from the whole-solid result and replay the flywheel and external STEP tests.
 
 [Repeated cuts](recut.md) verify trimmed tools, normal and position derivatives, and recovery of seven dimensions from OCCT measurements.
 

@@ -13,7 +13,7 @@ The [generic builder](../../../../crates/vcad-kernel-fillet/src/fillet_curved.rs
 | Both rims, 12 arcs | 121526.767182 | 12 |
 | All 18 edges | 121591.748945 | 24 |
 
-Both OCCT shapes are valid. Filling in the six unselected corners would change the requested shape by 64.98 mm³. The lower-level rim-only case remains open.
+Both OCCT shapes are valid. Filling in the six unselected corners would change the requested shape by 64.98 mm³. The [next geometric check](rim.md) covers the separate rim-only construction.
 
 The public whole-solid fillet uses an axial construction. The [Rust regression](../../../../crates/vcad-kernel/src/lib.rs) previously allowed a decline followed by an unchanged extrusion. It now requires application at every input edge, six vertical junctions, two planes, 12 cylinders and 24 torus faces, plus a closed mesh. The initial assertion of 18 edge records failed because each cap arc is split into multiple topology edges. The successful check uses the input topology, verifies distinct outcomes and counts vertical junctions separately. All 92 default library tests and all four parser doctests passed in the targeted reruns.
 

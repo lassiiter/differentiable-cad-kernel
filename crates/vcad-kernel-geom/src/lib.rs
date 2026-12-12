@@ -6,6 +6,9 @@
 //! with concrete implementations for the common analytic types used in
 //! B-rep CAD: planes, cylinders, cones, spheres, lines, and circles.
 
+mod rim;
+pub use rim::RimIntersection;
+
 use std::any::Any;
 use std::f64::consts::PI;
 use tang::Scalar;

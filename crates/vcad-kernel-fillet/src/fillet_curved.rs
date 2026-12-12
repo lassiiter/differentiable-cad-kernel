@@ -1,5 +1,7 @@
 //! Curved fillet support — torus blends for plane-cylinder and coaxial cylinder cases.
 
+mod rim;
+
 use std::cell::RefCell;
 use std::collections::HashMap;
 use vcad_kernel_geom::{
@@ -141,6 +143,10 @@ fn fillet_edges_detailed_inner(
     edge_ids: &[EdgeId],
     radius: f64,
 ) -> (BRepSolid, Vec<FilletResult>) {
+    if let Some(result) = rim::build(brep, edge_ids, radius) {
+        return result;
+    }
+
     // Correct path for an independent set of plane-plane edges (single
     // edge, opposite edges, per-edge differentiable radii). The legacy
     // pipeline below insets *every* face by `radius`, which is only valid

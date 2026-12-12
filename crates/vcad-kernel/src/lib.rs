@@ -4717,9 +4717,19 @@ mod tests {
         // convex junctions should be present in the filleted BRep — one
         // per junction on the bottom cap and one per junction on the top
         // cap. Without them the fillet leaves a visible crescent gap
-        // between adjacent torus blends.
-        use vcad_kernel_sketch::SketchProfile;
-        let segments = porkchop_segments();
+        // between adjacent torus blends. Use a convex lens here. The
+        // six-arc profile below has reentrant junctions and sharp seams.
+        use vcad_kernel_math::Point2;
+        use vcad_kernel_sketch::{SketchProfile, SketchSegment};
+        let segments = [-1., 1.]
+            .into_iter()
+            .map(|s| SketchSegment::Arc {
+                start: Point2::new(0., s * 16.),
+                end: Point2::new(0., -s * 16.),
+                center: Point2::new(s * 12., 0.),
+                ccw: true,
+            })
+            .collect();
         let profile = SketchProfile::new(
             Point3::new(0.0, 0.0, 0.0),
             Vec3::new(1.0, 0.0, 0.0),
@@ -4728,7 +4738,10 @@ mod tests {
         )
         .expect("valid profile");
         let extruded = Solid::extrude(profile, Vec3::new(0.0, 0.0, 18.0)).expect("extrude ok");
-        let filleted = raw_arc_blend(&extruded);
+        let filleted = extruded.fillet(4.).expect("convex junction blends");
+        let mesh = filleted.to_mesh(32);
+        assert!(mesh.boundary_edges().is_empty());
+        assert!(mesh.non_manifold_edges().is_empty());
 
         let (sphere_surfaces, sphere_faces, shell_face_count) = match &filleted.repr {
             SolidRepr::BRep(b) => {
@@ -4829,7 +4842,40 @@ mod tests {
             .collect()
     }
 
-    // Inspect the generic builder directly. The public whole-solid
+    #[test]
+    fn complete_arc_rims_keep_the_vertical_creases() {
+        use vcad_kernel_sketch::SketchProfile;
+        let profile =
+            SketchProfile::new(Point3::origin(), Vec3::x(), Vec3::y(), porkchop_segments())
+                .unwrap();
+        let stock = Solid::extrude(profile, Vec3::z() * 18.).unwrap();
+        let b = stock.as_brep().unwrap();
+        let edges = collect_fillet_target_edges(b);
+        assert_eq!(edges.len() + 6, b.topology.edges.len());
+        let (body, results) = vcad_kernel_fillet::fillet_edges_detailed(b, &edges, 4.);
+        assert_eq!(results.len(), edges.len());
+        assert!(results.iter().all(|outcome| outcome.is_success()));
+        assert_eq!(body.topology.faces.len(), 20);
+        assert!(body
+            .topology
+            .half_edges
+            .values()
+            .all(|he| he.twin.is_some()));
+        let part = Solid::from_brep(body);
+        let mesh = part.to_mesh(32);
+        assert!(mesh.boundary_edges().is_empty());
+        assert!(mesh.non_manifold_edges().is_empty());
+        let step = String::from_utf8(part.to_step_buffer().unwrap()).unwrap();
+        assert_eq!(step.matches("TOROIDAL_SURFACE(").count(), 12);
+        assert_eq!(step.matches("B_SPLINE_CURVE_WITH_KNOTS(").count(), 12);
+        assert_eq!(step.matches("CYLINDRICAL_SURFACE(").count(), 6);
+        // A radius reaching the mid-plane would collapse the cylinder.
+        let (_, failed) = vcad_kernel_fillet::fillet_edges_detailed(b, &edges, 9.);
+        assert_eq!(failed.len(), edges.len());
+        assert!(!failed.iter().any(|outcome| outcome.is_success()));
+    }
+
+    // Inspect the selected rims directly. The public whole-solid
     // operation selects the axial construction for this profile.
     fn raw_arc_blend(extruded: &Solid) -> Solid {
         let brep = extruded.as_brep().unwrap();

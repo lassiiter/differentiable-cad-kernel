@@ -29,6 +29,7 @@ pub mod placement;
 pub mod probe;
 pub mod query;
 mod render_bake;
+mod rim;
 
 pub use clearance::{mesh_clearance, mesh_surface_distance, ClearanceResult, MeshInsideTester};
 pub use creased_normals::{
@@ -8216,6 +8217,16 @@ fn torus_two_chain_rotated(
         }
     }
 
+    torus_grid_indices(torus, mesh, n_cols, n_v, reversed)
+}
+
+fn torus_grid_indices(
+    torus: &vcad_kernel_geom::TorusSurface,
+    mut mesh: TriangleMesh,
+    n_cols: usize,
+    n_v: usize,
+    reversed: bool,
+) -> Option<TriangleMesh> {
     let stride = (n_v + 1) as u32;
     for i in 0..n_cols - 1 {
         for j in 0..n_v {
@@ -8336,7 +8347,9 @@ fn toroidal_face_grid(
         let n_full = params.circle_segments_for_radius(torus.minor_radius.abs().max(1e-6)) as f64;
         let n_v = ((n_full * v_span / (2.0 * PI) - 1e-9).ceil() as usize).max(1);
         let two_chain = if seam_band.is_none() {
-            tessellate_torus_two_chain(torus, &verts, reversed, n_v, precise.as_deref_mut())
+            rim::grid(topo, geom, face_id, n_v, reversed, precise.as_deref_mut()).or_else(|| {
+                tessellate_torus_two_chain(torus, &verts, reversed, n_v, precise.as_deref_mut())
+            })
         } else {
             None
         };

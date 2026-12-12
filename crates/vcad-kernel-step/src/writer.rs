@@ -1,5 +1,7 @@
 //! STEP file writer: converts BRepSolid to STEP format.
 
+mod rim;
+
 use std::collections::HashMap;
 use std::io::Write;
 use std::path::Path;
@@ -964,6 +966,8 @@ impl<'a> StepWriter<'a> {
                     ),
                 );
                 (eid, true)
+            } else if let Some((curve, reverse)) = self.rim_curve(edge_id) {
+                self.write_rim_curve(curve, reverse, start_vid, end_vid)?
             } else if let Some((center, radius, normal)) =
                 self.transverse_rim(edge_id)
                     .or_else(|| self.corner_arc(he))

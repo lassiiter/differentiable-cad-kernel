@@ -50,7 +50,7 @@ def formula(kind, z):
     return torch.stack([v, s, m/v, h*0, h/2])
 
 
-def run(kind, x, path):
+def run(kind, x, path, build=build, formula=formula):
     ref = lambda z: build(kind, z, False)
     target = ref(x)
     exact = formula(kind, torch.tensor(x)).numpy()

@@ -45,7 +45,7 @@
 use vcad_kernel_geom::{GeometryStore, SurfaceKind};
 use vcad_kernel_math::{Point3, Vec3};
 use vcad_kernel_primitives::BRepSolid;
-use vcad_kernel_topo::{FaceId, Orientation, ShellType, Topology};
+use vcad_kernel_topo::{FaceId, HalfEdgeId, Orientation, ShellType, Topology, VertexId};
 
 use std::collections::HashMap;
 
@@ -374,6 +374,125 @@ fn pair_cut_rims(t: &mut Topology, geom: &GeometryStore) {
         for (h, other) in pairs {
             t.add_edge(h, other);
         }
+    }
+    if !planar {
+        pair_side_opening(t, geom, &uses);
+    }
+}
+
+/// A slot reaching a cylindrical side can leave only *part* of each
+/// cutter loop unpaired. Follow existing twins through all the cut
+/// patches (including the cavity of a hollow blank). Reverse traversal
+/// together, keeping the surface normals and paired edge IDs intact.
+/// Require a unique same-direction mate across the entire opening.
+fn pair_side_opening(
+    t: &mut Topology,
+    geom: &GeometryStore,
+    uses: &HashMap<(VertexId, VertexId), Vec<HalfEdgeId>>,
+) {
+    use std::collections::HashSet;
+    let face = |h: HalfEdgeId| t.half_edges[h].loop_id.and_then(|l| t.loops[l].face);
+    let mut pending = Vec::new();
+    let mut pairs = Vec::new();
+    let (mut cap, mut side) = (false, false);
+    for (h, e) in &t.half_edges {
+        if e.twin.is_some() {
+            continue;
+        }
+        let Some(id) = face(h) else { return };
+        if t.faces[id].orientation != Orientation::Reversed {
+            continue;
+        }
+        if e.next.is_none()
+            || geom.surfaces[t.faces[id].surface_index].surface_type() != SurfaceKind::Plane
+        {
+            return;
+        }
+        let (u, v) = (e.origin, t.half_edge_dest(h));
+        let Some(&[a, b]) = uses.get(&(u.min(v), u.max(v))).map(Vec::as_slice) else {
+            return;
+        };
+        let peer = if a == h { b } else { a };
+        let other = &t.half_edges[peer];
+        let Some(stock) = face(peer) else {
+            return;
+        };
+        if u == v
+            || other.twin.is_some()
+            || other.origin != u
+            || t.half_edge_dest(peer) != v
+            || t.faces[stock].orientation != Orientation::Forward
+        {
+            return;
+        }
+        match geom.surfaces[t.faces[stock].surface_index].surface_type() {
+            SurfaceKind::Plane => cap = true,
+            SurfaceKind::Cylinder => side = true,
+            _ => return,
+        }
+        pending.push(id);
+        pairs.push((h, peer));
+    }
+    if !cap || !side {
+        return;
+    }
+    let mut seen = HashSet::new();
+    let mut reverse = Vec::new();
+    while let Some(id) = pending.pop() {
+        if !seen.insert(id) {
+            continue;
+        }
+        let f = &t.faces[id];
+        if f.orientation != Orientation::Reversed
+            || !matches!(
+                geom.surfaces[f.surface_index].surface_type(),
+                SurfaceKind::Plane | SurfaceKind::Cylinder
+            )
+        {
+            return;
+        }
+        for ring in std::iter::once(f.outer_loop).chain(f.inner_loops.iter().copied()) {
+            for h in t.loop_half_edges(ring) {
+                let e = &t.half_edges[h];
+                let v = t.half_edge_dest(h);
+                reverse.push((h, v));
+                if let Some(peer) = e.twin {
+                    let other = &t.half_edges[peer];
+                    if other.twin != Some(h)
+                        || other.origin != v
+                        || t.half_edge_dest(peer) != e.origin
+                        || other.edge != e.edge
+                    {
+                        return;
+                    }
+                    let Some(next) = face(peer) else {
+                        return;
+                    };
+                    pending.push(next);
+                }
+            }
+        }
+    }
+    // Reverse the array of loop vertices as a unit. Its old last
+    // vertex becomes its new first, so the same undirected edge
+    // still closes the loop. In particular a generator separating
+    // two cylinder rails must not migrate into one of the rails.
+    for id in seen {
+        let f = &t.faces[id];
+        for ring in std::iter::once(f.outer_loop).chain(f.inner_loops.iter().copied()) {
+            let first = t.loops[ring].half_edge;
+            let last = t.half_edges[first].prev.unwrap();
+            t.loops[ring].half_edge = t.half_edges[last].prev.unwrap();
+        }
+    }
+    for (h, v) in reverse {
+        let e = &mut t.half_edges[h];
+        e.origin = v;
+        std::mem::swap(&mut e.next, &mut e.prev);
+        t.vertices[v].half_edge = Some(h);
+    }
+    for (h, peer) in pairs {
+        t.add_edge(h, peer);
     }
 }
 

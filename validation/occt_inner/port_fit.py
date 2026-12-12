@@ -27,7 +27,7 @@ def observe(z):
     return np.r_[exact(s), s.Area()]
 
 
-def compare(m, z, path):
+def compare(m, z, path, ref=ref):
     s = ref(z)
     mesh = mesh_check(m, z, s)
     step = step_check(m, z, path, s)

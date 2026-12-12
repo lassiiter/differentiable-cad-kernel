@@ -21,10 +21,11 @@ def read(tag, n):
     return data["cases"]
 
 
-def stats(rows):
+def stats(rows, parameters=4):
     probes = [q for r in rows.values() for q in r["gradient"]["probes"]]
     for r in rows.values():
-        assert len({(q["i"], q["h"]) for q in r["gradient"]["probes"]}) == 8
+        stencils = {(q["i"], q["h"]) for q in r["gradient"]["probes"]}
+        assert stencils == {(i, h) for i in range(parameters) for h in (1e-4, 5e-5)}
         assert r["step"]["ok"] and r["boundary"]["ok"]
     return dict(cases=len(rows), ok=sum(r["ok"] for r in rows.values()),
                 failures=[k for k in rows if not rows[k]["ok"]], probes=len(probes),

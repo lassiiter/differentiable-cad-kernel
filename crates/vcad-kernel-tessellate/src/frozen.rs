@@ -113,10 +113,23 @@ pub fn split_torus_frames(b: &BRepSolid) -> HashMap<usize, Vec3> {
         let surface = |f: FaceId| b.geometry.surfaces[t.faces[f].surface_index]
             .as_any().downcast_ref::<TorusSurface>();
         let Some(a) = surface(id) else { continue };
-        if !face.inner_loops.is_empty() || a.major_radius <= a.minor_radius {
+        if !face.inner_loops.is_empty() || a.major_radius <= 1e-8 {
             continue;
         }
         let axis = *a.axis.as_ref();
+        // A concave pocket floor uses only the outer quarter of the
+        // generating circle. Its seam stays regular even when the
+        // untrimmed torus becomes a horn or spindle. Keep the frame
+        // continuous across equal radii only on that outer patch.
+        if a.major_radius <= a.minor_radius
+            && (face.orientation != Orientation::Reversed
+                || !t.loop_half_edges(face.outer_loop).all(|he| {
+                    let p = t.vertices[t.half_edges[he].origin].point - a.center;
+                    p.cross(axis).norm() >= a.major_radius - 1e-8
+                }))
+        {
+            continue;
+        }
         let x = *a.ref_dir.as_ref();
         let mut ends = [0usize; 2];
         let mut peer = None;

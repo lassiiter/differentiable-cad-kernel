@@ -162,13 +162,171 @@ fn through_bores(
     Some(holes)
 }
 
+/// A cylindrical recess, optionally continuing through a smaller bore.
+/// Both circles are based at the bottom stock plane.
+#[derive(Clone, Copy)]
+struct Pocket {
+    from_top: bool,
+    z: f64,
+    narrow: Option<Arc>,
+}
+
+struct Bore {
+    circle: Arc,
+    pocket: Option<Pocket>,
+}
+
+/// Resolve one shoulder from its actual wall twins. At the stock end
+/// Boolean sewing can leave equally directed, unpaired edges. Require
+/// exactly the same vertex pairs on the opening as on the wall and a
+/// complete revolution on each trim. No edits to the input B-rep.
+#[allow(clippy::too_many_arguments)]
+fn pocket(
+    b: &BRepSolid,
+    floor: &Face,
+    plane: &Plane,
+    top: &Face,
+    bottom: &Face,
+    origin: Point3,
+    axis: Vec3,
+    h: f64,
+    seen: &mut HashSet<FaceId>,
+) -> Option<Bore> {
+    let t = &b.topology;
+    let z = (plane.origin - origin).dot(axis);
+    let sign = -plane.normal_dir.as_ref().dot(axis);
+    if z <= EPS || z >= h - EPS || sign.abs() < 1. - 1e-12 || floor.inner_loops.len() > 1 {
+        return None;
+    }
+    let from_top = sign > 0.;
+    let (upper, lower) = if from_top {
+        (top, bottom)
+    } else {
+        (bottom, top)
+    };
+    if upper.inner_loops.len() != 1 || lower.inner_loops.len() != floor.inner_loops.len() {
+        return None;
+    }
+    let mut wall = |base, opening, at_top: bool| -> Option<Arc> {
+        let first = t.loops[base].half_edge;
+        let twin = t.half_edges[first].twin?;
+        let id = t.loops[t.half_edges[twin].loop_id?].face?;
+        let face = &t.faces[id];
+        let c = b.geometry.surfaces[face.surface_index]
+            .as_any()
+            .downcast_ref::<CylinderSurface>()?;
+        if !seen.insert(id)
+            || face.orientation != Orientation::Reversed
+            || !face.inner_loops.is_empty()
+            || c.radius <= EPS
+            || (*c.axis.as_ref() - axis).norm() > 1e-10
+        {
+            return None;
+        }
+        let center = c.center + axis * (origin - c.center).dot(axis);
+        let mut expected = HashSet::new();
+        for (ring, level) in [(opening, if at_top { h } else { 0. }), (base, z)] {
+            let mut angle = 0.;
+            for he in t.loop_half_edges(ring) {
+                let e = &t.half_edges[he];
+                let (u, v) = (e.origin, t.half_edge_dest(he));
+                let p = t.vertices[u].point - center - axis * level;
+                let q = t.vertices[v].point - center - axis * level;
+                let delta = turn(p, q, axis) * if at_top { -1. } else { 1. };
+                if p.dot(axis).abs() > 1e-8
+                    || (p.norm() - c.radius).abs() > 1e-8
+                    || delta <= 0.
+                    || delta >= PI
+                    || !expected.insert((u.min(v), u.max(v)))
+                {
+                    return None;
+                }
+                if ring == base || e.twin.is_some() {
+                    let other = &t.half_edges[e.twin?];
+                    if other.loop_id != Some(face.outer_loop) || other.twin != Some(he) {
+                        return None;
+                    }
+                }
+                angle += delta;
+            }
+            if (angle - TAU).abs() > 1e-8 {
+                return None;
+            }
+        }
+        let mut seams = 0;
+        for he in t.loop_half_edges(face.outer_loop) {
+            let e = &t.half_edges[he];
+            let (u, v) = (e.origin, t.half_edge_dest(he));
+            if expected.remove(&(u.min(v), u.max(v))) {
+                continue;
+            }
+            let d = t.vertices[u].point - t.vertices[v].point;
+            if t.half_edges[e.twin?].loop_id != Some(face.outer_loop)
+                || d.cross(axis).norm() > 1e-8
+                || d.norm() <= EPS
+            {
+                return None;
+            }
+            seams += 1;
+        }
+        if !expected.is_empty() || seams != 2 {
+            return None;
+        }
+        Some(Arc {
+            center,
+            radius: c.radius,
+            radial: *c.ref_dir.as_ref(),
+            sweep: -TAU,
+        })
+    };
+    let circle = wall(floor.outer_loop, upper.inner_loops[0], from_top)?;
+    let narrow = if let Some(&inner) = floor.inner_loops.first() {
+        let a = wall(inner, lower.inner_loops[0], !from_top)?;
+        if (a.center - circle.center).norm() > 1e-8 || a.radius >= circle.radius {
+            return None;
+        }
+        Some(a)
+    } else {
+        None
+    };
+    Some(Bore {
+        circle,
+        pocket: Some(Pocket {
+            from_top,
+            z,
+            narrow,
+        }),
+    })
+}
+
 /// At each cap the bore expands by r and the convex stock shrinks by r.
 /// Check the supporting lines, including the continuous range of normals
 /// along each outer arc, and require disjoint expanded circles.
-fn clearance(profile: &[Piece], holes: &[Arc], axis: Vec3, height: f64) -> (f64, &'static str) {
+fn clearance(profile: &[Piece], holes: &[Bore], axis: Vec3, height: f64) -> (f64, &'static str) {
     let mut tightest = (height, "between the caps");
-    for (i, hole) in holes.iter().enumerate() {
+    for (i, bore) in holes.iter().enumerate() {
+        let hole = bore.circle;
+        if let Some(p) = bore.pocket {
+            let depth = if p.from_top { height - p.z } else { p.z };
+            let span = if p.narrow.is_some() {
+                depth.min(height - depth)
+            } else {
+                depth
+            };
+            if span < tightest.0 {
+                tightest = (span, "along the pocket wall");
+            }
+            // A disk loses r on each side of its diameter. An annulus
+            // loses r at each boundary of its radial width.
+            let width = p
+                .narrow
+                .map_or(2. * hole.radius, |a| hole.radius - a.radius);
+            if width < tightest.0 {
+                tightest = (width, "at the pocket floor");
+            }
+        }
         for other in &holes[..i] {
+            let other = other.circle;
             let gap = (hole.center - other.center).norm() - hole.radius - other.radius;
             if gap < tightest.0 {
                 tightest = (gap, "between circular bores");
@@ -216,7 +374,7 @@ pub(super) fn bore_conflict(b: &BRepSolid, r: f64) -> Option<super::BlendError> 
 /// Require two planar caps and one planar or cylindrical
 /// wall per segment, each spanning the full extrusion. Traverse the upper
 /// cap to recover the profile independently of face allocation order.
-fn profile(b: &BRepSolid) -> Option<(Vec<Piece>, Vec<Arc>, Vec3, f64)> {
+fn profile(b: &BRepSolid) -> Option<(Vec<Piece>, Vec<Bore>, Vec3, f64)> {
     let t = &b.topology;
     let solid = &t.solids[b.solid_id];
     if !solid.void_shells.is_empty() {
@@ -225,14 +383,18 @@ fn profile(b: &BRepSolid) -> Option<(Vec<Piece>, Vec<Arc>, Vec3, f64)> {
     let faces = &t.shells[solid.outer_shell].faces;
     let mut caps = Vec::new();
     let mut planes = Vec::new();
+    let mut floor = None;
     let mut walls = HashMap::new();
     let mut direction = None;
     for &id in faces {
         let f = &t.faces[id];
         let s = b.geometry.surfaces[f.surface_index].as_any();
         if let Some(p) = s.downcast_ref::<Plane>() {
-            if f.orientation != Orientation::Forward {
-                return None;
+            if f.orientation == Orientation::Reversed {
+                if floor.replace((f, p)).is_some() {
+                    return None;
+                }
+                continue;
             }
             planes.push((id, f, p));
         } else {
@@ -281,7 +443,17 @@ fn profile(b: &BRepSolid) -> Option<(Vec<Piece>, Vec<Arc>, Vec3, f64)> {
         rim.push((wall, p));
     }
     let mut seen = HashSet::new();
-    let holes = through_bores(b, top, bottom, hi.origin, axis, h, &mut seen)?;
+    let holes = if let Some((f, p)) = floor {
+        vec![pocket(b, f, p, top, bottom, lo.origin, axis, h, &mut seen)?]
+    } else {
+        through_bores(b, top, bottom, hi.origin, axis, h, &mut seen)?
+            .into_iter()
+            .map(|circle| Bore {
+                circle,
+                pocket: None,
+            })
+            .collect()
+    };
     let mut arcs = Vec::new();
     for i in 0..rim.len() {
         let (id, p) = rim[i];
@@ -641,20 +813,45 @@ pub(super) fn build(b: &BRepSolid, r: f64) -> Option<BRepSolid> {
     let mut g = GeometryStore::new();
     let mut faces = Vec::new();
     let mut caps = [None; 2];
-    let mut ring =
-        |pieces: &[Piece]| append_ring(pieces, axis, h, r, &mut t, &mut g, &mut faces, &mut caps);
-    ring(&rounded)?;
-    for a in holes {
+    append_ring(&rounded, axis, h, r, &mut t, &mut g, &mut faces, &mut caps)?;
+    let mut ring = |mut a: Arc, low: f64, high: f64, ends: &mut [Option<FaceId>; 2]| {
+        a.center += axis * low;
         // Two half-turn patches give distinct seam vertices on all
         // four rails. Their torus major radius is the bore radius + r.
-        ring(&[
-            Piece::Curve(Arc { sweep: -PI, ..a }),
-            Piece::Curve(Arc {
-                radial: -a.radial,
-                sweep: -PI,
-                ..a
-            }),
-        ])?;
+        append_ring(
+            &[
+                Piece::Curve(Arc { sweep: -PI, ..a }),
+                Piece::Curve(Arc {
+                    radial: -a.radial,
+                    sweep: -PI,
+                    ..a
+                }),
+            ],
+            axis,
+            high - low,
+            r,
+            &mut t,
+            &mut g,
+            &mut faces,
+            ends,
+        )
+    };
+    for bore in holes {
+        if let Some(p) = bore.pocket {
+            let side = usize::from(p.from_top);
+            let mut ends = caps;
+            ends[1 - side] = None;
+            let (lo, hi) = if p.from_top { (p.z, h) } else { (0., p.z) };
+            ring(bore.circle, lo, hi, &mut ends)?;
+            if let Some(inner) = p.narrow {
+                let mut narrow = caps;
+                narrow[side] = Some(ends[1 - side]?);
+                let (lo, hi) = if p.from_top { (0., p.z) } else { (p.z, h) };
+                ring(inner, lo, hi, &mut narrow)?;
+            }
+        } else {
+            ring(bore.circle, 0., h, &mut caps)?;
+        }
     }
     let shell = t.add_shell(faces, ShellType::Outer);
     let solid_id = t.add_solid(shell);
@@ -677,6 +874,10 @@ fn append_ring(
     caps: &mut [Option<FaceId>; 2],
 ) -> Option<()> {
     let mut rows = Vec::<[VertexId; 4]>::new();
+    // A missing cap opposite an existing one is a new pocket floor.
+    // Its rail shrinks inward and the concave torus faces the void.
+    let create = caps.map(|id| id.is_none());
+    let floor = [create[0] && !create[1], create[1] && !create[0]];
     let mut spans = Vec::new();
     let mut poles = Vec::new();
     for piece in rounded {
@@ -699,7 +900,7 @@ fn append_ring(
                     (a.center + dir * a.radius, dir * a.sweep.signum())
                 }
             };
-            let cap = wall - outward * r;
+            let cap = |side: usize| wall - outward * if floor[side] { -r } else { r };
             if corner {
                 poles.push(first);
                 let v = t.add_vertex(wall + axis * r);
@@ -709,8 +910,13 @@ fn append_ring(
                 rows.push([v, v, w, w]);
             } else {
                 rows.push(
-                    [cap, wall + axis * r, wall + axis * (h - r), cap + axis * h]
-                        .map(|p| t.add_vertex(p)),
+                    [
+                        cap(0),
+                        wall + axis * r,
+                        wall + axis * (h - r),
+                        cap(1) + axis * h,
+                    ]
+                    .map(|p| t.add_vertex(p)),
                 );
             }
         }
@@ -722,7 +928,6 @@ fn append_ring(
         rows[i][3] = next[3];
     }
     let mut pending = HashMap::<(VertexId, VertexId), HalfEdgeId>::new();
-    let outer = caps[0].is_none();
     let mut face =
         |ids: Vec<VertexId>, s: Option<usize>, orient, cap: Option<usize>| -> Option<()> {
             let hes: Vec<_> = ids.iter().map(|&id| t.add_half_edge(id)).collect();
@@ -783,13 +988,23 @@ fn append_ring(
                     axis: Dir3::new_normalize(axis),
                     ref_dir: Dir3::new_normalize(a.radial),
                 })),
-                Piece::Curve(a) => g.add_surface(Box::new(TorusSurface {
-                    center: a.center + axis * z,
-                    axis: Dir3::new_normalize(if k == 0 { -axis } else { axis }),
-                    ref_dir: Dir3::new_normalize(a.radial),
-                    major_radius: a.radius - r * a.sweep.signum(),
-                    minor_radius: r,
-                })),
+                Piece::Curve(a) => {
+                    if floor[k / 2] {
+                        orient = Orientation::Reversed;
+                    }
+                    g.add_surface(Box::new(TorusSurface {
+                        center: a.center + axis * z,
+                        axis: Dir3::new_normalize(if k == 0 { -axis } else { axis }),
+                        ref_dir: Dir3::new_normalize(a.radial),
+                        major_radius: a.radius
+                            - if floor[k / 2] {
+                                r
+                            } else {
+                                r * a.sweep.signum()
+                            },
+                        minor_radius: r,
+                    }))
+                }
             };
             face(ids, Some(s), orient, None)?;
         }
@@ -807,10 +1022,14 @@ fn append_ring(
             ids.reverse();
         }
         let p = rounded[0].start() + axis * if k == 0 { 0. } else { h };
-        let s = outer.then(|| {
+        let s = create[k / 3].then(|| {
             g.add_surface(Box::new(Plane::from_normal(
                 p,
-                if k == 0 { -axis } else { axis },
+                if (k == 0) != floor[k / 3] {
+                    -axis
+                } else {
+                    axis
+                },
             )))
         });
         face(ids, s, Orientation::Forward, Some(k / 3))?;
@@ -862,6 +1081,61 @@ mod tests {
     }
 
     #[test]
+    fn pocket_roundovers_preserve_floors_and_shoulders() {
+        use crate::Solid;
+        let plate = Solid::cube(48., 32., 12.);
+        let cylinder = |r, z, h| Solid::cylinder(r, h, 64).translate(17., 18., z);
+        let top = plate.try_difference(&cylinder(4., 5., 9.)).unwrap();
+        let bottom = plate.try_difference(&cylinder(4., -2., 9.)).unwrap();
+        let pilot = plate.try_difference(&cylinder(4., -2., 16.)).unwrap();
+        let counter = pilot.try_difference(&cylinder(8., 7., 7.)).unwrap();
+        // Independent CadQuery volume at a 1 mm all-edge radius.
+        for (raw, expected, rings) in [
+            (&top, 18001.905010, 1),
+            (&bottom, 18001.905010, 1),
+            (&counter, 16985.205925, 3),
+        ] {
+            let body = raw.fillet(1.).unwrap();
+            let b = body.as_brep().unwrap();
+            let t = &b.topology;
+            assert_eq!(
+                t.faces.values().map(|f| f.inner_loops.len()).sum::<usize>(),
+                rings
+            );
+            for (h, e) in &t.half_edges {
+                let other = e.twin.unwrap();
+                assert_eq!(t.half_edges[other].twin, Some(h));
+                assert_eq!(t.half_edge_dest(other), e.origin);
+            }
+            let v = body.signed_volume();
+            assert!((v - expected).abs() < 5., "volume {v} vs {expected}");
+            for n in [32, 96] {
+                assert!(check_manifold(&tessellate_brep(b, n)).is_manifold());
+                let plan = capture_plan(b, &TessellationParams::from_segments(n)).unwrap();
+                assert_eq!(evaluate_plan(b, &plan).unwrap().open_edge_count(), 0);
+            }
+        }
+        for (raw, r) in [(&top, 3.5), (&counter, 2.)] {
+            assert!(matches!(
+                raw.fillet(r),
+                Err(crate::BlendError::DoesNotFit(_))
+            ));
+        }
+        // The floor's torus has equal major and minor radii at r=2.
+        // Its outer quarter keeps both seam frames across that point.
+        for r in [1.9, 2., 2.1] {
+            let body = top.fillet(r).unwrap();
+            let frames =
+                vcad_kernel_tessellate::frozen::split_torus_frames(body.as_brep().unwrap());
+            assert_eq!(frames.len(), 4);
+        }
+        let off_axis = pilot
+            .try_difference(&cylinder(8., 7., 7.).translate(1., 0., 0.))
+            .unwrap();
+        assert!(off_axis.fillet(1.).is_err());
+    }
+
+    #[test]
     fn circular_bores_keep_both_cap_loops_and_their_rims() {
         for sign in [-1., 1.] {
             let plate = bored(&[14., 32.], Vec3::z() * (sign * 12.));
@@ -896,10 +1170,12 @@ mod tests {
     #[test]
     fn circular_bores_all_edge_query_obeys_fillet_limits() {
         use vcad_kernel_fillet::{BlendKey, BlendSection, EdgeQuery};
-        let key = |shape| [BlendKey {
-            t: 0.,
-            section: BlendSection { size: 1.5, shape },
-        }];
+        let key = |shape| {
+            [BlendKey {
+                t: 0.,
+                section: BlendSection { size: 1.5, shape },
+            }]
+        };
         let axis = Vec3::z() * 12.;
         let plate = bored(&[14., 32.], axis);
         let (direct, dr) = plate.fillet_reported(1.5);

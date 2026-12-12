@@ -1,0 +1,1170 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "1e90081ce034681070eb8c7e2147f4c158652ce9c69e9988aaa96ae8864dbd73",
+      "autograd.py": "8a68710fd4e325be3c68cb709f6fbc0c1a2ec412625bfc479cc6f08ad1f798c0",
+      "cad.py": "9f9aa2bb75855ff79b9ba21f5652b8760d53fd442700f59e3ca2f7ebd7058c66",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "segments": 128,
+  "cases": [
+    {
+      "occt": {
+        "ok": true,
+        "volume": 18029.58320001303,
+        "area": 4739.625357815385
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          18029.583200013032,
+          0.03775225349732153,
+          -0.010786358142091156,
+          5.982772190150396,
+          189.93968716795487,
+          0.07591171632153487,
+          0.12124505759187025,
+          84.06865946944315,
+          -0.03464144502625528,
+          11.71089442943416
+        ],
+        "area_mm2": 4739.625357815385,
+        "error": {
+          "volume_rel": 2.0177830883462042e-16,
+          "area_rel": 0.0,
+          "center_mm": 1.7787480979692416e-15,
+          "covariance_mm2": 1.4210854715202004e-13
+        }
+      },
+      "mesh": {
+        "moments": [
+          18029.13870768757,
+          0.03775597320402124,
+          -0.01078742091543558,
+          5.982765938109338,
+          189.9359066044326,
+          0.07591923598296317,
+          0.12128912201345282,
+          84.06639097122729,
+          -0.034654034860986366,
+          11.710525273743606
+        ],
+        "area_mm2": 4739.490686014609,
+        "error": {
+          "volume_rel": 2.4653499780253193e-05,
+          "area_rel": 2.8414018115041628e-05,
+          "center_mm": 7.352123674039496e-06,
+          "covariance_mm2": 0.0037805635224117395
+        },
+        "ok": true,
+        "vertices": 34114,
+        "triangles": 68224,
+        "min_area": 4.37955167602823e-08,
+        "bad_directed_edges": 0
+      },
+      "boundary": {
+        "to_ref": {
+          "samples": 218,
+          "max_mm": 2.5121479338940403e-15,
+          "worst": [
+            -9.863782463805517,
+            4.863782463805514,
+            12.0
+          ]
+        },
+        "from_ref": {
+          "samples": 193,
+          "max_mm": 1.831026719408895e-15,
+          "worst": [
+            22.76536686473018,
+            -15.847759065022572,
+            1.9999999999999996
+          ]
+        },
+        "imported": {
+          "valid": true,
+          "solids": 1,
+          "shells": 1,
+          "stats": {
+            "vertex": {
+              "n": 32,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "Vertex",
+              "worst_center": [
+                -22.0,
+                -14.0,
+                0.0
+              ]
+            },
+            "edge": {
+              "n": 62,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "LINE",
+              "worst_center": [
+                1.7763568394002505e-15,
+                -14.0,
+                0.0
+              ]
+            },
+            "face": {
+              "n": 33,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "CYLINDER",
+              "worst_center": [
+                1.5902773407317586e-16,
+                -15.273239544735162,
+                0.7267604552648372
+              ]
+            }
+          },
+          "max_mm": 1e-07
+        },
+        "ok": true
+      },
+      "ok": true,
+      "name": "floor",
+      "kind": "top",
+      "x": [
+        12.0,
+        2.05,
+        7.0,
+        -7.0,
+        2.0,
+        2.0
+      ],
+      "gap": 0.1
+    },
+    {
+      "occt": {
+        "ok": true,
+        "volume": 18034.0364075995,
+        "area": 4737.965596200525
+      },
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 fillet: fillet radius 2 mm leaves insufficient clearance at the pocket floor. The available gap is 4.000000 mm and must exceed 4.000001 mm')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 fillet: fillet radius 2 mm leaves insufficient clearance at the pocket floor. The available gap is 4.000000 mm and must exceed 4.000001 mm')"
+      },
+      "ok": false,
+      "name": "floor",
+      "kind": "top",
+      "x": [
+        12.0,
+        2.0,
+        7.0,
+        -7.0,
+        2.0,
+        2.0
+      ],
+      "gap": 0.0
+    },
+    {
+      "occt": {
+        "ok": false,
+        "exception": "StdFail_NotDone('BRep_API: command not done')"
+      },
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 fillet: fillet radius 2 mm leaves insufficient clearance at the pocket floor. The available gap is 3.900000 mm and must exceed 4.000001 mm')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 fillet: fillet radius 2 mm leaves insufficient clearance at the pocket floor. The available gap is 3.900000 mm and must exceed 4.000001 mm')"
+      },
+      "ok": true,
+      "name": "floor",
+      "kind": "top",
+      "x": [
+        12.0,
+        1.95,
+        7.0,
+        -7.0,
+        2.0,
+        2.0
+      ],
+      "gap": -0.1
+    },
+    {
+      "occt": {
+        "ok": true,
+        "volume": 18100.973596881784,
+        "area": 4798.0812078759545
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          18100.973596881784,
+          0.06104599738276993,
+          -0.01744171353793504,
+          6.0404368895619065,
+          191.5706215962781,
+          0.12315674156452894,
+          -0.285526737187713,
+          85.02042966298629,
+          0.08157906776791946,
+          11.741747226424916
+        ],
+        "area_mm2": 4798.0812078759545,
+        "error": {
+          "volume_rel": 0.0,
+          "area_rel": 0.0,
+          "center_mm": 1.36754315196897e-15,
+          "covariance_mm2": 5.1514348342607263e-14
+        }
+      },
+      "mesh": {
+        "moments": [
+          18100.72600750227,
+          0.06104598823291846,
+          -0.01744171092369389,
+          6.040438813338182,
+          191.56834932223947,
+          0.12315672294564868,
+          -0.2855403206905192,
+          85.01906345725331,
+          0.08158294876873629,
+          11.741514512965125
+        ],
+        "area_mm2": 4797.976624622184,
+        "error": {
+          "volume_rel": 1.3678235493106205e-05,
+          "area_rel": 2.179689114023553e-05,
+          "center_mm": 1.923799810520023e-06,
+          "covariance_mm2": 0.002272274038659816
+        },
+        "ok": true,
+        "vertices": 34306,
+        "triangles": 68608,
+        "min_area": 1.3688847491875704e-05,
+        "bad_directed_edges": 0
+      },
+      "boundary": {
+        "to_ref": {
+          "samples": 218,
+          "max_mm": 3.66205343881779e-15,
+          "worst": [
+            -6.999999999999997,
+            -3.500000000000001,
+            0.0
+          ]
+        },
+        "from_ref": {
+          "samples": 193,
+          "max_mm": 3.1086244689504383e-15,
+          "worst": [
+            -12.5,
+            2.000000000000003,
+            0.0
+          ]
+        },
+        "imported": {
+          "valid": true,
+          "solids": 1,
+          "shells": 1,
+          "stats": {
+            "vertex": {
+              "n": 32,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "Vertex",
+              "worst_center": [
+                -22.5,
+                -14.5,
+                0.0
+              ]
+            },
+            "edge": {
+              "n": 62,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "LINE",
+              "worst_center": [
+                8.881784197001252e-16,
+                -14.5,
+                0.0
+              ]
+            },
+            "face": {
+              "n": 33,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "CYLINDER",
+              "worst_center": [
+                4.476336218356061e-16,
+                -15.454929658551372,
+                0.545070341448628
+              ]
+            }
+          },
+          "max_mm": 1e-07
+        },
+        "ok": true
+      },
+      "ok": true,
+      "name": "depth",
+      "kind": "bottom",
+      "x": [
+        12.0,
+        4.0,
+        3.1,
+        -7.0,
+        2.0,
+        1.5
+      ],
+      "gap": 0.1
+    },
+    {
+      "occt": {
+        "ok": false,
+        "exception": "StdFail_NotDone('BRep_API: command not done')"
+      },
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 fillet: fillet radius 1.5 mm leaves insufficient clearance along the pocket wall. The available gap is 3.000000 mm and must exceed 3.000001 mm')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 fillet: fillet radius 1.5 mm leaves insufficient clearance along the pocket wall. The available gap is 3.000000 mm and must exceed 3.000001 mm')"
+      },
+      "ok": true,
+      "name": "depth",
+      "kind": "bottom",
+      "x": [
+        12.0,
+        4.0,
+        3.0,
+        -7.0,
+        2.0,
+        1.5
+      ],
+      "gap": 0.0
+    },
+    {
+      "occt": {
+        "ok": false,
+        "exception": "AssertionError()"
+      },
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 fillet: fillet radius 1.5 mm leaves insufficient clearance along the pocket wall. The available gap is 2.900000 mm and must exceed 3.000001 mm')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 fillet: fillet radius 1.5 mm leaves insufficient clearance along the pocket wall. The available gap is 2.900000 mm and must exceed 3.000001 mm')"
+      },
+      "ok": true,
+      "name": "depth",
+      "kind": "bottom",
+      "x": [
+        12.0,
+        4.0,
+        2.9,
+        -7.0,
+        2.0,
+        1.5
+      ],
+      "gap": -0.1
+    },
+    {
+      "occt": {
+        "ok": true,
+        "volume": 16978.693685331815,
+        "area": 4982.659485249007
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          16978.693685331822,
+          0.5277762549784457,
+          -0.15079321570812868,
+          5.882921783625433,
+          199.95930505156787,
+          1.1351375886194839,
+          0.8813386171996721,
+          89.5928485571607,
+          -0.25181103348561845,
+          11.760564593895978
+        ],
+        "area_mm2": 4982.659485249009,
+        "error": {
+          "volume_rel": 4.285345945353411e-16,
+          "area_rel": 4.440892098500626e-16,
+          "center_mm": 4.5843775940831135e-15,
+          "covariance_mm2": 1.1368683772161603e-13
+        }
+      },
+      "mesh": {
+        "moments": [
+          16978.45564606924,
+          0.5277788170897032,
+          -0.15079394773992014,
+          5.882922515017137,
+          199.9569488094493,
+          1.1351434855418832,
+          0.8813334114119522,
+          89.59143833908088,
+          -0.25180954611768147,
+          11.760272273919426
+        ],
+        "area_mm2": 4982.54016574723,
+        "error": {
+          "volume_rel": 1.4019880856926515e-05,
+          "area_rel": 2.3946950846287507e-05,
+          "center_mm": 2.76318990439098e-06,
+          "covariance_mm2": 0.0023562421186795746
+        },
+        "ok": true,
+        "vertices": 60032,
+        "triangles": 120064,
+        "min_area": 6.0104537618871356e-05,
+        "bad_directed_edges": 0
+      },
+      "boundary": {
+        "to_ref": {
+          "samples": 268,
+          "max_mm": 5.564421850464315e-15,
+          "worst": [
+            -1.9795418535755074,
+            -3.0204581464244895,
+            7.5
+          ]
+        },
+        "from_ref": {
+          "samples": 218,
+          "max_mm": 3.1086244689504383e-15,
+          "worst": [
+            -12.5,
+            2.000000000000003,
+            0.0
+          ]
+        },
+        "imported": {
+          "valid": true,
+          "solids": 1,
+          "shells": 1,
+          "stats": {
+            "vertex": {
+              "n": 40,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "Vertex",
+              "worst_center": [
+                -22.5,
+                -14.5,
+                0.0
+              ]
+            },
+            "edge": {
+              "n": 76,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "LINE",
+              "worst_center": [
+                8.881784197001252e-16,
+                -14.5,
+                0.0
+              ]
+            },
+            "face": {
+              "n": 39,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "CYLINDER",
+              "worst_center": [
+                4.476336218356061e-16,
+                -15.454929658551372,
+                0.545070341448628
+              ]
+            }
+          },
+          "max_mm": 1e-07
+        },
+        "ok": true
+      },
+      "ok": true,
+      "name": "shoulder",
+      "kind": "counter",
+      "x": [
+        12.0,
+        7.1,
+        6.0,
+        -7.0,
+        2.0,
+        4.0,
+        1.5
+      ],
+      "gap": 0.1
+    },
+    {
+      "occt": {
+        "ok": false,
+        "exception": "StdFail_NotDone('BRep_API: command not done')"
+      },
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 7 fillet: fillet radius 1.5 mm leaves insufficient clearance at the pocket floor. The available gap is 3.000000 mm and must exceed 3.000001 mm')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 7 fillet: fillet radius 1.5 mm leaves insufficient clearance at the pocket floor. The available gap is 3.000000 mm and must exceed 3.000001 mm')"
+      },
+      "ok": true,
+      "name": "shoulder",
+      "kind": "counter",
+      "x": [
+        12.0,
+        7.0,
+        6.0,
+        -7.0,
+        2.0,
+        4.0,
+        1.5
+      ],
+      "gap": 0.0
+    },
+    {
+      "occt": {
+        "ok": false,
+        "exception": "AssertionError()"
+      },
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 7 fillet: fillet radius 1.5 mm leaves insufficient clearance at the pocket floor. The available gap is 2.900000 mm and must exceed 3.000001 mm')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 7 fillet: fillet radius 1.5 mm leaves insufficient clearance at the pocket floor. The available gap is 2.900000 mm and must exceed 3.000001 mm')"
+      },
+      "ok": true,
+      "name": "shoulder",
+      "kind": "counter",
+      "x": [
+        12.0,
+        6.9,
+        6.0,
+        -7.0,
+        2.0,
+        4.0,
+        1.5
+      ],
+      "gap": -0.1
+    },
+    {
+      "occt": {
+        "ok": true,
+        "volume": 16285.218522978405,
+        "area": 5082.192366695232
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          16285.218522978403,
+          0.8483323379819065,
+          -0.2423806679948307,
+          5.866990869785087,
+          204.96883868095986,
+          1.902284034725483,
+          1.0438998579125267,
+          92.21309257504325,
+          -0.2982571022607177,
+          11.98943880781616
+        ],
+        "area_mm2": 5082.192366695231,
+        "error": {
+          "volume_rel": 1.116957319902872e-16,
+          "area_rel": 2.220446049250313e-16,
+          "center_mm": 1.1857187100668868e-15,
+          "covariance_mm2": 5.684341886080802e-14
+        }
+      },
+      "mesh": {
+        "moments": [
+          16285.01142733695,
+          0.8483247819419952,
+          -0.2423785091262872,
+          5.866988620802252,
+          204.9662619114605,
+          1.9022652597859715,
+          1.0439165036376856,
+          92.21157690455094,
+          -0.29826185818218165,
+          11.989114887934626
+        ],
+        "area_mm2": 5082.069383438644,
+        "error": {
+          "volume_rel": 1.2716786155581673e-05,
+          "area_rel": 2.419885901872032e-05,
+          "center_mm": 8.173883796590678e-06,
+          "covariance_mm2": 0.0025767694994272006
+        },
+        "ok": true,
+        "vertices": 60032,
+        "triangles": 120064,
+        "min_area": 9.2536609045216e-05,
+        "bad_directed_edges": 0
+      },
+      "boundary": {
+        "to_ref": {
+          "samples": 268,
+          "max_mm": 4.463041323674983e-15,
+          "worst": [
+            -11.596194077712553,
+            -2.5961940777125596,
+            3.1
+          ]
+        },
+        "from_ref": {
+          "samples": 218,
+          "max_mm": 3.1401849173675502e-15,
+          "worst": [
+            -12.5,
+            2.000000000000003,
+            3.0999999999999996
+          ]
+        },
+        "imported": {
+          "valid": true,
+          "solids": 1,
+          "shells": 1,
+          "stats": {
+            "vertex": {
+              "n": 40,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "Vertex",
+              "worst_center": [
+                -22.5,
+                -14.5,
+                0.0
+              ]
+            },
+            "edge": {
+              "n": 76,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "LINE",
+              "worst_center": [
+                8.881784197001252e-16,
+                -14.5,
+                0.0
+              ]
+            },
+            "face": {
+              "n": 39,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "CYLINDER",
+              "worst_center": [
+                4.476336218356061e-16,
+                -15.454929658551372,
+                0.545070341448628
+              ]
+            }
+          },
+          "max_mm": 1e-07
+        },
+        "ok": true
+      },
+      "ok": true,
+      "name": "pilot",
+      "kind": "counter",
+      "x": [
+        12.0,
+        8.0,
+        8.9,
+        -7.0,
+        2.0,
+        4.0,
+        1.5
+      ],
+      "gap": 0.1
+    },
+    {
+      "occt": {
+        "ok": false,
+        "exception": "StdFail_NotDone('BRep_API: command not done')"
+      },
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 7 fillet: fillet radius 1.5 mm leaves insufficient clearance along the pocket wall. The available gap is 3.000000 mm and must exceed 3.000001 mm')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 7 fillet: fillet radius 1.5 mm leaves insufficient clearance along the pocket wall. The available gap is 3.000000 mm and must exceed 3.000001 mm')"
+      },
+      "ok": true,
+      "name": "pilot",
+      "kind": "counter",
+      "x": [
+        12.0,
+        8.0,
+        9.0,
+        -7.0,
+        2.0,
+        4.0,
+        1.5
+      ],
+      "gap": 0.0
+    },
+    {
+      "occt": {
+        "ok": false,
+        "exception": "AssertionError()"
+      },
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 7 fillet: fillet radius 1.5 mm leaves insufficient clearance along the pocket wall. The available gap is 2.900000 mm and must exceed 3.000001 mm')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 7 fillet: fillet radius 1.5 mm leaves insufficient clearance along the pocket wall. The available gap is 2.900000 mm and must exceed 3.000001 mm')"
+      },
+      "ok": true,
+      "name": "pilot",
+      "kind": "counter",
+      "x": [
+        12.0,
+        8.0,
+        9.1,
+        -7.0,
+        2.0,
+        4.0,
+        1.5
+      ],
+      "gap": -0.1
+    },
+    {
+      "occt": {
+        "ok": true,
+        "volume": 17738.692684051723,
+        "area": 4785.939528746544
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          17738.692684051723,
+          0.14105089912678215,
+          -0.04030025689336759,
+          5.941496452460745,
+          191.63258281535997,
+          0.28778618572341513,
+          0.4177768107573145,
+          84.99664753123675,
+          -0.11936480307352085,
+          11.681231939265562
+        ],
+        "area_mm2": 4785.939528746543,
+        "error": {
+          "volume_rel": 0.0,
+          "area_rel": 2.220446049250313e-16,
+          "center_mm": 2.2843298228520736e-15,
+          "covariance_mm2": 1.4210854715202004e-13
+        }
+      },
+      "mesh": {
+        "moments": [
+          17738.214645854394,
+          0.14105367000596145,
+          -0.04030104857313461,
+          5.941484820831851,
+          191.62835171049161,
+          0.2877919508182573,
+          0.4178600349496149,
+          84.99410753613442,
+          -0.11938858141414646,
+          11.680800197143896
+        ],
+        "area_mm2": 4785.78918818166,
+        "error": {
+          "volume_rel": 2.6948896733438725e-05,
+          "area_rel": 3.141296791997483e-05,
+          "center_mm": 1.198329332675104e-05,
+          "covariance_mm2": 0.004231104868495095
+        },
+        "ok": true,
+        "vertices": 34306,
+        "triangles": 68608,
+        "min_area": 7.906678311268768e-06,
+        "bad_directed_edges": 0
+      },
+      "boundary": {
+        "to_ref": {
+          "samples": 218,
+          "max_mm": 3.580361673049448e-15,
+          "worst": [
+            10.95,
+            -16.0,
+            2.1
+          ]
+        },
+        "from_ref": {
+          "samples": 193,
+          "max_mm": 3.580361673049448e-15,
+          "worst": [
+            -10.95,
+            -16.0,
+            2.0999999999999996
+          ]
+        },
+        "imported": {
+          "valid": true,
+          "solids": 1,
+          "shells": 1,
+          "stats": {
+            "vertex": {
+              "n": 32,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "Vertex",
+              "worst_center": [
+                -21.9,
+                -13.9,
+                0.0
+              ]
+            },
+            "edge": {
+              "n": 62,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "LINE",
+              "worst_center": [
+                -1.7763568394002505e-15,
+                -13.899999999999999,
+                0.0
+              ]
+            },
+            "face": {
+              "n": 33,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "CYLINDER",
+              "worst_center": [
+                -1.6622816755060603e-15,
+                -15.236901521971921,
+                0.7630984780280792
+              ]
+            }
+          },
+          "max_mm": 1e-07
+        },
+        "ok": true
+      },
+      "ok": true,
+      "name": "torus",
+      "kind": "top",
+      "x": [
+        12.0,
+        4.0,
+        7.0,
+        -7.0,
+        2.0,
+        2.1
+      ],
+      "gap": 3.8
+    },
+    {
+      "occt": {
+        "ok": true,
+        "volume": 17770.142624697957,
+        "area": 4804.356060794882
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          17770.142624697957,
+          0.1405020474710981,
+          -0.04014344213459871,
+          5.942406967730505,
+          191.90054694236866,
+          0.2866443307546434,
+          0.41124316484038254,
+          85.15761558536981,
+          -0.11749804709725874,
+          11.709919756917406
+        ],
+        "area_mm2": 4804.356060794881,
+        "error": {
+          "volume_rel": 0.0,
+          "area_rel": 2.220446049250313e-16,
+          "center_mm": 1.776627869267011e-15,
+          "covariance_mm2": 5.684341886080802e-14
+        }
+      },
+      "mesh": {
+        "moments": [
+          17769.709708894203,
+          0.14050373981308986,
+          -0.04014392566088346,
+          5.942396618252878,
+          191.89666292699854,
+          0.2866478513122065,
+          0.4113171627913951,
+          85.15528389094682,
+          -0.11751918936896774,
+          11.70952007695653
+        ],
+        "area_mm2": 4804.21329033153,
+        "error": {
+          "volume_rel": 2.4361976878719544e-05,
+          "area_rel": 2.9716878088503762e-05,
+          "center_mm": 1.0498071550135242e-05,
+          "covariance_mm2": 0.0038840153700618885
+        },
+        "ok": true,
+        "vertices": 34306,
+        "triangles": 68608,
+        "min_area": 8.760862394798386e-06,
+        "bad_directed_edges": 0
+      },
+      "boundary": {
+        "to_ref": {
+          "samples": 218,
+          "max_mm": 2.3914935841127266e-15,
+          "worst": [
+            -4.1715728752538075,
+            -0.8284271247461894,
+            7.0
+          ]
+        },
+        "from_ref": {
+          "samples": 193,
+          "max_mm": 1.831026719408895e-15,
+          "worst": [
+            22.76536686473018,
+            -15.847759065022572,
+            1.9999999999999996
+          ]
+        },
+        "imported": {
+          "valid": true,
+          "solids": 1,
+          "shells": 1,
+          "stats": {
+            "vertex": {
+              "n": 32,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "Vertex",
+              "worst_center": [
+                -22.0,
+                -14.0,
+                0.0
+              ]
+            },
+            "edge": {
+              "n": 62,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "LINE",
+              "worst_center": [
+                1.7763568394002505e-15,
+                -14.0,
+                0.0
+              ]
+            },
+            "face": {
+              "n": 33,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "CYLINDER",
+              "worst_center": [
+                1.5902773407317586e-16,
+                -15.273239544735162,
+                0.7267604552648372
+              ]
+            }
+          },
+          "max_mm": 1e-07
+        },
+        "ok": true
+      },
+      "ok": true,
+      "name": "torus",
+      "kind": "top",
+      "x": [
+        12.0,
+        4.0,
+        7.0,
+        -7.0,
+        2.0,
+        2.0
+      ],
+      "gap": 4.0
+    },
+    {
+      "occt": {
+        "ok": true,
+        "volume": 17800.101519407483,
+        "area": 4822.749938018646
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          17800.10151940747,
+          0.13999528496194172,
+          -0.0399986528462692,
+          5.943273188012517,
+          192.15755277049146,
+          0.28559019272718766,
+          0.40502917012154943,
+          85.31206598452678,
+          -0.11572262003472705,
+          11.737710919465076
+        ],
+        "area_mm2": 4822.749938018645,
+        "error": {
+          "volume_rel": 6.13138998638612e-16,
+          "area_rel": 3.3306690738754696e-16,
+          "center_mm": 1.1972156083436228e-15,
+          "covariance_mm2": 1.1368683772161603e-13
+        }
+      },
+      "mesh": {
+        "moments": [
+          17799.71163906327,
+          0.1399959894481469,
+          -0.03999885412803898,
+          5.943264057002206,
+          192.15400341719936,
+          0.2855916580568262,
+          0.4050944054613509,
+          85.30993517679562,
+          -0.1157412587032764,
+          11.737342759311119
+        ],
+        "area_mm2": 4822.614687208611,
+        "error": {
+          "volume_rel": 2.1903265202637466e-05,
+          "area_rel": 2.8044333994836634e-05,
+          "center_mm": 9.160358316584984e-06,
+          "covariance_mm2": 0.003549353291987245
+        },
+        "ok": true,
+        "vertices": 34306,
+        "triangles": 68608,
+        "min_area": 9.658850790263769e-06,
+        "bad_directed_edges": 0
+      },
+      "boundary": {
+        "to_ref": {
+          "samples": 218,
+          "max_mm": 5.0242958677880805e-15,
+          "worst": [
+            22.1,
+            15.443502884254439,
+            11.443502884254439
+          ]
+        },
+        "from_ref": {
+          "samples": 193,
+          "max_mm": 5.0242958677880805e-15,
+          "worst": [
+            22.1,
+            15.443502884254443,
+            11.443502884254443
+          ]
+        },
+        "imported": {
+          "valid": true,
+          "solids": 1,
+          "shells": 1,
+          "stats": {
+            "vertex": {
+              "n": 32,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "Vertex",
+              "worst_center": [
+                -22.1,
+                -14.1,
+                0.0
+              ]
+            },
+            "edge": {
+              "n": 62,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "LINE",
+              "worst_center": [
+                8.881784197001252e-16,
+                -14.1,
+                0.0
+              ]
+            },
+            "face": {
+              "n": 33,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "CYLINDER",
+              "worst_center": [
+                1.204373914348545e-15,
+                -15.309577567498405,
+                0.6904224325015954
+              ]
+            }
+          },
+          "max_mm": 1e-07
+        },
+        "ok": true
+      },
+      "ok": true,
+      "name": "torus",
+      "kind": "top",
+      "x": [
+        12.0,
+        4.0,
+        7.0,
+        -7.0,
+        2.0,
+        1.9
+      ],
+      "gap": 4.2
+    }
+  ]
+}

@@ -41,11 +41,22 @@ def grid(kind, t):
 
 def check(kind, x, rotate_first):
     p = program(kind, x, rotate_first=rotate_first)
+    def select(z, vv):
+        h, r, radius, cx, cy, angle = z
+        q = Rotation.from_rotvec(AXIS/np.linalg.norm(AXIS)*np.radians(angle)).inv().apply(vv)
+        near = np.zeros(len(q), dtype=bool)
+        for x0, y0, rad in holes(kind, radius, cx, cy):
+            near |= np.linalg.norm(q[:, :2]-[x0, y0], axis=1) <= rad+r+1e-7
+        return near
+    return check_grid(p, x, lambda z: grid(kind, z), select)
+
+
+def check_grid(p, x, expected, select):
     def native(z):
         return p.forward_with_normals(z, circle_segments=N, height_segments=2,
                                       mesh_dtype=torch.float64, retain_handle=True)
     def match(z, v, f, n, af):
-        a, b = grid(kind, z)
+        a, b = expected(z)
         vv = v.detach().numpy()
         err, ids = cKDTree(vv).query(a)
         inv = np.full(len(v), -1)
@@ -57,11 +68,7 @@ def check(kind, x, rotate_first):
         at = inv[lookup[corner]]
         ne = np.linalg.norm(n.detach().numpy()[corner]-b[at], axis=1)
         # Select vertices independently by the radial envelope in local space.
-        h, r, radius, cx, cy, angle = z
-        q = Rotation.from_rotvec(AXIS/np.linalg.norm(AXIS)*np.radians(angle)).inv().apply(vv)
-        near = np.zeros(len(q), dtype=bool)
-        for x0, y0, rad in holes(kind, radius, cx, cy):
-            near |= np.linalg.norm(q[:, :2]-[x0, y0], axis=1) <= rad+r+1e-7
+        near = select(z, vv)
         report = dict(samples=len(ids), inside=int(sum(near)), unique=len(np.unique(ids)),
                       corners=len(corner), max_mm=err.max(), max_normal=ne.max())
         report["ok"] = (np.array_equal(np.sort(ids), np.flatnonzero(near))
@@ -81,7 +88,7 @@ def check(kind, x, rotate_first):
     def dot(pos, normals):
         return np.array([(pos*w[0]).sum(), (normals*w[1]).sum()])
     def sample(z):
-        a, b = grid(kind, z)
+        a, b = expected(z)
         vf, ff, nf, aa, *_ = native(torch.tensor(z))
         stats, idx, cc, mm = match(z, vf, ff, nf, aa)
         assert stats["ok"]

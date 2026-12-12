@@ -54,18 +54,21 @@ def metrics(v, f):
 
 
 def check(kind, z, n):
-    p = program(kind, z)
+    return check_model(program(kind, z), z, n, lambda t: reference(kind, t), lambda t: analytic(kind, t))
+
+
+def check_model(p, z, n, make_ref, formula_at):
     def native(t):
         return p(t, circle_segments=n, height_segments=2, mesh_dtype=torch.float64,
                  retain_handle=True)
     def occt(t):
-        ref = reference(kind, t)
+        ref = make_ref(t)
         return np.array([ref.Volume(), ref.Area(), *ref.Center().toTuple()])
     x = torch.tensor(z, requires_grad=True)
     v, f, meta = native(x)
     def jac(y):
         return np.stack([torch.autograd.grad(q, x, retain_graph=True)[0].numpy() for q in y])
-    m, formula = metrics(v, f), analytic(kind, x)
+    m, formula = metrics(v, f), formula_at(x)
     g, expected = jac(m), jac(formula)
     size = len(expected)
     val = occt(z)

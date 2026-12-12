@@ -580,6 +580,24 @@ impl<S: Scalar> BSplineSurface<S> {
         )
     }
 
+    /// Derivatives (index, dB/du, dB/dv) of the tensor product weights.
+    pub fn basis_partials(&self, u: f64, v: f64) -> Vec<(usize, f64, f64)> {
+        let ((u0, u1), (v0, v1)) = self.parameter_domain();
+        let (u, v) = (u.clamp(u0, u1), v.clamp(v0, v1));
+        let iu = find_span(&self.knots_u, self.n_u - 1, self.degree_u, u);
+        let iv = find_span(&self.knots_v, self.n_v - 1, self.degree_v, v);
+        let bu = ders_basis_funs(&self.knots_u, iu, self.degree_u, u, 1);
+        let bv = ders_basis_funs(&self.knots_v, iv, self.degree_v, v, 1);
+        let mut out = Vec::with_capacity((self.degree_u + 1) * (self.degree_v + 1));
+        for j in 0..=self.degree_v {
+            for i in 0..=self.degree_u {
+                let k = (iv - self.degree_v + j) * self.n_u + iu - self.degree_u + i;
+                out.push((k, bu[1][i] * bv[0][j], bu[0][i] * bv[1][j]));
+            }
+        }
+        out
+    }
+
     /// Non-zero `(control_point_index, basis_weight)` pairs at `(u, v)`.
     ///
     /// Because B-spline evaluation is linear in the control points, `S(u, v) = Σ w_k P_k`
@@ -648,8 +666,7 @@ impl vcad_kernel_geom::Surface for BSplineSurface {
     }
 
     fn normal(&self, uv: Point2) -> Dir3 {
-        let du = self.deriv_u(uv.x, uv.y);
-        let dv = self.deriv_v(uv.x, uv.y);
+        let (_, du, dv, ..) = self.eval_derivs(uv.x, uv.y);
         let n = du.cross(dv);
         if n.norm() < 1e-15 {
             Dir3::new_normalize(Vec3::z())

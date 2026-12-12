@@ -816,6 +816,46 @@ fn synthesize_param_analytical(
                     None
                 }
             }
+            NodeOp::SweepHelix {
+                profile_radius,
+                helix_radius,
+                height,
+                turns,
+                ..
+            } => {
+                if let (Some(r), Some(radius), Some(h), Some(t)) = (
+                    profile_radius.eval_dual(theta, k)?,
+                    helix_radius.eval_dual(theta, k)?,
+                    height.eval_dual(theta, k)?,
+                    turns.eval_dual(theta, k)?,
+                ) {
+                    let tube = vcad_kernel_sweep::TubePanels::new(r, radius, h, t)
+                        .map_err(|e| CoreError::CadBuild(format!("node {i} sweep_helix: {e}")))?;
+                    let mut out = Vec::with_capacity(brep.geometry.surfaces.len());
+                    for net in tube.nets() {
+                        out.push(SurfDeriv {
+                            bspline_cps: net
+                                .into_iter()
+                                .enumerate()
+                                .map(|(j, p)| (j, DVec3::from_arr(p).dual()))
+                                .collect(),
+                            ..Default::default()
+                        });
+                    }
+                    for (center, tangent) in tube.ends() {
+                        let n = DVec3::from_arr(tangent);
+                        out.push(SurfDeriv {
+                            vel: DVec3::from_arr(center).dual(),
+                            omega: n.real().cross(n.dual()),
+                            ..Default::default()
+                        });
+                    }
+                    stats.analytical_steps += 1;
+                    Some(out)
+                } else {
+                    None
+                }
+            }
             NodeOp::SweepCircle {
                 profile_radius, path_radius, path_center, path_normal, ..
             } => {
@@ -1480,7 +1520,6 @@ fn synthesize_param_analytical(
             | NodeOp::Extrude { .. }
             | NodeOp::Revolve { .. }
             | NodeOp::Loft { .. }
-            | NodeOp::SweepHelix { .. }
             | NodeOp::Fillet { .. }
             | NodeOp::Chamfer { .. }
             | NodeOp::EdgeBlend { .. }

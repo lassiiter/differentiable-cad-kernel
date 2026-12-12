@@ -25,10 +25,12 @@
 //! ```
 
 mod frenet;
+mod helical_tube;
 mod loft;
 mod sweep;
 
 pub use frenet::FrenetFrame;
+pub use helical_tube::{helical_tube, TubePanels};
 pub use loft::{loft, LoftMode, LoftOptions};
 pub use sweep::{sweep, sweep_cylindrical, CylindricalPath, Helix, SweepOptions, DEFAULT_SEG_DEG};
 

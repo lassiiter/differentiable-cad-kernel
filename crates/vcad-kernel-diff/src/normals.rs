@@ -275,7 +275,7 @@ pub fn evaluate_corner_normals_at(
     let ci = checked_index(brep, plan)?;
     let topo = &brep.topology;
     let mut normals = Vec::with_capacity(plan.corners.len());
-    for &(node_idx, face_slot) in &plan.corners {
+    for (corner, &(node_idx, face_slot)) in plan.corners.iter().enumerate() {
         let face_id = *ci
             .faces
             .get(face_slot as usize)
@@ -286,6 +286,11 @@ pub fn evaluate_corner_normals_at(
         let x = *positions
             .get(node_idx as usize)
             .ok_or(FrozenError::RecipeOutOfRange)?;
+        if let Some(Some(uv)) = plan.patch_uv.get(corner) {
+            let n = *surface.normal(*uv);
+            normals.push(if reversed { -n } else { n });
+            continue;
+        }
         let (n, _) = dual_surface_normal(surface, reversed, &[], x, Vec3::new(0.0, 0.0, 0.0))?;
         normals.push(n);
     }
@@ -304,7 +309,7 @@ pub fn evaluate_corner_normals_with_sensitivity(
     let topo = &brep.topology;
     let mut normals = Vec::with_capacity(plan.corners.len());
     let mut normal_vels = Vec::with_capacity(plan.corners.len());
-    for &(node_idx, face_slot) in &plan.corners {
+    for (corner, &(node_idx, face_slot)) in plan.corners.iter().enumerate() {
         let face_id = *ci
             .faces
             .get(face_slot as usize)
@@ -316,6 +321,19 @@ pub fn evaluate_corner_normals_with_sensitivity(
         let ni = node_idx as usize;
         let x = seam.positions[ni];
         let v = seam.velocities[ni];
+        if let Some(Some(uv)) = plan.patch_uv.get(corner) {
+            let DualSurface::BSpline(bs) = lift_surface(surface, seeding.get(sidx))? else {
+                return Err(DiffError::DowncastFailed(surface.surface_type()));
+            };
+            let (_, su, sv, ..) = bs.eval_derivs(uv.x, uv.y);
+            let sign = if reversed { -1.0 } else { 1.0 };
+            let (n, dn) = dnormalize(dcross(su, sv))
+                .map(|n| split_dvec(n, sign))
+                .unwrap_or((Vec3::z() * sign, Vec3::new(0., 0., 0.)));
+            normals.push(n);
+            normal_vels.push(dn);
+            continue;
+        }
         let (n, dn) = dual_surface_normal(surface, reversed, seeding.get(sidx), x, v)?;
         normals.push(n);
         normal_vels.push(dn);
@@ -352,7 +370,9 @@ pub fn evaluate_with_normals_pullback(
     let axes = [Vec3::x(), Vec3::y(), Vec3::z()];
     let zero = Vec3::new(0.0, 0.0, 0.0);
 
-    for (&(node_idx, face_slot), &wn) in plan.corners.iter().zip(normal_gradient) {
+    for (corner, (&(node_idx, face_slot), &wn)) in
+        plan.corners.iter().zip(normal_gradient).enumerate()
+    {
         if wn.x == 0.0 && wn.y == 0.0 && wn.z == 0.0 {
             continue;
         }
@@ -366,6 +386,26 @@ pub fn evaluate_with_normals_pullback(
         let kind = surface.surface_type();
         let reversed = face.orientation == Orientation::Reversed;
         let x = plan.base_positions[node_idx as usize];
+
+        // Material coordinates are fixed on untrimmed panels. Transpose
+        // normalize(Su x Sv) once, then distribute to the local controls.
+        if let Some(Some(uv)) = plan.patch_uv.get(corner) {
+            let bs = downcast::<BSplineSurface>(surface, kind)?;
+            let (_, su, sv, ..) = bs.eval_derivs(uv.x, uv.y);
+            let cross = su.cross(sv);
+            let length = cross.norm();
+            if length > 1e-15 {
+                let n = cross / length;
+                let sign = if reversed { -1.0 } else { 1.0 };
+                let g = (wn - n * n.dot(wn)) * (sign / length);
+                let (gu, gv) = (sv.cross(g), g.cross(su));
+                let cot = direct_cots.entry(sidx).or_default();
+                for (idx, du, dv) in bs.basis_partials(uv.x, uv.y) {
+                    *cot.bspline_cps.entry(idx).or_insert(zero) += gu * du + gv * dv;
+                }
+            }
+            continue;
+        }
 
         // 1. Position-mediated normal chain rule: (∂N/∂x)^T · wn -> eff_mesh_grad[node_idx].
         if kind != SurfaceKind::Plane {

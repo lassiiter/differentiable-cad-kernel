@@ -8741,6 +8741,9 @@ fn tessellate_bspline_face(
 ) -> TriangleMesh {
     let face = &topo.faces[face_id];
     let surface = &geom.surfaces[face.surface_index];
+    if let Some(grid) = face.bezier_grid {
+        return spline_grid(surface.as_ref(), patch_steps(grid, params), reversed, None);
+    }
 
     let loops = face_loop_points(topo, geom, face_id, params);
     if let Some(mesh) =
@@ -8753,6 +8756,19 @@ fn tessellate_bspline_face(
     let n_u = (params.circle_segments * 2).max(16) as usize;
     let n_v = (params.circle_segments * 2).max(16) as usize;
 
+    spline_grid(surface.as_ref(), [n_u, n_v], reversed, None)
+}
+
+fn patch_steps(grid: [(u32, u32); 2], params: &TessellationParams) -> [usize; 2] {
+    grid.map(|(min, per_turn)| params.circle_segments.div_ceil(per_turn).max(min).max(2) as usize)
+}
+
+fn spline_grid(
+    surface: &dyn vcad_kernel_geom::Surface,
+    [n_u, n_v]: [usize; 2],
+    reversed: bool,
+    mut samples: Option<(&mut Vec<Point3>, &mut Vec<Point2>)>,
+) -> TriangleMesh {
     let mut mesh = TriangleMesh::new();
 
     // Get UV domain
@@ -8765,6 +8781,10 @@ fn tessellate_bspline_face(
             let u = u_min + (u_max - u_min) * (i as f64 / n_u as f64);
             let uv = Point2::new(u, v);
             let pt = surface.evaluate(uv);
+            if let Some((positions, coords)) = &mut samples {
+                positions.push(pt);
+                coords.push(uv);
+            }
             let normal = *surface.normal(uv);
 
             mesh.vertices.push(pt.x as f32);

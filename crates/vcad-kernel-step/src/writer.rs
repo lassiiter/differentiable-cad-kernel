@@ -826,7 +826,53 @@ impl<'a> StepWriter<'a> {
             let start_vid = self.solid.topology.half_edges[he].origin;
             let end_vid = self.solid.topology.half_edge_dest(he);
             self.share_curves = self.solid.topology.half_edges[he].twin.is_none();
-            let step_edge = if let Some((center, radius, normal)) = self.corner_arc(he) {
+            let step_edge = if let Some((id, side, flip)) = self.solid.topology.bezier_side(he) {
+                // A clamped panel's boundary is exactly its outer control
+                // row or column. Share one curve between both incident faces.
+                let idx = self.solid.topology.faces[id].surface_index;
+                let b = self.solid.geometry.surfaces[idx]
+                    .as_any()
+                    .downcast_ref::<BSplineSurface>()
+                    .ok_or_else(|| StepError::UnsupportedEntity("invalid Bezier support".into()))?;
+                let count = if side % 2 == 0 { b.n_u } else { b.n_v };
+                let points: Vec<_> = (0..count)
+                    .map(|k| {
+                        let i = if (side >= 2) ^ flip { count - 1 - k } else { k };
+                        b.control_points[match side {
+                            0 => i,
+                            1 => (i + 1) * b.n_u - 1,
+                            2 => (b.n_v - 1) * b.n_u + i,
+                            _ => i * b.n_u,
+                        }]
+                    })
+                    .collect();
+                let refs = points
+                    .iter()
+                    .map(|p| {
+                        let pid = self.alloc_id();
+                        self.emit(pid, &write_cartesian_point(p, ""));
+                        format!("#{pid}")
+                    })
+                    .collect::<Vec<_>>()
+                    .join(",");
+                let cid = self.alloc_id();
+                self.emit(cid, &format!(
+                    "B_SPLINE_CURVE_WITH_KNOTS('',{},({refs}),.UNSPECIFIED.,.F.,.F.,({count},{count}),(0.,1.),.UNSPECIFIED.)",
+                    count - 1
+                ));
+                let eid = self.alloc_id();
+                self.emit(
+                    eid,
+                    &write_edge_curve(
+                        "",
+                        self.vertex_map[&start_vid],
+                        self.vertex_map[&end_vid],
+                        cid,
+                        true,
+                    ),
+                );
+                (eid, true)
+            } else if let Some((center, radius, normal)) = self.corner_arc(he) {
                 self.write_arc_edge_curve(
                     self.vertex_map[&start_vid],
                     self.vertex_map[&end_vid],

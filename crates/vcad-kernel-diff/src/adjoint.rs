@@ -551,6 +551,14 @@ pub fn evaluate_with_pullback(
                 };
                 let kind = brep.geometry.surfaces[surface_index].surface_type();
                 let uv = vcad_kernel_math::Point2::new(u, v);
+                if kind == SurfaceKind::BSpline {
+                    let surf = brep.geometry.surfaces[surface_index].as_ref();
+                    anchor_check(i, &surf.evaluate(uv), &plan.base_positions[i])?;
+                    let cot = cots.entry(surface_index).or_default();
+                    cot.translate += w;
+                    accumulate_parametric_uv(surf, u, v, w, cot)?;
+                    continue;
+                }
                 // Basis index layout per face slot:
                 //   0..=2: unit translations
                 //   3..=5: unit rotations (for analytic kinds with `has_rotate`)

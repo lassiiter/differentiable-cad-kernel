@@ -288,9 +288,8 @@ def test_topology_change_detection_and_trust_region_recovery(monkeypatch) -> Non
     assert reused_in_backward > 0
 
 
-def test_bilinear_sweep_and_gpu_pose_composition() -> None:
-    # 1. Twisted helical sweep emits Bilinear surfaces -> Sprint 4B differentiates
-    # Bilinear surfaces end-to-end (both positions and analytical corner normals!).
+def test_helical_sweep_and_gpu_pose_composition() -> None:
+    # Exercise both spline positions and analytical split corner normals.
     m_hx = dc.Model()
     pr = m_hx.param("profile_r", 1.0)
     hr = m_hx.param("helix_r", 6.0)
@@ -300,7 +299,7 @@ def test_bilinear_sweep_and_gpu_pose_composition() -> None:
     v_hx, f_hx, n_hx, af_hx, _, meta_hx = prog_hx.forward_with_normals(
         th_hx, circle_segments=12, height_segments=2, retain_handle=True
     )
-    assert meta_hx.census["bilinear"] > 0 and not meta_hx.all_analytic
+    assert meta_hx.census["bspline"] > 0 and not meta_hx.all_analytic
     light = torch.tensor([0.4, -0.6, 0.7], dtype=torch.float64)
     light = light / torch.linalg.norm(light)
     loss_hx = mesh_signed_volume(v_hx, f_hx) + 5.0 * ((n_hx * light).sum(dim=-1) ** 2).sum()

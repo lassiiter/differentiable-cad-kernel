@@ -885,9 +885,11 @@ name = "vcad-kernel-sweep"
 version = "0.11.0"
 dependencies = [
  "rustc-hash",
+ "tang",
  "thiserror",
  "vcad-kernel-geom",
  "vcad-kernel-math",
+ "vcad-kernel-nurbs",
  "vcad-kernel-primitives",
  "vcad-kernel-sketch",
  "vcad-kernel-tessellate",

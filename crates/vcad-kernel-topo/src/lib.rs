@@ -88,6 +88,10 @@ pub struct Face {
     pub surface_index: usize,
     /// Whether the face normal agrees with the surface normal.
     pub orientation: Orientation,
+    /// Complete clamped Bezier patch, with corners (00,10,11,01) in loop
+    /// order. Each axis stores (minimum steps, patches per full turn).
+    /// Unset for arbitrary trims, even on spline supports.
+    pub bezier_grid: Option<[(u32, u32); 2]>,
     /// The shell this face belongs to.
     pub shell: Option<ShellId>,
 }
@@ -226,6 +230,7 @@ impl Topology {
             inner_loops: Vec::new(),
             surface_index,
             orientation,
+            bezier_grid: None,
             shell: None,
         });
         self.loops[outer_loop].face = Some(face_id);
@@ -234,8 +239,27 @@ impl Topology {
 
     /// Add an inner loop (hole) to a face.
     pub fn add_inner_loop(&mut self, face_id: FaceId, inner_loop: LoopId) {
+        self.faces[face_id].bezier_grid = None;
         self.faces[face_id].inner_loops.push(inner_loop);
         self.loops[inner_loop].face = Some(face_id);
+    }
+
+    /// Identify a complete patch side and its direction relative to the
+    /// requested half-edge. Side indices follow the patch's outer loop.
+    pub fn bezier_side(&self, he: HalfEdgeId) -> Option<(FaceId, usize, bool)> {
+        let twin = self.half_edges.get(he)?.twin;
+        for edge in std::iter::once(he).chain(twin) {
+            let id = self.loops.get(self.half_edges.get(edge)?.loop_id?)?.face?;
+            let f = self.faces.get(id)?;
+            if f.bezier_grid.is_some()
+                && f.inner_loops.is_empty()
+                && self.loop_len(f.outer_loop) == 4
+            {
+                let side = self.loop_half_edges(f.outer_loop).position(|e| e == edge)?;
+                return Some((id, side, edge != he));
+            }
+        }
+        None
     }
 
     /// Create a shell from a set of faces.

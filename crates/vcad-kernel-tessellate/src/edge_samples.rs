@@ -261,6 +261,24 @@ pub(crate) fn edge_interior_samples(
     if va == vb {
         return Vec::new();
     }
+    if let Some((id, side, flip)) = topo.bezier_side(he) {
+        let face = &topo.faces[id];
+        let n = crate::patch_steps(face.bezier_grid.unwrap(), params)[side % 2];
+        let surface = &geom.surfaces[face.surface_index];
+        return (1..n)
+            .map(|i| {
+                let k = if (side >= 2) ^ flip { n - i } else { i };
+                let t = k as f64 / n as f64;
+                let (u, v) = match side {
+                    0 => (t, 0.),
+                    1 => (1., t),
+                    2 => (t, 1.),
+                    _ => (0., t),
+                };
+                surface.evaluate(vcad_kernel_math::Point2::new(u, v))
+            })
+            .collect();
+    }
     // Canonical direction: always sample from the lower vertex key, so the
     // two faces sharing this edge compute bit-identical points.
     let (lo, hi, flip) = if va < vb {

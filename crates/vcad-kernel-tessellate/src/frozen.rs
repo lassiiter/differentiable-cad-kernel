@@ -440,6 +440,9 @@ pub struct FrozenPlan {
     /// analytical normals across curved faces (for `nvdiffrast` `dr.interpolate`
     /// and OpenUSD rendering).
     pub corners: Vec<(u32, u32)>,
+    /// Material coordinates of split corners on complete Bezier panels.
+    /// Empty if there are no such panels.
+    pub patch_uv: Vec<Option<Point2>>,
     /// Triangles as indices into `corners` (`attr_idx` parallel to `triangles`).
     pub attr_triangles: Vec<[u32; 3]>,
     /// Canonical B-rep face slot owning each triangle (parallel to `triangles`).
@@ -903,11 +906,20 @@ fn tessellate_face_for_capture(
     params: &TessellationParams,
     precise: &mut Vec<Point3>,
     rulings: &mut Vec<crate::Ruling>,
+    patch_uv: &mut Vec<Point2>,
 ) -> crate::TriangleMesh {
     let topo = &brep.topology;
     let face = &topo.faces[face_id];
     let surface = &brep.geometry.surfaces[face.surface_index];
     let reversed = face.orientation == Orientation::Reversed;
+    if let Some(grid) = face.bezier_grid {
+        return crate::spline_grid(
+            surface.as_ref(),
+            crate::patch_steps(grid, params),
+            reversed,
+            Some((precise, patch_uv)),
+        );
+    }
 
     if surface.surface_type() == SurfaceKind::Plane && topo.loop_len(face.outer_loop) <= 1 {
         return crate::tessellate_degenerate_cap(brep, face_id, params, reversed);
@@ -1064,6 +1076,7 @@ fn capture_plan_inner(
     let mut node_kinds: Vec<SurfaceKind> = Vec::new();
     let mut triangles: Vec<[u32; 3]> = Vec::new();
     let mut corners: Vec<(u32, u32)> = Vec::new();
+    let mut patch_uv = Vec::new();
     let mut attr_triangles: Vec<[u32; 3]> = Vec::new();
     let mut triangle_faces: Vec<u32> = Vec::new();
     let mut corner_map: HashMap<(u32, u32), u32> = HashMap::new();
@@ -1109,7 +1122,15 @@ fn capture_plan_inner(
         let kind = surface.surface_type();
         let mut precise = Vec::new();
         let mut local_rulings = Vec::new();
-        let mesh = tessellate_face_for_capture(brep, face_id, params, &mut precise, &mut local_rulings);
+        let mut coords = Vec::new();
+        let mesh = tessellate_face_for_capture(
+            brep,
+            face_id,
+            params,
+            &mut precise,
+            &mut local_rulings,
+            &mut coords,
+        );
         debug_assert!(precise.is_empty() || precise.len() == mesh.num_vertices());
         if mesh.indices.is_empty() {
             // A degenerate-cap loop that carries holes needs the CDT path
@@ -1176,12 +1197,23 @@ fn capture_plan_inner(
                     best = Some((idx, d2));
                 }
             }
-            let (recipe, position) = match best.map(|(idx, _)| idx) {
-                Some(idx) => (
+            let (recipe, position) = match (coords.get(v), best.map(|(idx, _)| idx)) {
+                // The grid includes its boundary. Treat even a shared
+                // corner as a material spline sample: tangent panels do
+                // not supply independent implicit vertex equations.
+                (Some(uv), _) => (
+                    NodeRecipe::SurfaceUv {
+                        face: fi as u32,
+                        u: uv.x,
+                        v: uv.y,
+                    },
+                    p,
+                ),
+                (_, Some(idx)) => (
                     NodeRecipe::TopoVertex { vertex: idx },
                     topo.vertices[ci.vertices[idx as usize]].point,
                 ),
-                None => {
+                (_, None) => {
                     let uv = invert_uv(surface, &p)?;
                     // Canonical base position: the exact f64 surface
                     // evaluation at the frozen (u, v), not the f32 point
@@ -1210,6 +1242,12 @@ fn capture_plan_inner(
                     let e = existing as usize;
                     let merged: Option<(NodeRecipe, Point3, SurfaceKind)> = match (nodes[e], recipe)
                     {
+                        (NodeRecipe::SurfaceUv { face, .. }, _)
+                            if topo.faces[ci.faces[face as usize]].bezier_grid.is_some() =>
+                        {
+                            None
+                        }
+                        _ if !coords.is_empty() => Some((recipe, position, kind)),
                         (NodeRecipe::TopoVertex { .. }, _) => None,
                         (_, NodeRecipe::TopoVertex { .. }) => Some((recipe, position, kind)),
                         (NodeRecipe::Boundary { .. }, _) | (_, NodeRecipe::Boundary { .. }) => None,
@@ -1306,16 +1344,20 @@ fn capture_plan_inner(
             if a == b || b == c || c == a {
                 continue; // degenerate after cross-face dedup
             }
-            let mut corner_of = |node_idx: u32| -> u32 {
+            let mut corner_of = |node_idx: u32, local: u32| -> u32 {
                 *corner_map.entry((node_idx, fi_u32)).or_insert_with(|| {
                     let cid = corners.len() as u32;
+                    if !coords.is_empty() {
+                        patch_uv.resize(corners.len(), None);
+                        patch_uv.push(Some(coords[local as usize]));
+                    }
                     corners.push((node_idx, fi_u32));
                     cid
                 })
             };
-            let ca = corner_of(a);
-            let cb = corner_of(b);
-            let cc = corner_of(c);
+            let ca = corner_of(a, tri[0]);
+            let cb = corner_of(b, tri[1]);
+            let cc = corner_of(c, tri[2]);
             triangles.push([a, b, c]);
             attr_triangles.push([ca, cb, cc]);
             triangle_faces.push(fi_u32);
@@ -1338,6 +1380,7 @@ fn capture_plan_inner(
         base_positions,
         triangles,
         corners,
+        patch_uv,
         attr_triangles,
         triangle_faces,
     })
@@ -1466,6 +1509,10 @@ fn evaluate_plan_impl(
                 if d2 > worst {
                     worst = d2;
                     worst_node = node;
+                    // Remaining samples can only increase the maximum.
+                    if best.is_some_and(|(_, bd, _)| worst >= bd) {
+                        break;
+                    }
                 }
             }
             if best.map(|(_, bd, _)| worst < bd).unwrap_or(true) {

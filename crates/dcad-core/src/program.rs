@@ -10,7 +10,7 @@ use vcad_kernel_fillet::{
 use vcad_kernel_math::{Dir3, Point2, Point3, Transform, Vec3};
 use vcad_kernel_primitives::BRepSolid;
 use vcad_kernel_sketch::{SketchProfile, SketchSegment};
-use vcad_kernel_sweep::{Helix, LoftMode, LoftOptions, SweepOptions};
+use vcad_kernel_sweep::{helical_tube, LoftMode, LoftOptions};
 
 use crate::error::CoreError;
 use crate::expr::{collect_vec3, eval_vec3, Expr};
@@ -1100,22 +1100,13 @@ impl Program {
                 } => {
                     let pr = profile_radius.eval(theta)?;
                     let hr = helix_radius.eval(theta)?;
-                    let p = pitch.eval(theta)?;
+                    // Explicit height and turns determine the pitch.
+                    pitch.eval(theta)?;
                     let h = height.eval(theta)?;
                     let t = turns.eval(theta)?;
-                    let prof = SketchProfile::circle(
-                        Point3::origin(),
-                        Vec3::z(),
-                        pr,
-                        (*profile_segments).max(4),
-                    );
-                    let path = Helix::new(hr, p, h, t);
-                    let opts = SweepOptions {
-                        path_segments: *path_segments,
-                        ..Default::default()
-                    };
-                    Solid::sweep(prof, &path, opts)
-                        .map_err(|e| CoreError::CadBuild(format!("node {i} sweep_helix: {e}")))?
+                    let tube = helical_tube(pr, hr, h, t, *profile_segments, *path_segments)
+                        .map_err(|e| CoreError::CadBuild(format!("node {i} sweep_helix: {e}")))?;
+                    Solid::from_brep(tube)
                 }
                 NodeOp::Union { a, b } => run_boolean(i, &solids[*a], &solids[*b], BooleanOp::Union)?,
                 NodeOp::Difference { a, b } => {

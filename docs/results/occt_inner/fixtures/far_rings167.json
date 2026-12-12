@@ -1,0 +1,4919 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "aae6d3133912330fa8925b3e88d4949bdb743a9b36771b299dcb850c4dd05ef7",
+      "autograd.py": "8a68710fd4e325be3c68cb709f6fbc0c1a2ec412625bfc479cc6f08ad1f798c0",
+      "cad.py": "aee0bff8044aa5d8ade2d9a275b637068e12942a47a58fc54ce149de37167ea6",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "cases": [
+    {
+      "angle": 0.0,
+      "t": 0.0,
+      "radius": 0.625,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 9.992007221626409e-16
+        },
+        {
+          "n": 64,
+          "max_angle_error": 9.992007221626409e-16
+        }
+      ],
+      "radial_error": 4.440892098500626e-16,
+      "volume": 504.11153585646275,
+      "polygon_error": 5.115907697472721e-13,
+      "gradient": [
+        22.5,
+        112.0247857458805,
+        -17.643085261279687
+      ],
+      "gradient_error": [
+        0.0,
+        0.0,
+        -1.9587780286656198e-09
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 0.0,
+      "radius": 0.625,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 1.8457457784393227e-15
+        },
+        {
+          "n": 96,
+          "max_angle_error": 1.8457457784393227e-15
+        }
+      ],
+      "radial_error": 5.551115123125783e-16,
+      "volume": 504.10661097120646,
+      "polygon_error": -2.2737367544323206e-13,
+      "gradient": [
+        22.5,
+        112.02369132693481,
+        -17.658844894099158
+      ],
+      "gradient_error": [
+        0.0,
+        -1.4210854715202004e-14,
+        -1.9605330692229472e-09
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 0.0,
+      "radius": 0.625,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 1.5890067039947553e-15
+        },
+        {
+          "n": 192,
+          "max_angle_error": 1.5890067039947553e-15
+        }
+      ],
+      "radial_error": 5.551115123125783e-16,
+      "volume": 504.10365477382624,
+      "polygon_error": 9.663381206337363e-13,
+      "gradient": [
+        22.5,
+        112.0230343941834,
+        -17.668304725720702
+      ],
+      "gradient_error": [
+        0.0,
+        0.0,
+        -1.961588225185551e-09
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 0.0,
+      "radius": 1.25,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 1.2212453270876722e-15
+        },
+        {
+          "n": 64,
+          "max_angle_error": 1.2212453270876722e-15
+        }
+      ],
+      "radial_error": 4.440892098500626e-16,
+      "volume": 487.5711434258488,
+      "polygon_error": -5.684341886080802e-14,
+      "gradient": [
+        22.5,
+        108.34914298352196,
+        -35.28617052647693
+      ],
+      "gradient_error": [
+        0.0,
+        -1.4210854715202004e-14,
+        -7.835112114662479e-09
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 0.0,
+      "radius": 1.25,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 1.457167719820518e-15
+        },
+        {
+          "n": 96,
+          "max_angle_error": 1.457167719820518e-15
+        }
+      ],
+      "radial_error": 4.440892098500626e-16,
+      "volume": 487.55144388482773,
+      "polygon_error": 1.0231815394945443e-12,
+      "gradient": [
+        22.5,
+        108.34476530773925,
+        -35.31768979211936
+      ],
+      "gradient_error": [
+        0.0,
+        -1.4210854715202004e-14,
+        -7.842110960609716e-09
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 0.0,
+      "radius": 1.25,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 1.519617764955683e-15
+        },
+        {
+          "n": 192,
+          "max_angle_error": 1.519617764955683e-15
+        }
+      ],
+      "radial_error": 4.440892098500626e-16,
+      "volume": 487.53961909530045,
+      "polygon_error": -6.252776074688882e-13,
+      "gradient": [
+        22.5,
+        108.34213757673356,
+        -35.33660945536455
+      ],
+      "gradient_error": [
+        0.0,
+        -1.4210854715202004e-14,
+        -7.846324479032774e-09
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 0.0,
+      "radius": 2.3,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 9.992007221626409e-16
+        },
+        {
+          "n": 64,
+          "max_angle_error": 9.992007221626409e-16
+        }
+      ],
+      "radial_error": 8.881784197001252e-16,
+      "volume": 434.9594631825539,
+      "polygon_error": 0.0,
+      "gradient": [
+        22.5,
+        96.65765848501196,
+        -64.92655375430094
+      ],
+      "gradient_error": [
+        0.0,
+        -1.4210854715202004e-14,
+        0.0
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 0.0,
+      "radius": 2.3,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 1.8457457784393227e-15
+        },
+        {
+          "n": 96,
+          "max_angle_error": 1.8457457784393227e-15
+        }
+      ],
+      "radial_error": 8.881784197001252e-16,
+      "volume": 434.8927684164707,
+      "polygon_error": 1.3073986337985843e-12,
+      "gradient": [
+        22.5,
+        96.64283742588206,
+        -64.98454920307015
+      ],
+      "gradient_error": [
+        0.0,
+        -1.4210854715202004e-14,
+        -1.4210854715202004e-14
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 0.0,
+      "radius": 2.3,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 1.519617764955683e-15
+        },
+        {
+          "n": 192,
+          "max_angle_error": 1.519617764955683e-15
+        }
+      ],
+      "radial_error": 8.881784197001252e-16,
+      "volume": 434.85273440905013,
+      "polygon_error": -1.3073986337985843e-12,
+      "gradient": [
+        22.5,
+        96.63394097978917,
+        -65.01936138343355
+      ],
+      "gradient_error": [
+        0.0,
+        -2.842170943040401e-14,
+        -1.4210854715202004e-14
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 100000.0,
+      "radius": 0.625,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 4.471323311605602e-11
+        },
+        {
+          "n": 64,
+          "max_angle_error": 4.471323311605602e-11
+        }
+      ],
+      "radial_error": 9.260925359910743e-12,
+      "volume": 504.1115358564446,
+      "polygon_error": -1.7621459846850485e-11,
+      "gradient": [
+        22.5,
+        112.02478574587639,
+        -17.64308526130913
+      ],
+      "gradient_error": [
+        0.0,
+        -4.106937012693379e-12,
+        -1.9882193669218395e-09
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 100000.0,
+      "radius": 0.625,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 5.576290817987939e-11
+        },
+        {
+          "n": 96,
+          "max_angle_error": 5.576290817987939e-11
+        }
+      ],
+      "radial_error": 1.4141798843070319e-11,
+      "volume": 504.10661097116207,
+      "polygon_error": -4.462208380573429e-11,
+      "gradient": [
+        22.5,
+        112.02369132692492,
+        -17.65884489417063
+      ],
+      "gradient_error": [
+        0.0,
+        -9.904965736495797e-12,
+        -2.0320065630130557e-09
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 100000.0,
+      "radius": 0.625,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 6.354446829837102e-11
+        },
+        {
+          "n": 192,
+          "max_angle_error": 6.354446829837102e-11
+        }
+      ],
+      "radial_error": 1.5688339516373162e-11,
+      "volume": 504.10365477378826,
+      "polygon_error": -3.700506567838602e-11,
+      "gradient": [
+        22.5,
+        112.02303439417517,
+        -17.66830472577988
+      ],
+      "gradient_error": [
+        0.0,
+        -8.22808488010196e-12,
+        -2.020765776933331e-09
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 100000.0,
+      "radius": 1.25,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 1.5307588530077965e-11
+        },
+        {
+          "n": 64,
+          "max_angle_error": 1.5307588530077965e-11
+        }
+      ],
+      "radial_error": 1.4007461857090675e-11,
+      "volume": 487.5711434258017,
+      "polygon_error": -4.7123194235609844e-11,
+      "gradient": [
+        22.5,
+        108.3491429835113,
+        -35.286170526515356
+      ],
+      "gradient_error": [
+        0.0,
+        -1.0672351891116705e-11,
+        -7.873538265812385e-09
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 100000.0,
+      "radius": 1.25,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 2.797821696542968e-11
+        },
+        {
+          "n": 96,
+          "max_angle_error": 2.797821696542968e-11
+        }
+      ],
+      "radial_error": 1.4961143435243685e-11,
+      "volume": 487.5514438847513,
+      "polygon_error": -7.543121682829224e-11,
+      "gradient": [
+        22.5,
+        108.34476530772304,
+        -35.31768979217784
+      ],
+      "gradient_error": [
+        0.0,
+        -1.6228796084760688e-11,
+        -7.900588627762772e-09
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 100000.0,
+      "radius": 1.25,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 3.285974964351013e-11
+        },
+        {
+          "n": 192,
+          "max_angle_error": 3.285974964351013e-11
+        }
+      ],
+      "radial_error": 1.563704721263548e-11,
+      "volume": 487.5396190952715,
+      "polygon_error": -2.955857780762017e-11,
+      "gradient": [
+        22.5,
+        108.3421375767273,
+        -35.336609455387126
+      ],
+      "gradient_error": [
+        0.0,
+        -6.281197784119286e-12,
+        -7.868898421747872e-09
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 100000.0,
+      "radius": 2.3,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 7.666423051944093e-12
+        },
+        {
+          "n": 64,
+          "max_angle_error": 7.666423051944093e-12
+        }
+      ],
+      "radial_error": 1.4126477765330492e-11,
+      "volume": 434.95946318260167,
+      "polygon_error": 4.774847184307873e-11,
+      "gradient": [
+        22.5,
+        96.65765848502217,
+        -64.92655375419885
+      ],
+      "gradient_error": [
+        0.0,
+        1.0189182830799837e-11,
+        1.020907802740112e-10
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 100000.0,
+      "radius": 2.3,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 1.367832236365274e-11
+        },
+        {
+          "n": 96,
+          "max_angle_error": 1.367832236365274e-11
+        }
+      ],
+      "radial_error": 1.5661250074572308e-11,
+      "volume": 434.8927684165304,
+      "polygon_error": 6.0992988437647e-11,
+      "gradient": [
+        22.5,
+        96.64283742589551,
+        -64.98454920296163
+      ],
+      "gradient_error": [
+        0.0,
+        1.3429257705865894e-11,
+        1.084998757505673e-10
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 100000.0,
+      "radius": 2.3,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 1.6351330012209786e-11
+        },
+        {
+          "n": 192,
+          "max_angle_error": 1.6351330012209786e-11
+        }
+      ],
+      "radial_error": 1.5661250074572308e-11,
+      "volume": 434.85273440907713,
+      "polygon_error": 2.5693225325085223e-11,
+      "gradient": [
+        22.5,
+        96.63394097979452,
+        -65.01936138334088
+      ],
+      "gradient_error": [
+        0.0,
+        5.314859663485549e-12,
+        9.265477274311706e-11
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 10000000.0,
+      "radius": 0.625,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 4.672612630152173e-09
+        },
+        {
+          "n": 64,
+          "max_angle_error": 4.672612630152173e-09
+        }
+      ],
+      "radial_error": 1.9894932368202944e-09,
+      "volume": 504.1115358574444,
+      "polygon_error": 9.821405910770409e-10,
+      "gradient": [
+        22.5,
+        112.0247857460987,
+        -17.643085259708638
+      ],
+      "gradient_error": [
+        0.0,
+        2.1820767415192677e-10,
+        -3.8772896004957147e-10
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 10000000.0,
+      "radius": 0.625,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 7.1218514835491575e-09
+        },
+        {
+          "n": 96,
+          "max_angle_error": 7.1218514835491575e-09
+        }
+      ],
+      "radial_error": 1.3114130892333264e-09,
+      "volume": 504.1066109701667,
+      "polygon_error": -1.0400071914773434e-09,
+      "gradient": [
+        22.5,
+        112.02369132670339,
+        -17.658844895765462
+      ],
+      "gradient_error": [
+        0.0,
+        -2.3143797989177983e-10,
+        -3.6268374969949946e-09
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 10000000.0,
+      "radius": 0.625,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 7.312881279697425e-09
+        },
+        {
+          "n": 192,
+          "max_angle_error": 7.312881279697425e-09
+        }
+      ],
+      "radial_error": 1.9894932368202944e-09,
+      "volume": 504.10365477529973,
+      "polygon_error": 1.474461441830499e-09,
+      "gradient": [
+        22.5,
+        112.02303439451173,
+        -17.668304723356687
+      ],
+      "gradient_error": [
+        0.0,
+        3.283275873400271e-10,
+        4.0242653653876914e-10
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 10000000.0,
+      "radius": 1.25,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 2.1102061209532508e-09
+        },
+        {
+          "n": 64,
+          "max_angle_error": 2.1102061209532508e-09
+        }
+      ],
+      "radial_error": 1.841166330507349e-09,
+      "volume": 487.5711434343725,
+      "polygon_error": 8.523670658178162e-09,
+      "gradient": [
+        22.5,
+        108.34914298541601,
+        -35.28617051965838
+      ],
+      "gradient_error": [
+        0.0,
+        1.8940369272968383e-09,
+        -1.0165592811972601e-09
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 10000000.0,
+      "radius": 1.25,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 2.8845306559999173e-09
+        },
+        {
+          "n": 96,
+          "max_angle_error": 2.8845306559999173e-09
+        }
+      ],
+      "radial_error": 1.841166330507349e-09,
+      "volume": 487.55144388947673,
+      "polygon_error": 4.650019036489539e-09,
+      "gradient": [
+        22.5,
+        108.3447653087726,
+        -35.317689788399406
+      ],
+      "gradient_error": [
+        0.0,
+        1.0333280897611985e-09,
+        -4.1221568380933604e-09
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 10000000.0,
+      "radius": 1.25,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 3.748008937931591e-09
+        },
+        {
+          "n": 192,
+          "max_angle_error": 3.748008937931591e-09
+        }
+      ],
+      "radial_error": 1.841166330507349e-09,
+      "volume": 487.53961909868445,
+      "polygon_error": 3.383377134014154e-09,
+      "gradient": [
+        22.5,
+        108.34213757748442,
+        -35.336609452661385
+      ],
+      "gradient_error": [
+        0.0,
+        7.508447197324131e-10,
+        -5.143157011389121e-09
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 10000000.0,
+      "radius": 2.3,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 1.381295133828786e-09
+        },
+        {
+          "n": 64,
+          "max_angle_error": 1.381295133828786e-09
+        }
+      ],
+      "radial_error": 1.6977841355014789e-09,
+      "volume": 434.95946318461046,
+      "polygon_error": 2.056538050965173e-09,
+      "gradient": [
+        22.5,
+        96.657658485469,
+        -64.92655373237456
+      ],
+      "gradient_error": [
+        0.0,
+        4.5702108764089644e-10,
+        2.1926382487436058e-08
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 10000000.0,
+      "radius": 2.3,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 2.6687137361092184e-09
+        },
+        {
+          "n": 96,
+          "max_angle_error": 2.6687137361092184e-09
+        }
+      ],
+      "radial_error": 1.7386700967847446e-09,
+      "volume": 434.8927684176029,
+      "polygon_error": 1.1335146155033726e-09,
+      "gradient": [
+        22.5,
+        96.64283742613412,
+        -64.98454918152602
+      ],
+      "gradient_error": [
+        0.0,
+        2.5204371922882274e-10,
+        2.1544110495597124e-08
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 10000000.0,
+      "radius": 2.3,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 1.8352726768866567e-09
+        },
+        {
+          "n": 192,
+          "max_angle_error": 1.8352726768866567e-09
+        }
+      ],
+      "radial_error": 1.7386700967847446e-09,
+      "volume": 434.8527344146709,
+      "polygon_error": 5.6194835451606195e-09,
+      "gradient": [
+        22.5,
+        96.63394098103794,
+        -65.01936135992813
+      ],
+      "gradient_error": [
+        0.0,
+        1.2487362255342305e-09,
+        2.3505407398261013e-08
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 1000000000.0,
+      "radius": 0.625,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 2.3187541914326815e-07
+        },
+        {
+          "n": 64,
+          "max_angle_error": 2.3187541914326815e-07
+        }
+      ],
+      "radial_error": 9.839717807214043e-08,
+      "volume": 504.1115356259251,
+      "polygon_error": -2.3053712538967375e-07,
+      "gradient": [
+        22.5,
+        112.02478569465009,
+        -17.643085679312993
+      ],
+      "gradient_error": [
+        0.0,
+        -5.123040125454281e-08,
+        -4.1999208377774266e-07
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 1000000000.0,
+      "radius": 0.625,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 5.17303830813165e-07
+        },
+        {
+          "n": 96,
+          "max_angle_error": 5.17303830813165e-07
+        }
+      ],
+      "radial_error": 9.961740599084834e-08,
+      "volume": 504.10661088111004,
+      "polygon_error": -9.009664836412412e-08,
+      "gradient": [
+        22.5,
+        112.02369130691315,
+        -17.658845061591517
+      ],
+      "gradient_error": [
+        0.0,
+        -2.0021673208248103e-08,
+        -1.6945289260661411e-07
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 1000000000.0,
+      "radius": 0.625,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 5.017720211761278e-07
+        },
+        {
+          "n": 192,
+          "max_angle_error": 5.017720211761278e-07
+        }
+      ],
+      "radial_error": 1.0767795188826312e-07,
+      "volume": 504.1036547697385,
+      "polygon_error": -4.086757598997792e-09,
+      "gradient": [
+        22.5,
+        112.02303439327515,
+        -17.66830479318184
+      ],
+      "gradient_error": [
+        0.0,
+        -9.082441465579905e-10,
+        -6.942272534615768e-08
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 1000000000.0,
+      "radius": 1.25,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 1.8201305640452858e-07
+        },
+        {
+          "n": 64,
+          "max_angle_error": 1.8201305640452858e-07
+        }
+      ],
+      "radial_error": 1.2195941945236655e-07,
+      "volume": 487.5711437783257,
+      "polygon_error": 3.5247683172201505e-07,
+      "gradient": [
+        22.5,
+        108.34914306184956,
+        -35.28617052855837
+      ],
+      "gradient_error": [
+        0.0,
+        7.832758797121642e-08,
+        -9.916554688516044e-09
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 1000000000.0,
+      "radius": 1.25,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 3.290320093191079e-07
+        },
+        {
+          "n": 96,
+          "max_angle_error": 3.290320093191079e-07
+        }
+      ],
+      "radial_error": 1.2195941945236655e-07,
+      "volume": 487.5514442105103,
+      "polygon_error": 3.2568357255513547e-07,
+      "gradient": [
+        22.5,
+        108.3447653801138,
+        -35.31768988175802
+      ],
+      "gradient_error": [
+        0.0,
+        7.237453303332586e-08,
+        -9.748077189897231e-08
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 1000000000.0,
+      "radius": 1.25,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 2.6377330183263714e-07
+        },
+        {
+          "n": 192,
+          "max_angle_error": 2.6377330183263714e-07
+        }
+      ],
+      "radial_error": 1.2195941945236655e-07,
+      "volume": 487.53961940815196,
+      "polygon_error": 3.1285088653021376e-07,
+      "gradient": [
+        22.5,
+        108.34213764625622,
+        -35.33660947689863
+      ],
+      "gradient_error": [
+        0.0,
+        6.952264186566026e-08,
+        -2.9380402111200965e-08
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 1000000000.0,
+      "radius": 2.3,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 1.40685339572455e-07
+        },
+        {
+          "n": 64,
+          "max_angle_error": 1.40685339572455e-07
+        }
+      ],
+      "radial_error": 1.1892587492567941e-07,
+      "volume": 434.9594621005872,
+      "polygon_error": -1.0819667295436375e-06,
+      "gradient": [
+        22.5,
+        96.65765824457507,
+        -64.9265539639208
+      ],
+      "gradient_error": [
+        0.0,
+        -2.404369041641985e-07,
+        -2.0961985569556418e-07
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 1000000000.0,
+      "radius": 2.3,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 9.152985168403571e-08
+        },
+        {
+          "n": 96,
+          "max_angle_error": 9.152985168403571e-08
+        }
+      ],
+      "radial_error": 1.1281510481353507e-07,
+      "volume": 434.8927682275792,
+      "polygon_error": -1.8889016928369529e-07,
+      "gradient": [
+        22.5,
+        96.64283738390661,
+        -64.98454910844637
+      ],
+      "gradient_error": [
+        0.0,
+        -4.1975468434429786e-08,
+        9.462375771818188e-08
+      ]
+    },
+    {
+      "angle": 0.0,
+      "t": 1000000000.0,
+      "radius": 2.3,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 1.4610584094659762e-07
+        },
+        {
+          "n": 192,
+          "max_angle_error": 1.4610584094659762e-07
+        }
+      ],
+      "radial_error": 1.1892587492567941e-07,
+      "volume": 434.85273387538626,
+      "polygon_error": -5.336651724974217e-07,
+      "gradient": [
+        22.5,
+        96.63394086119692,
+        -65.01936131266277
+      ],
+      "gradient_error": [
+        0.0,
+        -1.1859228266075661e-07,
+        7.077076702444174e-08
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 0.0,
+      "radius": 0.625,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 1.6653345369377348e-15
+        },
+        {
+          "n": 64,
+          "max_angle_error": 1.6653345369377348e-15
+        }
+      ],
+      "radial_error": 1.4432899320127035e-15,
+      "volume": 504.11153585646304,
+      "polygon_error": 7.958078640513122e-13,
+      "gradient": [
+        22.500000000000004,
+        112.02478574588051,
+        -17.643085261279698
+      ],
+      "gradient_error": [
+        3.552713678800501e-15,
+        1.4210854715202004e-14,
+        -1.958788686806656e-09
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 0.0,
+      "radius": 0.625,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 1.8457457784393227e-15
+        },
+        {
+          "n": 96,
+          "max_angle_error": 1.8457457784393227e-15
+        }
+      ],
+      "radial_error": 1.4432899320127035e-15,
+      "volume": 504.1066109712067,
+      "polygon_error": 0.0,
+      "gradient": [
+        22.5,
+        112.02369132693482,
+        -17.658844894099165
+      ],
+      "gradient_error": [
+        0.0,
+        0.0,
+        -1.960540174650305e-09
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 0.0,
+      "radius": 0.625,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 2.6853519408120974e-15
+        },
+        {
+          "n": 192,
+          "max_angle_error": 2.6853519408120974e-15
+        }
+      ],
+      "radial_error": 1.4432899320127035e-15,
+      "volume": 504.10365477382635,
+      "polygon_error": 1.0800249583553523e-12,
+      "gradient": [
+        22.5,
+        112.02303439418338,
+        -17.66830472572069
+      ],
+      "gradient_error": [
+        0.0,
+        -1.4210854715202004e-14,
+        -1.9615775670445146e-09
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 0.0,
+      "radius": 1.25,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 1.3322676295501878e-15
+        },
+        {
+          "n": 64,
+          "max_angle_error": 1.3322676295501878e-15
+        }
+      ],
+      "radial_error": 1.3322676295501878e-15,
+      "volume": 487.57114342584856,
+      "polygon_error": -2.8421709430404007e-13,
+      "gradient": [
+        22.499999999999996,
+        108.34914298352197,
+        -35.28617052647694
+      ],
+      "gradient_error": [
+        -3.552713678800501e-15,
+        0.0,
+        -7.835119220089837e-09
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 0.0,
+      "radius": 1.25,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 1.3739009929736312e-15
+        },
+        {
+          "n": 96,
+          "max_angle_error": 1.3739009929736312e-15
+        }
+      ],
+      "radial_error": 1.3322676295501878e-15,
+      "volume": 487.5514438848273,
+      "polygon_error": 5.684341886080801e-13,
+      "gradient": [
+        22.5,
+        108.34476530773927,
+        -35.31768979211937
+      ],
+      "gradient_error": [
+        0.0,
+        0.0,
+        -7.842118066037074e-09
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 0.0,
+      "radius": 1.25,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 1.9637069748057456e-15
+        },
+        {
+          "n": 192,
+          "max_angle_error": 1.9637069748057456e-15
+        }
+      ],
+      "radial_error": 1.3322676295501878e-15,
+      "volume": 487.5396190953009,
+      "polygon_error": -1.7053025658242404e-13,
+      "gradient": [
+        22.500000000000004,
+        108.34213757673358,
+        -35.33660945536453
+      ],
+      "gradient_error": [
+        3.552713678800501e-15,
+        0.0,
+        -7.8463031627507e-09
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 0.0,
+      "radius": 2.3,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 1.2212453270876722e-15
+        },
+        {
+          "n": 64,
+          "max_angle_error": 1.2212453270876722e-15
+        }
+      ],
+      "radial_error": 2.6645352591003757e-15,
+      "volume": 434.9594631825541,
+      "polygon_error": 1.7053025658242404e-13,
+      "gradient": [
+        22.500000000000004,
+        96.65765848501196,
+        -64.92655375430095
+      ],
+      "gradient_error": [
+        3.552713678800501e-15,
+        -1.4210854715202004e-14,
+        -1.4210854715202004e-14
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 0.0,
+      "radius": 2.3,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 1.4016565685892601e-15
+        },
+        {
+          "n": 96,
+          "max_angle_error": 1.4016565685892601e-15
+        }
+      ],
+      "radial_error": 2.6645352591003757e-15,
+      "volume": 434.89276841647023,
+      "polygon_error": 8.526512829121202e-13,
+      "gradient": [
+        22.5,
+        96.64283742588208,
+        -64.98454920307017
+      ],
+      "gradient_error": [
+        0.0,
+        0.0,
+        -4.263256414560601e-14
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 0.0,
+      "radius": 2.3,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 1.519617764955683e-15
+        },
+        {
+          "n": 192,
+          "max_angle_error": 1.519617764955683e-15
+        }
+      ],
+      "radial_error": 2.6645352591003757e-15,
+      "volume": 434.8527344090497,
+      "polygon_error": -1.7621459846850485e-12,
+      "gradient": [
+        22.500000000000004,
+        96.63394097978919,
+        -65.01936138343355
+      ],
+      "gradient_error": [
+        3.552713678800501e-15,
+        -1.4210854715202004e-14,
+        -1.4210854715202004e-14
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 100000.0,
+      "radius": 0.625,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 4.474431936074552e-11
+        },
+        {
+          "n": 64,
+          "max_angle_error": 4.474431936074552e-11
+        }
+      ],
+      "radial_error": 2.651834307698664e-11,
+      "volume": 504.1115358563815,
+      "polygon_error": -8.071765478234738e-11,
+      "gradient": [
+        22.500000000004896,
+        112.02478574586263,
+        -17.643085261368313
+      ],
+      "gradient_error": [
+        4.89563944938709e-12,
+        -1.786304437700892e-11,
+        -2.047404024096977e-09
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 100000.0,
+      "radius": 0.625,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 7.079131725262755e-11
+        },
+        {
+          "n": 96,
+          "max_angle_error": 7.079131725262755e-11
+        }
+      ],
+      "radial_error": 2.651834307698664e-11,
+      "volume": 504.10661097110614,
+      "polygon_error": -1.0055600796476938e-10,
+      "gradient": [
+        22.500000000004892,
+        112.02369132691243,
+        -17.658844894220167
+      ],
+      "gradient_error": [
+        4.89208673570829e-12,
+        -2.2396307031158358e-11,
+        -2.081542049836571e-09
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 100000.0,
+      "radius": 0.625,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 7.385844019713872e-11
+        },
+        {
+          "n": 192,
+          "max_angle_error": 7.385844019713872e-11
+        }
+      ],
+      "radial_error": 2.6801005859056204e-11,
+      "volume": 504.1036547737237,
+      "polygon_error": -1.0157918950426392e-10,
+      "gradient": [
+        22.500000000004896,
+        112.02303439416079,
+        -17.66830472584334
+      ],
+      "gradient_error": [
+        4.89563944938709e-12,
+        -2.2609469851886388e-11,
+        -2.0842243486640655e-09
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 100000.0,
+      "radius": 1.25,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 2.4641733098462737e-11
+        },
+        {
+          "n": 64,
+          "max_angle_error": 2.4641733098462737e-11
+        }
+      ],
+      "radial_error": 2.4752422334017865e-11,
+      "volume": 487.57114342574033,
+      "polygon_error": -1.085140866052825e-10,
+      "gradient": [
+        22.500000000004896,
+        108.3491429834981,
+        -35.28617052634687
+      ],
+      "gradient_error": [
+        4.89563944938709e-12,
+        -2.3874235921539366e-11,
+        -7.70505437230895e-09
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 100000.0,
+      "radius": 1.25,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 3.6332201136524134e-11
+        },
+        {
+          "n": 96,
+          "max_angle_error": 3.6332201136524134e-11
+        }
+      ],
+      "radial_error": 2.4812374377347624e-11,
+      "volume": 487.5514438846821,
+      "polygon_error": -1.446096575818956e-10,
+      "gradient": [
+        22.500000000004896,
+        108.34476530770733,
+        -35.31768979201815
+      ],
+      "gradient_error": [
+        4.89563944938709e-12,
+        -3.19317905450589e-11,
+        -7.740901253328047e-09
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 100000.0,
+      "radius": 1.25,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 3.070784598824261e-11
+        },
+        {
+          "n": 192,
+          "max_angle_error": 3.070784598824261e-11
+        }
+      ],
+      "radial_error": 2.4812374377347624e-11,
+      "volume": 487.5396190951877,
+      "polygon_error": -1.1340262062731199e-10,
+      "gradient": [
+        22.500000000004896,
+        108.34213757670845,
+        -35.33660945523874
+      ],
+      "gradient_error": [
+        4.89563944938709e-12,
+        -2.5124791136477143e-11,
+        -7.720508676811733e-09
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 100000.0,
+      "radius": 2.3,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 1.2934875393000311e-11
+        },
+        {
+          "n": 64,
+          "max_angle_error": 1.2934875393000311e-11
+        }
+      ],
+      "radial_error": 2.439604074311319e-11,
+      "volume": 434.9594631824386,
+      "polygon_error": -1.1533529686857946e-10,
+      "gradient": [
+        22.500000000004892,
+        96.65765848498643,
+        -64.92655375438501
+      ],
+      "gradient_error": [
+        4.89208673570829e-12,
+        -2.5551116777933203e-11,
+        -8.407141649513505e-11
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 100000.0,
+      "radius": 2.3,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 1.8740495266733603e-11
+        },
+        {
+          "n": 96,
+          "max_angle_error": 1.8740495266733603e-11
+        }
+      ],
+      "radial_error": 2.4712232260526434e-11,
+      "volume": 434.8927684163629,
+      "polygon_error": -1.0646772352629341e-10,
+      "gradient": [
+        22.500000000004892,
+        96.64283742585856,
+        -64.98454920315027
+      ],
+      "gradient_error": [
+        4.89208673570829e-12,
+        -2.3518964553659316e-11,
+        -8.01350097390241e-11
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 100000.0,
+      "radius": 2.3,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 1.9007719009866975e-11
+        },
+        {
+          "n": 192,
+          "max_angle_error": 1.9007719009866975e-11
+        }
+      ],
+      "radial_error": 2.4712232260526434e-11,
+      "volume": 434.85273440892826,
+      "polygon_error": -1.2317968867137097e-10,
+      "gradient": [
+        22.5000000000049,
+        96.63394097976192,
+        -65.0193613835211
+      ],
+      "gradient_error": [
+        4.899192163065891e-12,
+        -2.7284841053187847e-11,
+        -8.756728675507475e-11
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 10000000.0,
+      "radius": 0.625,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 6.447646305751675e-09
+        },
+        {
+          "n": 64,
+          "max_angle_error": 6.447646305751675e-09
+        }
+      ],
+      "radial_error": 3.5590280722530565e-09,
+      "volume": 504.11153586819546,
+      "polygon_error": 1.1733220617315965e-08,
+      "gradient": [
+        22.50000000220627,
+        112.02478574848777,
+        -17.643085252297244
+      ],
+      "gradient_error": [
+        2.206270721671899e-09,
+        2.607279725452827e-09,
+        7.023665204997087e-09
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 10000000.0,
+      "radius": 0.625,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 7.965343121196788e-09
+        },
+        {
+          "n": 96,
+          "max_angle_error": 7.965343121196788e-09
+        }
+      ],
+      "radial_error": 3.664316294837988e-09,
+      "volume": 504.1066109838044,
+      "polygon_error": 1.2597695331351133e-08,
+      "gradient": [
+        22.50000000220627,
+        112.02369132973433,
+        -17.658844883725322
+      ],
+      "gradient_error": [
+        2.206270721671899e-09,
+        2.7995099571853643e-09,
+        8.413302055032545e-09
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 10000000.0,
+      "radius": 0.625,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 9.013605604957231e-09
+        },
+        {
+          "n": 192,
+          "max_angle_error": 9.013605604957231e-09
+        }
+      ],
+      "radial_error": 3.6823419868881047e-09,
+      "volume": 504.1036547865662,
+      "polygon_error": 1.274094074688037e-08,
+      "gradient": [
+        22.50000000220627,
+        112.02303439701467,
+        -17.668304715113663
+      ],
+      "gradient_error": [
+        2.206270721671899e-09,
+        2.831271217473841e-09,
+        8.645450577660085e-09
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 10000000.0,
+      "radius": 1.25,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 3.1784034154602736e-09
+        },
+        {
+          "n": 64,
+          "max_angle_error": 3.1784034154602736e-09
+        }
+      ],
+      "radial_error": 3.6550076298880185e-09,
+      "volume": 487.5711434370224,
+      "polygon_error": 1.1173540315212449e-08,
+      "gradient": [
+        22.50000000220627,
+        108.34914298600488,
+        -35.28617053679657
+      ],
+      "gradient_error": [
+        2.206270721671899e-09,
+        2.482906324985379e-09,
+        -1.815475059174787e-08
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 10000000.0,
+      "radius": 1.25,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 4.423951469045839e-09
+        },
+        {
+          "n": 96,
+          "max_angle_error": 4.423951469045839e-09
+        }
+      ],
+      "radial_error": 3.2347180489722405e-09,
+      "volume": 487.55144389590527,
+      "polygon_error": 1.1078554962296039e-08,
+      "gradient": [
+        22.500000002206267,
+        108.34476531020118,
+        -35.3176898025237
+      ],
+      "gradient_error": [
+        2.2062671689582203e-09,
+        2.4619168925710255e-09,
+        -1.824645323722507e-08
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 10000000.0,
+      "radius": 1.25,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 4.6824981322912684e-09
+        },
+        {
+          "n": 192,
+          "max_angle_error": 4.6824981322912684e-09
+        }
+      ],
+      "radial_error": 3.7829617216544875e-09,
+      "volume": 487.539619108827,
+      "polygon_error": 1.3525948361348128e-08,
+      "gradient": [
+        22.50000000220627,
+        108.3421375797394,
+        -35.33660946381622
+      ],
+      "gradient_error": [
+        2.206270721671899e-09,
+        3.005823145940667e-09,
+        -1.6297988736369007e-08
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 10000000.0,
+      "radius": 2.3,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 1.5959801258347284e-09
+        },
+        {
+          "n": 64,
+          "max_angle_error": 1.5959801258347284e-09
+        }
+      ],
+      "radial_error": 3.4076621524548045e-09,
+      "volume": 434.95946319427117,
+      "polygon_error": 1.1717247616616078e-08,
+      "gradient": [
+        22.50000000220627,
+        96.65765848761593,
+        -64.92655373777882
+      ],
+      "gradient_error": [
+        2.206270721671899e-09,
+        2.6039543854494696e-09,
+        1.6522122336937173e-08
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 10000000.0,
+      "radius": 2.3,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 1.901946225513207e-09
+        },
+        {
+          "n": 96,
+          "max_angle_error": 1.901946225513207e-09
+        }
+      ],
+      "radial_error": 3.5323637348483317e-09,
+      "volume": 434.89276842066255,
+      "polygon_error": 4.193168479105225e-09,
+      "gradient": [
+        22.50000000220627,
+        96.64283742681388,
+        -64.98454918980492
+      ],
+      "gradient_error": [
+        2.206270721671899e-09,
+        9.318057436757954e-10,
+        1.3265207599033602e-08
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 10000000.0,
+      "radius": 2.3,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 1.894189728679496e-09
+        },
+        {
+          "n": 192,
+          "max_angle_error": 1.894189728679496e-09
+        }
+      ],
+      "radial_error": 3.5323637348483317e-09,
+      "volume": 434.8527344175572,
+      "polygon_error": 8.505764981237007e-09,
+      "gradient": [
+        22.50000000220627,
+        96.63394098167969,
+        -65.01936136828391
+      ],
+      "gradient_error": [
+        2.206270721671899e-09,
+        1.8904842136180378e-09,
+        1.5149623777688248e-08
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 1000000000.0,
+      "radius": 0.625,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 3.8338193031339785e-07
+        },
+        {
+          "n": 64,
+          "max_angle_error": 3.8338193031339785e-07
+        }
+      ],
+      "radial_error": 1.6254356260958502e-07,
+      "volume": 504.1115350936564,
+      "polygon_error": -7.62805825615942e-07,
+      "gradient": [
+        22.49999993973345,
+        112.02478557636807,
+        -17.64308523600355
+      ],
+      "gradient_error": [
+        -6.026655086088795e-08,
+        -1.6951241832430242e-07,
+        2.3317358710528424e-08
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 1000000000.0,
+      "radius": 0.625,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 4.284190563835777e-07
+        },
+        {
+          "n": 96,
+          "max_angle_error": 4.284190563835777e-07
+        }
+      ],
+      "radial_error": 1.7425939191628714e-07,
+      "volume": 504.1066101914974,
+      "polygon_error": -7.797092962391616e-07,
+      "gradient": [
+        22.49999993973345,
+        112.02369115366616,
+        -17.658844738860452
+      ],
+      "gradient_error": [
+        -6.026655086088795e-08,
+        -1.7326865986433404e-07,
+        1.5327817237675845e-07
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 1000000000.0,
+      "radius": 0.625,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 5.668026988106534e-07
+        },
+        {
+          "n": 192,
+          "max_angle_error": 5.668026988106534e-07
+        }
+      ],
+      "radial_error": 1.7973769050882993e-07,
+      "volume": 504.1036540013622,
+      "polygon_error": -7.724630677330424e-07,
+      "gradient": [
+        22.49999993973345,
+        112.0230342225248,
+        -17.66830463177663
+      ],
+      "gradient_error": [
+        -6.026655086088795e-08,
+        -1.7165859844681108e-07,
+        9.198248562825029e-08
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 1000000000.0,
+      "radius": 1.25,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 2.0849736659389606e-07
+        },
+        {
+          "n": 64,
+          "max_angle_error": 2.0849736659389606e-07
+        }
+      ],
+      "radial_error": 1.6106729461284885e-07,
+      "volume": 487.5711424376814,
+      "polygon_error": -9.88167471405177e-07,
+      "gradient": [
+        22.49999993973345,
+        108.34914276392932,
+        -35.2861703773861
+      ],
+      "gradient_error": [
+        -6.026655086088795e-08,
+        -2.1959264984161564e-07,
+        1.4125571823342398e-07
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 1000000000.0,
+      "radius": 1.25,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 2.592829719122447e-07
+        },
+        {
+          "n": 96,
+          "max_angle_error": 2.592829719122447e-07
+        }
+      ],
+      "radial_error": 1.9310888865753384e-07,
+      "volume": 487.5514432199332,
+      "polygon_error": -6.648934913755511e-07,
+      "gradient": [
+        22.49999993973345,
+        108.34476515998514,
+        -35.31768976209127
+      ],
+      "gradient_error": [
+        -6.026655086088795e-08,
+        -1.4775412182643777e-07,
+        2.218597927594601e-08
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 1000000000.0,
+      "radius": 1.25,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 2.799961624430636e-07
+        },
+        {
+          "n": 192,
+          "max_angle_error": 2.799961624430636e-07
+        }
+      ],
+      "radial_error": 1.9806125783894402e-07,
+      "volume": 487.5396184012245,
+      "polygon_error": -6.940765615581768e-07,
+      "gradient": [
+        22.49999993973345,
+        108.3421374224943,
+        -35.33660935460631
+      ],
+      "gradient_error": [
+        -6.026655086088795e-08,
+        -1.5423927379742963e-07,
+        9.291191815918864e-08
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 1000000000.0,
+      "radius": 2.3,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 9.483678076183111e-08
+        },
+        {
+          "n": 64,
+          "max_angle_error": 9.483678076183111e-08
+        }
+      ],
+      "radial_error": 1.921761794143606e-07,
+      "volume": 434.9594630049819,
+      "polygon_error": -1.7757201931090094e-07,
+      "gradient": [
+        22.49999993973345,
+        96.65765844555143,
+        -64.92655391923611
+      ],
+      "gradient_error": [
+        -6.026655086088795e-08,
+        -3.946054505377106e-08,
+        -1.6493517307480943e-07
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 1000000000.0,
+      "radius": 2.3,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 1.2668428535367315e-07
+        },
+        {
+          "n": 96,
+          "max_angle_error": 1.2668428535367315e-07
+        }
+      ],
+      "radial_error": 1.921761794143606e-07,
+      "volume": 434.89276782747316,
+      "polygon_error": -5.889962153560191e-07,
+      "gradient": [
+        22.49999993973345,
+        96.64283729499394,
+        -64.9845493609631
+      ],
+      "gradient_error": [
+        -6.026655086088795e-08,
+        -1.3088813943795685e-07,
+        -1.5789296980983636e-07
+      ]
+    },
+    {
+      "angle": 31.0,
+      "t": 1000000000.0,
+      "radius": 2.3,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 1.2568104471727404e-07
+        },
+        {
+          "n": 192,
+          "max_angle_error": 1.2568104471727404e-07
+        }
+      ],
+      "radial_error": 1.921761794143606e-07,
+      "volume": 434.8527338232822,
+      "polygon_error": -5.85769214467291e-07,
+      "gradient": [
+        22.499999939733446,
+        96.63394084961797,
+        -65.0193615224978
+      ],
+      "gradient_error": [
+        -6.026655441360163e-08,
+        -1.3017123023928434e-07,
+        -1.3906426943322003e-07
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 0.0,
+      "radius": 0.625,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 9.992007221626409e-16
+        },
+        {
+          "n": 64,
+          "max_angle_error": 9.992007221626409e-16
+        }
+      ],
+      "radial_error": 4.440892098500626e-16,
+      "volume": 504.11153585646304,
+      "polygon_error": 7.958078640513122e-13,
+      "gradient": [
+        22.5,
+        112.0247857458805,
+        -17.643085261279683
+      ],
+      "gradient_error": [
+        0.0,
+        0.0,
+        -1.958774475951941e-09
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 0.0,
+      "radius": 0.625,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 1.8457457784393227e-15
+        },
+        {
+          "n": 96,
+          "max_angle_error": 1.8457457784393227e-15
+        }
+      ],
+      "radial_error": 4.440892098500626e-16,
+      "volume": 504.1066109712065,
+      "polygon_error": -1.7053025658242404e-13,
+      "gradient": [
+        22.5,
+        112.02369132693481,
+        -17.658844894099158
+      ],
+      "gradient_error": [
+        0.0,
+        -1.4210854715202004e-14,
+        -1.9605330692229472e-09
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 0.0,
+      "radius": 0.625,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 1.9637069748057456e-15
+        },
+        {
+          "n": 192,
+          "max_angle_error": 1.9637069748057456e-15
+        }
+      ],
+      "radial_error": 4.440892098500626e-16,
+      "volume": 504.103654773826,
+      "polygon_error": 7.389644451905042e-13,
+      "gradient": [
+        22.5,
+        112.0230343941834,
+        -17.6683047257207
+      ],
+      "gradient_error": [
+        0.0,
+        0.0,
+        -1.961584672471872e-09
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 0.0,
+      "radius": 1.25,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 1.2212453270876722e-15
+        },
+        {
+          "n": 64,
+          "max_angle_error": 1.2212453270876722e-15
+        }
+      ],
+      "radial_error": 4.440892098500626e-16,
+      "volume": 487.5711434258489,
+      "polygon_error": 5.684341886080802e-14,
+      "gradient": [
+        22.5,
+        108.34914298352196,
+        -35.28617052647692
+      ],
+      "gradient_error": [
+        0.0,
+        -1.4210854715202004e-14,
+        -7.835105009235122e-09
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 0.0,
+      "radius": 1.25,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 1.0408340855860843e-15
+        },
+        {
+          "n": 96,
+          "max_angle_error": 1.0408340855860843e-15
+        }
+      ],
+      "radial_error": 1.1102230246251565e-15,
+      "volume": 487.5514438848274,
+      "polygon_error": 6.821210263296962e-13,
+      "gradient": [
+        22.5,
+        108.34476530773927,
+        -35.317689792119374
+      ],
+      "gradient_error": [
+        0.0,
+        0.0,
+        -7.842125171464431e-09
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 0.0,
+      "radius": 1.25,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 1.519617764955683e-15
+        },
+        {
+          "n": 192,
+          "max_angle_error": 1.519617764955683e-15
+        }
+      ],
+      "radial_error": 1.1102230246251565e-15,
+      "volume": 487.53961909530085,
+      "polygon_error": -2.2737367544323206e-13,
+      "gradient": [
+        22.5,
+        108.34213757673358,
+        -35.33660945536456
+      ],
+      "gradient_error": [
+        0.0,
+        0.0,
+        -7.846331584460131e-09
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 0.0,
+      "radius": 2.3,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 1.2212453270876722e-15
+        },
+        {
+          "n": 64,
+          "max_angle_error": 1.2212453270876722e-15
+        }
+      ],
+      "radial_error": 8.881784197001252e-16,
+      "volume": 434.9594631825539,
+      "polygon_error": 0.0,
+      "gradient": [
+        22.5,
+        96.65765848501198,
+        -64.92655375430095
+      ],
+      "gradient_error": [
+        0.0,
+        0.0,
+        -1.4210854715202004e-14
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 0.0,
+      "radius": 2.3,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 1.2628786905111156e-15
+        },
+        {
+          "n": 96,
+          "max_angle_error": 1.2628786905111156e-15
+        }
+      ],
+      "radial_error": 8.881784197001252e-16,
+      "volume": 434.89276841647035,
+      "polygon_error": 9.663381206337363e-13,
+      "gradient": [
+        22.5,
+        96.64283742588205,
+        -64.98454920307016
+      ],
+      "gradient_error": [
+        0.0,
+        -2.842170943040401e-14,
+        -2.842170943040401e-14
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 0.0,
+      "radius": 2.3,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 1.519617764955683e-15
+        },
+        {
+          "n": 192,
+          "max_angle_error": 1.519617764955683e-15
+        }
+      ],
+      "radial_error": 1.3322676295501878e-15,
+      "volume": 434.8527344090496,
+      "polygon_error": -1.8189894035458565e-12,
+      "gradient": [
+        22.5,
+        96.63394097978917,
+        -65.01936138343355
+      ],
+      "gradient_error": [
+        0.0,
+        -2.842170943040401e-14,
+        -1.4210854715202004e-14
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 100000.0,
+      "radius": 0.625,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 4.471323311605602e-11
+        },
+        {
+          "n": 64,
+          "max_angle_error": 4.471323311605602e-11
+        }
+      ],
+      "radial_error": 9.261369449120593e-12,
+      "volume": 504.11153585644473,
+      "polygon_error": -1.750777300912887e-11,
+      "gradient": [
+        22.5,
+        112.02478574587639,
+        -17.64308526130913
+      ],
+      "gradient_error": [
+        0.0,
+        -4.106937012693379e-12,
+        -1.9882193669218395e-09
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 100000.0,
+      "radius": 0.625,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 5.576301920218185e-11
+        },
+        {
+          "n": 96,
+          "max_angle_error": 5.576301920218185e-11
+        }
+      ],
+      "radial_error": 1.4142242932280169e-11,
+      "volume": 504.1066109711626,
+      "polygon_error": -4.411049303598702e-11,
+      "gradient": [
+        22.5,
+        112.02369132692495,
+        -17.658844894170063
+      ],
+      "gradient_error": [
+        0.0,
+        -9.876544027065393e-12,
+        -2.0314381288244476e-09
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 100000.0,
+      "radius": 0.625,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 6.354413523146363e-11
+        },
+        {
+          "n": 192,
+          "max_angle_error": 6.354413523146363e-11
+        }
+      ],
+      "radial_error": 1.568867258328055e-11,
+      "volume": 504.10365477378787,
+      "polygon_error": -3.7402969610411674e-11,
+      "gradient": [
+        22.5,
+        112.02303439417506,
+        -17.66830472578071
+      ],
+      "gradient_error": [
+        0.0,
+        -8.341771717823576e-12,
+        -2.0215971119341702e-09
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 100000.0,
+      "radius": 1.25,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 1.5307533018926733e-11
+        },
+        {
+          "n": 64,
+          "max_angle_error": 1.5307533018926733e-11
+        }
+      ],
+      "radial_error": 1.4007461857090675e-11,
+      "volume": 487.5711434258009,
+      "polygon_error": -4.7919002099661157e-11,
+      "gradient": [
+        22.5,
+        108.34914298351111,
+        -35.286170526515996
+      ],
+      "gradient_error": [
+        0.0,
+        -1.0857093002414331e-11,
+        -7.87417775427457e-09
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 100000.0,
+      "radius": 1.25,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 2.7978439010034606e-11
+        },
+        {
+          "n": 96,
+          "max_angle_error": 2.7978439010034606e-11
+        }
+      ],
+      "radial_error": 1.4961143435243685e-11,
+      "volume": 487.55144388474963,
+      "polygon_error": -7.707967597525567e-11,
+      "gradient": [
+        22.5,
+        108.34476530772255,
+        -35.3176897921795
+      ],
+      "gradient_error": [
+        0.0,
+        -1.6711965145077556e-11,
+        -7.902251297764451e-09
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 100000.0,
+      "radius": 1.25,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 3.285997168811505e-11
+        },
+        {
+          "n": 192,
+          "max_angle_error": 3.285997168811505e-11
+        }
+      ],
+      "radial_error": 1.5637269257240405e-11,
+      "volume": 487.53961909526885,
+      "polygon_error": -3.2230218494078144e-11,
+      "gradient": [
+        22.5,
+        108.34213757672677,
+        -35.3366094553891
+      ],
+      "gradient_error": [
+        0.0,
+        -6.80699940858176e-12,
+        -7.870873730553285e-09
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 100000.0,
+      "radius": 2.3,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 7.666645096549018e-12
+        },
+        {
+          "n": 64,
+          "max_angle_error": 7.666645096549018e-12
+        }
+      ],
+      "radial_error": 1.4126477765330492e-11,
+      "volume": 434.9594631826031,
+      "polygon_error": 4.916955731459893e-11,
+      "gradient": [
+        22.500000000000004,
+        96.65765848502248,
+        -64.926553754609
+      ],
+      "gradient_error": [
+        3.552713678800501e-15,
+        1.050182163453428e-11,
+        -3.0806290851614904e-10
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 100000.0,
+      "radius": 2.3,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 1.3678544408257665e-11
+        },
+        {
+          "n": 96,
+          "max_angle_error": 1.3678544408257665e-11
+        }
+      ],
+      "radial_error": 1.5661694163782158e-11,
+      "volume": 434.8927684165092,
+      "polygon_error": 3.984723662142642e-11,
+      "gradient": [
+        22.5,
+        96.6428374258907,
+        -64.98454920338214
+      ],
+      "gradient_error": [
+        0.0,
+        8.625988812127616e-12,
+        -3.120135261269752e-10
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 100000.0,
+      "radius": 2.3,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 1.6351330012209786e-11
+        },
+        {
+          "n": 192,
+          "max_angle_error": 1.6351330012209786e-11
+        }
+      ],
+      "radial_error": 1.5661694163782158e-11,
+      "volume": 434.85273440906695,
+      "polygon_error": 1.5518253349000588e-11,
+      "gradient": [
+        22.5,
+        96.63394097979216,
+        -65.0193613837569
+      ],
+      "gradient_error": [
+        0.0,
+        2.9558577807620168e-12,
+        -3.233679990444216e-10
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 10000000.0,
+      "radius": 0.625,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 4.672612297085266e-09
+        },
+        {
+          "n": 64,
+          "max_angle_error": 4.672612297085266e-09
+        }
+      ],
+      "radial_error": 1.9894936809095043e-09,
+      "volume": 504.1115358573438,
+      "polygon_error": 8.815845831122715e-10,
+      "gradient": [
+        22.5,
+        112.0247857460763,
+        -17.643085259869693
+      ],
+      "gradient_error": [
+        0.0,
+        1.958113671207684e-10,
+        -5.487841292506346e-10
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 10000000.0,
+      "radius": 0.625,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 7.121851372526855e-09
+        },
+        {
+          "n": 96,
+          "max_angle_error": 7.121851372526855e-09
+        }
+      ],
+      "radial_error": 1.3114134223002338e-09,
+      "volume": 504.1066109701666,
+      "polygon_error": -1.0400640348962042e-09,
+      "gradient": [
+        22.5,
+        112.02369132670339,
+        -17.65884489576546
+      ],
+      "gradient_error": [
+        0.0,
+        -2.3143797989177983e-10,
+        -3.6268339442813158e-09
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 10000000.0,
+      "radius": 0.625,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 7.312881224186274e-09
+        },
+        {
+          "n": 192,
+          "max_angle_error": 7.312881224186274e-09
+        }
+      ],
+      "radial_error": 1.9894936809095043e-09,
+      "volume": 504.10365477525556,
+      "polygon_error": 1.4302941053756513e-09,
+      "gradient": [
+        22.5,
+        112.02303439450175,
+        -17.668304723428403
+      ],
+      "gradient_error": [
+        0.0,
+        3.183515673299553e-10,
+        3.3071145821850223e-10
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 10000000.0,
+      "radius": 1.25,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 2.110205898908646e-09
+        },
+        {
+          "n": 64,
+          "max_angle_error": 2.110205898908646e-09
+        }
+      ],
+      "radial_error": 1.841166330507349e-09,
+      "volume": 487.5711434343723,
+      "polygon_error": 8.523443284502719e-09,
+      "gradient": [
+        22.5,
+        108.34914298541601,
+        -35.28617051965838
+      ],
+      "gradient_error": [
+        0.0,
+        1.8940369272968383e-09,
+        -1.0165592811972601e-09
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 10000000.0,
+      "radius": 1.25,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 2.8845307670222198e-09
+        },
+        {
+          "n": 96,
+          "max_angle_error": 2.8845307670222198e-09
+        }
+      ],
+      "radial_error": 1.841166330507349e-09,
+      "volume": 487.55144388947673,
+      "polygon_error": 4.650019036489539e-09,
+      "gradient": [
+        22.5,
+        108.34476530877261,
+        -35.317689788399406
+      ],
+      "gradient_error": [
+        0.0,
+        1.0333423006159137e-09,
+        -4.1221568380933604e-09
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 10000000.0,
+      "radius": 1.25,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 3.748009048953893e-09
+        },
+        {
+          "n": 192,
+          "max_angle_error": 3.748009048953893e-09
+        }
+      ],
+      "radial_error": 1.841166330507349e-09,
+      "volume": 487.53961909868394,
+      "polygon_error": 3.3828655432444066e-09,
+      "gradient": [
+        22.5,
+        108.34213757748444,
+        -35.336609452661385
+      ],
+      "gradient_error": [
+        0.0,
+        7.508589305871283e-10,
+        -5.143157011389121e-09
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 10000000.0,
+      "radius": 2.3,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 1.3812949672953323e-09
+        },
+        {
+          "n": 64,
+          "max_angle_error": 1.3812949672953323e-09
+        }
+      ],
+      "radial_error": 1.6977845795906887e-09,
+      "volume": 434.9594631846109,
+      "polygon_error": 2.0569927983160596e-09,
+      "gradient": [
+        22.5,
+        96.657658485469,
+        -64.92655373237457
+      ],
+      "gradient_error": [
+        0.0,
+        4.5702108764089644e-10,
+        2.1926368276581343e-08
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 10000000.0,
+      "radius": 2.3,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 2.6687140691761257e-09
+        },
+        {
+          "n": 96,
+          "max_angle_error": 2.6687140691761257e-09
+        }
+      ],
+      "radial_error": 1.7386709849631643e-09,
+      "volume": 434.8927684174378,
+      "polygon_error": 9.684413271315861e-10,
+      "gradient": [
+        22.5,
+        96.64283742609746,
+        -64.98454918159773
+      ],
+      "gradient_error": [
+        0.0,
+        2.1537971406360157e-10,
+        2.1472402522704215e-08
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 10000000.0,
+      "radius": 2.3,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 1.8352727879089592e-09
+        },
+        {
+          "n": 192,
+          "max_angle_error": 1.8352727879089592e-09
+        }
+      ],
+      "radial_error": 1.7386709849631643e-09,
+      "volume": 434.85273441454734,
+      "polygon_error": 5.495905952557223e-09,
+      "gradient": [
+        22.5,
+        96.63394098101041,
+        -65.01936135998194
+      ],
+      "gradient_error": [
+        0.0,
+        1.2212097999508842e-09,
+        2.3451590891454543e-08
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 1000000000.0,
+      "radius": 0.625,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 2.318754194208239e-07
+        },
+        {
+          "n": 64,
+          "max_angle_error": 2.318754194208239e-07
+        }
+      ],
+      "radial_error": 9.839717851622964e-08,
+      "volume": 504.111535625925,
+      "polygon_error": -2.3053723907651147e-07,
+      "gradient": [
+        22.5,
+        112.0247856946501,
+        -17.643085679312993
+      ],
+      "gradient_error": [
+        0.0,
+        -5.12303870436881e-08,
+        -4.1999208377774266e-07
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 1000000000.0,
+      "radius": 0.625,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 5.17303830813165e-07
+        },
+        {
+          "n": 96,
+          "max_angle_error": 5.17303830813165e-07
+        }
+      ],
+      "radial_error": 9.961740643493755e-08,
+      "volume": 504.10661088110993,
+      "polygon_error": -9.009676205096184e-08,
+      "gradient": [
+        22.5,
+        112.02369130691315,
+        -17.658845067321334
+      ],
+      "gradient_error": [
+        0.0,
+        -2.0021673208248103e-08,
+        -1.7518270922778356e-07
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 1000000000.0,
+      "radius": 0.625,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 5.017720214536836e-07
+        },
+        {
+          "n": 192,
+          "max_angle_error": 5.017720214536836e-07
+        }
+      ],
+      "radial_error": 1.0767795233235233e-07,
+      "volume": 504.1036547589146,
+      "polygon_error": -1.491065404479741e-08,
+      "gradient": [
+        22.5,
+        112.02303439087004,
+        -17.66830479745444
+      ],
+      "gradient_error": [
+        0.0,
+        -3.3133602528323536e-09,
+        -7.369532539769352e-08
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 1000000000.0,
+      "radius": 1.25,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 1.8201305640452858e-07
+        },
+        {
+          "n": 64,
+          "max_angle_error": 1.8201305640452858e-07
+        }
+      ],
+      "radial_error": 1.2195941989645576e-07,
+      "volume": 487.571143784768,
+      "polygon_error": 3.589191805986047e-07,
+      "gradient": [
+        22.5,
+        108.34914306328119,
+        -35.28617052652743
+      ],
+      "gradient_error": [
+        0.0,
+        7.97592178969353e-08,
+        -7.88561038689295e-09
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 1000000000.0,
+      "radius": 1.25,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 3.2903200926359677e-07
+        },
+        {
+          "n": 96,
+          "max_angle_error": 3.2903200926359677e-07
+        }
+      ],
+      "radial_error": 1.2195941989645576e-07,
+      "volume": 487.5514442105102,
+      "polygon_error": 3.256835157117166e-07,
+      "gradient": [
+        22.5,
+        108.34476538011378,
+        -35.31768986590867
+      ],
+      "gradient_error": [
+        0.0,
+        7.237451882247115e-08,
+        -8.163141984596223e-08
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 1000000000.0,
+      "radius": 1.25,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 2.6377330205468175e-07
+        },
+        {
+          "n": 192,
+          "max_angle_error": 2.6377330205468175e-07
+        }
+      ],
+      "radial_error": 1.2195941989645576e-07,
+      "volume": 487.539619414594,
+      "polygon_error": 3.1929289434629027e-07,
+      "gradient": [
+        22.5,
+        108.34213764768784,
+        -35.336609464522844
+      ],
+      "gradient_error": [
+        0.0,
+        7.095425758052443e-08,
+        -1.700461638165507e-08
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 1000000000.0,
+      "radius": 2.3,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 1.4068533971123287e-07
+        },
+        {
+          "n": 64,
+          "max_angle_error": 1.4068533971123287e-07
+        }
+      ],
+      "radial_error": 1.1892587492567941e-07,
+      "volume": 434.9594621005876,
+      "polygon_error": -1.0819663316397055e-06,
+      "gradient": [
+        22.5,
+        96.65765824457507,
+        -64.9265539639208
+      ],
+      "gradient_error": [
+        0.0,
+        -2.404369041641985e-07,
+        -2.0961985569556418e-07
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 1000000000.0,
+      "radius": 2.3,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 9.152985162852456e-08
+        },
+        {
+          "n": 96,
+          "max_angle_error": 9.152985162852456e-08
+        }
+      ],
+      "radial_error": 1.1281510436944586e-07,
+      "volume": 434.8927682328569,
+      "polygon_error": -1.836124852161447e-07,
+      "gradient": [
+        22.5,
+        96.64283738507949,
+        -64.98454912269113
+      ],
+      "gradient_error": [
+        0.0,
+        -4.0802589751365304e-08,
+        8.03789959036294e-08
+      ]
+    },
+    {
+      "angle": 90.0,
+      "t": 1000000000.0,
+      "radius": 2.3,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 1.4610584094659762e-07
+        },
+        {
+          "n": 192,
+          "max_angle_error": 1.4610584094659762e-07
+        }
+      ],
+      "radial_error": 1.1892587492567941e-07,
+      "volume": 434.85273387802613,
+      "polygon_error": -5.31025307282107e-07,
+      "gradient": [
+        22.5,
+        96.63394086178364,
+        -65.01936131841234
+      ],
+      "gradient_error": [
+        0.0,
+        -1.1800555910213006e-07,
+        6.502119731521816e-08
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 0.0,
+      "radius": 0.625,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 2.9976021664879227e-15
+        },
+        {
+          "n": 64,
+          "max_angle_error": 2.9976021664879227e-15
+        }
+      ],
+      "radial_error": 8.881784197001252e-16,
+      "volume": 504.1115358564629,
+      "polygon_error": 6.821210263296962e-13,
+      "gradient": [
+        22.500000000000004,
+        112.02478574588048,
+        -17.64308526127968
+      ],
+      "gradient_error": [
+        3.552713678800501e-15,
+        -1.4210854715202004e-14,
+        -1.958770923238262e-09
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 0.0,
+      "radius": 0.625,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 2.373101715136272e-15
+        },
+        {
+          "n": 96,
+          "max_angle_error": 2.373101715136272e-15
+        }
+      ],
+      "radial_error": 8.881784197001252e-16,
+      "volume": 504.10661097120675,
+      "polygon_error": 5.684341886080802e-14,
+      "gradient": [
+        22.500000000000004,
+        112.0236913269348,
+        -17.658844894099147
+      ],
+      "gradient_error": [
+        3.552713678800501e-15,
+        -2.842170943040401e-14,
+        -1.960522411081911e-09
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 0.0,
+      "radius": 0.625,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 2.4077961846558082e-15
+        },
+        {
+          "n": 192,
+          "max_angle_error": 2.4077961846558082e-15
+        }
+      ],
+      "radial_error": 8.881784197001252e-16,
+      "volume": 504.1036547738261,
+      "polygon_error": 8.526512829121202e-13,
+      "gradient": [
+        22.5,
+        112.02303439418338,
+        -17.668304725720684
+      ],
+      "gradient_error": [
+        0.0,
+        -1.4210854715202004e-14,
+        -1.961570461617157e-09
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 0.0,
+      "radius": 1.25,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 1.6653345369377348e-15
+        },
+        {
+          "n": 64,
+          "max_angle_error": 1.6653345369377348e-15
+        }
+      ],
+      "radial_error": 1.1102230246251565e-15,
+      "volume": 487.5711434258488,
+      "polygon_error": -5.684341886080802e-14,
+      "gradient": [
+        22.5,
+        108.34914298352194,
+        -35.28617052647693
+      ],
+      "gradient_error": [
+        0.0,
+        -2.842170943040401e-14,
+        -7.835112114662479e-09
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 0.0,
+      "radius": 1.25,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 1.9567680809018384e-15
+        },
+        {
+          "n": 96,
+          "max_angle_error": 1.9567680809018384e-15
+        }
+      ],
+      "radial_error": 1.1102230246251565e-15,
+      "volume": 487.5514438848273,
+      "polygon_error": 5.684341886080801e-13,
+      "gradient": [
+        22.5,
+        108.34476530773925,
+        -35.317689792119374
+      ],
+      "gradient_error": [
+        0.0,
+        -1.4210854715202004e-14,
+        -7.842125171464431e-09
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 0.0,
+      "radius": 1.25,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 2.1441182163073336e-15
+        },
+        {
+          "n": 192,
+          "max_angle_error": 2.1441182163073336e-15
+        }
+      ],
+      "radial_error": 1.1102230246251565e-15,
+      "volume": 487.53961909530136,
+      "polygon_error": 2.8421709430404007e-13,
+      "gradient": [
+        22.5,
+        108.34213757673356,
+        -35.336609455364545
+      ],
+      "gradient_error": [
+        0.0,
+        -1.4210854715202004e-14,
+        -7.846317373605416e-09
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 0.0,
+      "radius": 2.3,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 1.1102230246251565e-15
+        },
+        {
+          "n": 64,
+          "max_angle_error": 1.1102230246251565e-15
+        }
+      ],
+      "radial_error": 2.6645352591003757e-15,
+      "volume": 434.95946318255375,
+      "polygon_error": -1.7053025658242404e-13,
+      "gradient": [
+        22.5,
+        96.65765848501196,
+        -64.92655375430091
+      ],
+      "gradient_error": [
+        0.0,
+        -1.4210854715202004e-14,
+        2.842170943040401e-14
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 0.0,
+      "radius": 2.3,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 1.3739009929736312e-15
+        },
+        {
+          "n": 96,
+          "max_angle_error": 1.3739009929736312e-15
+        }
+      ],
+      "radial_error": 2.6645352591003757e-15,
+      "volume": 434.8927684164701,
+      "polygon_error": 7.389644451905042e-13,
+      "gradient": [
+        22.5,
+        96.64283742588208,
+        -64.98454920307015
+      ],
+      "gradient_error": [
+        0.0,
+        0.0,
+        -1.4210854715202004e-14
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 0.0,
+      "radius": 2.3,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 2.033095913844818e-15
+        },
+        {
+          "n": 192,
+          "max_angle_error": 2.033095913844818e-15
+        }
+      ],
+      "radial_error": 2.6645352591003757e-15,
+      "volume": 434.85273440905024,
+      "polygon_error": -1.1937117960769683e-12,
+      "gradient": [
+        22.5,
+        96.6339409797892,
+        -65.01936138343352
+      ],
+      "gradient_error": [
+        0.0,
+        0.0,
+        1.4210854715202004e-14
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 100000.0,
+      "radius": 0.625,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 4.25375290546981e-11
+        },
+        {
+          "n": 64,
+          "max_angle_error": 4.25375290546981e-11
+        }
+      ],
+      "radial_error": 2.6872171154934676e-11,
+      "volume": 504.1115358562904,
+      "polygon_error": -1.7183765521622263e-10,
+      "gradient": [
+        22.499999999933124,
+        112.02478574584242,
+        -17.643085261209492
+      ],
+      "gradient_error": [
+        -6.687628228974063e-11,
+        -3.807087978202617e-11,
+        -1.8885835117998795e-09
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 100000.0,
+      "radius": 0.625,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 5.59573914982181e-11
+        },
+        {
+          "n": 96,
+          "max_angle_error": 5.59573914982181e-11
+        }
+      ],
+      "radial_error": 2.7673974223318965e-11,
+      "volume": 504.1066109710232,
+      "polygon_error": -1.8349055608268827e-10,
+      "gradient": [
+        22.499999999933124,
+        112.02369132689401,
+        -17.65884489404851
+      ],
+      "gradient_error": [
+        -6.687628228974063e-11,
+        -4.0813574742060155e-11,
+        -1.9098855830179673e-09
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 100000.0,
+      "radius": 0.625,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 7.166819221415821e-11
+        },
+        {
+          "n": 192,
+          "max_angle_error": 7.166819221415821e-11
+        }
+      ],
+      "radial_error": 2.7673974223318965e-11,
+      "volume": 504.10365477364127,
+      "polygon_error": -1.8400214685243554e-10,
+      "gradient": [
+        22.499999999933124,
+        112.02303439414241,
+        -17.668304725671316
+      ],
+      "gradient_error": [
+        -6.687628228974063e-11,
+        -4.098410499864258e-11,
+        -1.9122019523365452e-09
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 100000.0,
+      "radius": 1.25,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 2.129668663641837e-11
+        },
+        {
+          "n": 64,
+          "max_angle_error": 2.129668663641837e-11
+        }
+      ],
+      "radial_error": 2.7434277072302393e-11,
+      "volume": 487.5711434256555,
+      "polygon_error": -1.9332446754560806e-10,
+      "gradient": [
+        22.499999999933124,
+        108.34914298347908,
+        -35.28617052641253
+      ],
+      "gradient_error": [
+        -6.687628228974063e-11,
+        -4.288835953047965e-11,
+        -7.770715626520541e-09
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 100000.0,
+      "radius": 1.25,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 2.2357157791752513e-11
+        },
+        {
+          "n": 96,
+          "max_angle_error": 2.2357157791752513e-11
+        }
+      ],
+      "radial_error": 2.6045610113101247e-11,
+      "volume": 487.55144388466783,
+      "polygon_error": -1.588773557159584e-10,
+      "gradient": [
+        22.49999999993312,
+        108.34476530770388,
+        -35.317689792027885
+      ],
+      "gradient_error": [
+        -6.687983500341943e-11,
+        -3.538502824085299e-11,
+        -7.750635688807961e-09
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 100000.0,
+      "radius": 1.25,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 2.8313539013335998e-11
+        },
+        {
+          "n": 192,
+          "max_angle_error": 2.8313539013335998e-11
+        }
+      ],
+      "radial_error": 2.7434277072302393e-11,
+      "volume": 487.53961909512515,
+      "polygon_error": -1.759303813742008e-10,
+      "gradient": [
+        22.499999999933124,
+        108.34213757669447,
+        -35.33660945528648
+      ],
+      "gradient_error": [
+        -6.687628228974063e-11,
+        -3.9108272176235914e-11,
+        -7.768250043227454e-09
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 100000.0,
+      "radius": 2.3,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 1.34255384587334e-11
+        },
+        {
+          "n": 64,
+          "max_angle_error": 1.34255384587334e-11
+        }
+      ],
+      "radial_error": 2.5306423623305818e-11,
+      "volume": 434.9594631824004,
+      "polygon_error": -1.5353407434304245e-10,
+      "gradient": [
+        22.49999999993312,
+        96.65765848497774,
+        -64.92655375442862
+      ],
+      "gradient_error": [
+        -6.687983500341943e-11,
+        -3.423394900892163e-11,
+        -1.2768452961609e-10
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 100000.0,
+      "radius": 2.3,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 1.3317721925254489e-11
+        },
+        {
+          "n": 96,
+          "max_angle_error": 1.3317721925254489e-11
+        }
+      ],
+      "radial_error": 2.7281732428718897e-11,
+      "volume": 434.8927684162821,
+      "polygon_error": -1.872990651463624e-10,
+      "gradient": [
+        22.499999999933124,
+        96.64283742584055,
+        -64.98454920321214
+      ],
+      "gradient_error": [
+        -6.687628228974063e-11,
+        -4.1524117477820255e-11,
+        -1.4200907116901362e-10
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 100000.0,
+      "radius": 2.3,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 2.002994298200278e-11
+        },
+        {
+          "n": 192,
+          "max_angle_error": 2.002994298200278e-11
+        }
+      ],
+      "radial_error": 2.7281732428718897e-11,
+      "volume": 434.8527344088625,
+      "polygon_error": -1.8894752429332584e-10,
+      "gradient": [
+        22.499999999933124,
+        96.6339409797469,
+        -65.01936138357722
+      ],
+      "gradient_error": [
+        -6.687628228974063e-11,
+        -4.2305714487156365e-11,
+        -1.4368595202540746e-10
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 10000000.0,
+      "radius": 0.625,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 6.477565706042299e-09
+        },
+        {
+          "n": 64,
+          "max_angle_error": 6.477565706042299e-09
+        }
+      ],
+      "radial_error": 3.0944889983786084e-09,
+      "volume": 504.11153581260857,
+      "polygon_error": -4.385367446957389e-08,
+      "gradient": [
+        22.49999999651036,
+        112.02478573613517,
+        -17.643085266123624
+      ],
+      "gradient_error": [
+        -3.489638800147077e-09,
+        -9.745320994625217e-09,
+        -6.802714835885126e-09
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 10000000.0,
+      "radius": 0.625,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 7.783543212736e-09
+        },
+        {
+          "n": 96,
+          "max_angle_error": 7.783543212736e-09
+        }
+      ],
+      "radial_error": 2.960956257958003e-09,
+      "volume": 504.10661092488414,
+      "polygon_error": -4.6322554680955363e-08,
+      "gradient": [
+        22.49999999651037,
+        112.02369131664065,
+        -17.658844902902654
+      ],
+      "gradient_error": [
+        -3.4896316947197192e-09,
+        -1.0294172625435749e-08,
+        -1.0764029667598152e-08
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 10000000.0,
+      "radius": 0.625,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 1.1758734687339345e-08
+        },
+        {
+          "n": 192,
+          "max_angle_error": 1.1758734687339345e-08
+        }
+      ],
+      "radial_error": 3.0944889983786084e-09,
+      "volume": 504.10365472803073,
+      "polygon_error": -4.579453616315732e-08,
+      "gradient": [
+        22.49999999651037,
+        112.02303438400695,
+        -17.66830473368096
+      ],
+      "gradient_error": [
+        -3.4896316947197192e-09,
+        -1.0176449904975016e-08,
+        -9.921844679183778e-09
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 10000000.0,
+      "radius": 1.25,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 3.0565686648387214e-09
+        },
+        {
+          "n": 64,
+          "max_angle_error": 3.0565686648387214e-09
+        }
+      ],
+      "radial_error": 3.2700677721209104e-09,
+      "volume": 487.5711433789336,
+      "polygon_error": -4.691526100941701e-08,
+      "gradient": [
+        22.49999999651037,
+        108.34914297309622,
+        -35.286170544204886
+      ],
+      "gradient_error": [
+        -3.4896316947197192e-09,
+        -1.0425750929243804e-08,
+        -2.5563068106748688e-08
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 10000000.0,
+      "radius": 1.25,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 3.7879354236602936e-09
+        },
+        {
+          "n": 96,
+          "max_angle_error": 3.7879354236602936e-09
+        }
+      ],
+      "radial_error": 3.2700677721209104e-09,
+      "volume": 487.5514438387998,
+      "polygon_error": -4.60269120594603e-08,
+      "gradient": [
+        22.49999999651037,
+        108.34476529751122,
+        -35.317689809151034
+      ],
+      "gradient_error": [
+        -3.4896316947197192e-09,
+        -1.0228049518445914e-08,
+        -2.487378480964253e-08
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 10000000.0,
+      "radius": 1.25,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 4.680765053333147e-09
+        },
+        {
+          "n": 192,
+          "max_angle_error": 4.680765053333147e-09
+        }
+      ],
+      "radial_error": 3.2700677721209104e-09,
+      "volume": 487.53961904766373,
+      "polygon_error": -4.763734295920585e-08,
+      "gradient": [
+        22.49999999651037,
+        108.34213756614737,
+        -35.33660947369475
+      ],
+      "gradient_error": [
+        -3.4896316947197192e-09,
+        -1.058620568983315e-08,
+        -2.6176522283094528e-08
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 10000000.0,
+      "radius": 2.3,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 1.8768143844605234e-09
+        },
+        {
+          "n": 64,
+          "max_angle_error": 1.8768143844605234e-09
+        }
+      ],
+      "radial_error": 2.915276908765918e-09,
+      "volume": 434.9594631270514,
+      "polygon_error": -5.5502539453300415e-08,
+      "gradient": [
+        22.49999999651037,
+        96.65765847267812,
+        -64.92655375119838
+      ],
+      "gradient_error": [
+        -3.4896316947197192e-09,
+        -1.2333856602708693e-08,
+        3.102556433987047e-09
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 10000000.0,
+      "radius": 2.3,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 2.987942712695535e-09
+        },
+        {
+          "n": 96,
+          "max_angle_error": 2.987942712695535e-09
+        }
+      ],
+      "radial_error": 3.1080427120855347e-09,
+      "volume": 434.8927683609925,
+      "polygon_error": -5.547690307139419e-08,
+      "gradient": [
+        22.49999999651037,
+        96.64283741355372,
+        -64.9845491999504
+      ],
+      "gradient_error": [
+        -3.4896316947197192e-09,
+        -1.232835700193391e-08,
+        3.1197373573377263e-09
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 10000000.0,
+      "radius": 2.3,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 2.5389523469754316e-09
+        },
+        {
+          "n": 192,
+          "max_angle_error": 2.5389523469754316e-09
+        }
+      ],
+      "radial_error": 3.1080427120855347e-09,
+      "volume": 434.8527343523308,
+      "polygon_error": -5.672063707606867e-08,
+      "gradient": [
+        22.49999999651037,
+        96.63394096718454,
+        -65.01936138085058
+      ],
+      "gradient_error": [
+        -3.4896316947197192e-09,
+        -1.2604658650161582e-08,
+        2.582950742180401e-09
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 1000000000.0,
+      "radius": 0.625,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 4.09848648241784e-07
+        },
+        {
+          "n": 64,
+          "max_angle_error": 4.09848648241784e-07
+        }
+      ],
+      "radial_error": 1.7605253177510605e-07,
+      "volume": 504.1115343570994,
+      "polygon_error": -1.4993628383308533e-06,
+      "gradient": [
+        22.499999919202583,
+        112.02478541268866,
+        -17.643085523641936
+      ],
+      "gradient_error": [
+        -8.079741675715013e-08,
+        -3.331918350113483e-07,
+        -2.6432102728790596e-07
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 1000000000.0,
+      "radius": 0.625,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 5.941843269768876e-07
+        },
+        {
+          "n": 96,
+          "max_angle_error": 5.941843269768876e-07
+        }
+      ],
+      "radial_error": 1.7090452997248207e-07,
+      "volume": 504.10660957494923,
+      "polygon_error": -1.3962574598735955e-06,
+      "gradient": [
+        22.499999919202583,
+        112.0236910166553,
+        -17.65884498550885
+      ],
+      "gradient_error": [
+        -8.079741675715013e-08,
+        -3.1027951763462625e-07,
+        -9.337022532918127e-08
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 1000000000.0,
+      "radius": 0.625,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 6.386091972662711e-07
+        },
+        {
+          "n": 192,
+          "max_angle_error": 6.386091972662711e-07
+        }
+      ],
+      "radial_error": 1.7605253177510605e-07,
+      "volume": 504.1036533854337,
+      "polygon_error": -1.3883915812584746e-06,
+      "gradient": [
+        22.499999919202583,
+        112.02303408565203,
+        -17.668304794131707
+      ],
+      "gradient_error": [
+        -8.079741675715013e-08,
+        -3.0853136934183567e-07,
+        -7.03725930861765e-08
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 1000000000.0,
+      "radius": 1.25,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 2.1085744517090887e-07
+        },
+        {
+          "n": 64,
+          "max_angle_error": 2.1085744517090887e-07
+        }
+      ],
+      "radial_error": 1.8907035559401209e-07,
+      "volume": 487.571141611428,
+      "polygon_error": -1.8144208411285945e-06,
+      "gradient": [
+        22.49999991920258,
+        108.34914258031745,
+        -35.28617061366905
+      ],
+      "gradient_error": [
+        -8.079742030986381e-08,
+        -4.032045239910076e-07,
+        -9.502723230525589e-08
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 1000000000.0,
+      "radius": 1.25,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 3.4860467730546407e-07
+        },
+        {
+          "n": 96,
+          "max_angle_error": 3.4860467730546407e-07
+        }
+      ],
+      "radial_error": 1.9087919178595314e-07,
+      "volume": 487.5514426521368,
+      "polygon_error": -1.232689896824013e-06,
+      "gradient": [
+        22.499999919202583,
+        108.34476503380776,
+        -35.31768975951944
+      ],
+      "gradient_error": [
+        -8.079741675715013e-08,
+        -2.739315050348523e-07,
+        2.4757810024311766e-08
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 1000000000.0,
+      "radius": 1.25,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 2.999212439860899e-07
+        },
+        {
+          "n": 192,
+          "max_angle_error": 2.999212439860899e-07
+        }
+      ],
+      "radial_error": 1.9087919178595314e-07,
+      "volume": 487.5396177112316,
+      "polygon_error": -1.384069491905393e-06,
+      "gradient": [
+        22.499999919202587,
+        108.34213726916275,
+        -35.33660948698624
+      ],
+      "gradient_error": [
+        -8.079741320443645e-08,
+        -3.0757082924992574e-07,
+        -3.9468012857923895e-08
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 1000000000.0,
+      "radius": 2.3,
+      "requested": 48,
+      "vertices": 202,
+      "triangles": 404,
+      "bad_edges": 0,
+      "wall": 252,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 64,
+          "max_angle_error": 8.361097492137759e-08
+        },
+        {
+          "n": 64,
+          "max_angle_error": 8.361097492137759e-08
+        }
+      ],
+      "radial_error": 1.9049992427966345e-07,
+      "volume": 434.9594619204117,
+      "polygon_error": -1.2621422342817823e-06,
+      "gradient": [
+        22.49999991920258,
+        96.65765820453595,
+        -64.92655370329066
+      ],
+      "gradient_error": [
+        -8.079742030986381e-08,
+        -2.804760299568443e-07,
+        5.101027511500433e-08
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 1000000000.0,
+      "radius": 2.3,
+      "requested": 96,
+      "vertices": 298,
+      "triangles": 596,
+      "bad_edges": 0,
+      "wall": 380,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 96,
+          "max_angle_error": 1.1435445206042782e-07
+        },
+        {
+          "n": 96,
+          "max_angle_error": 1.1435445206042782e-07
+        }
+      ],
+      "radial_error": 1.8624222386520728e-07,
+      "volume": 434.8927672723782,
+      "polygon_error": -1.1440911862337089e-06,
+      "gradient": [
+        22.499999919202583,
+        96.64283717163968,
+        -64.98454917393292
+      ],
+      "gradient_error": [
+        -8.079741675715013e-08,
+        -2.5424239424864936e-07,
+        2.9137211754459713e-08
+      ]
+    },
+    {
+      "angle": 177.0,
+      "t": 1000000000.0,
+      "radius": 2.3,
+      "requested": 192,
+      "vertices": 586,
+      "triangles": 1172,
+      "bad_edges": 0,
+      "wall": 764,
+      "wrong_normals": 0,
+      "rings": [
+        {
+          "n": 192,
+          "max_angle_error": 1.396935468758742e-07
+        },
+        {
+          "n": 192,
+          "max_angle_error": 1.396935468758742e-07
+        }
+      ],
+      "radial_error": 1.9256528993594202e-07,
+      "volume": 434.8527329962595,
+      "polygon_error": -1.4127919598649896e-06,
+      "gradient": [
+        22.499999919202583,
+        96.63394066583534,
+        -65.01936134851914
+      ],
+      "gradient_error": [
+        -8.079741675715013e-08,
+        -3.1395386201893416e-07,
+        3.491439315439493e-08
+      ]
+    }
+  ]
+}

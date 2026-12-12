@@ -1,0 +1,811 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "aae6d3133912330fa8925b3e88d4949bdb743a9b36771b299dcb850c4dd05ef7",
+      "autograd.py": "8a68710fd4e325be3c68cb709f6fbc0c1a2ec412625bfc479cc6f08ad1f798c0",
+      "cad.py": "aee0bff8044aa5d8ade2d9a275b637068e12942a47a58fc54ce149de37167ea6",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "rows": [
+    {
+      "index": 2,
+      "t": 10000000.0,
+      "sha256": "d0d1b68bf529125e506e26bf04d0dd47d46a9842b02f1ad9f6b7640ccdb8e46d",
+      "valid": true,
+      "solids": 1,
+      "raw": 475.8749999880989,
+      "local": 475.8749999682652,
+      "material": "TopAbs_IN",
+      "outside": "TopAbs_OUT",
+      "infinite": "TopAbs_OUT",
+      "location": [
+        [
+          10000000.0,
+          -20000000.0,
+          30000000.0
+        ],
+        [
+          0.0,
+          -0.0,
+          0.0
+        ]
+      ],
+      "detached_valid": true,
+      "detached_volume": 475.874999989853,
+      "edge_tolerance": 1e-07,
+      "face_status": [
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError"
+      ]
+    },
+    {
+      "index": 3,
+      "t": 10000000.0,
+      "sha256": "7de2f434c8923d06713543d017031fa55e1a642483c8cff4529e32e76c290683",
+      "valid": true,
+      "solids": 1,
+      "raw": 475.87500010192133,
+      "local": 475.87500008559766,
+      "material": "TopAbs_IN",
+      "outside": "TopAbs_OUT",
+      "infinite": "TopAbs_OUT",
+      "location": [
+        [
+          10000000.0,
+          -20000000.0,
+          30000000.0
+        ],
+        [
+          0.0,
+          -0.0,
+          0.0
+        ]
+      ],
+      "detached_valid": true,
+      "detached_volume": 475.87500015947876,
+      "edge_tolerance": 1e-07,
+      "face_status": [
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError"
+      ]
+    },
+    {
+      "index": 4,
+      "t": 1000000000.0,
+      "sha256": "bcbea6f0e1513db0e47148fa3c8fcf22aa92e6ccd95bfcdfa7ccb49007551e82",
+      "valid": false,
+      "solids": 1,
+      "raw": 475.8750006912421,
+      "local": 475.8750005212378,
+      "material": "TopAbs_IN",
+      "outside": "TopAbs_OUT",
+      "infinite": "TopAbs_OUT",
+      "location": [
+        [
+          1000000000.0,
+          -2000000000.0,
+          3000000000.0
+        ],
+        [
+          0.0,
+          -0.0,
+          0.0
+        ]
+      ],
+      "detached_valid": true,
+      "detached_volume": 475.87500056590216,
+      "edge_tolerance": 1e-07,
+      "face_status": [
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_NoError",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError"
+      ]
+    },
+    {
+      "index": 5,
+      "t": 1000000000.0,
+      "sha256": "2a4f6f5b9f7fd575ea1679800bbdbcf928b9187cb097d411447b3629beaa9456",
+      "valid": false,
+      "solids": 1,
+      "raw": 475.8749981078243,
+      "local": 475.87499631464357,
+      "material": "TopAbs_IN",
+      "outside": "TopAbs_OUT",
+      "infinite": "TopAbs_OUT",
+      "location": [
+        [
+          1000000000.0,
+          -2000000000.0,
+          3000000000.0
+        ],
+        [
+          0.0,
+          -0.0,
+          0.0
+        ]
+      ],
+      "detached_valid": true,
+      "detached_volume": 475.8749956406864,
+      "edge_tolerance": 1e-07,
+      "face_status": [
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError"
+      ]
+    },
+    {
+      "index": 14,
+      "t": 10000000.0,
+      "sha256": "9994baa79703f2daa40b04585db541018d6da9218178e2eb1bf86d42a48baeb7",
+      "valid": true,
+      "solids": 1,
+      "raw": 487.50015284618587,
+      "local": 487.50015282175383,
+      "material": "TopAbs_IN",
+      "outside": "TopAbs_OUT",
+      "infinite": "TopAbs_OUT",
+      "location": [
+        [
+          10000000.0,
+          -20000000.0,
+          30000000.0
+        ],
+        [
+          0.0,
+          -0.0,
+          0.0
+        ]
+      ],
+      "detached_valid": true,
+      "detached_volume": 487.5001528364983,
+      "edge_tolerance": 1e-07,
+      "face_status": [
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError"
+      ]
+    },
+    {
+      "index": 15,
+      "t": 10000000.0,
+      "sha256": "5233b0f62e803ee266589f7571d5d4b3cf4abf6c88a679475fa939f082e2b36b",
+      "valid": true,
+      "solids": 1,
+      "raw": 487.5001528526592,
+      "local": 487.50015282447,
+      "material": "TopAbs_IN",
+      "outside": "TopAbs_OUT",
+      "infinite": "TopAbs_OUT",
+      "location": [
+        [
+          10000000.0,
+          -20000000.0,
+          30000000.0
+        ],
+        [
+          0.0,
+          -0.0,
+          0.0
+        ]
+      ],
+      "detached_valid": true,
+      "detached_volume": 487.50015284762685,
+      "edge_tolerance": 1e-07,
+      "face_status": [
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError"
+      ]
+    },
+    {
+      "index": 16,
+      "t": 10000000.0,
+      "sha256": "39eed8e7704b1761a8e6fdbec94f37b9b7e4142d6d89c981c5a8424432f0719f",
+      "valid": true,
+      "solids": 1,
+      "raw": 487.51989815872855,
+      "local": 487.5198981308097,
+      "material": "TopAbs_IN",
+      "outside": "TopAbs_OUT",
+      "infinite": "TopAbs_OUT",
+      "location": [
+        [
+          10000000.0,
+          -20000000.0,
+          30000000.0
+        ],
+        [
+          0.0,
+          -0.0,
+          0.0
+        ]
+      ],
+      "detached_valid": true,
+      "detached_volume": 487.5198981522875,
+      "edge_tolerance": 1e-07,
+      "face_status": [
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError"
+      ]
+    },
+    {
+      "index": 17,
+      "t": 10000000.0,
+      "sha256": "390ad39797dc39ab59f650c13b6836ee6090ae4adc3ea1599b6aed57218f6a3b",
+      "valid": true,
+      "solids": 1,
+      "raw": 487.5198981989235,
+      "local": 487.5198982017621,
+      "material": "TopAbs_IN",
+      "outside": "TopAbs_OUT",
+      "infinite": "TopAbs_OUT",
+      "location": [
+        [
+          10000000.0,
+          -20000000.0,
+          30000000.0
+        ],
+        [
+          0.0,
+          -0.0,
+          0.0
+        ]
+      ],
+      "detached_valid": true,
+      "detached_volume": 487.5198982216855,
+      "edge_tolerance": 1e-07,
+      "face_status": [
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError"
+      ]
+    },
+    {
+      "index": 18,
+      "t": 10000000.0,
+      "sha256": "3885c4674b8a2b303fcdfe86a6d01c5194e0af8d35d1a02fd2ae0b889b3d381c",
+      "valid": true,
+      "solids": 1,
+      "raw": 487.5317335099767,
+      "local": 487.53173350668396,
+      "material": "TopAbs_IN",
+      "outside": "TopAbs_OUT",
+      "infinite": "TopAbs_OUT",
+      "location": [
+        [
+          10000000.0,
+          -20000000.0,
+          30000000.0
+        ],
+        [
+          0.0,
+          -0.0,
+          0.0
+        ]
+      ],
+      "detached_valid": true,
+      "detached_volume": 487.53173350135927,
+      "edge_tolerance": 1e-07,
+      "face_status": [
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError"
+      ]
+    },
+    {
+      "index": 19,
+      "t": 10000000.0,
+      "sha256": "256fb8fae18a17405273d35c718215e5bb85b4a12d4e597ebff7f2a76f1bc92a",
+      "valid": true,
+      "solids": 1,
+      "raw": 487.53173354953265,
+      "local": 487.5317335452944,
+      "material": "TopAbs_IN",
+      "outside": "TopAbs_OUT",
+      "infinite": "TopAbs_OUT",
+      "location": [
+        [
+          10000000.0,
+          -20000000.0,
+          30000000.0
+        ],
+        [
+          0.0,
+          -0.0,
+          0.0
+        ]
+      ],
+      "detached_valid": true,
+      "detached_volume": 487.53173358960225,
+      "edge_tolerance": 1e-07,
+      "face_status": [
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError"
+      ]
+    },
+    {
+      "index": 20,
+      "t": 10000000.0,
+      "sha256": "f06c543594c2ff9c059083db1070491fa4b8b93993638d8b1c19b6cabd3167fe",
+      "valid": true,
+      "solids": 1,
+      "raw": 487.53567580853115,
+      "local": 487.53567579428113,
+      "material": "TopAbs_IN",
+      "outside": "TopAbs_OUT",
+      "infinite": "TopAbs_OUT",
+      "location": [
+        [
+          10000000.0,
+          -20000000.0,
+          30000000.0
+        ],
+        [
+          0.0,
+          -0.0,
+          0.0
+        ]
+      ],
+      "detached_valid": true,
+      "detached_volume": 487.5356758065091,
+      "edge_tolerance": 1e-07,
+      "face_status": [
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError"
+      ]
+    },
+    {
+      "index": 21,
+      "t": 10000000.0,
+      "sha256": "6cdffa4ce2896bb95ae234719df99dfa02accc24abe22ac8bf0070ee0f076d3c",
+      "valid": true,
+      "solids": 1,
+      "raw": 487.53567581778145,
+      "local": 487.5356758064937,
+      "material": "TopAbs_IN",
+      "outside": "TopAbs_OUT",
+      "infinite": "TopAbs_OUT",
+      "location": [
+        [
+          10000000.0,
+          -20000000.0,
+          30000000.0
+        ],
+        [
+          0.0,
+          -0.0,
+          0.0
+        ]
+      ],
+      "detached_valid": true,
+      "detached_volume": 487.53567582681075,
+      "edge_tolerance": 1e-07,
+      "face_status": [
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError"
+      ]
+    },
+    {
+      "index": 22,
+      "t": 1000000000.0,
+      "sha256": "e08355a817e5d5b3531cc08614a78d72eef52baee38760b787c29ec9f26e96cf",
+      "valid": false,
+      "solids": 1,
+      "raw": 487.50015342395386,
+      "local": 487.50015343317006,
+      "material": "TopAbs_IN",
+      "outside": "TopAbs_OUT",
+      "infinite": "TopAbs_OUT",
+      "location": [
+        [
+          1000000000.0,
+          -2000000000.0,
+          3000000000.0
+        ],
+        [
+          0.0,
+          -0.0,
+          0.0
+        ]
+      ],
+      "detached_valid": true,
+      "detached_volume": 487.5001533987846,
+      "edge_tolerance": 1e-07,
+      "face_status": [
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_NoError",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_UnorientableShape"
+      ]
+    },
+    {
+      "index": 23,
+      "t": 1000000000.0,
+      "sha256": "bd4d78b2c686d33847f2aaf3e1c9233730b42b78c0d082876c2d2d71f24adc7b",
+      "valid": false,
+      "solids": 1,
+      "raw": 487.5001540704051,
+      "local": 487.50015425829855,
+      "material": "TopAbs_IN",
+      "outside": "TopAbs_OUT",
+      "infinite": "TopAbs_OUT",
+      "location": [
+        [
+          1000000000.0,
+          -2000000000.0,
+          3000000000.0
+        ],
+        [
+          0.0,
+          -0.0,
+          0.0
+        ]
+      ],
+      "detached_valid": true,
+      "detached_volume": 487.50015496900886,
+      "edge_tolerance": 1e-07,
+      "face_status": [
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_NoError",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_UnorientableShape"
+      ]
+    },
+    {
+      "index": 24,
+      "t": 1000000000.0,
+      "sha256": "603ee116c58f4208d00226c63dbd550cf28ca33b9776b031938f56a8b5e02752",
+      "valid": false,
+      "solids": 1,
+      "raw": 487.51989851850027,
+      "local": 487.5198968780087,
+      "material": "TopAbs_IN",
+      "outside": "TopAbs_OUT",
+      "infinite": "TopAbs_OUT",
+      "location": [
+        [
+          1000000000.0,
+          -2000000000.0,
+          3000000000.0
+        ],
+        [
+          0.0,
+          -0.0,
+          0.0
+        ]
+      ],
+      "detached_valid": true,
+      "detached_volume": 487.5198983008701,
+      "edge_tolerance": 1e-07,
+      "face_status": [
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_NoError",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError"
+      ]
+    },
+    {
+      "index": 25,
+      "t": 1000000000.0,
+      "sha256": "1d8bca2dcb804b9ecf76c1caf401c68fa59407ab67c1b19419236cbfedc265d8",
+      "valid": false,
+      "solids": 1,
+      "raw": 487.5198902919917,
+      "local": 487.5198901418847,
+      "material": "TopAbs_IN",
+      "outside": "TopAbs_OUT",
+      "infinite": "TopAbs_OUT",
+      "location": [
+        [
+          1000000000.0,
+          -2000000000.0,
+          3000000000.0
+        ],
+        [
+          0.0,
+          -0.0,
+          0.0
+        ]
+      ],
+      "detached_valid": true,
+      "detached_volume": 487.519885754184,
+      "edge_tolerance": 1e-07,
+      "face_status": [
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError"
+      ]
+    },
+    {
+      "index": 26,
+      "t": 1000000000.0,
+      "sha256": "2d6981b0cd05e4b788550d2d6b7ace9022345572e70c13581887831e5a5c178f",
+      "valid": false,
+      "solids": 1,
+      "raw": 487.5317339091975,
+      "local": 487.531733282555,
+      "material": "TopAbs_IN",
+      "outside": "TopAbs_OUT",
+      "infinite": "TopAbs_OUT",
+      "location": [
+        [
+          1000000000.0,
+          -2000000000.0,
+          3000000000.0
+        ],
+        [
+          0.0,
+          -0.0,
+          0.0
+        ]
+      ],
+      "detached_valid": true,
+      "detached_volume": 487.5317338249298,
+      "edge_tolerance": 1e-07,
+      "face_status": [
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_NoError",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_UnorientableShape"
+      ]
+    },
+    {
+      "index": 27,
+      "t": 1000000000.0,
+      "sha256": "feadfafeff32643197c545085dee488a54cb45427dc200385363619a1a5f309c",
+      "valid": false,
+      "solids": 1,
+      "raw": 487.53172059378267,
+      "local": 487.5317201304394,
+      "material": "TopAbs_IN",
+      "outside": "TopAbs_OUT",
+      "infinite": "TopAbs_OUT",
+      "location": [
+        [
+          1000000000.0,
+          -2000000000.0,
+          3000000000.0
+        ],
+        [
+          0.0,
+          -0.0,
+          0.0
+        ]
+      ],
+      "detached_valid": true,
+      "detached_volume": 487.531714064431,
+      "edge_tolerance": 1e-07,
+      "face_status": [
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_NoError",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_UnorientableShape"
+      ]
+    },
+    {
+      "index": 28,
+      "t": 1000000000.0,
+      "sha256": "eea0b324cd0fa43dba58facdad97e59a0bbac1ee29ef7c99de49f4ddc74f720b",
+      "valid": false,
+      "solids": 1,
+      "raw": 487.5356761294272,
+      "local": 487.5356756089639,
+      "material": "TopAbs_IN",
+      "outside": "TopAbs_OUT",
+      "infinite": "TopAbs_OUT",
+      "location": [
+        [
+          1000000000.0,
+          -2000000000.0,
+          3000000000.0
+        ],
+        [
+          0.0,
+          -0.0,
+          0.0
+        ]
+      ],
+      "detached_valid": true,
+      "detached_volume": 487.5356759846265,
+      "edge_tolerance": 1e-07,
+      "face_status": [
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_NoError",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_UnorientableShape"
+      ]
+    },
+    {
+      "index": 29,
+      "t": 1000000000.0,
+      "sha256": "2b91f644d00e79d733c64c320bf901acca4e2ea8703368b649ff1413c0f1855b",
+      "valid": false,
+      "solids": 1,
+      "raw": 487.53567704771314,
+      "local": 487.53567716836244,
+      "material": "TopAbs_IN",
+      "outside": "TopAbs_OUT",
+      "infinite": "TopAbs_OUT",
+      "location": [
+        [
+          1000000000.0,
+          -2000000000.0,
+          3000000000.0
+        ],
+        [
+          0.0,
+          -0.0,
+          0.0
+        ]
+      ],
+      "detached_valid": true,
+      "detached_volume": 487.53567802797716,
+      "edge_tolerance": 1e-07,
+      "face_status": [
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_NoError",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_NoError",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_UnorientableShape",
+        "BRepCheck_UnorientableShape"
+      ]
+    }
+  ]
+}

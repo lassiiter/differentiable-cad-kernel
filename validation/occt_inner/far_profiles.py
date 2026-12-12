@@ -17,16 +17,16 @@ N = 96
 ANGLE = 31.
 
 
-def program(kind, t):
+def program(kind, t, defaults=PARAMS, angle=ANGLE):
     m = dcad.Model()
-    w, h, r = [m.param(k, v) for k, v in zip(("width", "height", "radius"), PARAMS)]
+    w, h, r = [m.param(k, v) for k, v in zip(("width", "height", "radius"), defaults)]
     a = (m.sketch().move_to(0, 0).line_to(w, 0).line_to(w, 5).line_to(7, 5)
          .line_to(7, 11).line_to(0, 11).close())
     if kind == "rect":
         a.rect_hole(3-r, 5, 2*r, 3)
     if kind == "round":
         a.circle_hole(3, 6.5, r)
-    return m.compile(a.extrude(h).rotate(0, 0, ANGLE).translate(t, -2*t, 3*t))
+    return m.compile(a.extrude(h).rotate(0, 0, angle).translate(t, -2*t, 3*t))
 
 
 def reference(kind, x):

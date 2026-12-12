@@ -5420,25 +5420,14 @@ fn tessellate_small_arc_fan(
 /// third of its volume light.
 fn orient_strip_outward(
     mesh: &mut TriangleMesh,
+    points: &[Point3],
     radial_normal: &dyn Fn(&Point3) -> Vec3,
     reversed: bool,
 ) {
     let mut vote = 0.0f64;
     for t in mesh.indices.chunks(3) {
-        let p = |i: u32| {
-            let b = i as usize * 3;
-            Point3::new(
-                mesh.vertices[b] as f64,
-                mesh.vertices[b + 1] as f64,
-                mesh.vertices[b + 2] as f64,
-            )
-        };
-        let (a, b, c) = (p(t[0]), p(t[1]), p(t[2]));
-        let centroid = Point3::new(
-            (a.x + b.x + c.x) / 3.0,
-            (a.y + b.y + c.y) / 3.0,
-            (a.z + b.z + c.z) / 3.0,
-        );
+        let [a, b, c] = [t[0], t[1], t[2]].map(|i| points[i as usize]);
+        let centroid = a + ((b - a) + (c - a)) / 3.;
         vote += (b - a).cross(c - a).dot(radial_normal(&centroid));
     }
     if reversed {
@@ -5474,7 +5463,7 @@ fn tessellate_ruled_two_chain(
     target_segments: u32,
     height_rows: u32,
     aligned_columns: bool,
-    mut precise: Option<&mut Vec<Point3>>,
+    precise: Option<&mut Vec<Point3>>,
     rulings: Option<&mut Vec<Ruling>>,
 ) -> Option<TriangleMesh> {
     let l = verts.len();
@@ -5720,11 +5709,13 @@ fn tessellate_ruled_two_chain(
     // and a guaranteed seam crack. Marching two pointers and always
     // connecting existing vertices keeps both rails verbatim, so whatever
     // topology conforms to also welds in the mesh.
+    // A distant strip can collapse to one f32 display point even when
+    // every ruling is distinct. Vote on winding before rounding.
+    let mut scratch = Vec::new();
+    let points = precise.unwrap_or(&mut scratch);
     let mut push_vert = |p: &Point3| -> u32 {
         let idx = (mesh.vertices.len() / 3) as u32;
-        if let Some(points) = precise.as_mut() {
-            points.push(*p);
-        }
+        points.push(*p);
         mesh.vertices
             .extend_from_slice(&[p.x as f32, p.y as f32, p.z as f32]);
         let n = radial_normal(p);
@@ -5802,7 +5793,7 @@ fn tessellate_ruled_two_chain(
                 }
             }
         }
-        orient_strip_outward(&mut mesh, &radial_normal, reversed);
+        orient_strip_outward(&mut mesh, points, &radial_normal, reversed);
         return Some(mesh);
     }
     let ia: Vec<u32> = pts_a.iter().map(&mut push_vert).collect();
@@ -5886,7 +5877,7 @@ fn tessellate_ruled_two_chain(
         return None;
     }
 
-    orient_strip_outward(&mut mesh, &radial_normal, reversed);
+    orient_strip_outward(&mut mesh, points, &radial_normal, reversed);
 
     Some(mesh)
 }
@@ -6024,12 +6015,11 @@ fn rolling_corner_grid(
     let cols = (theta * n as f64 / (2. * PI) - 1e-9).ceil().max(1.) as usize;
     let rows = n.div_ceil(4) as usize;
     let mut mesh = TriangleMesh::new();
-    let mut precise = precise;
+    let mut scratch = Vec::new();
+    let points = precise.unwrap_or(&mut scratch);
     let mut add = |d: Vec3| {
         let p = s.center + d * s.radius;
-        if let Some(list) = precise.as_mut() {
-            list.push(p);
-        }
+        points.push(p);
         let normal = if reversed { -d } else { d };
         mesh.vertices.extend([p.x as f32, p.y as f32, p.z as f32]);
         mesh.normals
@@ -6053,7 +6043,12 @@ fn rolling_corner_grid(
             }
         }
     }
-    orient_strip_outward(&mut mesh, &|p| (*p - s.center).normalize(), reversed);
+    orient_strip_outward(
+        &mut mesh,
+        points,
+        &|p| (*p - s.center).normalize(),
+        reversed,
+    );
     Some(mesh)
 }
 

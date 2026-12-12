@@ -363,9 +363,9 @@ fn sample_arc_grid(
 ) -> Vec<Point3> {
     let u = a - circle.center;
     let vb = b - circle.center;
-    let theta = (vb.dot(u) / (circle.radius * circle.radius))
-        .clamp(-1.0, 1.0)
-        .acos();
+    // Rounded endpoints can have slightly different radii. atan2
+    // cancels both lengths and stays well conditioned on short arcs.
+    let theta = u.cross(vb).norm().atan2(u.dot(vb));
     if !(1e-9..=MAX_EDGE_ARC).contains(&theta) {
         return Vec::new();
     }
@@ -557,7 +557,14 @@ fn sample_arc_uniform(
     }
     let w = w_raw * (circle.radius / w_len);
     let n = params.circle_segments_for_radius(circle.radius).max(3) as f64;
-    let k = (theta / (2.0 * PI / n) - 1e-9).ceil() as usize;
+    let step = 2.0 * PI / n;
+    // Subtracting a translated centre loses up to a few world-space
+    // ulps at each end. Convert that uncertainty to a fraction of a
+    // segment so an integer span doesn't gain a sample on translation.
+    // Never suppress a resolved excess of even 0.001 of a segment.
+    let noise = 4.0 * f64::EPSILON * circle.center.coords().norm();
+    let slack = (noise / (circle.radius * step)).clamp(1e-9, 1e-3);
+    let k = (theta / step - slack).ceil() as usize;
     if k <= 1 {
         return Vec::new();
     }
@@ -577,6 +584,26 @@ mod tests {
         Circle {
             center: Point3::origin(),
             radius: r,
+        }
+    }
+
+    #[test]
+    fn distant_integer_arc_preserves_uniform_sample_count() {
+        let params = TessellationParams::from_segments(96);
+        let center = Point3::new(1e9, -2e9, 3e9);
+        let point = |t: f64| center + Vec3::new(t.cos(), t.sin(), 0.) * 1.25;
+        for i in 0..32 {
+            let start = i as f64 * PI / 16. + 0.54;
+            let a = point(start);
+            let circle = Circle {
+                center,
+                radius: (a - center).norm(),
+            };
+            for (extra, count) in [(0., 2), (0.001, 3)] {
+                let b = point(start + PI / 16. + extra);
+                let samples = sample_arc_grid(circle, a, b, &params, Some(0));
+                assert_eq!(samples.len(), count);
+            }
         }
     }
 

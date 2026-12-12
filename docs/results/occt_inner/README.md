@@ -1,5 +1,7 @@
 # Recovering extrusion dimensions from OCCT measurements
 
+[Composed pose checks](pose/README.md) cover moving seams, cap centers, transformed lofts and helices, and 400 mass-property derivatives against OCCT.
+
 The results below are the original extrusion baseline. Later rounds cover [periodic STEP and rim derivatives](rims/README.md), [moving cone and cylinder rows](rulings/README.md), [loft recovery and the initial 27-operation survey](ruled/README.md), and [helical spline sweeps, recovery and the passing 27-operation survey](helix/README.md).
 
 **Both bounded least-squares methods recovered all 24 starts.** The dcad fit had a maximum parameter error of 0.0018513 mm at 96 segments. The non-differentiable CadQuery baseline stayed below 2e−9 mm or degrees. Native TrustRegionAdam passed 15 of 24 starts at 600 steps. All nine misses passed when rerun from the original starts with a 4,000-step cap.

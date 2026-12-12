@@ -1,0 +1,98 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "731893231a9a844753c854689b7920a710e8d116a1df3a448f672667c4aa50c5",
+      "autograd.py": "8a68710fd4e325be3c68cb709f6fbc0c1a2ec412625bfc479cc6f08ad1f798c0",
+      "cad.py": "9f9aa2bb75855ff79b9ba21f5652b8760d53fd442700f59e3ca2f7ebd7058c66",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "cargo": {
+    "groups": 112,
+    "passed": 981,
+    "failed": 0,
+    "ignored": 8,
+    "failed_tests": [],
+    "failures": [],
+    "errors": [],
+    "ignored_tests": [
+      "tests::diag_porkchop_boundary_edges",
+      "tests::diag_porkchop_fillet_trace",
+      "tests::test_flanged_hub_mesh_validation",
+      "gear_teeth_are_manifold",
+      "support_check_is_clean",
+      "flywheel_hits_target_inertia_with_less_mass",
+      "through_hole_reconstructs_full_circles",
+      "crates\\stepperoni\\src\\lib.rs - (line 27)"
+    ]
+  },
+  "pytest": {
+    "result": "28 passed in 32.08s",
+    "assertions": []
+  },
+  "concurrent": {
+    "result": "2 failed, 26 passed in 29.71s",
+    "assertions": [
+      ">       assert meta3.backward_timing_ms[\"synthesis_ms\"] < 15.0",
+      "E       assert 21.5122 < 15.0",
+      ">       assert meta.backward_timing_ms[\"synthesis_ms\"] < 25.0",
+      "E       assert 31.087 < 25.0",
+      "FAILED tests/test_gradcheck.py::test_sprint4a_sketch_arcs_holes_selective_fillets_patterns_frames",
+      "FAILED tests/test_gradcheck.py::test_sprint4b_hollow_mug_curved_d_handle_and_normals"
+    ]
+  },
+  "passed_cases": {
+    "pose18": 8,
+    "pose_normals18": 2,
+    "pose_occt18": 8,
+    "matrix18": 27,
+    "disk18": 4,
+    "ruling18": 12,
+    "revolve18": 9
+  },
+  "occt": {
+    "48": {
+      "failures_per_step": [
+        90,
+        90
+      ],
+      "worst": 17.80731818994271
+    },
+    "96": {
+      "failures_per_step": [
+        6,
+        6
+      ],
+      "worst": 4.463555118100354
+    },
+    "256": {
+      "failures_per_step": [
+        0,
+        0
+      ],
+      "worst": 0.633824582144468
+    },
+    "combined": {
+      "failures_per_step": [
+        0,
+        0
+      ],
+      "worst": 0.1964966157865106
+    }
+  },
+  "max_ratio": {
+    "fresh": 0.0046213604478437835,
+    "frozen": 0.008860829282243793
+  }
+}

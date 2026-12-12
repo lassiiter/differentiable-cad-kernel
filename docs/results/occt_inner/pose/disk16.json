@@ -1,0 +1,239 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "40a06c0b27429530fb6d1e464aee03b2b92c275a614c25846f4d978e1ca6892b",
+      "autograd.py": "8a68710fd4e325be3c68cb709f6fbc0c1a2ec412625bfc479cc6f08ad1f798c0",
+      "cad.py": "fbb411c3dfda1842d427b538ec62ec6c36efa2353256d7e23a34b78d5b2177a6",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "cases": [
+    {
+      "kind": "cone",
+      "segments": 17,
+      "vertices": 70,
+      "mean_dx": 0.9750979310646087,
+      "expected": 1.0,
+      "rows": [
+        {
+          "mode": "fresh",
+          "h": 5e-06,
+          "max_error": 0.001267832290600283,
+          "mean": 1.0000338177764054,
+          "failures": [
+            68,
+            69
+          ],
+          "ok": false
+        },
+        {
+          "mode": "fresh",
+          "h": 1e-06,
+          "max_error": 0.04324875153241816,
+          "mean": 0.9988463947618874,
+          "failures": [
+            68,
+            69
+          ],
+          "ok": false
+        },
+        {
+          "mode": "frozen",
+          "h": 5e-06,
+          "max_error": 0.9335804265022188,
+          "mean": 0.975097931027993,
+          "failures": [
+            68,
+            69
+          ],
+          "ok": false
+        },
+        {
+          "mode": "frozen",
+          "h": 1e-06,
+          "max_error": 0.9335804265291525,
+          "mean": 0.9750979310832661,
+          "failures": [
+            68,
+            69
+          ],
+          "ok": false
+        }
+      ],
+      "ok": false
+    },
+    {
+      "kind": "cone",
+      "segments": 32,
+      "vertices": 130,
+      "mean_dx": 0.9865911936501742,
+      "expected": 1.0,
+      "rows": [
+        {
+          "mode": "fresh",
+          "h": 5e-06,
+          "max_error": 0.001267832290600283,
+          "mean": 1.0000182095544377,
+          "failures": [
+            128,
+            129
+          ],
+          "ok": false
+        },
+        {
+          "mode": "fresh",
+          "h": 1e-06,
+          "max_error": 0.04324875153241816,
+          "mean": 0.9993788280132216,
+          "failures": [
+            128,
+            129
+          ],
+          "ok": false
+        },
+        {
+          "mode": "frozen",
+          "h": 5e-06,
+          "max_error": 0.9335804265022188,
+          "mean": 0.9865911936081279,
+          "failures": [
+            128,
+            129
+          ],
+          "ok": false
+        },
+        {
+          "mode": "frozen",
+          "h": 1e-06,
+          "max_error": 0.9335804265291525,
+          "mean": 0.9865911938222514,
+          "failures": [
+            128,
+            129
+          ],
+          "ok": false
+        }
+      ],
+      "ok": false
+    },
+    {
+      "kind": "cylinder",
+      "segments": 17,
+      "vertices": 70,
+      "mean_dx": 0.9750979310646088,
+      "expected": 1.0,
+      "rows": [
+        {
+          "mode": "fresh",
+          "h": 5e-06,
+          "max_error": 0.001267832290600283,
+          "mean": 1.0000338178233519,
+          "failures": [
+            68,
+            69
+          ],
+          "ok": false
+        },
+        {
+          "mode": "fresh",
+          "h": 1e-06,
+          "max_error": 0.04324875153241816,
+          "mean": 0.9988463945208105,
+          "failures": [
+            68,
+            69
+          ],
+          "ok": false
+        },
+        {
+          "mode": "frozen",
+          "h": 5e-06,
+          "max_error": 0.9335804265022188,
+          "mean": 0.9750979310691108,
+          "failures": [
+            68,
+            69
+          ],
+          "ok": false
+        },
+        {
+          "mode": "frozen",
+          "h": 1e-06,
+          "max_error": 0.9335804265291525,
+          "mean": 0.9750979310566011,
+          "failures": [
+            68,
+            69
+          ],
+          "ok": false
+        }
+      ],
+      "ok": false
+    },
+    {
+      "kind": "cylinder",
+      "segments": 32,
+      "vertices": 130,
+      "mean_dx": 0.9865911936501742,
+      "expected": 1.0,
+      "rows": [
+        {
+          "mode": "fresh",
+          "h": 5e-06,
+          "max_error": 0.001267832290600283,
+          "mean": 1.0000182095966264,
+          "failures": [
+            128,
+            129
+          ],
+          "ok": false
+        },
+        {
+          "mode": "fresh",
+          "h": 1e-06,
+          "max_error": 0.04324875153241816,
+          "mean": 0.9993788277954471,
+          "failures": [
+            128,
+            129
+          ],
+          "ok": false
+        },
+        {
+          "mode": "frozen",
+          "h": 5e-06,
+          "max_error": 0.9335804265022188,
+          "mean": 0.9865911936564544,
+          "failures": [
+            128,
+            129
+          ],
+          "ok": false
+        },
+        {
+          "mode": "frozen",
+          "h": 1e-06,
+          "max_error": 0.9335804265291525,
+          "mean": 0.9865911936697958,
+          "failures": [
+            128,
+            129
+          ],
+          "ok": false
+        }
+      ],
+      "ok": false
+    }
+  ]
+}

@@ -89,7 +89,7 @@ fn snap_to_zero(v: f64, eps: f64) -> f64 {
 }
 
 /// Snap a point's coordinates to 0 if they're very close to 0.
-fn snap_point(p: Point3) -> Point3 {
+pub(super) fn snap_point(p: Point3) -> Point3 {
     const EPS: f64 = 1e-9;
     Point3::new(
         snap_to_zero(p.x, EPS),

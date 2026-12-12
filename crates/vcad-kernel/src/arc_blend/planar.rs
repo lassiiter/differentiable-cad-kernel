@@ -307,6 +307,45 @@ mod tests {
     }
 
     #[test]
+    fn rotated_cut_keeps_split_cap_edges_without_slivers() {
+        use vcad_kernel_math::{Dir3, Point3, Transform, Vec3};
+
+        let axis = Dir3::new_normalize(Vec3::new(1., -2., 3.));
+        let stock = Solid::cube(48., 32., 12.).translate(-24., -16., 0.);
+        let tool = Solid::cube(10., 8., 16.).translate(-12., -2., -2.);
+        for angle in [
+            1e-5_f64, -1e-4, 31., 48.5, 90., 115.2, 144.3, -44.9, 179.999, 180.,
+        ] {
+            let rot = Transform::rotation_about_axis(&axis, angle.to_radians());
+            let part = stock
+                .apply_transform(&rot)
+                .try_difference(&tool.apply_transform(&rot))
+                .unwrap();
+            let b = part.as_brep().unwrap();
+            let plan = capture_plan(b, &TessellationParams::from_segments(128)).unwrap();
+            // One rim starts on z=0. Even a small tilt moves the points
+            // off that plane and must survive the Boolean split.
+            for x in [-12., -2.] {
+                for y in [-2., 6.] {
+                    for z in [0., 12.] {
+                        let p = rot.apply_point(&Point3::new(x, y, z));
+                        assert!(
+                            plan.base_positions.iter().any(|q| (*q - p).norm() < 1e-9),
+                            "angle {angle}, missing rim corner {p:?}"
+                        );
+                    }
+                }
+            }
+            for tri in &plan.triangles {
+                let [a, b, c] = tri.map(|i| plan.base_positions[i as usize]);
+                let area = (b - a).cross(c - a).norm() / 2.;
+                assert!(area > 1e-12, "angle {angle}, area {area}, indices {tri:?}");
+            }
+            assert_eq!(evaluate_plan(b, &plan).unwrap().open_edge_count(), 0);
+        }
+    }
+
+    #[test]
     fn polygonal_openings_retain_dense_corner_samples() {
         let rounded = pair(-7., 2.).fillet(1.).unwrap();
         let b = rounded.as_brep().unwrap();

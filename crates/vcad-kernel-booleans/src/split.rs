@@ -987,21 +987,10 @@ fn find_closest_edge_with_dist(polygon: &[Point3], point: &Point3) -> (usize, f6
     (best, best_dist)
 }
 
-/// Snap a coordinate to 0 if it's very close to 0.
-/// This prevents floating point errors like -1e-15 from causing "ear" artifacts.
-/// Using 1e-6 as threshold to catch numerical errors from trig operations.
-fn snap_coord(v: f64) -> f64 {
-    if v.abs() < 1e-6 {
-        0.0
-    } else {
-        v
-    }
-}
-
-/// Snap a point's coordinates to 0 if they're very close to 0.
-fn snap_point(p: Point3) -> Point3 {
-    Point3::new(snap_coord(p.x), snap_coord(p.y), snap_coord(p.z))
-}
+// Use the intersection pipeline's tolerance here too. Snapping to 1e-6
+// during splitting erased real motion of a tilted cut across a coordinate
+// plane, even though intersection evaluation retained it.
+use crate::pipeline::snap_point;
 
 /// Find an existing vertex at the given point, or create a new one.
 pub(crate) fn find_or_create_vertex(

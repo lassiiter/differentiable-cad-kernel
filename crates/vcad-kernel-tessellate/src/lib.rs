@@ -3262,6 +3262,62 @@ pub fn triangulate_polygon_2d(
     )
 }
 
+/// A bridge from the outer ring can line up with a hole edge. Earcut
+/// may use the middle vertex elsewhere but omit it from the bridge.
+/// Restore only a missing collinear triple of edges, never split a
+/// correctly paired diagonal or change a ring.
+fn conform_planar_bridges(tris: &mut Vec<[u32; 3]>, uv: &[(f64, f64)], lengths: &[usize]) {
+    use std::collections::BTreeMap;
+    let target = uv.len() + 2 * (lengths.len() - 1) - 2;
+    let key = |a: u32, b: u32| (a.min(b), a.max(b));
+    while tris.len() < target {
+        // Count the required exterior use of each boundary edge as well.
+        // Every edge of a complete triangulation then has two uses.
+        let mut uses = BTreeMap::new();
+        let mut base = 0;
+        for &n in lengths {
+            for i in 0..n {
+                let edge = key((base + i) as u32, (base + (i + 1) % n) as u32);
+                uses.insert(edge, 1);
+            }
+            base += n;
+        }
+        for tri in tris.iter() {
+            for i in 0..3 {
+                *uses.entry(key(tri[i], tri[(i + 1) % 3])).or_default() += 1;
+            }
+        }
+        let open = |a, b| uses.get(&key(a, b)) == Some(&1);
+        let mut split = None;
+        'search: for (index, tri) in tris.iter().enumerate() {
+            for i in 0..3 {
+                let (a, b, c) = (tri[i], tri[(i + 1) % 3], tri[(i + 2) % 3]);
+                if !open(a, b) {
+                    continue;
+                }
+                let (x, y) = uv[a as usize];
+                let (dx, dy) = (uv[b as usize].0 - x, uv[b as usize].1 - y);
+                let len2 = dx * dx + dy * dy;
+                for (j, &(u, v)) in uv.iter().enumerate() {
+                    let w = j as u32;
+                    if w == c || !open(a, w) || !open(w, b) || uses.contains_key(&key(w, c)) {
+                        continue;
+                    }
+                    let along = (u - x) * dx + (v - y) * dy;
+                    let cross = (u - x) * dy - (v - y) * dx;
+                    if along > 0. && along < len2 && cross.abs() <= 1e-12 * len2 {
+                        split = Some((index, [a, w, c], [w, b, c]));
+                        break 'search;
+                    }
+                }
+            }
+        }
+        let Some((index, left, right)) = split else { break };
+        tris[index] = left;
+        tris.push(right);
+    }
+}
+
 /// Triangulate a projected planar polygon (with optional holes) via earcut.
 ///
 /// `outer_2d`/`inner_2d` are the projected loops; `outer_3d`/`inner_3d` the
@@ -3316,6 +3372,9 @@ fn earcut_polygon_with_holes(
         .chain(inner_2d.iter().map(Vec::len))
         .collect();
     reinsert_dropped_boundary(&mut tris, &uv, &loop_lens);
+    if !inner_2d.is_empty() {
+        conform_planar_bridges(&mut tris, &uv, &loop_lens);
+    }
 
     // earcut's output triangles are uniformly wound; measure that winding
     // from the TOTAL signed area of the output (immune to any individual
@@ -3323,15 +3382,24 @@ fn earcut_polygon_with_holes(
     // triangle came from) and normalize to the same convention as
     // `ear_clip_triangulate` (CCW in the projected frame unless `reversed`).
     let mut area2 = 0.0;
+    let mut collinear = false;
     for t in &tris {
         let t = t.map(|i| i as usize);
         let (ax, ay) = (data[2 * t[0]], data[2 * t[0] + 1]);
         let (bx, by) = (data[2 * t[1]], data[2 * t[1] + 1]);
         let (cx, cy) = (data[2 * t[2]], data[2 * t[2] + 1]);
-        area2 += (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+        let det = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+        area2 += det;
+        if inner_2d.len() == 1 {
+            // A rotated cutter can split a straight stock edge. Roundoff
+            // can convince earcut to keep three points on it as a triangle.
+            let scale = (bx - ax).abs().max((by - ay).abs())
+                .max((cx - ax).abs()).max((cy - ay).abs());
+            collinear |= det.abs() <= 1e-12 * scale * scale;
+        }
     }
     let mut flip = (area2 > 0.0) == reversed;
-    if inner_2d.len() > 1 {
+    if inner_2d.len() > 1 || collinear {
         // Earcut's bridges between holes can leave three nearly collinear
         // vertices on a long diagonal. In f32 that sliver can collapse.
         // Lawson flips use CCW coordinates and only touch interior edges

@@ -11,7 +11,9 @@ def results(folder, n):
     data = collect(n)
     assert len(data["survey"]["operations"]) == 27
     data["focused"] = text(f"window{n}.log")
-    assert "3 passed; 0 failed" in data["focused"]
+    assert f"{3 if n == 54 else 4} passed; 0 failed" in data["focused"]
+    if n == 57:
+        assert "rotated_cut_keeps_split_cap_edges_without_slivers ... ok" in text(f"rust{n}.log")
     assert "polygonal_openings_retain_dense_corner_samples ... ok" in text(f"rust{n}.log")
     data["topology"] = []
     for line in text(f"opening{n}.log").strip().splitlines():

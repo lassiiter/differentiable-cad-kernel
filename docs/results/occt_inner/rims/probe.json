@@ -1,0 +1,703 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "51a2a057ee1934145657af1fa9751dbbd33bd39f19c7210c4b14e91e9c6d9fc9",
+      "autograd.py": "8a68710fd4e325be3c68cb709f6fbc0c1a2ec412625bfc479cc6f08ad1f798c0",
+      "cad.py": "0548419338d937d0fd5c6edd176ed9670d0dacb87e56bd54d1c2321a8f7a915d",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "results": [
+    {
+      "x": [
+        53,
+        33,
+        8,
+        5.5
+      ],
+      "xz": 0.0,
+      "analytic_derivative": 0.0,
+      "sweep": [
+        {
+          "h": 0.01,
+          "autograd": "TopologyChangedError('topology changed (expected TopoSig { vertices: 8, edges: 12, faces: 6, loops: 6, connectivity_hash: 10316307534581275877 }, actual TopoSig { vertices: 8, edges: 12, faces: 6, loops: 6, connectivity_hash: 10316307534581275877 }): local_probe node[0] param[0]')",
+          "frozen_fd": null,
+          "rebuilt_fd": 1.4210854715202004e-12,
+          "plus": [
+            "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 4's capture-time position (nearest at 1.000e-2 mm); node correspondence across the perturbation is lost\")",
+            1.4210854715202004e-14
+          ],
+          "minus": [
+            "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 4's capture-time position (nearest at 1.000e-2 mm); node correspondence across the perturbation is lost\")",
+            -1.4210854715202004e-14
+          ]
+        },
+        {
+          "h": 0.001,
+          "autograd": "TopologyChangedError('topology changed (expected TopoSig { vertices: 8, edges: 12, faces: 6, loops: 6, connectivity_hash: 10316307534581275877 }, actual TopoSig { vertices: 8, edges: 12, faces: 6, loops: 6, connectivity_hash: 10316307534581275877 }): local_probe node[0] param[2]')",
+          "frozen_fd": -1.4210854715202004e-11,
+          "rebuilt_fd": -1.4210854715202004e-11,
+          "plus": [
+            -1.4210854715202004e-14,
+            -1.4210854715202004e-14
+          ],
+          "minus": [
+            1.4210854715202004e-14,
+            1.4210854715202004e-14
+          ]
+        },
+        {
+          "h": 0.0001,
+          "autograd": 2.77555756165503e-17,
+          "frozen_fd": 0.0,
+          "rebuilt_fd": 0.0,
+          "plus": [
+            0.0,
+            0.0
+          ],
+          "minus": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "h": 1e-05,
+          "autograd": 2.775557562443891e-17,
+          "frozen_fd": -2.8421709430404003e-09,
+          "rebuilt_fd": -2.8421709430404003e-09,
+          "plus": [
+            -2.842170943040401e-14,
+            -2.842170943040401e-14
+          ],
+          "minus": [
+            2.842170943040401e-14,
+            2.842170943040401e-14
+          ]
+        },
+        {
+          "h": 1e-06,
+          "autograd": 2.7755575545552822e-17,
+          "frozen_fd": -1.4210854715202004e-08,
+          "rebuilt_fd": -1.4210854715202004e-08,
+          "plus": [
+            -1.4210854715202004e-14,
+            -1.4210854715202004e-14
+          ],
+          "minus": [
+            1.4210854715202004e-14,
+            1.4210854715202004e-14
+          ]
+        }
+      ],
+      "index": 0,
+      "rounded": false,
+      "bored": false
+    },
+    {
+      "x": [
+        53,
+        33,
+        8,
+        5.5
+      ],
+      "xz": 1.4210854715202004e-14,
+      "analytic_derivative": 0.0,
+      "sweep": [
+        {
+          "h": 0.01,
+          "autograd": "TopologyChangedError('topology changed (expected TopoSig { vertices: 72, edges: 78, faces: 8, loops: 10, connectivity_hash: 12052503665126495857 }, actual TopoSig { vertices: 72, edges: 78, faces: 8, loops: 10, connectivity_hash: 12052503665126495857 }): local_probe node[0] param[0]')",
+          "frozen_fd": null,
+          "rebuilt_fd": 0.0,
+          "plus": [
+            "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 4's capture-time position (nearest at 1.000e-2 mm); node correspondence across the perturbation is lost\")",
+            1.4210854715202004e-14
+          ],
+          "minus": [
+            "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 4's capture-time position (nearest at 1.000e-2 mm); node correspondence across the perturbation is lost\")",
+            1.4210854715202004e-14
+          ]
+        },
+        {
+          "h": 0.001,
+          "autograd": "TopologyChangedError('topology changed (expected TopoSig { vertices: 72, edges: 78, faces: 8, loops: 10, connectivity_hash: 12052503665126495857 }, actual TopoSig { vertices: 72, edges: 78, faces: 8, loops: 10, connectivity_hash: 12052503665126495857 }): local_probe node[0] param[3]')",
+          "frozen_fd": 7.105427357601002e-12,
+          "rebuilt_fd": 1.4210854715202004e-11,
+          "plus": [
+            2.842170943040401e-14,
+            2.842170943040401e-14
+          ],
+          "minus": [
+            1.4210854715202004e-14,
+            0.0
+          ]
+        },
+        {
+          "h": 0.0001,
+          "autograd": -1.6653345369930182e-16,
+          "frozen_fd": 1.4210854715202004e-10,
+          "rebuilt_fd": 1.4210854715202004e-10,
+          "plus": [
+            1.4210854715202004e-14,
+            1.4210854715202004e-14
+          ],
+          "minus": [
+            -1.4210854715202004e-14,
+            -1.4210854715202004e-14
+          ]
+        },
+        {
+          "h": 1e-05,
+          "autograd": -1.6653345374663347e-16,
+          "frozen_fd": 7.105427357601001e-10,
+          "rebuilt_fd": 1.4210854715202002e-09,
+          "plus": [
+            -2.842170943040401e-14,
+            -2.842170943040401e-14
+          ],
+          "minus": [
+            -4.263256414560601e-14,
+            -5.684341886080802e-14
+          ]
+        },
+        {
+          "h": 1e-06,
+          "autograd": -1.6653345327331693e-16,
+          "frozen_fd": -1.4210854715202004e-08,
+          "rebuilt_fd": -2.1316282072803006e-08,
+          "plus": [
+            0.0,
+            -1.4210854715202004e-14
+          ],
+          "minus": [
+            2.842170943040401e-14,
+            2.842170943040401e-14
+          ]
+        }
+      ],
+      "index": 0,
+      "rounded": false,
+      "bored": true
+    },
+    {
+      "x": [
+        53,
+        33,
+        8,
+        5.5
+      ],
+      "xz": 0.0,
+      "analytic_derivative": 0.0,
+      "sweep": [
+        {
+          "h": 0.01,
+          "autograd": "TopologyChangedError('topology changed (expected TopoSig { vertices: 72, edges: 80, faces: 10, loops: 10, connectivity_hash: 2659003868393006613 }, actual TopoSig { vertices: 72, edges: 80, faces: 10, loops: 10, connectivity_hash: 2659003868393006613 }): local_probe node[0] param[2]')",
+          "frozen_fd": null,
+          "rebuilt_fd": -3.552713678800501e-12,
+          "plus": [
+            "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 98's capture-time position (nearest at 1.000e-2 mm); node correspondence across the perturbation is lost\")",
+            -9.947598300641403e-14
+          ],
+          "minus": [
+            "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 77's capture-time position (nearest at 1.000e-2 mm); node correspondence across the perturbation is lost\")",
+            -2.842170943040401e-14
+          ]
+        },
+        {
+          "h": 0.001,
+          "autograd": "TopologyChangedError('topology changed (expected TopoSig { vertices: 72, edges: 80, faces: 10, loops: 10, connectivity_hash: 2659003868393006613 }, actual TopoSig { vertices: 72, edges: 80, faces: 10, loops: 10, connectivity_hash: 2659003868393006613 }): local_probe node[0] param[2]')",
+          "frozen_fd": null,
+          "rebuilt_fd": -2.8421709430404007e-11,
+          "plus": [
+            "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 98's capture-time position (nearest at 1.000e-3 mm); node correspondence across the perturbation is lost\")",
+            -7.105427357601002e-14
+          ],
+          "minus": [
+            "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 156's capture-time position (nearest at 1.000e-3 mm); node correspondence across the perturbation is lost\")",
+            -1.4210854715202004e-14
+          ]
+        },
+        {
+          "h": 0.0001,
+          "autograd": -4.2488527888401785e-16,
+          "frozen_fd": 0.0,
+          "rebuilt_fd": 0.0,
+          "plus": [
+            -7.105427357601002e-14,
+            -7.105427357601002e-14
+          ],
+          "minus": [
+            -7.105427357601002e-14,
+            -7.105427357601002e-14
+          ]
+        },
+        {
+          "h": 1e-05,
+          "autograd": -4.248852790047775e-16,
+          "frozen_fd": 2.1316282072803006e-09,
+          "rebuilt_fd": 2.1316282072803006e-09,
+          "plus": [
+            4.263256414560601e-14,
+            4.263256414560601e-14
+          ],
+          "minus": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "h": 1e-06,
+          "autograd": -4.248852777971809e-16,
+          "frozen_fd": -5.6843418860808015e-08,
+          "rebuilt_fd": -5.6843418860808015e-08,
+          "plus": [
+            -8.526512829121202e-14,
+            -8.526512829121202e-14
+          ],
+          "minus": [
+            2.842170943040401e-14,
+            2.842170943040401e-14
+          ]
+        }
+      ],
+      "index": 0,
+      "rounded": true,
+      "bored": false
+    },
+    {
+      "x": [
+        53,
+        33,
+        8,
+        5.5
+      ],
+      "xz": -1.4210854715202004e-14,
+      "analytic_derivative": 0.0,
+      "sweep": [
+        {
+          "h": 0.01,
+          "autograd": "TopologyChangedError('topology changed (expected TopoSig { vertices: 136, edges: 146, faces: 12, loops: 14, connectivity_hash: 10730502439625612497 }, actual TopoSig { vertices: 136, edges: 146, faces: 12, loops: 14, connectivity_hash: 10730502439625612497 }): local_probe node[0] param[1]')",
+          "frozen_fd": null,
+          "rebuilt_fd": -4.263256414560601e-12,
+          "plus": [
+            "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 98's capture-time position (nearest at 1.000e-2 mm); node correspondence across the perturbation is lost\")",
+            -1.2789769243681803e-13
+          ],
+          "minus": [
+            "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 77's capture-time position (nearest at 1.000e-2 mm); node correspondence across the perturbation is lost\")",
+            -4.263256414560601e-14
+          ]
+        },
+        {
+          "h": 0.001,
+          "autograd": "TopologyChangedError('topology changed (expected TopoSig { vertices: 136, edges: 146, faces: 12, loops: 14, connectivity_hash: 10730502439625612497 }, actual TopoSig { vertices: 136, edges: 146, faces: 12, loops: 14, connectivity_hash: 10730502439625612497 }): local_probe node[0] param[3]')",
+          "frozen_fd": null,
+          "rebuilt_fd": -2.8421709430404007e-11,
+          "plus": [
+            "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 98's capture-time position (nearest at 1.000e-3 mm); node correspondence across the perturbation is lost\")",
+            -2.842170943040401e-14
+          ],
+          "minus": [
+            "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 156's capture-time position (nearest at 1.000e-3 mm); node correspondence across the perturbation is lost\")",
+            2.842170943040401e-14
+          ]
+        },
+        {
+          "h": 0.0001,
+          "autograd": 3.910175135198776e-16,
+          "frozen_fd": 2.1316282072803006e-10,
+          "rebuilt_fd": 2.1316282072803006e-10,
+          "plus": [
+            0.0,
+            0.0
+          ],
+          "minus": [
+            -4.263256414560601e-14,
+            -4.263256414560601e-14
+          ]
+        },
+        {
+          "h": 1e-05,
+          "autograd": 3.9101751363101147e-16,
+          "frozen_fd": 2.8421709430404003e-09,
+          "rebuilt_fd": 4.263256414560601e-09,
+          "plus": [
+            5.684341886080802e-14,
+            5.684341886080802e-14
+          ],
+          "minus": [
+            0.0,
+            -2.842170943040401e-14
+          ]
+        },
+        {
+          "h": 1e-06,
+          "autograd": 3.9101751251967286e-16,
+          "frozen_fd": 2.1316282072803006e-08,
+          "rebuilt_fd": 3.552713678800501e-08,
+          "plus": [
+            2.842170943040401e-14,
+            2.842170943040401e-14
+          ],
+          "minus": [
+            -1.4210854715202004e-14,
+            -4.263256414560601e-14
+          ]
+        }
+      ],
+      "index": 0,
+      "rounded": true,
+      "bored": true
+    },
+    {
+      "x": [
+        41,
+        42,
+        13,
+        3.25
+      ],
+      "xz": 0.0,
+      "analytic_derivative": 0.0,
+      "sweep": [
+        {
+          "h": 0.01,
+          "autograd": "TopologyChangedError('topology changed (expected TopoSig { vertices: 8, edges: 12, faces: 6, loops: 6, connectivity_hash: 10316307534581275877 }, actual TopoSig { vertices: 8, edges: 12, faces: 6, loops: 6, connectivity_hash: 10316307534581275877 }): local_probe node[0] param[0]')",
+          "frozen_fd": null,
+          "rebuilt_fd": -2.8421709430404007e-12,
+          "plus": [
+            "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 4's capture-time position (nearest at 1.000e-2 mm); node correspondence across the perturbation is lost\")",
+            -2.842170943040401e-14
+          ],
+          "minus": [
+            "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 4's capture-time position (nearest at 1.000e-2 mm); node correspondence across the perturbation is lost\")",
+            2.842170943040401e-14
+          ]
+        },
+        {
+          "h": 0.001,
+          "autograd": -1.2490009027003902e-16,
+          "frozen_fd": 0.0,
+          "rebuilt_fd": 0.0,
+          "plus": [
+            0.0,
+            0.0
+          ],
+          "minus": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "h": 0.0001,
+          "autograd": -1.2490009027447636e-16,
+          "frozen_fd": 2.842170943040401e-10,
+          "rebuilt_fd": 2.842170943040401e-10,
+          "plus": [
+            2.842170943040401e-14,
+            2.842170943040401e-14
+          ],
+          "minus": [
+            -2.842170943040401e-14,
+            -2.842170943040401e-14
+          ]
+        },
+        {
+          "h": 1e-05,
+          "autograd": -1.249000903099751e-16,
+          "frozen_fd": 0.0,
+          "rebuilt_fd": 0.0,
+          "plus": [
+            0.0,
+            0.0
+          ],
+          "minus": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "h": 1e-06,
+          "autograd": -1.249000899549877e-16,
+          "frozen_fd": 0.0,
+          "rebuilt_fd": 0.0,
+          "plus": [
+            0.0,
+            0.0
+          ],
+          "minus": [
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "index": 1,
+      "rounded": false,
+      "bored": false
+    },
+    {
+      "x": [
+        41,
+        42,
+        13,
+        3.25
+      ],
+      "xz": -5.684341886080802e-14,
+      "analytic_derivative": 0.0,
+      "sweep": [
+        {
+          "h": 0.01,
+          "autograd": "TopologyChangedError('topology changed (expected TopoSig { vertices: 72, edges: 78, faces: 8, loops: 10, connectivity_hash: 12052503665126495857 }, actual TopoSig { vertices: 72, edges: 78, faces: 8, loops: 10, connectivity_hash: 12052503665126495857 }): local_probe node[0] param[0]')",
+          "frozen_fd": null,
+          "rebuilt_fd": -2.8421709430404007e-12,
+          "plus": [
+            "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 4's capture-time position (nearest at 1.000e-2 mm); node correspondence across the perturbation is lost\")",
+            -5.684341886080802e-14
+          ],
+          "minus": [
+            "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 4's capture-time position (nearest at 1.000e-2 mm); node correspondence across the perturbation is lost\")",
+            0.0
+          ]
+        },
+        {
+          "h": 0.001,
+          "autograd": 7.632783294280162e-16,
+          "frozen_fd": 1.4210854715202004e-11,
+          "rebuilt_fd": 1.4210854715202004e-11,
+          "plus": [
+            -2.842170943040401e-14,
+            -2.842170943040401e-14
+          ],
+          "minus": [
+            -5.684341886080802e-14,
+            -5.684341886080802e-14
+          ]
+        },
+        {
+          "h": 0.0001,
+          "autograd": 7.632783294551333e-16,
+          "frozen_fd": -1.4210854715202004e-10,
+          "rebuilt_fd": -1.4210854715202004e-10,
+          "plus": [
+            -8.526512829121202e-14,
+            -8.526512829121202e-14
+          ],
+          "minus": [
+            -5.684341886080802e-14,
+            -5.684341886080802e-14
+          ]
+        },
+        {
+          "h": 1e-05,
+          "autograd": 7.632783296720701e-16,
+          "frozen_fd": 2.8421709430404003e-09,
+          "rebuilt_fd": 2.8421709430404003e-09,
+          "plus": [
+            5.684341886080802e-14,
+            5.684341886080802e-14
+          ],
+          "minus": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "h": 1e-06,
+          "autograd": 7.632783275027026e-16,
+          "frozen_fd": 0.0,
+          "rebuilt_fd": 0.0,
+          "plus": [
+            0.0,
+            0.0
+          ],
+          "minus": [
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "index": 1,
+      "rounded": false,
+      "bored": true
+    },
+    {
+      "x": [
+        41,
+        42,
+        13,
+        3.25
+      ],
+      "xz": 0.0,
+      "analytic_derivative": 0.0,
+      "sweep": [
+        {
+          "h": 0.01,
+          "autograd": "TopologyChangedError('topology changed (expected TopoSig { vertices: 72, edges: 80, faces: 10, loops: 10, connectivity_hash: 2659003868393006613 }, actual TopoSig { vertices: 72, edges: 80, faces: 10, loops: 10, connectivity_hash: 2659003868393006613 }): local_probe node[0] param[2]')",
+          "frozen_fd": null,
+          "rebuilt_fd": 1.4210854715202004e-12,
+          "plus": [
+            "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 84's capture-time position (nearest at 1.000e-2 mm); node correspondence across the perturbation is lost\")",
+            -8.526512829121202e-14
+          ],
+          "minus": [
+            "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 89's capture-time position (nearest at 1.000e-2 mm); node correspondence across the perturbation is lost\")",
+            -1.1368683772161603e-13
+          ]
+        },
+        {
+          "h": 0.001,
+          "autograd": 7.033626068711757e-16,
+          "frozen_fd": null,
+          "rebuilt_fd": -8.526512829121202e-11,
+          "plus": [
+            "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 84's capture-time position (nearest at 1.000e-3 mm); node correspondence across the perturbation is lost\")",
+            -1.7053025658242404e-13
+          ],
+          "minus": [
+            "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 89's capture-time position (nearest at 1.000e-3 mm); node correspondence across the perturbation is lost\")",
+            0.0
+          ]
+        },
+        {
+          "h": 0.0001,
+          "autograd": 7.033626068961641e-16,
+          "frozen_fd": -4.263256414560601e-10,
+          "rebuilt_fd": -4.263256414560601e-10,
+          "plus": [
+            -1.1368683772161603e-13,
+            -1.1368683772161603e-13
+          ],
+          "minus": [
+            -2.842170943040401e-14,
+            -2.842170943040401e-14
+          ]
+        },
+        {
+          "h": 1e-05,
+          "autograd": 7.033626070960718e-16,
+          "frozen_fd": -2.8421709430404003e-09,
+          "rebuilt_fd": -2.8421709430404003e-09,
+          "plus": [
+            -1.4210854715202004e-13,
+            -1.4210854715202004e-13
+          ],
+          "minus": [
+            -8.526512829121202e-14,
+            -8.526512829121202e-14
+          ]
+        },
+        {
+          "h": 1e-06,
+          "autograd": 7.033626050969951e-16,
+          "frozen_fd": -4.263256414560601e-08,
+          "rebuilt_fd": -4.263256414560601e-08,
+          "plus": [
+            -8.526512829121202e-14,
+            -8.526512829121202e-14
+          ],
+          "minus": [
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "index": 1,
+      "rounded": true,
+      "bored": false
+    },
+    {
+      "x": [
+        41,
+        42,
+        13,
+        3.25
+      ],
+      "xz": -8.526512829121202e-14,
+      "analytic_derivative": 0.0,
+      "sweep": [
+        {
+          "h": 0.01,
+          "autograd": "TopologyChangedError('topology changed (expected TopoSig { vertices: 136, edges: 146, faces: 12, loops: 14, connectivity_hash: 10730502439625612497 }, actual TopoSig { vertices: 136, edges: 146, faces: 12, loops: 14, connectivity_hash: 10730502439625612497 }): local_probe node[0] param[0]')",
+          "frozen_fd": null,
+          "rebuilt_fd": -2.8421709430404007e-12,
+          "plus": [
+            "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 84's capture-time position (nearest at 1.000e-2 mm); node correspondence across the perturbation is lost\")",
+            -1.4210854715202004e-13
+          ],
+          "minus": [
+            "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 89's capture-time position (nearest at 1.000e-2 mm); node correspondence across the perturbation is lost\")",
+            -8.526512829121202e-14
+          ]
+        },
+        {
+          "h": 0.001,
+          "autograd": 2.2955541547438963e-15,
+          "frozen_fd": null,
+          "rebuilt_fd": -9.947598300641403e-11,
+          "plus": [
+            "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 84's capture-time position (nearest at 1.000e-3 mm); node correspondence across the perturbation is lost\")",
+            -2.8421709430404007e-13
+          ],
+          "minus": [
+            "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 89's capture-time position (nearest at 1.000e-3 mm); node correspondence across the perturbation is lost\")",
+            -8.526512829121202e-14
+          ]
+        },
+        {
+          "h": 0.0001,
+          "autograd": 2.2955541548254508e-15,
+          "frozen_fd": -4.263256414560601e-10,
+          "rebuilt_fd": -4.263256414560601e-10,
+          "plus": [
+            -1.4210854715202004e-13,
+            -1.4210854715202004e-13
+          ],
+          "minus": [
+            -5.684341886080802e-14,
+            -5.684341886080802e-14
+          ]
+        },
+        {
+          "h": 1e-05,
+          "autograd": 2.2955541554778865e-15,
+          "frozen_fd": 1.4210854715202002e-09,
+          "rebuilt_fd": 1.4210854715202002e-09,
+          "plus": [
+            -8.526512829121202e-14,
+            -8.526512829121202e-14
+          ],
+          "minus": [
+            -1.1368683772161603e-13,
+            -1.1368683772161603e-13
+          ]
+        },
+        {
+          "h": 1e-06,
+          "autograd": 2.2955541489535295e-15,
+          "frozen_fd": -5.6843418860808015e-08,
+          "rebuilt_fd": -5.6843418860808015e-08,
+          "plus": [
+            -8.526512829121202e-14,
+            -8.526512829121202e-14
+          ],
+          "minus": [
+            2.842170943040401e-14,
+            2.842170943040401e-14
+          ]
+        }
+      ],
+      "index": 1,
+      "rounded": true,
+      "bored": true
+    }
+  ]
+}

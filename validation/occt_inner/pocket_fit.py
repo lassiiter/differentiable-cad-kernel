@@ -34,7 +34,7 @@ def solve(start, observations, method):
     return row
 
 
-def solve_model(p, start, observations, reference_at, bounds, segments, *, measurement=None):
+def solve_model(p, start, observations, reference_at, bounds, segments, *, measurement=None, scale=SCALE):
     trace = []
 
     def fun(x):
@@ -54,12 +54,12 @@ def solve_model(p, start, observations, reference_at, bounds, segments, *, measu
             row["jac"] = torch.stack([torch.autograd.grad(q, t, retain_graph=True)[0]
                                        for q in obs]).numpy()
         trace.append(dict(**row, y=y))
-        return (y-observations)/SCALE
+        return (y-observations)/scale
 
     def jac(x):
         if not trace or not np.array_equal(trace[-1]["x"], x):
             fun(x)
-        return trace[-1]["jac"]/SCALE[:, None]
+        return trace[-1]["jac"]/scale[:, None]
 
     fit = least_squares(fun, start, bounds=bounds, x_scale="jac", jac=jac if p else "3-point",
                         max_nfev=35, ftol=1e-12, gtol=1e-12, xtol=1e-12)

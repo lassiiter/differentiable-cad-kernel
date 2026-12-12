@@ -1185,6 +1185,21 @@ fn select_crossing_span(
     hint_b: &Point3,
 ) -> (Point3, Point3) {
     let fallback = (crossings[0], crossings[1]);
+    // A prior split can leave a boundary edge on this very line.
+    // Projecting the next cut into the new face frame can retain only
+    // one end of that edge as a crossing. Pair parity is then lost.
+    // If both ends of the recorded trim match adjacent crossings, use
+    // the actual intersections rather than cutting across the gap.
+    if crossings.len() >= 3 && crossings.len() % 2 == 1 {
+        let matches = |a: Point3, b: Point3| {
+            (a - *hint_a).norm() < 2e-6 && (b - *hint_b).norm() < 2e-6
+        };
+        for p in crossings.windows(2) {
+            if matches(p[0], p[1]) || matches(p[1], p[0]) {
+                return (p[0], p[1]);
+            }
+        }
+    }
     if crossings.len() < 4 {
         return fallback;
     }
@@ -7252,6 +7267,18 @@ pub fn split_circular_disk_face(
 mod tests {
     use super::*;
     use vcad_kernel_primitives::make_cube;
+
+    #[test]
+    fn trimmed_chord_skips_leftover_hit_from_collinear_cut() {
+        let p = |z| Point3::new(39.54744, -6., z);
+        let hits = [p(28.8), p(64.8), p(72.8)];
+        let (a, b) = (p(64.8000008), p(72.7999994));
+        for (from, to) in [(a, b), (b, a)] {
+            assert_eq!(select_crossing_span(&hits, &from, &to), (hits[1], hits[2]));
+        }
+        // A single matching endpoint is insufficient to displace the fallback.
+        assert_eq!(select_crossing_span(&hits, &a, &p(69.)), (hits[0], hits[1]));
+    }
 
     /// Tiny deterministic generator for the exactness tests below.
     fn lcg(state: &mut u64) -> f64 {

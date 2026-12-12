@@ -2034,8 +2034,23 @@ pub(crate) fn brep_boolean(
                         }
                         lo <= hi && (lo > 1e-6 || hi < -1e-6)
                     };
-                    if (planar_a && split::is_cylindrical_face(&b, face_b) && misses(&a, face_a))
-                        || (planar_b && split::is_cylindrical_face(&a, face_a) && misses(&b, face_b))
+                    // A straight-edged end face can belong to a curved
+                    // extrusion too. Verify each boundary segment via
+                    // its planar neighbour before using the vertex hull.
+                    let straight_face = |solid: &BRepSolid, id: FaceId| {
+                        let top = &solid.topology;
+                        split::is_planar_face(solid, id)
+                            && top.loop_half_edges(top.faces[id].outer_loop).all(|e| {
+                                top.half_edges[e].twin
+                                    .and_then(|p| top.half_edges[p].loop_id)
+                                    .and_then(|l| top.loops[l].face)
+                                    .is_some_and(|p| p != id && split::is_planar_face(solid, p))
+                            })
+                    };
+                    if (split::is_cylindrical_face(&b, face_b)
+                        && (planar_a || straight_face(&a, face_a)) && misses(&a, face_a))
+                        || (split::is_cylindrical_face(&a, face_a)
+                            && (planar_b || straight_face(&b, face_b)) && misses(&b, face_b))
                     {
                         continue;
                     }

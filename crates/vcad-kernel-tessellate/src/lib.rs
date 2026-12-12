@@ -4736,6 +4736,11 @@ fn cylindrical_face_grid(
                                 // cavity depth. Its interior rows must
                                 // interpolate both moving endpoints too.
                                 SurfaceKind::Plane | SurfaceKind::Torus => true,
+                                // A sequence of horizontal cuts can leave
+                                // an entire strip bounded only by pieces
+                                // of its own cylinder. Its end rings still
+                                // follow the moving intersection planes.
+                                SurfaceKind::Cylinder if side.surface_index == face.surface_index => true,
                                 SurfaceKind::Sphere => topo.loop_half_edges(side.outer_loop).any(|e| {
                                     topo.half_edges[e].twin
                                         .and_then(|t| topo.half_edges[t].loop_id)

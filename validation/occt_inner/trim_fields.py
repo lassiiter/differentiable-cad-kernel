@@ -41,6 +41,31 @@ def corner_pair(base, changed):
     return ids
 
 
+def roundoff_pair(base, changed):
+    """Collapse normal roundoff for correspondence only, never for derivatives."""
+    def groups(keys):
+        # Keep positions exact and distinguish all corners separated by more
+        # than 2e-13 in normal space. Validate the diameter of every group.
+        pairs = cKDTree(keys).query_pairs(2e-13, output_type="ndarray")
+        a, b = pairs.T
+        same = np.all(keys[a, :3] == keys[b, :3], axis=1)
+        rep = np.arange(len(keys))
+        np.minimum.at(rep, b[same], a[same])
+        assert np.array_equal(rep[a[same]], rep[b[same]])
+        assert np.max(np.linalg.norm(keys-keys[rep], axis=1)) <= 2e-13
+        ids, inv, n = np.unique(rep, return_inverse=True, return_counts=True)
+        return keys[ids], inv.ravel(), n
+
+    a, i, n = groups(base)
+    b, j, m = groups(changed)
+    match = pair(a, b)
+    assert np.array_equal(n, m[match]), "changed roundoff group multiplicity"
+    ids = np.empty(len(base), dtype=int)
+    ids[np.argsort(match[i], kind="stable")] = np.argsort(j, kind="stable")
+    assert np.array_equal(j[ids], match[i])
+    return ids
+
+
 def corners(case, pos, normal, f, af, lookup, mode):
     keys = np.c_[pos[lookup], normal]
     if mode != "incident" or case["kind"] != "disk" or case["x"][3] != 180:
@@ -96,6 +121,8 @@ def check_model(case, count, mode, model, names):
     def sample(z):
         data, keys, _ = native(torch.tensor(z))
         match = pair if mode == 'strict' else corner_pair
+        if mode == "roundoff":
+            match = roundoff_pair
         ids = [pair(base[0], keys[0]), match(base[1], keys[1])]
         assert np.array_equal(keys[1][ids[1], :3], keys[0][ids[0]][corner_nodes])
         fresh = [q.numpy()[i] for q, i in zip(data, ids)]

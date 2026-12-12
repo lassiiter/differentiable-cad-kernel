@@ -726,6 +726,9 @@ fn build_loop_walls(
             _ => Orientation::Forward,
         };
         let face_id = topo.add_face(loop_id, surf_idx, orientation);
+        if matches!(seg, SketchSegment::Arc { .. }) {
+            topo.faces[face_id].sketch_arc_steps = Some(slice_len - 1);
+        }
         all_faces.push(face_id);
 
         // Record half-edges for twin pairing

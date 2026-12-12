@@ -50,7 +50,7 @@ def formula(kind, z):
     return torch.stack([v, s, m/v, h*0, h/2])
 
 
-def run(kind, x, path, build=build, formula=formula):
+def run(kind, x, path, build=build, formula=formula, gradient_segments=192):
     ref = lambda z: build(kind, z, False)
     target = ref(x)
     exact = formula(kind, torch.tensor(x)).numpy()
@@ -64,7 +64,7 @@ def run(kind, x, path, build=build, formula=formula):
         a, b = boundary(target, actual), boundary(actual, target)
         return dict(forward=a, reverse=b, ok=max(a["max_mm"], b["max_mm"]) < 1e-6)
     checks = attempt(bounds) if step.get("valid") else dict(ok=False)
-    gradient = attempt(lambda: check_model(model, x, 192, ref, lambda z: formula(kind, z)))
+    gradient = attempt(lambda: check_model(model, x, gradient_segments, ref, lambda z: formula(kind, z)))
     return dict(analytic=exact, occt=occt, step=step, mesh=mesh, gradient=gradient, boundary=checks,
                 ok=all(q["ok"] for q in (step, mesh, checks, gradient)))
 

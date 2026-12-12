@@ -92,6 +92,8 @@ pub struct Face {
     /// order. Each axis stores (minimum steps, patches per full turn).
     /// Unset for arbitrary trims, even on spline supports.
     pub bezier_grid: Option<[(u32, u32); 2]>,
+    /// Uniform angular steps per rail of an intact extruded sketch arc.
+    pub sketch_arc_steps: Option<usize>,
     /// The shell this face belongs to.
     pub shell: Option<ShellId>,
 }
@@ -249,6 +251,7 @@ impl Topology {
             surface_index,
             orientation,
             bezier_grid: None,
+            sketch_arc_steps: None,
             shell: None,
         });
         self.loops[outer_loop].face = Some(face_id);

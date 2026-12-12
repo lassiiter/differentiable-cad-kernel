@@ -525,7 +525,8 @@ pub fn evaluate_with_pullback(
         weights.to_mut()[a] += w * (1.0 - t);
         weights.to_mut()[b] += w * t;
     }
-    for sample in plan.rim_samples() {
+    // Edge samples depend on sketch stations, which depend on trim ends.
+    for sample in plan.rim_samples().rev() {
         let s = sample?;
         let (idx, wall) = crate::rim::support(brep, &ci, s)?;
         let [a, b] = s.ends;

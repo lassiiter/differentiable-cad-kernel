@@ -751,6 +751,8 @@ pub struct RimSample {
     pub wall: u32,
     /// Fraction of the signed angle from the first endpoint to the second.
     pub fraction: f64,
+    /// Sketch arc direction (+1 or -1), or 0 for a short edge subdivision.
+    pub sweep_sign: i8,
 }
 
 impl RimSample {
@@ -766,7 +768,15 @@ impl RimSample {
         let center = wall.center + axis * (a - wall.center).dot(axis);
         let u = a - center;
         let v = b - center;
-        let angle = axis.dot(u.cross(v)).atan2(u.dot(v)) * S::from_f64(self.fraction);
+        let (sin, cos) = (axis.dot(u.cross(v)), u.dot(v));
+        let sweep = if self.sweep_sign == 0 {
+            sin.atan2(cos)
+        } else {
+            // Move atan2's branch cut away from a semicircle. The captured
+            // direction selects (0, 2π) or (-2π, 0) even on a major arc.
+            (-sin).atan2(-cos) + S::from_f64(self.sweep_sign as f64 * std::f64::consts::PI)
+        };
+        let angle = sweep * S::from_f64(self.fraction);
         center + u * angle.cos() + axis.cross(u) * angle.sin()
     }
 }
@@ -774,14 +784,96 @@ impl RimSample {
 impl FrozenPlan {
     /// Uniform arc samples depend only on endpoint vertices. Evaluate before
     /// rulings and disk centers, and scatter in reverse order for the adjoint.
-    pub fn rim_samples(&self) -> impl Iterator<Item = Result<RimSample, FrozenError>> + '_ {
+    pub fn rim_samples(&self) -> impl DoubleEndedIterator<Item = Result<RimSample, FrozenError>> + '_ {
         self.rim_samples.iter().copied().map(|s| {
-            if matches!(self.nodes.get(s.node), Some(NodeRecipe::Boundary{face_a,face_b,..}) if [*face_a,*face_b].contains(&s.wall))
+            let target = match self.nodes.get(s.node) {
+                Some(NodeRecipe::TopoVertex { .. }) => s.sweep_sign != 0,
+                Some(NodeRecipe::Boundary { face_a, face_b, .. }) => {
+                    s.sweep_sign == 0 && [*face_a, *face_b].contains(&s.wall)
+                }
+                _ => false,
+            };
+            if target
                 && s.ends.iter().all(|&i| matches!(self.nodes.get(i), Some(NodeRecipe::TopoVertex{..}|NodeRecipe::PartialRim{..}))) {
                 Ok(s)
             } else {Err(FrozenError::RecipeOutOfRange)}
         })
     }
+}
+
+// Sketch builders sample between two trim endpoints at uniform angles.
+// These topology vertices can slide on the cylinder as the sweep changes.
+// Capture only intact, explicitly marked rails. No such assumption is valid
+// for arbitrary intersection polylines or a clipped extrusion wall.
+fn sketch_rims(
+    brep: &BRepSolid,
+    ci: &CanonicalIndex,
+    endpoints: &HashMap<VertexId, usize>,
+    positions: &[Point3],
+) -> Vec<RimSample> {
+    let t = &brep.topology;
+    let mut result = Vec::new();
+    for (wall, &id) in ci.faces.iter().enumerate() {
+        let face = &t.faces[id];
+        let Some(n) = face.sketch_arc_steps else {
+            continue;
+        };
+        if n < 2 || !face.inner_loops.is_empty() || t.loop_len(face.outer_loop) != 2 * (n + 1) {
+            continue;
+        }
+        let Some(c) = brep.geometry.surfaces[face.surface_index]
+            .as_any()
+            .downcast_ref::<CylinderSurface>()
+        else {
+            continue;
+        };
+        let Some(mut ring) = t
+            .loop_half_edges(face.outer_loop)
+            .map(|h| endpoints.get(&t.half_edges[h].origin).copied())
+            .collect::<Option<Vec<_>>>()
+        else {
+            continue;
+        };
+        let axis = *c.axis.as_ref();
+        let Some(start) = (0..ring.len()).find(|&i| {
+            let d = positions[ring[(i + 1) % ring.len()]] - positions[ring[i]];
+            d.cross(axis).norm() < 1e-9 && d.norm() > 1e-9
+        }) else {
+            continue;
+        };
+        ring.rotate_left((start + 1) % (2 * (n + 1)));
+        let mut unique = ring.clone();
+        unique.sort_unstable();
+        unique.dedup();
+        if unique.len() != ring.len() {
+            continue;
+        }
+        let mut stations = Vec::new();
+        for rail in ring.chunks_exact(n + 1) {
+            let ends = [rail[0], rail[n]];
+            let [a, b] = ends.map(|i| positions[i]);
+            let direction = axis.dot((a - c.center).cross(positions[rail[1]] - a));
+            if direction.abs() < 1e-14 {
+                break;
+            }
+            for i in 1..n {
+                let s = RimSample {
+                    node: rail[i],
+                    ends,
+                    wall: wall as u32,
+                    fraction: i as f64 / n as f64,
+                    sweep_sign: direction.signum() as i8,
+                };
+                if (s.point(c, [a, b]) - positions[s.node]).norm() < 1e-8 {
+                    stations.push(s);
+                }
+            }
+        }
+        if stations.len() == 2 * (n - 1) {
+            result.extend(stations);
+        }
+    }
+    result
 }
 
 // Recover the subdivision only for welded points actually sampled on a
@@ -866,6 +958,7 @@ fn capture_rim_samples(
                     };
                     let s = RimSample {
                         node,
+                        sweep_sign: 0,
                         ends: [a, b],
                         wall: if ci.faces[face_a as usize] == wall {
                             face_a
@@ -888,7 +981,9 @@ fn capture_rim_samples(
         samples.extend(found.into_values().flatten());
     }
     samples.sort_by_key(|s| s.node);
-    samples
+    let mut ordered = sketch_rims(brep, ci, &endpoints, positions);
+    ordered.extend(samples);
+    ordered
 }
 
 impl FrozenPlan {
@@ -2370,6 +2465,12 @@ fn evaluate_plan_impl(
 
     for sample in plan.rim_samples() {
         let s = sample?;
+        // Rebuilding the sketch already evaluated its topological stations
+        // at the new sweep. Keep those exact points as the replay oracle.
+        // Low-density rails can lack any surface UV samples for this wall.
+        if s.sweep_sign != 0 {
+            continue;
+        }
         let face = resolve_face(s.wall)?;
         let wall = brep.geometry.surfaces[topo.faces[face].surface_index]
             .as_any()

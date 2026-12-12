@@ -738,6 +738,7 @@ fn copy_faces(
         };
 
         let tgt_face = target_topo.add_face(tgt_outer_loop, tgt_surface_idx, orientation);
+        target_topo.faces[tgt_face].sketch_arc_steps = src_face.sketch_arc_steps;
 
         // Copy inner loops
         for &inner_loop in &src_face.inner_loops {

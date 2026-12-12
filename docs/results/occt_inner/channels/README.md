@@ -128,3 +128,116 @@ foreach ($n in 400,240,720) {
 & $python -B validation/occt_inner/fixture_summary.py 22 docs/results/occt_inner/channels/suite22.json
 pwsh -NoProfile -File validation/occt_inner/stitch_control.ps1
 ```
+
+## Rounds 23 and 24
+
+[Cut eight in isolation](cut.json) uses exactly the operands from the 400-facet round 22 replay. At the production first-pass tolerance of 0.0001 mm the local weld yielded 11,649 triangles with three boundary edges. Their combined length exceeds the 0.5 mm pinhole limit. A generic T-junction pass in [round 23](stitched400.json) passed a synthetic slit test but left those edges open. Production then used its broader fallback. The final mesh was closed but had 71 incorrect dense columns.
+
+Round 24 checks three-edge loops before applying the perimeter cutoff. If one vertex lies inside the opposite edge to weld precision, the adjacent face can be split into two without adding or moving vertices. The code checks that the face is unique, the new edge is unused and both children retain winding and sufficient area. The isolated result has 11,650 triangles, no unpaired or branching edges and no degenerate faces. The diagnostic also shows residual defects at some other stitch tolerances. No global tolerance was changed.
+
+All four production replays passed all 15 stages at their original thresholds, including the 396-column test, connectivity, vertex links and volume. All 40,320 final dense columns passed. The surface distances below are sampled maxima over both directions.
+
+| Tube facets | Control | Repair | Worst per-cut relative volume error | Worst dense height error (mm) | Surface distance (mm) |
+|---:|---|---|---:|---:|---:|
+| 240 | [pass](stitched240.json) | [pass](closed240.json) | 1.114e-8 | 1.761e-6 | 1.436e-5 |
+| 360 | [pass](stitched360.json) | [pass](closed360.json) | 6.703e-9 | 1.848e-6 | 4.867e-5 |
+| 400 | [fail](stitched400.json) | [pass](closed400.json) | 2.344e-9 | 4.214e-5 | 8.706e-5 |
+| 720 | [pass](stitched720.json) | [pass](closed720.json) | 7.122e-9 | 1.020e-6 | 4.850e-5 |
+
+[Control regressions](suite23.json) and [final regressions](suite24.json) include the CPU binding hashes, 28 Python tests and the independent 27-program survey. Rust totals are 988 and 990 passed, respectively, with zero failures. Four tests are ignored by default. The new cases cover a unit slit, a near slit on either side of the requested tolerance, repeat repair and a wider opening.
+
+Use the round 22 tube400 scratch operands above. The following uses the harness in this commit. For the control, use kernel 6eb51429 in a disposable source copy with the control patch embedded in cut.json. Save the isolated baseline before applying it. For the final run use this commit's kernel. Each block assumes the same working directory layout and saved operands. The standalone channel executable links the local Rust crates directly. The Python channel comparator imports Manifold and VTK. Its inputs are the binary meshes, independent of the dcad package. The first baseline log predates printing incident triangles. The final sweep was run prior to Rust formatting and adding the two additional test cases.
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path .\target\layer\pkg).Path
+$env:CUDA_VISIBLE_DEVICES = '-1'
+$env:OMP_NUM_THREADS = '1'
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:MKL_NUM_THREADS = '1'
+$python = '..\inverse-differentiable-renderer\.venv\Scripts\python.exe'
+$env:PYO3_PYTHON=(Resolve-Path $python).Path
+$env:CARGO_TARGET_DIR=(Resolve-Path target/occt_inner).Path + '\cargo'
+$env:CARGO_BUILD_JOBS='4'
+pwsh -NoProfile -File validation/occt_inner/stitch_control.ps1 -InspectCut
+Copy-Item target/occt_inner/channels/diag400.log target/occt_inner/channels/diag400before.log
+$patch=(Get-Content -Raw docs/results/occt_inner/channels/cut.json | ConvertFrom-Json).control_patch
+[IO.File]::WriteAllText("$pwd/target/occt_inner/channels/control23.patch",$patch)
+git apply target/occt_inner/channels/control23.patch
+$env:PYTHONPATH = (Resolve-Path .\target\layer\pkg).Path
+$env:CUDA_VISIBLE_DEVICES = '-1'
+$env:OMP_NUM_THREADS = '1'
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:MKL_NUM_THREADS = '1'
+$python = '..\inverse-differentiable-renderer\.venv\Scripts\python.exe'
+$env:PYO3_PYTHON=(Resolve-Path $python).Path
+$env:CARGO_TARGET_DIR=(Resolve-Path target/occt_inner).Path + '\cargo'
+$env:CARGO_BUILD_JOBS='4'
+cargo build --locked --offline --release -p dcad-py --features extension-module
+if ($LASTEXITCODE -ne 0) {exit $LASTEXITCODE}
+New-Item -ItemType Directory -Force target/occt_inner/pkg23/dcad | Out-Null
+Copy-Item python/dcad/*.py target/occt_inner/pkg23/dcad
+Copy-Item target/occt_inner/cargo/release/_dcad.dll target/occt_inner/pkg23/dcad/_dcad.pyd
+$env:PYTHONPATH = (Resolve-Path .\target\occt_inner\pkg23).Path
+$env:CUDA_VISIBLE_DEVICES = '-1'
+$env:OMP_NUM_THREADS = '1'
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:MKL_NUM_THREADS = '1'
+$python = '..\inverse-differentiable-renderer\.venv\Scripts\python.exe'
+& $python -B -m pytest -q -p no:cacheprovider tests/test_gradcheck.py tests/test_boolean_intersections.py tests/test_sim_export.py *> target/occt_inner/pytest23.log
+cargo test --locked --offline --release --no-fail-fast *> target/occt_inner/rust23.log
+& $python -B -u validation/occt_inner/operations.py target/occt_inner/matrix23.json --frozen-steps 1e-5 5e-6
+foreach ($n in 400,360,240,720) {
+    powershell -NoProfile -ExecutionPolicy Bypass -File validation/occt_inner/channels.ps1 "stitched$n" -TubeSegments $n *> "target/occt_inner/stitched$n.log"
+    if ($LASTEXITCODE -ne 0) { Get-Content "target/occt_inner/stitched$n.log" -Tail 10; exit 1 }
+    & $python -B validation/occt_inner/channel_sweep.py $n "docs/results/occt_inner/channels/stitched$n.json" stitched
+    if ($LASTEXITCODE -ne 0) { exit 1 }
+}
+& $python -B validation/occt_inner/fixture_summary.py 23 docs/results/occt_inner/channels/suite23.json
+pwsh -NoProfile -File validation/occt_inner/stitch_control.ps1 -InspectCut
+Copy-Item target/occt_inner/channels/diag400.log target/occt_inner/channels/diag400try.log
+```
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path .\target\layer\pkg).Path
+$env:CUDA_VISIBLE_DEVICES = '-1'
+$env:OMP_NUM_THREADS = '1'
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:MKL_NUM_THREADS = '1'
+$python = '..\inverse-differentiable-renderer\.venv\Scripts\python.exe'
+$env:PYO3_PYTHON=(Resolve-Path $python).Path
+$env:CARGO_TARGET_DIR=(Resolve-Path target/occt_inner).Path + '\cargo'
+$env:CARGO_BUILD_JOBS='4'
+cargo build --locked --offline --release -p dcad-py --features extension-module
+if ($LASTEXITCODE -ne 0) {exit $LASTEXITCODE}
+New-Item -ItemType Directory -Force target/occt_inner/pkg24/dcad | Out-Null
+Copy-Item python/dcad/*.py target/occt_inner/pkg24/dcad
+Copy-Item target/occt_inner/cargo/release/_dcad.dll target/occt_inner/pkg24/dcad/_dcad.pyd
+$env:PYTHONPATH = (Resolve-Path .\target\occt_inner\pkg24).Path
+$env:CUDA_VISIBLE_DEVICES = '-1'
+$env:OMP_NUM_THREADS = '1'
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:MKL_NUM_THREADS = '1'
+$python = '..\inverse-differentiable-renderer\.venv\Scripts\python.exe'
+& $python -B -m pytest -q -p no:cacheprovider tests/test_gradcheck.py tests/test_boolean_intersections.py tests/test_sim_export.py *> target/occt_inner/pytest24.log
+cargo test --locked --offline --release --no-fail-fast *> target/occt_inner/rust24.log
+& $python -B -u validation/occt_inner/operations.py target/occt_inner/matrix24.json --frozen-steps 1e-5 5e-6
+foreach ($n in 400,360,240,720) {
+    powershell -NoProfile -ExecutionPolicy Bypass -File validation/occt_inner/channels.ps1 "closed$n" -TubeSegments $n *> "target/occt_inner/closed$n.log"
+    if ($LASTEXITCODE -ne 0) { Get-Content "target/occt_inner/closed$n.log" -Tail 10; exit 1 }
+    & $python -B validation/occt_inner/channel_sweep.py $n "docs/results/occt_inner/channels/closed$n.json" closed
+    if ($LASTEXITCODE -ne 0) { exit 1 }
+}
+& $python -B validation/occt_inner/fixture_summary.py 24 docs/results/occt_inner/channels/suite24.json
+pwsh -NoProfile -File validation/occt_inner/stitch_control.ps1 -InspectCut
+$dir="target/occt_inner/channels"
+function Read-CutReport([string]$name) {
+    @(Get-Content -Encoding UTF8 "$dir/$name.log" | Where-Object { $_ -match '^(0\.|gap |incident )' })
+}
+[ordered]@{
+    baseline='6eb51429'
+    control_patch=([IO.File]::ReadAllText((Resolve-Path "$dir/control23.patch")) -replace "`r`n","`n")
+    baseline_cut=(Read-CutReport 'diag400before')
+    control_cut=(Read-CutReport 'diag400try')
+    repaired_cut=(Read-CutReport 'diag400')
+} | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 docs/results/occt_inner/channels/cut.json
+```

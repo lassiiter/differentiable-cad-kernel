@@ -1,0 +1,297 @@
+{
+  "manifold": "3.5.5",
+  "vtk": "9.6.2",
+  "n": 360,
+  "cuts": [
+    {
+      "triangles": 4622,
+      "volume": 14299.668155087411,
+      "bad_directed": 0,
+      "component_volumes": [
+        14299.668155087362
+      ],
+      "max_matched_mm": 3.5750489146835207e-07,
+      "discrepancies": [],
+      "tool": "tool00_bottom-entry@105",
+      "broken_links": [],
+      "reference_volume": 14299.66815029936,
+      "reference_components": 1,
+      "volume_rel": 3.3483660288879946e-10,
+      "total_discrepancies": 0,
+      "ok": true
+    },
+    {
+      "triangles": 5772,
+      "volume": 14258.165486750144,
+      "bad_directed": 0,
+      "component_volumes": [
+        14258.165486750133
+      ],
+      "max_matched_mm": 3.5750489146835207e-07,
+      "discrepancies": [],
+      "tool": "tool01_bottom-leg@105",
+      "broken_links": [],
+      "reference_volume": 14258.165470210095,
+      "reference_components": 1,
+      "volume_rel": 1.1600405080969267e-09,
+      "total_discrepancies": 0,
+      "ok": true
+    },
+    {
+      "triangles": 6138,
+      "volume": 14231.00998644001,
+      "bad_directed": 0,
+      "component_volumes": [
+        14231.00998643998
+      ],
+      "max_matched_mm": 4.010522711150877e-07,
+      "discrepancies": [],
+      "tool": "tool02_bottom-entry@225",
+      "broken_links": [],
+      "reference_volume": 14231.009974371234,
+      "reference_components": 1,
+      "volume_rel": 8.480618429729248e-10,
+      "total_discrepancies": 0,
+      "ok": true
+    },
+    {
+      "triangles": 7442,
+      "volume": 14189.507299101906,
+      "bad_directed": 0,
+      "component_volumes": [
+        14189.507299101886
+      ],
+      "max_matched_mm": 4.010522711150877e-07,
+      "discrepancies": [],
+      "tool": "tool03_bottom-leg@225",
+      "broken_links": [],
+      "reference_volume": 14189.507301218871,
+      "reference_components": 1,
+      "volume_rel": 1.4919232516064085e-10,
+      "total_discrepancies": 0,
+      "ok": true
+    },
+    {
+      "triangles": 7810,
+      "volume": 14162.351778687515,
+      "bad_directed": 0,
+      "component_volumes": [
+        14162.351778687505
+      ],
+      "max_matched_mm": 1.1824158387407913e-06,
+      "discrepancies": [],
+      "tool": "tool04_bottom-entry@345",
+      "broken_links": [],
+      "reference_volume": 14162.351805328957,
+      "reference_components": 1,
+      "volume_rel": 1.8811453506017983e-09,
+      "total_discrepancies": 0,
+      "ok": true
+    },
+    {
+      "triangles": 9210,
+      "volume": 14120.849117701217,
+      "bad_directed": 0,
+      "component_volumes": [
+        14120.849117701195
+      ],
+      "max_matched_mm": 1.1824158387407913e-06,
+      "discrepancies": [],
+      "tool": "tool05_bottom-leg@345",
+      "broken_links": [],
+      "reference_volume": 14120.849136283396,
+      "reference_components": 1,
+      "volume_rel": 1.3159392464601183e-09,
+      "total_discrepancies": 0,
+      "ok": true
+    },
+    {
+      "triangles": 9598,
+      "volume": 14087.353653723227,
+      "bad_directed": 0,
+      "component_volumes": [
+        14087.353653723205
+      ],
+      "max_matched_mm": 1.1824158387407913e-06,
+      "discrepancies": [],
+      "tool": "tool06_top-entry@60",
+      "broken_links": [],
+      "reference_volume": 14087.35365647677,
+      "reference_components": 1,
+      "volume_rel": 1.9546197993491887e-10,
+      "total_discrepancies": 0,
+      "ok": true
+    },
+    {
+      "triangles": 10866,
+      "volume": 14049.507063966697,
+      "bad_directed": 0,
+      "component_volumes": [
+        14049.507063966674
+      ],
+      "max_matched_mm": 1.1824158387407913e-06,
+      "discrepancies": [],
+      "tool": "tool07_top-leg@60",
+      "broken_links": [],
+      "reference_volume": 14049.507064263376,
+      "reference_components": 1,
+      "volume_rel": 2.1116663972975402e-11,
+      "total_discrepancies": 0,
+      "ok": true
+    },
+    {
+      "triangles": 11178,
+      "volume": 14016.011607265158,
+      "bad_directed": 0,
+      "component_volumes": [
+        14016.01160726515
+      ],
+      "max_matched_mm": 1.1824158387407913e-06,
+      "discrepancies": [],
+      "tool": "tool08_top-entry@180",
+      "broken_links": [],
+      "reference_volume": 14016.011589064827,
+      "reference_components": 1,
+      "volume_rel": 1.2985386099728657e-09,
+      "total_discrepancies": 0,
+      "ok": true
+    },
+    {
+      "triangles": 12404,
+      "volume": 13978.164982808594,
+      "bad_directed": 0,
+      "component_volumes": [
+        13978.164982808588
+      ],
+      "max_matched_mm": 1.1824158387407913e-06,
+      "discrepancies": [],
+      "tool": "tool09_top-leg@180",
+      "broken_links": [],
+      "reference_volume": 13978.164986518063,
+      "reference_components": 1,
+      "volume_rel": 2.653759434423364e-10,
+      "total_discrepancies": 0,
+      "ok": true
+    },
+    {
+      "triangles": 12772,
+      "volume": 13944.669481727084,
+      "bad_directed": 0,
+      "component_volumes": [
+        13944.669481727076
+      ],
+      "max_matched_mm": 1.1824158387407913e-06,
+      "discrepancies": [],
+      "tool": "tool10_top-entry@300",
+      "broken_links": [],
+      "reference_volume": 13944.669506703764,
+      "reference_components": 1,
+      "volume_rel": 1.7911274685644685e-09,
+      "total_discrepancies": 0,
+      "ok": true
+    },
+    {
+      "triangles": 13922,
+      "volume": 13906.822909109642,
+      "bad_directed": 0,
+      "component_volumes": [
+        13906.822909109618
+      ],
+      "max_matched_mm": 1.1824158387407913e-06,
+      "discrepancies": [],
+      "tool": "tool11_top-leg@300",
+      "broken_links": [],
+      "reference_volume": 13906.822915355977,
+      "reference_components": 1,
+      "volume_rel": 4.4915615671214937e-10,
+      "total_discrepancies": 0,
+      "ok": true
+    },
+    {
+      "triangles": 14278,
+      "volume": 13665.79831029098,
+      "bad_directed": 0,
+      "component_volumes": [
+        13665.798310290966
+      ],
+      "max_matched_mm": 1.1824158387407913e-06,
+      "discrepancies": [],
+      "tool": "tool12_window@15",
+      "broken_links": [],
+      "reference_volume": 13665.79835918069,
+      "reference_components": 1,
+      "volume_rel": 3.577523055575682e-09,
+      "total_discrepancies": 0,
+      "ok": true
+    },
+    {
+      "triangles": 14688,
+      "volume": 13424.773751131192,
+      "bad_directed": 0,
+      "component_volumes": [
+        13424.773751131175
+      ],
+      "max_matched_mm": 1.1824158387407913e-06,
+      "discrepancies": [],
+      "tool": "tool13_window@135",
+      "broken_links": [],
+      "reference_volume": 13424.773841104825,
+      "reference_components": 1,
+      "volume_rel": 6.702059462959653e-09,
+      "total_discrepancies": 0,
+      "ok": true
+    },
+    {
+      "triangles": 15082,
+      "volume": 13183.749200294034,
+      "bad_directed": 0,
+      "component_volumes": [
+        13183.74920029402
+      ],
+      "max_matched_mm": 1.1824158387407913e-06,
+      "discrepancies": [],
+      "tool": "tool14_window@255",
+      "broken_links": [],
+      "reference_volume": 13183.749284973877,
+      "reference_components": 1,
+      "volume_rel": 6.423047094195056e-09,
+      "total_discrepancies": 0,
+      "ok": true
+    }
+  ],
+  "sha256": "0e76b2d8096529bf26d4131993424150349bb7809e3dfeeea5847459aca94919",
+  "dense": {
+    "triangles": 15082,
+    "volume": 13183.749200294034,
+    "bad_directed": 0,
+    "component_volumes": [
+      13183.74920029402
+    ],
+    "max_matched_mm": 1.8470238600798439e-06,
+    "discrepancies": [],
+    "total_discrepancies": 0
+  },
+  "to_ref": {
+    "n": 45246,
+    "p99": 1.5314483299980332e-06,
+    "max_mm": 4.866882645884904e-05,
+    "worst": [
+      32.67178916931152,
+      6.434778928756714,
+      9.600000143051147
+    ],
+    "above_005": 0
+  },
+  "from_ref": {
+    "n": 16794,
+    "p99": 1.0108638551731384e-06,
+    "max_mm": 3.8572891200101105e-05,
+    "worst": [
+      -29.926390946675284,
+      -19.464987603292244,
+      1.8043301198458752
+    ],
+    "above_005": 0
+  },
+  "ok": true
+}

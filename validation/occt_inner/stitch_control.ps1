@@ -1,4 +1,5 @@
 # Scratch-only parameter sweep. Run after channels.ps1 has written its manifest.
+param([switch]$InspectCut)
 $ErrorActionPreference = 'Stop'
 $dir='target/occt_inner/channels'
 $src=Get-Content -Raw -Encoding UTF8 crates/vcad-kernel-booleans/tests/rana_60c_shell.rs
@@ -9,6 +10,13 @@ $code=(git show 418b2195:crates/vcad-kernel-booleans/src/mesh/csg.rs | Out-Strin
 $code | Set-Content -Encoding UTF8 "$dir/tight.rs"
 if (!(Select-String -Quiet -Pattern 'vcad-kernel-math' "$dir/Cargo.toml")) { Add-Content -Encoding ASCII -Path "$dir/Cargo.toml" -Value 'vcad-kernel-math = { path = "../../../crates/vcad-kernel-math" }' }
 if (!(Select-String -Quiet -Pattern 'rayon' "$dir/Cargo.toml")) { Add-Content -Encoding ASCII -Path "$dir/Cargo.toml" -Value 'rayon = "1.10"' }
+if ($InspectCut) {
+    Copy-Item validation/occt_inner/channel_cut.rs "$dir/replay.rs"
+    cargo run --offline --release --manifest-path "$dir/Cargo.toml" *> "$dir/diag400.log"
+    if ($LASTEXITCODE -ne 0) { throw "Cut replay failed" }
+    Get-Content "$dir/diag400.log" -Tail 13
+    exit 0
+}
 $env:CHANNELS_LOCAL_ONLY='1'
 
 cargo build --offline --release --manifest-path "$dir/Cargo.toml" *> target/occt_inner/stitchbuild.log

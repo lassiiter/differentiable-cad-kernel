@@ -49,7 +49,8 @@ def run(folder, n):
 
 if __name__ == "__main__":
     n = int(sys.argv[1])
-    result = run(Path("target/occt_inner/channels")/f"tube{n}", n)
+    prefix = sys.argv[3] if len(sys.argv) > 3 else "tube"
+    result = run(Path("target/occt_inner/channels")/f"{prefix}{n}", n)
     print(n, [r["tool"] for r in result["cuts"] if not r["ok"]], result["dense"]["total_discrepancies"],
           result["to_ref"]["max_mm"], result["from_ref"]["max_mm"])
     Path(sys.argv[2]).write_text(json.dumps(result, indent=2, allow_nan=False)+"\n")

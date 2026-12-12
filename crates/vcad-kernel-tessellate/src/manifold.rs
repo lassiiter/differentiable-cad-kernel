@@ -174,14 +174,18 @@ fn point(mesh: &TriangleMesh, i: u32) -> [f64; 3] {
     ]
 }
 
-fn tri_area(a: [f64; 3], b: [f64; 3], c: [f64; 3]) -> f64 {
+fn area_vector(a: [f64; 3], b: [f64; 3], c: [f64; 3]) -> [f64; 3] {
     let u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
     let v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-    let n = [
+    [
         u[1] * v[2] - u[2] * v[1],
         u[2] * v[0] - u[0] * v[2],
         u[0] * v[1] - u[1] * v[0],
-    ];
+    ]
+}
+
+fn tri_area(a: [f64; 3], b: [f64; 3], c: [f64; 3]) -> f64 {
+    let n = area_vector(a, b, c);
     0.5 * (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt()
 }
 
@@ -343,8 +347,53 @@ pub fn make_manifold(mesh: &TriangleMesh, eps: f64) -> TriangleMesh {
         };
         out = next;
     }
-    cap_pinholes(&mut out);
+    cap_pinholes(&mut out, eps);
     out
+}
+
+/// A three-edge loop can be a T-junction of arbitrary length. Split
+/// the one incident face along the existing boundary vertex, provided
+/// it lies within weld tolerance and both child faces keep their winding.
+fn stitch_slit(mesh: &mut TriangleMesh, ring: &[u32], eps: f64) -> bool {
+    for i in 0..3 {
+        // The loop runs opposite the surface edges.
+        let (a, b, m) = (ring[i], ring[(i + 2) % 3], ring[(i + 1) % 3]);
+        let (p, q, r) = (point(mesh, a), point(mesh, b), point(mesh, m));
+        let len2 = (0..3).map(|j| (q[j] - p[j]).powi(2)).sum::<f64>();
+        let dot = (0..3).map(|j| (q[j] - p[j]) * (r[j] - p[j])).sum::<f64>();
+        if dot <= 0.0 || dot >= len2 || 2.0 * tri_area(p, q, r) > eps * len2.sqrt() {
+            continue;
+        }
+        let mut faces = mesh
+            .indices
+            .chunks_exact(3)
+            .enumerate()
+            .filter_map(|(f, t)| {
+                let j = t.iter().position(|&v| v == a)?;
+                (t[(j + 1) % 3] == b).then_some((f, t[(j + 2) % 3]))
+            });
+        let Some((f, c)) = faces.next() else { continue };
+        if faces.next().is_some()
+            || mesh
+                .indices
+                .chunks_exact(3)
+                .any(|t| t.contains(&m) && t.contains(&c))
+        {
+            continue;
+        }
+        let s = point(mesh, c);
+        let n = area_vector(p, q, s);
+        let safe = |u, v| {
+            let child = area_vector(u, v, s);
+            (0..3).map(|j| n[j] * child[j]).sum::<f64>() > 0.0 && tri_area(u, v, s) > eps * eps
+        };
+        if safe(p, r) && safe(r, q) {
+            mesh.indices[3 * f..3 * f + 3].copy_from_slice(&[a, m, c]);
+            mesh.indices.extend_from_slice(&[m, b, c]);
+            return true;
+        }
+    }
+    false
 }
 
 /// Fan-fill boundary loops short enough to be dropped-sliver artifacts.
@@ -356,7 +405,7 @@ pub fn make_manifold(mesh: &TriangleMesh, eps: f64) -> TriangleMesh {
 ///
 /// Loops are walked from the lowest-indexed vertex outward, so which loops
 /// get capped is a function of the input alone.
-fn cap_pinholes(mesh: &mut TriangleMesh) {
+fn cap_pinholes(mesh: &mut TriangleMesh, eps: f64) {
     // The surface holds each directed boundary edge once; a cap supplies
     // the reverse. Chain b -> a; a repeated key means the boundary pinches
     // at that vertex, and those loops are left alone.
@@ -386,6 +435,7 @@ fn cap_pinholes(mesh: &mut TriangleMesh) {
 
     let mut visited: std::collections::HashSet<u32> = std::collections::HashSet::new();
     let mut added: Vec<u32> = Vec::new();
+    let mut stitched = false;
     for start in starts {
         if visited.contains(&start) {
             continue;
@@ -411,14 +461,21 @@ fn cap_pinholes(mesh: &mut TriangleMesh) {
         for &v in &loop_verts {
             visited.insert(v);
         }
-        if !closed || loop_verts.len() < 3 || perimeter > MAX_PINHOLE_PERIMETER {
+        if !closed || loop_verts.len() < 3 {
+            continue;
+        }
+        if loop_verts.len() == 3 && stitch_slit(mesh, &loop_verts, eps) {
+            stitched = true;
+            continue;
+        }
+        if perimeter > MAX_PINHOLE_PERIMETER {
             continue;
         }
         for i in 1..loop_verts.len() - 1 {
             added.extend_from_slice(&[loop_verts[0], loop_verts[i], loop_verts[i + 1]]);
         }
     }
-    if !added.is_empty() {
+    if stitched || !added.is_empty() {
         mesh.indices.extend_from_slice(&added);
         mesh.normals = vertex_normals(mesh);
     }
@@ -743,6 +800,51 @@ mod tests {
         assert!(r.is_manifold(), "{r}");
         assert_eq!(r.components, 2, "{r}");
         assert!(!r.is_single_manifold_shell());
+    }
+
+    fn split_cube_edge(offset: f32) -> TriangleMesh {
+        let mut m = cube();
+        // Split just one side of the edge from 0 to 3. The other face
+        // still has the entire unit edge, too long for pinhole repair.
+        m.vertices.extend([offset, 0.5, 0.]);
+        m.normals.extend([0.; 3]);
+        m.indices[..3].copy_from_slice(&[0, 8, 2]);
+        m.indices.extend([8, 3, 2]);
+        m
+    }
+
+    #[test]
+    fn make_manifold_stitches_a_long_collinear_slit() {
+        let m = split_cube_edge(0.);
+        assert_eq!(check_manifold(&m).boundary_edges, 3);
+        let fixed = make_manifold(&m, DEFAULT_WELD_EPS);
+        let report = check_manifold(&fixed);
+        assert!(report.is_single_manifold_shell(), "{report}");
+        assert!((report.signed_volume - 1.).abs() < 1e-7);
+        assert_eq!(fixed.vertices.len(), fixed.normals.len());
+        assert_eq!(report.triangles, 14);
+    }
+
+    #[test]
+    fn slit_repair_respects_the_callers_weld_tolerance() {
+        let m = split_cube_edge(5e-5);
+        let open = make_manifold(&m, 1e-5);
+        assert_eq!(check_manifold(&open).boundary_edges, 3);
+        let closed = make_manifold(&m, DEFAULT_WELD_EPS);
+        assert!(check_manifold(&closed).is_single_manifold_shell());
+        assert_eq!(closed.vertices, open.vertices);
+        assert_eq!(
+            make_manifold(&closed, DEFAULT_WELD_EPS).indices,
+            closed.indices
+        );
+    }
+
+    #[test]
+    fn slit_repair_leaves_a_real_opening_alone() {
+        let m = split_cube_edge(0.01);
+        let open = make_manifold(&m, DEFAULT_WELD_EPS);
+        assert_eq!(check_manifold(&open).boundary_edges, 3);
+        assert_eq!(open.indices.len(), m.indices.len());
     }
 
     #[test]

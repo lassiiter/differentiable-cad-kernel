@@ -1,0 +1,91 @@
+{
+  "cargo": {
+    "groups": 130,
+    "passed": 1080,
+    "failed": 0,
+    "ignored": 4,
+    "failed_tests": [],
+    "failures": [],
+    "errors": [],
+    "ignored_tests": [
+      "tests::diag_porkchop_boundary_edges",
+      "tests::diag_porkchop_fillet_trace",
+      "occt_void_reference_files",
+      "flywheel_hits_target_inertia_with_less_mass"
+    ]
+  },
+  "tests": [
+    "test assembly::tests::test_read_flat_step_as_assembly ... ok",
+    "test assembly::tests::test_read_assembly_basic ... ok",
+    "test assembly::tests::child_first_relationship_uses_both_frames_and_scales_once ... ok",
+    "test assembly::tests::occurrences_place_each_instance_in_world ... ok"
+  ],
+  "cycle": {
+    "fit": {
+      "count": 50,
+      "drift": 0.0016982289406541895,
+      "before": {
+        "valid": 50,
+        "positive": 49,
+        "max_circles": 4
+      },
+      "after": {
+        "valid": 50,
+        "positive": 49,
+        "max_circles": 4
+      }
+    },
+    "cq": {
+      "count": 10,
+      "drift": 0.008181512444650707,
+      "before": {
+        "valid": 10,
+        "positive": 2,
+        "max_circles": 4
+      },
+      "after": {
+        "valid": 10,
+        "positive": 2,
+        "max_circles": 124
+      }
+    },
+    "shift": {
+      "count": 10,
+      "drift": 0.0014310098849250608,
+      "before": {
+        "valid": 10,
+        "positive": 10,
+        "max_circles": 4
+      },
+      "after": {
+        "valid": 10,
+        "positive": 10,
+        "max_circles": 4
+      }
+    },
+    "move": {
+      "count": 30,
+      "drift": 0.0011231653034542433,
+      "before": {
+        "valid": 20,
+        "positive": 8,
+        "max_circles": 4
+      },
+      "after": {
+        "valid": 30,
+        "positive": 12,
+        "max_circles": 4
+      }
+    }
+  },
+  "radial_error": {
+    "cq22.step": -0.0002654115007907354,
+    "cq23.step": -0.0002654258367906781,
+    "cq24.step": 0.0002929308782091411,
+    "cq25.step": 0.00029293822320930474,
+    "cq26.step": -0.0002294540508385179,
+    "cq27.step": -0.00022946148583846693,
+    "cq28.step": -0.0006328359219927027,
+    "cq29.step": -0.0006328402689925738
+  }
+}

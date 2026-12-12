@@ -105,9 +105,8 @@ pub struct StepInstance {
     pub parent_id: Option<String>,
     /// Local-to-parent placement transform.
     ///
-    /// When `ITEM_DEFINED_TRANSFORMATION` has a non-identity `transform_item_2`
-    /// (child-frame reference), the effective transform is `placement * child_frame^{-1}`.
-    /// Most industrial STEP files use an identity child frame.
+    /// Both placement items contribute. Their order follows the relationship's
+    /// representations, which can name either the child or the parent first.
     pub transform: StepPlacement,
 }
 
@@ -179,15 +178,62 @@ fn mat_mul(a: &[[f64; 4]; 4], b: &[[f64; 4]; 4]) -> [[f64; 4]; 4] {
     m
 }
 
-/// Row-major local transform of a placement, its origin scaled to mm.
-fn placement_matrix(p: &StepPlacement, scale: f64) -> [[f64; 4]; 4] {
+/// Row-major local transform of a placement in mm.
+fn placement_matrix(p: &StepPlacement) -> [[f64; 4]; 4] {
     let (x, y, z, o) = (p.x_axis, p.y_axis(), p.z_axis, p.origin);
     [
-        [x[0], y[0], z[0], o[0] * scale],
-        [x[1], y[1], z[1], o[1] * scale],
-        [x[2], y[2], z[2], o[2] * scale],
+        [x[0], y[0], z[0], o[0]],
+        [x[1], y[1], z[1], o[1]],
+        [x[2], y[2], z[2], o[2]],
         [0.0, 0.0, 0.0, 1.0],
     ]
+}
+
+/// The two representation frames of one transformed relationship.
+struct PlacementLink {
+    reps: [u64; 2],
+    items: [u64; 2],
+}
+
+impl PlacementLink {
+    fn resolve(
+        &self,
+        file: &StepFile,
+        parent: &[u64],
+        child: &[u64],
+        scale: f64,
+    ) -> Option<StepPlacement> {
+        let [a, b] = self.reps;
+        let [parent_item, child_item] = if parent.contains(&a) && child.contains(&b) {
+            self.items
+        } else if child.contains(&a) && parent.contains(&b) {
+            [self.items[1], self.items[0]]
+        } else {
+            return None;
+        };
+        let src = parse_any_axis_placement(file, child_item).ok()?;
+        let dst = parse_any_axis_placement(file, parent_item).ok()?;
+
+        // OCCT expresses the destination in the source frame. Project the
+        // reference direction into the plane normal to Z before using the
+        // transpose as the inverse of the source rotation.
+        let basis = |frame: &crate::entities::AxisPlacement| {
+            let z = *frame.z_axis().as_ref();
+            let y = z.cross(*frame.x_axis().as_ref());
+            if y.norm() < 1e-12 {
+                return None;
+            }
+            let y = y.normalize();
+            Some([y.cross(z), y, z])
+        };
+        let axes = basis(&src)?;
+        let [x, _, z] = basis(&dst)?;
+        Some(StepPlacement {
+            origin: axes.map(|v| v.dot(dst.location - src.location) * scale),
+            x_axis: axes.map(|v| v.dot(x)),
+            z_axis: axes.map(|v| v.dot(z)),
+        })
+    }
 }
 
 /// Every placed copy of every solid in a parsed STEP file, with world
@@ -201,7 +247,6 @@ pub fn solid_occurrences(file: &StepFile) -> Result<Vec<SolidOccurrence>, StepEr
         geometry: false,
     };
     let (asm, part_solids) = reader.read_structure()?;
-    let scale = crate::reader::length_unit_mm(file);
     let part_idx: HashMap<&str, usize> = asm
         .parts
         .iter()
@@ -229,7 +274,7 @@ pub fn solid_occurrences(file: &StepFile) -> Result<Vec<SolidOccurrence>, StepEr
     let mut stack: Vec<(usize, [[f64; 4]; 4], String, usize)> = Vec::new();
     for inst in &flat_roots {
         if let Some(&i) = part_idx.get(inst.part_id.as_str()) {
-            let m = placement_matrix(&inst.transform, scale);
+            let m = placement_matrix(&inst.transform);
             stack.push((i, m, inst.name.clone(), 0));
         }
     }
@@ -263,7 +308,7 @@ pub fn solid_occurrences(file: &StepFile) -> Result<Vec<SolidOccurrence>, StepEr
         if let Some(kids) = children.get(part.id.as_str()) {
             for inst in kids.iter().rev() {
                 if let Some(&k) = part_idx.get(inst.part_id.as_str()) {
-                    let m = mat_mul(&world, &placement_matrix(&inst.transform, scale));
+                    let m = mat_mul(&world, &placement_matrix(&inst.transform));
                     stack.push((k, m, inst.name.clone(), depth + 1));
                 }
             }
@@ -553,103 +598,89 @@ impl<'a> AssemblyReader<'a> {
         }
 
         // ---------------------------------------------------------------
-        // Step 8: parse transforms
-        //
-        // ITEM_DEFINED_TRANSFORMATION(name, description, axis1_ref, axis2_ref)
-        //   axis1 = placement in parent frame
-        //   axis2 = placement in child frame (usually identity → we ignore it)
-        //
-        // REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION(name, desc, rep1, rep2, transform)
-        //   rep1 = parent shape rep
-        //   rep2 = child shape rep
-        //   transform = ITEM_DEFINED_TRANSFORMATION ref
-        // ---------------------------------------------------------------
-        let mut transform_map: HashMap<u64, StepPlacement> = HashMap::new();
-        for e in self.file.entities_of_type("ITEM_DEFINED_TRANSFORMATION") {
-            if let Ok(axis1_id) = e.entity_ref(2) {
-                if let Ok(placement) = parse_any_axis_placement(self.file, axis1_id) {
-                    let x = placement.x_axis();
-                    let z = placement.z_axis();
-                    transform_map.insert(
-                        e.id,
-                        StepPlacement {
-                            origin: [
-                                placement.location.x,
-                                placement.location.y,
-                                placement.location.z,
-                            ],
-                            x_axis: [x.as_ref().x, x.as_ref().y, x.as_ref().z],
-                            z_axis: [z.as_ref().x, z.as_ref().y, z.as_ref().z],
-                        },
-                    );
-                }
-            }
-        }
-
-        // ---------------------------------------------------------------
-        // Step 9: build instances from NEXT_ASSEMBLY_USAGE_OCCURRENCE
-        //
-        // NEXT_ASSEMBLY_USAGE_OCCURRENCE(id, name, description, parent_pd, child_pd, $)
-        //   arg[0] = id (string)
-        //   arg[1] = name (string)
-        //   arg[3] = parent PRODUCT_DEFINITION ref
-        //   arg[4] = child PRODUCT_DEFINITION ref
-        // ---------------------------------------------------------------
-        let mut instances: Vec<StepInstance> = Vec::new();
-        let mut nauo_counter = 0u64;
-
-        // Build RRWT lookup: (parent_rep_id, child_rep_id) → transform_id
-        let mut rrwt_transforms: HashMap<(u64, u64), u64> = HashMap::new();
-        for e in self
+        // Step 8: resolve placements by occurrence. A representation
+        // pair identifies the parts, not a particular copy of the child.
+        let scale = crate::reader::length_unit_mm(self.file);
+        let mut by_usage = HashMap::new();
+        let mut assigned = HashSet::new();
+        for ctx in self
             .file
-            .entities_of_type("REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION")
+            .entities_of_type("CONTEXT_DEPENDENT_SHAPE_REPRESENTATION")
         {
-            if let (Ok(rep1), Ok(rep2), Ok(xf_id)) =
-                (e.entity_ref(2), e.entity_ref(3), e.entity_ref(4))
-            {
-                rrwt_transforms.insert((rep1, rep2), xf_id);
-            }
-        }
-        // Creo, SolidWorks and NX write the same relationship as a *complex*
-        // entity — `(REPRESENTATION_RELATIONSHIP(...)
-        // REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION(#xf)
-        // SHAPE_REPRESENTATION_RELATIONSHIP())`. The parser names such an
-        // entity after its first component, so the loop above never sees it and
-        // every instance silently lands at the identity transform (the whole
-        // assembly collapsed onto one another's frames). Pick the transform out
-        // of the trailing typed component instead.
-        for e in self.file.entities_of_type("REPRESENTATION_RELATIONSHIP") {
-            let (Ok(rep1), Ok(rep2)) = (e.entity_ref(2), e.entity_ref(3)) else {
+            let (Ok(link), Ok(shape)) = (ctx.entity_ref(0), ctx.entity_ref(1)) else {
                 continue;
             };
-            let xf_id = e.args.iter().find_map(|a| match a {
-                stepperoni::StepValue::Typed { type_name, args }
-                    if type_name == "REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION" =>
-                {
-                    args.iter().find_map(|v| match v {
-                        stepperoni::StepValue::EntityRef(id) => Some(*id),
-                        _ => None,
-                    })
+            let Some(shape) = self.file.get(shape) else {
+                continue;
+            };
+            if shape.type_name == "PRODUCT_DEFINITION_SHAPE" {
+                if let Ok(usage) = shape.entity_ref(2) {
+                    by_usage.insert(usage, link);
+                    assigned.insert(link);
                 }
-                _ => None,
-            });
-            if let Some(xf_id) = xf_id {
-                rrwt_transforms.entry((rep1, rep2)).or_insert(xf_id);
             }
         }
-        // Also handle SHAPE_REPRESENTATION_RELATIONSHIP (identity transform)
-        let mut srr_pairs: Vec<(u64, u64)> = Vec::new();
-        for e in self
+        let mut links = HashMap::new();
+        let mut unassigned: HashMap<(u64, u64), Vec<u64>> = HashMap::new();
+        let rrwt = "REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION";
+        for rel in self
             .file
-            .entities_of_type("SHAPE_REPRESENTATION_RELATIONSHIP")
+            .entities_of_type(rrwt)
+            .into_iter()
+            .chain(self.file.entities_of_type("REPRESENTATION_RELATIONSHIP"))
         {
-            if let (Ok(rep1), Ok(rep2)) = (e.entity_ref(2), e.entity_ref(3)) {
-                srr_pairs.push((rep1, rep2));
+            let (Ok(a), Ok(b)) = (rel.entity_ref(2), rel.entity_ref(3)) else {
+                continue;
+            };
+            // A complex entity stores the transform in a typed component.
+            let xf = if rel.type_name == rrwt {
+                rel.entity_ref(4).ok()
+            } else {
+                rel.args.iter().find_map(|arg| match arg {
+                    stepperoni::StepValue::Typed { type_name, args } if type_name == rrwt => {
+                        args.iter().find_map(|item| match item {
+                            stepperoni::StepValue::EntityRef(id) => Some(*id),
+                            _ => None,
+                        })
+                    }
+                    _ => None,
+                })
+            };
+            let Some(xf) = xf.and_then(|id| self.file.get(id)) else {
+                continue;
+            };
+            if xf.type_name != "ITEM_DEFINED_TRANSFORMATION" {
+                continue;
+            }
+            let (Ok(u), Ok(v)) = (xf.entity_ref(2), xf.entity_ref(3)) else {
+                continue;
+            };
+            links.insert(
+                rel.id,
+                PlacementLink {
+                    reps: [a, b],
+                    items: [u, v],
+                },
+            );
+            if !assigned.contains(&rel.id) {
+                if let (Some(&pa), Some(&pb)) = (shape_rep_to_pd.get(&a), shape_rep_to_pd.get(&b)) {
+                    unassigned
+                        .entry((pa.min(pb), pa.max(pb)))
+                        .or_default()
+                        .push(rel.id);
+                }
             }
         }
-
+        // Legacy files can omit context links. Pair those relationships
+        // and usages by entity number, independent of map iteration order.
+        for ids in unassigned.values_mut() {
+            ids.sort_unstable_by(|a, b| b.cmp(a));
+        }
+        let mut instances = Vec::new();
         if has_pd_hierarchy {
-            for e in self.file.entities_of_type("NEXT_ASSEMBLY_USAGE_OCCURRENCE") {
+            let mut usages: Vec<_> = self.file.entities_of_type("NEXT_ASSEMBLY_USAGE_OCCURRENCE");
+            usages.sort_unstable_by_key(|e| e.id);
+            for e in usages {
                 let nauo_name = e
                     .args
                     .get(1)
@@ -673,20 +704,22 @@ impl<'a> AssemblyReader<'a> {
                     None => continue, // child has no geometry
                 };
 
-                // Find a transform by looking for RRWT connecting parent and child shape reps
-                let parent_reps = pd_to_shape_reps
-                    .get(&parent_pd)
-                    .cloned()
+                let pair = (parent_pd.min(child_pd), parent_pd.max(child_pd));
+                let link = by_usage
+                    .get(&e.id)
+                    .copied()
+                    .or_else(|| unassigned.get_mut(&pair)?.pop());
+                let transform = link
+                    .and_then(|id| links.get(&id))
+                    .and_then(|rel| {
+                        rel.resolve(
+                            self.file,
+                            pd_to_shape_reps.get(&parent_pd)?,
+                            pd_to_shape_reps.get(&child_pd)?,
+                            scale,
+                        )
+                    })
                     .unwrap_or_default();
-                let child_reps = pd_to_shape_reps.get(&child_pd).cloned().unwrap_or_default();
-
-                let transform = self.find_transform(
-                    &parent_reps,
-                    &child_reps,
-                    &rrwt_transforms,
-                    &srr_pairs,
-                    &transform_map,
-                );
 
                 let instance_id = format!("{}", e.id);
                 instances.push(StepInstance {
@@ -696,7 +729,6 @@ impl<'a> AssemblyReader<'a> {
                     parent_id: parent_part_id,
                     transform,
                 });
-                nauo_counter += 1;
             }
         }
 
@@ -710,46 +742,10 @@ impl<'a> AssemblyReader<'a> {
                     parent_id: None,
                     transform: StepPlacement::default(),
                 });
-                nauo_counter += 1;
             }
         }
-
-        let _ = nauo_counter;
 
         Ok((StepAssembly { parts, instances }, part_solid_ids))
-    }
-
-    /// Search for a transform between parent and child shape representations.
-    ///
-    /// Looks in `rrwt_transforms` for an entry where `parent_reps` × `child_reps` matches,
-    /// then resolves the `ITEM_DEFINED_TRANSFORMATION` to a placement.
-    ///
-    /// Falls back to identity if nothing is found.
-    fn find_transform(
-        &self,
-        parent_reps: &[u64],
-        child_reps: &[u64],
-        rrwt_transforms: &HashMap<(u64, u64), u64>,
-        srr_pairs: &[(u64, u64)],
-        transform_map: &HashMap<u64, StepPlacement>,
-    ) -> StepPlacement {
-        // Try RRWT first
-        for &parent_rep in parent_reps {
-            for &child_rep in child_reps {
-                if let Some(&xf_id) = rrwt_transforms.get(&(parent_rep, child_rep)) {
-                    if let Some(placement) = transform_map.get(&xf_id) {
-                        return placement.clone();
-                    }
-                }
-            }
-        }
-        // SRR = identity transform
-        for &(rep1, rep2) in srr_pairs {
-            if parent_reps.contains(&rep1) && child_reps.contains(&rep2) {
-                return StepPlacement::default();
-            }
-        }
-        StepPlacement::default()
     }
 }
 
@@ -982,6 +978,58 @@ END-ISO-10303-21;
         assert!(occ.iter().all(|o| o.solid_id == 280));
         let names: Vec<&str> = occ.iter().map(|o| o.instance_name.as_str()).collect();
         assert!(names.contains(&"child_instance") && names.contains(&"second"));
+        assert_eq!(occ[0].transform[0][3], 20.);
+        assert_eq!(occ[1].transform[1][3], 30.);
+        assert_eq!(occ[1].transform[1][0], 1.);
+
+        // Explicit context links override relationship entity order.
+        let mapped = two.replace(
+            "ENDSEC;\nEND-ISO",
+            r#"
+#501 = PRODUCT_DEFINITION_SHAPE('','',#330);
+#502 = PRODUCT_DEFINITION_SHAPE('','',#430);
+#503 = CONTEXT_DEPENDENT_SHAPE_REPRESENTATION(#420,#501);
+#504 = CONTEXT_DEPENDENT_SHAPE_REPRESENTATION(#320,#502);
+ENDSEC;
+END-ISO"#,
+        );
+        let occ = solid_occurrences(&Parser::parse(mapped.as_bytes()).unwrap()).unwrap();
+        assert_eq!(occ[0].instance_name, "child_instance");
+        assert_eq!(occ[0].transform[1][3], 30.);
+        assert_eq!(occ[1].transform[0][3], 20.);
+    }
+
+    #[test]
+    fn child_first_relationship_uses_both_frames_and_scales_once() {
+        let text = ASSEMBLY_STEP
+            .replace(
+                "#304 = CARTESIAN_POINT('', (0.0, 0.0, 0.0))",
+                "#304 = CARTESIAN_POINT('', (2.,-3.,5.))",
+            )
+            .replace(
+                "#305 = DIRECTION('', (0.0, 0.0, 1.0))",
+                "#305 = DIRECTION('', (1.,0.,0.))",
+            )
+            .replace(
+                "#306 = DIRECTION('', (1.0, 0.0, 0.0))",
+                "#306 = DIRECTION('', (0.,0.,-1.))",
+            )
+            .replace("#303, #307", "#307, #303")
+            .replace(
+                "REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION('', '', #293, #291, #310);",
+                r#"( REPRESENTATION_RELATIONSHIP('','',#291,#293)
+                REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION(#310)
+                SHAPE_REPRESENTATION_RELATIONSHIP() );
+#501 = ( LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT($,.METRE.) );"#,
+            );
+        let asm = read_step_assembly_from_buffer(text.as_bytes()).unwrap();
+        let p = &asm.instances[0].transform;
+        assert_eq!(p.origin, [5000., 3000., 18000.]);
+        assert_eq!(p.x_axis, [0., 0., 1.]);
+        assert_eq!(p.z_axis, [-1., 0., 0.]);
+        let occ = solid_occurrences(&Parser::parse(text.as_bytes()).unwrap()).unwrap();
+        assert_eq!(occ[0].transform[2][3], 18000.);
+        assert_eq!(occ[0].transform[0][2], -1.);
     }
 
     #[test]

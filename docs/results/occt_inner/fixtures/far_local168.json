@@ -1,0 +1,2794 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "aae6d3133912330fa8925b3e88d4949bdb743a9b36771b299dcb850c4dd05ef7",
+      "autograd.py": "8a68710fd4e325be3c68cb709f6fbc0c1a2ec412625bfc479cc6f08ad1f798c0",
+      "cad.py": "aee0bff8044aa5d8ade2d9a275b637068e12942a47a58fc54ce149de37167ea6",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "report": {
+    "0.0": {
+      "count": 30,
+      "volume": 3.979039320256561e-13,
+      "distance": 5.4025784115714076e-15,
+      "anchor_difference": 2.2737367544323206e-13,
+      "failed": {
+        "local": [],
+        "alternate": []
+      }
+    },
+    "10000000.0": {
+      "count": 10,
+      "volume": 4.3633525592667866e-07,
+      "distance": 5.826193843417312e-09,
+      "anchor_difference": 1.7053025658242404e-13,
+      "failed": {
+        "local": [],
+        "alternate": [],
+        "raw": [],
+        "before": [],
+        "after": [],
+        "restored": []
+      }
+    },
+    "1000000000.0": {
+      "count": 10,
+      "volume": 2.532921104148045e-05,
+      "distance": 3.981485496894038e-07,
+      "anchor_difference": 1.1368683772161603e-13,
+      "failed": {
+        "local": [],
+        "alternate": [],
+        "raw": [
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29
+        ],
+        "before": [
+          4,
+          5,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29
+        ],
+        "after": [
+          4,
+          5,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29
+        ],
+        "restored": [
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29
+        ]
+      }
+    }
+  },
+  "rows": [
+    {
+      "index": 0,
+      "t": 0.0,
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "source": "93b54682a546538b57963a3a6f72e57a1313d509426f19cb63f473ee1a3a0587",
+      "local_hash": "601172776b742dbc7754b185294d646404570308a1d0a1bd2854450155c17f68",
+      "local": {
+        "valid": true,
+        "volume": 475.8749999983323,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.329070518200751e-15,
+        5.329070518200751e-15
+      ],
+      "volume_error": -1.7053025658242404e-13,
+      "alternate": {
+        "valid": true,
+        "volume": 475.87499999833227,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "-0.4773435712435186",
+        "9.046250224016436",
+        "4.500000000000000"
+      ]
+    },
+    {
+      "index": 1,
+      "t": 0.0,
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "source": "758bee8f06c311c66357e2ee6d40421f5b9414f61cf150eb7ef4495c8398c89a",
+      "local_hash": "94b46aaf2255473cf5100bd894e017c7299523539373fa2de70d92180d2b36ac",
+      "local": {
+        "valid": true,
+        "volume": 475.8750000002154,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.329070518200751e-15,
+        5.329070518200751e-15
+      ],
+      "volume_error": -1.7053025658242404e-13,
+      "alternate": {
+        "valid": true,
+        "volume": 475.8750000002154,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "-5.665418824010596",
+        "9.428840307723236",
+        "4.500000000000000"
+      ]
+    },
+    {
+      "index": 2,
+      "t": 0.0,
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "source": "8b7881d00ff472f15642123c1b79946e26ec00a7a943e5e0224de76e8b32a2aa",
+      "local_hash": "fff2e962dd9ea0e7af00af75daa4486038fe55e586d25ef936d71f2f7fd2f22d",
+      "local": {
+        "valid": true,
+        "volume": 475.874999989853,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.329070518200751e-15,
+        5.329070518200751e-15
+      ],
+      "volume_error": -5.684341886080802e-14,
+      "alternate": {
+        "valid": true,
+        "volume": 475.874999989853,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "0.3347522809041905",
+        "13.03410683209361",
+        "0E-15"
+      ]
+    },
+    {
+      "index": 2,
+      "t": 10000000.0,
+      "offset": [
+        "10000000.00000000",
+        "-20000000.00000000",
+        "30000000.00000000"
+      ],
+      "source": "a546c21c0deee4a5adce4819a014be05668a873170e1a52e39528dc2913907a0",
+      "local_hash": "44079711d4e190b5c04f2939d24abdd8b4090bffe9bf3b1d259d46e6775226fe",
+      "local": {
+        "valid": true,
+        "volume": 475.8749996424573,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        2.958692896968882e-09,
+        3.9075009511978674e-09
+      ],
+      "volume_error": -3.47395769040304e-07,
+      "alternate": {
+        "valid": true,
+        "volume": 475.8749996424572,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "9999994.334581176",
+        "-19999990.57115969",
+        "30000004.50000000"
+      ],
+      "raw": {
+        "valid": true,
+        "volume": 475.87499960060774,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "before": {
+        "valid": true,
+        "volume": 475.87499956462733,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "oriented": true,
+      "after": {
+        "valid": true,
+        "volume": 475.87499956462733,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "restored": {
+        "valid": true,
+        "volume": 475.87499960060774,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "index": 3,
+      "t": 0.0,
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "source": "d070165f061c7eee6bd1161221f7bb74f07cd863dfc582582b39284c05f87d53",
+      "local_hash": "ea85a4474b2916e0a49594c6694463a54e3bc844eb8cb5e96b103cfdaaa4a0be",
+      "local": {
+        "valid": true,
+        "volume": 475.87500015947876,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.329070518200751e-15,
+        5.329070518200751e-15
+      ],
+      "volume_error": 2.2737367544323206e-13,
+      "alternate": {
+        "valid": true,
+        "volume": 475.87500015947876,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "9.639443660090224",
+        "11.62512907075976",
+        "0E-15"
+      ]
+    },
+    {
+      "index": 3,
+      "t": 10000000.0,
+      "offset": [
+        "10000000.00000000",
+        "-20000000.00000000",
+        "30000000.00000000"
+      ],
+      "source": "55b9902b09f3908e13928ed2a7fe1dbd4a24b005b8f8a3614d27cda785d978ca",
+      "local_hash": "9e8a6acf5d88ce67ff3b7f2470a4139755c6fc9a8276764c773b296aef6504a3",
+      "local": {
+        "valid": true,
+        "volume": 475.8749997231433,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        3.4165943736076816e-09,
+        3.836293176807714e-09
+      ],
+      "volume_error": -4.3633525592667866e-07,
+      "alternate": {
+        "valid": true,
+        "volume": 475.87499972314333,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "10000000.33475228",
+        "-19999986.96589317",
+        "30000004.50000000"
+      ],
+      "raw": {
+        "valid": true,
+        "volume": 475.87499969685604,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "before": {
+        "valid": true,
+        "volume": 475.87499966087563,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "oriented": true,
+      "after": {
+        "valid": true,
+        "volume": 475.87499966087563,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "restored": {
+        "valid": true,
+        "volume": 475.87499969685604,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "index": 4,
+      "t": 0.0,
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "source": "b23455206edbf09b13fda935778f9c12fe015c3568b811b19cce44b0544f3b01",
+      "local_hash": "0be7e51653cd569b8d83c5b55aea2179069cb44bc24bbfa2f88f214e89e3aacf",
+      "local": {
+        "valid": true,
+        "volume": 475.87500056590216,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.329070518200751e-15,
+        5.329070518200751e-15
+      ],
+      "volume_error": -1.7053025658242404e-13,
+      "alternate": {
+        "valid": true,
+        "volume": 475.87500056590227,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "0.3347522809041905",
+        "13.03410683209361",
+        "4.500000000000000"
+      ]
+    },
+    {
+      "index": 4,
+      "t": 1000000000.0,
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000000.000000"
+      ],
+      "source": "d3572c23c633c57c75f5d6b7c95d41bece976c1567847cc7bc55e4c20c896119",
+      "local_hash": "2846d140ba1e4f46a93303f708e03cbd89a252f78a6e160c81c56e0fb6ce2d67",
+      "local": {
+        "valid": true,
+        "volume": 475.87499189177316,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        2.8860021671459963e-07,
+        3.887810138074401e-07
+      ],
+      "volume_error": -8.674129162500321e-06,
+      "alternate": {
+        "valid": true,
+        "volume": 475.8749918917731,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "1000000001.067771",
+        "-1999999993.525252",
+        "3000000000.000000"
+      ],
+      "raw": {
+        "valid": true,
+        "volume": 475.87498944404547,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "before": {
+        "valid": false,
+        "volume": 475.8749872856773,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      },
+      "oriented": true,
+      "after": {
+        "valid": false,
+        "volume": 475.8749872856773,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      },
+      "restored": {
+        "valid": true,
+        "volume": 475.87498944404547,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "index": 5,
+      "t": 0.0,
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "source": "cf8f6baff4066a8dbd70f21ad4948eab56fb1700971b6333e4a62f97636b3f5e",
+      "local_hash": "bf4d5b6bfff8729d073a634a2d382d52aa3c037b0ef9705749b261bd55a27e7f",
+      "local": {
+        "valid": true,
+        "volume": 475.8749956406864,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.329070518200751e-15,
+        5.329070518200751e-15
+      ],
+      "volume_error": 1.1368683772161603e-13,
+      "alternate": {
+        "valid": true,
+        "volume": 475.8749956406865,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "12.21463405981249",
+        "7.339292582374053",
+        "0E-15"
+      ]
+    },
+    {
+      "index": 5,
+      "t": 1000000000.0,
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000000.000000"
+      ],
+      "source": "a3497dc6520db983dc8163ee51a492cf4d5190f089cd4dcb59bd7a0dc3f17fcb",
+      "local_hash": "171ab908933e471b00d5426b3486f55a3593b8677ff34a64cb8d27c5414bed47",
+      "local": {
+        "valid": true,
+        "volume": 475.8749956833309,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        2.96665685341574e-07,
+        3.948051677329121e-07
+      ],
+      "volume_error": 4.26446149504045e-08,
+      "alternate": {
+        "valid": true,
+        "volume": 475.87499568333095,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "1000000003.424981",
+        "-1999999992.108897",
+        "3000000004.500000"
+      ],
+      "raw": {
+        "valid": true,
+        "volume": 475.87499316661956,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "before": {
+        "valid": false,
+        "volume": 475.87499138202804,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      },
+      "oriented": true,
+      "after": {
+        "valid": false,
+        "volume": 475.87499138202804,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      },
+      "restored": {
+        "valid": true,
+        "volume": 475.87499316661956,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "index": 6,
+      "t": 0.0,
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "source": "f9d4ca3f1af985895c49fff88bf0b8617545cc5d5576b7d2ccf39fbd9a9c7be0",
+      "local_hash": "f915f328b071c680869e4608011cd9e804359cf0c7c5b2332cf407e2e653514a",
+      "local": {
+        "valid": true,
+        "volume": 487.5001528457685,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.329070518200751e-15,
+        5.329070518200751e-15
+      ],
+      "volume_error": -3.410605131648481e-13,
+      "alternate": {
+        "valid": true,
+        "volume": 487.5001528457685,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "-0.7762455848090151",
+        "7.116701679293893",
+        "0E-15"
+      ]
+    },
+    {
+      "index": 7,
+      "t": 0.0,
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "source": "b9935c0a69ab788004914442b33b999f695a1687f3b2f1ca1b451ca6027d00a0",
+      "local_hash": "2559dd5ca7af5a5ba09afa1ca2ff1f70bb0373e7d1029f9ddd3aa0fc4357a654",
+      "local": {
+        "valid": true,
+        "volume": 487.5001528457504,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.329070518200751e-15,
+        5.329070518200751e-15
+      ],
+      "volume_error": -1.7053025658242404e-13,
+      "alternate": {
+        "valid": true,
+        "volume": 487.5001528457504,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "-0.7762455848090142",
+        "7.116701679293892",
+        "0E-15"
+      ]
+    },
+    {
+      "index": 8,
+      "t": 0.0,
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "source": "f0608c563c112abf216fcff6647269b1a8588f096f5c8468c92eaadc56cedeb1",
+      "local_hash": "697d964dfbd07c3861b778fc8317776b31b6de688320770a20df74a67a6b382a",
+      "local": {
+        "valid": true,
+        "volume": 487.51989816146863,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.329070518200751e-15,
+        5.329070518200751e-15
+      ],
+      "volume_error": -3.410605131648481e-13,
+      "alternate": {
+        "valid": true,
+        "volume": 487.51989816146886,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "-0.7762455848090153",
+        "7.116701679293893",
+        "4.500000000000000"
+      ]
+    },
+    {
+      "index": 9,
+      "t": 0.0,
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "source": "85d9769704fbf5f730a0d04121218d0415d7695b6c1e2c0b88ba8005b426fd3c",
+      "local_hash": "c7895a21a174b46725a7feef9ca8516c8e4d8636cce89fc94ce8468ec226fbb5",
+      "local": {
+        "valid": true,
+        "volume": 487.51989816145124,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.329070518200751e-15,
+        5.329070518200751e-15
+      ],
+      "volume_error": -2.2737367544323206e-13,
+      "alternate": {
+        "valid": true,
+        "volume": 487.51989816145135,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "-0.7762455848090144",
+        "7.116701679293892",
+        "4.500000000000000"
+      ]
+    },
+    {
+      "index": 10,
+      "t": 0.0,
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "source": "e04487a1c64dbeb362284bbdb3c70f885669e2d35bb0f1ae705705a2451865d1",
+      "local_hash": "7f9bf7f9a68cd9262f1027d5fd9b67ed309ef57e83cafc9c934b7525475fd72f",
+      "local": {
+        "valid": true,
+        "volume": 487.53173350982917,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.329070518200751e-15,
+        5.329070518200751e-15
+      ],
+      "volume_error": -3.979039320256561e-13,
+      "alternate": {
+        "valid": true,
+        "volume": 487.5317335098294,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "-0.7762455848090151",
+        "7.116701679293891",
+        "4.500000000000000"
+      ]
+    },
+    {
+      "index": 11,
+      "t": 0.0,
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "source": "f9a685654a99e90473cb179fa548cf552afa9cce263785d511f422c3eb8d5a01",
+      "local_hash": "5e6d2022088db40251deb02615b46025716af7fd549ad81a560b9ea4c23bc076",
+      "local": {
+        "valid": true,
+        "volume": 487.531733509812,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.329070518200751e-15,
+        5.329070518200751e-15
+      ],
+      "volume_error": -2.8421709430404007e-13,
+      "alternate": {
+        "valid": true,
+        "volume": 487.53173350981217,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "-0.7762455848090157",
+        "7.116701679293892",
+        "0E-15"
+      ]
+    },
+    {
+      "index": 12,
+      "t": 0.0,
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "source": "832e7f777e35a15d190bccf69a6e5fb68f8d77722d3bd5f8421584438f4b39b7",
+      "local_hash": "3234b96e1f8685f3f700c0e1d75724ba6ae603efd467354ed5a741ec56a03c1b",
+      "local": {
+        "valid": true,
+        "volume": 487.5356758100992,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.329070518200751e-15,
+        5.329070518200751e-15
+      ],
+      "volume_error": -2.8421709430404007e-13,
+      "alternate": {
+        "valid": true,
+        "volume": 487.53567581009924,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "-0.7762455848090135",
+        "7.116701679293891",
+        "0E-15"
+      ]
+    },
+    {
+      "index": 13,
+      "t": 0.0,
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "source": "2ad3c482699ad28de02f8d095e3f92f08aae7e41cb444b7bad84b64e0cb8756e",
+      "local_hash": "84c1e79fec519b80b00ba6b93ca2046db9ea5043f4e6adf347ba68be1f4a087b",
+      "local": {
+        "valid": true,
+        "volume": 487.53567581008224,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.329070518200751e-15,
+        5.329070518200751e-15
+      ],
+      "volume_error": -2.2737367544323206e-13,
+      "alternate": {
+        "valid": true,
+        "volume": 487.53567581008224,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "-0.7762455848090148",
+        "7.116701679293893",
+        "0E-15"
+      ]
+    },
+    {
+      "index": 14,
+      "t": 0.0,
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "source": "1cbcbba8cb8cf7b359b5c971506c3c27b998246b0994facc19300e4f13799f89",
+      "local_hash": "ac325667be8891fbe8900876117afd37565063e7894ad673bbe4ccdb470627d6",
+      "local": {
+        "valid": true,
+        "volume": 487.5001528364983,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.329070518200751e-15,
+        5.329070518200751e-15
+      ],
+      "volume_error": -5.684341886080802e-14,
+      "alternate": {
+        "valid": true,
+        "volume": 487.5001528364983,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "-0.7762455848090148",
+        "7.116701679293893",
+        "0E-15"
+      ]
+    },
+    {
+      "index": 14,
+      "t": 10000000.0,
+      "offset": [
+        "10000000.00000000",
+        "-20000000.00000000",
+        "30000000.00000000"
+      ],
+      "source": "4f466ab109eac0575d6ab13abb37ed48bbe1ae3c8c38cd981204895564a0f5c2",
+      "local_hash": "2d37538f12f1dacba378153b16865fb139c63735d76c4ea646e45fb2eda8f100",
+      "local": {
+        "valid": true,
+        "volume": 487.5001525443769,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        3.478186195279712e-09,
+        3.478186195279712e-09
+      ],
+      "volume_error": -2.9212145591372973e-07,
+      "alternate": {
+        "valid": true,
+        "volume": 487.5001525443769,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "9999999.223754415",
+        "-19999992.88329832",
+        "30000000.00000000"
+      ],
+      "raw": {
+        "valid": true,
+        "volume": 487.50015248983107,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "before": {
+        "valid": true,
+        "volume": 487.500152459112,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "oriented": true,
+      "after": {
+        "valid": true,
+        "volume": 487.500152459112,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "restored": {
+        "valid": true,
+        "volume": 487.50015248983107,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "index": 15,
+      "t": 0.0,
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "source": "c51bea9e3c94e914dd7af41aae6f514ec7b5951e71e2d67dbfc4b26c725f3373",
+      "local_hash": "6c5096d532c813d670e432a6ab659f28cd6411f54f93d2ca84017daf256f77e3",
+      "local": {
+        "valid": true,
+        "volume": 487.50015284762685,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.329070518200751e-15,
+        5.329070518200751e-15
+      ],
+      "volume_error": -1.7053025658242404e-13,
+      "alternate": {
+        "valid": true,
+        "volume": 487.50015284762674,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "-0.7762455848090144",
+        "7.116701679293892",
+        "0E-15"
+      ]
+    },
+    {
+      "index": 15,
+      "t": 10000000.0,
+      "offset": [
+        "10000000.00000000",
+        "-20000000.00000000",
+        "30000000.00000000"
+      ],
+      "source": "408e651e3bb8ab6124702fde5759e54851257b7265920b6e1f0c9240e3c2f0cb",
+      "local_hash": "9634afa9eae0288b507c2dd3752ce35be951e1577b39257db90d660502a030b2",
+      "local": {
+        "valid": true,
+        "volume": 487.5001526135792,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        3.3544848175614957e-09,
+        8.832044055291428e-10
+      ],
+      "volume_error": -2.340478317819361e-07,
+      "alternate": {
+        "valid": true,
+        "volume": 487.50015261357925,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "9999999.223754415",
+        "-19999992.88329832",
+        "30000004.50000000"
+      ],
+      "raw": {
+        "valid": true,
+        "volume": 487.5001525748065,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "before": {
+        "valid": true,
+        "volume": 487.5001525414369,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "oriented": true,
+      "after": {
+        "valid": true,
+        "volume": 487.5001525414369,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "restored": {
+        "valid": true,
+        "volume": 487.5001525748065,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "index": 16,
+      "t": 0.0,
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "source": "f0ab4b150e0c5b5e15335970749e8bd2537564afd0855fcdb9e01774ce3a393e",
+      "local_hash": "c5f7dfcf9a90fe367675f8af569f4c7ac1c784c10cd3865cf73a3ecf37806946",
+      "local": {
+        "valid": true,
+        "volume": 487.5198981522875,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.329070518200751e-15,
+        5.329070518200751e-15
+      ],
+      "volume_error": -1.1368683772161603e-13,
+      "alternate": {
+        "valid": true,
+        "volume": 487.5198981522875,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "-0.7762455848090144",
+        "7.116701679293891",
+        "0E-15"
+      ]
+    },
+    {
+      "index": 16,
+      "t": 10000000.0,
+      "offset": [
+        "10000000.00000000",
+        "-20000000.00000000",
+        "30000000.00000000"
+      ],
+      "source": "f8c619e6477f3cd22e66f1d920c8e1a7679e8a9d66d7c15ffff1502c568e55ed",
+      "local_hash": "ed786bddb43f5430e66e772bf6c047e52e7c6698e3a01145a8f996d399140a94",
+      "local": {
+        "valid": true,
+        "volume": 487.51989790118387,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.144069583657886e-09,
+        3.4781866527254527e-09
+      ],
+      "volume_error": -2.511037564545404e-07,
+      "alternate": {
+        "valid": true,
+        "volume": 487.51989790118375,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "9999999.223754413",
+        "-19999992.88329832",
+        "30000000.00000000"
+      ],
+      "raw": {
+        "valid": true,
+        "volume": 487.51989786022716,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "before": {
+        "valid": true,
+        "volume": 487.51989783146064,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "oriented": true,
+      "after": {
+        "valid": true,
+        "volume": 487.51989783146064,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "restored": {
+        "valid": true,
+        "volume": 487.51989786022716,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "index": 17,
+      "t": 0.0,
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "source": "022523267c438b22edd781cefebb3f437fe9ce355314d00dbe840ecd8898e272",
+      "local_hash": "2122325e70a71282b3e0608c9045bf16cbbc7d96b4db41a55692d8dd7a2c5d7c",
+      "local": {
+        "valid": true,
+        "volume": 487.5198982216855,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.329070518200751e-15,
+        5.329070518200751e-15
+      ],
+      "volume_error": -3.410605131648481e-13,
+      "alternate": {
+        "valid": true,
+        "volume": 487.5198982216856,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "-0.7762455848090151",
+        "7.116701679293893",
+        "4.500000000808193"
+      ]
+    },
+    {
+      "index": 17,
+      "t": 10000000.0,
+      "offset": [
+        "10000000.00000000",
+        "-20000000.00000000",
+        "30000000.00000000"
+      ],
+      "source": "33becdde54548d01b7942fb986613a0394c521436af7875b11b8d128ed5f83e9",
+      "local_hash": "67a56bdeb9869d6f9ef5927551d3dc5b43fd85f99fdc4e82fc1445d534a4e1a4",
+      "local": {
+        "valid": true,
+        "volume": 487.5198979142273,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.093716784999753e-09,
+        1.9807286870849185e-09
+      ],
+      "volume_error": -3.074585492868209e-07,
+      "alternate": {
+        "valid": true,
+        "volume": 487.51989791422733,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "9999999.223754415",
+        "-19999992.88329832",
+        "30000000.00000000"
+      ],
+      "raw": {
+        "valid": true,
+        "volume": 487.5198978799221,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "before": {
+        "valid": true,
+        "volume": 487.5198978478043,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "oriented": true,
+      "after": {
+        "valid": true,
+        "volume": 487.5198978478043,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "restored": {
+        "valid": true,
+        "volume": 487.5198978799221,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "index": 18,
+      "t": 0.0,
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "source": "365f44cb417481b49f91ffea75463f3b0b2cfff69a58156af14fa067a730f0bf",
+      "local_hash": "6fef64e7c63e4a06820ebbcaebfadf98c66627919d4f78c64f72d5cc483eaaf5",
+      "local": {
+        "valid": true,
+        "volume": 487.53173350135927,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.329070518200751e-15,
+        5.329070518200751e-15
+      ],
+      "volume_error": -1.1368683772161603e-13,
+      "alternate": {
+        "valid": true,
+        "volume": 487.5317335013593,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "-0.7762455848090153",
+        "7.116701679293893",
+        "0E-15"
+      ]
+    },
+    {
+      "index": 18,
+      "t": 10000000.0,
+      "offset": [
+        "10000000.00000000",
+        "-20000000.00000000",
+        "30000000.00000000"
+      ],
+      "source": "6c59ea27016d98e8ed8f6ec08286545a2e1e355e5acea4dfd1d89de48b564f60",
+      "local_hash": "d62b72c533b020966e8c34b7fcd5eb6e91ea333c7def526438ab9d2e74c73c1a",
+      "local": {
+        "valid": true,
+        "volume": 487.531733264564,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        3.4781861952798253e-09,
+        3.478186195279712e-09
+      ],
+      "volume_error": -2.3679535843257327e-07,
+      "alternate": {
+        "valid": true,
+        "volume": 487.53173326456414,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "9999999.223754413",
+        "-19999992.88329832",
+        "30000004.50000000"
+      ],
+      "raw": {
+        "valid": true,
+        "volume": 487.5317332279913,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "before": {
+        "valid": true,
+        "volume": 487.53173319220394,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "oriented": true,
+      "after": {
+        "valid": true,
+        "volume": 487.53173319220394,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "restored": {
+        "valid": true,
+        "volume": 487.5317332279913,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "index": 19,
+      "t": 0.0,
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "source": "97af37de0f53c606505eaec38b7327941662e9ce514aef7bb5a789519c1cb5a9",
+      "local_hash": "1549518533cb999183db154c9a47c4537f7e0b5f6318ecbe4954fb3c77f2646e",
+      "local": {
+        "valid": true,
+        "volume": 487.53173358960225,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.329070518200751e-15,
+        5.329070518200751e-15
+      ],
+      "volume_error": -1.1368683772161603e-13,
+      "alternate": {
+        "valid": true,
+        "volume": 487.53173358960225,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "-0.7762455848090151",
+        "7.116701679293891",
+        "4.500000001110369"
+      ]
+    },
+    {
+      "index": 19,
+      "t": 10000000.0,
+      "offset": [
+        "10000000.00000000",
+        "-20000000.00000000",
+        "30000000.00000000"
+      ],
+      "source": "12766a9abd195c8ebd92a68fa104ffd39ba04e236a469ea52561dae03c300f7b",
+      "local_hash": "00d4905ae905ec93ee6ceb066b662d627787f4a1b54f055cf865ab014dfa3213",
+      "local": {
+        "valid": true,
+        "volume": 487.53173328116605,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        2.8477566470814577e-09,
+        1.5067804336551164e-09
+      ],
+      "volume_error": -3.084363129346457e-07,
+      "alternate": {
+        "valid": true,
+        "volume": 487.5317332811662,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "9999999.223754415",
+        "-19999992.88329832",
+        "30000004.50000000"
+      ],
+      "raw": {
+        "valid": true,
+        "volume": 487.5317332557438,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "before": {
+        "valid": true,
+        "volume": 487.5317332275954,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "oriented": true,
+      "after": {
+        "valid": true,
+        "volume": 487.5317332275954,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "restored": {
+        "valid": true,
+        "volume": 487.5317332557438,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "index": 20,
+      "t": 0.0,
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "source": "31375ff1a6157828ae8a251967bc9d7c6ec72275a0e6a23df795d4c41927aad8",
+      "local_hash": "68302603f5d1cbd308f2f1de7864bbf97b9c0a3a415d5251371610b3966defb4",
+      "local": {
+        "valid": true,
+        "volume": 487.5356758065091,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.329070518200751e-15,
+        5.329070518200751e-15
+      ],
+      "volume_error": -2.2737367544323206e-13,
+      "alternate": {
+        "valid": true,
+        "volume": 487.5356758065092,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "-0.7762455848090142",
+        "7.116701679293892",
+        "4.500000000000000"
+      ]
+    },
+    {
+      "index": 20,
+      "t": 10000000.0,
+      "offset": [
+        "10000000.00000000",
+        "-20000000.00000000",
+        "30000000.00000000"
+      ],
+      "source": "39b9819f9d5126a9263ff041096a39dc41664324c4429db9e829fd1e2239208b",
+      "local_hash": "f96ff360ab684b4ec372da7ae8c785b61ec6f5154fbf6322ef93eca2216e81fe",
+      "local": {
+        "valid": true,
+        "volume": 487.535675569931,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.771782825504734e-09,
+        5.771782825504734e-09
+      ],
+      "volume_error": -2.365783302593627e-07,
+      "alternate": {
+        "valid": true,
+        "volume": 487.5356755699311,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "9999999.223754415",
+        "-19999992.88329833",
+        "30000000.00000000"
+      ],
+      "raw": {
+        "valid": true,
+        "volume": 487.5356755251364,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "before": {
+        "valid": true,
+        "volume": 487.5356754964281,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "oriented": true,
+      "after": {
+        "valid": true,
+        "volume": 487.5356754964281,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "restored": {
+        "valid": true,
+        "volume": 487.5356755251364,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "index": 21,
+      "t": 0.0,
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "source": "43b98bbef8b90a7dca5abbf0e2e84865148ae4e35d2d7fcf1774c654fbd082b2",
+      "local_hash": "5e854b734061e0282553365531efc576bc3ad9dacff7eb5583e50a8322a29a0c",
+      "local": {
+        "valid": true,
+        "volume": 487.53567582681075,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.4025784115714076e-15,
+        5.4025784115714076e-15
+      ],
+      "volume_error": 0.0,
+      "alternate": {
+        "valid": true,
+        "volume": 487.5356758268108,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "-0.7762455848090151",
+        "7.116701679293892",
+        "0E-15"
+      ]
+    },
+    {
+      "index": 21,
+      "t": 10000000.0,
+      "offset": [
+        "10000000.00000000",
+        "-20000000.00000000",
+        "30000000.00000000"
+      ],
+      "source": "6053b7b4a53e75a62846c606806360d8c20dbafd48f6a1b25d0183175848da52",
+      "local_hash": "14e2f07cd1be5806a65b114947af42b4f701231d39431f698ff4eb98aeacc3e7",
+      "local": {
+        "valid": true,
+        "volume": 487.53567554430754,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.826193843417312e-09,
+        3.0742868481832318e-09
+      ],
+      "volume_error": -2.8250320838196785e-07,
+      "alternate": {
+        "valid": true,
+        "volume": 487.53567554430765,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "9999999.223754413",
+        "-19999992.88329832",
+        "30000000.00000000"
+      ],
+      "raw": {
+        "valid": true,
+        "volume": 487.53567550592874,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "before": {
+        "valid": true,
+        "volume": 487.5356754740538,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "oriented": true,
+      "after": {
+        "valid": true,
+        "volume": 487.5356754740538,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "restored": {
+        "valid": true,
+        "volume": 487.53567550592874,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "index": 22,
+      "t": 0.0,
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "source": "b83f94908ce4eb1932c29afb23179ebd1b52282d81d73ce1f7549b77573daca0",
+      "local_hash": "1f5f7bd8f3e2f1073fbb6ede21ddaf3c053ffc1e8c29358575e1a58dd94734f8",
+      "local": {
+        "valid": true,
+        "volume": 487.5001533987846,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.329070518200751e-15,
+        5.329070518200751e-15
+      ],
+      "volume_error": -2.8421709430404007e-13,
+      "alternate": {
+        "valid": true,
+        "volume": 487.5001533987846,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "-0.7762455848090148",
+        "7.116701679293893",
+        "4.499999999999998"
+      ]
+    },
+    {
+      "index": 22,
+      "t": 1000000000.0,
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000000.000000"
+      ],
+      "source": "50198a89960361b81a1a050f7f5961e840387483149901d0fc637cdd95a6e900",
+      "local_hash": "7bf669e779a8777977d39999d2e89a898efb8b7d7c8b43d9705bb489ec931935",
+      "local": {
+        "valid": true,
+        "volume": 487.5001516631237,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        2.8860021671459963e-07,
+        3.887810138074401e-07
+      ],
+      "volume_error": -1.7356612147523265e-06,
+      "alternate": {
+        "valid": true,
+        "volume": 487.5001516631237,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "999999999.2237544",
+        "-1999999992.883298",
+        "3000000000.000000"
+      ],
+      "raw": {
+        "valid": true,
+        "volume": 487.49860013373524,
+        "material": "TopAbs_ON",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_ON",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      },
+      "before": {
+        "valid": false,
+        "volume": 487.50014809335335,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      },
+      "oriented": true,
+      "after": {
+        "valid": false,
+        "volume": 487.50014809335335,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      },
+      "restored": {
+        "valid": true,
+        "volume": 487.49860013373524,
+        "material": "TopAbs_ON",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_ON",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      }
+    },
+    {
+      "index": 23,
+      "t": 0.0,
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "source": "e4390e11edaaa79d6311a04d642043c6a6d2b52f4f5a004117af51ddcd3bfcf5",
+      "local_hash": "89d7473d124d1ac9d205d7db216ff847c9ee378b89ac261086e5e988815a9433",
+      "local": {
+        "valid": true,
+        "volume": 487.50015496900886,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.329070518200751e-15,
+        5.329070518200751e-15
+      ],
+      "volume_error": -1.7053025658242404e-13,
+      "alternate": {
+        "valid": true,
+        "volume": 487.500154969009,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "-0.7762455848090153",
+        "7.116701679293894",
+        "0E-15"
+      ]
+    },
+    {
+      "index": 23,
+      "t": 1000000000.0,
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000000.000000"
+      ],
+      "source": "291e1fbbc600b488a036ce8ad7c017089bb3c4394c864fa7419b7d3850cba32b",
+      "local_hash": "a838f63d88c7dc683d57dcf45d64669907f79bd67c777b4e4e903030539778e0",
+      "local": {
+        "valid": true,
+        "volume": 487.50014848531316,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        2.894152189520668e-07,
+        3.887810138074401e-07
+      ],
+      "volume_error": -6.483695869974326e-06,
+      "alternate": {
+        "valid": true,
+        "volume": 487.5001484853131,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "999999999.2237545",
+        "-1999999992.883298",
+        "3000000004.500000"
+      ],
+      "raw": {
+        "valid": true,
+        "volume": -487.4910873702873,
+        "material": "TopAbs_ON",
+        "outside": "TopAbs_IN",
+        "void": "TopAbs_ON",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      },
+      "before": {
+        "valid": false,
+        "volume": -487.5001447749542,
+        "material": "TopAbs_OUT",
+        "outside": "TopAbs_IN",
+        "void": "TopAbs_IN",
+        "infinite": "TopAbs_IN",
+        "ok": false
+      },
+      "oriented": true,
+      "after": {
+        "valid": false,
+        "volume": 487.5001447749542,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      },
+      "restored": {
+        "valid": true,
+        "volume": 487.4910873702873,
+        "material": "TopAbs_ON",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_ON",
+        "infinite": "TopAbs_IN",
+        "ok": false
+      }
+    },
+    {
+      "index": 24,
+      "t": 0.0,
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "source": "e078fa15b7091e201767a8e126c1ffcc9617b57b0c2d757de872eddbf2b009a1",
+      "local_hash": "b10d1c1d298a9477ead5de3b0d771fe3d2a86adf36dbe82fbec91206573491bc",
+      "local": {
+        "valid": true,
+        "volume": 487.5198983008701,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.329070518200751e-15,
+        5.329070518200751e-15
+      ],
+      "volume_error": -3.979039320256561e-13,
+      "alternate": {
+        "valid": true,
+        "volume": 487.5198983008701,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "-0.7762455848090164",
+        "7.116701679293892",
+        "0E-15"
+      ]
+    },
+    {
+      "index": 24,
+      "t": 1000000000.0,
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000000.000000"
+      ],
+      "source": "7c0756137f4967d2799322cfc1bf0d1b25791736fe91bd21a73f45c28e598140",
+      "local_hash": "b49a3cdf3f3113c12b92abec4d25be96daba95fc88e7ebc21290f8bcabaef249",
+      "local": {
+        "valid": true,
+        "volume": 487.5198948176425,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        2.8860021671459963e-07,
+        3.887810138074401e-07
+      ],
+      "volume_error": -3.483227999367955e-06,
+      "alternate": {
+        "valid": true,
+        "volume": 487.51989481764247,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "999999999.2237544",
+        "-1999999992.883298",
+        "3000000000.000000"
+      ],
+      "raw": {
+        "valid": true,
+        "volume": 487.50386207151564,
+        "material": "TopAbs_ON",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_ON",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      },
+      "before": {
+        "valid": false,
+        "volume": 487.5198907324843,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      },
+      "oriented": true,
+      "after": {
+        "valid": false,
+        "volume": 487.5198907324843,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      },
+      "restored": {
+        "valid": true,
+        "volume": 487.50386207151564,
+        "material": "TopAbs_ON",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_ON",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      }
+    },
+    {
+      "index": 25,
+      "t": 0.0,
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "source": "f75f32093f1f2824c3b715d0296a886c717fc948e26c5c5e3f4feb146882d66e",
+      "local_hash": "c981a71d5a7ca32221f7c12559168bbb46e5aa31270de98c6fb53df5d006b3e2",
+      "local": {
+        "valid": true,
+        "volume": 487.519885754184,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.329070518200751e-15,
+        5.329070518200751e-15
+      ],
+      "volume_error": -1.7053025658242404e-13,
+      "alternate": {
+        "valid": true,
+        "volume": 487.519885754184,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "-0.7762455848090137",
+        "7.116701679293891",
+        "4.499999882464165"
+      ]
+    },
+    {
+      "index": 25,
+      "t": 1000000000.0,
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000000.000000"
+      ],
+      "source": "864e1c8b31a26ecbade63536b2cabdd95a9afbc25056912ab4d71fcbb05d2a5e",
+      "local_hash": "f3de87adb3fea01cfc1e25f7d799059fffb2192229e02cd5fccee3fe30851fac",
+      "local": {
+        "valid": true,
+        "volume": 487.5199060591124,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        3.1161636295975113e-07,
+        3.1696684400073766e-07
+      ],
+      "volume_error": 2.0304928227687924e-05,
+      "alternate": {
+        "valid": true,
+        "volume": 487.51990605911226,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "999999999.2237544",
+        "-1999999992.883298",
+        "3000000004.500000"
+      ],
+      "raw": {
+        "valid": true,
+        "volume": 487.51990584859004,
+        "material": "TopAbs_ON",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_ON",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      },
+      "before": {
+        "valid": false,
+        "volume": 487.51990347697506,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      },
+      "oriented": true,
+      "after": {
+        "valid": false,
+        "volume": 487.51990347697506,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      },
+      "restored": {
+        "valid": true,
+        "volume": 487.51990584859004,
+        "material": "TopAbs_ON",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_ON",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      }
+    },
+    {
+      "index": 26,
+      "t": 0.0,
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "source": "2e1053f5a980ce3f8bf8fe68a8b855f38bcc58e910284856d83b9c8f797f1083",
+      "local_hash": "282fb82d395e888aae5b63838ae53308a8ef68ed7a1d82f7331e9f53f7f74190",
+      "local": {
+        "valid": true,
+        "volume": 487.5317338249298,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.329070518200751e-15,
+        5.329070518200751e-15
+      ],
+      "volume_error": -2.8421709430404007e-13,
+      "alternate": {
+        "valid": true,
+        "volume": 487.5317338249298,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "-0.7762455848090148",
+        "7.116701679293893",
+        "4.500000000000003"
+      ]
+    },
+    {
+      "index": 26,
+      "t": 1000000000.0,
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000000.000000"
+      ],
+      "source": "93b8b66d7789968b627167a309889aa275f9fc33c082ac74fcd01b33f224cb47",
+      "local_hash": "27fa3021c447a5d7a64852cb3ba83373822289db9435821a382b7356259fee6d",
+      "local": {
+        "valid": true,
+        "volume": 487.53172951166835,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        2.886002167145997e-07,
+        3.887810138074401e-07
+      ],
+      "volume_error": -4.3132617406627105e-06,
+      "alternate": {
+        "valid": true,
+        "volume": 487.53172951166835,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "999999999.2237544",
+        "-1999999992.883298",
+        "3000000000.000000"
+      ],
+      "raw": {
+        "valid": true,
+        "volume": 487.48964226066926,
+        "material": "TopAbs_ON",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_ON",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      },
+      "before": {
+        "valid": false,
+        "volume": 487.531725923346,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      },
+      "oriented": true,
+      "after": {
+        "valid": false,
+        "volume": 487.531725923346,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      },
+      "restored": {
+        "valid": true,
+        "volume": 487.48964226066926,
+        "material": "TopAbs_ON",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_ON",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      }
+    },
+    {
+      "index": 27,
+      "t": 0.0,
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "source": "bac10305496b178fba24bb4329c43d2f54d70a9caff615b9eb127797dc627022",
+      "local_hash": "6e013870f99f54b91434b988a53696b52d152e2f674fc1b8bd7fb5aa36e8e130",
+      "local": {
+        "valid": true,
+        "volume": 487.531714064431,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.329070518200751e-15,
+        5.329070518200751e-15
+      ],
+      "volume_error": -5.684341886080802e-14,
+      "alternate": {
+        "valid": true,
+        "volume": 487.53171406443096,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "-0.7762455848090157",
+        "7.116701679293895",
+        "4.499999818204010"
+      ]
+    },
+    {
+      "index": 27,
+      "t": 1000000000.0,
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000000.000000"
+      ],
+      "source": "80256e823c1a2446a7571e0b56def9e9ada9664a4d2daf9e45cf08b0c6381a79",
+      "local_hash": "1130dbf6fb72c517bfd7dc5a7e680ae46dc979ae683d85a54284523fd7eec1e3",
+      "local": {
+        "valid": true,
+        "volume": 487.5317393936421,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        3.4108630432996765e-07,
+        3.1696684400073766e-07
+      ],
+      "volume_error": 2.532921104148045e-05,
+      "alternate": {
+        "valid": true,
+        "volume": 487.5317393936421,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "999999999.2237545",
+        "-1999999992.883298",
+        "3000000004.500000"
+      ],
+      "raw": {
+        "valid": true,
+        "volume": 487.53173876648725,
+        "material": "TopAbs_ON",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_ON",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      },
+      "before": {
+        "valid": false,
+        "volume": 487.53173651218606,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      },
+      "oriented": true,
+      "after": {
+        "valid": false,
+        "volume": 487.53173651218606,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      },
+      "restored": {
+        "valid": true,
+        "volume": 487.53173876648725,
+        "material": "TopAbs_ON",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_ON",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      }
+    },
+    {
+      "index": 28,
+      "t": 0.0,
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "source": "dfb89753def13d9ae7263cc9b407cf6a153d8a24a2baa75533b041af88ceb552",
+      "local_hash": "449f42370110211ef836d52b351cfe44e922b7fdac6ab64723925a3ca06008a7",
+      "local": {
+        "valid": true,
+        "volume": 487.5356759846265,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.329070518200751e-15,
+        5.329070518200751e-15
+      ],
+      "volume_error": -1.7053025658242404e-13,
+      "alternate": {
+        "valid": true,
+        "volume": 487.53567598462644,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "-0.7762455848090148",
+        "7.116701679293893",
+        "4.499999999999998"
+      ]
+    },
+    {
+      "index": 28,
+      "t": 1000000000.0,
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000000.000000"
+      ],
+      "source": "461969c5b1b77e38073d135bb13ab79874522b0cc07e8f980a25b083a9c202ad",
+      "local_hash": "b934dd31e7b9f03212fe4a85838e5b5a2954aef196f33c5e58a3627ff7a785c5",
+      "local": {
+        "valid": true,
+        "volume": 487.5356723943413,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        2.8860021671459963e-07,
+        3.981485496894038e-07
+      ],
+      "volume_error": -3.5902853596780915e-06,
+      "alternate": {
+        "valid": true,
+        "volume": 487.53567239434136,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "999999999.2237545",
+        "-1999999992.883298",
+        "3000000004.500000"
+      ],
+      "raw": {
+        "valid": true,
+        "volume": 487.53567145135673,
+        "material": "TopAbs_ON",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_ON",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      },
+      "before": {
+        "valid": false,
+        "volume": 487.53566879798996,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      },
+      "oriented": true,
+      "after": {
+        "valid": false,
+        "volume": 487.53566879798996,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      },
+      "restored": {
+        "valid": true,
+        "volume": 487.53567145135673,
+        "material": "TopAbs_ON",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_ON",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      }
+    },
+    {
+      "index": 29,
+      "t": 0.0,
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "source": "261f6d01d040ede1f992a9ef81bbf4345571f4c4d10e2c9ad383067db6681ca9",
+      "local_hash": "02635932bac8cd6ff87799c6cc56d462ff8211d33d6728b733465f89feeb0e9c",
+      "local": {
+        "valid": true,
+        "volume": 487.53567802797716,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        5.329070518200751e-15,
+        5.329070518200751e-15
+      ],
+      "volume_error": 1.1368683772161603e-13,
+      "alternate": {
+        "valid": true,
+        "volume": 487.5356780279772,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "-0.7762455848090155",
+        "7.116701679293892",
+        "0E-15"
+      ]
+    },
+    {
+      "index": 29,
+      "t": 1000000000.0,
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000000.000000"
+      ],
+      "source": "8a4790ea14a532ad79055e95895065c325207a75fdb9bc8d17aae979585a24a2",
+      "local_hash": "5b4ca4db47cdb10f9f18d38381216d8351c52550ab5847f8084eec1d47f8eb3f",
+      "local": {
+        "valid": true,
+        "volume": 487.5356798770775,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "gap": [
+        2.887971772548659e-07,
+        3.939452000923301e-07
+      ],
+      "volume_error": 1.8491004425413848e-06,
+      "alternate": {
+        "valid": true,
+        "volume": 487.5356798770775,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "alternate_offset": [
+        "999999999.2237545",
+        "-1999999992.883298",
+        "3000000004.500000"
+      ],
+      "raw": {
+        "valid": true,
+        "volume": 487.5034667346882,
+        "material": "TopAbs_ON",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_ON",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      },
+      "before": {
+        "valid": false,
+        "volume": 487.5356764789934,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      },
+      "oriented": true,
+      "after": {
+        "valid": false,
+        "volume": 487.5356764789934,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      },
+      "restored": {
+        "valid": true,
+        "volume": 487.5034667346882,
+        "material": "TopAbs_ON",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_ON",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      }
+    }
+  ],
+  "rejected_assembly": true
+}

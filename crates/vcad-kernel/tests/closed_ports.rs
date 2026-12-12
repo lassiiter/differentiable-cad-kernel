@@ -113,3 +113,47 @@ fn partial_width_notch_has_no_remote_generators_or_flat_triangles() {
         }
     }
 }
+
+#[test]
+fn finite_slot_rims_form_closed_vertex_stars() {
+    use std::collections::HashSet;
+    let stock = Solid::cylinder(16., 18., 32);
+    let hollow = stock.shell(2.25).unwrap();
+    for (blank, cavity) in [(stock, false), (hollow, true)] {
+        for (z, span, window) in [(-2., 9., false), (11., 9., false), (5.5, 7., true)] {
+            let tool = Solid::cube(12., 5., span).translate(10., -2.5, z);
+            let cut = blank.difference(&tool);
+            assert!(cut.degradations().is_empty());
+            let t = &cut.as_brep().unwrap().topology;
+            let mut seen = HashSet::new();
+            for (v, p) in &t.vertices {
+                let start = p.half_edge.expect("isolated vertex");
+                let mut h = start;
+                loop {
+                    assert!(seen.insert(h));
+                    let e = &t.half_edges[h];
+                    assert_eq!(e.origin, v);
+                    let twin = &t.half_edges[e.twin.expect("unpaired side opening")];
+                    assert_eq!(twin.origin, t.half_edge_dest(h));
+                    assert_eq!(twin.twin, Some(h));
+                    assert_eq!(twin.edge, e.edge);
+                    assert!(e.edge.is_some());
+                    h = twin.next.unwrap();
+                    if h == start {
+                        break;
+                    }
+                }
+            }
+            assert_eq!(seen.len(), t.half_edges.len());
+            assert_eq!(seen.len(), 2 * t.edges.len());
+            // One opening connects the cavity to the exterior. It
+            // leaves a genus-zero boundary, just like a blind recess.
+            let holes: usize = t.faces.values().map(|f| f.inner_loops.len()).sum();
+            assert_eq!(
+                t.vertices.len() + t.faces.len(),
+                t.edges.len() + holes + 2,
+                "cavity={cavity} window={window}"
+            );
+        }
+    }
+}

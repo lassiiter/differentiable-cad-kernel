@@ -394,7 +394,9 @@ fn pair_side_opening(
     let face = |h: HalfEdgeId| t.half_edges[h].loop_id.and_then(|l| t.loops[l].face);
     let mut pending = Vec::new();
     let mut pairs = Vec::new();
-    let (mut cap, mut side) = (false, false);
+    let mut side = false;
+    let mut starts = HashSet::new();
+    let mut ends = HashSet::new();
     for (h, e) in &t.half_edges {
         if e.twin.is_some() {
             continue;
@@ -426,14 +428,21 @@ fn pair_side_opening(
             return;
         }
         match geom.surfaces[t.faces[stock].surface_index].surface_type() {
-            SurfaceKind::Plane => cap = true,
+            SurfaceKind::Plane => {}
             SurfaceKind::Cylinder => side = true,
             _ => return,
+        }
+        // A side window has no stock cap on its boundary. Prove
+        // closure directly instead: each boundary vertex must have
+        // exactly one incoming and one outgoing unpaired cutter edge.
+        // Reject a branching or touching rim before changing any loop.
+        if !starts.insert(u) || !ends.insert(v) {
+            return;
         }
         pending.push(id);
         pairs.push((h, peer));
     }
-    if !cap || !side {
+    if !side || starts != ends {
         return;
     }
     let mut seen = HashSet::new();

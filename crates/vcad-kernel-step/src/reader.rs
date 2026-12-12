@@ -1531,7 +1531,12 @@ impl<'a> StepReader<'a> {
         let rounding = if matches!(curve, StepCurve::Trimmed(_)) {
             0.
         } else {
-            4e-15 * circle.center.coords().norm() / circle.radius.abs().max(1e-12)
+            // A STEP file may already have been translated back to its
+            // local frame. Retain the reader's linear fitting tolerance
+            // even if the old placement no longer appears in the file.
+            let radius = circle.radius.abs();
+            let fit = crate::reconstruct::fit_tol(radius * self.length_scale) / self.length_scale;
+            fit.max(4e-15 * circle.center.coords().norm()) / radius.max(1e-12)
         };
         let n = arc_sample_count(sweep, rounding);
         let mut mid_vids = Vec::with_capacity(n);
@@ -1592,6 +1597,16 @@ impl<'a> StepReader<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn half_turn_subdivision_ignores_projection_noise_only() {
+        use std::f64::consts::PI;
+        for sign in [-1., 1.] {
+            assert_eq!(arc_sample_count(sign * (PI + 4e-7), 1e-6), 31);
+            assert_eq!(arc_sample_count(sign * (PI + 4e-7), 0.), 32);
+            assert_eq!(arc_sample_count(sign * (PI + 2e-5), 0.1), 32);
+        }
+    }
 
     /// One face of a cube rewritten to walk its edges the same way as its
     /// neighbours do (every ORIENTED_EDGE flag flipped, loop reversed): each

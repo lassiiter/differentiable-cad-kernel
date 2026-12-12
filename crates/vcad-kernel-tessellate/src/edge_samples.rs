@@ -130,7 +130,11 @@ fn axial_circle(origin: Point3, dir: Vec3, a: Point3, b: Point3) -> Option<Circl
     }
     let center = origin + dir * ha;
     let (ra, rb) = ((a - center).norm(), (b - center).norm());
-    if (ra - rb).abs() > ON_CURVE_TOL || ra < 1e-9 {
+    // The two subtractions can each lose several ulps of a large
+    // absolute placement. Bound the extra allowance by the original
+    // linear tolerance, even if the caller supplies huge coordinates.
+    let rounding = (2.0 * f64::EPSILON * center.coords().norm()).min(ON_CURVE_TOL);
+    if (ra - rb).abs() > ON_CURVE_TOL + rounding || ra < 1e-9 {
         return None;
     }
     Some(Circle { center, radius: ra })
@@ -311,7 +315,7 @@ pub(crate) fn edge_interior_samples(
             let circle = Circle { center: s.center, radius: s.radius };
             let (u, v) = (a - s.center, b - s.center);
             let theta = u.cross(v).norm().atan2(u.dot(v));
-            let mut pts = sample_arc_uniform(circle, u, v, theta, params);
+            let mut pts = sample_arc_uniform(circle, u, v, theta, params, 0.);
             if flip {
                 pts.reverse();
             }
@@ -372,7 +376,7 @@ fn sample_arc_grid(
     if let Some(n) = floor {
         let mut sampling = *params;
         sampling.circle_segments = sampling.circle_segments.max(n);
-        return sample_arc_uniform(circle, u, vb, theta, &sampling);
+        return sample_arc_uniform(circle, u, vb, theta, &sampling, ON_CURVE_TOL);
     }
     // Travel the short way: counterclockwise about u × vb.
     let normal = u.cross(vb);
@@ -549,6 +553,7 @@ fn sample_arc_uniform(
     vb: Vec3,
     theta: f64,
     params: &TessellationParams,
+    projection_tol: f64,
 ) -> Vec<Point3> {
     let w_raw = vb - u * (vb.dot(u) / u.dot(u));
     let w_len = w_raw.norm();
@@ -562,7 +567,10 @@ fn sample_arc_uniform(
     // ulps at each end. Convert that uncertainty to a fraction of a
     // segment so an integer span doesn't gain a sample on translation.
     // Never suppress a resolved excess of even 0.001 of a segment.
-    let noise = 4.0 * f64::EPSILON * circle.center.coords().norm();
+    // The same arc may come from rounded STEP endpoints, including
+    // coordinates subsequently translated back into a local frame.
+    let noise = (4.0 * f64::EPSILON * circle.center.coords().norm())
+        .max(projection_tol.min(1e-6 * circle.radius));
     let slack = (noise / (circle.radius * step)).clamp(1e-9, 1e-3);
     let k = (theta / step - slack).ceil() as usize;
     if k <= 1 {
@@ -585,6 +593,21 @@ mod tests {
             center: Point3::origin(),
             radius: r,
         }
+    }
+
+    #[test]
+    fn rounded_projected_arcs_ignore_only_sub_tolerance_phase_error() {
+        let params = TessellationParams::from_segments(192);
+        let circle = circle_z(1.25);
+        let point = |a: f64| Point3::new(1.25 * a.cos(), 1.25 * a.sin(), 0.);
+        let count = |extra| {
+            sample_arc_grid(circle, point(0.), point(PI / 32. + extra), &params, Some(0)).len()
+        };
+        assert_eq!(count(2e-7), 2);
+        assert_eq!(count(2e-6), 3);
+        let o = Point3::new(1e9, -2e9, 3e9);
+        let a = o + Vec3::x();
+        assert!(axial_circle(o, Vec3::z(), a, o + Vec3::y() * 1.000004).is_none());
     }
 
     #[test]

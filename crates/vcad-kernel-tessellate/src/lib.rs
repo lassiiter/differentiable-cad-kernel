@@ -5460,7 +5460,20 @@ fn tessellate_ruled_two_chain(
     // constant-v two-chain loop is a frozen boundary (canonical polyline
     // rings from the boolean pipeline); it must render verbatim or the
     // shell can't conform with the neighboring caps.
-    if spread(&chain_a) < 1e-9
+    // A narrow clipped sector may have just one chord on each rail.
+    // Keep aligned columns at the requested density. A centroid fan
+    // would introduce a sample at a moving angle with no rail witness.
+    let short_strip = aligned_columns
+        && chain_a.len() == chain_b.len()
+        && chain_a
+            .iter()
+            .zip(&chain_b)
+            .all(|(a, b)| (a.0 - b.0).abs() <= RUN_EPS)
+        && chain_a
+            .windows(2)
+            .all(|p| p[1].0 - p[0].0 <= 2.0 * PI / target_segments.max(3) as f64 + RUN_EPS);
+    if !short_strip
+        && spread(&chain_a) < 1e-9
         && spread(&chain_b) < 1e-9
         && (chain_a.len() <= 4 || chain_b.len() <= 4)
     {
@@ -5666,6 +5679,19 @@ fn tessellate_ruled_two_chain(
     let signed_area = |p: (f64, f64), q: (f64, f64), r: (f64, f64)| {
         radius * ((q.0 - p.0) * (r.1 - p.1) - (r.0 - p.0) * (q.1 - p.1))
     };
+    // On a clipped sector the floor and cap can have different angular
+    // grids. Compare the midpoints of the two candidate intervals so the
+    // shorter diagonal wins in the unrolled strip. Comparing only the next
+    // endpoints flips nonplanar quads when the two grids cross at a sample.
+    let advance_first = |i: usize, j: usize| {
+        if aligned_columns {
+            let a = chain_a[i].0 + chain_a[i + 1].0;
+            let b = chain_b[j].0 + chain_b[j + 1].0;
+            a <= b + 2.0 * RUN_EPS
+        } else {
+            chain_a[i + 1].0 <= chain_b[j + 1].0
+        }
+    };
     // On a cylinder split by a hollow stock, either end generator
     // may carry the two cavity heights. Keep the opposite zipper
     // vertex off that generator until all its subedges are connected.
@@ -5687,7 +5713,7 @@ fn tessellate_ruled_two_chain(
             } else if (chain_a[1].0 - chain_a[0].0).abs() <= RUN_EPS {
                 false
             } else {
-                chain_a[1].0 <= chain_b[1].0
+                advance_first(0, 0)
             }
         } else if aligned_columns && (a1 - b1).abs() <= RUN_EPS
             && (chain_a[i + 1].0 - a1).abs() <= RUN_EPS
@@ -5698,8 +5724,7 @@ fn tessellate_ruled_two_chain(
             (chain_a[i].0 - a1).abs() <= RUN_EPS ||
                 ((chain_b[j].0 - b1).abs() > RUN_EPS && j + 2 == ib.len())
         } else {
-            // Advance the rail whose next vertex has the smaller u.
-            chain_a[i + 1].0 <= chain_b[j + 1].0
+            advance_first(i, j)
         };
         let area = if advance_a {
             mesh.indices.extend_from_slice(&[ia[i], ia[i + 1], ib[j]]);

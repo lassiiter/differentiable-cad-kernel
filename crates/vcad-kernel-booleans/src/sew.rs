@@ -560,6 +560,20 @@ pub fn sew_faces(
     reverse_b: bool,
     tolerance: f64,
 ) -> BRepSolid {
+    sew_split_faces(a, faces_a, b, faces_b, reverse_b, tolerance, false)
+}
+
+/// Splitting a contour invalidates its chart. The caller still knows
+/// whether the original stock was a partial turn.
+pub(crate) fn sew_split_faces(
+    a: &BRepSolid,
+    faces_a: &[FaceId],
+    b: &BRepSolid,
+    faces_b: &[FaceId],
+    reverse_b: bool,
+    tolerance: f64,
+    sector_stock: bool,
+) -> BRepSolid {
     let mut topo = Topology::new();
     let mut geom = GeometryStore::new();
 
@@ -650,7 +664,16 @@ pub fn sew_faces(
     merge_nearby_vertices(&mut topo, tolerance);
 
     // Repair topology issues after merges
-    repair::repair_topology(&mut topo, tolerance);
+    if reverse_b && sector_stock {
+        let mut candidate = topo.clone();
+        if crate::sector::close_cut(&mut candidate, &geom, tolerance) {
+            topo = candidate;
+        } else {
+            repair::repair_topology(&mut topo, tolerance);
+        }
+    } else {
+        repair::repair_topology(&mut topo, tolerance);
+    }
     if reverse_b {
         pair_cut_rims(&mut topo, &geom);
     }

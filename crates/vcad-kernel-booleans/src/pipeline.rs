@@ -2728,7 +2728,15 @@ pub(crate) fn brep_boolean(
         }
     }
 
-    let result = sew::sew_faces(&a, &keep_a, &b, &keep_b, reverse_b, 1e-6);
+    let result = sew::sew_split_faces(
+        &a,
+        &keep_a,
+        &b,
+        &keep_b,
+        reverse_b,
+        1e-6,
+        solid_a.topology.partial_turn.is_some(),
+    );
 
     // A crossing the clip mis-traced shows as a crack in the sewn shell.
     // Fail closed exactly like an unsound split: the caller re-runs it

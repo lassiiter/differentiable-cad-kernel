@@ -1,0 +1,167 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "c096ddcf412469593e2fceb7676c2b0586d76ca81908085799eefbc2a551290f",
+      "autograd.py": "8a68710fd4e325be3c68cb709f6fbc0c1a2ec412625bfc479cc6f08ad1f798c0",
+      "cad.py": "9f9aa2bb75855ff79b9ba21f5652b8760d53fd442700f59e3ca2f7ebd7058c66",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "cases": {
+    "tube_90": {
+      "step_sha256": "77bc3a148da2071579628b41b074da4a5a1726fb3c21ff40bb4ed05cc6dd58b2",
+      "reference_mm3": 662.7091047006567,
+      "common_mm3": 662.7091047006566,
+      "missing": {
+        "valid": true,
+        "solids": 0,
+        "volume_mm3": 0,
+        "faces": 0
+      },
+      "extra": {
+        "valid": true,
+        "solids": 0,
+        "volume_mm3": 0,
+        "faces": 0
+      },
+      "ok": true
+    },
+    "blind_90": {
+      "step_sha256": "d556fd2b269a61fe425e61c8a96009458bcef6f034ac786de3e371b9c9d2d64a",
+      "reference_mm3": 799.0914092070674,
+      "common_mm3": 799.0914092070672,
+      "missing": {
+        "valid": true,
+        "solids": 0,
+        "volume_mm3": 0,
+        "faces": 0
+      },
+      "extra": {
+        "valid": true,
+        "solids": 0,
+        "volume_mm3": 0,
+        "faces": 0
+      },
+      "ok": true
+    },
+    "tube_180": {
+      "step_sha256": "2b389ba5f1268c220aedb3c27868bc8f67195b59d5db51291569cdce393ee2d7",
+      "reference_mm3": 1707.2886620192633,
+      "common_mm3": 1707.288662019263,
+      "missing": {
+        "valid": true,
+        "solids": 0,
+        "volume_mm3": 0,
+        "faces": 0
+      },
+      "extra": {
+        "valid": true,
+        "solids": 0,
+        "volume_mm3": 0,
+        "faces": 0
+      },
+      "ok": true
+    },
+    "blind_180": {
+      "step_sha256": "7c3e5bc543fecc57d62a5fc73502cf61ce04996d39a887856c041dc2d21ecb4b",
+      "reference_mm3": 1843.6709665256733,
+      "common_mm3": 1843.670966525674,
+      "missing": {
+        "valid": true,
+        "solids": 0,
+        "volume_mm3": 0,
+        "faces": 0
+      },
+      "extra": {
+        "valid": true,
+        "solids": 0,
+        "volume_mm3": 0,
+        "faces": 0
+      },
+      "ok": true
+    },
+    "tube_227.5": {
+      "step_sha256": "5b7ef50ee4646d233ec03e2629292ccbd9ce3814e394bb5846cee37e562b46c2",
+      "reference_mm3": 2258.5945394929713,
+      "common_mm3": 2258.594539492972,
+      "missing": {
+        "valid": true,
+        "solids": 0,
+        "volume_mm3": 0,
+        "faces": 0
+      },
+      "extra": {
+        "valid": true,
+        "solids": 0,
+        "volume_mm3": 0,
+        "faces": 0
+      },
+      "ok": true
+    },
+    "blind_227.5": {
+      "step_sha256": "48c34c55ddb4aac826f8e8a0cd9814dc620cef8f9afaae7832bb368d2672e032",
+      "reference_mm3": 2394.9768439993823,
+      "common_mm3": 2394.976843999383,
+      "missing": {
+        "valid": true,
+        "solids": 0,
+        "volume_mm3": 0,
+        "faces": 0
+      },
+      "extra": {
+        "valid": true,
+        "solids": 0,
+        "volume_mm3": 0,
+        "faces": 0
+      },
+      "ok": true
+    },
+    "tube_320": {
+      "step_sha256": "a92156585f042ac7bcba3c66e391f846016dc7acfc846e0a8b27888a5bf23d4f",
+      "reference_mm3": 3332.1901956259844,
+      "common_mm3": 3332.1901956259835,
+      "missing": {
+        "valid": true,
+        "solids": 0,
+        "volume_mm3": 0,
+        "faces": 0
+      },
+      "extra": {
+        "valid": true,
+        "solids": 0,
+        "volume_mm3": 0,
+        "faces": 0
+      },
+      "ok": true
+    },
+    "blind_320": {
+      "step_sha256": "ee5a348122d08379ebf41dcabe87aa52d0daf5108c1aa4024144aa95ef9e9bb1",
+      "reference_mm3": 3468.5725001323935,
+      "common_mm3": 3468.5725001323935,
+      "missing": {
+        "valid": true,
+        "solids": 0,
+        "volume_mm3": 0,
+        "faces": 0
+      },
+      "extra": {
+        "valid": true,
+        "solids": 0,
+        "volume_mm3": 0,
+        "faces": 0
+      },
+      "ok": true
+    }
+  }
+}

@@ -1,5 +1,7 @@
 # Replaying ignored Rust cases against OpenCASCADE
 
+The [post on an arc-sided extrusion](crest.md) and [variable arc sweep](arc_span.md) reports cover STEP validity, vertex and normal derivatives and recovery from independent measurements. The [annular sector cuts](sector_bridge.md) compare through and blind bores that cross both rims.
+
 [Circular through-hole fillets](bores.md) cover clearance, material motion and recovery from five measurements.
 
 See [major circular segments and split seams](chord.md) for moving angular limits, STEP tolerances and a sampling transition.

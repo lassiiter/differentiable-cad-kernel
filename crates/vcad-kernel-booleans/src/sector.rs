@@ -317,6 +317,98 @@ fn join_bands(solid: &mut BRepSolid, stations: &mut BTreeMap<VertexId, (FaceId, 
     }
 }
 
+/// Preserve distinct intersection and stock stations on a partial turn.
+/// A blind cut splits a cylinder down to the far cap. Its axial seam can
+/// end just inside a cap chord. Insert the missing point only when the
+/// adjacent unpaired wall edges on the same cylinder witness both halves.
+/// Accept this pass only if the whole boundary closes without coarse welding.
+pub(crate) fn close_cut(
+    t: &mut Topology,
+    geom: &vcad_kernel_geom::GeometryStore,
+    tol: f64,
+) -> bool {
+    crate::repair::repair_topology_fine(t, tol);
+    let mut walls = BTreeMap::new();
+    let mut caps = Vec::new();
+    for (_, f) in &t.faces {
+        if !f.inner_loops.is_empty() {
+            return false;
+        }
+        let kind = geom.surfaces[f.surface_index].surface_type();
+        for h in t.loop_half_edges(f.outer_loop) {
+            if t.half_edges[h].twin.is_some() {
+                continue;
+            }
+            let u = t.half_edges[h].origin;
+            let v = t.half_edge_dest(h);
+            match kind {
+                SurfaceKind::Cylinder => {
+                    for (a, b) in [(u, v), (v, u)] {
+                        walls
+                            .entry(a)
+                            .or_insert_with(BTreeSet::new)
+                            .insert((f.surface_index, b));
+                    }
+                }
+                SurfaceKind::Plane => {
+                    let Some(plane) = geom.surfaces[f.surface_index]
+                        .as_any()
+                        .downcast_ref::<vcad_kernel_geom::Plane>()
+                    else {
+                        return false;
+                    };
+                    caps.push((h, u, v, *plane.normal_dir.as_ref()));
+                }
+                _ => return false,
+            }
+        }
+    }
+    let mut split = false;
+    for (h, u, v, normal) in caps {
+        let (Some(l), Some(r)) = (walls.get(&u), walls.get(&v)) else {
+            continue;
+        };
+        if l.iter().any(|&(_, w)| w == v) {
+            continue;
+        }
+        let a = t.vertices[u].point;
+        let d = t.vertices[v].point - a;
+        let len = d.norm();
+        if len <= 2. * tol {
+            continue;
+        }
+        let mut hits = l.intersection(r).filter(|&&(_, w)| {
+            let p = t.vertices[w].point - a;
+            let along = p.dot(d) / len;
+            p.dot(normal).abs() < tol
+                && along > tol
+                && along < len - tol
+                && (p - d * (along / len)).norm() < 1.5e-3
+        });
+        let Some(&(_, w)) = hits.next() else { continue };
+        if hits.next().is_some() {
+            return false;
+        }
+        let Some(next) = t.half_edges[h].next else {
+            return false;
+        };
+        let k = t.add_half_edge(w);
+        t.half_edges[k].loop_id = t.half_edges[h].loop_id;
+        t.half_edges[k].prev = Some(h);
+        t.half_edges[k].next = Some(next);
+        t.half_edges[h].next = Some(k);
+        t.half_edges[next].prev = Some(k);
+        split = true;
+    }
+    if split {
+        crate::repair::repair_topology_fine(t, tol);
+    }
+    pair_crossings(t);
+    t.half_edges
+        .values()
+        .all(|h| h.loop_id.is_none() || h.twin.is_some())
+}
+
 /// Split cylinders can have several patches, including an inward stock
 /// wall and a cutter joined along a vertical edge. Flip a connected group
 /// only when all free uses match a fixed forward boundary one-to-one.

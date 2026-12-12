@@ -1,5 +1,7 @@
 # Replaying ignored Rust cases against OpenCASCADE
 
+[Elliptical extrusion recovery](periodic_fit.md) fits six dimensions and placement parameters, checks recovered STEP shells and compares three OCCT integration methods.
+
 [Periodic rims](periodic.md) checks eight STEP imports, mesh convergence and two orders of affine motion against OpenCASCADE.
 
 [Mesh stability and recovery](opening.md) tests fresh rebuilds across moving openings, locates grid changes and fits five dimensions from clean and noisy OCCT mass properties.

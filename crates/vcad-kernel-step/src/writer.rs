@@ -704,6 +704,50 @@ impl<'a> StepWriter<'a> {
         write_bspline_surface_with_knots("", 1, 1, &cp_ids, &knots, &mults, &knots, &mults)
     }
 
+    /// A box fillet meets its spherical corner along a quarter circle.
+    /// A single topological edge has no intermediate samples to fit.
+    /// Verify the octant and tangent cylinder before using the short arc.
+    fn corner_arc(&self, he: HalfEdgeId) -> Option<(Point3, f64, Dir3)> {
+        let topo = &self.solid.topology;
+        let face = |h: HalfEdgeId| {
+            let id = topo.loops[topo.half_edges[h].loop_id?].face?;
+            topo.faces.get(id)
+        };
+        let a = face(he)?;
+        let b = face(topo.half_edges[he].twin?)?;
+        let surfaces = &self.solid.geometry.surfaces;
+        let (cap, band) = if surfaces[a.surface_index].surface_type() == SurfaceKind::Sphere {
+            (a, b)
+        } else {
+            (b, a)
+        };
+        let sphere = surfaces[cap.surface_index].as_any().downcast_ref::<SphereSurface>()?;
+        let cyl = surfaces[band.surface_index].as_any().downcast_ref::<CylinderSurface>()?;
+        let r = sphere.radius;
+        let tol = fit_tol(r);
+        let axis = *cyl.axis.as_ref();
+        if r <= tol || topo.loop_len(cap.outer_loop) != 3
+            || topo.loop_len(band.outer_loop) != 4
+            || (r - cyl.radius).abs() > tol
+            || (sphere.center - cyl.center).cross(axis).norm() > tol
+        {
+            return None;
+        }
+        let radial = |v| topo.vertices[v].point - sphere.center;
+        let u = radial(topo.half_edges[he].origin);
+        let v = radial(topo.half_edge_dest(he));
+        if (u.norm() - r).abs() > tol || (v.norm() - r).abs() > tol
+            || u.dot(v).abs() > tol * r || u.dot(axis).abs() > tol || v.dot(axis).abs() > tol
+        {
+            return None;
+        }
+        let axial_corner = topo.loop_half_edges(cap.outer_loop).any(|h| {
+            let w = radial(topo.half_edges[h].origin);
+            (w.norm() - r).abs() <= tol && w.cross(axis).norm() <= tol
+        });
+        axial_corner.then(|| (sphere.center, r, Dir3::new_normalize(u.cross(v))))
+    }
+
     fn write_edges(&mut self) -> Result<(), StepError> {
         let topo = &self.solid.topology;
 
@@ -716,7 +760,18 @@ impl<'a> StepWriter<'a> {
             let start_vid = self.solid.topology.half_edges[he].origin;
             let end_vid = self.solid.topology.half_edge_dest(he);
             self.share_curves = self.solid.topology.half_edges[he].twin.is_none();
-            let step_edge = self.write_line_edge_curve(start_vid, end_vid);
+            let step_edge = if let Some((center, radius, normal)) = self.corner_arc(he) {
+                self.write_arc_edge_curve(
+                    self.vertex_map[&start_vid],
+                    self.vertex_map[&end_vid],
+                    self.solid.topology.vertices[start_vid].point,
+                    center,
+                    radius,
+                    normal,
+                )
+            } else {
+                self.write_line_edge_curve(start_vid, end_vid)
+            };
             self.edge_map.insert(edge_id, step_edge);
         }
 

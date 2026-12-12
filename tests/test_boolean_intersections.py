@@ -1,10 +1,66 @@
 """Exact-mode surface intersection regressions."""
 
 import math
+from collections import Counter
 
 import pytest
 
 import dcad as dc
+
+
+def test_fillet_step_corner_edges_are_circular(tmp_path):
+    cq = pytest.importorskip("cadquery")
+    m = dc.Model()
+    p = m.compile(m.cube(60, 40, 10).fillet(2) - m.cylinder(4, 20).translate(30, 20, -5))
+    path = p.export_step(p.initial_theta(), tmp_path / "rounded.step")
+    shape = cq.importers.importStep(str(path)).val()
+    assert shape.isValid()
+    arcs = [edge for edge in shape.Edges() if edge.geomType() == "CIRCLE"
+            and math.isclose(edge.radius(), 2.0, abs_tol=1e-6)]
+    assert len(arcs) == 24
+    assert all(math.isclose(edge.Length(), math.pi, abs_tol=1e-6) for edge in arcs)
+
+
+@pytest.mark.parametrize("rows", [2, 4])
+def test_drilled_fillet_has_no_unmatched_edges(rows):
+    m = dc.Model()
+    body = m.cube(102, 76, 22).fillet(2.6)
+    for x, y, radius in [(0.21, 0.29, 4), (0.54, 0.57, 5), (0.74, 0.24, 3)]:
+        body = body - m.cylinder(radius, 30, segments=24).translate(x * 102, y * 76, -4)
+    program = m.compile(body.translate(-51, -38, -11))
+    _, faces, _ = program.forward(program.initial_theta(), circle_segments=24, height_segments=rows)
+    edges = Counter(tuple(sorted((a, b))) for tri in faces.tolist()
+                    for a, b in zip(tri, tri[1:] + tri[:1]))
+    assert Counter(edges.values()) == {2: len(edges)}
+
+
+def test_fillet_strip_clear_of_through_hole():
+    # Housing event 8, reduced to its last cut. The hole clears the
+    # tangent plane of the rounded edge by over 2 mm.
+    m = dc.Model()
+    body = m.cube(118.7411601911446, 88.88883151549244, 25.638559946628376).fillet(2.97)
+    hole = m.cylinder(4.618746422359513, 36, segments=24).translate(
+        118.7411601911446 * 0.9177856250225003, 88.88883151549244 * 0.8388482190352159, -4
+    )
+    p = m.compile(body - hole)
+    _, _, meta = p.forward(p.initial_theta())
+    assert meta.all_analytic and meta.census["cylinder"] == 13
+
+
+def test_rim_resolution_keeps_sampling_stable_but_rejects_open_edge_cut():
+    m = dc.Model()
+    r = m.param("r", 6.421687434308157)
+    x = m.param("x", 30.0)
+    cutter = m.cylinder(r, 18, segments=192).translate(x, 20, -4)
+    p = m.compile(m.cube(60, 40, 10) - cutter)
+    theta = p.initial_theta(requires_grad=False)
+    _, _, meta = p.forward(theta)
+    changed = theta.clone()
+    changed[0] -= .002
+    p.forward(changed, expected_signature=meta.signature)
+    changed[1] = 59.
+    with pytest.raises(dc.TopologyChangedError):
+        p.forward(changed, expected_signature=meta.signature)
 
 
 @pytest.mark.parametrize("scale", [1.0, 10.0])

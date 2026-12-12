@@ -235,29 +235,52 @@ fn cylinder_strip_angles(
             (rel.dot(radial_y).atan2(rel.dot(radial_x)), rel.dot(axis))
         })
         .collect();
-    if uv.len() < 8 || !face.inner_loops.is_empty() {
+    if !face.inner_loops.is_empty() {
         return None;
     }
 
     let axial_tol = 1e-9 * cylinder.radius.max(1.0);
+    // A planar box fillet has just four corners. The endpoints alone
+    // cannot distinguish a quarter turn from its three-quarter complement.
+    // Require on-cylinder corners and the short trim's oriented UV winding.
+    // A full cylinder's coincident seam fails the nonzero sweep test below.
+    if uv.len() == 4 {
+        for he in topo.loop_half_edges(face.outer_loop) {
+            let rel = topo.vertices[topo.half_edges[he].origin].point - cylinder.center;
+            if (rel.cross(*axis).norm() - cylinder.radius).abs() > axial_tol {
+                return None;
+            }
+        }
+    } else if uv.len() < 8 {
+        return None;
+    }
     let (mut u, _) = uv[0];
     let (mut lo, mut hi) = (u, u);
     let mut axial_edges = 0;
     let mut angular_travel = 0.0;
+    let mut signed_area = 0.0;
     for ((a, v_a), (b, v_b)) in uv.iter().zip(uv.iter().cycle().skip(1)) {
         let du = (b - a + PI).rem_euclid(TAU) - PI;
         let dv = (v_b - v_a).abs();
         if du.abs() <= ANGULAR_TOL && dv > axial_tol {
             axial_edges += 1;
-        } else if du.abs() <= ANGULAR_TOL || du.abs() > FRAC_PI_2 || dv > axial_tol {
+        } else if du.abs() <= ANGULAR_TOL || du.abs() > FRAC_PI_2 + ANGULAR_TOL || dv > axial_tol {
             return None;
         }
+        signed_area += (u - uv[0].0) * (v_b - v_a);
         u += du;
         lo = lo.min(u);
         hi = hi.max(u);
         angular_travel += du.abs();
     }
     let span = hi - lo;
+    if uv.len() == 4
+        && ((span - FRAC_PI_2).abs() > ANGULAR_TOL
+            || signed_area.abs() <= axial_tol
+            || (signed_area > 0.0) != (face.orientation == vcad_kernel_topo::Orientation::Forward))
+    {
+        return None;
+    }
     if axial_edges != 2
         || (u - uv[0].0).abs() > ANGULAR_TOL
         || (angular_travel - 2.0 * span).abs() > ANGULAR_TOL

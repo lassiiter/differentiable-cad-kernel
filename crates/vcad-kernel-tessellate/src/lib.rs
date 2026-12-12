@@ -4630,7 +4630,7 @@ fn tessellate_cylindrical_face(
 
     let mut mesh = TriangleMesh::new();
 
-    // Per-column v schedule. Every column carries the uniform rows; a
+    // Per-column v schedule. Interior columns carry the uniform rows; a
     // column that a loop vertex sits on also carries that vertex's v.
     // Booleans push the vertices they mint on a neighboring face onto
     // this face's rails (T-junction conformity). A rail is a straight
@@ -4641,6 +4641,14 @@ fn tessellate_cylindrical_face(
         .map(|j| v_min + height * (j as f64 / n_height as f64))
         .collect();
     let mut columns: Vec<Vec<f64>> = vec![base_rows; u_samples.len()];
+    // The straight end rails of a partial cylindrical strip are shared
+    // with adjacent faces (often a plane). Only use topology vertices on
+    // those rails. Adding uniform rows there creates one-sided T-junctions
+    // in the frozen mesh. The loop walk below restores any real splits.
+    if is_partial && n_height > 1 {
+        columns[0] = vec![v_min, v_max];
+        columns[effective_n_circ] = vec![v_min, v_max];
+    }
     let v_tol = (height.abs() * 1e-9).max(1e-9);
     if let Some(cyl) = surface
         .as_any()
@@ -5160,31 +5168,43 @@ fn tessellate_ruled_two_chain(
             .zip(chain_b.iter())
             .all(|(a, b)| (a.0 - b.0).abs() <= 1e-7)
     {
-        let grid_rows: Vec<Vec<u32>> = (0..=rows)
-            .map(|k| {
-                let t = k as f64 / rows as f64;
-                pts_a
-                    .iter()
-                    .zip(pts_b.iter())
-                    .map(|(a, b)| {
-                        let p = if k == 0 {
-                            *a
-                        } else if k == rows {
-                            *b
-                        } else {
-                            *a + (*b - *a) * t
-                        };
-                        push_vert(&p)
-                    })
-                    .collect()
-            })
-            .collect();
+        // Keep the straight generators at the ends of an open strip
+        // unsplit, just like the grid path. Its planar neighbours use
+        // one edge. A closed strip has no such boundary.
+        let open = (pts_a[0] - pts_a[pts_a.len() - 1]).norm() > 1e-9;
+        let mut grid_rows: Vec<Vec<u32>> = Vec::with_capacity(rows + 1);
+        for k in 0..=rows {
+            let t = k as f64 / rows as f64;
+            let row = pts_a
+                .iter()
+                .zip(pts_b.iter())
+                .enumerate()
+                .map(|(i, (a, b))| {
+                    if open && k > 0 && k < rows && (i == 0 || i + 1 == pts_a.len()) {
+                        return grid_rows[0][i];
+                    }
+                    let p = if k == 0 {
+                        *a
+                    } else if k == rows {
+                        *b
+                    } else {
+                        *a + (*b - *a) * t
+                    };
+                    push_vert(&p)
+                })
+                .collect();
+            grid_rows.push(row);
+        }
         for k in 0..rows {
             let (lo, hi) = (&grid_rows[k], &grid_rows[k + 1]);
             for c in 0..lo.len() - 1 {
-                mesh.indices.extend_from_slice(&[lo[c], lo[c + 1], hi[c]]);
-                mesh.indices
-                    .extend_from_slice(&[lo[c + 1], hi[c + 1], hi[c]]);
+                if lo[c] != hi[c] {
+                    mesh.indices.extend_from_slice(&[lo[c], lo[c + 1], hi[c]]);
+                }
+                if lo[c + 1] != hi[c + 1] {
+                    mesh.indices
+                        .extend_from_slice(&[lo[c + 1], hi[c + 1], hi[c]]);
+                }
             }
         }
         orient_strip_outward(&mut mesh, &radial_normal, reversed);

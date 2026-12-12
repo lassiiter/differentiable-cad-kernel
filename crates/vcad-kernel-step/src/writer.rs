@@ -878,9 +878,10 @@ impl<'a> StepWriter<'a> {
         }
         let other = self.solid.geometry.surfaces[topo.faces[neighbor].surface_index].as_any();
         let shared = if let Some(b) = torus(neighbor) {
+            // A split sketch arc can give both patches the same torus
+            // center. Its shared meridian is still a quarter circle.
             (r - b.minor_radius).abs() <= tol
                 && a.axis.as_ref().cross(b.axis.as_ref()).norm() <= 1e-9
-                && (a.center - b.center).norm() > tol
                 && (center(b, p)? - c).norm() <= tol
                 && (center(b, q)? - c).norm() <= tol
         } else if let Some(b) = other.downcast_ref::<CylinderSurface>() {

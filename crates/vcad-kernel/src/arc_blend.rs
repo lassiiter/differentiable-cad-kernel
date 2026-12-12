@@ -165,7 +165,9 @@ fn profile(b: &BRepSolid) -> Option<(Vec<Piece>, Vec3, f64)> {
             }
             w += delta;
         }
-        if n < 2 || w > PI + 1e-9 {
+        // Summing short positive rim steps preserves major arcs. Convex
+        // trimming unwraps the two contact angles from the original start.
+        if n < 2 || w >= TAU - 1e-9 {
             return None;
         }
         let mut levels = [0usize; 2];
@@ -202,7 +204,11 @@ fn reentrant(arcs: &[Arc], axis: Vec3, r: f64) -> Option<Vec<Arc>> {
     for (i, b) in arcs.iter().enumerate() {
         let a = &arcs[(i + n - 1) % n];
         let p = b.center + b.radial * b.radius;
-        if b.radius <= r + EPS || turn(p - a.center, p - b.center, axis) >= -1e-7 {
+        // Reentrant trimming below still uses principal signed angles.
+        if b.sweep > PI + 1e-9
+            || b.radius <= r + EPS
+            || turn(p - a.center, p - b.center, axis) >= -1e-7
+        {
             return None;
         }
         // Exterior tangency to both cylinders. The negative turn selects
@@ -298,7 +304,38 @@ fn intersection(a: Piece, b: Piece, axis: Vec3, r: f64) -> Option<Point3> {
     }
 }
 
+/// An authored split on the same circle does not define a contact
+/// direction. Remove it before computing the moving angular intervals.
+fn coalesce(profile: &[Piece]) -> Vec<Piece> {
+    let merge = |a: Piece, b: Piece| match (a, b) {
+        (Piece::Curve(a), Piece::Curve(b))
+            if (a.center - b.center).norm() <= 1e-10
+                && (a.radius - b.radius).abs() <= 1e-10 =>
+        {
+            Some(Piece::Curve(Arc { sweep: a.sweep + b.sweep, ..a }))
+        }
+        _ => None,
+    };
+    let n = profile.len();
+    let Some(start) = (0..n).find(|&i| merge(profile[(i + n - 1) % n], profile[i]).is_none())
+    else {
+        return profile.to_vec();
+    };
+    let mut out = vec![profile[start]];
+    for i in 1..n {
+        let next = profile[(i + start) % n];
+        let last = out.last_mut().unwrap();
+        if let Some(joined) = merge(*last, next) {
+            *last = joined;
+        } else {
+            out.push(next);
+        }
+    }
+    out
+}
+
 fn convex(profile: &[Piece], axis: Vec3, r: f64) -> Option<Vec<Piece>> {
+    let profile = coalesce(profile);
     let n = profile.len();
     if profile
         .iter()
@@ -573,8 +610,13 @@ mod tests {
     };
 
     fn mixed(arch: bool) -> BRepSolid {
-        let start = Point2::new(0., -12.);
-        let end = Point2::new(0., 12.);
+        segment(0., arch)
+    }
+
+    fn segment(x: f64, arch: bool) -> BRepSolid {
+        let y = (144. - x * x).sqrt();
+        let start = Point2::new(x, -y);
+        let end = Point2::new(x, y);
         let mut segments = vec![SketchSegment::Arc {
             start,
             end,
@@ -594,6 +636,29 @@ mod tests {
         });
         let profile = SketchProfile::new(Point3::origin(), Vec3::x(), Vec3::y(), segments).unwrap();
         extrude(&profile, Vec3::z() * 15.).unwrap()
+    }
+
+    #[test]
+    fn mixed_arc_retains_major_segment() {
+        for x in [-4.5, -9.5] {
+            let base = segment(x, false);
+            let (pieces, axis, _) = profile(&base).unwrap();
+            let rounded = convex(&pieces, axis, 2.5).unwrap();
+            let expected = 2. * ((x + 2.5) / 9.5).acos();
+            assert!(expected > PI);
+            assert!(rounded.iter().any(|piece| {
+                matches!(piece, Piece::Curve(a) if (a.sweep - expected).abs() < 1e-10)
+            }));
+            let solid = build(&base, 2.5).unwrap();
+            assert!(check_manifold(&tessellate_brep(&solid, 32)).is_manifold());
+            let plan = capture_plan(&solid, &TessellationParams::from_segments(32)).unwrap();
+            use vcad_kernel_tessellate::frozen::NodeRecipe;
+            assert!(plan.nodes.iter().any(|recipe| {
+                matches!(recipe, NodeRecipe::TangentBand(b)
+                    if (b.sweep.abs() - expected).abs() < 1e-10
+                        && (0.45..0.55).contains(&b.fraction))
+            }));
+        }
     }
 
     #[test]

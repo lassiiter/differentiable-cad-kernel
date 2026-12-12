@@ -20,10 +20,14 @@ N = 128
 
 
 def reference(kind, x):
-    h, r, a = map(float, x)
+    h, r, a = map(float, x[:3])
     b = 18.
     w = cq.Workplane("XY")
-    if kind == "stadium":
+    if kind in ("chord", "split_chord"):
+        c = float(x[3])
+        y = np.sqrt(a*a-c*c)
+        body = w.moveTo(c, -y).threePointArc((a, 0), (c, y)).close().extrude(h)
+    elif kind == "stadium":
         body = w.slot2D(2*(a+b), 2*a).extrude(h)
     elif kind == "lens":
         y = np.sqrt(.84)*a
@@ -46,7 +50,14 @@ def program(kind, x):
     h, r, a = [m.param(k, float(v)) for k, v in zip(["height", "blend", "width_half"], x)]
     b = 18.
     s = m.sketch()
-    if kind == "stadium":
+    if kind in ("chord", "split_chord"):
+        c = m.param("chord", float(x[3]))
+        y = dcad.sqrt(a*a-c*c)
+        s.move_to(c, -y)
+        if kind == "split_chord":
+            s.arc_to(a, 0, center=(0, 0))
+        s.arc_to(c, y, center=(0, 0)).line_to(c, -y)
+    elif kind == "stadium":
         s.move_to(-b, -a).line_to(b, -a).arc_to(b, a, center=(b, 0))
         s.line_to(-b, a).arc_to(-b, -a, center=(-b, 0))
     elif kind == "lens":

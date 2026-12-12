@@ -13,7 +13,7 @@ from operations import attempt
 
 
 def parallel_body(kind, t):
-    h, r, a = t.unbind()
+    h, r, a = t[:3].unbind()
     b, c = 18., 6.
     # Planar area and perimeter after erosion by the fillet radius.
     w = a-r
@@ -26,10 +26,11 @@ def parallel_body(kind, t):
     elif kind == "arch":
         area = 2*(b-r)*w + pi*w*w/2
         perimeter = 2*(b-r) + (pi+2)*w
-    elif kind == "half_disk":
-        angle = torch.acos(r/w)
-        d = torch.sqrt(w*w-r*r)
-        area = w*w*angle - r*d
+    elif kind in ("half_disk", "chord", "split_chord"):
+        cut = r if kind == "half_disk" else r+t[3]
+        angle = torch.acos(cut/w)
+        d = torch.sqrt(w*w-cut*cut)
+        area = w*w*angle - cut*d
         perimeter = 2*(w*angle+d)
     elif kind == "lens":
         offset = .4*a

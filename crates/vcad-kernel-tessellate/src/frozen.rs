@@ -109,6 +109,8 @@ pub struct TangentBand {
     pub faces: [u32; 3],
     /// Fraction of the signed sweep between the tangent meridians.
     pub fraction: f64,
+    /// Signed angle at capture, including the branch for a major arc.
+    pub sweep: f64,
     /// Captured coordinates used for matching surfaces.
     pub uv: Point2,
 }
@@ -212,8 +214,26 @@ fn band_limits(brep: &BRepSolid, ci: &CanonicalIndex, face: usize) -> Option<([u
     let &[(start, u), (end, w)] = limits.as_slice() else {
         return None;
     };
-    let sweep = (w - u).sin().atan2((w - u).cos());
-    (sweep.abs() > 1e-8 && sweep.abs() < std::f64::consts::PI - 1e-8).then_some((
+    let mut sweep = (w - u).sin().atan2((w - u).cos());
+    if a.major > 0. {
+        // End rays alone cannot distinguish a major arc from its shortcut.
+        // An interior rim vertex identifies which interval the trim covers.
+        let tau = std::f64::consts::TAU;
+        let positive = (w - u).rem_euclid(tau);
+        if positive.min(tau - positive) <= 1e-8 {
+            return None;
+        }
+        for he in topo.loop_half_edges(topo.faces[id].outer_loop) {
+            let v = topo.vertices[topo.half_edges[he].origin].point - a.center;
+            let angle = v.dot(a.axis.cross(a.reference)).atan2(v.dot(a.reference));
+            let du = (angle - u).rem_euclid(tau);
+            if du.min(tau - du) > 1e-8 && (du - positive).abs() > 1e-8 {
+                sweep = if du < positive { positive } else { positive - tau };
+                break;
+            }
+        }
+    }
+    (sweep.abs() > 1e-8).then_some((
         [face as u32, start, end],
         u,
         sweep,
@@ -221,12 +241,17 @@ fn band_limits(brep: &BRepSolid, ci: &CanonicalIndex, face: usize) -> Option<([u
 }
 
 impl TangentBand {
+    fn angle(&self, principal: f64) -> f64 {
+        let tau = std::f64::consts::TAU;
+        self.fraction * (principal + tau * ((self.sweep - principal) / tau).round())
+    }
+
     /// Evaluate at the same fraction of a moved sector of three tori.
     pub fn evaluate(&self, [a, b, c]: [&TorusSurface; 3]) -> Point3 {
         let x = (b.center - a.center).normalize();
         let y = a.axis.as_ref().cross(x);
         let end = c.center - a.center;
-        let phi = self.fraction * end.dot(y).atan2(end.dot(x));
+        let phi = self.angle(end.dot(y).atan2(end.dot(x)));
         let dir = x * phi.cos() + y * phi.sin();
         a.center
             + dir * (a.major_radius + a.minor_radius * self.uv.y.cos())
@@ -238,7 +263,7 @@ impl TangentBand {
         let x = frame.ray(b)?;
         let y = frame.axis.cross(x);
         let end = frame.ray(c)?;
-        let phi = self.fraction * end.dot(y).atan2(end.dot(x));
+        let phi = self.angle(end.dot(y).atan2(end.dot(x)));
         let dir = x * phi.cos() + y * phi.sin();
         Some(
             frame.center
@@ -1571,10 +1596,13 @@ fn capture_plan_inner(
                 let fraction = if kind == SurfaceKind::Sphere && uv.y.cos().abs() < 1e-9 {
                     0.0
                 } else {
-                    du.sin().atan2(du.cos())/sweep
+                    // Unwrap around the midpoint, keeping both endpoints
+                    // on the same branch even when the sweep exceeds pi.
+                    let d = du - 0.5 * sweep;
+                    0.5 + d.sin().atan2(d.cos()) / sweep
                 };
                 if (-1e-8..=1.0+1e-8).contains(&fraction) {
-                    bands.push((node, TangentBand { faces, fraction, uv }));
+                    bands.push((node, TangentBand { faces, fraction, sweep, uv }));
                 }
             }
         }

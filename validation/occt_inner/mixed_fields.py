@@ -20,10 +20,11 @@ def program(x):
     return m.compile(sk.extrude(h).fillet(r).rotate_axis(tuple(AXIS), angle))
 
 
-def grid(x):
+def grid(x, chord=0., split=False, counts=None):
     h, r, a, angle = x
-    d = math.sqrt((a-r)**2-r**2)
-    theta = math.atan2(d, r)
+    cut = chord+r
+    d = math.sqrt((a-r)**2-cut**2)
+    theta = math.atan2(d, cut)
     xyz, normals = [], []
 
     def add(xy, z, n, nz):
@@ -34,10 +35,18 @@ def grid(x):
         # The curved wall spans [-theta, theta]. The two vertical
         # fillets share its endpoints and reach the flat side at pi.
         k = math.ceil(384*theta/math.pi) if not side else math.ceil(SEG*(math.pi-theta)/math.tau)
+        if split and not side:
+            k = 2*math.ceil(192*theta/math.pi)
+        if counts is not None:
+            k = counts[int(side != 0)]
         t = np.linspace(-theta, theta, k+1) if not side else side*np.linspace(theta, math.pi, k+1)[1:]
         u = np.column_stack((np.cos(t), np.sin(t)))
-        core = u*(a-r) if not side else np.tile([r, side*d], (k, 1))
+        core = u*(a-r) if not side else np.tile([cut, side*d], (k, 1))
         inner = slice(1, -1) if not side else slice(0, -1)
+        if split and not side:
+            # Wall midpoints are inserted only inside each arc, never
+            # on the two end meridians or on the split between patches.
+            inner = np.delete(np.arange(1, k), k//2-1)
         add((core+r*u)[inner], h/2, u[inner], 0.)
         for j in range(SEG//4+1):
             if j == SEG//4 and side:

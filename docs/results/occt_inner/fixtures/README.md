@@ -1,5 +1,7 @@
 # Replaying ignored Rust cases against OpenCASCADE
 
+See [major circular segments and split seams](chord.md) for moving angular limits, STEP tolerances and a sampling transition.
+
 Later rounds cover [reentrant arc fillets](arc_blends.md), [dense cap and gradient fixes](probe_and_caps.md), and [convex profiles with mixed lines and arcs](mixed.md).
 
 [Baseline measurements](before.json) and [Rust test logs](tests.json) use the production code at `0fee84aee81622b553854889b65d7464aeff9349`. The replay and restored tests are in the commit introducing this report. No production code changed in this first round.

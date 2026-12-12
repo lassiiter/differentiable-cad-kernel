@@ -1,0 +1,3507 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "e54bd95ab1573868a34313b29615e6096f75f8fe4e3dc02907570eae2ab86e1c",
+      "autograd.py": "8a68710fd4e325be3c68cb709f6fbc0c1a2ec412625bfc479cc6f08ad1f798c0",
+      "cad.py": "9f9aa2bb75855ff79b9ba21f5652b8760d53fd442700f59e3ca2f7ebd7058c66",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "screen_mm": 1e-05,
+  "cases": [
+    {
+      "source": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 8,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              0.0,
+              0.0,
+              10.0
+            ]
+          },
+          "edge": {
+            "n": 12,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              0.0,
+              0.0,
+              5.0
+            ]
+          },
+          "face": {
+            "n": 6,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              0.0,
+              7.5,
+              5.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 8,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 12,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              0.0,
+              0.0,
+              5.0
+            ]
+          },
+          "face": {
+            "n": 6,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              0.0,
+              7.5,
+              5.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "native": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 8,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 12,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              0.0,
+              7.5,
+              0.0
+            ]
+          },
+          "face": {
+            "n": 6,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              9.5,
+              7.5,
+              0.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "valid": true,
+      "ok": true,
+      "kind": "Cube",
+      "parameter": 19.0
+    },
+    {
+      "source": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 2,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              6.0,
+              -1.4695761589768238e-15,
+              15.0
+            ]
+          },
+          "edge": {
+            "n": 3,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "CIRCLE",
+            "worst_center": [
+              2.8421709430404e-14,
+              5.181040781584063e-16,
+              14.999999999999998
+            ]
+          },
+          "face": {
+            "n": 3,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "CYLINDER",
+            "worst_center": [
+              -8.881784197001252e-16,
+              2.35078776749719e-16,
+              7.500000000000001
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 2,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              6.0,
+              -1.469576158977e-15,
+              15.0
+            ]
+          },
+          "edge": {
+            "n": 3,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "CIRCLE",
+            "worst_center": [
+              2.8421709430404e-14,
+              5.181040781584063e-16,
+              14.999999999999998
+            ]
+          },
+          "face": {
+            "n": 3,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "CYLINDER",
+            "worst_center": [
+              3.943512183468556e-13,
+              1.5528149685460938e-16,
+              7.500000000000001
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "native": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 4,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              6.0,
+              0.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 5,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "CIRCLE",
+            "worst_center": [
+              3.7007434154171876e-17,
+              3.8197186342054867,
+              0.0
+            ]
+          },
+          "face": {
+            "n": 3,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "CYLINDER",
+            "worst_center": [
+              0.0,
+              2.2551405187698477e-17,
+              7.500000000000001
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "valid": true,
+      "ok": true,
+      "kind": "Cylinder",
+      "parameter": 6.0
+    },
+    {
+      "source": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 2,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              4.286263797015736e-16,
+              -1.0498318478633003e-31,
+              7.0
+            ]
+          },
+          "edge": {
+            "n": 1,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "CIRCLE",
+            "worst_center": [
+              4.45633840657307,
+              -1.0914881131054252e-15,
+              -1.522591576628786e-15
+            ]
+          },
+          "face": {
+            "n": 1,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "SPHERE",
+            "worst_center": [
+              -1.1515702047069627e-16,
+              -8.69245268418072e-17,
+              -1.812609019796174e-17
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 2,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              4.286263797015736e-16,
+              0.0,
+              -7.0
+            ]
+          },
+          "edge": {
+            "n": 1,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "CIRCLE",
+            "worst_center": [
+              4.45633840657307,
+              0.0,
+              0.0
+            ]
+          },
+          "face": {
+            "n": 1,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "SPHERE",
+            "worst_center": [
+              -1.8058235988248116e-16,
+              -2.5134700871624675e-17,
+              1.6313481178165564e-16
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "native": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 2,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              4.286263797015736e-16,
+              0.0,
+              -7.0
+            ]
+          },
+          "edge": {
+            "n": 1,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "CIRCLE",
+            "worst_center": [
+              4.45633840657307,
+              0.0,
+              0.0
+            ]
+          },
+          "face": {
+            "n": 1,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "SPHERE",
+            "worst_center": [
+              -1.8058235988248116e-16,
+              -2.5134700871624675e-17,
+              1.6313481178165564e-16
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "valid": true,
+      "ok": true,
+      "kind": "Sphere",
+      "parameter": 7.0
+    },
+    {
+      "source": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 2,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              3.999999999999999,
+              -9.797174393178824e-16,
+              15.000000000000002
+            ]
+          },
+          "edge": {
+            "n": 3,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "CIRCLE",
+            "worst_center": [
+              1.8984813721090186e-14,
+              2.220446049250314e-16,
+              15.000000000000005
+            ]
+          },
+          "face": {
+            "n": 3,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "CONE",
+            "worst_center": [
+              0.0,
+              7.094611148186141e-17,
+              6.818181818181818
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 2,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              4.0,
+              -9.797174393179e-16,
+              15.0
+            ]
+          },
+          "edge": {
+            "n": 3,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "CIRCLE",
+            "worst_center": [
+              1.887379141862766e-14,
+              1.1102230246251565e-16,
+              14.999999999999998
+            ]
+          },
+          "face": {
+            "n": 3,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "CONE",
+            "worst_center": [
+              3.694822225952521e-13,
+              1.9923679763744545e-16,
+              6.818181818181139
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "native": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 4,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              7.0,
+              0.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 5,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "CIRCLE",
+            "worst_center": [
+              -3.1720657846433055e-17,
+              4.456338406573071,
+              0.0
+            ]
+          },
+          "face": {
+            "n": 3,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "CONE",
+            "worst_center": [
+              2.220446049250313e-16,
+              3.619263979424337e-17,
+              6.8181818181818175
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "valid": true,
+      "ok": true,
+      "kind": "Cone",
+      "parameter": 4.0
+    },
+    {
+      "source": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 1,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              12.0,
+              -2.9391523179536475e-15,
+              -4.898587196589413e-16
+            ]
+          },
+          "edge": {
+            "n": 2,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "CIRCLE",
+            "worst_center": [
+              5.6843418860808e-14,
+              1.0362081563168126e-15,
+              -4.898587196589412e-16
+            ]
+          },
+          "face": {
+            "n": 1,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "TORUS",
+            "worst_center": [
+              0.0,
+              -2.4816878312610793e-17,
+              -7.285266142261357e-17
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 1,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              12.0,
+              -2.939152317954e-15,
+              -4.898587196589e-16
+            ]
+          },
+          "edge": {
+            "n": 2,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "CIRCLE",
+            "worst_center": [
+              5.6843418860808e-14,
+              1.0362081563168126e-15,
+              -4.898587196588999e-16
+            ]
+          },
+          "face": {
+            "n": 1,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "TORUS",
+            "worst_center": [
+              6.732392421326948e-13,
+              1.764110449003454e-16,
+              6.143742512807318e-17
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "native": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 1,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              12.0,
+              0.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 2,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "CIRCLE",
+            "worst_center": [
+              5.6843418860808e-14,
+              1.0362081563168126e-15,
+              0.0
+            ]
+          },
+          "face": {
+            "n": 1,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "TORUS",
+            "worst_center": [
+              0.0,
+              -2.9976021664879214e-16,
+              -4.2407395752846886e-17
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "valid": true,
+      "ok": true,
+      "kind": "Torus",
+      "parameter": 2.0
+    },
+    {
+      "source": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 6,
+            "above": 0,
+            "max_mm": 1.0000000000000002e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 9,
+            "above": 0,
+            "max_mm": 1.0000000000000002e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              0.0,
+              7.5,
+              0.0
+            ]
+          },
+          "face": {
+            "n": 5,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              9.5,
+              7.5,
+              0.0
+            ]
+          }
+        },
+        "max_mm": 1.0000000000000002e-07
+      },
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 6,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 9,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              0.0,
+              7.5,
+              0.0
+            ]
+          },
+          "face": {
+            "n": 5,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              9.5,
+              7.5,
+              0.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "native": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 6,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 9,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              0.0,
+              7.5,
+              0.0
+            ]
+          },
+          "face": {
+            "n": 5,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              9.5,
+              7.5,
+              0.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "valid": true,
+      "ok": true,
+      "kind": "Wedge",
+      "parameter": 19.0
+    },
+    {
+      "source": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 14,
+            "above": 0,
+            "max_mm": 1.0000000000000002e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              7.0,
+              0.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 21,
+            "above": 0,
+            "max_mm": 1.0000000000000002e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              7.0,
+              0.0,
+              5.0
+            ]
+          },
+          "face": {
+            "n": 9,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              5.682214306505568,
+              2.7364101886381045,
+              5.0
+            ]
+          }
+        },
+        "max_mm": 1.0000000000000002e-07
+      },
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 14,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              7.0,
+              0.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 21,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              7.0,
+              0.0,
+              5.0
+            ]
+          },
+          "face": {
+            "n": 9,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              5.682214306504009,
+              2.736410188637281,
+              4.999999999999999
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "native": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 14,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              7.0,
+              0.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 21,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              5.682214306505567,
+              2.7364101886381045,
+              0.0
+            ]
+          },
+          "face": {
+            "n": 9,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              5.682214306505568,
+              2.7364101886381045,
+              5.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "valid": true,
+      "ok": true,
+      "kind": "Prism",
+      "parameter": 7.0
+    },
+    {
+      "source": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 10,
+            "above": 0,
+            "max_mm": 1.0000000088817842e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              12.0,
+              6.999999999999999,
+              10.0
+            ]
+          },
+          "edge": {
+            "n": 15,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              0.0,
+              0.0,
+              5.0
+            ]
+          },
+          "face": {
+            "n": 7,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              0.0,
+              7.5,
+              5.0
+            ]
+          }
+        },
+        "max_mm": 1.0000000088817842e-07
+      },
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 10,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 15,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              0.0,
+              0.0,
+              5.0
+            ]
+          },
+          "face": {
+            "n": 7,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              0.0,
+              7.5,
+              5.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "native": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 12,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              20.0,
+              0.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 18,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              10.0,
+              0.0,
+              0.0
+            ]
+          },
+          "face": {
+            "n": 8,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              10.0,
+              0.0,
+              5.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "valid": true,
+      "ok": true,
+      "kind": "Extrude",
+      "parameter": 4.0
+    },
+    {
+      "source": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 2,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              4.0,
+              -9.797174393178826e-16,
+              15.0
+            ]
+          },
+          "edge": {
+            "n": 3,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "CIRCLE",
+            "worst_center": [
+              1.887379141862766e-14,
+              1.1102230246251565e-16,
+              14.999999999999998
+            ]
+          },
+          "face": {
+            "n": 3,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "CONE",
+            "worst_center": [
+              -8.881784197001252e-16,
+              -1.0106640375717542e-16,
+              7.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 2,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              4.0,
+              -9.797174393179e-16,
+              15.0
+            ]
+          },
+          "edge": {
+            "n": 3,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "CIRCLE",
+            "worst_center": [
+              1.887379141862766e-14,
+              1.1102230246251565e-16,
+              14.999999999999998
+            ]
+          },
+          "face": {
+            "n": 3,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "CONE",
+            "worst_center": [
+              3.348432642269472e-13,
+              -1.0037251436633154e-16,
+              6.999999999998229
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "native": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 2,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              6.0,
+              0.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 3,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "CIRCLE",
+            "worst_center": [
+              2.8421709430404e-14,
+              -5.181040781584063e-16,
+              0.0
+            ]
+          },
+          "face": {
+            "n": 3,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              0.0,
+              4.934324553889583e-17,
+              0.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "valid": true,
+      "ok": true,
+      "kind": "Revolve",
+      "parameter": 6.0
+    },
+    {
+      "source": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 8,
+            "above": 0,
+            "max_mm": 1.0000000000000002e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 12,
+            "above": 0,
+            "max_mm": 1.0000000000000002e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              0.0,
+              5.0,
+              0.0
+            ]
+          },
+          "face": {
+            "n": 6,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              10.0,
+              5.0,
+              0.0
+            ]
+          }
+        },
+        "max_mm": 1.0000000000000002e-07
+      },
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 8,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 12,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              0.0,
+              5.0,
+              0.0
+            ]
+          },
+          "face": {
+            "n": 6,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              10.0,
+              5.0,
+              0.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "native": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 8,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 12,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              10.0,
+              0.0,
+              0.0
+            ]
+          },
+          "face": {
+            "n": 6,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              8.166666666666666,
+              0.0,
+              6.874999999999999
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "valid": true,
+      "ok": true,
+      "kind": "Loft",
+      "parameter": 12.0
+    },
+    {
+      "source": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 1,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              12.0,
+              -2.9391523179536475e-15,
+              -4.898587196589413e-16
+            ]
+          },
+          "edge": {
+            "n": 2,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "CIRCLE",
+            "worst_center": [
+              5.6843418860808e-14,
+              1.0362081563168126e-15,
+              -4.898587196589412e-16
+            ]
+          },
+          "face": {
+            "n": 1,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "TORUS",
+            "worst_center": [
+              0.0,
+              -2.4816878312610793e-17,
+              -7.285266142261357e-17
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 1,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              12.0,
+              -2.939152317954e-15,
+              -4.898587196589e-16
+            ]
+          },
+          "edge": {
+            "n": 2,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "CIRCLE",
+            "worst_center": [
+              5.6843418860808e-14,
+              1.0362081563168126e-15,
+              -4.898587196588999e-16
+            ]
+          },
+          "face": {
+            "n": 1,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "TORUS",
+            "worst_center": [
+              6.732392421326948e-13,
+              1.764110449003454e-16,
+              6.143742512807318e-17
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "native": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 1,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              12.0,
+              0.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 2,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "CIRCLE",
+            "worst_center": [
+              5.6843418860808e-14,
+              1.0362081563168126e-15,
+              0.0
+            ]
+          },
+          "face": {
+            "n": 1,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "TORUS",
+            "worst_center": [
+              0.0,
+              -2.9976021664879214e-16,
+              -4.2407395752846886e-17
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "valid": true,
+      "ok": true,
+      "kind": "SweepCircle",
+      "parameter": 2.0
+    },
+    {
+      "source": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 2,
+            "above": 2,
+            "max_mm": 1.7621546001283553e-05,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              9.000000000000004,
+              3.632510958695434e-15,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 3,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "BSPLINE",
+            "worst_center": [
+              2.137442164269621e-06,
+              1.0054021079264009e-14,
+              5.999999910118834
+            ]
+          },
+          "face": {
+            "n": 3,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "BSPLINE",
+            "worst_center": [
+              2.158702612220509e-06,
+              -1.991816941065572e-14,
+              6.0000000000000275
+            ]
+          }
+        },
+        "max_mm": 1.7621546001283553e-05
+      },
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 2,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              9.0,
+              3.632510958695e-15,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 3,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "BSPLINE",
+            "worst_center": [
+              2.137443000106239e-06,
+              8.881801093119905e-13,
+              5.999999910118831
+            ]
+          },
+          "face": {
+            "n": 3,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "BSPLINE",
+            "worst_center": [
+              2.1587037100090356e-06,
+              1.2714079978554545e-12,
+              5.99999999999989
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "native": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 144,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              8.707106781186548,
+              0.08380969396427765,
+              -0.7021224502874226
+            ]
+          },
+          "edge": {
+            "n": 280,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "BSPLINE",
+            "worst_center": [
+              8.900316316148881,
+              0.044200653268471744,
+              -0.37029452691226794
+            ]
+          },
+          "face": {
+            "n": 138,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "BSPLINE",
+            "worst_center": [
+              8.096889452778147,
+              3.1828410628576838,
+              -0.015432397032726936
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "valid": true,
+      "ok": true,
+      "kind": "SweepHelix",
+      "parameter": 1.0
+    },
+    {
+      "source": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 20,
+            "above": 0,
+            "max_mm": 1.5e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              9.0,
+              15.0,
+              10.0
+            ]
+          },
+          "edge": {
+            "n": 30,
+            "above": 0,
+            "max_mm": 1.5e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              9.0,
+              10.0,
+              10.0
+            ]
+          },
+          "face": {
+            "n": 12,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              0.0,
+              7.5,
+              5.0
+            ]
+          }
+        },
+        "max_mm": 1.5e-07
+      },
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 20,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 30,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              0.0,
+              0.0,
+              5.0
+            ]
+          },
+          "face": {
+            "n": 12,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              0.0,
+              7.5,
+              5.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "native": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 32,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 54,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              0.0,
+              7.5,
+              0.0
+            ]
+          },
+          "face": {
+            "n": 24,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              10.0,
+              7.5,
+              0.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "valid": true,
+      "ok": true,
+      "kind": "Union",
+      "parameter": 9.0
+    },
+    {
+      "source": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 10,
+            "above": 0,
+            "max_mm": 1.0000000088817842e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              12.0,
+              6.999999999999999,
+              10.0
+            ]
+          },
+          "edge": {
+            "n": 15,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              0.0,
+              0.0,
+              5.0
+            ]
+          },
+          "face": {
+            "n": 7,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              0.0,
+              7.5,
+              5.0
+            ]
+          }
+        },
+        "max_mm": 1.0000000088817842e-07
+      },
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 10,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 15,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              0.0,
+              0.0,
+              5.0
+            ]
+          },
+          "face": {
+            "n": 7,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              0.0,
+              7.5,
+              5.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "native": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 10,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              20.0,
+              0.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 15,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              10.0,
+              0.0,
+              0.0
+            ]
+          },
+          "face": {
+            "n": 7,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              10.0,
+              0.0,
+              5.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "valid": true,
+      "ok": true,
+      "kind": "Difference",
+      "parameter": 4.0
+    },
+    {
+      "source": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 8,
+            "above": 0,
+            "max_mm": 1.5e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              9.0,
+              15.0,
+              10.0
+            ]
+          },
+          "edge": {
+            "n": 12,
+            "above": 0,
+            "max_mm": 1.5e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              14.5,
+              5.0,
+              10.0
+            ]
+          },
+          "face": {
+            "n": 6,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              14.5,
+              10.0,
+              10.0
+            ]
+          }
+        },
+        "max_mm": 1.5e-07
+      },
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 8,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              9.0,
+              15.0,
+              10.0
+            ]
+          },
+          "edge": {
+            "n": 12,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              14.5,
+              15.0,
+              10.0
+            ]
+          },
+          "face": {
+            "n": 6,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              14.5,
+              10.0,
+              10.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "native": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 8,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              20.0,
+              5.0,
+              10.0
+            ]
+          },
+          "edge": {
+            "n": 12,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              14.5,
+              5.0,
+              10.0
+            ]
+          },
+          "face": {
+            "n": 6,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              14.5,
+              10.0,
+              10.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "valid": true,
+      "ok": true,
+      "kind": "Intersection",
+      "parameter": 9.0
+    },
+    {
+      "source": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 24,
+            "above": 0,
+            "max_mm": 1.0000000000000002e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              -2.220446049250313e-16,
+              1.4999999999999998,
+              1.4999999999999998
+            ]
+          },
+          "edge": {
+            "n": 48,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              -2.220446049250313e-16,
+              1.4999999999999998,
+              5.0
+            ]
+          },
+          "face": {
+            "n": 26,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              0.0,
+              7.5,
+              5.0
+            ]
+          }
+        },
+        "max_mm": 1.0000000000000002e-07
+      },
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 24,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              -2.22044604925e-16,
+              1.5,
+              1.5
+            ]
+          },
+          "edge": {
+            "n": 48,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              -2.22044604925e-16,
+              1.5,
+              5.0
+            ]
+          },
+          "face": {
+            "n": 26,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              9.860761315262648e-32,
+              7.5,
+              5.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "native": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 24,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              1.5,
+              13.5,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 48,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              1.5,
+              7.5,
+              0.0
+            ]
+          },
+          "face": {
+            "n": 26,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              10.0,
+              7.5,
+              0.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "valid": true,
+      "ok": true,
+      "kind": "Fillet",
+      "parameter": 1.5
+    },
+    {
+      "source": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 24,
+            "above": 24,
+            "max_mm": 0.0001,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              -1.1102230246251565e-16,
+              1.5,
+              1.5
+            ]
+          },
+          "edge": {
+            "n": 48,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              0.0,
+              1.5,
+              5.0
+            ]
+          },
+          "face": {
+            "n": 26,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              4.930380657631324e-32,
+              7.499999999999998,
+              5.0
+            ]
+          }
+        },
+        "max_mm": 0.0001
+      },
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 24,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              -1.110223024625e-16,
+              1.5,
+              1.5
+            ]
+          },
+          "edge": {
+            "n": 48,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              0.0,
+              1.5,
+              5.0
+            ]
+          },
+          "face": {
+            "n": 26,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              9.860761315262648e-32,
+              7.5,
+              5.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "native": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 24,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              1.5,
+              13.5,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 48,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              1.5,
+              7.5,
+              0.0
+            ]
+          },
+          "face": {
+            "n": 26,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              10.0,
+              7.5,
+              0.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "valid": true,
+      "ok": true,
+      "kind": "Chamfer",
+      "parameter": 1.5
+    },
+    {
+      "source": {
+        "valid": true,
+        "solids": 1,
+        "shells": 2,
+        "stats": {
+          "vertex": {
+            "n": 16,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              0.0,
+              0.0,
+              10.0
+            ]
+          },
+          "edge": {
+            "n": 24,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              0.0,
+              0.0,
+              5.0
+            ]
+          },
+          "face": {
+            "n": 12,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              0.0,
+              7.5,
+              5.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "shells": 2,
+        "stats": {
+          "vertex": {
+            "n": 16,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 24,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              0.0,
+              0.0,
+              5.0
+            ]
+          },
+          "face": {
+            "n": 12,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              0.0,
+              7.5,
+              5.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "native": {
+        "valid": true,
+        "solids": 1,
+        "shells": 2,
+        "stats": {
+          "vertex": {
+            "n": 16,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              0.0,
+              15.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 24,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              0.0,
+              7.5,
+              0.0
+            ]
+          },
+          "face": {
+            "n": 12,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              10.0,
+              7.5,
+              0.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "valid": true,
+      "ok": true,
+      "kind": "Shell",
+      "parameter": 1.5
+    },
+    {
+      "source": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 16,
+            "above": 0,
+            "max_mm": 1.5e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              18.5,
+              1.5,
+              10.0
+            ]
+          },
+          "edge": {
+            "n": 24,
+            "above": 0,
+            "max_mm": 1.5e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              10.0,
+              1.5,
+              10.0
+            ]
+          },
+          "face": {
+            "n": 11,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              0.0,
+              7.5,
+              5.0
+            ]
+          }
+        },
+        "max_mm": 1.5e-07
+      },
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 16,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 24,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              0.0,
+              0.0,
+              5.0
+            ]
+          },
+          "face": {
+            "n": 11,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              0.0,
+              7.5,
+              5.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "native": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 16,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              0.0,
+              15.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 24,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              0.0,
+              7.5,
+              0.0
+            ]
+          },
+          "face": {
+            "n": 11,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              10.0,
+              7.5,
+              0.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "valid": true,
+      "ok": true,
+      "kind": "ShellOpen",
+      "parameter": 1.5
+    },
+    {
+      "source": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 8,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              4.0,
+              2.0,
+              7.0
+            ]
+          },
+          "edge": {
+            "n": 12,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              4.0,
+              2.0,
+              2.0
+            ]
+          },
+          "face": {
+            "n": 6,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              4.0,
+              9.5,
+              2.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 8,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              4.0,
+              2.0,
+              -3.0
+            ]
+          },
+          "edge": {
+            "n": 12,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              4.0,
+              2.0,
+              2.0
+            ]
+          },
+          "face": {
+            "n": 6,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              4.0,
+              9.5,
+              2.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "native": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 8,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              4.0,
+              2.0,
+              -3.0
+            ]
+          },
+          "edge": {
+            "n": 12,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              4.0,
+              9.5,
+              -3.0
+            ]
+          },
+          "face": {
+            "n": 6,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              14.0,
+              9.5,
+              -3.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "valid": true,
+      "ok": true,
+      "kind": "Translate",
+      "parameter": 4.0
+    },
+    {
+      "source": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 8,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              3.907311284892738,
+              0.0,
+              9.205048534524403
+            ]
+          },
+          "edge": {
+            "n": 12,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              1.953655642446369,
+              0.0,
+              4.602524267262202
+            ]
+          },
+          "face": {
+            "n": 6,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              1.953655642446369,
+              7.5,
+              4.6025242672622015
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 8,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 12,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              1.9536556424459481,
+              0.0,
+              4.602524267262234
+            ]
+          },
+          "face": {
+            "n": 6,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              1.9536556424459481,
+              7.5,
+              4.602524267262234
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "native": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 8,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 12,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              0.0,
+              7.5,
+              0.0
+            ]
+          },
+          "face": {
+            "n": 6,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              9.205048534524405,
+              7.5,
+              -3.9073112848927396
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "valid": true,
+      "ok": true,
+      "kind": "Rotate",
+      "parameter": 23.0
+    },
+    {
+      "source": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 8,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              0.0,
+              0.0,
+              14.0
+            ]
+          },
+          "edge": {
+            "n": 12,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              0.0,
+              0.0,
+              7.0
+            ]
+          },
+          "face": {
+            "n": 6,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              0.0,
+              6.0,
+              7.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 8,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 12,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              0.0,
+              0.0,
+              7.0
+            ]
+          },
+          "face": {
+            "n": 6,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              0.0,
+              6.0,
+              7.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "native": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 8,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 12,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              0.0,
+              6.0,
+              0.0
+            ]
+          },
+          "face": {
+            "n": 6,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              12.5,
+              6.0,
+              0.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "valid": true,
+      "ok": true,
+      "kind": "Scale",
+      "parameter": 1.25
+    },
+    {
+      "source": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 8,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              8.0,
+              0.0,
+              10.0
+            ]
+          },
+          "edge": {
+            "n": 12,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              8.0,
+              0.0,
+              5.0
+            ]
+          },
+          "face": {
+            "n": 6,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              8.0,
+              7.5,
+              5.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 8,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              8.0,
+              0.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 12,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              8.0,
+              0.0,
+              5.0
+            ]
+          },
+          "face": {
+            "n": 6,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              8.0,
+              7.5,
+              5.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "native": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 8,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              8.0,
+              0.0,
+              4.898587196589413e-16
+            ]
+          },
+          "edge": {
+            "n": 12,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              8.0,
+              7.5,
+              4.898587196589413e-16
+            ]
+          },
+          "face": {
+            "n": 6,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              -2.0,
+              7.5,
+              -7.347880794884117e-16
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "valid": true,
+      "ok": true,
+      "kind": "Mirror",
+      "parameter": 4.0
+    },
+    {
+      "source": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 16,
+            "above": 0,
+            "max_mm": 1.0000000000000002e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              -2.220446049250313e-16,
+              1.4999999999999998,
+              10.0
+            ]
+          },
+          "edge": {
+            "n": 24,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              0.0,
+              7.5,
+              10.0
+            ]
+          },
+          "face": {
+            "n": 10,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              0.0,
+              7.5,
+              5.0
+            ]
+          }
+        },
+        "max_mm": 1.0000000000000002e-07
+      },
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 16,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              -2.22044604925e-16,
+              1.5,
+              10.0
+            ]
+          },
+          "edge": {
+            "n": 24,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              0.0,
+              7.5,
+              10.0
+            ]
+          },
+          "face": {
+            "n": 10,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              2.465190328815662e-32,
+              7.5,
+              5.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "native": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 16,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              0.0,
+              1.5,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 24,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "CIRCLE",
+            "worst_center": [
+              0.5450703414486279,
+              0.545070341448628,
+              0.0
+            ]
+          },
+          "face": {
+            "n": 10,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              10.0,
+              7.499999999999999,
+              0.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "valid": true,
+      "ok": true,
+      "kind": "EdgeBlend",
+      "parameter": 1.5
+    },
+    {
+      "source": {
+        "valid": true,
+        "solids": 3,
+        "shells": 3,
+        "stats": {
+          "vertex": {
+            "n": 24,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              0.0,
+              0.0,
+              10.0
+            ]
+          },
+          "edge": {
+            "n": 36,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              0.0,
+              0.0,
+              5.0
+            ]
+          },
+          "face": {
+            "n": 18,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              0.0,
+              7.5,
+              5.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "occt": {
+        "valid": true,
+        "solids": 3,
+        "shells": 3,
+        "stats": {
+          "vertex": {
+            "n": 24,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 36,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              0.0,
+              0.0,
+              5.0
+            ]
+          },
+          "face": {
+            "n": 18,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              0.0,
+              7.5,
+              5.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "native": {
+        "valid": true,
+        "solids": 3,
+        "shells": 3,
+        "stats": {
+          "vertex": {
+            "n": 24,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 36,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              0.0,
+              7.5,
+              0.0
+            ]
+          },
+          "face": {
+            "n": 18,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              10.0,
+              7.5,
+              0.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "valid": true,
+      "ok": true,
+      "kind": "LinearPattern",
+      "parameter": 26.0
+    },
+    {
+      "source": {
+        "valid": true,
+        "solids": 3,
+        "shells": 3,
+        "stats": {
+          "vertex": {
+            "n": 24,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              25.0,
+              0.0,
+              10.0
+            ]
+          },
+          "edge": {
+            "n": 36,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              25.0,
+              0.0,
+              5.0
+            ]
+          },
+          "face": {
+            "n": 18,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              25.0,
+              7.5,
+              5.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "occt": {
+        "valid": true,
+        "solids": 3,
+        "shells": 3,
+        "stats": {
+          "vertex": {
+            "n": 24,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              25.0,
+              0.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 36,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              25.0,
+              0.0,
+              5.0
+            ]
+          },
+          "face": {
+            "n": 18,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              25.0,
+              7.5,
+              5.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "native": {
+        "valid": true,
+        "solids": 3,
+        "shells": 3,
+        "stats": {
+          "vertex": {
+            "n": 24,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              25.0,
+              0.0,
+              0.0
+            ]
+          },
+          "edge": {
+            "n": 36,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              25.0,
+              7.5,
+              0.0
+            ]
+          },
+          "face": {
+            "n": 18,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              35.0,
+              7.5,
+              0.0
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "valid": true,
+      "ok": true,
+      "kind": "CircularPattern",
+      "parameter": 275.0
+    },
+    {
+      "source": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 8,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              2.408745560360704,
+              -0.9010775051360151,
+              9.797803149970443
+            ]
+          },
+          "edge": {
+            "n": 12,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              1.2792993225208837,
+              -0.5492878144684967,
+              4.93975876880537
+            ]
+          },
+          "face": {
+            "n": 6,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              -0.9851412558906031,
+              6.524845329026719,
+              5.978483532612387
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "occt": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 8,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              0.149853084681,
+              -0.197498123801,
+              0.0817143876403
+            ]
+          },
+          "edge": {
+            "n": 12,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              1.2792993225209668,
+              -0.5492878144684897,
+              4.939758768805158
+            ]
+          },
+          "face": {
+            "n": 6,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              -0.9851412558858295,
+              6.52484532902844,
+              5.978483532608972
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "native": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "stats": {
+          "vertex": {
+            "n": 8,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "Vertex",
+            "worst_center": [
+              0.1498530846810633,
+              -0.1974981238009783,
+              0.08171438764029793
+            ]
+          },
+          "edge": {
+            "n": 12,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "LINE",
+            "worst_center": [
+              -2.114587493730424,
+              6.876635019694237,
+              1.1204391514473162
+            ]
+          },
+          "face": {
+            "n": 6,
+            "above": 0,
+            "max_mm": 1e-07,
+            "worst_kind": "PLANE",
+            "worst_center": [
+              7.147243288327953,
+              10.123018114378771,
+              -0.7977598390284987
+            ]
+          }
+        },
+        "max_mm": 1e-07
+      },
+      "valid": true,
+      "ok": true,
+      "kind": "RotateAxis",
+      "parameter": 23.0
+    }
+  ]
+}

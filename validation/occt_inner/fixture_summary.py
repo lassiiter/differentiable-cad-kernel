@@ -20,8 +20,12 @@ def check_trials(folder, digest, n):
                       resolution=14, span=12)
     else:
         counts = dict(arc=4, fields=3, mixed=4, mixed_fields=3, mixed_integrals=12, mixed_fit=4)
-        if n == 36:
+        if n in (36, 37, 38):
             counts.update(lens=1, lens_integrals=3)
+        if n in (37, 38):
+            counts.update(chord=6, seams=3, tolerances=27, chord_fields=6)
+        if n == 38:
+            counts.update(chord_transition=2)
     out = {}
     for label, count in counts.items():
         trial = json.loads((folder/f"{label}{n}.json").read_text(encoding="utf8"))
@@ -31,7 +35,19 @@ def check_trials(folder, digest, n):
             rows = list(rows.values())
         elif isinstance(rows, dict):
             rows = [row for family in rows.values() for row in family]
-        assert len(rows) == count and all(row["ok"] for row in rows), label
+        assert len(rows) == count, label
+        if n == 37 and label == "chord_fields":
+            assert [row["ok"] for row in rows] == [True, False, False, False, False, False]
+            assert all(len(row["checks"]) == 8 for row in rows)
+            out["field_failures"] = 5
+        else:
+            assert all(row["ok"] for row in rows), label
+        if label == "chord_fields":
+            checks = [q for row in rows for q in row["checks"]]
+            out["max_abs"] = {key: [max(q["abs_error"][key][i] for q in checks)
+                                    for i in (0, 1)] for key in ["analytic", "fresh", "frozen"]}
+            out["changed_faces"] = sum(not q[k]["same_indices"] for q in checks
+                                       for k in ["left", "right"])
         if label == "dense_fd":
             checks = [c for row in rows for c in row["checks"]]
             out["max_relative"] = {
@@ -90,7 +106,7 @@ if __name__ == "__main__":
         trial["checks"] = check_trials(Path(sys.argv[2]).parent,
                                        survey["environment"]["sha256"]["_dcad.pyd"], 35)
         data["trial35"] = trial
-    if n in (31, 36):
+    if n in (31, 36, 37, 38):
         digest = data["survey"]["environment"]["sha256"]["_dcad.pyd"]
         data["checks"] = check_trials(Path(sys.argv[2]).parent, digest, n)
     print(data["cargo"], data["restored"], data["pytest"], len(data["survey"]["operations"]))

@@ -887,6 +887,11 @@ fn tessellate_face_for_capture(
             topo, &brep.geometry, face_id, params, reversed, Some(precise),
         );
     }
+    if surface.surface_type() == SurfaceKind::Torus {
+        return crate::toroidal_face_grid(
+            topo, &brep.geometry, face_id, params, reversed, Some(precise),
+        );
+    }
 
     crate::tessellate_face(topo, &brep.geometry, face_id, params)
 }
@@ -1083,6 +1088,17 @@ fn capture_plan_inner(
                     .expect("loop vertex visited by canonical walk");
                 loop_verts.push((idx, topo.vertices[vid].point));
             }
+        }
+
+        // A full torus has one artificial seam vertex. Freezing that vertex
+        // in the rebuilt frame while transporting all other samples in the
+        // captured frame introduces a spurious twist at just one node.
+        if kind == SurfaceKind::Torus
+            && face.inner_loops.is_empty()
+            && loop_verts.len() == 4
+            && loop_verts.iter().all(|v| v.0 == loop_verts[0].0)
+        {
+            loop_verts.clear();
         }
 
         // Only classify vertices actually referenced by triangles.
@@ -1584,6 +1600,15 @@ impl FrozenMesh {
 mod tests {
     use super::*;
     use vcad_kernel_primitives::{make_cube, make_cylinder};
+
+    #[test]
+    fn full_torus_has_no_pinned_seam_sample() {
+        let ring = vcad_kernel_primitives::make_torus(10.0, 2.0, 32);
+        let plan = capture_plan(&ring, &TessellationParams::default()).unwrap();
+        assert_eq!(plan.nodes.len(), 32 * 32);
+        assert!(plan.nodes.iter().all(|n| matches!(n, NodeRecipe::SurfaceUv { .. })));
+        assert_eq!(evaluate_plan(&ring, &plan).unwrap().open_edge_count(), 0);
+    }
 
     #[test]
     fn cube_plan_captures_topo_vertices() {

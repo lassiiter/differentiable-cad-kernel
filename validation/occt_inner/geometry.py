@@ -144,7 +144,7 @@ def compare(jac, fd, key):
                 failures=np.argwhere(ratio > 1), ok=bool((ratio <= 1).all()))
 
 
-def frozen_checks(p, x, seg, jac):
+def frozen_checks(p, x, seg, jac, steps=FROZEN_STEPS):
     cap = p.capture(x, circle_segments=seg)
     f = np.frombuffer(cap.triangles_u32_bytes(), np.uint32).reshape(-1, 3)
     faces = torch.from_numpy(f.astype(np.int64))
@@ -154,7 +154,7 @@ def frozen_checks(p, x, seg, jac):
         vertices = torch.from_numpy(np.frombuffer(buf, np.float64).copy().reshape(-1, 3))
         return moments(vertices, faces).numpy()
 
-    return [dict(h=h, **compare(jac, central(evaluate, x, h), "fd_mesh")) for h in FROZEN_STEPS]
+    return [dict(h=h, **compare(jac, central(evaluate, x, h), "fd_mesh")) for h in steps]
 
 
 def main():

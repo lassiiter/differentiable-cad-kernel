@@ -7562,6 +7562,17 @@ fn tessellate_toroidal_face(
     params: &TessellationParams,
     reversed: bool,
 ) -> TriangleMesh {
+    toroidal_face_grid(topo, geom, face_id, params, reversed, None)
+}
+
+fn toroidal_face_grid(
+    topo: &Topology,
+    geom: &GeometryStore,
+    face_id: FaceId,
+    params: &TessellationParams,
+    reversed: bool,
+    mut precise: Option<&mut Vec<Point3>>,
+) -> TriangleMesh {
     let face = &topo.faces[face_id];
     let surface = &geom.surfaces[face.surface_index];
     // Use the wider of the major and tube radii to size the segmentation.
@@ -7697,6 +7708,9 @@ fn tessellate_toroidal_face(
             let u = u_min + (u_max - u_min) * (i as f64 / n_u as f64);
             let uv = Point2::new(u, v);
             let pt = surface.evaluate(uv);
+            if let Some(points) = precise.as_mut() {
+                points.push(pt);
+            }
             let normal = *surface.normal(uv);
             mesh.vertices.push(pt.x as f32);
             mesh.vertices.push(pt.y as f32);

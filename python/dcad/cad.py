@@ -937,7 +937,12 @@ class Model:
         profile_segments: int = 12,
         path_segments: int = 32,
     ) -> SolidRef:
-        """Sweep a polygonal circular profile along a 3D circular path."""
+        """Sweep a circle along a circular path as an analytic ring torus.
+
+        Requires 0 < profile_radius < path_radius. The two segment arguments
+        are retained for compatibility. Set circle_segments on the capture
+        to control mesh density.
+        """
         return self._add_node(
             {
                 "op": "sweep_circle",

@@ -7,7 +7,6 @@ use vcad_kernel_fillet::{
     fillet_plane_chain_edges, is_plane_plane_chain_set, resolve_edge_query, BlendKey, BlendSection,
     EdgeQuery, FilletResult,
 };
-use vcad_kernel_geom::Circle3d;
 use vcad_kernel_math::{Dir3, Point2, Point3, Transform, Vec3};
 use vcad_kernel_primitives::BRepSolid;
 use vcad_kernel_sketch::{SketchProfile, SketchSegment};
@@ -1058,28 +1057,37 @@ impl Program {
                     let pc = eval_vec3(path_center, theta)?;
                     let rr = path_radius.eval(theta)?;
                     let pn = eval_vec3(path_normal, theta)?;
-                    if pr <= 0.0 || rr <= 0.0 {
+                    if !pr.is_finite() || !rr.is_finite() || pr <= 0.0 || rr <= pr {
                         return Err(CoreError::CadBuild(format!(
-                            "node {i} sweep_circle requires positive radii"
+                            "node {i} sweep_circle requires 0 < profile radius < path radius"
                         )));
                     }
-                    let prof = SketchProfile::circle(
-                        Point3::origin(),
-                        Vec3::z(),
-                        pr,
-                        (*profile_segments).max(4),
-                    );
-                    let path = Circle3d::with_normal(
-                        Point3::new(pc[0], pc[1], pc[2]),
-                        rr,
-                        Vec3::new(pn[0], pn[1], pn[2]),
-                    );
-                    let opts = SweepOptions {
-                        path_segments: *path_segments,
-                        ..Default::default()
+                    // The swept circle is exactly a ring torus. Capping
+                    // both ends of the periodic path creates overlapping
+                    // faces at the seam and a non-manifold shell.
+                    let normal = Vec3::new(pn[0], pn[1], pn[2]);
+                    if !normal.norm().is_finite() || normal.norm() < 1e-12 {
+                        return Err(CoreError::CadBuild(format!(
+                            "node {i} sweep_circle requires a finite nonzero path normal"
+                        )));
+                    }
+                    let n = normal.normalize();
+                    // The ring plane is unoriented. Use the opposite normal
+                    // near -Z to avoid a discontinuous half-turn of the seam
+                    // under arbitrarily small perturbations at the south pole.
+                    let n = if n.z < -0.5 { -n } else { n };
+                    let cross = Vec3::z().cross(n);
+                    let tilt = if cross.norm() > 1e-14 {
+                        Transform::rotation_about_axis(
+                            &Dir3::new_normalize(cross),
+                            cross.norm().atan2(n.z),
+                        )
+                    } else {
+                        Transform::rotation_x(0.0)
                     };
-                    Solid::sweep(prof, &path, opts)
-                        .map_err(|e| CoreError::CadBuild(format!("node {i} sweep_circle: {e}")))?
+                    Solid::torus(rr, pr, (*profile_segments).max(*path_segments).max(4))
+                        .apply_transform(&tilt)
+                        .translate(pc[0], pc[1], pc[2])
                 }
                 NodeOp::SweepHelix {
                     profile_radius,

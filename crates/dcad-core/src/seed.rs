@@ -816,6 +816,30 @@ fn synthesize_param_analytical(
                     None
                 }
             }
+            NodeOp::SweepCircle {
+                profile_radius, path_radius, path_center, path_normal, ..
+            } => {
+                if let (Some(minor), Some(major), Some(center), Some(normal)) = (
+                    profile_radius.eval_dual(theta, k)?,
+                    path_radius.eval_dual(theta, k)?,
+                    eval_vec3_dual(path_center, theta, k)?,
+                    eval_vec3_dual(path_normal, theta, k)?,
+                ) {
+                    let n = DVec3::from_arr(normal).normalize().ok_or_else(|| {
+                        CoreError::CadBuild(format!("node {i} sweep_circle path normal is zero"))
+                    })?;
+                    stats.analytical_steps += 1;
+                    Some(vec![SurfDeriv {
+                        vel: DVec3::from_arr(center).dual(),
+                        omega: n.real().cross(n.dual()),
+                        torus_maj: major.dual,
+                        torus_min: minor.dual,
+                        ..Default::default()
+                    }])
+                } else {
+                    None
+                }
+            }
             NodeOp::Wedge { sx, sy, sz } => {
                 if let (Some(dx), Some(dy), Some(dz)) = (
                     sx.eval_dual(theta, k)?,
@@ -1456,7 +1480,6 @@ fn synthesize_param_analytical(
             | NodeOp::Extrude { .. }
             | NodeOp::Revolve { .. }
             | NodeOp::Loft { .. }
-            | NodeOp::SweepCircle { .. }
             | NodeOp::SweepHelix { .. }
             | NodeOp::Fillet { .. }
             | NodeOp::Chamfer { .. }

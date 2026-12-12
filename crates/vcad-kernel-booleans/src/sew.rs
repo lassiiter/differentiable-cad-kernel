@@ -51,6 +51,104 @@ use std::collections::HashMap;
 
 use crate::repair;
 
+/// Pair complete cylindrical through cuts. The cutter's surface
+/// orientation is reversed at copy time but its rims can still run in
+/// the same direction as the stock's. Change traversal only when the
+/// entire wall consists of a paired seam and two unambiguous cap holes.
+/// Leave trimmed walls and pocket floors in their original frames.
+fn pair_cut_rims(t: &mut Topology, geom: &GeometryStore) {
+    use std::collections::HashSet;
+    use vcad_kernel_geom::CylinderSurface;
+    let mut uses = HashMap::new();
+    for (h, e) in &t.half_edges {
+        if e.loop_id.is_some() && e.next.is_some() {
+            let (u, v) = (e.origin, t.half_edge_dest(h));
+            uses.entry((u.min(v), u.max(v)))
+                .or_insert_with(Vec::new)
+                .push(h);
+        }
+    }
+    let mut edits = Vec::new();
+    'wall: for (_, f) in &t.faces {
+        if f.orientation != Orientation::Reversed || !f.inner_loops.is_empty() {
+            continue;
+        }
+        let Some(cylinder) = geom.surfaces[f.surface_index]
+            .as_any()
+            .downcast_ref::<CylinderSurface>()
+        else {
+            continue;
+        };
+        let mut caps = HashSet::new();
+        let mut reverse = Vec::new();
+        let mut pairs = Vec::new();
+        for h in t.loop_half_edges(f.outer_loop) {
+            let e = &t.half_edges[h];
+            let (u, v) = (e.origin, t.half_edge_dest(h));
+            let Some(&[a, b]) = uses.get(&(u.min(v), u.max(v))).map(Vec::as_slice) else {
+                continue 'wall;
+            };
+            let other = if a == h { b } else { a };
+            let o = &t.half_edges[other];
+            if u == v {
+                continue 'wall;
+            }
+            reverse.push((h, v));
+            if e.twin == Some(other)
+                && o.twin == Some(h)
+                && o.loop_id == Some(f.outer_loop)
+                && o.origin == v
+                && t.half_edge_dest(other) == u
+            {
+                continue;
+            }
+            let Some(ring) = o.loop_id else {
+                continue 'wall;
+            };
+            let Some(id) = t.loops[ring].face else {
+                continue 'wall;
+            };
+            let cap = &t.faces[id];
+            let surface = &geom.surfaces[cap.surface_index];
+            if e.twin.is_some()
+                || o.twin.is_some()
+                || o.origin != u
+                || t.half_edge_dest(other) != v
+                || cap.orientation != Orientation::Forward
+                || !cap.inner_loops.contains(&ring)
+                || surface.surface_type() != SurfaceKind::Plane
+                || surface
+                    .normal(vcad_kernel_math::Point2::new(0., 0.))
+                    .as_ref()
+                    .cross(*cylinder.axis.as_ref())
+                    .norm()
+                    > 1e-10
+            {
+                continue 'wall;
+            }
+            caps.insert(ring);
+            pairs.push((h, other));
+        }
+        if caps.len() == 2
+            && reverse.len() == pairs.len() + 2
+            && caps.iter().map(|&ring| t.loop_len(ring)).sum::<usize>() == pairs.len()
+        {
+            edits.push((reverse, pairs));
+        }
+    }
+    for (reverse, pairs) in edits {
+        for (h, dest) in reverse {
+            let e = &mut t.half_edges[h];
+            e.origin = dest;
+            std::mem::swap(&mut e.next, &mut e.prev);
+            t.vertices[dest].half_edge = Some(h);
+        }
+        for (h, other) in pairs {
+            t.add_edge(h, other);
+        }
+    }
+}
+
 /// Represents a plane equation: normal · point = d
 #[derive(Debug, Clone)]
 struct PlaneEq {
@@ -197,6 +295,9 @@ pub fn sew_faces(
 
     // Repair topology issues after merges
     repair::repair_topology(&mut topo, tolerance);
+    if reverse_b {
+        pair_cut_rims(&mut topo, &geom);
+    }
 
     // Build shell from all faces
     let all_faces: Vec<FaceId> = topo.faces.keys().collect();

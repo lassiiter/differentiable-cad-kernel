@@ -34,9 +34,12 @@ def program(kind, z, rotate_first=False, route="fillet"):
         s.move_to(3, 20).arc_to(3, -20, center=(3, 0)).line_to(3, 20)
     else:
         s.rect(-24, -16, 48, 32)
-    for cx, cy, a in holes(kind, b, x, y):
-        s.circle_hole(cx, cy, a)
-    part = s.extrude(h)
+    if kind == "boolean":
+        part = s.extrude(h) - m.cylinder(b, h+4.).translate(x, y, -2.)
+    else:
+        for cx, cy, a in holes(kind, b, x, y):
+            s.circle_hole(cx, cy, a)
+        part = s.extrude(h)
     if not rotate_first:
         part = getattr(part, route)(r)
     if len(z) == 6:

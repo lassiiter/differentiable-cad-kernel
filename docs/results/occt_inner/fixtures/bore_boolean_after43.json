@@ -1,0 +1,58 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "ab6a1fe168a4eb90f750af593d1a767cb9f792edfb593aea21ef82c8c487ee11",
+      "autograd.py": "8a68710fd4e325be3c68cb709f6fbc0c1a2ec412625bfc479cc6f08ad1f798c0",
+      "cad.py": "9f9aa2bb75855ff79b9ba21f5652b8760d53fd442700f59e3ca2f7ebd7058c66",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "parameters": [
+    "height",
+    "blend",
+    "bore",
+    "cx",
+    "cy",
+    "angle_deg"
+  ],
+  "axis": [
+    1.0,
+    -2.0,
+    3.0
+  ],
+  "seed": 248,
+  "segments": 32,
+  "limit": 1e-07,
+  "cases": [
+    {
+      "samples": 7294,
+      "inside": 7294,
+      "unique": 7292,
+      "corners": 8868,
+      "max_mm": 0.047346421394064975,
+      "max_normal": 0.011836605348516317,
+      "ok": false,
+      "kind": "boolean",
+      "x": [
+        12.0,
+        1.65,
+        4.0,
+        -7.0,
+        2.0,
+        29.0
+      ]
+    }
+  ],
+  "rotate_first": false
+}

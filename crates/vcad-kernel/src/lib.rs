@@ -5034,57 +5034,39 @@ mod tests {
 
     /// Fillet after a boolean Difference must not fill the cut back in.
     ///
-    /// The bored plate's top/bottom faces carry the bore as inner loops;
-    /// the fillet rebuild only understands outer loops, so before the
-    /// inner-loop guard it emitted a filleted *solid* plate (hole gone).
-    /// The guard fails soft: the input comes back unchanged — sharp
-    /// edges, but the bore intact.
+    /// The former outer-loop-only rebuild filled the bore back in and
+    /// returned a volume near 23736. Check the bore and the roundover.
     #[test]
     fn fillet_after_difference_preserves_the_cut() {
         let plate = Solid::cube(80.0, 50.0, 6.0);
         let bore = Solid::cylinder(8.0, 20.0, 64).translate(40.0, 25.0, -7.0);
-        let bored = plate.difference(&bore);
+        let bored = plate.try_difference(&bore).unwrap();
+        let bored_vol = bored.signed_volume();
+        assert!((bored_vol - (24000.0 - std::f64::consts::PI * 384.0)).abs() < 2.0);
 
-        let bored_vol = bored.volume();
-        let solid_vol = 80.0 * 50.0 * 6.0;
-        // Sanity: the difference itself removed the bore (~π·8²·6 ≈ 1206).
-        assert!(
-            bored_vol < solid_vol - 1000.0,
-            "difference lost the bore: vol={bored_vol:.1}"
-        );
-
-        // A body with a bore has faces carrying inner loops; the blend
-        // rebuild reconstructs faces from outer loops only, so it would
-        // fill the bore back in (the buggy path produced ~23736 — a
-        // filleted *solid* plate). The kernel refuses — and says so,
-        // rather than handing back the input as if it had succeeded.
-        for (name, result) in [
-            ("fillet", bored.fillet(1.5)),
-            ("chamfer", bored.chamfer(1.5)),
-        ] {
-            match result {
-                Err(BlendError::InnerLoops { faces }) => assert!(
-                    faces > 0,
-                    "{name} refused for inner loops but reported none"
-                ),
-                other => panic!("{name} after difference should refuse, got {other:?}"),
-            }
-        }
-
-        // The lenient variants still hand back the untouched body — but
-        // only for a caller that asked for best-effort, and the report
-        // carries the reason.
-        for (name, (solid, report)) in [
-            ("fillet", bored.fillet_lenient(1.5)),
-            ("chamfer", bored.chamfer_lenient(1.5)),
-        ] {
-            assert!(report.declined(), "{name} report should record the decline");
-            let vol = solid.volume();
-            assert!(
-                vol <= bored_vol + 1.0,
-                "{name} after difference regrew material: vol={vol:.1} > bored={bored_vol:.1}"
+        let rounded = bored.fillet(1.5).unwrap();
+        let (lenient, report) = bored.fillet_lenient(1.5);
+        assert!(!report.declined());
+        for solid in [rounded, lenient] {
+            let t = &solid.as_brep().unwrap().topology;
+            assert_eq!(
+                t.faces.values().map(|f| f.inner_loops.len()).sum::<usize>(),
+                2
             );
+            // CadQuery all-edge fillet, allowing for mesh discretization.
+            let v = solid.signed_volume();
+            assert!((v - 22484.900894).abs() < 14.0, "rounded volume {v}");
         }
+
+        // Chamfer still lacks this rebuild. Its lenient form must preserve
+        // the unmodified cut and report that it declined.
+        assert!(matches!(
+            bored.chamfer(1.5),
+            Err(BlendError::InnerLoops { faces: 2 })
+        ));
+        let (sharp, report) = bored.chamfer_lenient(1.5);
+        assert!(report.declined());
+        assert!((sharp.signed_volume() - bored_vol).abs() < 1e-6);
     }
 }
 

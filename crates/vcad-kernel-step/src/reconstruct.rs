@@ -13,7 +13,7 @@
 //! - chains of consecutive edges between the same face pair whose interior
 //!   vertices have total degree 2 are merged into one LINE (collinear) or one
 //!   CIRCLE arc (concyclic, verified against every chain vertex);
-//! - closed chains (full circles) are split into two semicircular arcs, since
+//! - closed chains (full circles) without a cut-wall seam are split into two arcs, since
 //!   many importers reject a closed edge with a single vertex;
 //! - a single closed edge bounding a plane and a cylinder/cone (the pristine
 //!   primitive case) is rebuilt as a circle from the adjacent surfaces and
@@ -232,7 +232,32 @@ pub(crate) fn plan_edge_merges(solid: &BRepSolid) -> EdgeMergePlan {
         let points: Vec<Point3> = vertices.iter().map(|v| topo.vertices[*v].point).collect();
         let geom = classify_chain(&points, closed);
         let Some(geom) = geom else { continue };
+        // At a through-hole seam, the paired cap and wall must share
+        // the same closed edge based at the seam endpoint. The chain
+        // walk stops there because the axial edge raises its degree to
+        // three. Keep the same convention as for twinless bore rims.
+        let cut_seam = || {
+            let Some((a, b)) = info[&edges[0]].faces else {
+                return false;
+            };
+            vertex_edges[&vertices[0]].iter().any(|edge| {
+                let Some((wall, other)) = info[edge].faces else {
+                    return false;
+                };
+                let face = &topo.faces[wall];
+                wall == other
+                    && (wall == a || wall == b)
+                    && a != b
+                    && face.orientation == Orientation::Reversed
+                    && solid.geometry.surfaces[face.surface_index].surface_type()
+                        == SurfaceKind::Cylinder
+            })
+        };
         let segments = match (&geom, closed) {
+            (ChainGeom::Arc { .. }, true) if cut_seam() => vec![Segment {
+                start: SegEnd::Topo(vertices[0]),
+                end: SegEnd::Topo(vertices[0]),
+            }],
             (_, false) => vec![Segment {
                 start: SegEnd::Topo(vertices[0]),
                 end: SegEnd::Topo(*vertices.last().unwrap()),

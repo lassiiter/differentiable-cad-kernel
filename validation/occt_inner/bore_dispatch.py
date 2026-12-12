@@ -28,7 +28,8 @@ def check(route, kind, x, n):
 if __name__ == "__main__":
     n = 128
     data = dict(environment=environment(), parameters=KEYS, segments=n, cases=[])
-    for kind in (CASES if "--all" in sys.argv[2:] else ["plate"]):
+    kinds = CASES if "--all" in sys.argv[2:] else ["plate"]
+    for kind in (["boolean"] if "--boolean" in sys.argv[2:] else kinds):
         direct = None
         for route in ["fillet", "fillet_edges", "edge_blend"]:
             row = attempt(lambda: check(route, kind, X, n))

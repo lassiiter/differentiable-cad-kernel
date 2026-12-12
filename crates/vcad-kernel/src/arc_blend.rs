@@ -145,7 +145,19 @@ fn through_bores(
         {
             return None;
         }
-        holes.push(circle?);
+        let mut hole = circle?;
+        if walls.len() == 1 {
+            // A full cylindrical cut has no distinguished first cap
+            // vertex. Its trim can start on a different chord after
+            // rebuilding. Carry the cutter frame through to the blend
+            // so material samples stay fixed under edits and rotation.
+            let wall = &t.faces[*walls.iter().next()?];
+            let cylinder = b.geometry.surfaces[wall.surface_index]
+                .as_any()
+                .downcast_ref::<CylinderSurface>()?;
+            hole.radial = *cylinder.ref_dir.as_ref();
+        }
+        holes.push(hole);
     }
     Some(holes)
 }

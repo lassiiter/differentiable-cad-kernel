@@ -111,8 +111,8 @@ if __name__ == "__main__":
     data = dict(environment=environment(), parameters=KEYS+["angle_deg"], axis=AXIS, seed=SEED,
                 segments=N, limit=LIMIT, cases=[])
     data["rotate_first"] = "--rotate-first" in sys.argv[2:]
-    for kind in CASES:
-        x = np.append(X, dict(plate=0., rounded=37., pair=-64., disk=13., half=-22.)[kind])
+    for kind in (["boolean"] if "--boolean" in sys.argv[2:] else CASES):
+        x = np.append(X, dict(plate=0., rounded=37., pair=-64., disk=13., half=-22., boolean=29.)[kind])
         row = attempt(lambda: check(kind, x, data["rotate_first"]))
         row.update(kind=kind, x=x)
         print(kind, row["ok"], row.get("exception", ""), row.get("samples"), row.get("inside"),

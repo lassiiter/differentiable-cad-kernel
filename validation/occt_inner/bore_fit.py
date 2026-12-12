@@ -59,7 +59,7 @@ def solve(start, observations, method, n):
 def study(output, n):
     withheld = np.array([13.6, 2.15, 4.4, -6.3, 3.15])
     target = observe(withheld)
-    data = dict(environment=environment(), segments=n, bounds=BOUNDS, steps=35,
+    data = dict(environment=environment(), kind=KIND, segments=n, bounds=BOUNDS, steps=35,
                 withheld=withheld, scales=SCALES, limits=LIMITS, target=target,
                 metrics=["volume_mm3", "area_mm2", "cx_mm", "cy_mm", "cz_mm"],
                 parameters=KEYS, results=[])
@@ -87,4 +87,6 @@ def study(output, n):
 
 
 if __name__ == "__main__":
+    if "--boolean" in sys.argv[3:]:
+        KIND = "boolean"
     raise SystemExit(study(Path(sys.argv[1]), int(sys.argv[2])))

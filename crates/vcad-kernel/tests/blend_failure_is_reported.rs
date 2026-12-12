@@ -139,13 +139,59 @@ fn each_decline_names_its_own_cause() {
         BlendError::NoTargetEdges
     );
 
-    // A body with a bore has faces with inner loops; the rebuild would
-    // fill the bore back in.
+    // A through bore now supports roundovers. Chamfers still need the
+    // inner-loop guard, as do fillets on a rectangular opening.
     let bored = Solid::cube(40.0, 40.0, 10.0)
         .difference(&Solid::cylinder(6.0, 30.0, 24).translate(20.0, 20.0, -10.0));
-    match bored.fillet(1.0).unwrap_err() {
-        BlendError::InnerLoops { faces } => assert!(faces > 0),
-        other => panic!("expected an inner-loop refusal, got {other:?}"),
+    let v = bored.fillet(1.0).unwrap().signed_volume();
+    assert!((v - 14776.326249).abs() < 9.0, "rounded volume {v}");
+    let square = Solid::cube(40.0, 40.0, 10.0)
+        .try_difference(&Solid::cube(12.0, 12.0, 30.0).translate(14.0, 14.0, -10.0))
+        .unwrap();
+    for result in [bored.chamfer(1.0), square.fillet(1.0)] {
+        assert!(matches!(result, Err(BlendError::InnerLoops { faces: 2 })));
+    }
+}
+
+#[test]
+fn through_cuts_have_reciprocal_edges_and_pocket_floors_stay_outward() {
+    let plate = Solid::cube(48., 32., 12.);
+    let cut = |z, h| {
+        plate
+            .try_difference(&Solid::cylinder(4., h, 64).translate(17., 18., z))
+            .unwrap()
+    };
+    let through = cut(-2., 16.);
+    let counter = through
+        .try_difference(&Solid::cylinder(8., 8., 64).translate(17., 18., 7.))
+        .unwrap();
+    let pair = through
+        .try_difference(&Solid::cylinder(3.5, 16., 64).translate(35., 12., -2.))
+        .unwrap();
+    for body in [&through, &pair] {
+        let t = &body.as_brep().unwrap().topology;
+        for (h, e) in &t.half_edges {
+            let twin = e.twin.expect("unpaired cut edge");
+            assert_eq!(t.half_edges[twin].twin, Some(h));
+            assert_eq!(t.half_edge_dest(twin), e.origin);
+            assert_eq!(t.half_edges[e.next.unwrap()].prev, Some(h));
+            assert_eq!(t.half_edges[e.prev.unwrap()].next, Some(h));
+            assert_eq!(
+                t.half_edges[t.vertices[e.origin].half_edge.unwrap()].origin,
+                e.origin
+            );
+        }
+    }
+    for (body, removed) in [
+        (through, 16. * 12.),
+        (cut(5., 16.), 16. * 7.),
+        (cut(-2., 9.), 16. * 7.),
+        (counter, 16. * 7. + 64. * 5.),
+        (pair, (16. + 3.5 * 3.5) * 12.),
+    ] {
+        let v = body.signed_volume();
+        let expected = 48. * 32. * 12. - std::f64::consts::PI * removed;
+        assert!((v - expected).abs() < 2., "cut volume {v} vs {expected}");
     }
 }
 

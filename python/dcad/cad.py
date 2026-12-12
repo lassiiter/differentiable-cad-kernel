@@ -1095,6 +1095,23 @@ class CompiledProgram:
         )
         return verts, faces, meta
 
+    def extrusion_distance(self, theta: torch.Tensor, points: torch.Tensor) -> torch.Tensor:
+        """Signed distance to a normal extrusion of lines and circular arcs.
+
+        Evaluates the original sketch in float64 using torch, without meshing.
+        Points have shape (..., 3). Results have shape (...) and are negative
+        in material. Requires a valid simple profile with disjoint, strictly
+        interior through holes, constant orthonormal axes and scalar depth
+        or a normal vector (constant or along a principal axis). Supports
+        rotate and translate. This does not build or validate the B-rep.
+        Use away from ties, medial axes,
+        singular expressions and exact contact for differentiable results.
+        Nonzero upstream gradients at exact contact raise DiffError.
+        """
+        from ._extrusion import extrusion_distance
+
+        return extrusion_distance(json.loads(self.spec_json), theta, points)
+
     def signed_distance(
         self,
         theta: torch.Tensor,

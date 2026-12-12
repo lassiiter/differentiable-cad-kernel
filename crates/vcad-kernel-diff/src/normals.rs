@@ -138,7 +138,9 @@ pub(crate) fn dual_surface_normal(
             }
             SurfaceSeed::ConeAngle { rate } => cone_rate += rate,
             SurfaceSeed::TorusMajorRadius { rate } => torus_major_rate += rate,
-            SurfaceSeed::BilinearCorner { .. } | SurfaceSeed::BSplineControlPoint { .. } => {}
+            SurfaceSeed::BilinearCorner { .. }
+            | SurfaceSeed::BSplineKnot { .. }
+            | SurfaceSeed::BSplineControlPoint { .. } => {}
         }
     }
 
@@ -236,6 +238,9 @@ pub(crate) fn dual_surface_normal(
             let DualSurface::BSpline(bs) = ds else {
                 return Err(DiffError::DowncastFailed(kind));
             };
+            if seeds.iter().any(|&seed| crate::knot::normal_break(&bs, uv.x, uv.y, seed)) {
+                return Err(crate::knot::normal_error());
+            }
             let (_, su_d, sv_d, suu_d, suv_d, svv_d) = bs.eval_derivs(uv.x, uv.y);
             let du_d = DVec3::new(
                 su_d.x + Dual::new(0.0, suu_d.x.real * du_r + suv_d.x.real * dv_r),
@@ -430,6 +435,9 @@ pub fn evaluate_corner_normals_with_sensitivity(
             let DualSurface::BSpline(bs) = lift_surface(surface, seeding.get(sidx))? else {
                 return Err(DiffError::DowncastFailed(surface.surface_type()));
             };
+            if seeding.get(sidx).iter().any(|&seed| crate::knot::normal_break(&bs, uv.x, uv.y, seed)) {
+                return Err(crate::knot::normal_error());
+            }
             let (_, su, sv, ..) = bs.eval_derivs(uv.x, uv.y);
             let sign = if reversed { -1.0 } else { 1.0 };
             let (n, dn) = dnormalize(dcross(su, sv))
@@ -471,6 +479,7 @@ pub fn evaluate_with_normals_pullback(
     let ci = checked_index(brep, plan)?;
     let topo = &brep.topology;
     let mut eff_mesh_grad = mesh_gradient.to_vec();
+    let mut undefined_normals = std::collections::BTreeSet::new();
     let mut direct_cots: BTreeMap<usize, SurfaceCotangent> = BTreeMap::new();
     let axes = [Vec3::x(), Vec3::y(), Vec3::z()];
     let zero = Vec3::new(0.0, 0.0, 0.0);
@@ -505,6 +514,19 @@ pub fn evaluate_with_normals_pullback(
                 let g = (wn - n * n.dot(wn)) * (sign / length);
                 let (gu, gv) = (sv.cross(g), g.cross(su));
                 let cot = direct_cots.entry(sidx).or_default();
+                for (key, seed) in crate::knot::unit_seeds(bs, uv.x, uv.y) {
+                    if crate::knot::normal_break(bs, uv.x, uv.y, seed) {
+                        // Defer rejection to contraction, when the active seeds are known.
+                        undefined_normals.insert((sidx, key.0, key.1));
+                        continue;
+                    }
+                    let DualSurface::BSpline(moving) = lift_surface(surface, &[seed])? else {
+                        return Err(DiffError::DowncastFailed(kind));
+                    };
+                    let (_, u, v, ..) = moving.eval_derivs(uv.x, uv.y);
+                    let dual = |x: tang::Vec3<tang::Dual<f64>>| Vec3::new(x.x.dual, x.y.dual, x.z.dual);
+                    *cot.bspline_knots.entry(key).or_default() += gu.dot(dual(u)) + gv.dot(dual(v));
+                }
                 for (idx, du, dv) in bs.basis_partials(uv.x, uv.y) {
                     *cot.bspline_cps.entry(idx).or_insert(zero) += gu * du + gv * dv;
                 }
@@ -587,6 +609,15 @@ pub fn evaluate_with_normals_pullback(
             SurfaceKind::BSpline => {
                 let bs = downcast::<BSplineSurface>(surface, kind)?;
                 let uv = invert_uv(surface, &x)?;
+                for (key, seed) in crate::knot::unit_seeds(bs, uv.x, uv.y) {
+                    if crate::knot::normal_break(bs, uv.x, uv.y, seed) {
+                        // Defer rejection to contraction, when the active seeds are known.
+                        undefined_normals.insert((sidx, key.0, key.1));
+                        continue;
+                    }
+                    let (_, dn) = dual_surface_normal(surface, reversed, &[seed], x, zero)?;
+                    *cot.bspline_knots.entry(key).or_default() += wn.dot(dn);
+                }
                 for cp_idx in bs.active_control_point_indices(uv.x, uv.y) {
                     let mut g = Vec3::new(0.0, 0.0, 0.0);
                     for (ax_i, &ax) in axes.iter().enumerate() {
@@ -611,6 +642,7 @@ pub fn evaluate_with_normals_pullback(
     }
 
     let mut cots = evaluate_with_pullback(brep, plan, &eff_mesh_grad)?;
+    cots.undefined_normals = undefined_normals;
     cots.merge_direct(&direct_cots);
     Ok(cots)
 }

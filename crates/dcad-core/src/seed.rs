@@ -53,6 +53,7 @@ struct SurfDeriv {
     torus_min: f64,
     bilinear_corners: [Vec3; 4],
     bspline_cps: Vec<(usize, Vec3)>,
+    bspline_knots: std::collections::BTreeMap<(bool, usize), f64>,
 }
 
 impl SurfDeriv {
@@ -69,6 +70,9 @@ impl SurfDeriv {
                 SurfaceSeed::TorusMinorRadius { rate } => d.torus_min += rate,
                 SurfaceSeed::BilinearCorner { corner, velocity } if (corner as usize) < 4 => {
                     d.bilinear_corners[corner as usize] += velocity;
+                }
+                SurfaceSeed::BSplineKnot { along_u, index, rate } => {
+                    *d.bspline_knots.entry((along_u, index)).or_default() += rate;
                 }
                 SurfaceSeed::BSplineControlPoint { index, velocity } => {
                     if let Some((_, v)) = d.bspline_cps.iter_mut().find(|(i, _)| *i == index) {
@@ -132,6 +136,9 @@ impl SurfDeriv {
                 }
             }
             SurfaceKind::BSpline => {
+                for (&(along_u, index), &rate) in &self.bspline_knots {
+                    out.push(SurfaceSeed::BSplineKnot { along_u, index, rate });
+                }
                 for &(idx, v) in &self.bspline_cps {
                     if v.norm() > EPS {
                         out.push(SurfaceSeed::BSplineControlPoint {
@@ -155,6 +162,10 @@ impl SurfDeriv {
             && (self.torus_maj - other.torus_maj).abs() <= tol
             && (self.torus_min - other.torus_min).abs() <= tol
             && (0..4).all(|c| (self.bilinear_corners[c] - other.bilinear_corners[c]).norm() <= tol)
+            && self.bspline_knots.len() == other.bspline_knots.len()
+            && self.bspline_knots.iter().all(|(k, v)| {
+                other.bspline_knots.get(k).is_some_and(|r| (r - v).abs() <= tol)
+            })
             && self.bspline_cps.len() == other.bspline_cps.len()
             && self
                 .bspline_cps
@@ -378,9 +389,11 @@ fn transform_patch(
             result.bilinear_corners = [b.p00, b.p10, b.p01, b.p11].map(velocity);
         }
         DualSurface::BSpline(b) => {
+            result.bspline_knots = prev.bspline_knots.clone();
             result.bspline_cps = b
                 .control_points
-                .into_iter()
+                .iter()
+                .copied()
                 .map(velocity)
                 .enumerate()
                 .collect();

@@ -14,7 +14,7 @@ use vcad_kernel_geom::{
 use vcad_kernel_math::{Point2, Point3, Vec3};
 use vcad_kernel_nurbs::BSplineSurface;
 
-use crate::{downcast, DiffError, SurfaceSeed};
+use crate::{downcast, DiffError, SeededSpline, SurfaceSeed};
 
 type D = Dual<f64>;
 
@@ -34,7 +34,7 @@ pub enum DualSurface {
     /// Lifted bilinear patch.
     Bilinear(BilinearSurface<D>),
     /// Lifted B-spline surface.
-    BSpline(BSplineSurface<D>),
+    BSpline(SeededSpline<D>),
 }
 
 fn seed_point(p: &mut tang::Point3<D>, velocity: Vec3) {
@@ -169,16 +169,21 @@ pub fn lift_surface(
             Ok(DualSurface::Bilinear(s))
         }
         SurfaceKind::BSpline => {
-            let mut s = downcast::<BSplineSurface>(surface, kind)?.lift::<D>();
+            let mut s = SeededSpline::new(downcast::<BSplineSurface>(surface, kind)?.lift::<D>());
             for seed in seeds {
                 match *seed {
                     SurfaceSeed::Translate { velocity } => {
-                        for cp in &mut s.control_points {
+                        for cp in &mut s.patch.control_points {
                             seed_point(cp, velocity);
                         }
                     }
+                    SurfaceSeed::BSplineKnot { along_u, index, rate } => {
+                        if !rate.is_finite() || !s.seed(along_u, index, false, |x| x.dual += rate) {
+                            return Err(DiffError::UnsupportedSeed { kind, seed: *seed });
+                        }
+                    }
                     SurfaceSeed::BSplineControlPoint { index, velocity } => {
-                        if let Some(cp) = s.control_points.get_mut(index) {
+                        if let Some(cp) = s.patch.control_points.get_mut(index) {
                             seed_point(cp, velocity);
                         } else {
                             return Err(DiffError::UnsupportedSeed { kind, seed: *seed });
@@ -217,7 +222,7 @@ pub enum DualSurface2 {
     /// Lifted bilinear patch.
     Bilinear(Box<BilinearSurface<Dd>>),
     /// Lifted B-spline surface.
-    BSpline(Box<BSplineSurface<Dd>>),
+    BSpline(Box<SeededSpline<Dd>>),
 }
 
 /// Add a field's first derivative `v` and second derivative `a` into a
@@ -495,7 +500,7 @@ pub fn lift_surface_second(
             Ok(DualSurface2::Bilinear(Box::new(s)))
         }
         SurfaceKind::BSpline => {
-            let mut s = downcast::<BSplineSurface>(surface, kind)?.lift::<Dd>();
+            let mut s = SeededSpline::new(downcast::<BSplineSurface>(surface, kind)?.lift::<Dd>());
             let n = s.control_points.len();
             let mut v = vec![Vec3::new(0.0, 0.0, 0.0); n];
             let mut a = vec![Vec3::new(0.0, 0.0, 0.0); n];
@@ -505,6 +510,9 @@ pub fn lift_surface_second(
                         *vi += velocity;
                     }
                     true
+                }
+                SurfaceSeed::BSplineKnot { along_u, index, rate } => {
+                    rate.is_finite() && s.seed(along_u, index, true, |x| seed_scalar2(x, rate, 0.))
                 }
                 SurfaceSeed::BSplineControlPoint { index, velocity } if index < n => {
                     v[index] += velocity;
@@ -519,13 +527,16 @@ pub fn lift_surface_second(
                     }
                     true
                 }
+                SurfaceSeed::BSplineKnot { along_u, index, rate } => {
+                    rate.is_finite() && s.seed(along_u, index, true, |x| seed_scalar2(x, 0., rate))
+                }
                 SurfaceSeed::BSplineControlPoint { index, velocity } if index < n => {
                     a[index] += velocity;
                     true
                 }
                 _ => false,
             })?;
-            for (i, cp) in s.control_points.iter_mut().enumerate() {
+            for (i, cp) in s.patch.control_points.iter_mut().enumerate() {
                 seed_point2(cp, v[i], a[i]);
             }
             Ok(DualSurface2::BSpline(Box::new(s)))

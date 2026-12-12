@@ -1,5 +1,7 @@
 # Replaying ignored Rust cases against OpenCASCADE
 
+[Moving knots](knot.md) covers automatic knot derivatives and recovery of three parameters from OCCT ray measurements.
+
 [Moving spline intersections](patch.md) checks acceleration against OCCT and recovers two hidden control heights from volume and first moment.
 
 [Angular acceleration](angular.md) covers moving trims, rotating fillets, sweep and orientation recovery, and OCCT comparisons on eight solids.

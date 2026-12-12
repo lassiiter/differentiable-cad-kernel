@@ -297,7 +297,8 @@ fn acceleration_row(
 /// hold). The first-order path is identical to that function; the addition is
 /// the per-node acceleration `ẍ` (see the module docs for the kinematics).
 /// Supports analytic quadrics, tori, bilinear surfaces and polynomial
-/// B-spline patches with fixed knots on smooth branches.
+/// B-spline patches on smooth branches with fixed knots or
+/// moving simple interior knots of degree at least three.
 pub fn evaluate_with_second_derivative(
     brep: &BRepSolid,
     plan: &FrozenPlan,

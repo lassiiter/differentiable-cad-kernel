@@ -191,6 +191,8 @@ enum SurfInfo {
         degree_u: usize,
         /// Degree in v.
         degree_v: usize,
+        /// Full U and V knot vectors, including multiplicities.
+        knots: [Vec<f64>; 2],
         /// Control points in row-major order.
         control_points: Vec<Point3>,
     },
@@ -271,6 +273,7 @@ fn surf_info(s: &dyn Surface, ref_point: Option<Point3>) -> Result<SurfInfo, Dif
                 n_v: bs.n_v,
                 degree_u: bs.degree_u,
                 degree_v: bs.degree_v,
+                knots: [bs.knots_u.clone(), bs.knots_v.clone()],
                 control_points: bs.control_points.clone(),
             })
         }
@@ -459,6 +462,7 @@ fn same_surface(a: &SurfInfo, b: &SurfInfo, tols: &SynthTols) -> bool {
                 n_v: nva,
                 degree_u: dua,
                 degree_v: dva,
+                knots: ka,
                 control_points: cpa,
             },
             SurfInfo::BSpline {
@@ -466,6 +470,7 @@ fn same_surface(a: &SurfInfo, b: &SurfInfo, tols: &SynthTols) -> bool {
                 n_v: nvb,
                 degree_u: dub,
                 degree_v: dvb,
+                knots: kb,
                 control_points: cpb,
             },
         ) => {
@@ -473,6 +478,10 @@ fn same_surface(a: &SurfInfo, b: &SurfInfo, tols: &SynthTols) -> bool {
                 && nva == nvb
                 && dua == dub
                 && dva == dvb
+                && ka.iter().zip(kb).all(|(a, b)| {
+                    let span = a[a.len() - 1] - a[0];
+                    a.len() == b.len() && a.iter().zip(b).all(|(l, r)| (l - r).abs() <= 1e-3 * span)
+                })
                 && cpa.len() == cpb.len()
                 && cpa
                     .iter()
@@ -643,6 +652,7 @@ fn close_enough(a: &SurfInfo, b: &SurfInfo, tols: &SynthTols) -> bool {
                 n_v: nva,
                 degree_u: dua,
                 degree_v: dva,
+                knots: ka,
                 control_points: cpa,
             },
             SurfInfo::BSpline {
@@ -650,6 +660,7 @@ fn close_enough(a: &SurfInfo, b: &SurfInfo, tols: &SynthTols) -> bool {
                 n_v: nvb,
                 degree_u: dub,
                 degree_v: dvb,
+                knots: kb,
                 control_points: cpb,
             },
         ) => {
@@ -657,6 +668,7 @@ fn close_enough(a: &SurfInfo, b: &SurfInfo, tols: &SynthTols) -> bool {
                 && nva == nvb
                 && dua == dub
                 && dva == dvb
+                && ka == kb
                 && cpa.len() == cpb.len()
                 && cpa
                     .iter()
@@ -982,6 +994,30 @@ pub fn synthesize_from_builds(
         )?;
         debug_assert_eq!(base_info.kind(), mp.kind());
         debug_assert_eq!(base_info.kind(), mm.kind());
+        if let (
+            SurfInfo::BSpline { knots, degree_u, degree_v, .. },
+            SurfInfo::BSpline { knots: kp, .. },
+            SurfInfo::BSpline { knots: km, .. },
+        ) = (base_info, &mp, &mm)
+        {
+            for (axis, &p) in [degree_u, degree_v].into_iter().enumerate() {
+                let k = &knots[axis];
+                for (i, &x) in k.iter().enumerate() {
+                    if kp[axis][i] == x && km[axis][i] == x {
+                        continue;
+                    }
+                    if ![k, &kp[axis], &km[axis]].iter().all(|v| crate::knot::supported(v, p, i)) {
+                        return Err(FrozenError::UnsupportedFace {
+                            reason: "moving knots require simple interior knots of degree at least two",
+                        }.into());
+                    }
+                    let rate = (kp[axis][i] - km[axis][i]) / (2. * h);
+                    if rate != 0. {
+                        seeding.seed(sidx, SurfaceSeed::BSplineKnot { along_u: axis == 0, index: i, rate });
+                    }
+                }
+            }
+        }
         extract_seeds(
             &mut seeding,
             sidx,

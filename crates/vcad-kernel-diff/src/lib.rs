@@ -38,6 +38,7 @@ mod fd;
 mod gauss_newton;
 mod implicit;
 mod lbfgs;
+mod knot;
 mod lift;
 mod mass;
 mod normals;
@@ -57,6 +58,7 @@ pub use implicit::{
     tangency_rows, ConstraintRow,
 };
 pub use lbfgs::minimize_lbfgs;
+pub use knot::SeededSpline;
 pub use lift::{lift_surface, lift_surface_second, DualSurface, DualSurface2};
 pub use mass::{mass_properties, mass_properties_with_derivative, MassProperties};
 pub use normals::{
@@ -143,8 +145,7 @@ pub enum DiffError {
         h: f64,
     },
     /// Seeding synthesis met a surface kind outside the seed vocabulary
-    /// (plane / cylinder / sphere / cone / torus are expressible as
-    /// [`SurfaceSeed`]s; NURBS and bilinear patches are not).
+    /// used by [`SurfaceSeed`].
     UnsupportedSynthesis(SurfaceKind),
     /// Seeding synthesis found two genuinely distinct surfaces both within
     /// the matching tolerance of one base surface, so the perturbed
@@ -269,7 +270,17 @@ pub enum SurfaceSeed {
         /// Corner velocity in model units per unit θ.
         velocity: Vec3,
     },
-    /// One control point of a B-spline / NURBS surface moves:
+    /// Motion of a simple interior knot of a polynomial spline.
+    /// Position rates require degree >= 2, second order requires >= 3.
+    BSplineKnot {
+        /// True for the U knot vector, false for V.
+        along_u: bool,
+        /// Index in the full vector, including endpoint multiplicities.
+        index: usize,
+        /// Change of the knot coordinate per unit parameter.
+        rate: f64,
+    },
+    /// One control point of a polynomial B-spline surface moves:
     /// `d(control_points[index])/dθ = velocity`.
     BSplineControlPoint {
         /// Row-major control-point index in `BSplineSurface::control_points`.

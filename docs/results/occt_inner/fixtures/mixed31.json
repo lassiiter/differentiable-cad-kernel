@@ -1,0 +1,157 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "58e94172e231b9f14e437acb58615d38efea09a6277aa1a4899f63811b3ed438",
+      "autograd.py": "8a68710fd4e325be3c68cb709f6fbc0c1a2ec412625bfc479cc6f08ad1f798c0",
+      "cad.py": "9f9aa2bb75855ff79b9ba21f5652b8760d53fd442700f59e3ca2f7ebd7058c66",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "parameters": [
+    "height",
+    "blend",
+    "half width"
+  ],
+  "metrics": [
+    "volume",
+    "area"
+  ],
+  "limits": {
+    "mesh": {
+      "volume_rel": 0.001,
+      "area_rel": 0.001,
+      "center_mm": 0.005,
+      "covariance_mm2": 0.05
+    },
+    "step": {
+      "volume_rel": 1e-06,
+      "area_rel": 1e-06,
+      "center_mm": 1e-05,
+      "covariance_mm2": 0.0001
+    },
+    "rebuilt": {
+      "atol": 1e-07,
+      "rtol": 1e-05
+    },
+    "frozen": {
+      "atol": 1e-07,
+      "rtol": 1e-05
+    },
+    "occt": {
+      "atol": 1e-06,
+      "rtol": 0.002
+    }
+  },
+  "segments": 128,
+  "cases": [
+    {
+      "kind": "stadium",
+      "x": [
+        15.0,
+        2.5,
+        12.0
+      ],
+      "ref_faces": {
+        "PLANE": 4,
+        "CYLINDER": 6,
+        "TORUS": 4
+      },
+      "volume": 19359.85306142387,
+      "area": 4521.872413872161,
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: blend produced invalid geometry (cracked shell or volume gain)')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: blend produced invalid geometry (cracked shell or volume gain)')"
+      },
+      "ok": false
+    },
+    {
+      "kind": "rounded_box",
+      "x": [
+        15.0,
+        2.5,
+        12.0
+      ],
+      "ref_faces": {
+        "PLANE": 6,
+        "CYLINDER": 12,
+        "TORUS": 8
+      },
+      "volume": 12211.601695606016,
+      "area": 3070.704709448695,
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: blend produced invalid geometry (cracked shell or volume gain)')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: blend produced invalid geometry (cracked shell or volume gain)')"
+      },
+      "ok": false
+    },
+    {
+      "kind": "arch",
+      "x": [
+        15.0,
+        2.5,
+        12.0
+      ],
+      "ref_faces": {
+        "CYLINDER": 9,
+        "PLANE": 5,
+        "TORUS": 2,
+        "SPHERE": 4
+      },
+      "volume": 9585.770903206063,
+      "area": 2533.70167432134,
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: blend produced invalid geometry (cracked shell or volume gain)')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: blend produced invalid geometry (cracked shell or volume gain)')"
+      },
+      "ok": false
+    },
+    {
+      "kind": "half_disk",
+      "x": [
+        15.0,
+        2.5,
+        12.0
+      ],
+      "ref_faces": {
+        "CYLINDER": 5,
+        "TORUS": 2,
+        "SPHERE": 4,
+        "PLANE": 3
+      },
+      "volume": 3185.261213781599,
+      "area": 1195.0458934329417,
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: blend produced invalid geometry (cracked shell or volume gain)')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: blend produced invalid geometry (cracked shell or volume gain)')"
+      },
+      "ok": false
+    }
+  ]
+}

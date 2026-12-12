@@ -102,8 +102,7 @@ impl CanonicalIndex {
     }
 }
 
-/// A quarter-round between tangent tori. Both ends of the sector
-/// follow the lines between the three major-circle centers.
+/// A rolling sector whose ends follow the neighboring contact circles.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TangentBand {
     /// Canonical face indices for this patch and its two neighbors.
@@ -114,51 +113,138 @@ pub struct TangentBand {
     pub uv: Point2,
 }
 
+/// Reference frame for a rolling rim. A sphere is the zero-major-radius case.
+struct BandFrame {
+    center: Point3,
+    axis: Vec3,
+    reference: Vec3,
+    major: f64,
+    minor: f64,
+}
+
+impl BandFrame {
+    fn from_surface(s: &dyn Surface) -> Option<Self> {
+        if let Some(a) = s.as_any().downcast_ref::<TorusSurface>() {
+            return Some(Self {
+                center: a.center,
+                axis: *a.axis.as_ref(),
+                reference: *a.ref_dir.as_ref(),
+                major: a.major_radius,
+                minor: a.minor_radius,
+            });
+        }
+        let a = s.as_any().downcast_ref::<SphereSurface>()?;
+        Some(Self {
+            center: a.center,
+            axis: *a.axis.as_ref(),
+            reference: *a.ref_dir.as_ref(),
+            major: 0.,
+            minor: a.radius,
+        })
+    }
+
+    fn ray(&self, s: &dyn Surface) -> Option<Vec3> {
+        if let Some(c) = s.as_any().downcast_ref::<CylinderSurface>() {
+            if (self.minor - c.radius).abs() > 1e-8 || self.axis.dot(*c.axis.as_ref()).abs() > 1e-9
+            {
+                return None;
+            }
+            let x = *c.ref_dir.as_ref();
+            return (x.dot(self.axis).abs() < 1e-9).then_some(x);
+        }
+        let b = Self::from_surface(s)?;
+        let delta = b.center - self.center;
+        if delta.norm() < 1e-8
+            || (self.minor - b.minor).abs() > 1e-8
+            || self.axis.cross(b.axis).norm() > 1e-9
+            || delta.dot(self.axis).abs() > 1e-8
+            || (delta.norm() - self.major - b.major).abs() > 1e-8
+        {
+            return None;
+        }
+        Some(if self.major == 0. {
+            -delta.normalize()
+        } else {
+            delta.normalize()
+        })
+    }
+}
+
 fn band_limits(brep: &BRepSolid, ci: &CanonicalIndex, face: usize) -> Option<([u32; 3], f64, f64)> {
     let topo = &brep.topology;
-    let support = |id: FaceId| {
-        brep.geometry.surfaces[topo.faces[id].surface_index].as_any().downcast_ref::<TorusSurface>()
-    };
+    let support = |id: FaceId| brep.geometry.surfaces[topo.faces[id].surface_index].as_ref();
     let id = ci.faces[face];
-    let a = support(id)?;
-    let axis = *a.axis.as_ref();
+    let a = BandFrame::from_surface(support(id))?;
     let mut limits = Vec::new();
+    let mut curved = false;
     for he in topo.loop_half_edges(topo.faces[id].outer_loop) {
         let twin = topo.half_edges[he].twin?;
         let other = topo.loops[topo.half_edges[twin].loop_id?].face?;
-        let Some(b) = support(other) else { continue };
-        let d = b.center - a.center;
-        if (axis - *b.axis.as_ref()).norm() > 1e-9 || d.dot(axis).abs() > 1e-8
-            || (d.norm() - a.major_radius - b.major_radius).abs() > 1e-8
-            || (a.minor_radius - b.minor_radius).abs() > 1e-8 {
-            return None;
-        }
-        let center = a.center + d.normalize() * a.major_radius;
+        let b = support(other);
+        let Some(d) = a.ray(b) else {
+            continue;
+        };
+        let center = a.center + d * a.major;
         let p = topo.vertices[topo.half_edges[he].origin].point - center;
         let q = topo.vertices[topo.half_edge_dest(he)].point - center;
-        if (p.norm() - a.minor_radius).abs() > 1e-8 || (q.norm() - a.minor_radius).abs() > 1e-8
-            || p.dot(q).abs() > 1e-8 || p.dot(axis.cross(d)).abs() > 1e-8 || q.dot(axis.cross(d)).abs() > 1e-8 {
+        if (p.norm() - a.minor).abs() > 1e-8
+            || (q.norm() - a.minor).abs() > 1e-8
+            || p.dot(q).abs() > 1e-8
+            || p.dot(a.axis.cross(d)).abs() > 1e-8
+            || q.dot(a.axis.cross(d)).abs() > 1e-8
+        {
+            continue;
+        }
+        if a.major == 0. && p.dot(d).max(q.dot(d)) < a.minor - 1e-8 {
             return None;
         }
+        if b.surface_type() != SurfaceKind::Cylinder {
+            curved = true;
+        }
         let slot = ci.faces.iter().position(|&f| f == other)? as u32;
-        limits.push((slot, d.dot(a.y_dir()).atan2(d.dot(a.ref_dir.as_ref()))));
+        let u = d.dot(a.axis.cross(a.reference)).atan2(d.dot(a.reference));
+        limits.push((slot, u));
     }
-    let &[(start,u), (end,w)] = limits.as_slice() else { return None };
-    let sweep = (w-u).sin().atan2((w-u).cos());
-    (sweep.abs()>1e-8 && sweep.abs()<std::f64::consts::PI-1e-8).then_some(([face as u32,start,end],u,sweep))
+    // Sectors with two parallel straight trims have no moving azimuth.
+    if !curved {
+        return None;
+    }
+    let &[(start, u), (end, w)] = limits.as_slice() else {
+        return None;
+    };
+    let sweep = (w - u).sin().atan2((w - u).cos());
+    (sweep.abs() > 1e-8 && sweep.abs() < std::f64::consts::PI - 1e-8).then_some((
+        [face as u32, start, end],
+        u,
+        sweep,
+    ))
 }
 
 impl TangentBand {
-    /// Evaluate at the same fraction of the moved sector. The minor
-    /// angle is unchanged on a quarter round.
-    pub fn evaluate(&self, [a,b,c]: [&TorusSurface;3]) -> Point3 {
-        let x = (b.center-a.center).normalize();
+    /// Evaluate at the same fraction of a moved sector of three tori.
+    pub fn evaluate(&self, [a, b, c]: [&TorusSurface; 3]) -> Point3 {
+        let x = (b.center - a.center).normalize();
         let y = a.axis.as_ref().cross(x);
-        let end = c.center-a.center;
+        let end = c.center - a.center;
         let phi = self.fraction * end.dot(y).atan2(end.dot(x));
-        let dir = x*phi.cos() + y*phi.sin();
-        a.center + dir*(a.major_radius+a.minor_radius*self.uv.y.cos())
-            + *a.axis.as_ref()*(a.minor_radius*self.uv.y.sin())
+        let dir = x * phi.cos() + y * phi.sin();
+        a.center
+            + dir * (a.major_radius + a.minor_radius * self.uv.y.cos())
+            + *a.axis.as_ref() * (a.minor_radius * self.uv.y.sin())
+    }
+
+    fn moved(&self, [a, b, c]: [&dyn Surface; 3]) -> Option<Point3> {
+        let frame = BandFrame::from_surface(a)?;
+        let x = frame.ray(b)?;
+        let y = frame.axis.cross(x);
+        let end = frame.ray(c)?;
+        let phi = self.fraction * end.dot(y).atan2(end.dot(x));
+        let dir = x * phi.cos() + y * phi.sin();
+        Some(
+            frame.center
+                + dir * (frame.major + frame.minor * self.uv.y.cos())
+                + frame.axis * (frame.minor * self.uv.y.sin()),
+        )
     }
 }
 
@@ -1482,7 +1568,11 @@ fn capture_plan_inner(
                 if node == u32::MAX { continue; }
                 let uv = invert_uv(surface, &base_positions[node as usize])?;
                 let du = uv.x-u0;
-                let fraction = du.sin().atan2(du.cos())/sweep;
+                let fraction = if kind == SurfaceKind::Sphere && uv.y.cos().abs() < 1e-9 {
+                    0.0
+                } else {
+                    du.sin().atan2(du.cos())/sweep
+                };
                 if (-1e-8..=1.0+1e-8).contains(&fraction) {
                     bands.push((node, TangentBand { faces, fraction, uv }));
                 }
@@ -1673,6 +1763,26 @@ fn evaluate_plan_impl(
             | NodeRecipe::DiskCenter { .. } => {}
         }
     }
+    // A straight rim can be entirely bounded by spherical corners.
+    // Its endpoints then belong to moving sectors and its interior
+    // nodes to rulings, leaving no SurfaceUv samples of its own. Use
+    // its split corners to recover the cylinder for the sector rays.
+    for &(node, slot) in &plan.corners {
+        let i = node as usize;
+        let NodeRecipe::TangentBand(band) = plan.nodes[i] else { continue };
+        if !band.faces[1..].contains(&slot) {
+            continue;
+        }
+        if let Some(FaceFrame::Cylinder { center, axis, ref_dir }) =
+            plan.face_frames.get(slot as usize)
+        {
+            let anchor = plan.base_positions[i];
+            let d = anchor - *center;
+            let u = d.dot(axis.cross(*ref_dir)).atan2(d.dot(*ref_dir));
+            let uv = Point2::new(u, d.dot(*axis));
+            slot_samples.entry(slot).or_default().push((uv, anchor, i));
+        }
+    }
     let mut face_match: HashMap<u32, FaceId> = HashMap::new();
     for (&slot, samples) in &slot_samples {
         let frame = plan
@@ -1778,13 +1888,13 @@ fn evaluate_plan_impl(
         let p = match *recipe {
             NodeRecipe::Ruling { .. } | NodeRecipe::DiskCenter { .. } => anchor,
             NodeRecipe::TangentBand(band) => {
-                let support = |slot| {
+                let support = |slot| -> Result<&dyn Surface, FrozenError> {
                     let fid = resolve_face(slot)?;
-                    brep.geometry.surfaces[topo.faces[fid].surface_index]
-                        .as_any().downcast_ref::<TorusSurface>().ok_or(FrozenError::RecipeOutOfRange)
+                    Ok(brep.geometry.surfaces[topo.faces[fid].surface_index].as_ref())
                 };
                 let [a,b,c] = band.faces;
-                let p = band.evaluate([support(a)?, support(b)?, support(c)?]);
+                let p = band.moved([support(a)?, support(b)?, support(c)?])
+                    .ok_or(FrozenError::RecipeOutOfRange)?;
                 let distance = (p-anchor).norm();
                 if !distance.is_finite() || distance > MATCH_TOL {
                     return Err(FrozenError::CorrespondenceLost { node: i, distance });

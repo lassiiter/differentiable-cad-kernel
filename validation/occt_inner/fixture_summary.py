@@ -13,13 +13,18 @@ def text(name):
     return raw.decode("utf-16" if raw.startswith(b"\xff\xfe") else "utf8").replace("\r\n", "\n")
 
 
-def check_resolution(folder, digest):
+def check_trials(folder, digest, n):
     """Require complete trials from one native package before summarizing."""
-    counts = dict(arc=4, arc_fit=4, caps=12, cone=12, dense_fd=9, fields=3, landmark=2, loft=4,
-                  resolution=14, span=12)
+    if n == 31:
+        counts = dict(arc=4, arc_fit=4, caps=12, cone=12, dense_fd=9, fields=3, landmark=2, loft=4,
+                      resolution=14, span=12)
+    else:
+        counts = dict(arc=4, fields=3, mixed=4, mixed_fields=3, mixed_integrals=12, mixed_fit=4)
+        if n == 36:
+            counts.update(lens=1, lens_integrals=3)
     out = {}
     for label, count in counts.items():
-        trial = json.loads((folder/f"{label}31.json").read_text(encoding="utf8"))
+        trial = json.loads((folder/f"{label}{n}.json").read_text(encoding="utf8"))
         assert trial["environment"]["sha256"]["_dcad.pyd"] == digest, label
         rows = trial.get("cases", trial.get("rows", trial.get("results")))
         if label == "arc":
@@ -54,6 +59,7 @@ def collect(n):
                r"manifold_csg_preserves|make_manifold_stitches|slit_repair_|"
                r"arc_endpoint_radius|fillet_.*arc_profile|tangent_bands|overlapping_rims|"
                r"explicit_resolution|circular_caps_share|numerical_probes_use|"
+               r"mixed_arc_|a_multi_edge_fillet_reports|"
                r"m14_analytical_normal_pullback).*?) \.\.\. ok$")
     tests = re.findall(pattern, log, re.M)
     data = dict(cargo=cargo, restored=tests, pytest=pytest, survey=matrix)
@@ -75,8 +81,17 @@ def collect(n):
 if __name__ == "__main__":
     n = int(sys.argv[1])
     data = collect(n)
-    if n == 31:
+    if n == 36:
+        data["corner_test"] = text("mix36.log")
+        assert data["corner_test"].count("test result: ok") == 2
+        survey = json.loads(text("matrix35.json"))
+        trial = dict(cargo=rust("rust35.log"), corner_test=text("mix35.log"),
+                     pytest=text("pytest35.log"), survey=survey)
+        trial["checks"] = check_trials(Path(sys.argv[2]).parent,
+                                       survey["environment"]["sha256"]["_dcad.pyd"], 35)
+        data["trial35"] = trial
+    if n in (31, 36):
         digest = data["survey"]["environment"]["sha256"]["_dcad.pyd"]
-        data["checks"] = check_resolution(Path(sys.argv[2]).parent, digest)
+        data["checks"] = check_trials(Path(sys.argv[2]).parent, digest, n)
     print(data["cargo"], data["restored"], data["pytest"], len(data["survey"]["operations"]))
     Path(sys.argv[2]).write_text(json.dumps(data, indent=2, allow_nan=False)+"\n", encoding="utf8")

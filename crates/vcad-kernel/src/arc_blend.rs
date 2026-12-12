@@ -1,4 +1,4 @@
-//! Constant-radius blends of straight extrusions with circular walls.
+//! Constant-radius blends of straight extrusions with straight and circular walls.
 //! At a reentrant junction the middle section gains a clockwise tangent
 //! arc. Offsetting that section inward by the blend radius defines both
 //! cap loops. Revolving each quarter-circle between the two sections
@@ -6,13 +6,14 @@
 
 use std::collections::{HashMap, HashSet};
 use std::f64::consts::{PI, TAU};
-use vcad_kernel_geom::{CylinderSurface, GeometryStore, Plane, TorusSurface};
+use vcad_kernel_geom::{CylinderSurface, GeometryStore, Plane, SphereSurface, TorusSurface};
 use vcad_kernel_math::{Dir3, Point3, Vec3};
 use vcad_kernel_primitives::BRepSolid;
 use vcad_kernel_topo::{HalfEdgeId, Orientation, ShellType, Topology, VertexId};
 
 const EPS: f64 = 1e-6;
 
+#[derive(Clone, Copy)]
 struct Arc {
     center: Point3,
     radius: f64,
@@ -20,14 +21,36 @@ struct Arc {
     sweep: f64,
 }
 
+#[derive(Clone, Copy)]
+enum Piece {
+    Line { start: Point3, normal: Vec3 },
+    Curve(Arc),
+}
+
+impl Piece {
+    fn start(&self) -> Point3 {
+        match *self {
+            Self::Line { start, .. } => start,
+            Self::Curve(a) => a.center + a.radial * a.radius,
+        }
+    }
+
+    fn normal(&self, p: Point3) -> Vec3 {
+        match *self {
+            Self::Line { normal, .. } => normal,
+            Self::Curve(a) => (p - a.center).normalize(),
+        }
+    }
+}
+
 fn turn(a: Vec3, b: Vec3, axis: Vec3) -> f64 {
     a.cross(b).dot(axis).atan2(a.dot(b))
 }
 
-/// Require two hole-free planar caps and one forward cylindrical
-/// wall per arc, each spanning the full extrusion. Traverse the upper
+/// Require two hole-free planar caps and one planar or cylindrical
+/// wall per segment, each spanning the full extrusion. Traverse the upper
 /// cap to recover the profile independently of face allocation order.
-fn profile(b: &BRepSolid) -> Option<(Vec<Arc>, Vec3, f64)> {
+fn profile(b: &BRepSolid) -> Option<(Vec<Piece>, Vec3, f64)> {
     let t = &b.topology;
     let solid = &t.solids[b.solid_id];
     if !solid.void_shells.is_empty() {
@@ -35,6 +58,7 @@ fn profile(b: &BRepSolid) -> Option<(Vec<Arc>, Vec3, f64)> {
     }
     let faces = &t.shells[solid.outer_shell].faces;
     let mut caps = Vec::new();
+    let mut planes = Vec::new();
     let mut walls = HashMap::new();
     let mut direction = None;
     for &id in faces {
@@ -44,17 +68,25 @@ fn profile(b: &BRepSolid) -> Option<(Vec<Arc>, Vec3, f64)> {
         }
         let s = b.geometry.surfaces[f.surface_index].as_any();
         if let Some(p) = s.downcast_ref::<Plane>() {
-            caps.push((f, p));
+            planes.push((id, f, p));
         } else {
             let cyl = s.downcast_ref::<CylinderSurface>()?;
             let axis = *cyl.axis.as_ref();
             if (axis - *direction.get_or_insert(axis)).norm() > 1e-10 {
                 return None;
             }
-            walls.insert(id, cyl);
+            walls.insert(id, Some(cyl));
         }
     }
     let axis = direction?;
+    for (id, f, p) in planes {
+        let dot = p.normal_dir.as_ref().dot(axis).abs();
+        if dot < 1e-10 {
+            walls.insert(id, None);
+        } else {
+            caps.push((f, p));
+        }
+    }
     if caps.len() != 2 || walls.len() < 2 {
         return None;
     }
@@ -86,8 +118,6 @@ fn profile(b: &BRepSolid) -> Option<(Vec<Arc>, Vec3, f64)> {
         if !seen.insert(id) {
             return None;
         }
-        let wall = walls.get(&id)?;
-        let c = wall.center + axis * (hi.origin - wall.center).dot(axis);
         let n = rim
             .iter()
             .cycle()
@@ -95,6 +125,36 @@ fn profile(b: &BRepSolid) -> Option<(Vec<Arc>, Vec3, f64)> {
             .take_while(|v| v.0 == id)
             .take(rim.len())
             .count();
+        let Some(wall) = walls.get(&id)? else {
+            let q = rim[(i + 1) % rim.len()].1;
+            let d = q - p;
+            if n != 1 || d.norm() < EPS || d.dot(axis).abs() > EPS {
+                return None;
+            }
+            let normal = d.cross(axis).normalize();
+            let face = &t.faces[id];
+            let plane = b.geometry.surfaces[face.surface_index]
+                .as_any()
+                .downcast_ref::<Plane>()?;
+            if (*plane.normal_dir.as_ref() - normal).norm() > 1e-9
+                || t.loop_len(face.outer_loop) != 4
+            {
+                return None;
+            }
+            for pt in [p, q] {
+                if !t.loop_half_edges(face.outer_loop).any(|he| {
+                    (t.vertices[t.half_edges[he].origin].point - (pt - axis * h)).norm() <= EPS
+                }) {
+                    return None;
+                }
+            }
+            arcs.push(Piece::Line {
+                start: p - axis * h,
+                normal,
+            });
+            continue;
+        };
+        let c = wall.center + axis * (hi.origin - wall.center).dot(axis);
         let mut w = 0.;
         for j in 0..n {
             let a = rim[(i + j) % rim.len()].1 - c;
@@ -105,7 +165,7 @@ fn profile(b: &BRepSolid) -> Option<(Vec<Arc>, Vec3, f64)> {
             }
             w += delta;
         }
-        if n < 2 || w >= PI {
+        if n < 2 || w > PI + 1e-9 {
             return None;
         }
         let mut levels = [0usize; 2];
@@ -126,17 +186,17 @@ fn profile(b: &BRepSolid) -> Option<(Vec<Arc>, Vec3, f64)> {
         if levels != [n + 1, n + 1] {
             return None;
         }
-        arcs.push(Arc {
+        arcs.push(Piece::Curve(Arc {
             center: c - axis * h,
             radius: wall.radius,
             radial: (p - c).normalize(),
             sweep: w,
-        });
+        }));
     }
     (seen.len() == walls.len()).then_some((arcs, axis, h))
 }
 
-fn round(arcs: &[Arc], axis: Vec3, r: f64) -> Option<Vec<Arc>> {
+fn reentrant(arcs: &[Arc], axis: Vec3, r: f64) -> Option<Vec<Arc>> {
     let mut centers = Vec::new();
     let n = arcs.len();
     for (i, b) in arcs.iter().enumerate() {
@@ -192,34 +252,219 @@ fn round(arcs: &[Arc], axis: Vec3, r: f64) -> Option<Vec<Arc>> {
     ((rounded.iter().map(|a| a.sweep).sum::<f64>() - TAU).abs() < 1e-8).then_some(rounded)
 }
 
+/// Intersection of two inward offsets at a convex turn. Select the
+/// solution local to the original junction, then check trim order on
+/// both source pieces before creating a solid.
+fn intersection(a: Piece, b: Piece, axis: Vec3, r: f64) -> Option<Point3> {
+    let p = b.start();
+    let u = a.normal(p);
+    let v = b.normal(p);
+    let angle = turn(u, v, axis);
+    if !(-1e-9..PI - 1e-7).contains(&angle) {
+        return None;
+    }
+    if angle.abs() < 1e-9 {
+        return Some(p - v * r);
+    }
+    let nearest = |c: Point3, direction: Vec3, d2: f64| {
+        if d2 <= EPS * EPS {
+            return None;
+        }
+        let sign = if (p - c).dot(direction) < 0. { -1. } else { 1. };
+        Some(c + direction * (sign * d2.sqrt()))
+    };
+    match (a, b) {
+        (Piece::Line { .. }, Piece::Line { .. }) => Some(p - (u + v) * (r / (1. + u.dot(v)))),
+        (Piece::Line { normal, .. }, Piece::Curve(arc))
+        | (Piece::Curve(arc), Piece::Line { normal, .. }) => {
+            let d = (p - arc.center).dot(normal) - r;
+            nearest(
+                arc.center + normal * d,
+                axis.cross(normal),
+                (arc.radius - r).powi(2) - d * d,
+            )
+        }
+        (Piece::Curve(s), Piece::Curve(t)) => {
+            let diff = t.center - s.center;
+            let len = diff.norm();
+            if len < EPS {
+                return None;
+            }
+            let e = diff / len;
+            let rr = (s.radius - r).powi(2);
+            let x = (len * len + rr - (t.radius - r).powi(2)) / (2. * len);
+            nearest(s.center + e * x, axis.cross(e), rr - x * x)
+        }
+    }
+}
+
+fn convex(profile: &[Piece], axis: Vec3, r: f64) -> Option<Vec<Piece>> {
+    let n = profile.len();
+    if profile
+        .iter()
+        .any(|s| matches!(s, Piece::Curve(a) if a.radius <= r+EPS))
+    {
+        return None;
+    }
+    let centers = (0..n)
+        .map(|i| intersection(profile[(i + n - 1) % n], profile[i], axis, r))
+        .collect::<Option<Vec<_>>>()?;
+    let mut rounded = Vec::new();
+    let mut total = 0.;
+    for (i, &piece) in profile.iter().enumerate() {
+        let j = (i + 1) % n;
+        let (p, q) = (centers[i], centers[j]);
+        let next = profile[j];
+        let normal = piece.normal(q);
+        match piece {
+            Piece::Line { start, normal } => {
+                let d = axis.cross(normal);
+                if (p - start).dot(d) < -EPS
+                    || (next.start() - q).dot(d) < -EPS
+                    || (q - p).dot(d) <= EPS
+                {
+                    return None;
+                }
+                rounded.push(Piece::Line {
+                    start: p + normal * r,
+                    normal,
+                });
+            }
+            Piece::Curve(a) => {
+                let radial = piece.normal(p);
+                let angle = |u: Vec3| {
+                    let t = turn(a.radial, u, axis);
+                    if t < -1e-9 {
+                        t + TAU
+                    } else {
+                        t
+                    }
+                };
+                let sweep = angle(normal) - angle(radial);
+                if sweep <= 1e-7 || angle(normal) > a.sweep + 1e-9 {
+                    return None;
+                }
+                rounded.push(Piece::Curve(Arc { radial, sweep, ..a }));
+                total += sweep;
+            }
+        }
+        let sweep = turn(normal, next.normal(q), axis);
+        if sweep < -1e-9 || sweep >= PI - 1e-7 {
+            return None;
+        }
+        if sweep > 1e-9 {
+            rounded.push(Piece::Curve(Arc {
+                center: q,
+                radius: r,
+                radial: normal,
+                sweep,
+            }));
+            total += sweep;
+        }
+    }
+    ((total - TAU).abs() < 1e-8).then_some(rounded)
+}
+
+/// Every rim edge and every sharp vertical junction is rounded. A
+/// tangent seam between the source walls needs no blend of its own.
+pub(super) fn outcomes(b: &BRepSolid) -> Vec<super::EdgeBlendOutcome> {
+    let topo = &b.topology;
+    let mut edges = Vec::new();
+    for edge in topo.edges.keys() {
+        let endpoints = super::edge_endpoints(b, edge);
+        let (a, z) = topo.edge_faces(edge);
+        if let (Some(a), Some(z), Some((p, _))) = (a, z, endpoints) {
+            let normal = |face: vcad_kernel_topo::FaceId| {
+                let s = b.geometry.surfaces[topo.faces[face].surface_index].as_any();
+                if let Some(plane) = s.downcast_ref::<Plane>() {
+                    return Some(*plane.normal_dir.as_ref());
+                }
+                let c = s.downcast_ref::<CylinderSurface>()?;
+                let axis = *c.axis.as_ref();
+                let offset = p - c.center;
+                Some((offset - axis * offset.dot(axis)).normalize())
+            };
+            if let (Some(u), Some(v)) = (normal(a), normal(z)) {
+                if (u - v).norm() < 1e-9 {
+                    continue;
+                }
+            }
+        }
+        edges.push(super::EdgeBlendOutcome {
+            edge,
+            endpoints,
+            skipped: None,
+        });
+    }
+    edges
+}
+
 pub(super) fn build(b: &BRepSolid, r: f64) -> Option<BRepSolid> {
-    let (arcs, axis, h) = profile(b)?;
+    let (profile, axis, h) = profile(b)?;
     if h <= 2. * r + EPS || r <= EPS {
         return None;
     }
-    let rounded = round(&arcs, axis, r)?;
+    let rounded = convex(&profile, axis, r).or_else(|| {
+        let arcs = profile
+            .iter()
+            .map(|s| match s {
+                Piece::Curve(a) => Some(*a),
+                _ => None,
+            })
+            .collect::<Option<Vec<_>>>()?;
+        Some(
+            reentrant(&arcs, axis, r)?
+                .into_iter()
+                .map(Piece::Curve)
+                .collect(),
+        )
+    })?;
     let mut t = Topology::new();
     let mut g = GeometryStore::new();
     let mut rows = Vec::<[VertexId; 4]>::new();
     let mut spans = Vec::new();
-    for a in &rounded {
-        let tangent = axis.cross(a.radial);
-        let major = a.radius - r * a.sweep.signum();
+    let mut poles = Vec::new();
+    for piece in &rounded {
         let first = rows.len();
-        // Keep all four rails in angular lockstep. These subdivisions
-        // seed tessellation along the arc even at low cross-section LOD.
-        let count = ((384. * a.sweep.abs() / TAU).ceil() as usize).max(4);
+        // All four rails share a subdivision. The corner cylinder
+        // ends in two spheres. Its cap rails collapse to their poles.
+        let corner = matches!(piece,Piece::Curve(a) if a.radius == r && a.sweep>0.);
+        let count = match *piece {
+            Piece::Curve(a) if !corner => {
+                ((384. * a.sweep.abs() / TAU - 1e-9).ceil() as usize).max(4)
+            }
+            _ => 1,
+        };
         for i in 0..count {
-            let u = a.sweep * i as f64 / count as f64;
-            let dir = a.radial * u.cos() + tangent * u.sin();
-            let cap = a.center + dir * major;
-            let wall = a.center + dir * a.radius;
-            rows.push(
-                [cap, wall + axis * r, wall + axis * (h - r), cap + axis * h]
-                    .map(|p| t.add_vertex(p)),
-            );
+            let (wall, outward) = match *piece {
+                Piece::Line { start, normal } => (start, normal),
+                Piece::Curve(a) => {
+                    let u = a.sweep * i as f64 / count as f64;
+                    let dir = a.radial * u.cos() + axis.cross(a.radial) * u.sin();
+                    (a.center + dir * a.radius, dir * a.sweep.signum())
+                }
+            };
+            let cap = wall - outward * r;
+            if corner {
+                poles.push(first);
+                let v = t.add_vertex(wall + axis * r);
+                let w = t.add_vertex(wall + axis * (h - r));
+                // The next piece owns both pole vertices, including
+                // when this is the final piece around the profile.
+                rows.push([v, v, w, w]);
+            } else {
+                rows.push(
+                    [cap, wall + axis * r, wall + axis * (h - r), cap + axis * h]
+                        .map(|p| t.add_vertex(p)),
+                );
+            }
         }
         spans.push(first..=rows.len());
+    }
+    for i in poles {
+        let next = rows[(i + 1) % rows.len()];
+        rows[i][0] = next[0];
+        rows[i][3] = next[3];
     }
     let mut pending = HashMap::<(VertexId, VertexId), HalfEdgeId>::new();
     let mut faces = Vec::new();
@@ -237,45 +482,67 @@ pub(super) fn build(b: &BRepSolid, r: f64) -> Option<BRepSolid> {
         }
         Some(())
     };
-    for (a, range) in rounded.iter().zip(spans) {
-        let major = a.radius - r * a.sweep.signum();
-        let ref_dir = Dir3::new_normalize(a.radial);
+    for (piece, range) in rounded.iter().zip(spans) {
         for k in 0..3 {
-            let ids = range
+            let mut ids: Vec<_> = range
                 .clone()
                 .map(|i| rows[i % rows.len()][k])
                 .chain(range.clone().rev().map(|i| rows[i % rows.len()][k + 1]))
                 .collect();
+            ids.dedup();
             let mut orient = Orientation::Forward;
-            let s = if k == 1 {
-                if a.sweep < 0. {
-                    orient = Orientation::Reversed;
+            let z = if k == 0 { r } else { h - r };
+            let s = match *piece {
+                Piece::Line { start, normal } if k == 1 => {
+                    g.add_surface(Box::new(Plane::from_normal(start, normal)))
                 }
-                g.add_surface(Box::new(CylinderSurface {
-                    center: a.center,
+                Piece::Line { start, normal } => g.add_surface(Box::new(CylinderSurface {
+                    center: start - normal * r + axis * z,
+                    axis: Dir3::new_normalize(axis.cross(normal)),
+                    ref_dir: Dir3::new_normalize(normal),
+                    radius: r,
+                })),
+                Piece::Curve(a) if k == 1 => {
+                    if a.sweep < 0. {
+                        orient = Orientation::Reversed;
+                    }
+                    g.add_surface(Box::new(CylinderSurface {
+                        center: a.center,
+                        axis: Dir3::new_normalize(axis),
+                        ref_dir: Dir3::new_normalize(a.radial),
+                        radius: a.radius,
+                    }))
+                }
+                Piece::Curve(a) if ids.len() == 3 => g.add_surface(Box::new(SphereSurface {
+                    center: a.center + axis * z,
+                    radius: r,
                     axis: Dir3::new_normalize(axis),
-                    ref_dir,
-                    radius: a.radius,
-                }))
-            } else {
-                let bottom = k == 0;
-                g.add_surface(Box::new(TorusSurface {
-                    center: a.center + axis * if bottom { r } else { h - r },
-                    axis: Dir3::new_normalize(if bottom { -axis } else { axis }),
-                    ref_dir,
-                    major_radius: major,
+                    ref_dir: Dir3::new_normalize(a.radial),
+                })),
+                Piece::Curve(a) => g.add_surface(Box::new(TorusSurface {
+                    center: a.center + axis * z,
+                    axis: Dir3::new_normalize(if k == 0 { -axis } else { axis }),
+                    ref_dir: Dir3::new_normalize(a.radial),
+                    major_radius: a.radius - r * a.sweep.signum(),
                     minor_radius: r,
-                }))
+                })),
             };
             face(ids, s, orient)?;
         }
     }
     for k in [0, 3] {
         let mut ids: Vec<_> = rows.iter().map(|v| v[k]).collect();
+        ids.dedup();
+        if ids.first() == ids.last() {
+            ids.pop();
+        }
+        if ids.len() < 3 {
+            return None;
+        }
         if k == 0 {
             ids.reverse();
         }
-        let p = arcs[0].center + axis * if k == 0 { 0. } else { h };
+        let p = profile[0].start() + axis * if k == 0 { 0. } else { h };
         let s = g.add_surface(Box::new(Plane::from_normal(
             p,
             if k == 0 { -axis } else { axis },
@@ -292,4 +559,85 @@ pub(super) fn build(b: &BRepSolid, r: f64) -> Option<BRepSolid> {
         geometry: g,
         solid_id,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use vcad_kernel_math::Point2;
+    use vcad_kernel_sketch::{extrude, SketchProfile, SketchSegment};
+    use vcad_kernel_tessellate::{
+        frozen::{capture_plan, evaluate_plan},
+        manifold::check_manifold,
+        tessellate_brep, TessellationParams,
+    };
+
+    fn mixed(arch: bool) -> BRepSolid {
+        let start = Point2::new(0., -12.);
+        let end = Point2::new(0., 12.);
+        let mut segments = vec![SketchSegment::Arc {
+            start,
+            end,
+            center: Point2::origin(),
+            ccw: true,
+        }];
+        let mut p = end;
+        if arch {
+            for q in [Point2::new(-18., 12.), Point2::new(-18., -12.)] {
+                segments.push(SketchSegment::Line { start: p, end: q });
+                p = q;
+            }
+        }
+        segments.push(SketchSegment::Line {
+            start: p,
+            end: start,
+        });
+        let profile = SketchProfile::new(Point3::origin(), Vec3::x(), Vec3::y(), segments).unwrap();
+        extrude(&profile, Vec3::z() * 15.).unwrap()
+    }
+
+    #[test]
+    fn mixed_arc_report_excludes_tangent_seams() {
+        for (arch, expected) in [(true, 24), (false, 20)] {
+            let stock = crate::Solid::from_brep(mixed(arch));
+            let (body, report) = stock.fillet_reported(2.5);
+            body.unwrap();
+            assert_eq!(report.requested, expected);
+            assert_eq!(report.applied, expected);
+            assert_eq!(report.edges.len(), expected);
+            assert!(report
+                .edges
+                .iter()
+                .all(|e| e.endpoints.is_some() && e.skipped.is_none()));
+        }
+    }
+
+    #[test]
+    fn mixed_arc_corners_close_both_caps() {
+        let mut ok = true;
+        for arch in [true, false] {
+            let base = mixed(arch);
+            let solid = build(&base, 2.5).expect("recognized analytic extrusion");
+            assert!(solid
+                .topology
+                .half_edges
+                .iter()
+                .all(|(_, e)| e.twin.is_some()));
+            for n in [32, 128] {
+                let mesh = tessellate_brep(&solid, n);
+                let check = check_manifold(&mesh);
+                let plan = capture_plan(&solid, &TessellationParams::from_segments(n)).unwrap();
+                let frozen = evaluate_plan(&solid, &plan).unwrap();
+                println!(
+                    "arch={arch} n={n} {check:?} frozen_open={}",
+                    frozen.open_edge_count()
+                );
+                for e in mesh.boundary_edge_positions().iter().take(5) {
+                    println!("{e:?}");
+                }
+                ok &= check.is_manifold() && frozen.open_edge_count() == 0;
+            }
+        }
+        assert!(ok);
+    }
 }

@@ -980,9 +980,10 @@ impl Solid {
     /// surface tangent to both adjacent faces, each original face is trimmed
     /// inward, and each vertex becomes a triangular face.
     ///
-    /// Straight, hole-free extrusions of short circular arcs meeting at
-    /// reentrant corners have a dedicated path. It rounds both the vertical
-    /// junctions and the two rims using tangent cylinders and torus patches.
+    /// Straight, hole-free extrusions have dedicated paths for convex
+    /// profiles of lines and circular arcs, and for circular arcs meeting
+    /// at reentrant corners. These paths round both rims and the vertical
+    /// junctions using cylinders, torus patches and spherical corners.
     /// The generic curved path rounds plane-cylinder edges with torus blends
     /// and leaves cylinder-cylinder edges sharp. It skips seam edges within
     /// a single analytic surface.
@@ -1062,7 +1063,8 @@ impl Solid {
                 }
             }
         } else if let Some(blend) = arc_blend::build(brep, radius) {
-            report.requested = brep.topology.edges.len();
+            report.edges = arc_blend::outcomes(brep);
+            report.requested = report.edges.len();
             report.applied = report.requested;
             blend
         } else {
@@ -1116,6 +1118,9 @@ impl Solid {
             let e = BlendError::Diverged { radius };
             report.declined = Some(e.clone());
             report.applied = 0;
+            for edge in &mut report.edges {
+                edge.skipped.get_or_insert_with(|| e.to_string());
+            }
             return (Err(e), report);
         }
         // The curved builder can emit detached corner patches even

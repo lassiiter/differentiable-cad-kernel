@@ -297,6 +297,26 @@ pub(crate) fn edge_interior_samples(
         return Vec::new();
     };
     let (s1, s2) = (s1.as_ref(), s2.as_ref());
+    // A rolling corner can meet a torus at one end and a cylinder at
+    // the other. Both rims must use the same uniform angular schedule
+    // as the torus grid, even outside a frozen capture.
+    let (sphere, band, cap) = if s1.as_any().is::<SphereSurface>() {
+        (s1, s2, f1.min(f2))
+    } else {
+        (s2, s1, f1.max(f2))
+    };
+    if let Some(s) = sphere.as_any().downcast_ref::<SphereSurface>() {
+        if topo.loop_len(topo.faces[cap].outer_loop) == 3 && s.contact_arc(band, a, b) {
+            let circle = Circle { center: s.center, radius: s.radius };
+            let (u, v) = (a - s.center, b - s.center);
+            let theta = u.cross(v).norm().atan2(u.dot(v));
+            let mut pts = sample_arc_uniform(circle, u, v, theta, params);
+            if flip {
+                pts.reverse();
+            }
+            return pts;
+        }
+    }
     let (Some(c1), Some(c2)) = (carrier(s1), carrier(s2)) else {
         return Vec::new();
     };

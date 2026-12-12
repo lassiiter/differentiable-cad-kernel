@@ -4442,8 +4442,20 @@ fn cylindrical_face_grid(
                     topo.half_edges[he].twin
                         .and_then(|t| topo.half_edges[t].loop_id)
                         .and_then(|l| topo.loops[l].face)
-                        .is_some_and(|f| geom.surfaces[topo.faces[f].surface_index]
-                            .surface_type() == SurfaceKind::Torus)
+                        .is_some_and(|f| {
+                            let side = &topo.faces[f];
+                            match geom.surfaces[side.surface_index].surface_type() {
+                                SurfaceKind::Torus => true,
+                                SurfaceKind::Sphere => topo.loop_half_edges(side.outer_loop).any(|e| {
+                                    topo.half_edges[e].twin
+                                        .and_then(|t| topo.half_edges[t].loop_id)
+                                        .and_then(|l| topo.loops[l].face)
+                                        .is_some_and(|id| geom.surfaces[topo.faces[id].surface_index]
+                                            .surface_type() == SurfaceKind::Torus)
+                                }),
+                                _ => false,
+                            }
+                        })
                 })
             }),
         ) {
@@ -5473,6 +5485,96 @@ fn sphere_boundary_with_neighbors(
     out
 }
 
+/// A spherical corner beside a torus has moving angular limits. A
+/// latitude grid preserves the material fraction between its meridians
+/// and shares the angular samples of both the wall and the torus.
+fn rolling_corner_grid(
+    topo: &Topology,
+    geom: &GeometryStore,
+    id: FaceId,
+    params: &TessellationParams,
+    reversed: bool,
+    precise: Option<&mut Vec<Point3>>,
+) -> Option<TriangleMesh> {
+    let face = &topo.faces[id];
+    let s = geom.surfaces[face.surface_index]
+        .as_any()
+        .downcast_ref::<vcad_kernel_geom::SphereSurface>()?;
+    if topo.loop_len(face.outer_loop) != 3 || !face.inner_loops.is_empty() {
+        return None;
+    }
+    let axis = *s.axis.as_ref();
+    let mut equator = Vec::new();
+    let mut pole = None;
+    let mut torus = false;
+    for he in topo.loop_half_edges(face.outer_loop) {
+        let twin = topo.half_edges[he].twin?;
+        let other = topo.loops[topo.half_edges[twin].loop_id?].face?;
+        let surface = geom.surfaces[topo.faces[other].surface_index].as_ref();
+        let p = topo.vertices[topo.half_edges[he].origin].point;
+        let q = topo.vertices[topo.half_edge_dest(he)].point;
+        if !s.contact_arc(surface, p, q) {
+            return None;
+        }
+        torus |= surface.surface_type() == SurfaceKind::Torus;
+        let dir = (p - s.center).normalize();
+        if dir.dot(axis).abs() < 1e-9 {
+            equator.push(dir);
+        } else if dir.cross(axis).norm() < 1e-9 {
+            pole = Some(dir);
+        } else {
+            return None;
+        }
+    }
+    let &[x, end] = equator.as_slice() else {
+        return None;
+    };
+    if !torus {
+        return None;
+    }
+    let z = pole?;
+    let theta = x.cross(end).norm().atan2(x.dot(end));
+    if theta < 1e-7 || theta > PI - 1e-7 {
+        return None;
+    }
+    let y = (end - x * x.dot(end)).normalize();
+    let n = params.circle_segments_for_radius(s.radius);
+    let cols = (theta * n as f64 / (2. * PI) - 1e-9).ceil().max(1.) as usize;
+    let rows = n.div_ceil(4) as usize;
+    let mut mesh = TriangleMesh::new();
+    let mut precise = precise;
+    let mut add = |d: Vec3| {
+        let p = s.center + d * s.radius;
+        if let Some(list) = precise.as_mut() {
+            list.push(p);
+        }
+        let normal = if reversed { -d } else { d };
+        mesh.vertices.extend([p.x as f32, p.y as f32, p.z as f32]);
+        mesh.normals
+            .extend([normal.x as f32, normal.y as f32, normal.z as f32]);
+    };
+    add(z);
+    for j in 1..=rows {
+        let phi = PI * 0.5 * j as f64 / rows as f64;
+        for i in 0..=cols {
+            let u = theta * i as f64 / cols as f64;
+            add(z * phi.cos() + (x * u.cos() + y * u.sin()) * phi.sin());
+            if i == 0 {
+                continue;
+            }
+            let b = (1 + (j - 1) * (cols + 1) + i) as u32;
+            if j == 1 {
+                mesh.indices.extend([0, b - 1, b]);
+            } else {
+                let a = b - (cols + 1) as u32;
+                mesh.indices.extend([a - 1, b - 1, b, a - 1, b, a]);
+            }
+        }
+    }
+    orient_strip_outward(&mut mesh, &|p| (*p - s.center).normalize(), reversed);
+    Some(mesh)
+}
+
 /// Tessellate a spherical face.
 /// Uses a single vertex at each pole to avoid normal computation artifacts.
 /// For split caps (from boolean operations), uses boundary-aware tessellation.
@@ -5511,6 +5613,10 @@ fn spherical_face_grid(
 ) -> TriangleMesh {
     let face = &topo.faces[face_id];
     let surface = &geom.surfaces[face.surface_index];
+
+    if let Some(mesh) = rolling_corner_grid(topo, geom, face_id, params, reversed, precise.as_deref_mut()) {
+        return mesh;
+    }
 
     // Count edges in the face loop to detect split caps
     let loop_verts: Vec<Point3> = loop_points(topo, geom, face.outer_loop, params);

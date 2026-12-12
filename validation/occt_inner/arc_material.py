@@ -65,14 +65,14 @@ def boundary(a, b):
     return dict(samples=len(pts), max_mm=max(errors), worst=pts[np.argmax(errors)].toTuple())
 
 
-def differential(p, x):
+def differential(p, x, grid=section_grid):
     def native(z):
         return p.forward_with_normals(z, circle_segments=SEG, height_segments=2,
                                       retain_handle=True, mesh_dtype=torch.float64)
 
     t = torch.tensor(x, dtype=torch.float64, requires_grad=True)
     v, f, n, af, _, meta = native(t)
-    a, b = section_grid(x)
+    a, b = grid(x)
     err, idx = cKDTree(a).query(v.detach().numpy())
     report = dict(vertices=len(v), analytic=len(a), unique=len(np.unique(idx)), corners=len(n),
                   max_mm=err.max(), ok=False)
@@ -90,7 +90,7 @@ def differential(p, x):
     handle = meta.handle
 
     def sample(z):
-        pos, normal = section_grid(z)
+        pos, normal = grid(z)
         vv, ff, nn, aa, *_ = native(torch.tensor(z, dtype=torch.float64))
         distance, ids = cKDTree(vv.numpy()).query(pos[idx])
         assert distance.max() < LIMITS["position_mm"] and len(np.unique(ids)) == len(v)

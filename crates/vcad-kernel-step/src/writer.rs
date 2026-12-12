@@ -813,9 +813,8 @@ impl<'a> StepWriter<'a> {
         Some((center, r, Dir3::new_normalize(axis * turn.signum())))
     }
 
-    /// A box fillet meets its spherical corner along a quarter circle.
-    /// A single topological edge has no intermediate samples to fit.
-    /// Verify the octant and tangent cylinder before using the short arc.
+    /// A triangular corner shares a great-circle arc with each rolling
+    /// surface. Its angle can differ from 90 degrees at a sharp junction.
     fn corner_arc(&self, he: HalfEdgeId) -> Option<(Point3, f64, Dir3)> {
         let topo = &self.solid.topology;
         let face = |h: HalfEdgeId| {
@@ -831,35 +830,19 @@ impl<'a> StepWriter<'a> {
             (b, a)
         };
         let sphere = surfaces[cap.surface_index].as_any().downcast_ref::<SphereSurface>()?;
-        let cyl = surfaces[band.surface_index].as_any().downcast_ref::<CylinderSurface>()?;
-        let r = sphere.radius;
-        let tol = fit_tol(r);
-        let axis = *cyl.axis.as_ref();
-        if r <= tol || topo.loop_len(cap.outer_loop) != 3
-            || topo.loop_len(band.outer_loop) != 4
-            || (r - cyl.radius).abs() > tol
-            || (sphere.center - cyl.center).cross(axis).norm() > tol
+        let p = topo.vertices[topo.half_edges[he].origin].point;
+        let q = topo.vertices[topo.half_edge_dest(he)].point;
+        if topo.loop_len(cap.outer_loop) != 3
+            || !sphere.contact_arc(surfaces[band.surface_index].as_ref(), p, q)
         {
             return None;
         }
-        let radial = |v| topo.vertices[v].point - sphere.center;
-        let u = radial(topo.half_edges[he].origin);
-        let v = radial(topo.half_edge_dest(he));
-        if (u.norm() - r).abs() > tol || (v.norm() - r).abs() > tol
-            || u.dot(v).abs() > tol * r || u.dot(axis).abs() > tol || v.dot(axis).abs() > tol
-        {
-            return None;
-        }
-        let axial_corner = topo.loop_half_edges(cap.outer_loop).any(|h| {
-            let w = radial(topo.half_edges[h].origin);
-            (w.norm() - r).abs() <= tol && w.cross(axis).norm() <= tol
-        });
-        axial_corner.then(|| (sphere.center, r, Dir3::new_normalize(u.cross(v))))
+        let normal = Dir3::new_normalize((p - sphere.center).cross(q - sphere.center));
+        Some((sphere.center, sphere.radius, normal))
     }
 
-    /// Two tangent torus bands meet on the same minor circle. Check
-    /// both endpoints against both supports before emitting a quarter
-    /// circle along that meridian instead of the straight chord.
+    /// A quarter torus meets an adjacent band or spherical corner on
+    /// its minor circle. Verify the common center and both endpoints.
     fn shared_meridian(&self, edge: EdgeId) -> Option<(Point3, f64, Dir3)> {
         let topo = &self.solid.topology;
         let (a, b) = topo.edge_faces(edge);
@@ -867,13 +850,14 @@ impl<'a> StepWriter<'a> {
             self.solid.geometry.surfaces[topo.faces[id].surface_index]
                 .as_any().downcast_ref::<TorusSurface>()
         };
-        let (a, b) = (torus(a?)?, torus(b?)?);
+        let (a, b) = (a?, b?);
+        let (a, neighbor) = match torus(a) {
+            Some(t) => (t, b),
+            None => (torus(b)?, a),
+        };
         let r = a.minor_radius;
         let tol = fit_tol(r).min(1e-6);
-        if r <= tol || (r - b.minor_radius).abs() > tol
-            || a.axis.as_ref().cross(b.axis.as_ref()).norm() > 1e-9
-            || (a.center - b.center).norm() <= tol
-        {
+        if r <= tol {
             return None;
         }
         let center = |t: &TorusSurface, p: Point3| {
@@ -887,10 +871,26 @@ impl<'a> StepWriter<'a> {
         let q = topo.vertices[topo.half_edge_dest(he)].point;
         let c = center(a, p)?;
         let (u, v) = (p - c, q - c);
-        if (center(a, q)? - c).norm() > tol || (center(b, p)? - c).norm() > tol
-            || (center(b, q)? - c).norm() > tol || (u.norm() - r).abs() > tol
+        if (center(a, q)? - c).norm() > tol || (u.norm() - r).abs() > tol
             || (v.norm() - r).abs() > tol || u.dot(v).abs() > tol * r
         {
+            return None;
+        }
+        let other = self.solid.geometry.surfaces[topo.faces[neighbor].surface_index].as_any();
+        let shared = if let Some(b) = torus(neighbor) {
+            (r - b.minor_radius).abs() <= tol
+                && a.axis.as_ref().cross(b.axis.as_ref()).norm() <= 1e-9
+                && (a.center - b.center).norm() > tol
+                && (center(b, p)? - c).norm() <= tol
+                && (center(b, q)? - c).norm() <= tol
+        } else if let Some(b) = other.downcast_ref::<CylinderSurface>() {
+            let axis = *b.axis.as_ref();
+            (b.radius - r).abs() <= tol && (c - b.center).cross(axis).norm() <= tol
+                && u.dot(axis).abs() <= tol && v.dot(axis).abs() <= tol
+        } else {
+            false
+        };
+        if !shared {
             return None;
         }
         Some((c, r, Dir3::new_normalize(u.cross(v))))

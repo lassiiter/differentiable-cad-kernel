@@ -733,6 +733,40 @@ pub struct SphereSurface<S = f64> {
 }
 
 impl SphereSurface {
+    /// Whether a triangular fillet corner meets the given rolling surface
+    /// along the short great-circle arc from `p` to `q`. Both endpoints
+    /// must lie in the same normal section of the neighboring surface.
+    pub fn contact_arc(&self, other: &dyn Surface, p: Point3, q: Point3) -> bool {
+        let r = self.radius;
+        let tol = 1e-7_f64.min(r * 1e-6);
+        let (u, v) = (p - self.center, q - self.center);
+        if r <= 0.0 || (u.norm() - r).abs() > tol || (v.norm() - r).abs() > tol
+            || u.cross(v).norm() <= tol * r
+        {
+            return false;
+        }
+        let axis = if let Some(c) = other.as_any().downcast_ref::<CylinderSurface>() {
+            let axis = *c.axis.as_ref();
+            if (c.radius - r).abs() > tol || (self.center - c.center).cross(axis).norm() > tol {
+                return false;
+            }
+            axis
+        } else if let Some(t) = other.as_any().downcast_ref::<TorusSurface>() {
+            let d = self.center - t.center;
+            let axis = *t.axis.as_ref();
+            if (t.minor_radius - r).abs() > tol || t.major_radius <= tol
+                || (d.norm() - t.major_radius).abs() > tol || d.dot(axis).abs() > tol
+                || u.dot(v).abs() > tol * r
+            {
+                return false;
+            }
+            axis.cross(d).normalize()
+        } else {
+            return false;
+        };
+        u.dot(axis).abs() <= tol && v.dot(axis).abs() <= tol
+    }
+
     /// Create a sphere centered at origin with the given radius.
     pub fn new(radius: f64) -> Self {
         Self {

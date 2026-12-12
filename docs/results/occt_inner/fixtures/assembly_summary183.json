@@ -1,0 +1,236 @@
+{
+  "cargo": {
+    "groups": 130,
+    "passed": 1085,
+    "failed": 0,
+    "ignored": 4,
+    "failed_tests": [],
+    "failures": [],
+    "errors": [],
+    "ignored_tests": [
+      "tests::diag_porkchop_boundary_edges",
+      "tests::diag_porkchop_fillet_trace",
+      "occt_void_reference_files",
+      "flywheel_hits_target_inertia_with_less_mass"
+    ]
+  },
+  "assemblies": {
+    "center": 1.8189894035458565e-12,
+    "boundary": 3.637978807091713e-12,
+    "rotation": 6.661338147750939e-16,
+    "api": 1.1102230246251565e-16,
+    "n": 34,
+    "wrong": 0,
+    "placement_errors": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "groups": {
+    "fit": {
+      "before": {
+        "count": 50,
+        "topology_changes": 0,
+        "mesh_changes": 0,
+        "byte_changes": 40,
+        "max_drift": [
+          1.9674312170536723e-06,
+          3.32059215679692e-06,
+          3.0756293085687503e-06,
+          4.616055775841232e-06
+        ]
+      },
+      "new": {
+        "count": 50,
+        "topology_changes": 0,
+        "mesh_changes": 0,
+        "byte_changes": 40,
+        "max_drift": [
+          1.9674312170536723e-06,
+          3.32059215679692e-06,
+          3.0756293085687503e-06,
+          4.616055775841232e-06
+        ]
+      },
+      "valid": 50,
+      "positive": 50
+    },
+    "cq": {
+      "before": {
+        "count": 10,
+        "topology_changes": 0,
+        "mesh_changes": 0,
+        "byte_changes": 10,
+        "max_drift": [
+          1.985125607006921e-06,
+          2.942649359738425e-06,
+          2.942649359738425e-06,
+          2.942649359738425e-06
+        ]
+      },
+      "new": {
+        "count": 10,
+        "topology_changes": 0,
+        "mesh_changes": 0,
+        "byte_changes": 10,
+        "max_drift": [
+          1.985125607006921e-06,
+          2.942649359738425e-06,
+          2.942649359738425e-06,
+          2.942649359738425e-06
+        ]
+      },
+      "valid": 10,
+      "positive": 10
+    },
+    "move": {
+      "before": {
+        "count": 30,
+        "topology_changes": 0,
+        "mesh_changes": 0,
+        "byte_changes": 28,
+        "max_drift": [
+          1.2726932766327081e-05,
+          1.2726932766327081e-05,
+          1.2726932766327081e-05,
+          1.2726932766327081e-05
+        ]
+      },
+      "new": {
+        "count": 30,
+        "topology_changes": 0,
+        "mesh_changes": 0,
+        "byte_changes": 28,
+        "max_drift": [
+          1.2726932766327081e-05,
+          1.2726932766327081e-05,
+          1.2726932766327081e-05,
+          1.2726932766327081e-05
+        ]
+      },
+      "valid": 30,
+      "positive": 30
+    },
+    "shift": {
+      "before": {
+        "count": 10,
+        "topology_changes": 0,
+        "mesh_changes": 0,
+        "byte_changes": 8,
+        "max_drift": [
+          5.195719268158427e-07,
+          5.19571813129005e-07,
+          5.195720405026805e-07,
+          5.195720405026805e-07
+        ]
+      },
+      "new": {
+        "count": 10,
+        "topology_changes": 0,
+        "mesh_changes": 0,
+        "byte_changes": 8,
+        "max_drift": [
+          5.195719268158427e-07,
+          5.19571813129005e-07,
+          5.195720405026805e-07,
+          5.195720405026805e-07
+        ]
+      },
+      "valid": 10,
+      "positive": 10
+    }
+  },
+  "tests": [
+    "test writer::tests::circular_extrusion_only_for_distant_radial_offsets ... ok",
+    "test writer::tests::distant_carrier_keeps_the_circle_frame_and_unit_axis ... ok"
+  ],
+  "changed": [],
+  "identical_step_files_vs_175": 208,
+  "hash_changes": 86,
+  "mesh_count_changes_vs_175": 0,
+  "fourth": {
+    "fit": {
+      "n": 50,
+      "raw": 50,
+      "local": 50,
+      "volume": 1.709758879542278e-05,
+      "samples": 8800,
+      "gap": 1.4365971013700078e-06
+    },
+    "cq": {
+      "n": 10,
+      "raw": 9,
+      "local": 10,
+      "volume": 0.01649447744864574,
+      "samples": 1672,
+      "gap": 0.0004685479216183695
+    },
+    "move": {
+      "n": 30,
+      "raw": 30,
+      "local": 30,
+      "volume": 2.1217030450770835e-05,
+      "samples": 5280,
+      "gap": 1.3172125030664576e-06
+    },
+    "shift": {
+      "n": 10,
+      "raw": 10,
+      "local": 10,
+      "volume": 1.591947420820361e-05,
+      "samples": 1760,
+      "gap": 5.838834453967277e-07
+    }
+  },
+  "raw_failures": [
+    "cq29.step"
+  ],
+  "local_failures": [],
+  "source": {
+    "source_error": 0.02423027303041181,
+    "first_change": 0.01039385046260577,
+    "later_change": 1.6900781929507502e-06,
+    "change": 0.01039385046260577,
+    "source": 0.0006327822568823223,
+    "first": 4.0092612422002877e-07,
+    "control": 0.0005047157524949291,
+    "initial": 0.0006327616445099949,
+    "vertices": 0.0004685479216183695
+  },
+  "grid": {
+    "1": {
+      "simple": 39,
+      "valid": 40,
+      "positive": 40,
+      "failures": 34,
+      "local": 0,
+      "local_ok": 40
+    },
+    "4": {
+      "simple": 39,
+      "valid": 40,
+      "positive": 40,
+      "failures": 31,
+      "local": 0,
+      "local_ok": 40
+    }
+  }
+}

@@ -1,0 +1,4522 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "ea436195a9417e5f8ae2e8672ca2161f0378829ef11fe67541838ab821ac93f2",
+      "autograd.py": "8a68710fd4e325be3c68cb709f6fbc0c1a2ec412625bfc479cc6f08ad1f798c0",
+      "cad.py": "aee0bff8044aa5d8ade2d9a275b637068e12942a47a58fc54ce149de37167ea6",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "summary": {
+    "1": {
+      "simple": 39,
+      "valid": 40,
+      "positive": 40,
+      "failures": 34,
+      "local": 0,
+      "local_ok": 40
+    },
+    "4": {
+      "simple": 39,
+      "valid": 40,
+      "positive": 40,
+      "failures": 31,
+      "local": 0,
+      "local_ok": 40
+    }
+  },
+  "stations": [
+    [
+      -0.7762455848090153,
+      7.116701679293892,
+      0.47,
+      false
+    ],
+    [
+      -0.07762741603122425,
+      7.651802281287169,
+      0.47,
+      false
+    ],
+    [
+      -0.4387748040987218,
+      7.929421478589311,
+      0.47,
+      false
+    ],
+    [
+      -0.890347215326643,
+      7.989273061997462,
+      0.47,
+      false
+    ],
+    [
+      -1.3113461868022909,
+      7.815319848071684,
+      0.47,
+      false
+    ],
+    [
+      -1.588965384104433,
+      7.454172460004186,
+      0.47,
+      false
+    ],
+    [
+      -1.6488169675125843,
+      7.002600048776265,
+      0.47,
+      false
+    ],
+    [
+      -1.4748637535868059,
+      6.581601077300617,
+      0.47,
+      false
+    ],
+    [
+      -1.1137163655193083,
+      6.303981879998474,
+      0.47,
+      false
+    ],
+    [
+      -0.6621439542913876,
+      6.244130296590323,
+      0.47,
+      false
+    ],
+    [
+      -0.24114498281573926,
+      6.418083510516102,
+      0.47,
+      false
+    ],
+    [
+      0.03647421448640342,
+      6.7792308985836,
+      0.47,
+      false
+    ],
+    [
+      0.0963257978945542,
+      7.230803309811521,
+      0.47,
+      false
+    ],
+    [
+      0.4304585248980777,
+      8.040966355464096,
+      0.47,
+      true
+    ],
+    [
+      -0.19334150903669078,
+      8.520490423531433,
+      0.47,
+      true
+    ],
+    [
+      -0.9733302193394628,
+      8.623870431236421,
+      0.47,
+      true
+    ],
+    [
+      -1.700510260979219,
+      8.323405789000986,
+      0.47,
+      true
+    ],
+    [
+      -2.1800343290465554,
+      7.699605755066217,
+      0.47,
+      true
+    ],
+    [
+      -2.283414336751544,
+      6.919617044763445,
+      0.47,
+      true
+    ],
+    [
+      -1.9829496945161085,
+      6.19243700312369,
+      0.47,
+      true
+    ],
+    [
+      -1.3591496605813396,
+      5.712912935056351,
+      0.47,
+      true
+    ],
+    [
+      -0.5791609502785677,
+      5.609532927351364,
+      0.47,
+      true
+    ],
+    [
+      0.14801909136118896,
+      5.9099975695868,
+      0.47,
+      true
+    ],
+    [
+      0.6275431594285257,
+      6.533797603521567,
+      0.47,
+      true
+    ],
+    [
+      0.7309231671335139,
+      7.313786313824341,
+      0.47,
+      true
+    ],
+    [
+      0.8909114088652577,
+      8.393646297686939,
+      0.47,
+      true
+    ],
+    [
+      0.029082414613275986,
+      9.056146654885232,
+      0.47,
+      true
+    ],
+    [
+      -1.0485335667260816,
+      9.19897429710923,
+      0.47,
+      true
+    ],
+    [
+      -2.05319020320206,
+      8.783858672968165,
+      0.47,
+      true
+    ],
+    [
+      -2.7156905604003545,
+      7.922029678716184,
+      0.47,
+      true
+    ],
+    [
+      -2.858518202624351,
+      6.844413697376827,
+      0.47,
+      true
+    ],
+    [
+      -2.4434025784832882,
+      5.839757060900848,
+      0.47,
+      true
+    ],
+    [
+      -1.5815735842313057,
+      5.177256703702554,
+      0.47,
+      true
+    ],
+    [
+      -0.5039576028919492,
+      5.034429061478557,
+      0.47,
+      true
+    ],
+    [
+      0.5006990335840302,
+      5.44954468561962,
+      0.47,
+      true
+    ],
+    [
+      1.163199390782324,
+      6.3113736798716005,
+      0.47,
+      true
+    ],
+    [
+      1.306027033006321,
+      7.38898966121096,
+      0.47,
+      true
+    ],
+    [
+      -0.17290884911799598,
+      2.229372676314279,
+      0.47,
+      true
+    ],
+    [
+      1.0226992049322403,
+      9.947566855077223,
+      0.47,
+      true
+    ],
+    [
+      7.026558782290961,
+      7.721882651206879,
+      0.47,
+      true
+    ],
+    [
+      8.22585530878513,
+      9.6091261017291,
+      0.47,
+      true
+    ],
+    [
+      3.2520718812465197,
+      10.120475704195218,
+      0.47,
+      false
+    ],
+    [
+      -1.8872434505222206,
+      1.1992965264941704,
+      0.47,
+      false
+    ],
+    [
+      1.2783740061653006,
+      12.43445856884653,
+      0.47,
+      false
+    ],
+    [
+      -0.7762455848090153,
+      7.116701679293892,
+      2.0,
+      false
+    ],
+    [
+      -0.07762741603122425,
+      7.651802281287169,
+      2.0,
+      false
+    ],
+    [
+      -0.4387748040987218,
+      7.929421478589311,
+      2.0,
+      false
+    ],
+    [
+      -0.890347215326643,
+      7.989273061997462,
+      2.0,
+      false
+    ],
+    [
+      -1.3113461868022909,
+      7.815319848071684,
+      2.0,
+      false
+    ],
+    [
+      -1.588965384104433,
+      7.454172460004186,
+      2.0,
+      false
+    ],
+    [
+      -1.6488169675125843,
+      7.002600048776265,
+      2.0,
+      false
+    ],
+    [
+      -1.4748637535868059,
+      6.581601077300617,
+      2.0,
+      false
+    ],
+    [
+      -1.1137163655193083,
+      6.303981879998474,
+      2.0,
+      false
+    ],
+    [
+      -0.6621439542913876,
+      6.244130296590323,
+      2.0,
+      false
+    ],
+    [
+      -0.24114498281573926,
+      6.418083510516102,
+      2.0,
+      false
+    ],
+    [
+      0.03647421448640342,
+      6.7792308985836,
+      2.0,
+      false
+    ],
+    [
+      0.0963257978945542,
+      7.230803309811521,
+      2.0,
+      false
+    ],
+    [
+      0.4304585248980777,
+      8.040966355464096,
+      2.0,
+      true
+    ],
+    [
+      -0.19334150903669078,
+      8.520490423531433,
+      2.0,
+      true
+    ],
+    [
+      -0.9733302193394628,
+      8.623870431236421,
+      2.0,
+      true
+    ],
+    [
+      -1.700510260979219,
+      8.323405789000986,
+      2.0,
+      true
+    ],
+    [
+      -2.1800343290465554,
+      7.699605755066217,
+      2.0,
+      true
+    ],
+    [
+      -2.283414336751544,
+      6.919617044763445,
+      2.0,
+      true
+    ],
+    [
+      -1.9829496945161085,
+      6.19243700312369,
+      2.0,
+      true
+    ],
+    [
+      -1.3591496605813396,
+      5.712912935056351,
+      2.0,
+      true
+    ],
+    [
+      -0.5791609502785677,
+      5.609532927351364,
+      2.0,
+      true
+    ],
+    [
+      0.14801909136118896,
+      5.9099975695868,
+      2.0,
+      true
+    ],
+    [
+      0.6275431594285257,
+      6.533797603521567,
+      2.0,
+      true
+    ],
+    [
+      0.7309231671335139,
+      7.313786313824341,
+      2.0,
+      true
+    ],
+    [
+      0.8909114088652577,
+      8.393646297686939,
+      2.0,
+      true
+    ],
+    [
+      0.029082414613275986,
+      9.056146654885232,
+      2.0,
+      true
+    ],
+    [
+      -1.0485335667260816,
+      9.19897429710923,
+      2.0,
+      true
+    ],
+    [
+      -2.05319020320206,
+      8.783858672968165,
+      2.0,
+      true
+    ],
+    [
+      -2.7156905604003545,
+      7.922029678716184,
+      2.0,
+      true
+    ],
+    [
+      -2.858518202624351,
+      6.844413697376827,
+      2.0,
+      true
+    ],
+    [
+      -2.4434025784832882,
+      5.839757060900848,
+      2.0,
+      true
+    ],
+    [
+      -1.5815735842313057,
+      5.177256703702554,
+      2.0,
+      true
+    ],
+    [
+      -0.5039576028919492,
+      5.034429061478557,
+      2.0,
+      true
+    ],
+    [
+      0.5006990335840302,
+      5.44954468561962,
+      2.0,
+      true
+    ],
+    [
+      1.163199390782324,
+      6.3113736798716005,
+      2.0,
+      true
+    ],
+    [
+      1.306027033006321,
+      7.38898966121096,
+      2.0,
+      true
+    ],
+    [
+      -0.17290884911799598,
+      2.229372676314279,
+      2.0,
+      true
+    ],
+    [
+      1.0226992049322403,
+      9.947566855077223,
+      2.0,
+      true
+    ],
+    [
+      7.026558782290961,
+      7.721882651206879,
+      2.0,
+      true
+    ],
+    [
+      8.22585530878513,
+      9.6091261017291,
+      2.0,
+      true
+    ],
+    [
+      3.2520718812465197,
+      10.120475704195218,
+      2.0,
+      false
+    ],
+    [
+      -1.8872434505222206,
+      1.1992965264941704,
+      2.0,
+      false
+    ],
+    [
+      1.2783740061653006,
+      12.43445856884653,
+      2.0,
+      false
+    ],
+    [
+      -0.7762455848090153,
+      7.116701679293892,
+      4.13,
+      false
+    ],
+    [
+      -0.07762741603122425,
+      7.651802281287169,
+      4.13,
+      false
+    ],
+    [
+      -0.4387748040987218,
+      7.929421478589311,
+      4.13,
+      false
+    ],
+    [
+      -0.890347215326643,
+      7.989273061997462,
+      4.13,
+      false
+    ],
+    [
+      -1.3113461868022909,
+      7.815319848071684,
+      4.13,
+      false
+    ],
+    [
+      -1.588965384104433,
+      7.454172460004186,
+      4.13,
+      false
+    ],
+    [
+      -1.6488169675125843,
+      7.002600048776265,
+      4.13,
+      false
+    ],
+    [
+      -1.4748637535868059,
+      6.581601077300617,
+      4.13,
+      false
+    ],
+    [
+      -1.1137163655193083,
+      6.303981879998474,
+      4.13,
+      false
+    ],
+    [
+      -0.6621439542913876,
+      6.244130296590323,
+      4.13,
+      false
+    ],
+    [
+      -0.24114498281573926,
+      6.418083510516102,
+      4.13,
+      false
+    ],
+    [
+      0.03647421448640342,
+      6.7792308985836,
+      4.13,
+      false
+    ],
+    [
+      0.0963257978945542,
+      7.230803309811521,
+      4.13,
+      false
+    ],
+    [
+      0.4304585248980777,
+      8.040966355464096,
+      4.13,
+      true
+    ],
+    [
+      -0.19334150903669078,
+      8.520490423531433,
+      4.13,
+      true
+    ],
+    [
+      -0.9733302193394628,
+      8.623870431236421,
+      4.13,
+      true
+    ],
+    [
+      -1.700510260979219,
+      8.323405789000986,
+      4.13,
+      true
+    ],
+    [
+      -2.1800343290465554,
+      7.699605755066217,
+      4.13,
+      true
+    ],
+    [
+      -2.283414336751544,
+      6.919617044763445,
+      4.13,
+      true
+    ],
+    [
+      -1.9829496945161085,
+      6.19243700312369,
+      4.13,
+      true
+    ],
+    [
+      -1.3591496605813396,
+      5.712912935056351,
+      4.13,
+      true
+    ],
+    [
+      -0.5791609502785677,
+      5.609532927351364,
+      4.13,
+      true
+    ],
+    [
+      0.14801909136118896,
+      5.9099975695868,
+      4.13,
+      true
+    ],
+    [
+      0.6275431594285257,
+      6.533797603521567,
+      4.13,
+      true
+    ],
+    [
+      0.7309231671335139,
+      7.313786313824341,
+      4.13,
+      true
+    ],
+    [
+      0.8909114088652577,
+      8.393646297686939,
+      4.13,
+      true
+    ],
+    [
+      0.029082414613275986,
+      9.056146654885232,
+      4.13,
+      true
+    ],
+    [
+      -1.0485335667260816,
+      9.19897429710923,
+      4.13,
+      true
+    ],
+    [
+      -2.05319020320206,
+      8.783858672968165,
+      4.13,
+      true
+    ],
+    [
+      -2.7156905604003545,
+      7.922029678716184,
+      4.13,
+      true
+    ],
+    [
+      -2.858518202624351,
+      6.844413697376827,
+      4.13,
+      true
+    ],
+    [
+      -2.4434025784832882,
+      5.839757060900848,
+      4.13,
+      true
+    ],
+    [
+      -1.5815735842313057,
+      5.177256703702554,
+      4.13,
+      true
+    ],
+    [
+      -0.5039576028919492,
+      5.034429061478557,
+      4.13,
+      true
+    ],
+    [
+      0.5006990335840302,
+      5.44954468561962,
+      4.13,
+      true
+    ],
+    [
+      1.163199390782324,
+      6.3113736798716005,
+      4.13,
+      true
+    ],
+    [
+      1.306027033006321,
+      7.38898966121096,
+      4.13,
+      true
+    ],
+    [
+      -0.17290884911799598,
+      2.229372676314279,
+      4.13,
+      true
+    ],
+    [
+      1.0226992049322403,
+      9.947566855077223,
+      4.13,
+      true
+    ],
+    [
+      7.026558782290961,
+      7.721882651206879,
+      4.13,
+      true
+    ],
+    [
+      8.22585530878513,
+      9.6091261017291,
+      4.13,
+      true
+    ],
+    [
+      3.2520718812465197,
+      10.120475704195218,
+      4.13,
+      false
+    ],
+    [
+      -1.8872434505222206,
+      1.1992965264941704,
+      4.13,
+      false
+    ],
+    [
+      1.2783740061653006,
+      12.43445856884653,
+      4.13,
+      false
+    ],
+    [
+      -0.68794692402805,
+      3.086539977016391,
+      -0.35,
+      false
+    ],
+    [
+      -0.7762455848090153,
+      7.116701679293892,
+      -0.35,
+      false
+    ],
+    [
+      6.169391481588849,
+      7.206844576296824,
+      -0.35,
+      false
+    ],
+    [
+      -0.68794692402805,
+      3.086539977016391,
+      4.93,
+      false
+    ],
+    [
+      -0.7762455848090153,
+      7.116701679293892,
+      4.93,
+      false
+    ],
+    [
+      6.169391481588849,
+      7.206844576296824,
+      4.93,
+      false
+    ]
+  ],
+  "cases": [
+    {
+      "name": "cq22.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.5513632396698,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0013019462003779141,
+          {
+            "BRepCheck_NoError": 21
+          }
+        ],
+        "vertices": [
+          0.0013019462003779141,
+          {
+            "BRepCheck_NoError": 14
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 9
+          }
+        ]
+      },
+      "failures": [
+        [
+          52,
+          "TopAbs_IN"
+        ],
+        [
+          96,
+          "TopAbs_IN"
+        ]
+      ],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5166298863564,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "cq23.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.55136288776157,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0013019462003779141,
+          {
+            "BRepCheck_NoError": 21
+          }
+        ],
+        "vertices": [
+          0.0013019462003779141,
+          {
+            "BRepCheck_NoError": 14
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 9
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.51662954830084,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "cq24.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.53637377378277,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0006096938707896665,
+          {
+            "BRepCheck_NoError": 21
+          }
+        ],
+        "vertices": [
+          0.0006096938707896665,
+          {
+            "BRepCheck_NoError": 14
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 9
+          }
+        ]
+      },
+      "failures": [
+        [
+          26,
+          "TopAbs_OUT"
+        ],
+        [
+          52,
+          "TopAbs_IN"
+        ],
+        [
+          96,
+          "TopAbs_IN"
+        ]
+      ],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5363749422981,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "cq25.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.5363742553459,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0006096938707896665,
+          {
+            "BRepCheck_NoError": 21
+          }
+        ],
+        "vertices": [
+          0.0006096938707896665,
+          {
+            "BRepCheck_NoError": 14
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 9
+          }
+        ]
+      },
+      "failures": [
+        [
+          52,
+          "TopAbs_IN"
+        ],
+        [
+          96,
+          "TopAbs_IN"
+        ]
+      ],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5363751154224,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "cq26.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.64230018545027,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0016694075130676738,
+          {
+            "BRepCheck_NoError": 21
+          }
+        ],
+        "vertices": [
+          0.0016694075130676738,
+          {
+            "BRepCheck_NoError": 14
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 9
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.54820967813816,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "cq27.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.6423000707001,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0016694075130676738,
+          {
+            "BRepCheck_NoError": 21
+          }
+        ],
+        "vertices": [
+          0.0016694075130676738,
+          {
+            "BRepCheck_NoError": 14
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 9
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.54820950293947,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "cq28.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.54846553748837,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.001764512833471361,
+          {
+            "BRepCheck_NoError": 21
+          }
+        ],
+        "vertices": [
+          0.001764512833471361,
+          {
+            "BRepCheck_NoError": 14
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 9
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.55215194422846,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "cq29.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.5484653125435,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_IN",
+        "infinite": "TopAbs_OUT",
+        "ok": false,
+        "edges": [
+          0.001764512833471361,
+          {
+            "BRepCheck_NoError": 21
+          }
+        ],
+        "vertices": [
+          0.001764512833471361,
+          {
+            "BRepCheck_NoError": 14
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 9
+          }
+        ]
+      },
+      "failures": [
+        [
+          44,
+          "TopAbs_IN"
+        ]
+      ],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5521518418047,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "fit22_1000000000.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.4918312262811,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0018186523104493737,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0018186523104493737,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [
+        [
+          45,
+          "TopAbs_IN"
+        ],
+        [
+          89,
+          "TopAbs_IN"
+        ]
+      ],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5001544333686,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "fit23_1000000000.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.50765918785453,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0009954159449446513,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0009954159449446513,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.50015171493646,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "fit24_1000000000.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.5198893576493,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          1.018534801644681e-06,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          1.066241366180309e-06,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [
+        [
+          90,
+          "TopAbs_IN"
+        ],
+        [
+          92,
+          "TopAbs_IN"
+        ]
+      ],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.51989097263834,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "fit25_1000000000.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.51989718263474,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          1.4502581019219215e-06,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          1.4502581019219215e-06,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [
+        [
+          4,
+          "TopAbs_IN"
+        ],
+        [
+          90,
+          "TopAbs_IN"
+        ],
+        [
+          92,
+          "TopAbs_IN"
+        ]
+      ],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.51989709743935,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "fit26_1000000000.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.53172288694543,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          8.596390082780705e-07,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          9.610969794459698e-07,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.53172432498707,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "fit27_1000000000.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.53172747979056,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          8.596390082780705e-07,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          8.596390082780705e-07,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5317279091964,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "fit28_1000000000.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.52360814496217,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0012131810349055782,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0012131810349055782,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.53566609175544,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "fit29_1000000000.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.5234642209991,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0012131810349055782,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0012131810349055782,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [
+        [
+          9,
+          "TopAbs_IN"
+        ]
+      ],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5356668867223,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move22_15.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.50766444218243,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0009954159449446513,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0009954159449446513,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [
+        [
+          45,
+          "TopAbs_IN"
+        ],
+        [
+          89,
+          "TopAbs_IN"
+        ]
+      ],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.50015631057266,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move22_16.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.50015433759324,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          1.1980505132528664e-06,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          1.1980505132528664e-06,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.50015517950385,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move22_17.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.50015433759324,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          1.1980505132528664e-06,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          1.1980505132528664e-06,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.50015517950385,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move23_15.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.5076623277852,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0009954159449446513,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0009954159449446513,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5001550673725,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move23_16.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.49040589762524,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0019363332662716375,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0019363332662716375,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.500149230281,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move23_17.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.49040589762524,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0019363332662716375,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0019363332662716375,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.500149230281,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move24_15.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.5198830851184,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          8.024095658419915e-07,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          1.066241366180309e-06,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [
+        [
+          90,
+          "TopAbs_IN"
+        ],
+        [
+          92,
+          "TopAbs_IN"
+        ]
+      ],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5198840705093,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move24_16.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.4903897864318,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0019106959159540286,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0019106959159540286,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.519898612096,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move24_17.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.4903897864318,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0019106959159540286,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0019106959159540286,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.519898612096,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move25_15.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.5198832066636,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          8.024095658419915e-07,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          1.066241366180309e-06,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [
+        [
+          4,
+          "TopAbs_IN"
+        ],
+        [
+          90,
+          "TopAbs_IN"
+        ],
+        [
+          92,
+          "TopAbs_IN"
+        ]
+      ],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.51988480986967,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move25_16.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.4903811388199,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0019106959159540286,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0019106959159540286,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [
+        [
+          4,
+          "TopAbs_IN"
+        ],
+        [
+          17,
+          "TopAbs_OUT"
+        ],
+        [
+          61,
+          "TopAbs_OUT"
+        ],
+        [
+          105,
+          "TopAbs_OUT"
+        ]
+      ],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5198904750764,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move25_17.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.4903811388199,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0019106959159540286,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0019106959159540286,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [
+        [
+          4,
+          "TopAbs_IN"
+        ],
+        [
+          17,
+          "TopAbs_OUT"
+        ],
+        [
+          61,
+          "TopAbs_OUT"
+        ],
+        [
+          105,
+          "TopAbs_OUT"
+        ]
+      ],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5198904750764,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move26_15.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.48695273104715,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0011572919236399303,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0011572919236399303,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5317267452441,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move26_16.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.5338063806214,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.001600319086993723,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.001600319086993723,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.53173417237826,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move26_17.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.5338063806214,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.001600319086993723,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.001600319086993723,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.53173417237826,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move27_15.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.53172581641854,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          5.960524082183838e-07,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          5.960524082183838e-07,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5317277707114,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move27_16.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.5338062360788,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.001600319086993723,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.001600319086993723,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5317339971678,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move27_17.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.5338062360788,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.001600319086993723,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.001600319086993723,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5317339971678,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move28_15.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.44159245376744,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0015762954738775712,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0015762954738775712,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.53567034842143,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move28_16.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.5059688850432,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0012081305907024153,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0012081305907024153,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.535673170922,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move28_17.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.5059688850432,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0012081305907024153,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0012081305907024153,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.535673170922,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move29_15.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.44159239455774,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0015762954738775712,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0015762954738775712,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [
+        [
+          9,
+          "TopAbs_IN"
+        ]
+      ],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.53567046279835,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move29_16.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.5356683363919,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          1.2157131442518046e-06,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          1.2157131442518046e-06,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [
+        [
+          16,
+          "TopAbs_OUT"
+        ]
+      ],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.53566984216104,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move29_17.step",
+      "stage": 1,
+      "raw": {
+        "valid": true,
+        "volume": 487.5356683363919,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          1.2157131442518046e-06,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          1.2157131442518046e-06,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [
+        [
+          16,
+          "TopAbs_OUT"
+        ]
+      ],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.53566984216104,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "cq22.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.5166301787026,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0006096938707896665,
+          {
+            "BRepCheck_NoError": 21
+          }
+        ],
+        "vertices": [
+          0.0006096938707896665,
+          {
+            "BRepCheck_NoError": 14
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 9
+          }
+        ]
+      },
+      "failures": [
+        [
+          8,
+          "TopAbs_IN"
+        ],
+        [
+          52,
+          "TopAbs_IN"
+        ],
+        [
+          96,
+          "TopAbs_IN"
+        ]
+      ],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5166310911308,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "cq23.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.51662976649357,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0006096938707896665,
+          {
+            "BRepCheck_NoError": 21
+          }
+        ],
+        "vertices": [
+          0.0006096938707896665,
+          {
+            "BRepCheck_NoError": 14
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 9
+          }
+        ]
+      },
+      "failures": [
+        [
+          133,
+          "TopAbs_IN"
+        ]
+      ],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5166307530753,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "cq24.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.48754511716317,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.001594089037224781,
+          {
+            "BRepCheck_NoError": 21
+          }
+        ],
+        "vertices": [
+          0.001594089037224781,
+          {
+            "BRepCheck_NoError": 14
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 9
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5363732522199,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "cq25.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.4875455987263,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.001594089037224781,
+          {
+            "BRepCheck_NoError": 21
+          }
+        ],
+        "vertices": [
+          0.001594089037224781,
+          {
+            "BRepCheck_NoError": 14
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 9
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5363734253442,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "cq26.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.6146994163698,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0020891241009864873,
+          {
+            "BRepCheck_NoError": 21
+          }
+        ],
+        "vertices": [
+          0.0020891241009864873,
+          {
+            "BRepCheck_NoError": 14
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 9
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5482087170783,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "cq27.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.6146993016196,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0020891241009864873,
+          {
+            "BRepCheck_NoError": 21
+          }
+        ],
+        "vertices": [
+          0.0020891241009864873,
+          {
+            "BRepCheck_NoError": 14
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 9
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5482085418796,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "cq28.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.5521508068733,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0006096938707896665,
+          {
+            "BRepCheck_NoError": 21
+          }
+        ],
+        "vertices": [
+          0.0006096938707896665,
+          {
+            "BRepCheck_NoError": 14
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 9
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.55215170139473,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "cq29.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.55215058192846,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_IN",
+        "infinite": "TopAbs_OUT",
+        "ok": false,
+        "edges": [
+          0.0006096938707896665,
+          {
+            "BRepCheck_NoError": 21
+          }
+        ],
+        "vertices": [
+          0.0006096938707896665,
+          {
+            "BRepCheck_NoError": 14
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 9
+          }
+        ]
+      },
+      "failures": [
+        [
+          44,
+          "TopAbs_IN"
+        ]
+      ],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.55215159897097,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "fit22_1000000000.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.50766413777063,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0009954159449446513,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0009954159449446513,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [
+        [
+          45,
+          "TopAbs_IN"
+        ],
+        [
+          89,
+          "TopAbs_IN"
+        ]
+      ],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5001566599931,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "fit23_1000000000.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.50765918785453,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0009954159449446513,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0009954159449446513,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.50015171493646,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "fit24_1000000000.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.5188548292084,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0011894574844746057,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0011894574844746057,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [
+        [
+          92,
+          "TopAbs_IN"
+        ]
+      ],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5198845496449,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "fit25_1000000000.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.4960335609793,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0012197887242223222,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0012197887242223222,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [
+        [
+          4,
+          "TopAbs_IN"
+        ],
+        [
+          92,
+          "TopAbs_IN"
+        ]
+      ],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5199008037068,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "fit26_1000000000.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.5337128451107,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0011021200833310437,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0011021200833310437,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.531724891498,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "fit27_1000000000.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.532262101085,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.000670326803004556,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.000670326803004556,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.53173116201987,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "fit28_1000000000.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.43842269661343,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0015762954738775712,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0015762954738775712,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.53566186527445,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "fit29_1000000000.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.4384287064162,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0015762954738775712,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0015762954738775712,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5356674527453,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move22_15.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.50766444218243,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0009954159449446513,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0009954159449446513,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [
+        [
+          45,
+          "TopAbs_IN"
+        ],
+        [
+          89,
+          "TopAbs_IN"
+        ]
+      ],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.50015631057266,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move22_16.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.4868404000127,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0012889256079599207,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0012889256079599207,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [
+        [
+          45,
+          "TopAbs_IN"
+        ],
+        [
+          89,
+          "TopAbs_IN"
+        ]
+      ],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5001600523321,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move22_17.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.4868404000127,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0012889256079599207,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0012889256079599207,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [
+        [
+          45,
+          "TopAbs_IN"
+        ],
+        [
+          89,
+          "TopAbs_IN"
+        ]
+      ],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5001600523321,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move23_15.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.5076623277852,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0009954159449446513,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0009954159449446513,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5001550673725,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move23_16.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.5076639483782,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0009954159449446513,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0009954159449446513,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.500156650835,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move23_17.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.5076639483782,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0009954159449446513,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0009954159449446513,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.500156650835,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move24_15.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.5188478456524,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0011894574844746057,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0011894574844746057,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [
+        [
+          92,
+          "TopAbs_IN"
+        ]
+      ],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.51987708384,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move24_16.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.52181949471174,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0011007447438717156,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0011007447438717156,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [
+        [
+          92,
+          "TopAbs_IN"
+        ]
+      ],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5198836231477,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move24_17.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.52181949471174,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0011007447438717156,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0011007447438717156,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [
+        [
+          92,
+          "TopAbs_IN"
+        ]
+      ],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5198836231477,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move25_15.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.51884793866907,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0011894574844746057,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0011894574844746057,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [
+        [
+          4,
+          "TopAbs_IN"
+        ],
+        [
+          92,
+          "TopAbs_IN"
+        ]
+      ],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5198778232003,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move25_16.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.521819790119,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0011007447438717156,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0011007447438717156,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [
+        [
+          4,
+          "TopAbs_IN"
+        ],
+        [
+          17,
+          "TopAbs_OUT"
+        ],
+        [
+          61,
+          "TopAbs_OUT"
+        ],
+        [
+          92,
+          "TopAbs_IN"
+        ],
+        [
+          105,
+          "TopAbs_OUT"
+        ]
+      ],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.51988436250804,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move25_17.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.521819790119,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0011007447438717156,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0011007447438717156,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [
+        [
+          4,
+          "TopAbs_IN"
+        ],
+        [
+          17,
+          "TopAbs_OUT"
+        ],
+        [
+          61,
+          "TopAbs_OUT"
+        ],
+        [
+          92,
+          "TopAbs_IN"
+        ],
+        [
+          105,
+          "TopAbs_OUT"
+        ]
+      ],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.51988436250804,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move26_15.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.5317221782454,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          7.633195243686704e-07,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          9.610969794459698e-07,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.53172408444874,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move26_16.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.5701269993756,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.001433416355997322,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.001433416355997322,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5317290335172,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move26_17.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.5701269993756,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.001433416355997322,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.001433416355997322,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5317290335172,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move27_15.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.5317243857693,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          5.960524082183838e-07,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          5.960524082183838e-07,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.53172621401563,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move27_16.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.570126854833,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.001433416355997322,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.001433416355997322,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.53172885830674,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move27_17.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.570126854833,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.001433416355997322,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.001433416355997322,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.53172885830674,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move28_15.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.5234652558213,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0012131810349055782,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0012131810349055782,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5356687502755,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move28_16.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.5356733688997,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          1.6731988435157152e-06,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          1.6731988435157152e-06,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5356750062942,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move28_17.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.5356733688997,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          1.6731988435157152e-06,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          1.6731988435157152e-06,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5356750062942,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move29_15.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.52346518424736,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          0.0012131810349055782,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          0.0012131810349055782,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5356688646524,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move29_16.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.5356749385708,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          1.6731988435157152e-06,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          1.6731988435157152e-06,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5356767044623,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    },
+    {
+      "name": "move29_17.step",
+      "stage": 4,
+      "raw": {
+        "valid": true,
+        "volume": 487.5356749385708,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true,
+        "edges": [
+          1.6731988435157152e-06,
+          {
+            "BRepCheck_NoError": 24
+          }
+        ],
+        "vertices": [
+          1.6731988435157152e-06,
+          {
+            "BRepCheck_NoError": 16
+          }
+        ],
+        "faces": [
+          1e-07,
+          {
+            "BRepCheck_NoError": 10
+          }
+        ]
+      },
+      "failures": [],
+      "local": [],
+      "local_shape": {
+        "valid": true,
+        "volume": 487.5356767044623,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      }
+    }
+  ]
+}

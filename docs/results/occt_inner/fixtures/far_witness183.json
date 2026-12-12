@@ -1,0 +1,1232 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "ea436195a9417e5f8ae2e8672ca2161f0378829ef11fe67541838ab821ac93f2",
+      "autograd.py": "8a68710fd4e325be3c68cb709f6fbc0c1a2ec412625bfc479cc6f08ad1f798c0",
+      "cad.py": "aee0bff8044aa5d8ade2d9a275b637068e12942a47a58fc54ce149de37167ea6",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "rows": [
+    {
+      "name": "cq22.step",
+      "index": 8,
+      "sequential": "TopAbs_IN",
+      "goal": "TopAbs_OUT",
+      "gap": 0.37071151220081355,
+      "isolated": [
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN"
+      ],
+      "shifted": [
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ]
+    },
+    {
+      "name": "cq22.step",
+      "index": 52,
+      "sequential": "TopAbs_IN",
+      "goal": "TopAbs_OUT",
+      "gap": 0.37071151220081355,
+      "isolated": [
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN"
+      ],
+      "shifted": [
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ]
+      ]
+    },
+    {
+      "name": "cq22.step",
+      "index": 96,
+      "sequential": "TopAbs_IN",
+      "goal": "TopAbs_OUT",
+      "gap": 0.37071151220081355,
+      "isolated": [
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN"
+      ],
+      "shifted": [
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ]
+      ]
+    },
+    {
+      "name": "cq23.step",
+      "index": 133,
+      "sequential": "TopAbs_IN",
+      "goal": "TopAbs_OUT",
+      "gap": 1.2987521273868075,
+      "isolated": [
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN"
+      ],
+      "shifted": [
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT"
+        ]
+      ]
+    },
+    {
+      "name": "cq29.step",
+      "index": 44,
+      "sequential": "TopAbs_IN",
+      "goal": "TopAbs_OUT",
+      "gap": 1.2496980277621446,
+      "isolated": [
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN"
+      ],
+      "shifted": [
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ]
+    },
+    {
+      "name": "fit22_1000000000.step",
+      "index": 45,
+      "sequential": "TopAbs_IN",
+      "goal": "TopAbs_OUT",
+      "gap": 0.3710049037153332,
+      "isolated": [
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN"
+      ],
+      "shifted": [
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ]
+      ]
+    },
+    {
+      "name": "fit22_1000000000.step",
+      "index": 89,
+      "sequential": "TopAbs_IN",
+      "goal": "TopAbs_OUT",
+      "gap": 0.3710049037153332,
+      "isolated": [
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN"
+      ],
+      "shifted": [
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ]
+      ]
+    },
+    {
+      "name": "fit24_1000000000.step",
+      "index": 92,
+      "sequential": "TopAbs_IN",
+      "goal": "TopAbs_OUT",
+      "gap": 0.3704466442711229,
+      "isolated": [
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN"
+      ],
+      "shifted": [
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ]
+      ]
+    },
+    {
+      "name": "fit25_1000000000.step",
+      "index": 4,
+      "sequential": "TopAbs_IN",
+      "goal": "TopAbs_OUT",
+      "gap": 0.3704466442711229,
+      "isolated": [
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN"
+      ],
+      "shifted": [
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ]
+      ]
+    },
+    {
+      "name": "fit25_1000000000.step",
+      "index": 92,
+      "sequential": "TopAbs_IN",
+      "goal": "TopAbs_OUT",
+      "gap": 0.3704466442711229,
+      "isolated": [
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN"
+      ],
+      "shifted": [
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ]
+      ]
+    },
+    {
+      "name": "move22_15.step",
+      "index": 45,
+      "sequential": "TopAbs_IN",
+      "goal": "TopAbs_OUT",
+      "gap": 0.3710049037153332,
+      "isolated": [
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN"
+      ],
+      "shifted": [
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ]
+      ]
+    },
+    {
+      "name": "move22_15.step",
+      "index": 89,
+      "sequential": "TopAbs_IN",
+      "goal": "TopAbs_OUT",
+      "gap": 0.3710049037153332,
+      "isolated": [
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN"
+      ],
+      "shifted": [
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ]
+      ]
+    },
+    {
+      "name": "move22_16.step",
+      "index": 45,
+      "sequential": "TopAbs_IN",
+      "goal": "TopAbs_OUT",
+      "gap": 0.3710049037153332,
+      "isolated": [
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN"
+      ],
+      "shifted": [
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ]
+      ]
+    },
+    {
+      "name": "move22_16.step",
+      "index": 89,
+      "sequential": "TopAbs_IN",
+      "goal": "TopAbs_OUT",
+      "gap": 0.3710049037153332,
+      "isolated": [
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN"
+      ],
+      "shifted": [
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ]
+      ]
+    },
+    {
+      "name": "move22_17.step",
+      "index": 45,
+      "sequential": "TopAbs_IN",
+      "goal": "TopAbs_OUT",
+      "gap": 0.3710049037153332,
+      "isolated": [
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN"
+      ],
+      "shifted": [
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ]
+      ]
+    },
+    {
+      "name": "move22_17.step",
+      "index": 89,
+      "sequential": "TopAbs_IN",
+      "goal": "TopAbs_OUT",
+      "gap": 0.3710049037153332,
+      "isolated": [
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN"
+      ],
+      "shifted": [
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ]
+      ]
+    },
+    {
+      "name": "move24_15.step",
+      "index": 92,
+      "sequential": "TopAbs_IN",
+      "goal": "TopAbs_OUT",
+      "gap": 0.3704466442711229,
+      "isolated": [
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN"
+      ],
+      "shifted": [
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ]
+      ]
+    },
+    {
+      "name": "move24_16.step",
+      "index": 92,
+      "sequential": "TopAbs_IN",
+      "goal": "TopAbs_OUT",
+      "gap": 0.3704466442711229,
+      "isolated": [
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN"
+      ],
+      "shifted": [
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ]
+      ]
+    },
+    {
+      "name": "move24_17.step",
+      "index": 92,
+      "sequential": "TopAbs_IN",
+      "goal": "TopAbs_OUT",
+      "gap": 0.3704466442711229,
+      "isolated": [
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN"
+      ],
+      "shifted": [
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ]
+      ]
+    },
+    {
+      "name": "move25_15.step",
+      "index": 4,
+      "sequential": "TopAbs_IN",
+      "goal": "TopAbs_OUT",
+      "gap": 0.3704466442711229,
+      "isolated": [
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN"
+      ],
+      "shifted": [
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ]
+      ]
+    },
+    {
+      "name": "move25_15.step",
+      "index": 92,
+      "sequential": "TopAbs_IN",
+      "goal": "TopAbs_OUT",
+      "gap": 0.3704466442711229,
+      "isolated": [
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN"
+      ],
+      "shifted": [
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ]
+      ]
+    },
+    {
+      "name": "move25_16.step",
+      "index": 4,
+      "sequential": "TopAbs_IN",
+      "goal": "TopAbs_OUT",
+      "gap": 0.3704466442711229,
+      "isolated": [
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN"
+      ],
+      "shifted": [
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ]
+      ]
+    },
+    {
+      "name": "move25_16.step",
+      "index": 17,
+      "sequential": "TopAbs_OUT",
+      "goal": "TopAbs_IN",
+      "gap": 0.26955340324642774,
+      "isolated": [
+        "TopAbs_OUT",
+        "TopAbs_OUT",
+        "TopAbs_OUT",
+        "TopAbs_OUT"
+      ],
+      "shifted": [
+        [
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT"
+        ],
+        [
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_OUT",
+          "TopAbs_OUT"
+        ],
+        [
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_OUT",
+          "TopAbs_OUT"
+        ]
+      ]
+    },
+    {
+      "name": "move25_16.step",
+      "index": 61,
+      "sequential": "TopAbs_OUT",
+      "goal": "TopAbs_IN",
+      "gap": 0.26955340324642774,
+      "isolated": [
+        "TopAbs_OUT",
+        "TopAbs_OUT",
+        "TopAbs_OUT",
+        "TopAbs_OUT"
+      ],
+      "shifted": [
+        [
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT"
+        ],
+        [
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_OUT",
+          "TopAbs_OUT"
+        ],
+        [
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ]
+    },
+    {
+      "name": "move25_16.step",
+      "index": 92,
+      "sequential": "TopAbs_IN",
+      "goal": "TopAbs_OUT",
+      "gap": 0.3704466442711229,
+      "isolated": [
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN"
+      ],
+      "shifted": [
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ]
+      ]
+    },
+    {
+      "name": "move25_16.step",
+      "index": 105,
+      "sequential": "TopAbs_OUT",
+      "goal": "TopAbs_IN",
+      "gap": 0.26955340324642774,
+      "isolated": [
+        "TopAbs_OUT",
+        "TopAbs_OUT",
+        "TopAbs_OUT",
+        "TopAbs_OUT"
+      ],
+      "shifted": [
+        [
+          "TopAbs_IN",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT"
+        ],
+        [
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_OUT",
+          "TopAbs_OUT"
+        ],
+        [
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_OUT",
+          "TopAbs_OUT"
+        ]
+      ]
+    },
+    {
+      "name": "move25_17.step",
+      "index": 4,
+      "sequential": "TopAbs_IN",
+      "goal": "TopAbs_OUT",
+      "gap": 0.3704466442711229,
+      "isolated": [
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN"
+      ],
+      "shifted": [
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ]
+      ]
+    },
+    {
+      "name": "move25_17.step",
+      "index": 17,
+      "sequential": "TopAbs_OUT",
+      "goal": "TopAbs_IN",
+      "gap": 0.26955340324642774,
+      "isolated": [
+        "TopAbs_OUT",
+        "TopAbs_OUT",
+        "TopAbs_OUT",
+        "TopAbs_OUT"
+      ],
+      "shifted": [
+        [
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT"
+        ],
+        [
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_OUT",
+          "TopAbs_OUT"
+        ],
+        [
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_OUT",
+          "TopAbs_OUT"
+        ]
+      ]
+    },
+    {
+      "name": "move25_17.step",
+      "index": 61,
+      "sequential": "TopAbs_OUT",
+      "goal": "TopAbs_IN",
+      "gap": 0.26955340324642774,
+      "isolated": [
+        "TopAbs_OUT",
+        "TopAbs_OUT",
+        "TopAbs_OUT",
+        "TopAbs_OUT"
+      ],
+      "shifted": [
+        [
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT"
+        ],
+        [
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_OUT",
+          "TopAbs_OUT"
+        ],
+        [
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ]
+    },
+    {
+      "name": "move25_17.step",
+      "index": 92,
+      "sequential": "TopAbs_IN",
+      "goal": "TopAbs_OUT",
+      "gap": 0.3704466442711229,
+      "isolated": [
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN",
+        "TopAbs_IN"
+      ],
+      "shifted": [
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ],
+        [
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_IN"
+        ]
+      ]
+    },
+    {
+      "name": "move25_17.step",
+      "index": 105,
+      "sequential": "TopAbs_OUT",
+      "goal": "TopAbs_IN",
+      "gap": 0.26955340324642774,
+      "isolated": [
+        "TopAbs_OUT",
+        "TopAbs_OUT",
+        "TopAbs_OUT",
+        "TopAbs_OUT"
+      ],
+      "shifted": [
+        [
+          "TopAbs_IN",
+          "TopAbs_OUT",
+          "TopAbs_IN",
+          "TopAbs_OUT",
+          "TopAbs_OUT",
+          "TopAbs_OUT"
+        ],
+        [
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_OUT",
+          "TopAbs_OUT"
+        ],
+        [
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_IN",
+          "TopAbs_OUT",
+          "TopAbs_OUT"
+        ]
+      ]
+    }
+  ]
+}

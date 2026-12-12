@@ -1,0 +1,3957 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "aae6d3133912330fa8925b3e88d4949bdb743a9b36771b299dcb850c4dd05ef7",
+      "autograd.py": "8a68710fd4e325be3c68cb709f6fbc0c1a2ec412625bfc479cc6f08ad1f798c0",
+      "cad.py": "aee0bff8044aa5d8ade2d9a275b637068e12942a47a58fc54ce149de37167ea6",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "summary": {
+    "fit": {
+      "n": 50,
+      "raw": 50,
+      "local": 50,
+      "volume": 1.709758879542278e-05,
+      "samples": 8800,
+      "gap": 1.4365971013700078e-06
+    },
+    "cq": {
+      "n": 10,
+      "raw": 9,
+      "local": 10,
+      "volume": 0.01649447744864574,
+      "samples": 1672,
+      "gap": 0.0004685479216183695
+    },
+    "move": {
+      "n": 30,
+      "raw": 30,
+      "local": 30,
+      "volume": 2.1217030450770835e-05,
+      "samples": 5280,
+      "gap": 1.3172125030664576e-06
+    },
+    "shift": {
+      "n": 10,
+      "raw": 10,
+      "local": 10,
+      "volume": 1.591947420820361e-05,
+      "samples": 1760,
+      "gap": 5.838834453967277e-07
+    }
+  },
+  "rows": [
+    {
+      "name": "cq22.step",
+      "group": "cq",
+      "t": 1000000000,
+      "source": "a17df992f32f954a2e3a1b510562da2ed10bbc5fe8177ca080fbbb52390f2c83",
+      "raw": {
+        "valid": true,
+        "volume": 487.5166301787026,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000004.500000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5166310911308,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 77,
+        "max_mm": 0.00046854368376486675
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 0.00044670347411239
+      },
+      "control_volume": 487.50015339878485,
+      "volume_error": 0.016477692345972628
+    },
+    {
+      "name": "cq23.step",
+      "group": "cq",
+      "t": 1000000000,
+      "source": "6e6ee28596b655ede7e3559a735115a93c87e25cc97a81b60325098e1ba1c39d",
+      "raw": {
+        "valid": true,
+        "volume": 487.51662976649357,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000004.500000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5166307530753,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 77,
+        "max_mm": 0.0004685479216183695
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 0.0004466912956849009
+      },
+      "control_volume": 487.50015496900903,
+      "volume_error": 0.016475784066244614
+    },
+    {
+      "name": "cq24.step",
+      "group": "cq",
+      "t": 1000000000,
+      "source": "08e2a546cae4997e53433fc70ed763b8c85b8deeca7b1749654c505c51ebb0ec",
+      "raw": {
+        "valid": true,
+        "volume": 487.48754511716317,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000004.500000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5363732522199,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 77,
+        "max_mm": 0.00046854368376486675
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 0.00044670347411239
+      },
+      "control_volume": 487.5198983008705,
+      "volume_error": 0.016474951349380262
+    },
+    {
+      "name": "cq25.step",
+      "group": "cq",
+      "t": 1000000000,
+      "source": "6acb9c6f1a69205bec9ce9f7c9a69f8c5d3ca296d846469d87dbec14b4b22447",
+      "raw": {
+        "valid": true,
+        "volume": 487.4875455987263,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000004.500000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5363734253442,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 77,
+        "max_mm": 0.00046854482437166375
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 0.0004467002384695274
+      },
+      "control_volume": 487.51988575418414,
+      "volume_error": 0.01648767116006411
+    },
+    {
+      "name": "cq26.step",
+      "group": "cq",
+      "t": 1000000000,
+      "source": "0b4cbbe0c47931e58b5a733e5dc9a3dc245981943c6634f5aacd06772631b831",
+      "raw": {
+        "valid": true,
+        "volume": 487.6146994163698,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000004.500000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5482087170783,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 77,
+        "max_mm": 0.00046854368376486675
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 0.00044670347411239
+      },
+      "control_volume": 487.5317338249301,
+      "volume_error": 0.016474892148210074
+    },
+    {
+      "name": "cq27.step",
+      "group": "cq",
+      "t": 1000000000,
+      "source": "932af982aeb1b2c980de57220ecf4c4e25b3ed39f6da73346b906da6cd6ad373",
+      "raw": {
+        "valid": true,
+        "volume": 487.6146993016196,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000004.500000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5482085418796,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 77,
+        "max_mm": 0.0004685406545695065
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 0.0004467122814241709
+      },
+      "control_volume": 487.53171406443096,
+      "volume_error": 0.01649447744864574
+    },
+    {
+      "name": "cq28.step",
+      "group": "cq",
+      "t": 1000000000,
+      "source": "ed942742385c2f85f9f6d62e56ae1111d310dd55afa102da49a2a40db06559d7",
+      "raw": {
+        "valid": true,
+        "volume": 487.5521508068733,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000004.500000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.55215170139473,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 77,
+        "max_mm": 0.00046854368376486675
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 0.00044670347411239
+      },
+      "control_volume": 487.53567598462666,
+      "volume_error": 0.01647571676807047
+    },
+    {
+      "name": "cq29.step",
+      "group": "cq",
+      "t": 1000000000,
+      "source": "0808bc766604e8ba8e48f16e0cec183df37c2cef3ca80d982f82ef159b322360",
+      "raw": {
+        "valid": true,
+        "volume": 487.55215058192846,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_IN",
+        "infinite": "TopAbs_OUT",
+        "ok": false
+      },
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000004.500000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.55215159897097,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 77,
+        "max_mm": 0.00046852757719049646
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 0.00044674976942069017
+      },
+      "control_volume": 487.53567802797704,
+      "volume_error": 0.01647357099392366
+    },
+    {
+      "name": "cq4.step",
+      "group": "cq",
+      "t": 1000000000,
+      "source": "0400cd78a94e26aa56ed8c341a299d495a61c552c0bbba6222be6ba2cdf3e3ca",
+      "raw": {
+        "valid": true,
+        "volume": 475.8854527811063,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000004.500000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 475.8854530976563,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 110,
+        "max_mm": 0.000468542712769458
+      },
+      "from_control": {
+        "samples": 110,
+        "max_mm": 0.0004467062647224286
+      },
+      "control_volume": 475.8750005659023,
+      "volume_error": 0.010452531753969652
+    },
+    {
+      "name": "cq5.step",
+      "group": "cq",
+      "t": 1000000000,
+      "source": "0400cd78a94e26aa56ed8c341a299d495a61c552c0bbba6222be6ba2cdf3e3ca",
+      "raw": {
+        "valid": true,
+        "volume": 475.8854527811063,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000004.500000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 475.8854530976563,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 110,
+        "max_mm": 0.00046852605737882525
+      },
+      "from_control": {
+        "samples": 110,
+        "max_mm": 0.00044675414357298493
+      },
+      "control_volume": 475.87499564068634,
+      "volume_error": 0.010457456969959367
+    },
+    {
+      "name": "fit0_0.step",
+      "group": "fit",
+      "t": 0,
+      "source": "bafaace68bbeebc2ce58dad3c4ee13ed78c67b277e04099eb6f2de4fd13daadc",
+      "raw": {
+        "valid": true,
+        "volume": 475.8749999983323,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 475.8749999983323,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 110,
+        "max_mm": 5.329070518200751e-15
+      },
+      "from_control": {
+        "samples": 110,
+        "max_mm": 5.329070518200751e-15
+      },
+      "control_volume": 475.8749999983325,
+      "volume_error": -1.7053025658242404e-13
+    },
+    {
+      "name": "fit10_0.step",
+      "group": "fit",
+      "t": 0,
+      "source": "f73ce0a00973ec432299ec4b10a3cef54819e2f93f3837b2e3a9d96af955321b",
+      "raw": {
+        "valid": true,
+        "volume": 487.5317335098292,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "12.21463403500510",
+        "7.339292567468272",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.53173350982945,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 5.329070518200751e-15
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 5.329070518200751e-15
+      },
+      "control_volume": 487.5317335098296,
+      "volume_error": -1.7053025658242404e-13
+    },
+    {
+      "name": "fit11_0.step",
+      "group": "fit",
+      "t": 0,
+      "source": "98550bfeb0b9a775c7552156f697a15032a1dad30df56624d7fbc88dee642670",
+      "raw": {
+        "valid": true,
+        "volume": 487.531733509812,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.531733509812,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 5.329070518200751e-15
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 5.329070518200751e-15
+      },
+      "control_volume": 487.5317335098123,
+      "volume_error": -2.8421709430404007e-13
+    },
+    {
+      "name": "fit12_0.step",
+      "group": "fit",
+      "t": 0,
+      "source": "bc4f6098305647dbfa9131a4158cf86cd069d50e5df439c7d7d5939447fc10e4",
+      "raw": {
+        "valid": true,
+        "volume": 487.53567581009924,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "12.21463403500510",
+        "7.339292567468272",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5356758100993,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 5.329070518200751e-15
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 5.329070518200751e-15
+      },
+      "control_volume": 487.5356758100995,
+      "volume_error": -2.2737367544323206e-13
+    },
+    {
+      "name": "fit13_0.step",
+      "group": "fit",
+      "t": 0,
+      "source": "ecfbd10bfeef9db8c2e10152351b2e69182fc56b115518c7867a313c1572e7b2",
+      "raw": {
+        "valid": true,
+        "volume": 487.53567581008224,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "12.21463403500510",
+        "7.339292567468272",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.53567581008224,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 5.329070518200751e-15
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 5.329070518200751e-15
+      },
+      "control_volume": 487.53567581008247,
+      "volume_error": -2.2737367544323206e-13
+    },
+    {
+      "name": "fit14_0.step",
+      "group": "fit",
+      "t": 0,
+      "source": "28af08c4ae6b2d88edf1dc6d66a11d647c0f4f2d23bab806d4f5a6db99d8be73",
+      "raw": {
+        "valid": true,
+        "volume": 487.5001528364983,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "12.21463403542675",
+        "7.339292567721626",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5001528364983,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 5.329070518200751e-15
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 5.329070518200751e-15
+      },
+      "control_volume": 487.50015283649844,
+      "volume_error": -1.7053025658242404e-13
+    },
+    {
+      "name": "fit14_10000000.step",
+      "group": "fit",
+      "t": 10000000,
+      "source": "dcf0fe00ab5531644fa0047d2ec17b49e930e4c82b16e8c223c6ae4fd88c3dee",
+      "raw": {
+        "valid": true,
+        "volume": 487.50015254845624,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "10000012.21463403",
+        "-19999992.66070743",
+        "30000000.00000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5001526047887,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 5.88562903906347e-09
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 5.88562903906347e-09
+      },
+      "control_volume": 487.50015283649844,
+      "volume_error": -2.3170974827735336e-07
+    },
+    {
+      "name": "fit15_0.step",
+      "group": "fit",
+      "t": 0,
+      "source": "c64b52472049b31532b5eec72dad3b75f19e902e6e595030eb805e10717189f5",
+      "raw": {
+        "valid": true,
+        "volume": 487.5001528476269,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5001528476269,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 5.329070518200751e-15
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 5.333694441429199e-15
+      },
+      "control_volume": 487.500152847627,
+      "volume_error": -1.1368683772161603e-13
+    },
+    {
+      "name": "fit15_10000000.step",
+      "group": "fit",
+      "t": 10000000,
+      "source": "5e30799f7811da668c97c3a1278093f08a63f39521e20ef7b1424c22ca1cfc3a",
+      "raw": {
+        "valid": true,
+        "volume": 487.50015253901364,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "10000012.21463403",
+        "-19999992.66070743",
+        "30000000.00000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.50015257843927,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 5.811569789730253e-09
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 5.811569789730257e-09
+      },
+      "control_volume": 487.50015284762696,
+      "volume_error": -2.6918769435724244e-07
+    },
+    {
+      "name": "fit16_0.step",
+      "group": "fit",
+      "t": 0,
+      "source": "f462bbe37e373bdff14ae3ce0af50d25819bc30e70399d52ab990b7d88ab9f71",
+      "raw": {
+        "valid": true,
+        "volume": 487.5198981522875,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "12.21463403542675",
+        "7.339292567721627",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5198981522875,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 4.440892098500626e-15
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 4.440892098500626e-15
+      },
+      "control_volume": 487.5198981522876,
+      "volume_error": -1.1368683772161603e-13
+    },
+    {
+      "name": "fit16_10000000.step",
+      "group": "fit",
+      "t": 10000000,
+      "source": "d8be4d5a523347ffe8e623342d1734c5893e78bd5c0340df28df0c9f875aff54",
+      "raw": {
+        "valid": true,
+        "volume": 487.5198979777213,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "10000000.00000000",
+        "-20000000.00000000",
+        "30000000.00000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5198980224843,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 5.885630333104809e-09
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 5.885630333104809e-09
+      },
+      "control_volume": 487.5198981522876,
+      "volume_error": -1.2980331121070776e-07
+    },
+    {
+      "name": "fit17_0.step",
+      "group": "fit",
+      "t": 0,
+      "source": "68777243ffd9bbc60191ec53ddcb13861748799ec9e0b8ee32b569b223b78f2f",
+      "raw": {
+        "valid": true,
+        "volume": 487.5198982216854,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5198982216854,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 6.4047456679787536e-15
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 5.329070518200751e-15
+      },
+      "control_volume": 487.5198982216858,
+      "volume_error": -3.979039320256561e-13
+    },
+    {
+      "name": "fit17_10000000.step",
+      "group": "fit",
+      "t": 10000000,
+      "source": "42f483f7378f44742533df9ffc23eaa661323666e7cb0fee6c37a399d2e830d3",
+      "raw": {
+        "valid": true,
+        "volume": 487.51989795287403,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "10000000.00000000",
+        "-20000000.00000000",
+        "30000000.00000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.51989798892635,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 6.16294275229409e-09
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 5.54740680982859e-09
+      },
+      "control_volume": 487.5198982216858,
+      "volume_error": -2.327594756934559e-07
+    },
+    {
+      "name": "fit18_0.step",
+      "group": "fit",
+      "t": 0,
+      "source": "efc2395492f8a550a9283d03d33ddf9b7da7a4ee8fffd350b9798e205d7f389e",
+      "raw": {
+        "valid": true,
+        "volume": 487.5317335013594,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5317335013594,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 5.329070518200751e-15
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 5.329070518200751e-15
+      },
+      "control_volume": 487.5317335013594,
+      "volume_error": 0.0
+    },
+    {
+      "name": "fit18_10000000.step",
+      "group": "fit",
+      "t": 10000000,
+      "source": "5f133cbc653dcbcb4a775488fbf60ca4eaa76ec7ffe40cb2fd3ef20c3dbdb901",
+      "raw": {
+        "valid": true,
+        "volume": 487.53173324779027,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "10000012.21463403",
+        "-19999992.66070743",
+        "30000000.00000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.53173328900374,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 1.130739919863657e-08
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 5.885629039063474e-09
+      },
+      "control_volume": 487.5317335013593,
+      "volume_error": -2.1235558733678772e-07
+    },
+    {
+      "name": "fit19_0.step",
+      "group": "fit",
+      "t": 0,
+      "source": "65d754180a2d44edd03c9c34b07600e2dfa414e4cf68aa37d60cc3a2d50552c1",
+      "raw": {
+        "valid": true,
+        "volume": 487.53173358960237,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "12.21463403469317",
+        "7.339292567280845",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5317335896025,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 5.329070518200751e-15
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 5.329070518200751e-15
+      },
+      "control_volume": 487.5317335896025,
+      "volume_error": 0.0
+    },
+    {
+      "name": "fit19_10000000.step",
+      "group": "fit",
+      "t": 10000000,
+      "source": "5d70268343a6acb2247ae1643e1dfae0524197c7b01580374cf153da8bb98f80",
+      "raw": {
+        "valid": true,
+        "volume": 487.53173334256564,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "10000000.00000000",
+        "-20000000.00000000",
+        "30000000.00000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5317333634125,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 8.391339363221698e-09
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 6.298033888574776e-09
+      },
+      "control_volume": 487.53173358960237,
+      "volume_error": -2.2618985440203687e-07
+    },
+    {
+      "name": "fit1_0.step",
+      "group": "fit",
+      "t": 0,
+      "source": "6835dcacb34d629d1cf125904b55906e0017874d69af7bfd787e6d09a36e8e2e",
+      "raw": {
+        "valid": true,
+        "volume": 475.87500000021527,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 475.87500000021527,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 110,
+        "max_mm": 5.329070518200751e-15
+      },
+      "from_control": {
+        "samples": 110,
+        "max_mm": 5.329070518200751e-15
+      },
+      "control_volume": 475.87500000021555,
+      "volume_error": -2.8421709430404007e-13
+    },
+    {
+      "name": "fit20_0.step",
+      "group": "fit",
+      "t": 0,
+      "source": "026918d3a99e6652389b26d2e52b1dfc148b591314c3ee73bc49e260a3c3dd5e",
+      "raw": {
+        "valid": true,
+        "volume": 487.5356758065091,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5356758065091,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 5.329070518200751e-15
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 5.329070518200751e-15
+      },
+      "control_volume": 487.53567580650935,
+      "volume_error": -2.2737367544323206e-13
+    },
+    {
+      "name": "fit20_10000000.step",
+      "group": "fit",
+      "t": 10000000,
+      "source": "7526faed12388ef0abb6f589f35e22846656c2130b049b6a09dd3ef9e0f69bca",
+      "raw": {
+        "valid": true,
+        "volume": 487.5356756936519,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "10000012.21463403",
+        "-19999992.66070743",
+        "30000000.00000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5356757403499,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 1.9286362854618056e-08
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 1.4305590950212568e-08
+      },
+      "control_volume": 487.53567580650935,
+      "volume_error": -6.615942993448698e-08
+    },
+    {
+      "name": "fit21_0.step",
+      "group": "fit",
+      "t": 0,
+      "source": "dc0f9cf40ac0ba51605eb62251ab9d3346b599aeb9011c7c918a2cd38d3eec0b",
+      "raw": {
+        "valid": true,
+        "volume": 487.5356758268107,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "12.21463403518228",
+        "7.339292567574731",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.53567582681063,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 5.4025784115714076e-15
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 5.4025784115714076e-15
+      },
+      "control_volume": 487.5356758268108,
+      "volume_error": -1.7053025658242404e-13
+    },
+    {
+      "name": "fit21_10000000.step",
+      "group": "fit",
+      "t": 10000000,
+      "source": "6d188c832884b6bdf0c63f765cce2b3cb229ecf51f76b4ed8891c1c0ebad2451",
+      "raw": {
+        "valid": true,
+        "volume": 487.53567546081865,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "10000012.21463403",
+        "-19999992.66070743",
+        "30000000.00000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.535675501462,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 1.2856825089558634e-08
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 9.38997307424424e-09
+      },
+      "control_volume": 487.5356758268108,
+      "volume_error": -3.2534882166146417e-07
+    },
+    {
+      "name": "fit22_0.step",
+      "group": "fit",
+      "t": 0,
+      "source": "6f56af3e71e8bcd6a300567905bc812b9489dfb39018b8fd6ceab67edcde4acf",
+      "raw": {
+        "valid": true,
+        "volume": 487.5001533987846,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5001533987846,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 5.329070518200751e-15
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 5.329070518200751e-15
+      },
+      "control_volume": 487.5001533987849,
+      "volume_error": -2.8421709430404007e-13
+    },
+    {
+      "name": "fit22_1000000000.step",
+      "group": "fit",
+      "t": 1000000000,
+      "source": "d926803d45dbfa107f02d3709d5ea6dc4509b9b8e6184ab3eaabf8fb31f1f47d",
+      "raw": {
+        "valid": true,
+        "volume": 487.50766413777063,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5001566599931,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 3.9026537851462596e-07
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 4.214753048074933e-07
+      },
+      "control_volume": 487.5001533987849,
+      "volume_error": 3.261208178173547e-06
+    },
+    {
+      "name": "fit23_0.step",
+      "group": "fit",
+      "t": 0,
+      "source": "65e198c920d9784607834c09b8a1616a51ffb710f2499b60ed151da3b84f5d2b",
+      "raw": {
+        "valid": true,
+        "volume": 487.50015496900886,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "12.21463400594541",
+        "7.339292550007448",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.50015496900886,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 5.687116766346677e-15
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 5.329070518200751e-15
+      },
+      "control_volume": 487.50015496900903,
+      "volume_error": -1.7053025658242404e-13
+    },
+    {
+      "name": "fit23_1000000000.step",
+      "group": "fit",
+      "t": 1000000000,
+      "source": "2bfff3b6b8efdc1294226850ef2a785984b716bae6c6100164a6c26b11bab302",
+      "raw": {
+        "valid": true,
+        "volume": 487.50765918785453,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000012.214634",
+        "-1999999992.660707",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.50015171493646,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 3.7637306031906223e-07
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 4.220337851335782e-07
+      },
+      "control_volume": 487.500154969009,
+      "volume_error": -3.254072510117112e-06
+    },
+    {
+      "name": "fit24_0.step",
+      "group": "fit",
+      "t": 0,
+      "source": "57057d72c2f64054e07ca1b366dd53f1f7b647363d1e47c754a12032a65f9877",
+      "raw": {
+        "valid": true,
+        "volume": 487.5198983008702,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "12.21463401638481",
+        "7.339292556280073",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5198983008703,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 4.782987168225453e-15
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 4.440892098500626e-15
+      },
+      "control_volume": 487.5198983008704,
+      "volume_error": -1.1368683772161603e-13
+    },
+    {
+      "name": "fit24_1000000000.step",
+      "group": "fit",
+      "t": 1000000000,
+      "source": "7351e2fa593d1a57aa4c3e233d06f49e9b83b671d5c1ffd82280301e1a37b495",
+      "raw": {
+        "valid": true,
+        "volume": 487.5188548292084,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5198845496449,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 1.3172125030133198e-06
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 7.493464657875976e-07
+      },
+      "control_volume": 487.5198983008705,
+      "volume_error": -1.3751225594660355e-05
+    },
+    {
+      "name": "fit25_0.step",
+      "group": "fit",
+      "t": 0,
+      "source": "7559657be03575000eedccf99a71bb06f2f6c4b3a52c678673ba32347b3c15ff",
+      "raw": {
+        "valid": true,
+        "volume": 487.51988575418403,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "12.21463401361132",
+        "7.339292554613594",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5198857541841,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 5.687116766346677e-15
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 5.329070518200751e-15
+      },
+      "control_volume": 487.5198857541841,
+      "volume_error": 0.0
+    },
+    {
+      "name": "fit25_1000000000.step",
+      "group": "fit",
+      "t": 1000000000,
+      "source": "f64baceead2b65b3fdbaf656605368d3fecb860581e680f1b6e2781ea5e8bd98",
+      "raw": {
+        "valid": true,
+        "volume": 487.4960335609793,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5199008037068,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 1.4365971013700078e-06
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 4.214753048074933e-07
+      },
+      "control_volume": 487.51988575418414,
+      "volume_error": 1.5049522630761203e-05
+    },
+    {
+      "name": "fit26_0.step",
+      "group": "fit",
+      "t": 0,
+      "source": "1e9793b4154631eee824077991c237745f4ea659d13c8f2d9ed4a553f83c0013",
+      "raw": {
+        "valid": true,
+        "volume": 487.5317338249297,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "12.21463401638481",
+        "7.339292556280073",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5317338249298,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 4.782987168225453e-15
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 4.446439748506845e-15
+      },
+      "control_volume": 487.53173382493,
+      "volume_error": -1.7053025658242404e-13
+    },
+    {
+      "name": "fit26_1000000000.step",
+      "group": "fit",
+      "t": 1000000000,
+      "source": "ef9963802165fa17e21fad0451e60d492d62cd4b4dc6a93657656e5636303fcf",
+      "raw": {
+        "valid": true,
+        "volume": 487.5337128451107,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.531724891498,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 6.945514572165038e-07
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 6.954117399549447e-07
+      },
+      "control_volume": 487.5317338249301,
+      "volume_error": -8.933432070534764e-06
+    },
+    {
+      "name": "fit27_0.step",
+      "group": "fit",
+      "t": 0,
+      "source": "6f5ec05eae8958f6c69bea173813bd542535d71b9d22823ca24130759cb64068",
+      "raw": {
+        "valid": true,
+        "volume": 487.53171406443096,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "12.21463402393415",
+        "7.339292560816174",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.531714064431,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 5.4025784115714076e-15
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 5.4025784115714076e-15
+      },
+      "control_volume": 487.531714064431,
+      "volume_error": 0.0
+    },
+    {
+      "name": "fit27_1000000000.step",
+      "group": "fit",
+      "t": 1000000000,
+      "source": "a2e335ab4c13a1995067dd86638537144060d04d5a1b36c039ce3796056410ed",
+      "raw": {
+        "valid": true,
+        "volume": 487.532262101085,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.53173116201987,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 7.0198695684573e-07
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 4.2147530465391933e-07
+      },
+      "control_volume": 487.53171406443107,
+      "volume_error": 1.709758879542278e-05
+    },
+    {
+      "name": "fit28_0.step",
+      "group": "fit",
+      "t": 0,
+      "source": "d215aab553b5fa324ec98a2bc3562624dd564ca15f32a1c74954d0f3a4c246d7",
+      "raw": {
+        "valid": true,
+        "volume": 487.5356759846264,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "12.21463401638481",
+        "7.339292556280073",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5356759846265,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 4.782987168225453e-15
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 4.440892098500626e-15
+      },
+      "control_volume": 487.5356759846267,
+      "volume_error": -2.2737367544323206e-13
+    },
+    {
+      "name": "fit28_1000000000.step",
+      "group": "fit",
+      "t": 1000000000,
+      "source": "cc3bddf69d8303f7046ff7e4c9661e3ea4227a4c7e5160deea3dc61e2d73cbd0",
+      "raw": {
+        "valid": true,
+        "volume": 487.43842269661343,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.53566186527445,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 3.354388060311505e-07
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 8.896523020171531e-07
+      },
+      "control_volume": 487.53567598462666,
+      "volume_error": -1.4119352215402614e-05
+    },
+    {
+      "name": "fit29_0.step",
+      "group": "fit",
+      "t": 0,
+      "source": "8c2157ee0478cb9cfbaa08de2811cf08e64e63ad6ecd4e1dfb8f8e7cf6c49cf6",
+      "raw": {
+        "valid": true,
+        "volume": 487.53567802797716,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.53567802797716,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 5.329070518200751e-15
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 5.333694441429199e-15
+      },
+      "control_volume": 487.53567802797704,
+      "volume_error": 1.1368683772161603e-13
+    },
+    {
+      "name": "fit29_1000000000.step",
+      "group": "fit",
+      "t": 1000000000,
+      "source": "679572d94eeccf7724b2981ece5a7ca7de3317fc991cce65bec8d8ee2005572c",
+      "raw": {
+        "valid": true,
+        "volume": 487.4384287064162,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5356674527453,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 3.397865221688827e-07
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 6.834161828526609e-07
+      },
+      "control_volume": 487.53567802797704,
+      "volume_error": -1.0575231726761558e-05
+    },
+    {
+      "name": "fit2_0.step",
+      "group": "fit",
+      "t": 0,
+      "source": "4c70858a4c6730735e952fbc3027d0dcda0a3fab3c7b42be60cd98899a2c05ed",
+      "raw": {
+        "valid": true,
+        "volume": 475.874999989853,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 475.874999989853,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 110,
+        "max_mm": 5.329070518200751e-15
+      },
+      "from_control": {
+        "samples": 110,
+        "max_mm": 5.329070518200751e-15
+      },
+      "control_volume": 475.87499998985305,
+      "volume_error": -5.684341886080802e-14
+    },
+    {
+      "name": "fit2_10000000.step",
+      "group": "fit",
+      "t": 10000000,
+      "source": "24996feca98094aa467fbfa505b76372eac500b41fd6f408b4d65b5d56fe6f7a",
+      "raw": {
+        "valid": true,
+        "volume": 475.87499967458496,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "10000012.21463403",
+        "-19999992.66070743",
+        "30000000.00000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 475.87499971643456,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 110,
+        "max_mm": 5.378836928579988e-09
+      },
+      "from_control": {
+        "samples": 110,
+        "max_mm": 5.378836928579988e-09
+      },
+      "control_volume": 475.87499998985294,
+      "volume_error": -2.734183794927958e-07
+    },
+    {
+      "name": "fit3_0.step",
+      "group": "fit",
+      "t": 0,
+      "source": "59760e086c9fed552cd36862489511c694270ce7ba07dc00ce1a2338282814e8",
+      "raw": {
+        "valid": true,
+        "volume": 475.87500015947876,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 475.87500015947876,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 110,
+        "max_mm": 5.329070518200751e-15
+      },
+      "from_control": {
+        "samples": 110,
+        "max_mm": 5.329070518200751e-15
+      },
+      "control_volume": 475.87500015947853,
+      "volume_error": 2.2737367544323206e-13
+    },
+    {
+      "name": "fit3_10000000.step",
+      "group": "fit",
+      "t": 10000000,
+      "source": "1ec577d3c5be355c19a31c4bb540139e37b29d7ef0e8104efb06d7bf28a3fe49",
+      "raw": {
+        "valid": true,
+        "volume": 475.8749996745849,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "10000000.00000000",
+        "-20000000.00000000",
+        "30000000.00000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 475.87499970087214,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 110,
+        "max_mm": 5.394546385208207e-09
+      },
+      "from_control": {
+        "samples": 110,
+        "max_mm": 5.394546385208212e-09
+      },
+      "control_volume": 475.87500015947853,
+      "volume_error": -4.586063937495055e-07
+    },
+    {
+      "name": "fit4_0.step",
+      "group": "fit",
+      "t": 0,
+      "source": "84e4dadc6fb836b294ad112935c0828df1fa7fa6a80651eb05e1dd3dc7993288",
+      "raw": {
+        "valid": true,
+        "volume": 475.87500056590216,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "12.21463401877683",
+        "7.339292557717344",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 475.87500056590227,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 110,
+        "max_mm": 5.329070518200751e-15
+      },
+      "from_control": {
+        "samples": 110,
+        "max_mm": 5.329070518200751e-15
+      },
+      "control_volume": 475.8750005659023,
+      "volume_error": -5.684341886080802e-14
+    },
+    {
+      "name": "fit4_1000000000.step",
+      "group": "fit",
+      "t": 1000000000,
+      "source": "c348c5cf4c926db26d8f915d78211757140bb990547594ec3dd0bb8d0aa4d39c",
+      "raw": {
+        "valid": true,
+        "volume": 475.87499572792774,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 475.87499817565543,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 110,
+        "max_mm": 4.844680747621919e-07
+      },
+      "from_control": {
+        "samples": 110,
+        "max_mm": 5.014008016107925e-07
+      },
+      "control_volume": 475.8750005659023,
+      "volume_error": -2.3902468910819152e-06
+    },
+    {
+      "name": "fit5_0.step",
+      "group": "fit",
+      "t": 0,
+      "source": "52c2d276cb0fe6d737de7fc996b6f86665dd643f09a621e45027f94938a8bf5c",
+      "raw": {
+        "valid": true,
+        "volume": 475.8749956406863,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "12.21463405981249",
+        "7.339292582374053",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 475.8749956406865,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 110,
+        "max_mm": 4.463041323674983e-15
+      },
+      "from_control": {
+        "samples": 110,
+        "max_mm": 4.463041323674983e-15
+      },
+      "control_volume": 475.87499564068634,
+      "volume_error": 1.7053025658242404e-13
+    },
+    {
+      "name": "fit5_1000000000.step",
+      "group": "fit",
+      "t": 1000000000,
+      "source": "eda4c1a570466c40b3a555409097deae7cb8ba4f3499b896bf9c116b1f47e921",
+      "raw": {
+        "valid": true,
+        "volume": 475.8749963764786,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 475.8749988931901,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 110,
+        "max_mm": 5.026137663758841e-07
+      },
+      "from_control": {
+        "samples": 110,
+        "max_mm": 4.214753063301283e-07
+      },
+      "control_volume": 475.8749956406863,
+      "volume_error": 3.2525038022868102e-06
+    },
+    {
+      "name": "fit6_0.step",
+      "group": "fit",
+      "t": 0,
+      "source": "9ec079dbe399423f503b29273fd58e8a79b399f0f617a715aa9b8e03856fb334",
+      "raw": {
+        "valid": true,
+        "volume": 487.5001528457685,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "12.21463403500510",
+        "7.339292567468272",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.50015284576847,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 5.329070518200751e-15
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 5.329070518200751e-15
+      },
+      "control_volume": 487.5001528457688,
+      "volume_error": -3.410605131648481e-13
+    },
+    {
+      "name": "fit7_0.step",
+      "group": "fit",
+      "t": 0,
+      "source": "22684eb07f242cd12fad6eab39825085c1a7dfe2474e630ca312f71d90bac17d",
+      "raw": {
+        "valid": true,
+        "volume": 487.50015284575034,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "12.21463403500510",
+        "7.339292567468272",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.50015284575034,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 5.329070518200751e-15
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 5.329070518200751e-15
+      },
+      "control_volume": 487.50015284575056,
+      "volume_error": -2.2737367544323206e-13
+    },
+    {
+      "name": "fit8_0.step",
+      "group": "fit",
+      "t": 0,
+      "source": "c6695bc2266abc1a70a5f64d31192f11e7aedd47f381a8355c83cf80f34ef4f6",
+      "raw": {
+        "valid": true,
+        "volume": 487.5198981614687,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5198981614687,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 5.329070518200751e-15
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 5.329070518200751e-15
+      },
+      "control_volume": 487.519898161469,
+      "volume_error": -2.8421709430404007e-13
+    },
+    {
+      "name": "fit9_0.step",
+      "group": "fit",
+      "t": 0,
+      "source": "a5441342f5000159a5990a5ff0dabb8b6e279e593883b3915f65344dbc60b804",
+      "raw": {
+        "valid": true,
+        "volume": 487.51989816145124,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.51989816145124,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 5.329070518200751e-15
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 5.329070518200751e-15
+      },
+      "control_volume": 487.51989816145147,
+      "volume_error": -2.2737367544323206e-13
+    },
+    {
+      "name": "move22_15.step",
+      "group": "move",
+      "t": 1000000000,
+      "source": "4d467c0b931d2c6808002bbacb57028b6d71e596ca715a9aabb0cee8ae04ddd4",
+      "raw": {
+        "valid": true,
+        "volume": 487.50766444218243,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.50015631057266,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 3.9026537851462596e-07
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 4.214753048074933e-07
+      },
+      "control_volume": 487.5001533987849,
+      "volume_error": 2.9117877602402586e-06
+    },
+    {
+      "name": "move22_16.step",
+      "group": "move",
+      "t": 1000000000,
+      "source": "9818a1df51f685509c58c82bf6098dcfd197b26e7497700e0c2d0ff8a0d4da3c",
+      "raw": {
+        "valid": true,
+        "volume": 487.4868404000127,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5001600523321,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 3.9026537851462596e-07
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 6.414597365487628e-07
+      },
+      "control_volume": 487.5001533987849,
+      "volume_error": 6.653547188761877e-06
+    },
+    {
+      "name": "move22_17.step",
+      "group": "move",
+      "t": 1000000000,
+      "source": "9818a1df51f685509c58c82bf6098dcfd197b26e7497700e0c2d0ff8a0d4da3c",
+      "raw": {
+        "valid": true,
+        "volume": 487.4868404000127,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5001600523321,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 3.9026537851462596e-07
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 6.414597365487628e-07
+      },
+      "control_volume": 487.5001533987849,
+      "volume_error": 6.653547188761877e-06
+    },
+    {
+      "name": "move23_15.step",
+      "group": "move",
+      "t": 1000000000,
+      "source": "74ab261d47a0238c001c66b5efe210be327362672396815b44b03f2d952d161e",
+      "raw": {
+        "valid": true,
+        "volume": 487.5076623277852,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000012.214634",
+        "-1999999992.660707",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5001550673725,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 3.7637306031906223e-07
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 3.893863824210274e-07
+      },
+      "control_volume": 487.500154969009,
+      "volume_error": 9.836350045588915e-08
+    },
+    {
+      "name": "move23_16.step",
+      "group": "move",
+      "t": 1000000000,
+      "source": "4bf5665b5cbfd4d9c4153b3c9bfa606a13df2301107a92be234c2f462e013909",
+      "raw": {
+        "valid": true,
+        "volume": 487.5076639483782,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000012.214634",
+        "-1999999992.660707",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.500156650835,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 3.7637306031906223e-07
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 3.893863824210274e-07
+      },
+      "control_volume": 487.500154969009,
+      "volume_error": 1.6818260064610513e-06
+    },
+    {
+      "name": "move23_17.step",
+      "group": "move",
+      "t": 1000000000,
+      "source": "4bf5665b5cbfd4d9c4153b3c9bfa606a13df2301107a92be234c2f462e013909",
+      "raw": {
+        "valid": true,
+        "volume": 487.5076639483782,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000012.214634",
+        "-1999999992.660707",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.500156650835,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 3.7637306031906223e-07
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 3.893863824210274e-07
+      },
+      "control_volume": 487.500154969009,
+      "volume_error": 1.6818260064610513e-06
+    },
+    {
+      "name": "move24_15.step",
+      "group": "move",
+      "t": 1000000000,
+      "source": "a67aa8336839aa23572e0824013bec97def02beaa3c0537abe49ddd548e49ff4",
+      "raw": {
+        "valid": true,
+        "volume": 487.5188478456524,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000012.214634",
+        "-1999999992.660707",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.51987708384,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 1.3172125030664576e-06
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 7.493464675013811e-07
+      },
+      "control_volume": 487.51989830087047,
+      "volume_error": -2.1217030450770835e-05
+    },
+    {
+      "name": "move24_16.step",
+      "group": "move",
+      "t": 1000000000,
+      "source": "55f3ffce6af07102097af032a87fc19de13720548a2508e47bdd7957e205a2c2",
+      "raw": {
+        "valid": true,
+        "volume": 487.52181949471174,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000012.214634",
+        "-1999999992.660707",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5198836231477,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 1.064463600198972e-06
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 7.501718564378069e-07
+      },
+      "control_volume": 487.51989830087047,
+      "volume_error": -1.4677722788292158e-05
+    },
+    {
+      "name": "move24_17.step",
+      "group": "move",
+      "t": 1000000000,
+      "source": "55f3ffce6af07102097af032a87fc19de13720548a2508e47bdd7957e205a2c2",
+      "raw": {
+        "valid": true,
+        "volume": 487.52181949471174,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000012.214634",
+        "-1999999992.660707",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5198836231477,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 1.064463600198972e-06
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 7.501718564378069e-07
+      },
+      "control_volume": 487.51989830087047,
+      "volume_error": -1.4677722788292158e-05
+    },
+    {
+      "name": "move25_15.step",
+      "group": "move",
+      "t": 1000000000,
+      "source": "2587def7721a7a5bb95835813e40cabe43a381d850b7a0454b3243ef5dd7ae71",
+      "raw": {
+        "valid": true,
+        "volume": 487.51884793866907,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000012.214634",
+        "-1999999992.660707",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5198778232003,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 1.309867572281683e-06
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 7.56691397625969e-07
+      },
+      "control_volume": 487.5198857541841,
+      "volume_error": -7.930983770165767e-06
+    },
+    {
+      "name": "move25_16.step",
+      "group": "move",
+      "t": 1000000000,
+      "source": "a88e09e73d6b2c51d32bddf5ba39c7e1b0b9847eefd3e8ad9d6f1323f03bd54c",
+      "raw": {
+        "valid": true,
+        "volume": 487.521819790119,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000012.214634",
+        "-1999999992.660707",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.51988436250804,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 1.0571186694141973e-06
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 7.575167869430535e-07
+      },
+      "control_volume": 487.5198857541841,
+      "volume_error": -1.391676050843671e-06
+    },
+    {
+      "name": "move25_17.step",
+      "group": "move",
+      "t": 1000000000,
+      "source": "a88e09e73d6b2c51d32bddf5ba39c7e1b0b9847eefd3e8ad9d6f1323f03bd54c",
+      "raw": {
+        "valid": true,
+        "volume": 487.521819790119,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000012.214634",
+        "-1999999992.660707",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.51988436250804,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 1.0571186694141973e-06
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 7.575167869430535e-07
+      },
+      "control_volume": 487.5198857541841,
+      "volume_error": -1.391676050843671e-06
+    },
+    {
+      "name": "move26_15.step",
+      "group": "move",
+      "t": 1000000000,
+      "source": "081b39bbc8307360b8d7c2ea0762a9a351801f1d79088ecaa545ed6a8b18294b",
+      "raw": {
+        "valid": true,
+        "volume": 487.5317221782454,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000012.214634",
+        "-1999999992.660707",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.53172408444874,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 6.945514558163752e-07
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 4.497413501539338e-07
+      },
+      "control_volume": 487.53173382493003,
+      "volume_error": -9.74048128909999e-06
+    },
+    {
+      "name": "move26_16.step",
+      "group": "move",
+      "t": 1000000000,
+      "source": "eab501d177b4fa4d88dcc0c6dbb0443ebaa59abb9b37a0dbd69f03fad46521d6",
+      "raw": {
+        "valid": true,
+        "volume": 487.5701269993756,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000012.214634",
+        "-1999999992.660707",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5317290335172,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 6.945514558163752e-07
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 4.497413501539338e-07
+      },
+      "control_volume": 487.53173382493003,
+      "volume_error": -4.791412834492803e-06
+    },
+    {
+      "name": "move26_17.step",
+      "group": "move",
+      "t": 1000000000,
+      "source": "eab501d177b4fa4d88dcc0c6dbb0443ebaa59abb9b37a0dbd69f03fad46521d6",
+      "raw": {
+        "valid": true,
+        "volume": 487.5701269993756,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000012.214634",
+        "-1999999992.660707",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5317290335172,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 6.945514558163752e-07
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 4.497413501539338e-07
+      },
+      "control_volume": 487.53173382493003,
+      "volume_error": -4.791412834492803e-06
+    },
+    {
+      "name": "move27_15.step",
+      "group": "move",
+      "t": 1000000000,
+      "source": "00f6a8bc86a36bba2b8b2bcac08d7660ab54efc9731dba173d5ffbdb383b5c3a",
+      "raw": {
+        "valid": true,
+        "volume": 487.5317243857693,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000012.214634",
+        "-1999999992.660707",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.53172621401563,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 7.019869556616295e-07
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 3.924527275541237e-07
+      },
+      "control_volume": 487.531714064431,
+      "volume_error": 1.2149584620146925e-05
+    },
+    {
+      "name": "move27_16.step",
+      "group": "move",
+      "t": 1000000000,
+      "source": "cc416b7e789784435b735bf2dde70b41de3548f1b7f53684df295384c338e580",
+      "raw": {
+        "valid": true,
+        "volume": 487.570126854833,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000012.214634",
+        "-1999999992.660707",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.53172885830674,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 7.019869556616295e-07
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 4.4230585031207434e-07
+      },
+      "control_volume": 487.531714064431,
+      "volume_error": 1.4793875720897631e-05
+    },
+    {
+      "name": "move27_17.step",
+      "group": "move",
+      "t": 1000000000,
+      "source": "cc416b7e789784435b735bf2dde70b41de3548f1b7f53684df295384c338e580",
+      "raw": {
+        "valid": true,
+        "volume": 487.570126854833,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000012.214634",
+        "-1999999992.660707",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.53172885830674,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 7.019869556616295e-07
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 4.4230585031207434e-07
+      },
+      "control_volume": 487.531714064431,
+      "volume_error": 1.4793875720897631e-05
+    },
+    {
+      "name": "move28_15.step",
+      "group": "move",
+      "t": 1000000000,
+      "source": "da049129ffe552d6ed9c94f0a1f51d7d210c8aadd865f4c2260befa611cee804",
+      "raw": {
+        "valid": true,
+        "volume": 487.5234652558213,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000012.214634",
+        "-1999999992.660707",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5356687502755,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 2.8860021476310925e-07
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 6.87763897128259e-07
+      },
+      "control_volume": 487.5356759846267,
+      "volume_error": -7.234351244278514e-06
+    },
+    {
+      "name": "move28_16.step",
+      "group": "move",
+      "t": 1000000000,
+      "source": "d1ec94575303b25eddd2a685d20efff64a17ab5fdddd4a19b1ffbaae2cde2543",
+      "raw": {
+        "valid": true,
+        "volume": 487.5356733688997,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000012.214634",
+        "-1999999992.660707",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5356750062942,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 8.633762817292682e-07
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 6.370854350534204e-07
+      },
+      "control_volume": 487.5356759846267,
+      "volume_error": -9.783325367607176e-07
+    },
+    {
+      "name": "move28_17.step",
+      "group": "move",
+      "t": 1000000000,
+      "source": "d1ec94575303b25eddd2a685d20efff64a17ab5fdddd4a19b1ffbaae2cde2543",
+      "raw": {
+        "valid": true,
+        "volume": 487.5356733688997,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000012.214634",
+        "-1999999992.660707",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5356750062942,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 8.633762817292682e-07
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 6.370854350534204e-07
+      },
+      "control_volume": 487.5356759846267,
+      "volume_error": -9.783325367607176e-07
+    },
+    {
+      "name": "move29_15.step",
+      "group": "move",
+      "t": 1000000000,
+      "source": "9e50d12a114aa028db98f2c9e73ca3de558f87261a6019dffdac47b6e73bed4e",
+      "raw": {
+        "valid": true,
+        "volume": 487.52346518424736,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5356688646524,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 2.887971772548659e-07
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 6.834161828526609e-07
+      },
+      "control_volume": 487.53567802797704,
+      "volume_error": -9.163324648397975e-06
+    },
+    {
+      "name": "move29_16.step",
+      "group": "move",
+      "t": 1000000000,
+      "source": "57c16587d3bcdaeb069361a881e0c209c032ab465426070284565b37d8350c8c",
+      "raw": {
+        "valid": true,
+        "volume": 487.5356749385708,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5356767044623,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 8.677895243688988e-07
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 6.327377204731314e-07
+      },
+      "control_volume": 487.53567802797704,
+      "volume_error": -1.323514766227163e-06
+    },
+    {
+      "name": "move29_17.step",
+      "group": "move",
+      "t": 1000000000,
+      "source": "57c16587d3bcdaeb069361a881e0c209c032ab465426070284565b37d8350c8c",
+      "raw": {
+        "valid": true,
+        "volume": 487.5356749385708,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000000.000000",
+        "-2000000000.000000",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5356767044623,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 8.677895243688988e-07
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 6.327377204731314e-07
+      },
+      "control_volume": 487.53567802797704,
+      "volume_error": -1.323514766227163e-06
+    },
+    {
+      "name": "move4_15.step",
+      "group": "move",
+      "t": 1000000000,
+      "source": "2f6aefe03ae77702bf9e13221afa156cf0845ced9a2b20dec2c685e0a484a406",
+      "raw": {
+        "valid": true,
+        "volume": 475.8749957279278,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000012.214634",
+        "-1999999992.660707",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 475.8749979848078,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 110,
+        "max_mm": 4.844680756635638e-07
+      },
+      "from_control": {
+        "samples": 110,
+        "max_mm": 5.014008036292667e-07
+      },
+      "control_volume": 475.87500056590227,
+      "volume_error": -2.5810944634940824e-06
+    },
+    {
+      "name": "move4_16.step",
+      "group": "move",
+      "t": 1000000000,
+      "source": "2f6aefe03ae77702bf9e13221afa156cf0845ced9a2b20dec2c685e0a484a406",
+      "raw": {
+        "valid": true,
+        "volume": 475.8749957279278,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000012.214634",
+        "-1999999992.660707",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 475.8749979848078,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 110,
+        "max_mm": 4.844680756635638e-07
+      },
+      "from_control": {
+        "samples": 110,
+        "max_mm": 5.014008036292667e-07
+      },
+      "control_volume": 475.87500056590227,
+      "volume_error": -2.5810944634940824e-06
+    },
+    {
+      "name": "move4_17.step",
+      "group": "move",
+      "t": 1000000000,
+      "source": "2f6aefe03ae77702bf9e13221afa156cf0845ced9a2b20dec2c685e0a484a406",
+      "raw": {
+        "valid": true,
+        "volume": 475.8749957279278,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000012.214634",
+        "-1999999992.660707",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 475.8749979848078,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 110,
+        "max_mm": 4.844680756635638e-07
+      },
+      "from_control": {
+        "samples": 110,
+        "max_mm": 5.014008036292667e-07
+      },
+      "control_volume": 475.87500056590227,
+      "volume_error": -2.5810944634940824e-06
+    },
+    {
+      "name": "move5_15.step",
+      "group": "move",
+      "t": 1000000000,
+      "source": "da958ba83a8fc365aadef4ba11c87d5e7e46066f8f32377fffd48ca5d6f60aee",
+      "raw": {
+        "valid": true,
+        "volume": 475.8749963764786,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000012.214634",
+        "-1999999992.660707",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 475.87499909662967,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 110,
+        "max_mm": 5.026137672996141e-07
+      },
+      "from_control": {
+        "samples": 110,
+        "max_mm": 5.060861631896027e-07
+      },
+      "control_volume": 475.8749956406862,
+      "volume_error": 3.4559434425318614e-06
+    },
+    {
+      "name": "move5_16.step",
+      "group": "move",
+      "t": 1000000000,
+      "source": "da958ba83a8fc365aadef4ba11c87d5e7e46066f8f32377fffd48ca5d6f60aee",
+      "raw": {
+        "valid": true,
+        "volume": 475.8749963764786,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000012.214634",
+        "-1999999992.660707",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 475.87499909662967,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 110,
+        "max_mm": 5.026137672996141e-07
+      },
+      "from_control": {
+        "samples": 110,
+        "max_mm": 5.060861631896027e-07
+      },
+      "control_volume": 475.8749956406862,
+      "volume_error": 3.4559434425318614e-06
+    },
+    {
+      "name": "move5_17.step",
+      "group": "move",
+      "t": 1000000000,
+      "source": "da958ba83a8fc365aadef4ba11c87d5e7e46066f8f32377fffd48ca5d6f60aee",
+      "raw": {
+        "valid": true,
+        "volume": 475.8749963764786,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "1000000012.214634",
+        "-1999999992.660707",
+        "3000000000.000000"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 475.87499909662967,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 110,
+        "max_mm": 5.026137672996141e-07
+      },
+      "from_control": {
+        "samples": 110,
+        "max_mm": 5.060861631896027e-07
+      },
+      "control_volume": 475.8749956406862,
+      "volume_error": 3.4559434425318614e-06
+    },
+    {
+      "name": "shift22.step",
+      "group": "shift",
+      "t": 0,
+      "source": "f71cfed22facf1e065ea6ea1455c6ab5ec855a2dafa69c639f6d8d7e857dba43",
+      "raw": {
+        "valid": true,
+        "volume": 487.5001565600023,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5001565600023,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 3.9026537851462596e-07
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 3.9026537851462596e-07
+      },
+      "control_volume": 487.5001533987849,
+      "volume_error": 3.1612174211659294e-06
+    },
+    {
+      "name": "shift23.step",
+      "group": "shift",
+      "t": 0,
+      "source": "ae44706beb0d1d91ac93f3938c2f054051d575d62753fdcd412c70c7043eee07",
+      "raw": {
+        "valid": true,
+        "volume": 487.5001544800926,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "12.21463400000000",
+        "7.339293000000000",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5001544800926,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 3.7637306031906223e-07
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 3.893863837370563e-07
+      },
+      "control_volume": 487.500154969009,
+      "volume_error": -4.889163847110467e-07
+    },
+    {
+      "name": "shift24.step",
+      "group": "shift",
+      "t": 0,
+      "source": "3e585caea7dfdf59e62dd3c0da82c78b75d12179126435976257a7f61ca7e1f0",
+      "raw": {
+        "valid": true,
+        "volume": 487.51989333949933,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.51989333949933,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 5.321681282190141e-07
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 3.887810077234524e-07
+      },
+      "control_volume": 487.5198983008705,
+      "volume_error": -4.9613711894380685e-06
+    },
+    {
+      "name": "shift25.step",
+      "group": "shift",
+      "t": 0,
+      "source": "4cc37282a57b2dc842ec130db3bb32ade4d0c6c4d8f960cc2b7ee39a0e90814a",
+      "raw": {
+        "valid": true,
+        "volume": 487.5198988665123,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5198988665123,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 5.838834453967277e-07
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 3.887810078770264e-07
+      },
+      "control_volume": 487.51988575418414,
+      "volume_error": 1.311232813350216e-05
+    },
+    {
+      "name": "shift26.step",
+      "group": "shift",
+      "t": 0,
+      "source": "542fbfd10851b54cc398f9c05145b911cb04da3522ee66cc40f1b6d20dde3eb7",
+      "raw": {
+        "valid": true,
+        "volume": 487.5317289841975,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5317289841975,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 3.9143703662462217e-07
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 3.887810077234524e-07
+      },
+      "control_volume": 487.5317338249301,
+      "volume_error": -4.840732572120032e-06
+    },
+    {
+      "name": "shift27.step",
+      "group": "shift",
+      "t": 0,
+      "source": "b5c2408125a829cec8ccca85856730c6e25005656cd1c7d78069bad3c6feb668",
+      "raw": {
+        "valid": true,
+        "volume": 487.5317299839053,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5317299839053,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 3.9887253609269607e-07
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 3.887810077234524e-07
+      },
+      "control_volume": 487.53171406443107,
+      "volume_error": 1.591947420820361e-05
+    },
+    {
+      "name": "shift28.step",
+      "group": "shift",
+      "t": 0,
+      "source": "917d15a0aff05b17e94faf9e4e89f61c3b706b147de2c28a705a82274929f4a3",
+      "raw": {
+        "valid": true,
+        "volume": 487.535669046247,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.535669046247,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 2.8860021671459963e-07
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 5.315502625133279e-07
+      },
+      "control_volume": 487.53567598462666,
+      "volume_error": -6.938379669918504e-06
+    },
+    {
+      "name": "shift29.step",
+      "group": "shift",
+      "t": 0,
+      "source": "76f46857618142163f49f02f17274e6ef56fff825c3bccc4c950738c9a35a94d",
+      "raw": {
+        "valid": true,
+        "volume": 487.5356706367204,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 487.5356706367204,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 88,
+        "max_mm": 2.887971772548659e-07
+      },
+      "from_control": {
+        "samples": 77,
+        "max_mm": 4.1069338472450775e-07
+      },
+      "control_volume": 487.53567802797704,
+      "volume_error": -7.391256644950772e-06
+    },
+    {
+      "name": "shift4.step",
+      "group": "shift",
+      "t": 0,
+      "source": "e624964fabaf6e4f0516ec4c3fbd3af9b123631eea65e20b57b6288e35911791",
+      "raw": {
+        "valid": true,
+        "volume": 475.87499711669255,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 475.87499711669255,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 110,
+        "max_mm": 4.844680747621919e-07
+      },
+      "from_control": {
+        "samples": 110,
+        "max_mm": 3.887810077234524e-07
+      },
+      "control_volume": 475.8750005659023,
+      "volume_error": -3.44920977113361e-06
+    },
+    {
+      "name": "shift5.step",
+      "group": "shift",
+      "t": 0,
+      "source": "07d0f7d4c6c349c069b5f61585bfead3321b1fcb7fd8a1894ef87c5e7416a635",
+      "raw": {
+        "valid": true,
+        "volume": 475.87499797428296,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "offset": [
+        "0E-15",
+        "0E-15",
+        "0E-15"
+      ],
+      "local": {
+        "valid": true,
+        "volume": 475.87499797428296,
+        "material": "TopAbs_IN",
+        "outside": "TopAbs_OUT",
+        "void": "TopAbs_OUT",
+        "infinite": "TopAbs_OUT",
+        "ok": true
+      },
+      "to_control": {
+        "samples": 110,
+        "max_mm": 5.026137663758841e-07
+      },
+      "from_control": {
+        "samples": 110,
+        "max_mm": 3.94805163241159e-07
+      },
+      "control_volume": 475.8749956406863,
+      "volume_error": 2.333596683001815e-06
+    }
+  ]
+}

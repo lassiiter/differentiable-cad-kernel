@@ -30,6 +30,24 @@ use vcad_kernel_nurbs::{BSplineSurface, NurbsSurface};
 use vcad_kernel_primitives::BRepSolid;
 use vcad_kernel_topo::{EdgeId, FaceId, HalfEdgeId, LoopId, Orientation, VertexId};
 
+/// For cylinders far from the world axis, OCCT can classify points well
+/// inside a bore as lying on its boundary or invert the whole shell. A
+/// circular extrusion describes exactly the same surface. Keep the usual
+/// carrier near the origin and for tilted axes when the uncertainty of
+/// subtracting world coordinates exceeds the 1e-7 mm edge tolerance. In
+/// that regime OCCT can fail to orient the trims of a tilted extrusion.
+fn use_circular_extrusion(cyl: &CylinderSurface) -> bool {
+    let axis = *cyl.axis.as_ref();
+    let center = cyl.center - Point3::origin();
+    let distance = center.cross(axis).norm();
+    let scale = center.x.abs().max(center.y.abs()).max(center.z.abs());
+    let aligned = [axis.x, axis.y, axis.z]
+        .iter()
+        .filter(|v| v.abs() > 1e-14)
+        .count() == 1;
+    distance > 1e6 * cyl.radius.abs() && (aligned || f64::EPSILON * scale <= 1e-7)
+}
+
 /// Write a BRepSolid to a STEP file.
 ///
 /// # Arguments
@@ -539,10 +557,20 @@ impl<'a> StepWriter<'a> {
                             StepError::InvalidGeometry("failed to downcast Cylinder surface".into())
                         })?;
                     let placement_id = self.write_axis_placement(&cylinder_to_placement(cyl))?;
-                    (
-                        placement_id,
-                        write_cylindrical_surface(cyl.radius, "", placement_id),
-                    )
+                    let entity = if use_circular_extrusion(cyl) {
+                        // Same frame, angular direction and axial length parameter
+                        // as the cylinder, including any associated trim curves.
+                        let circle = self.alloc_id();
+                        self.emit(circle, &format!("CIRCLE('', #{placement_id}, {:.15E})", cyl.radius));
+                        let dir = self.alloc_id();
+                        self.emit(dir, &write_direction(&cyl.axis, ""));
+                        let vector = self.alloc_id();
+                        self.emit(vector, &format!("VECTOR('', #{dir}, 1.)"));
+                        format!("SURFACE_OF_LINEAR_EXTRUSION('', #{circle}, #{vector})")
+                    } else {
+                        write_cylindrical_surface(cyl.radius, "", placement_id)
+                    };
+                    (placement_id, entity)
                 }
                 SurfaceKind::Sphere => {
                     let sphere = surface
@@ -2131,6 +2159,44 @@ mod tests {
     use vcad_kernel_nurbs::BSplineSurface;
     use vcad_kernel_primitives::make_cube;
     use vcad_kernel_topo::{Orientation, ShellType, Topology};
+
+    #[test]
+    fn circular_extrusion_only_for_distant_radial_offsets() {
+        let mut c = CylinderSurface::new(3.);
+        assert!(!use_circular_extrusion(&c));
+        c.center.z = 1e9;
+        assert!(!use_circular_extrusion(&c));
+        c.center.x = 1e9;
+        assert!(use_circular_extrusion(&c));
+        c.axis = Dir3::new_normalize(Vec3::new(0., 1., 1.));
+        assert!(!use_circular_extrusion(&c));
+        c.center = Point3::new(1e7, 0., 0.);
+        assert!(use_circular_extrusion(&c));
+        c.radius = 100.;
+        assert!(!use_circular_extrusion(&c));
+    }
+
+    #[test]
+    fn distant_carrier_keeps_the_circle_frame_and_unit_axis() {
+        let mut solid = vcad_kernel_primitives::make_cylinder(3., 8., 32);
+        let mut c = CylinderSurface::with_axis(Point3::new(1e9, 0., 0.), -Vec3::y(), 3.);
+        c.ref_dir = Dir3::new_normalize(Vec3::z());
+        // Exercise the surface table alone, independently of edge fitting.
+        solid.geometry.surfaces[0] = Box::new(c.clone());
+        let mut writer = StepWriter::with_start_id(&solid, 1);
+        writer.write_surfaces().unwrap();
+        let entities = parse_entities(&writer.output.join("\n"));
+        let id = writer.surface_map[&0];
+        assert!(entities[&id].starts_with("SURFACE_OF_LINEAR_EXTRUSION("));
+        assert_eq!(ids_of_type(&entities, "CIRCLE").len(), 1);
+        assert_eq!(ids_of_type(&entities, "VECTOR").len(), 1);
+        assert!(entities.values().any(|v| v.starts_with("VECTOR(") && v.ends_with(", 1.)")));
+        assert_eq!(
+            entities.values().filter(|v| **v == write_direction(&c.axis, "")).count(),
+            2
+        );
+        assert!(entities.values().any(|v| *v == write_direction(&c.ref_dir, "")));
+    }
 
     #[test]
     fn periodic_primitives_do_not_export_collapsed_lines() {

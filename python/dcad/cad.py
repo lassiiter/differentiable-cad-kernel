@@ -966,7 +966,14 @@ class Model:
         profile_segments: int = 10,
         path_segments: int = 32,
     ) -> SolidRef:
-        """Sweep a circular profile along a helix (note: emits Bilinear surfaces; requires Bilinear diff support)."""
+        """Sweep a normal disk along a helix using clamped spline panels.
+
+        Height and signed turns define the path. The pitch argument is
+        retained for compatibility and has zero derivative. Profile and
+        path segment counts set mesh minima. Increase circle_segments at
+        capture for more accurate mesh integrals. Changing turns can change
+        the panel count and require a new capture.
+        """
         return self._add_node(
             {
                 "op": "sweep_helix",

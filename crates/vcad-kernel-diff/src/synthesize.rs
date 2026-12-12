@@ -452,6 +452,22 @@ fn same_surface(a: &SurfInfo, b: &SurfInfo, tols: &SynthTols) -> bool {
     }
 }
 
+// A matching bilinear patch must agree at all four ordered corners. A
+// sorted coordinate of the first corner therefore gives an exhaustive
+// shortlist, including candidates needed for ambiguity detection.
+fn patch_index(infos: &[(usize, SurfInfo)]) -> Vec<(f64, usize)> {
+    let mut index = Vec::new();
+    for (i, (_, info)) in infos.iter().enumerate() {
+        if let SurfInfo::Bilinear { corners } = info {
+            if corners[0].x.is_finite() {
+                index.push((corners[0].x, i));
+            }
+        }
+    }
+    index.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+    index
+}
+
 /// Find the perturbed counterpart of `base` among `others`.
 ///
 /// Returns the matched identity. Multiple candidates are accepted only when
@@ -465,12 +481,28 @@ fn find_match(
     base_sig: TopologySignature,
     actual_sig: TopologySignature,
     others: &[(usize, SurfInfo)],
+    index: &[(f64, usize)],
     tols: &SynthTols,
 ) -> Result<SurfInfo, DiffError> {
-    let mut candidates = others
-        .iter()
-        .map(|(_, info)| info)
-        .filter(|o| same_surface(base, o, tols));
+    let mut matches = Vec::new();
+    if let SurfInfo::Bilinear { corners } = base {
+        let x = corners[0].x;
+        let lo = index.partition_point(|&(u, _)| u - x < -tols.match_tol);
+        let hi = index.partition_point(|&(u, _)| u - x <= tols.match_tol);
+        for &(_, i) in &index[lo..hi] {
+            if same_surface(base, &others[i].1, tols) {
+                matches.push(i);
+            }
+        }
+        matches.sort_unstable(); // preserve source order for duplicate identities
+    } else {
+        for (i, (_, other)) in others.iter().enumerate() {
+            if same_surface(base, other, tols) {
+                matches.push(i);
+            }
+        }
+    }
+    let mut candidates = matches.into_iter().map(|i| &others[i].1);
     let Some(first) = candidates.next() else {
         return Err(DiffError::Frozen(FrozenError::TopologyChanged {
             expected: base_sig,
@@ -885,6 +917,8 @@ pub fn synthesize_from_builds(
 
     let plus_infos = build_infos(plus)?;
     let minus_infos = build_infos(minus)?;
+    let plus_index = patch_index(&plus_infos);
+    let minus_index = patch_index(&minus_infos);
 
     let mut seeding = ParamSeeding::new();
     for &(sidx, ref base_info) in &prepared.base_infos {
@@ -894,6 +928,7 @@ pub fn synthesize_from_builds(
             prepared.base_sig,
             plus_sig,
             &plus_infos,
+            &plus_index,
             &prepared.tols,
         )?;
         let mm = find_match(
@@ -902,6 +937,7 @@ pub fn synthesize_from_builds(
             prepared.base_sig,
             minus_sig,
             &minus_infos,
+            &minus_index,
             &prepared.tols,
         )?;
         debug_assert_eq!(base_info.kind(), mp.kind());

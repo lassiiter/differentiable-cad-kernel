@@ -1,7 +1,7 @@
 //! Loft operation: create a solid by interpolating between profiles.
 
 use rustc_hash::FxHashMap;
-use vcad_kernel_geom::{GeometryStore, Plane};
+use vcad_kernel_geom::{BilinearSurface, GeometryStore, Plane};
 use vcad_kernel_math::{Point3, Vec3};
 use vcad_kernel_primitives::BRepSolid;
 use vcad_kernel_sketch::SketchProfile;
@@ -12,7 +12,7 @@ use crate::LoftError;
 /// The interpolation mode for lofting.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum LoftMode {
-    /// Connect profiles with ruled (planar) faces.
+    /// Connect corresponding profile edges with ruled faces.
     #[default]
     Ruled,
     /// Connect profiles with smooth B-spline surfaces (not yet implemented).
@@ -170,13 +170,16 @@ fn loft_ruled(profiles: &[SketchProfile], closed: bool) -> Result<BRepSolid, Lof
             let v2 = vertex_grid[next_profile_idx][next_seg_idx];
             let v3 = vertex_grid[next_profile_idx][seg_idx];
 
-            // Planar surface whose normal follows the quad's own winding
-            // (outward), on an orthonormal frame.
-            let quad: Vec<Point3> = [v0, v1, v2, v3]
-                .iter()
-                .map(|&v| topo.vertices[v].point)
-                .collect();
-            let surf_idx = geom.add_surface(Box::new(loop_plane(&quad)));
+            // Corresponding edges need not be parallel. A single plane
+            // cannot contain a twisted quad. Interpolating its two edges
+            // gives the exact ruled surface, including all four corners.
+            let quad = [v0, v1, v2, v3].map(|v| topo.vertices[v].point);
+            let patch = BilinearSurface::new(quad[0], quad[1], quad[3], quad[2]);
+            let surf_idx = if patch.is_planar() {
+                geom.add_surface(Box::new(loop_plane(&quad)))
+            } else {
+                geom.add_surface(Box::new(patch))
+            };
 
             // Create half-edges
             let he0 = topo.add_half_edge(v0);
@@ -429,6 +432,28 @@ mod tests {
             let o = surf.evaluate(vcad_kernel_math::Point2::new(0.0, 0.0));
             assert!((o - pts[0]).norm() < 1e-9);
         }
+    }
+
+    #[test]
+    fn twisted_rectangle_has_ruled_sides_and_integrated_section_volume() {
+        let angle = std::f64::consts::FRAC_PI_6;
+        let (s, c) = angle.sin_cos();
+        let bottom = create_rectangle_profile(Point3::origin(), 4.0, 2.0);
+        let top = SketchProfile::rectangle(
+            Point3::new(0.0, 0.0, 10.0),
+            Vec3::new(c, s, 0.0),
+            Vec3::new(-s, c, 0.0),
+            4.0,
+            2.0,
+        );
+        let solid = loft(&[bottom, top], LoftOptions::default()).unwrap();
+        let patches = solid.geometry.surfaces.iter()
+            .filter(|p| p.as_any().is::<BilinearSurface>())
+            .count();
+        assert_eq!(patches, 4);
+        // det((1-t)I + tR) integrated from zero to one.
+        let expected = 80.0 * (2.0 + c) / 3.0;
+        assert!((signed_volume(&solid) / expected - 1.0).abs() < 1e-5);
     }
 
     #[test]

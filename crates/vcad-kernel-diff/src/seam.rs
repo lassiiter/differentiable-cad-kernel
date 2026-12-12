@@ -287,11 +287,11 @@ pub(crate) fn solid_bbox_diag(brep: &BRepSolid) -> f64 {
 pub(crate) struct IncidenceContext {
     /// Adjacent surface indices per topology vertex (distinct only).
     pub adjacent: HashMap<VertexId, BTreeSet<usize>>,
-    /// Surface indices actually referenced by the solid's faces. The
-    /// geometric incidence scan is restricted to these, so surfaces a
-    /// boolean left in the store without a bounding face can never
-    /// contribute a spurious constraint row.
+    /// Referenced surfaces outside the optional spatial index.
     pub referenced: BTreeSet<usize>,
+    /// Conservative z intervals for large sets of small swept patches.
+    patch_slabs: HashMap<i64, Vec<usize>>,
+    slab_width: f64,
     /// Conservative trimmed-face AABBs per referenced surface index.
     pub surface_aabbs: HashMap<usize, Vec<FaceAabb>>,
     /// Scale-aware geometric incidence tolerance.
@@ -313,8 +313,25 @@ pub(crate) fn incidence_context(
         let face = &topo.faces[face_id];
         referenced.insert(face.surface_index);
         let aabb = face_aabb(brep, face_id);
-        let is_curved = brep.geometry.surfaces[face.surface_index].surface_type()
-            != vcad_kernel_geom::SurfaceKind::Plane;
+        // A complete bilinear patch can twist, but its four boundary
+        // segments are straight. Extending a neighboring planar face to
+        // include the whole patch can make its infinite plane constrain a
+        // different ring on a fine sweep.
+        let surface = brep.geometry.surfaces[face.surface_index].as_ref();
+        let is_curved = match surface.surface_type() {
+            vcad_kernel_geom::SurfaceKind::Plane => false,
+            vcad_kernel_geom::SurfaceKind::Bilinear => {
+                let patch = surface.as_any().downcast_ref::<vcad_kernel_geom::BilinearSurface>();
+                !patch.is_some_and(|b| {
+                    face.inner_loops.is_empty() && topo.loop_len(face.outer_loop) == 4
+                        && topo.loop_half_edges(face.outer_loop).all(|he| {
+                            let p = topo.vertices[topo.half_edges[he].origin].point;
+                            [b.p00, b.p10, b.p01, b.p11].contains(&p)
+                        })
+                })
+            }
+            _ => true,
+        };
         face_boxes.push((face_id, face.surface_index, aabb));
         let loops = std::iter::once(face.outer_loop).chain(face.inner_loops.iter().copied());
         for loop_id in loops {
@@ -355,9 +372,37 @@ pub(crate) fn incidence_context(
     }
     let scale = solid_bbox_diag(brep);
     let incidence_tol = (1e-5 * scale).min(INCIDENCE_TOL).max(1e-8);
+    // At high resolution a sweep can have tens of thousands of patches.
+    // Index their padded boxes, leaving all other faces on the usual path.
+    // Every candidate still goes through the full box and residual tests.
+    let slab_width = (scale / 256.0).max(incidence_tol);
+    let mut patch_slabs: HashMap<i64, Vec<usize>> = HashMap::new();
+    if referenced.len() > 256 {
+        referenced.retain(|&sidx| {
+            if brep.geometry.surfaces[sidx].surface_type() != vcad_kernel_geom::SurfaceKind::Bilinear {
+                return true;
+            }
+            let boxes = &surface_aabbs[&sidx];
+            if boxes.len() != 1 {
+                return true;
+            }
+            let b = boxes[0];
+            let lo = ((b.min.z - incidence_tol) / slab_width).floor() as i64;
+            let hi = ((b.max.z + incidence_tol) / slab_width).floor() as i64;
+            if lo > hi || hi.saturating_sub(lo) > 32 {
+                return true;
+            }
+            for slab in lo..=hi {
+                patch_slabs.entry(slab).or_default().push(sidx);
+            }
+            false
+        });
+    }
     IncidenceContext {
         adjacent,
         referenced,
+        patch_slabs,
+        slab_width,
         surface_aabbs,
         incidence_tol,
     }
@@ -376,7 +421,9 @@ pub(crate) fn vertex_incident_surfaces(
 ) -> BTreeSet<usize> {
     let mut incident: BTreeSet<usize> = ctx.adjacent.get(&vid).cloned().unwrap_or_default();
     let tol = ctx.incidence_tol;
-    for &sidx in &ctx.referenced {
+    let slab = (x.z / ctx.slab_width).floor() as i64;
+    let patches = ctx.patch_slabs.get(&slab).into_iter().flatten();
+    for &sidx in ctx.referenced.iter().chain(patches) {
         if incident.contains(&sidx) {
             continue;
         }
@@ -614,6 +661,30 @@ pub(crate) fn assemble_vertex_rows(
     x: &Point3,
 ) -> Result<Vec<(RowSource, ConstraintRow)>, DiffError> {
     let mut rows = Vec::new();
+    // Adjacent swept patches share *material* corners. At a fine resolution
+    // their normals can be almost parallel, making an implicit intersection
+    // ill-conditioned. Take the corner motion directly, retaining every
+    // incident constraint below as a consistency check. Never do this at a
+    // trim in the interior of a patch.
+    let shared_patch = incident.iter().copied().filter(|&idx| {
+        let surf = brep.geometry.surfaces[idx].as_ref();
+        let Some(b) = surf.as_any().downcast_ref::<vcad_kernel_geom::BilinearSurface>() else {
+            return false;
+        };
+        [b.p00, b.p10, b.p01, b.p11].iter().any(|p| (*p - x).norm() < 1e-10)
+    });
+    let mut corners = shared_patch.take(2);
+    if let (Some(carrier), Some(_)) = (corners.next(), corners.next()) {
+        let surface = brep.geometry.surfaces[carrier].as_ref();
+        if let Some(v) = carried_velocity(surface, seeding.get(carrier), x)? {
+            for direction in [Vec3::x(), Vec3::y(), Vec3::z()] {
+                rows.push((
+                    RowSource::Carry { surface: carrier, direction },
+                    ConstraintRow { gradient: direction, rhs: direction.dot(v) },
+                ));
+            }
+        }
+    }
     for &sidx in incident {
         let surface = brep.geometry.surfaces[sidx].as_ref();
         rows.push((

@@ -2959,7 +2959,9 @@ fn bilinear_face_grid(
     // per profile edge per path interval, not one per full circle.
     let mut n = params.height_segments.max(2);
     if patch.corner_normals.is_none() {
-        n = n.max(params.circle_segments);
+        // A single ruled panel is bounded by line segments. Use a quarter
+        // of the circumference budget per direction, plus the two insets.
+        n = n.max(params.circle_segments.div_ceil(4) + 2);
     }
     if let Some(tol) = params.chord_tolerance.filter(|&t| t > 0.0) {
         // Only the mixed term of a bilinear map contributes interpolation
@@ -2968,9 +2970,10 @@ fn bilinear_face_grid(
         let required = (0.5 * (mixed / tol).sqrt()).ceil() as u32;
         n = n.max(required.saturating_add(2).min(ADAPTIVE_SEG_CEIL));
     }
-    if n == 3 {
-        n = 4;
-    }
+    // Reflection symmetry pairs the equal and opposite signed volume
+    // errors of the two diagonals of each bilinear cell. Keep an even
+    // grid and center the fans on each side.
+    n = n.saturating_add(n % 2);
 
     let mut mesh = TriangleMesh::new();
     let mut sample = |u, v| {
@@ -3016,8 +3019,17 @@ fn bilinear_face_grid(
     };
     for j in 0..last {
         for i in 0..last {
-            triangle(index(i, j), index(i + 1, j), index(i, j + 1));
-            triangle(index(i + 1, j), index(i + 1, j + 1), index(i, j + 1));
+            let a = index(i, j);
+            let b = index(i + 1, j);
+            let c = index(i + 1, j + 1);
+            let d = index(i, j + 1);
+            if (i + j) % 2 == 0 {
+                triangle(a, b, d);
+                triangle(b, c, d);
+            } else {
+                triangle(a, b, c);
+                triangle(a, c, d);
+            }
         }
     }
     for a in 0..4 {

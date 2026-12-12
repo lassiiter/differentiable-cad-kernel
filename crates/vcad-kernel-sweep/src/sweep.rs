@@ -316,7 +316,8 @@ pub(crate) fn build_swept_solid(
     if !periodic {
         for (ring, reversed) in [(0, true), (n_path_segments, false)] {
             all_faces.push(build_cap_face(
-                &mut topo, &mut geom, &vertex_grid[ring], reversed, &mut he_map, quantize_pt,
+                &mut topo, &mut geom, &vertex_grid[ring], &frames[ring], reversed,
+                &mut he_map, quantize_pt,
             ));
         }
     }
@@ -339,6 +340,7 @@ fn build_cap_face<F>(
     topo: &mut Topology,
     geom: &mut GeometryStore,
     verts: &[VertexId],
+    frame: &FrenetFrame,
     reversed: bool,
     he_map: &mut FxHashMap<([i64; 3], [i64; 3]), HalfEdgeId>,
     quantize_pt: F,
@@ -346,25 +348,16 @@ fn build_cap_face<F>(
 where
     F: Fn(Point3) -> [i64; 3],
 {
-    let n = verts.len();
-
-    // Get positions
+    // The section frame is known exactly. Inferring it from three adjacent
+    // samples becomes ill-conditioned as the profile is refined and injects
+    // spurious cap tilt into the derivative. Use the polygon only for sign.
     let positions: Vec<Point3> = verts.iter().map(|&v| topo.vertices[v].point).collect();
-
-    // Create plane surface from first 3 vertices
-    let origin = positions[0];
-    let surf_idx = if n >= 3 {
-        let x_dir = positions[1] - origin;
-        let y_dir = positions[n - 1] - origin;
-        if x_dir.norm() > 1e-12 && y_dir.norm() > 1e-12 {
-            geom.add_surface(Box::new(Plane::new(origin, x_dir, y_dir)))
-        } else {
-            let normal = compute_polygon_normal(&positions);
-            geom.add_surface(Box::new(Plane::from_normal(origin, normal)))
-        }
-    } else {
-        geom.add_surface(Box::new(Plane::from_normal(origin, Vec3::z())))
-    };
+    let x = *frame.normal.as_ref();
+    let mut y = *frame.binormal.as_ref();
+    if (x.cross(y).dot(compute_polygon_normal(&positions)) < 0.0) != reversed {
+        y = -y;
+    }
+    let surf_idx = geom.add_surface(Box::new(Plane::new(frame.position, x, y)));
 
     // Create half-edges in the correct order
     let ordered_verts: Vec<VertexId> = if reversed {

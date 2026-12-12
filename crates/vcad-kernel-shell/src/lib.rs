@@ -387,12 +387,17 @@ pub fn shell_brep_analytical(
     pair_twin_half_edges(&mut new_topo);
 
     // Step 2g: Build shell and solid
-    let mut all_faces = outer_face_ids;
-    all_faces.extend(inner_face_ids);
-    all_faces.extend(wall_face_ids);
-
-    let shell_id = new_topo.add_shell(all_faces, ShellType::Outer);
-    let solid_id = new_topo.add_solid(shell_id);
+    let solid_id = if open_face_ids.is_empty() {
+        let boundary = new_topo.add_shell(outer_face_ids, ShellType::Outer);
+        let id = new_topo.add_solid(boundary);
+        new_topo.add_void_shell(id, inner_face_ids);
+        id
+    } else {
+        outer_face_ids.extend(inner_face_ids);
+        outer_face_ids.extend(wall_face_ids);
+        let boundary = new_topo.add_shell(outer_face_ids, ShellType::Outer);
+        new_topo.add_solid(boundary)
+    };
 
     Ok(BRepSolid {
         topology: new_topo,

@@ -1,0 +1,29 @@
+{
+  "groups": 122,
+  "passed": 1021,
+  "failed": 1,
+  "ignored": 5,
+  "failed_tests": [
+    "frozen::tests::full_torus_has_no_pinned_seam_sample"
+  ],
+  "failures": [
+    "thread 'frozen::tests::full_torus_has_no_pinned_seam_sample' (10352) panicked at crates\\vcad-kernel-tessellate\\src\\frozen.rs:2459:9:\nassertion `left == right` failed\n  left: 2304\n right: 1024"
+  ],
+  "errors": [
+    "error: test failed, to rerun pass `-p vcad-kernel-tessellate --lib`",
+    "error: 1 target failed:"
+  ],
+  "ignored_tests": [
+    "tests::diag_porkchop_boundary_edges",
+    "tests::diag_porkchop_fillet_trace",
+    "occt_void_reference_files",
+    "flywheel_hits_target_inertia_with_less_mass",
+    "crates\\stepperoni\\src\\lib.rs - (line 27)"
+  ],
+  "test_change": [
+    "        assert_eq!(plan.nodes.len(), 32 * 32);",
+    "        // The 32-segment minimum becomes ceil(32*sqrt(2)/4)*4 on\n        // each periodic axis. Both seams must weld without pinning.\n        assert_eq!(plan.nodes.len(), 48 * 48);\n        assert_eq!(plan.triangles.len(), 2 * 48 * 48);\n        let exact = 2.0 * std::f64::consts::PI.powi(2) * 10.0 * 2.0_f64.powi(2);\n        let angle = std::f64::consts::TAU / 32.0;\n        let ratio = evaluate_plan(&ring, &plan).unwrap().volume() / exact;\n        assert!(ratio > angle.sin() / angle && ratio < 1.0);"
+  ],
+  "command": "$env:PYTHONPATH = (Resolve-Path .\\target\\layer\\pkg).Path\n$env:CUDA_VISIBLE_DEVICES = '-1'\n$env:OMP_NUM_THREADS = '1'\n$env:OPENBLAS_NUM_THREADS = '1'\n$env:MKL_NUM_THREADS = '1'\n$python = '..\\inverse-differentiable-renderer\\.venv\\Scripts\\python.exe'\n$env:PYO3_PYTHON=(Resolve-Path $python).Path\n$env:CARGO_TARGET_DIR=(Resolve-Path target/occt_inner).Path + '\\cargo'\n$env:CARGO_BUILD_JOBS='3'\ncargo test --locked --offline --release --no-fail-fast *> target/occt_inner/rust86_initial.log\n$code=$LASTEXITCODE\nGet-Content target/occt_inner/rust86_initial.log -Tail 14\nexit $code",
+  "source": "In a disposable copy of this revision substitute test_change[0] for test_change[1] in crates/vcad-kernel-tessellate/src/frozen.rs and run command. Only that test body differs. The original log was copied from rust86.log to rust86_initial.log before the rerun."
+}

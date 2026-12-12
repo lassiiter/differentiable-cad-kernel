@@ -418,20 +418,34 @@ impl<'a> StepWriter<'a> {
             self.write_loops()?;
         }
         self.write_faces()?;
-        let shell_id = self.write_shell()?;
-        let solid_id = self.write_solid(shell_id, name)?;
-        Ok(solid_id)
+        self.write_solid(name)
     }
 
     /// Full, untrimmed analytic primitives have parameter seams rather
     /// than straight edges. Only handle the primitive's paired four-sided
-    /// domain here, never a trimmed patch or a multi-face shell.
+    /// domain here, never a trimmed patch or a multi-face shell. A
+    /// hollow periodic body has a separate domain on each boundary.
     fn write_periodic_primitive(&mut self) -> bool {
         let topo = &self.solid.topology;
-        if topo.faces.len() != 1 || topo.edges.len() != 2 {
+        if topo.edges.len() != 2 * topo.faces.len()
+            || topo.shells.values().any(|s| s.faces.len() != 1)
+        {
             return false;
         }
-        let (_, face) = topo.faces.iter().next().unwrap();
+        let ids: Vec<_> = topo.faces.keys().collect();
+        // Check all boundaries before emitting anything. A mixed or
+        // trimmed solid must use the ordinary edge writer throughout.
+        for &id in &ids {
+            if !self.write_periodic_face(id, false) {
+                return false;
+            }
+        }
+        ids.into_iter().all(|id| self.write_periodic_face(id, true))
+    }
+
+    fn write_periodic_face(&mut self, id: FaceId, emit: bool) -> bool {
+        let topo = &self.solid.topology;
+        let face = &topo.faces[id];
         let lid = face.outer_loop;
         let hs: Vec<_> = topo.loop_half_edges(lid).collect();
         if !face.inner_loops.is_empty() || hs.len() != 4
@@ -454,6 +468,9 @@ impl<'a> StepWriter<'a> {
             }) {
                 return false;
             }
+            if !emit {
+                return true;
+            }
             format!("VERTEX_LOOP('', #{vertex})")
         } else if let Some(t) = surface.downcast_ref::<TorusSurface>() {
             let axis = *t.axis.as_ref();
@@ -464,6 +481,9 @@ impl<'a> StepWriter<'a> {
                 || (radial.norm() - outer).abs() > fit_tol(outer)
             {
                 return false;
+            }
+            if !emit {
+                return true;
             }
             let center = t.center + radial.normalize() * t.major_radius;
             let minor = t.minor_radius;
@@ -1845,7 +1865,12 @@ impl<'a> StepWriter<'a> {
             self.face_bound_map.insert(face_id, outer_bound_id);
 
             // Write face
-            let same_sense = face.orientation == Orientation::Forward;
+            // ORIENTED_CLOSED_SHELL reverses the cavity as a whole.
+            // Store its underlying CLOSED_SHELL outward-facing.
+            let cavity = face.shell.is_some_and(|id| {
+                matches!(topo.shells[id].shell_type, vcad_kernel_topo::ShellType::Void)
+            });
+            let same_sense = (face.orientation == Orientation::Forward) != cavity;
             let step_face_id = self.alloc_id();
             let entity = write_advanced_face("", &bound_ids, surface_id, same_sense);
             self.emit(step_face_id, &entity);
@@ -1855,10 +1880,8 @@ impl<'a> StepWriter<'a> {
         Ok(())
     }
 
-    fn write_shell(&mut self) -> Result<u64, StepError> {
-        let topo = &self.solid.topology;
-        let solid = &topo.solids[self.solid.solid_id];
-        let shell = &topo.shells[solid.outer_shell];
+    fn write_shell(&mut self, id: vcad_kernel_topo::ShellId) -> u64 {
+        let shell = &self.solid.topology.shells[id];
 
         let face_ids: Vec<u64> = shell.faces.iter().map(|fid| self.face_map[fid]).collect();
 
@@ -1866,14 +1889,28 @@ impl<'a> StepWriter<'a> {
         let entity = write_closed_shell("", &face_ids);
         self.emit(shell_id, &entity);
 
-        Ok(shell_id)
+        shell_id
     }
 
-    fn write_solid(&mut self, shell_id: u64, name: &str) -> Result<u64, StepError> {
+    fn write_solid(&mut self, name: &str) -> Result<u64, StepError> {
+        let solid = &self.solid.topology.solids[self.solid.solid_id];
+        let voids = solid.void_shells.clone();
+        let shell_id = self.write_shell(solid.outer_shell);
+        let mut refs = Vec::with_capacity(voids.len());
+        for id in voids {
+            let shell = self.write_shell(id);
+            let oriented = self.alloc_id();
+            self.emit(oriented, &format!("ORIENTED_CLOSED_SHELL('', *, #{shell}, .F.)"));
+            refs.push(format!("#{oriented}"));
+        }
         let solid_id = self.alloc_id();
         // STEP strings are single-quote delimited; strip quotes from names.
         let name = name.replace('\'', "");
-        let entity = write_manifold_solid_brep(&name, shell_id);
+        let entity = if refs.is_empty() {
+            write_manifold_solid_brep(&name, shell_id)
+        } else {
+            format!("BREP_WITH_VOIDS('{name}', #{shell_id}, ({}))", refs.join(", "))
+        };
         self.emit(solid_id, &entity);
         Ok(solid_id)
     }

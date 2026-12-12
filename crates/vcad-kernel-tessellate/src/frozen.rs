@@ -2456,7 +2456,14 @@ mod tests {
     fn full_torus_has_no_pinned_seam_sample() {
         let ring = vcad_kernel_primitives::make_torus(10.0, 2.0, 32);
         let plan = capture_plan(&ring, &TessellationParams::default()).unwrap();
-        assert_eq!(plan.nodes.len(), 32 * 32);
+        // The 32-segment minimum becomes ceil(32*sqrt(2)/4)*4 on
+        // each periodic axis. Both seams must weld without pinning.
+        assert_eq!(plan.nodes.len(), 48 * 48);
+        assert_eq!(plan.triangles.len(), 2 * 48 * 48);
+        let exact = 2.0 * std::f64::consts::PI.powi(2) * 10.0 * 2.0_f64.powi(2);
+        let angle = std::f64::consts::TAU / 32.0;
+        let ratio = evaluate_plan(&ring, &plan).unwrap().volume() / exact;
+        assert!(ratio > angle.sin() / angle && ratio < 1.0);
         assert!(plan.nodes.iter().all(|n| matches!(n, NodeRecipe::SurfaceUv { .. })));
         assert_eq!(evaluate_plan(&ring, &plan).unwrap().open_edge_count(), 0);
     }

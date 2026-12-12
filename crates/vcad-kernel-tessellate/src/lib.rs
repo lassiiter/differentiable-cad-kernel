@@ -633,10 +633,8 @@ pub fn tessellate_brep_by_face(
     brep: &BRepSolid,
     params: &TessellationParams,
 ) -> Vec<(FaceId, SurfaceKind, TriangleMesh)> {
-    let solid = &brep.topology.solids[brep.solid_id];
-    let shell = &brep.topology.shells[solid.outer_shell];
-    let mut out = Vec::with_capacity(shell.faces.len());
-    for &face_id in &shell.faces {
+    let mut out = Vec::with_capacity(brep.topology.faces.len());
+    for face_id in brep.topology.solid_faces(brep.solid_id) {
         let surface = &brep.geometry.surfaces[brep.topology.faces[face_id].surface_index];
         let kind = surface.surface_type();
         let face_mesh = tessellate_face(&brep.topology, &brep.geometry, face_id, params);
@@ -651,10 +649,7 @@ pub fn tessellate_brep_by_face(
 /// fill (e.g. intermediate meshes produced during boolean operations).
 pub fn tessellate_solid(brep: &BRepSolid, params: &TessellationParams) -> TriangleMesh {
     let mut mesh = TriangleMesh::new();
-    let solid = &brep.topology.solids[brep.solid_id];
-    let shell = &brep.topology.shells[solid.outer_shell];
-
-    for &face_id in &shell.faces {
+    for face_id in brep.topology.solid_faces(brep.solid_id) {
         let face_mesh = tessellate_face(&brep.topology, &brep.geometry, face_id, params);
 
         // Validate face mesh before merge
@@ -8317,6 +8312,29 @@ fn toroidal_face_grid(
     // Scale n_u / n_v by the fraction of the full torus the face covers.
     let u_frac = (u_max - u_min) / (2.0 * PI);
     let v_frac = (v_max - v_min) / (2.0 * PI);
+    // A full torus loses a factor sinc(2π/n) on each of two
+    // independent circles. Scale both counts by sqrt(2) to match
+    // the leading relative volume error of one polygonal cylinder.
+    // Preserve the quadrant extrema and leave trimmed rails alone.
+    let n_circ = if torus_radius.is_some()
+        && seam_band.is_none()
+        && face.inner_loops.is_empty()
+        && topo.loop_len(face.outer_loop) == 4
+        && topo
+            .loop_half_edges(face.outer_loop)
+            .map(|he| topo.half_edges[he].origin)
+            .all(|id| id == topo.half_edges[topo.loops[face.outer_loop].half_edge].origin)
+    {
+        let limit = if params.circle_segments > ADAPTIVE_SEG_CEIL {
+            EXPLICIT_SEG_CEIL
+        } else {
+            ADAPTIVE_SEG_CEIL
+        };
+        (4 * (n_circ as f64 * std::f64::consts::SQRT_2 / 4.).ceil() as usize)
+            .min(limit as usize)
+    } else {
+        n_circ
+    };
     let n_u = ((n_circ as f64 * u_frac).ceil() as usize).max(2);
     let n_v = ((n_circ as f64 * v_frac).ceil() as usize).max(2);
 
@@ -9593,12 +9611,11 @@ fn tessellate_degenerate_cap(
 /// - `indices`: flat `Vec<u32>` of triangle vertex indices
 pub fn tessellate(brep: &BRepSolid, segments: u32) -> TriangleMesh {
     let params = TessellationParams::from_segments(segments);
-    let solid = &brep.topology.solids[brep.solid_id];
-    let shell = &brep.topology.shells[solid.outer_shell];
+    let faces = brep.topology.solid_faces(brep.solid_id);
 
     let mut mesh = TriangleMesh::new();
 
-    for (face_ordinal, &face_id) in shell.faces.iter().enumerate() {
+    for (face_ordinal, face_id) in faces.enumerate() {
         let face_ordinal = face_ordinal as u32;
         let pre_face_tris = mesh.indices.len() / 3;
         let face = &brep.topology.faces[face_id];
@@ -9784,8 +9801,7 @@ pub fn tessellate_brep_with(brep: &BRepSolid, params: TessellationParams) -> Tri
     } else {
         params
     };
-    let solid = &brep.topology.solids[brep.solid_id];
-    let shell = &brep.topology.shells[solid.outer_shell];
+    let faces = brep.topology.solid_faces(brep.solid_id);
 
     let mut mesh = TriangleMesh::new();
     // Positions (quantized to 0.001mm, same resolution as the welder)
@@ -9796,7 +9812,7 @@ pub fn tessellate_brep_with(brep: &BRepSolid, params: TessellationParams) -> Tri
     let mut sphere_vert_keys: std::collections::HashSet<[i64; 3]> =
         std::collections::HashSet::new();
 
-    for (face_ordinal, &face_id) in shell.faces.iter().enumerate() {
+    for (face_ordinal, face_id) in faces.enumerate() {
         let face_ordinal = face_ordinal as u32;
         let face = &brep.topology.faces[face_id];
         let surface = &brep.geometry.surfaces[face.surface_index];

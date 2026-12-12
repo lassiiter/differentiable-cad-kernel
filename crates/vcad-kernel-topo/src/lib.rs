@@ -304,6 +304,23 @@ impl Topology {
         solid_id
     }
 
+    /// Attach an internal boundary. Face orientations must already point
+    /// out of the material and into the cavity.
+    pub fn add_void_shell(&mut self, solid: SolidId, faces: Vec<FaceId>) -> ShellId {
+        let shell = self.add_shell(faces, ShellType::Void);
+        self.shells[shell].solid = Some(solid);
+        self.solids[solid].void_shells.push(shell);
+        shell
+    }
+
+    /// All material boundary faces, exterior first, then cavities.
+    pub fn solid_faces(&self, id: SolidId) -> impl Iterator<Item = FaceId> + '_ {
+        let solid = &self.solids[id];
+        std::iter::once(solid.outer_shell)
+            .chain(solid.void_shells.iter().copied())
+            .flat_map(|s| self.shells[s].faces.iter().copied())
+    }
+
     // =========================================================================
     // Euler operators
     // =========================================================================

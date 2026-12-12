@@ -341,7 +341,11 @@ fn extract_trim_param(entity: &stepperoni::StepEntity, idx: usize) -> Option<f64
 ///
 /// `trim_1` and `trim_2` are each a set of `trim_select` values; we extract the
 /// `PARAMETER_VALUE` when present (preferred over `CARTESIAN_POINT`).
-pub fn parse_trimmed_curve(file: &StepFile, id: u64) -> Result<TrimmedStepCurve, StepError> {
+fn parse_trimmed_curve_at(
+    file: &StepFile,
+    id: u64,
+    depth: usize,
+) -> Result<TrimmedStepCurve, StepError> {
     let entity = file.get(id).ok_or(StepError::MissingEntity(id))?;
 
     match entity.type_name.as_str() {
@@ -360,7 +364,7 @@ pub fn parse_trimmed_curve(file: &StepFile, id: u64) -> Result<TrimmedStepCurve,
                 .map(|e| e == "T")
                 .unwrap_or(true);
 
-            let basis = parse_curve(file, basis_id)?;
+            let basis = parse_curve_at(file, basis_id, depth + 1)?;
             Ok(TrimmedStepCurve {
                 basis: Box::new(basis),
                 trim1,
@@ -378,6 +382,13 @@ pub fn parse_trimmed_curve(file: &StepFile, id: u64) -> Result<TrimmedStepCurve,
 /// `BOUNDED_CURVE` supertypes (which appear as type aliases for `TRIMMED_CURVE`
 /// in some exporters) are also resolved.
 pub fn parse_curve(file: &StepFile, id: u64) -> Result<StepCurve, StepError> {
+    parse_curve_at(file, id, 0)
+}
+
+fn parse_curve_at(file: &StepFile, id: u64, depth: usize) -> Result<StepCurve, StepError> {
+    if depth >= 16 {
+        return Err(StepError::parser(Some(id), "excessive curve nesting"));
+    }
     let entity = file.get(id).ok_or(StepError::MissingEntity(id))?;
 
     match entity.type_name.as_str() {
@@ -386,7 +397,13 @@ pub fn parse_curve(file: &StepFile, id: u64) -> Result<StepCurve, StepError> {
         "B_SPLINE_CURVE_WITH_KNOTS" | "B_SPLINE_CURVE" | "BOUNDED_CURVE" => {
             parse_bspline_curve_any(file, id)
         }
-        "TRIMMED_CURVE" => Ok(StepCurve::Trimmed(parse_trimmed_curve(file, id)?)),
+        "TRIMMED_CURVE" => Ok(StepCurve::Trimmed(parse_trimmed_curve_at(file, id, depth)?)),
+        // OCCT associates a model-space curve with pcurves on adjacent
+        // surfaces. Sample the 3D representation, even for a closed edge
+        // whose start and end vertex coincide.
+        "SURFACE_CURVE" | "SEAM_CURVE" | "INTERSECTION_CURVE" => {
+            parse_curve_at(file, entity.entity_ref(1)?, depth + 1)
+        }
         // ELLIPSE: treat as unsupported for now — callers skip and fall back to straight-line edge
         other => Err(StepError::UnsupportedEntity(other.to_string())),
     }
@@ -565,7 +582,9 @@ ENDSEC;
 END-ISO-10303-21;
 "#;
         let file = parse_step(input);
-        let tc = parse_trimmed_curve(&file, 6).unwrap();
+        let StepCurve::Trimmed(tc) = parse_curve(&file, 6).unwrap() else {
+            panic!("expected a trimmed curve");
+        };
         assert!((tc.trim1).abs() < 1e-6);
         assert!((tc.trim2 - std::f64::consts::FRAC_PI_2).abs() < 1e-5);
         assert!(tc.sense_agreement);
@@ -583,11 +602,16 @@ DATA;
 #2 = DIRECTION('', (1.0, 0.0, 0.0));
 #3 = VECTOR('', #2, 5.0);
 #4 = LINE('', #1, #3);
+#5 = SURFACE_CURVE('', #4, (#12,#13), .PCURVE_S1.);
+#6 = SEAM_CURVE('', #4, (#12,#13), .PCURVE_S2.);
+#7 = SURFACE_CURVE('', #7, (#12,#13), .CURVE_3D.);
 ENDSEC;
 END-ISO-10303-21;
 "#;
         let file = parse_step(input);
-        let curve = parse_curve(&file, 4).unwrap();
-        assert!(matches!(curve, StepCurve::Line(_)));
+        for id in [4, 5, 6] {
+            assert!(matches!(parse_curve(&file, id), Ok(StepCurve::Line(_))));
+        }
+        assert!(parse_curve(&file, 7).is_err());
     }
 }

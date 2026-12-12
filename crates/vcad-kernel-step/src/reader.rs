@@ -781,7 +781,7 @@ impl<'a> StepReader<'a> {
         let mut geom = GeometryStore::new();
 
         let step_solid = parse_body(self.file, solid_id)?;
-        let step_shell = parse_shell(self.file, step_solid.outer_shell_id)?;
+        let mut step_shell = parse_shell(self.file, step_solid.outer_shell_id)?;
 
         if step_shell.face_ids.len() > MAX_FACES_PER_SOLID {
             return Err(StepError::UnsupportedEntity(format!(
@@ -806,14 +806,47 @@ impl<'a> StepReader<'a> {
                     .to_string(),
             );
         }
-        if !step_solid.void_shell_ids.is_empty() {
-            // Only the outer shell is imported: internal cavities are not
-            // visible, but the imported solid is filled where they were.
-            solid_report.notes.push(format!(
-                "BREP_WITH_VOIDS: {} internal void shell(s) not imported; volume excludes the cavities",
-                step_solid.void_shell_ids.len()
-            ));
+        // Use the same three passes and vertex/edge caches for every
+        // boundary. Keep shell membership and sense across face creation.
+        let mut membership = HashMap::new();
+        let mut cavities = Vec::new();
+        let mut seen_shells = HashSet::from([step_solid.outer_shell_id]);
+        let mut seen_faces: HashSet<_> = step_shell.face_ids.iter().copied().collect();
+        for &oriented in &step_solid.void_shell_ids {
+            self.check_cancelled()?;
+            let item = self.file.get(oriented).ok_or(StepError::MissingEntity(oriented))?;
+            if item.type_name != "ORIENTED_CLOSED_SHELL" {
+                return Err(StepError::type_mismatch("ORIENTED_CLOSED_SHELL", &item.type_name));
+            }
+            let inner_id = item.entity_ref(2)?;
+            let reversed = match item.enumeration(3)? {
+                "F" => true,
+                "T" => false,
+                _ => return Err(StepError::InvalidGeometry("invalid void orientation".into())),
+            };
+            if !seen_shells.insert(inner_id) {
+                solid_report.notes.push(format!(
+                    "BREP_WITH_VOIDS: 1 internal void ignored because shell #{inner_id} is reused"
+                ));
+                continue;
+            }
+            let inner = parse_shell(self.file, inner_id)?;
+            if !inner.is_closed || inner.face_ids.is_empty() {
+                return Err(StepError::InvalidGeometry("invalid internal shell".into()));
+            }
+            if step_shell.face_ids.len().saturating_add(inner.face_ids.len()) > MAX_FACES_PER_SOLID {
+                return Err(StepError::UnsupportedEntity("too many faces including cavities".into()));
+            }
+            for &face in &inner.face_ids {
+                if !seen_faces.insert(face) {
+                    return Err(StepError::InvalidGeometry("face shared between shells".into()));
+                }
+                membership.insert(face, (cavities.len(), reversed));
+            }
+            cavities.push(Vec::with_capacity(inner.face_ids.len()));
+            step_shell.face_ids.extend(inner.face_ids);
         }
+        solid_report.total_faces = step_shell.face_ids.len();
 
         // First pass: collect all vertices and surfaces
         for &face_id in &step_shell.face_ids {
@@ -885,6 +918,33 @@ impl<'a> StepReader<'a> {
 
             for bound in &step_face.bounds {
                 let loop_ = parse_edge_loop(self.file, bound.loop_id)?;
+                // Two opposing pairs of full circles at one torus corner
+                // describe periodic seams, not a trimmed patch. Keep them
+                // as four half-edges. Subdivision would turn them into
+                // apparent trim rails and discard most of the torus.
+                let periodic = if step_face.bounds.len() == 1
+                    && loop_.edge_ids.len() == 4
+                    && geom.surfaces[self.surface_map[&step_face.surface_id].0]
+                        .as_any().is::<vcad_kernel_geom::TorusSurface>()
+                {
+                    let uses = loop_.edge_ids.iter()
+                        .map(|&id| parse_oriented_edge(self.file, id))
+                        .collect::<Result<Vec<_>, _>>()?;
+                    let a = parse_edge_curve(self.file, uses[0].edge_id)?;
+                    let b = parse_edge_curve(self.file, uses[1].edge_id)?;
+                    a.id != b.id && a.start_vertex_id == a.end_vertex_id
+                        && b.start_vertex_id == b.end_vertex_id
+                        && a.start_vertex_id == b.start_vertex_id
+                        && (0..2).all(|j| {
+                            uses[j].edge_id == uses[j+2].edge_id
+                                && uses[j].orientation != uses[j+2].orientation
+                        })
+                        && [a.curve_id, b.curve_id].into_iter().all(|id| {
+                            matches!(parse_curve(self.file, id), Ok(StepCurve::Circle(_)))
+                        })
+                } else {
+                    false
+                };
                 for &oe_id in &loop_.edge_ids {
                     let oe = parse_oriented_edge(self.file, oe_id)?;
                     let edge = parse_edge_curve(self.file, oe.edge_id)?;
@@ -919,7 +979,7 @@ impl<'a> StepReader<'a> {
                             | Some(StepCurve::Trimmed(_))
                     );
 
-                    if needs_subdivision {
+                    if needs_subdivision && !periodic {
                         self.subdivide_curved_edge(
                             &mut topo,
                             &edge,
@@ -1155,11 +1215,22 @@ impl<'a> StepReader<'a> {
                 }
             }
 
+            let owner = membership.get(&face_id).copied();
+            if let Some((_, true)) = owner {
+                orientation = match orientation {
+                    Orientation::Forward => Orientation::Reversed,
+                    Orientation::Reversed => Orientation::Forward,
+                };
+            }
             let face_id = topo.add_face(outer, surface_idx, orientation);
             for inner in inner_loops {
                 topo.add_inner_loop(face_id, inner);
             }
-            vcad_face_ids.push(face_id);
+            if let Some((slot, _)) = owner {
+                cavities[slot].push(face_id);
+            } else {
+                vcad_face_ids.push(face_id);
+            }
         }
 
         if reused_half_edges > 0 {
@@ -1188,6 +1259,11 @@ impl<'a> StepReader<'a> {
         // `open_shell` flag is what says it bounds no volume.
         let shell_id = topo.add_shell(vcad_face_ids, ShellType::Outer);
         let solid_id = topo.add_solid(shell_id);
+        for faces in cavities {
+            if !faces.is_empty() {
+                topo.add_void_shell(solid_id, faces);
+            }
+        }
 
         // Chord subdivision loses the analytic curve but not the geometry —
         // note it once per solid rather than per face.
@@ -1791,8 +1867,8 @@ END-ISO-10303-21;
 
     #[test]
     fn test_read_brep_with_voids() {
-        // Onshape writes hollow bodies as BREP_WITH_VOIDS; the outer shell is
-        // imported and the dropped voids are reported, not silently lost.
+        // This malformed void references the exterior shell again.
+        // Do not duplicate its faces or turn the box into zero volume.
         let step_content = BOX_STEP
             .replace(
                 "#190 = MANIFOLD_SOLID_BREP('Box', #180);",

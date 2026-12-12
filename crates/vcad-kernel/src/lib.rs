@@ -2712,7 +2712,6 @@ impl Solid {
 
         let brep = self.brep()?;
         let topo = &brep.topology;
-        let shell = &topo.shells[topo.solids[brep.solid_id].outer_shell];
         // Quantised so that the same surface reached through different
         // booleans (and their rounding) lands on one key.
         let q = |x: f64, step: f64| (x / step).round() as i64;
@@ -2726,8 +2725,8 @@ impl Solid {
             Record(usize, bool),
         }
         let mut first: HashMap<Key, u32> = HashMap::new();
-        let mut groups = Vec::with_capacity(shell.faces.len());
-        for (ordinal, &face_id) in shell.faces.iter().enumerate() {
+        let mut groups = Vec::with_capacity(topo.faces.len());
+        for (ordinal, face_id) in topo.solid_faces(brep.solid_id).enumerate() {
             let face = &topo.faces[face_id];
             let reversed = face.orientation == Orientation::Reversed;
             let surface = brep.geometry.surfaces[face.surface_index].as_any();

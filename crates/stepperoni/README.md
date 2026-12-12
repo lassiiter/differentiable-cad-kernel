@@ -23,7 +23,7 @@ stepperoni = "0.1"
 
 ## Quick Start
 
-```rust,ignore
+```rust
 use stepperoni::parse;
 
 let step_data = br#"ISO-10303-21;
@@ -48,9 +48,13 @@ assert_eq!(point.type_name, "CARTESIAN_POINT");
 let name = point.args[0].as_string().unwrap();
 let coords = point.args[1].as_list().unwrap();
 let x = coords[0].as_real().unwrap();
+assert_eq!((name, x), ("origin", 0.0));
 
 // Find all entities of a type
 let directions = file.entities_of_type("DIRECTION");
+assert_eq!(directions.len(), 1);
+let placement = file.get(3).unwrap();
+assert_eq!(placement.args[2].as_entity_ref(), Some(2));
 ```
 
 ## API Overview

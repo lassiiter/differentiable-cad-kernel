@@ -4829,8 +4829,8 @@ mod tests {
             .collect()
     }
 
-    // Inspect the builder directly. Public lenient mode returns the
-    // original extrusion after a decline, hiding all candidate defects.
+    // Inspect the generic builder directly. The public whole-solid
+    // operation selects the axial construction for this profile.
     fn raw_arc_blend(extruded: &Solid) -> Solid {
         let brep = extruded.as_brep().unwrap();
         let edges = collect_fillet_target_edges(brep);
@@ -4964,8 +4964,8 @@ mod tests {
 
     #[test]
     fn test_fillet_on_extruded_arc_profile_never_returns_an_open_shell() {
-        // The raw candidate is inspected separately. The public result
-        // must remain closed even when the builder cannot join the blends.
+        // A declined lenient operation would also return a closed mesh.
+        // Require the actual reentrant fillet on the public path.
         use vcad_kernel_sketch::SketchProfile;
         let segments = porkchop_segments();
         let profile = SketchProfile::new(
@@ -5001,24 +5001,44 @@ mod tests {
         );
 
         let (filleted, report) = extruded.fillet_lenient(4.0);
-        if report.declined() {
-            assert_eq!(report.applied, 0);
-            assert!(report.edges.iter().all(|edge| edge.skipped.is_some()));
-            assert!(extruded.fillet(4.0).is_err());
+        assert!(!report.declined());
+        // Each cap rim consists of several topological edges per arc.
+        // All of those plus the six vertical corners must be blended.
+        let input = extruded.as_brep().unwrap();
+        let mut rims = 0;
+        let mut corners = 0;
+        let mut seen = std::collections::HashSet::new();
+        for edge in &report.edges {
+            assert!(seen.insert(edge.edge));
+            let (a, b) = edge_endpoints(input, edge.edge).unwrap();
+            if (a.z - b.z).abs() < 1e-9 {
+                rims += 1;
+            } else {
+                corners += 1;
+            }
         }
-        let face_count_after = match &filleted.repr {
-            SolidRepr::BRep(b) => b.topology.faces.len(),
-            _ => 0,
-        };
-        // Either the fillet genuinely added blend + vertex faces, or its
-        // AABB guard kicked in and handed back the input unchanged. Both
-        // are acceptable end states — the explicit failure mode we're
-        // guarding against is geometry flying hundreds of units outside
-        // the input bounding box.
-        assert!(
-            face_count_after >= face_count_before,
-            "face count regressed: before={face_count_before} after={face_count_after}"
-        );
+        assert_eq!(corners, 6);
+        assert_eq!(rims, input.topology.edges.len() - 6);
+        assert_eq!(report.requested, seen.len());
+        assert_eq!(report.applied, report.requested);
+        assert!(report.edges.iter().all(|edge| edge.skipped.is_none()));
+
+        // Six rim arcs and six rounded junctions each have an upper and
+        // a lower torus band. Count only faces used by the outer shell.
+        use vcad_kernel_geom::SurfaceKind;
+        let result = filleted.as_brep().expect("analytic arc blend");
+        let shell = &result.topology.shells[result.topology.solids[result.solid_id].outer_shell];
+        let mut counts = [0; 3];
+        for id in &shell.faces {
+            let face = &result.topology.faces[*id];
+            match result.geometry.surfaces[face.surface_index].surface_type() {
+                SurfaceKind::Plane => counts[0] += 1,
+                SurfaceKind::Cylinder => counts[1] += 1,
+                SurfaceKind::Torus => counts[2] += 1,
+                other => panic!("unexpected surface on rounded arc profile: {other:?}"),
+            }
+        }
+        assert_eq!(counts, [2, 12, 24]);
 
         // Tessellate and assert every vertex lands inside a generous AABB
         // around the input kidney (max radius ~50, extrude 18). This

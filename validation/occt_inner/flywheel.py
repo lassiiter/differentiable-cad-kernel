@@ -90,8 +90,8 @@ def check(p, x, label):
                 ok=step["ok"] and all(z["ok"] for z in probes))
 
 
-def main(output):
-    raw = text("fly22.log")
+def main(output, run=22):
+    raw = text(f"fly{run}.log")
     assert "1 passed" in raw
     history = [dict(index=int(i), x=[float(a), float(b)], objective=float(j))
                for i, a, b, j in re.findall(r"iter (\d+): theta \(([\d.]+), ([\d.]+)\) J ([\d.]+)", raw)]
@@ -113,7 +113,7 @@ def main(output):
     m = dcad.Model()
     p = m.compile(shape([m.param(k, v) for k, v in zip(["bore", "lightening"], start)], m))
     data = dict(environment=environment(), rust=dict(log=raw, history=history,
-                exe_sha256=json.loads(text("fly22hash.json").lstrip("\ufeff"))["Hash"]),
+                exe_sha256=json.loads(text(f"fly{run}hash.json").lstrip("\ufeff"))["Hash"]),
                 observables=["mass_at_unit_density", "Izz_centroid"], initial_mass=ref,
                 analytic_target=target, optimum=optimum, optimum_gradient=grad(optimum),
                 optimum_objective=objective(optimum), rounded_objective=objective(end),
@@ -126,4 +126,4 @@ def main(output):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main(Path(sys.argv[1])))
+    raise SystemExit(main(Path(sys.argv[1]), int(sys.argv[2]) if len(sys.argv)>2 else 22))

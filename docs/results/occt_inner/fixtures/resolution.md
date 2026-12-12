@@ -1,5 +1,7 @@
 # Explicit circle resolution and cracked cylinders
 
+[Round 31](probe_and_caps.md) addresses both failures carried forward below. It also rechecks the cone and loft reproducers and the two-start inverse fit.
+
 Round 30 raises the ceiling for explicitly requested circular subdivisions to 512, matching the canonical grid. Tolerance-driven refinement alone retains its 256 limit. [Round 29](resolution29.json) uses kernel `c73850372e92db3c8583362dfce806574ad5decd`. [Round 30](resolution30.json) uses the source committed with this file. The JSON records the imported extension hashes and compares the native mesh with OCCT solids and independent inscribed polygons.
 
 ## Cylinder of radius 6 mm and height 15 mm

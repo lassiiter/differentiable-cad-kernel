@@ -72,7 +72,7 @@ pub use second_order::{
     SecondOrderSeeding,
 };
 pub use synthesize::{
-    prepare_synthesis, synthesize_all, synthesize_from_builds, synthesize_seeding,
+    prepare_synthesis, probe_interval, synthesize_all, synthesize_from_builds, synthesize_seeding,
     PreparedSynthesis,
 };
 pub use vcad_kernel_tessellate::frozen::mesh_volume;
@@ -133,6 +133,14 @@ pub enum DiffError {
         /// Length of the θ vector.
         len: usize,
     },
+    /// A numerical seed needs two distinct, finite parameter values
+    /// bracketing the current value at the requested step size.
+    InvalidProbe {
+        /// Parameter value at the center of the probe.
+        value: f64,
+        /// Requested half-width.
+        h: f64,
+    },
     /// Seeding synthesis met a surface kind outside the seed vocabulary
     /// (plane / cylinder / sphere / cone / torus are expressible as
     /// [`SurfaceSeed`]s; NURBS and bilinear patches are not).
@@ -152,6 +160,10 @@ impl std::fmt::Display for DiffError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             DiffError::Frozen(e) => write!(f, "{e}"),
+            DiffError::InvalidProbe { value, h } => write!(
+                f,
+                "no representable two-sided probe at {value} with step {h}"
+            ),
             DiffError::DowncastFailed(kind) => {
                 write!(f, "surface of kind {kind:?} failed to downcast")
             }

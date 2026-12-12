@@ -2000,6 +2000,18 @@ mod tests {
     }
 
     #[test]
+    fn circular_caps_share_the_wall_limit() {
+        let cyl = make_cylinder(6., 15., 32);
+        for n in [384, 512, 513, 768] {
+            let params = TessellationParams::from_segments(n);
+            let plan = capture_plan(&cyl, &params).unwrap();
+            let mesh = evaluate_plan(&cyl, &plan).unwrap();
+            assert_eq!(mesh.open_edge_count(), 0, "request {n}");
+            assert_eq!(mesh.triangles.len(), 4 * n.min(512) as usize);
+        }
+    }
+
+    #[test]
     fn cylinder_plan_is_watertight_and_frozen() {
         let params = TessellationParams {
             circle_segments: 24,

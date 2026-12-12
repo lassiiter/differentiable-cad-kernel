@@ -8996,8 +8996,8 @@ pub fn tessellate_disk(
 
 /// Tessellate a degenerate circular cap face: a planar face whose outer
 /// loop has ≤ 1 vertex (a full-circle edge anchored at one point), with or
-/// without inner loops (holes). Samples the outer circle into a
-/// `params.circle_segments`-gon; holes use the hole-aware CDT path.
+/// without inner loops (holes). Apply the same resolution limits as
+/// the wall, including for over-budget requests. Holes use the CDT path.
 ///
 /// Shared by [`tessellate_brep`] and the frozen-tessellation capture, so
 /// the two can never drift apart on this special case.
@@ -9029,6 +9029,7 @@ fn tessellate_degenerate_cap(
     };
     let normal = plane.normal(Point2::origin());
     let y_dir = normal.as_ref().cross(x_dir);
+    let segments = params.circle_segments_for_radius(r);
 
     if face.inner_loops.is_empty() {
         return tessellate_disk_general(
@@ -9036,7 +9037,7 @@ fn tessellate_degenerate_cap(
             r,
             x_dir,
             y_dir,
-            params.circle_segments,
+            segments,
             reversed,
             precise,
         );
@@ -9046,7 +9047,7 @@ fn tessellate_degenerate_cap(
     // e.g. a cylinder cap after boolean subtraction.
     // Sample the outer circle into a polygon and use
     // hole-aware CDT tessellation.
-    let n = params.circle_segments as usize;
+    let n = segments as usize;
     let mut outer_3d = Vec::with_capacity(n);
     for i in 0..n {
         let theta = 2.0 * PI * (i as f64) / (n as f64);
@@ -9106,6 +9107,7 @@ fn tessellate_degenerate_cap(
                 }
                 let hx = (*p - center).normalize();
                 let hy = normal.as_ref().cross(hx);
+                let n = params.circle_segments_for_radius(ri) as usize;
                 (0..n)
                     .map(|i| {
                         let theta = 2.0 * PI * (i as f64) / (n as f64);

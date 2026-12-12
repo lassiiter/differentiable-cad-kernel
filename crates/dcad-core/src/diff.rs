@@ -343,10 +343,12 @@ impl Capture {
         k: usize,
         probe_h: f64,
     ) -> Result<ParamSeeding, CoreError> {
+        let (lo, hi, probe_h) = vcad_kernel_diff::probe_interval(self.theta[k], probe_h)
+            .map_err(|e| CoreError::from_diff(e, format!("synthesize_seeding param[{k}]")))?;
         let mut theta_plus = self.theta.clone();
-        theta_plus[k] += probe_h;
+        theta_plus[k] = hi;
         let mut theta_minus = self.theta.clone();
-        theta_minus[k] -= probe_h;
+        theta_minus[k] = lo;
 
         let build_side = |t: &[f64]| -> Result<BRepSolid, CoreError> {
             match &self.base_solids {

@@ -635,10 +635,12 @@ fn local_node_probe(
         Err(e) => return Err(CoreError::Diff(e.to_string())),
     };
 
+    let (lo, hi, probe_h) = vcad_kernel_diff::probe_interval(theta[k], probe_h)
+        .map_err(|e| CoreError::from_diff(e, format!("local_probe node[{node_idx}] param[{k}]")))?;
     let mut theta_plus = theta.to_vec();
-    theta_plus[k] += probe_h;
+    theta_plus[k] = hi;
     let mut theta_minus = theta.to_vec();
-    theta_minus[k] -= probe_h;
+    theta_minus[k] = lo;
 
     let (plus_res, minus_res) = rayon::join(
         || program.build_node_incremental(&theta_plus, node_idx, k, base_solids),

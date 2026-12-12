@@ -987,6 +987,31 @@ pub fn synthesize_all(
         .collect()
 }
 
+/// Endpoints and effective half-width of a central parameter probe.
+/// Rounding the two endpoints can change their separation, especially
+/// when the probe step is small compared with the nominal parameter.
+pub fn probe_interval(value: f64, h: f64) -> Result<(f64, f64, f64), DiffError> {
+    let lo = value - h;
+    let hi = value + h;
+    let span = hi - lo;
+    if !(lo < value && value < hi && span.is_finite() && 0.5 * span > 0.0) {
+        return Err(DiffError::InvalidProbe { value, h });
+    }
+    Ok((lo, hi, 0.5 * span))
+}
+
+#[test]
+fn numerical_probes_use_the_represented_span() {
+    let (lo, hi, step) = probe_interval(18., 1e-6).unwrap();
+    assert_ne!(step, 1e-6);
+    assert_eq!((hi - lo) / (2. * step), 1.);
+    for h in [0., -1., 1e-20, f64::MAX, f64::NAN, f64::INFINITY] {
+        assert!(probe_interval(18., h).is_err());
+    }
+    // A step between the lower and upper half-ULPs at a power of two.
+    assert!(probe_interval(32., 2.5e-15).is_err());
+}
+
 /// Core probe: given a prepared base, difference parameter `k`.
 fn synthesize_one(
     build: &dyn Fn(&[f64]) -> BRepSolid,
@@ -995,10 +1020,11 @@ fn synthesize_one(
     k: usize,
     h: f64,
 ) -> Result<ParamSeeding, DiffError> {
+    let (lo, hi, h) = probe_interval(theta[k], h)?;
     let mut theta_plus = theta.to_vec();
-    theta_plus[k] += h;
+    theta_plus[k] = hi;
     let mut theta_minus = theta.to_vec();
-    theta_minus[k] -= h;
+    theta_minus[k] = lo;
     let plus = build(&theta_plus);
     let minus = build(&theta_minus);
     synthesize_from_builds(prepared, &plus, &minus, h)

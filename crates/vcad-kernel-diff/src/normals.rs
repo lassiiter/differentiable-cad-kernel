@@ -261,7 +261,100 @@ pub fn evaluate_corner_normals(
     brep: &BRepSolid,
     plan: &FrozenPlan,
 ) -> Result<Vec<Vec3>, DiffError> {
-    evaluate_corner_normals_at(brep, plan, &plan.base_positions)
+    corner_normals_at(brep, plan, &plan.base_positions, false)
+}
+
+// When a cut destroys the sector strips, the traversal order of the
+// surviving faces can change without a change of topology. Recover each
+// face by incidence with its replayed topology vertices. A face normal
+// alone cannot distinguish the two meridians at a half turn.
+fn clipped_faces(
+    brep: &BRepSolid,
+    plan: &FrozenPlan,
+    positions: &[Point3],
+    faces: &mut [vcad_kernel_topo::FaceId],
+) -> Result<(), FrozenError> {
+    use std::collections::{BTreeSet, HashMap};
+    use vcad_kernel_tessellate::frozen::NodeRecipe;
+    let topo = &brep.topology;
+    if !topo
+        .partial_turn
+        .as_ref()
+        .is_some_and(|t| t.strips.is_empty())
+    {
+        return Ok(());
+    }
+    // Topology nodes in a replay are copied directly from the rebuilt
+    // vertex table. Canonicalize signed zero without rounding coordinates.
+    let key = |p: Point3| [p.x, p.y, p.z].map(|x| if x == 0. { 0 } else { x.to_bits() });
+    let mut owners = HashMap::new();
+    for &id in faces.iter() {
+        let f = &topo.faces[id];
+        for ring in std::iter::once(f.outer_loop).chain(f.inner_loops.iter().copied()) {
+            for h in topo.loop_half_edges(ring) {
+                let p = topo.vertices[topo.half_edges[h].origin].point;
+                owners
+                    .entry(key(p))
+                    .or_insert_with(BTreeSet::new)
+                    .insert(id);
+            }
+        }
+    }
+    // Callers may be sampling normals away from the actual vertices.
+    // Recover incidence from the B-rep replay in that case, still
+    // evaluating the normals themselves at the supplied coordinates.
+    let replay;
+    let positions = if plan.nodes.iter().zip(positions).any(|(r, &p)| {
+        matches!(r, NodeRecipe::TopoVertex { .. }) && !owners.contains_key(&key(p))
+    }) {
+        replay = vcad_kernel_tessellate::frozen::evaluate_plan(brep, plan)?;
+        &replay.positions[..]
+    } else {
+        positions
+    };
+    let missing = || FrozenError::UnsupportedFace {
+        reason: "clipped sector face lacks a unique vertex correspondence",
+    };
+    let mut candidates = vec![None; faces.len()];
+    for &(node, slot) in &plan.corners {
+        if !matches!(
+            plan.nodes.get(node as usize),
+            Some(NodeRecipe::TopoVertex { .. })
+        ) {
+            continue;
+        }
+        let p = positions
+            .get(node as usize)
+            .ok_or(FrozenError::RecipeOutOfRange)?;
+        let adjacent = owners.get(&key(*p)).ok_or_else(missing)?;
+        let set = candidates
+            .get_mut(slot as usize)
+            .ok_or(FrozenError::RecipeOutOfRange)?;
+        set.get_or_insert_with(|| adjacent.clone())
+            .retain(|id| adjacent.contains(id));
+    }
+    // Some patches share all vertices of a smaller neighbor. A face
+    // already forced by another slot cannot also own this one. Propagate
+    // singletons until the entire bijection is forced or the remaining
+    // slots are ambiguous. Never break a tie by iteration order.
+    let mut used = BTreeSet::new();
+    while used.len() < faces.len() {
+        let previous = used.len();
+        for (slot, candidate) in candidates.iter_mut().enumerate() {
+            let Some(ids) = candidate else { continue };
+            ids.retain(|id| !used.contains(id));
+            if ids.len() == 1 {
+                let id = *ids.first().unwrap();
+                faces[slot] = id;
+                used.insert(id);
+                *candidate = None;
+            }
+        }
+        if used.len() == previous {
+            return Err(missing());
+        }
+    }
+    Ok(())
 }
 
 /// Evaluate exact analytical unit outward normals for every split corner in
@@ -272,7 +365,19 @@ pub fn evaluate_corner_normals_at(
     plan: &FrozenPlan,
     positions: &[Point3],
 ) -> Result<Vec<Vec3>, DiffError> {
-    let ci = checked_index(brep, plan)?;
+    corner_normals_at(brep, plan, positions, true)
+}
+
+fn corner_normals_at(
+    brep: &BRepSolid,
+    plan: &FrozenPlan,
+    positions: &[Point3],
+    replay: bool,
+) -> Result<Vec<Vec3>, DiffError> {
+    let mut ci = checked_index(brep, plan)?;
+    if replay {
+        clipped_faces(brep, plan, positions, &mut ci.faces)?;
+    }
     let topo = &brep.topology;
     let mut normals = Vec::with_capacity(plan.corners.len());
     for (corner, &(node_idx, face_slot)) in plan.corners.iter().enumerate() {

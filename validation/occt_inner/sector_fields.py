@@ -17,7 +17,7 @@ N = 192
 LIMIT = 1e-6
 
 
-def expected(kind,z,n=N):
+def expected(kind,z,n=N,levels=1):
     a,b,h,angle,pose = z
     verts = points(kind,a,b,h)
     q = np.linspace(0.,np.radians(angle),n+1)
@@ -44,19 +44,32 @@ def expected(kind,z,n=N):
                 n = np.array([-np.sign(dr)*up])
             corners.extend(ring)
             normals.extend(n)
+    for (r,t),(s,w) in zip(verts,verts[1:]+verts[:1]):
+        if t==w or r==s==0:
+            continue
+        # Interior wall columns only. Both end cuts retain one edge
+        # between their two profile vertices, as on a partial cylinder.
+        dr,dt = s-r,w-t
+        norm = (dt*radial[1:-1]-dr*up)/np.hypot(dt,dr)
+        for k in range(1,levels):
+            f = k/levels
+            ring = (r+f*dr)*radial[1:-1]+(t+f*dt)*up
+            positions.extend(ring)
+            corners.extend(ring)
+            normals.extend(norm)
     return rotation.apply(positions), rotation.apply(corners), rotation.apply(normals)
 
 
-def check(kind,x,reverse,count=N):
+def check(kind,x,reverse,count=N,levels=1):
     p = make(kind,x,reverse)
     def match(t):
         z = t.detach().numpy()
-        v,f,n,af,_,meta = p.forward_with_normals(t,circle_segments=count,height_segments=2,
+        v,f,n,af,_,meta = p.forward_with_normals(t,circle_segments=count,height_segments=levels,
                                                  mesh_dtype=torch.float64,retain_handle=True)
         lookup = np.full(len(n),-1,dtype=int)
         lookup[af.numpy()] = f.numpy()
         assert np.all(lookup>=0) and np.array_equal(lookup[af.numpy()],f.numpy())
-        pos, corners, normal = expected(kind,z,count)
+        pos, corners, normal = expected(kind,z,count,levels)
         vv, nn = v.detach().numpy(),n.detach().numpy()
         err, ids = cKDTree(vv).query(pos)
         nc, idx = cKDTree(np.c_[vv[lookup],nn]).query(np.c_[corners,normal])
@@ -77,7 +90,7 @@ def check(kind,x,reverse,count=N):
     def dot(pos,normals):
         return np.array([(pos*w[0]).sum(),(normals*w[1]).sum()])
     def sample(z):
-        pos,_,normals = expected(kind,z,count)
+        pos,_,normals = expected(kind,z,count,levels)
         u,m,ix,jx,_,report = match(torch.tensor(z))
         assert report["ok"], report
         def frozen(fn):
@@ -100,12 +113,14 @@ def check(kind,x,reverse,count=N):
 if __name__ == "__main__":
     dest = Path(sys.argv[1])
     count = int(sys.argv[2]) if len(sys.argv)>2 else N
-    data = dict(environment=environment(),parameters=NAMES,axis=AXIS,segments=count,seed=SEED,limit=LIMIT,cases=[])
+    levels = int(sys.argv[3]) if len(sys.argv)>3 else 1
+    data = dict(environment=environment(),parameters=NAMES,axis=AXIS,segments=count,height=levels,
+                seed=SEED,limit=LIMIT,cases=[])
     for kind in CASES:
         dims = [12.,7.,14.] if kind in ("tube","frustum","tip") else [9.,12.,18.]
         for angle,pose,reverse in [(90.,0.,False),(227.5,31.,True)]:
             x = np.array([*dims,angle,pose])
-            row = attempt(lambda:check(kind,x,reverse,count))
+            row = attempt(lambda:check(kind,x,reverse,count,levels))
             row.update(kind=kind,x=x,reverse=reverse)
             print(kind,angle,row["ok"],row.get("exception","")[:140],row.get("pos_mm"),
                   row.get("corner_error"),row.get("normal_count"),row.get("expected_normals"),flush=True)

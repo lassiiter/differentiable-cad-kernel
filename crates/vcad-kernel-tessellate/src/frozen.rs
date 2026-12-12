@@ -1253,7 +1253,9 @@ fn tessellate_face_for_capture(
     let face = &topo.faces[face_id];
     let surface = &brep.geometry.surfaces[face.surface_index];
     let reversed = face.orientation == Orientation::Reversed;
-    if let Some(mesh) = crate::partial_strip(topo, &brep.geometry, face_id, params, Some((precise, rims))) {
+    if let Some(mesh) = crate::partial_strip(
+        topo, &brep.geometry, face_id, params, Some((precise, rims)), Some(rulings),
+    ) {
         return mesh;
     }
     if let Some(grid) = face.bezier_grid {

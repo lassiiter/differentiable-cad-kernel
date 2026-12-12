@@ -21,7 +21,8 @@ def motion(p,z):
     v,f,meta = call(t)
     g = torch.autograd.grad(metrics(v,f)[0],t)[0].numpy()
     # Exact volume of the inscribed tube. The angular grid stays fixed.
-    steps = len(v)//4-1
+    steps = 192
+    assert len(v)==4*(steps+1)+2*(steps-1)
     a = np.radians(z[3])/steps
     b = steps*np.sin(a)
     jac = np.array([z[0]*z[2]*b,-z[1]*z[2]*b,(z[0]**2-z[1]**2)*b/2,

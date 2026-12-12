@@ -57,7 +57,7 @@ def check(kind, z, n):
     return check_model(program(kind, z), z, n, lambda t: reference(kind, t), lambda t: analytic(kind, t))
 
 
-def check_model(p, z, n, make_ref, formula_at):
+def check_model(p, z, n, make_ref, formula_at, steps=(1e-4, 5e-5)):
     def native(t):
         return p(t, circle_segments=n, height_segments=2, mesh_dtype=torch.float64,
                  retain_handle=True)
@@ -83,7 +83,7 @@ def check_model(p, z, n, make_ref, formula_at):
         frozen = torch.tensor(np.frombuffer(buf, dtype=np.float64).reshape(-1, 3))
         return dict(x=t, same_faces=torch.equal(f, ff), fresh=metrics(vf, ff).numpy(),
                     frozen=metrics(frozen, f).numpy(), occt=occt(t))
-    for h in [1e-4, 5e-5]:
+    for h in steps:
         for i, e in enumerate(h*np.eye(len(z))):
             lo, hi = sample(z-e), sample(z+e)
             fd = {k: (hi[k]-lo[k])/(2*h) for k in ("fresh", "frozen", "occt")}

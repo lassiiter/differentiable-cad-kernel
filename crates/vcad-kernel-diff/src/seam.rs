@@ -1007,17 +1007,26 @@ fn partial_turn_transports_material_angles_and_their_pullbacks() {
 
     let profile = SketchProfile::rectangle(Point3::new(5., 0., 0.), Vec3::x(), Vec3::z(), 3., 10.);
     let build = |a| revolve(&profile, Point3::origin(), Vec3::z(), a).unwrap();
-    for (degrees, count) in [0.1_f64, 90., 180., 227.5, 359.999]
+    for (degrees, count, height) in [0.1_f64, 90., 180., 227.5, 359.999]
         .into_iter()
-        .flat_map(|angle| [79, 192, 512, 768].map(|n| (angle, n)))
+        .flat_map(|angle| {
+            [(79, 1), (79, 5), (192, 1), (512, 1), (512, 2), (768, 1)]
+                .map(|(n, h)| (angle, n, h))
+        })
     {
         let a = degrees.to_radians();
         let h = 1e-7;
         let base = build(a);
         let plus = build(a + h);
         let minus = build(a - h);
-        let plan = capture_plan(&base, &TessellationParams::from_segments(count)).unwrap();
-        assert_eq!(plan.nodes.len(), 4 * (count.min(512) as usize + 1));
+        let mut params = TessellationParams::from_segments(count);
+        params.height_segments = height;
+        let plan = capture_plan(&base, &params).unwrap();
+        let intervals = count.min(512) as usize;
+        let interior = 2 * (intervals - 1) * (height as usize - 1);
+        assert_eq!(plan.nodes.len(), 4 * (intervals + 1) + interior);
+        assert_eq!(plan.rulings().count(), interior);
+        assert_eq!(plan.triangles.len(), 2 * plan.nodes.len() - 4);
         let prepared = crate::prepare_synthesis(&base).unwrap();
         let seed = crate::synthesize_from_builds(&prepared, &plus, &minus, h).unwrap();
         let seam = evaluate_with_sensitivity(&base, &plan, &seed).unwrap();
@@ -1038,7 +1047,6 @@ fn partial_turn_transports_material_angles_and_their_pullbacks() {
         }
         let pullback = crate::evaluate_with_pullback(&base, &plan, &weights).unwrap();
         assert!((pullback.contract_checked(&seed).unwrap() - expected).abs() < 1e-5);
-        let intervals = seam.positions.len() / 4 - 1;
         let dv = 0.5 * 10. * (64. - 25.) * (a / intervals as f64).cos();
         assert!((volume_with_derivative(&seam).1 - dv).abs() < 1e-5);
     }

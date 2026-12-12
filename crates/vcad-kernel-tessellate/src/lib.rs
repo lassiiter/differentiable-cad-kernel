@@ -2530,6 +2530,7 @@ fn partial_strip(
     id: FaceId,
     params: &TessellationParams,
     mut capture: Option<(&mut Vec<Point3>, &mut Vec<Option<RimSample>>)>,
+    mut rulings: Option<&mut Vec<Ruling>>,
 ) -> Option<TriangleMesh> {
     let turn = topo.partial_turn.as_ref()?;
     let [a, b] = turn.strips.get(&id)?;
@@ -2546,6 +2547,19 @@ fn partial_strip(
     let support = geom.surfaces[face.surface_index].as_ref();
     let mut mesh = TriangleMesh::new();
     let mut points = Vec::new();
+    let mut add = |points: &mut Vec<Point3>, p: Point3, recipe: Option<RimSample>| {
+        let uv = frozen::invert_uv(support, &p).unwrap_or(Point2::new(0., 0.));
+        let normal = *support.normal(uv);
+        let n = if face.orientation == Orientation::Reversed { -normal } else { normal };
+        let index = points.len() as u32;
+        points.push(p);
+        mesh.vertices.extend([p.x as f32, p.y as f32, p.z as f32]);
+        mesh.normals.extend([n.x as f32, n.y as f32, n.z as f32]);
+        if let Some((_, recipes)) = capture.as_mut() {
+            recipes.push(recipe);
+        }
+        index
+    };
     let mut rail = |ids: &[vcad_kernel_topo::VertexId]| -> Option<Vec<u32>> {
         let steps = ids.len() - 1;
         let collapsed = ids[0] == ids[steps];
@@ -2561,16 +2575,7 @@ fn partial_strip(
                 };
                 (rim.point(topo, geom)?, Some(rim))
             };
-            let uv = frozen::invert_uv(support, &p).unwrap_or(Point2::new(0., 0.));
-            let normal = *support.normal(uv);
-            let n = if face.orientation == Orientation::Reversed { -normal } else { normal };
-            let index = points.len() as u32;
-            points.push(p);
-            mesh.vertices.extend([p.x as f32, p.y as f32, p.z as f32]);
-            mesh.normals.extend([n.x as f32, n.y as f32, n.z as f32]);
-            if let Some((_, recipes)) = capture.as_mut() {
-                recipes.push(recipe);
-            }
+            let index = add(&mut points, p, recipe);
             indices.push(index);
             if collapsed {
                 indices.resize(count + 1, index);
@@ -2580,13 +2585,44 @@ fn partial_strip(
         Some(indices)
     };
     let (left, right) = (rail(a)?, rail(b)?);
-    for (a, b) in left.windows(2).zip(right.windows(2)) {
-        if a[0] != a[1] {
-            mesh.indices.extend([a[0], a[1], b[1]]);
+    let height = if matches!(support.surface_type(), SurfaceKind::Cylinder | SurfaceKind::Cone) {
+        params.height_segments.max(1) as usize
+    } else {
+        1
+    };
+    let mut previous = Vec::new();
+    for j in 0..=count {
+        let (start, end) = (left[j], right[j]);
+        let mut column = Vec::with_capacity(height + 1);
+        column.push(start);
+        for k in 1..height {
+            let index = if j == 0 || j == count {
+                // Keep a single edge against each planar meridian. Collapse
+                // this column to a fan rooted at the non-apex endpoint.
+                if left[0] == left[count] { end } else { start }
+            } else {
+                let t = k as f64 / height as f64;
+                let p = points[start as usize];
+                let q = points[end as usize];
+                let mid = add(&mut points, p + (q - p) * t, None);
+                if let Some(samples) = rulings.as_mut() {
+                    samples.push((mid, start, end, t));
+                }
+                mid
+            };
+            column.push(index);
         }
-        if b[0] != b[1] {
-            mesh.indices.extend([a[0], b[1], b[0]]);
+        column.push(end);
+        for (u, v) in previous.windows(2).zip(column.windows(2)) {
+            let mut triangle = |a, b, c| {
+                if a != b && b != c && a != c {
+                    mesh.indices.extend([a, b, c]);
+                }
+            };
+            triangle(u[0], v[0], v[1]);
+            triangle(u[0], v[1], u[1]);
         }
+        previous = column;
     }
     if let Some((buf, _)) = capture {
         buf.extend(points);
@@ -2602,7 +2638,7 @@ fn tessellate_face(
     face_id: FaceId,
     params: &TessellationParams,
 ) -> TriangleMesh {
-    if let Some(mesh) = partial_strip(topo, geom, face_id, params, None) {
+    if let Some(mesh) = partial_strip(topo, geom, face_id, params, None, None) {
         return mesh;
     }
     let face = &topo.faces[face_id];

@@ -1,0 +1,1369 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "88ea29ab0176653bae010a483421522e9a1778e6d9c3860e5c60c75ec1656f31",
+      "autograd.py": "8a68710fd4e325be3c68cb709f6fbc0c1a2ec412625bfc479cc6f08ad1f798c0",
+      "cad.py": "9f9aa2bb75855ff79b9ba21f5652b8760d53fd442700f59e3ca2f7ebd7058c66",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "parameters": [
+    "sweep_deg",
+    "pose_deg",
+    "uniform_scale",
+    "mirror_x",
+    "translate_z"
+  ],
+  "segments": 257,
+  "limits": {
+    "frozen": 1e-06,
+    "fresh": 1e-06,
+    "occt": 0.002,
+    "formula": 0.002,
+    "occt_fd": 1e-07
+  },
+  "scale": [
+    100.0,
+    10.0,
+    0.1,
+    0.1,
+    0.1
+  ],
+  "steps": [
+    0.0001,
+    5e-05
+  ],
+  "cases": [
+    {
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          2294.9412874289783,
+          3.735587765755325,
+          8.570965008959428,
+          8.211257038656704,
+          27.100226996628663,
+          7.262590945969542,
+          1.6516243611894907,
+          8.249221330079665,
+          -5.928346797913181,
+          25.93516409822431
+        ],
+        "area_mm2": 1194.9271310142985,
+        "error": {
+          "volume_rel": 1.981520631387992e-16,
+          "area_rel": 2.220446049250313e-16,
+          "center_mm": 1.831026719408895e-15,
+          "covariance_mm2": 6.039613253960852e-14
+        }
+      },
+      "mesh": {
+        "moments": [
+          2294.8836855204154,
+          3.7356315788168617,
+          8.570834733336332,
+          8.211218441953594,
+          27.099588302473947,
+          7.262374954065855,
+          1.651743783802857,
+          8.249041684065546,
+          -5.928328750793156,
+          25.935137087469258
+        ],
+        "area_mm2": 1194.9163701931698,
+        "error": {
+          "volume_rel": 2.5099512950018647e-05,
+          "area_rel": 9.005420371854811e-06,
+          "center_mm": 0.00014276213722553494,
+          "covariance_mm2": 0.000638694154673658
+        },
+        "ok": true,
+        "vertices": 770,
+        "triangles": 1536,
+        "min_area": 0.36293074480013626,
+        "bad_directed_edges": 0
+      },
+      "gradient": {
+        "ok": false,
+        "exception": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 258's capture-time position (nearest at 1.200e-3 mm); node correspondence across the perturbation is lost\")"
+      },
+      "boundary": {
+        "forward": {
+          "samples": 44,
+          "max_mm": 7.32410687763558e-15,
+          "worst": [
+            4.665831875692079,
+            10.61624537702824,
+            17.989152281079477
+          ]
+        },
+        "reverse": {
+          "samples": 44,
+          "max_mm": 7.32410687763558e-15,
+          "worst": [
+            4.665831875692077,
+            10.61624537702824,
+            17.98915228107947
+          ]
+        },
+        "ok": true
+      },
+      "ok": false,
+      "kind": "tube",
+      "x": [
+        90.0,
+        31.0,
+        1.3,
+        2.5,
+        -3.5
+      ]
+    },
+    {
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          4589.882574857955,
+          10.71248938794402,
+          5.413436694083409,
+          5.750623146900898,
+          66.16220543497342,
+          -22.553481923938772,
+          -14.66839274526861,
+          27.236254519867543,
+          5.738392535477483,
+          32.588012924292045
+        ],
+        "area_mm2": 2153.2542620285963,
+        "error": {
+          "volume_rel": 1.9815206313879927e-16,
+          "area_rel": 4.440892098500626e-16,
+          "center_mm": 5.617333549722722e-15,
+          "covariance_mm2": 4.263256414560601e-14
+        }
+      },
+      "mesh": {
+        "moments": [
+          4589.421769999038,
+          10.712314401690959,
+          5.413074095297704,
+          5.750592282520659,
+          66.15572912878731,
+          -22.55135245404611,
+          -14.666276620824767,
+          27.233629945859363,
+          5.737293472715727,
+          32.58723697866367
+        ],
+        "area_mm2": 2153.168176803666,
+        "error": {
+          "volume_rel": 0.00010039578385776945,
+          "area_rel": 3.997912668707304e-05,
+          "center_mm": 0.0004037953418825529,
+          "covariance_mm2": 0.006476306186058878
+        },
+        "ok": true,
+        "vertices": 770,
+        "triangles": 1536,
+        "min_area": 0.7258068335651034,
+        "bad_directed_edges": 0
+      },
+      "gradient": {
+        "ok": false,
+        "exception": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 258's capture-time position (nearest at 1.200e-3 mm); node correspondence across the perturbation is lost\")"
+      },
+      "boundary": {
+        "forward": {
+          "samples": 44,
+          "max_mm": 9.565974336450906e-15,
+          "worst": [
+            4.6658318756920565,
+            10.616245377028243,
+            17.989152281079473
+          ]
+        },
+        "reverse": {
+          "samples": 44,
+          "max_mm": 7.53644380168212e-15,
+          "worst": [
+            4.665831875692077,
+            10.61624537702824,
+            17.98915228107947
+          ]
+        },
+        "ok": true
+      },
+      "ok": false,
+      "kind": "tube",
+      "x": [
+        180.0,
+        31.0,
+        1.3,
+        2.5,
+        -3.5
+      ]
+    },
+    {
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          5801.101587667696,
+          11.572282515414189,
+          2.0573635020750243,
+          4.825652758956717,
+          56.81158652474308,
+          -28.43894270908192,
+          -13.490695506501709,
+          65.6532644821586,
+          15.306347521736196,
+          34.289346421618504
+        ],
+        "area_mm2": 2659.0380256194776,
+        "error": {
+          "volume_rel": 3.135593087031547e-16,
+          "area_rel": 4.440892098500626e-16,
+          "center_mm": 3.688882027804963e-15,
+          "covariance_mm2": 6.394884621840902e-14
+        }
+      },
+      "mesh": {
+        "moments": [
+          5800.171260030285,
+          11.571934040746907,
+          2.0570534032492587,
+          4.8256776293387,
+          56.80274115960401,
+          -28.434597034764195,
+          -13.487504117555659,
+          65.64291111841548,
+          15.303057426338077,
+          34.287834085474984
+        ],
+        "area_mm2": 2658.8642255663135,
+        "error": {
+          "volume_rel": 0.00016037085773327287,
+          "area_rel": 6.536200366025202e-05,
+          "center_mm": 0.0004671342541244043,
+          "covariance_mm2": 0.010353363743121236
+        },
+        "ok": true,
+        "vertices": 770,
+        "triangles": 1536,
+        "min_area": 0.9172841694126576,
+        "bad_directed_edges": 0
+      },
+      "gradient": {
+        "ok": false,
+        "exception": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 258's capture-time position (nearest at 1.200e-3 mm); node correspondence across the perturbation is lost\")"
+      },
+      "boundary": {
+        "forward": {
+          "samples": 44,
+          "max_mm": 7.993605777301127e-15,
+          "worst": [
+            23.904865276603065,
+            -7.379310792226039,
+            9.257422980571906
+          ]
+        },
+        "reverse": {
+          "samples": 44,
+          "max_mm": 7.993605777301127e-15,
+          "worst": [
+            23.90486527660307,
+            -7.379310792226038,
+            9.2574229805719
+          ]
+        },
+        "ok": true
+      },
+      "ok": false,
+      "kind": "tube",
+      "x": [
+        227.5,
+        31.0,
+        1.3,
+        2.5,
+        -3.5
+      ]
+    },
+    {
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          2230.5218828695683,
+          4.4673131933526715,
+          5.570177699327129,
+          5.749409315955684,
+          16.311199321222695,
+          -0.3972342737775023,
+          4.108260078719844,
+          12.88264037459652,
+          -7.867047178206215,
+          21.391227142266725
+        ],
+        "area_mm2": 1080.6227140100582,
+        "error": {
+          "volume_rel": 2.0387486640634576e-16,
+          "area_rel": 0.0,
+          "center_mm": 4.070144838902081e-15,
+          "covariance_mm2": 1.5987211554602254e-14
+        }
+      },
+      "mesh": {
+        "moments": [
+          2230.4658978566836,
+          4.46734303136147,
+          5.570088977721011,
+          5.749383030443405,
+          16.310838873568233,
+          -0.3972752778711346,
+          4.108322096332913,
+          12.88236756588541,
+          -7.867027377494331,
+          21.391234971716095
+        ],
+        "area_mm2": 1080.6131333052042,
+        "error": {
+          "volume_rel": 2.5099512950397783e-05,
+          "area_rel": 8.865911043542951e-06,
+          "center_mm": 9.722529669030109e-05,
+          "covariance_mm2": 0.0003604476544580848
+        },
+        "ok": true,
+        "vertices": 387,
+        "triangles": 770,
+        "min_area": 0.5081030427202101,
+        "bad_directed_edges": 0
+      },
+      "gradient": {
+        "ok": false,
+        "exception": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 1's capture-time position (nearest at 1.200e-3 mm); node correspondence across the perturbation is lost\")"
+      },
+      "boundary": {
+        "forward": {
+          "samples": 33,
+          "max_mm": 6.141450319825084e-15,
+          "worst": [
+            -0.9624877614331078,
+            1.4955495893539204,
+            12.734537139091582
+          ]
+        },
+        "reverse": {
+          "samples": 33,
+          "max_mm": 5.617333549722722e-15,
+          "worst": [
+            11.425161989690766,
+            0.4664738500641965,
+            14.119369896606388
+          ]
+        },
+        "ok": true
+      },
+      "ok": false,
+      "kind": "frustum",
+      "x": [
+        90.0,
+        31.0,
+        1.3,
+        2.5,
+        -3.5
+      ]
+    },
+    {
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          4461.043765739135,
+          9.218792426003489,
+          3.419806226849086,
+          4.073643844553384,
+          35.00153196924467,
+          -11.379682415380536,
+          -6.568200548344683,
+          18.995141111521455,
+          -2.145117597941197,
+          26.59723604042334
+        ],
+        "area_mm2": 1711.705428020116,
+        "error": {
+          "volume_rel": 6.116245992190373e-16,
+          "area_rel": 2.220446049250313e-16,
+          "center_mm": 1.7763568394002505e-15,
+          "covariance_mm2": 5.684341886080802e-14
+        }
+      },
+      "mesh": {
+        "moments": [
+          4460.595895753449,
+          9.218673255117542,
+          3.419559286202169,
+          4.073622824984859,
+          34.998130921834175,
+          -11.37869139027081,
+          -6.5670267475925215,
+          18.993405848385372,
+          -2.145551958371918,
+          26.596858089678086
+        ],
+        "area_mm2": 1711.628783989828,
+        "error": {
+          "volume_rel": 0.00010039578385843326,
+          "area_rel": 4.4776413647973357e-05,
+          "center_mm": 0.000274996737105285,
+          "covariance_mm2": 0.0034010474105485855
+        },
+        "ok": true,
+        "vertices": 387,
+        "triangles": 770,
+        "min_area": 1.0161295669911588,
+        "bad_directed_edges": 0
+      },
+      "gradient": {
+        "ok": false,
+        "exception": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 1's capture-time position (nearest at 1.200e-3 mm); node correspondence across the perturbation is lost\")"
+      },
+      "boundary": {
+        "forward": {
+          "samples": 33,
+          "max_mm": 6.936895214610187e-15,
+          "worst": [
+            11.426668040859735,
+            -4.51235855845616,
+            13.075650307982468
+          ]
+        },
+        "reverse": {
+          "samples": 22,
+          "max_mm": 5.4025784115714076e-15,
+          "worst": [
+            17.346465809059378,
+            -7.191474602171632,
+            10.987838868238702
+          ]
+        },
+        "ok": true
+      },
+      "ok": false,
+      "kind": "frustum",
+      "x": [
+        180.0,
+        31.0,
+        1.3,
+        2.5,
+        -3.5
+      ]
+    },
+    {
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          5638.2636483647375,
+          9.804337329855645,
+          1.1342197389488142,
+          3.443711271739638,
+          30.3119844151368,
+          -14.44237276266273,
+          -6.439018949137986,
+          36.235712955871115,
+          3.96785268242573,
+          28.31633917667346
+        ],
+        "area_mm2": 2044.776860414313,
+        "error": {
+          "volume_rel": 1.1291531062505302e-15,
+          "area_rel": 4.440892098500626e-16,
+          "center_mm": 4.242156220644677e-15,
+          "covariance_mm2": 2.842170943040401e-14
+        }
+      },
+      "mesh": {
+        "moments": [
+          5637.359435187328,
+          9.804100008156936,
+          1.1340085523490193,
+          3.4437282092155956,
+          30.30728749727747,
+          -14.440259947956923,
+          -6.437187519406251,
+          36.230124455807434,
+          3.9662948576183084,
+          28.315527827782653
+        ],
+        "area_mm2": 2044.6221221356727,
+        "error": {
+          "volume_rel": 0.00016037085773349532,
+          "area_rel": 7.56748971669774e-05,
+          "center_mm": 0.00031813243578893553,
+          "covariance_mm2": 0.005588500063701929
+        },
+        "ok": true,
+        "vertices": 387,
+        "triangles": 770,
+        "min_area": 1.2841978371777205,
+        "bad_directed_edges": 0
+      },
+      "gradient": {
+        "ok": false,
+        "exception": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 1's capture-time position (nearest at 1.200e-3 mm); node correspondence across the perturbation is lost\")"
+      },
+      "boundary": {
+        "forward": {
+          "samples": 33,
+          "max_mm": 6.141450319825084e-15,
+          "worst": [
+            -0.9624877614331078,
+            1.4955495893539204,
+            12.734537139091582
+          ]
+        },
+        "reverse": {
+          "samples": 33,
+          "max_mm": 5.111850690840453e-15,
+          "worst": [
+            -0.9624877614331027,
+            1.495549589353919,
+            12.73453713909158
+          ]
+        },
+        "ok": true
+      },
+      "ok": false,
+      "kind": "frustum",
+      "x": [
+        227.5,
+        31.0,
+        1.3,
+        2.5,
+        -3.5
+      ]
+    },
+    {
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          1432.1814049368807,
+          4.438944071968048,
+          7.394634818274763,
+          9.607151480017624,
+          23.55970974223877,
+          7.7295535949722,
+          4.828470428437386,
+          6.038735353508323,
+          0.4828805919061834,
+          54.14453034695511
+        ],
+        "area_mm2": 1286.0662246484435,
+        "error": {
+          "volume_rel": 9.525623276190464e-16,
+          "area_rel": 4.440892098500626e-16,
+          "center_mm": 4.351167857633658e-15,
+          "covariance_mm2": 8.704148513061227e-14
+        }
+      },
+      "mesh": {
+        "moments": [
+          1432.1454578811606,
+          4.43898437280031,
+          7.394514986063742,
+          9.607115977379753,
+          23.55917253491078,
+          7.729341135103482,
+          4.82861527511389,
+          6.038578056209339,
+          0.4827512065268138,
+          54.14442108828719
+        ],
+        "area_mm2": 1286.054437540422,
+        "error": {
+          "volume_rel": 2.5099512951009398e-05,
+          "area_rel": 9.165241878772434e-06,
+          "center_mm": 0.00013131775651369342,
+          "covariance_mm2": 0.0005372073280085488
+        },
+        "ok": true,
+        "vertices": 772,
+        "triangles": 1540,
+        "min_area": 0.20738899702865393,
+        "bad_directed_edges": 0
+      },
+      "gradient": {
+        "ok": false,
+        "exception": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 259's capture-time position (nearest at 2.163e-3 mm); node correspondence across the perturbation is lost\")"
+      },
+      "boundary": {
+        "forward": {
+          "samples": 55,
+          "max_mm": 1.246617817651181e-14,
+          "worst": [
+            2.4642022633613063,
+            4.528548404052153,
+            22.760654584206677
+          ]
+        },
+        "reverse": {
+          "samples": 55,
+          "max_mm": 1.3673332971056464e-14,
+          "worst": [
+            2.4642022633613223,
+            4.528548404052152,
+            22.760654584206673
+          ]
+        },
+        "ok": true
+      },
+      "ok": false,
+      "kind": "cup",
+      "x": [
+        90.0,
+        31.0,
+        1.3,
+        2.5,
+        -3.5
+      ]
+    },
+    {
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          2864.362809873761,
+          10.856549511529849,
+          4.490226531267567,
+          7.343771787478908,
+          61.21462006674499,
+          -19.193630742208363,
+          -2.4247513360641246,
+          22.695499759592103,
+          7.250585281459418,
+          54.57699032449096
+        ],
+        "area_mm2": 2392.992449296887,
+        "error": {
+          "volume_rel": 9.525623276190466e-16,
+          "area_rel": 2.220446049250313e-16,
+          "center_mm": 1.3233560403725999e-14,
+          "covariance_mm2": 1.6342482922482304e-13
+        }
+      },
+      "mesh": {
+        "moments": [
+          2864.0752399242106,
+          10.856388552870806,
+          4.489892999842652,
+          7.343743397310179,
+          61.20887973087177,
+          -19.191897012714893,
+          -2.4231110056802265,
+          22.693267938429173,
+          7.249249709270053,
+          54.576251676001284
+        ],
+        "area_mm2": 2392.898153948262,
+        "error": {
+          "volume_rel": 0.0001003957838587112,
+          "area_rel": 3.9404783183649705e-05,
+          "center_mm": 0.0003714255012851915,
+          "covariance_mm2": 0.0057403358733836285
+        },
+        "ok": true,
+        "vertices": 772,
+        "triangles": 1540,
+        "min_area": 0.4147467620372051,
+        "bad_directed_edges": 0
+      },
+      "gradient": {
+        "ok": false,
+        "exception": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 259's capture-time position (nearest at 2.163e-3 mm); node correspondence across the perturbation is lost\")"
+      },
+      "boundary": {
+        "forward": {
+          "samples": 55,
+          "max_mm": 1.1374233532693354e-14,
+          "worst": [
+            5.938232480871075,
+            9.582153983537484,
+            22.923891553811973
+          ]
+        },
+        "reverse": {
+          "samples": 44,
+          "max_mm": 1.020439314654103e-14,
+          "worst": [
+            5.938232480871085,
+            9.582153983537479,
+            22.92389155381197
+          ]
+        },
+        "ok": true
+      },
+      "ok": false,
+      "kind": "cup",
+      "x": [
+        180.0,
+        31.0,
+        1.3,
+        2.5,
+        -3.5
+      ]
+    },
+    {
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          3620.236329145994,
+          11.647418202325495,
+          1.4031895141333235,
+          6.492950704632392,
+          53.70993808658452,
+          -25.574489074292245,
+          -0.828909945055918,
+          56.696182225902724,
+          12.125577377995285,
+          54.11350954596885
+        ],
+        "area_mm2": 2977.203512305787,
+        "error": {
+          "volume_rel": 3.5171532096703253e-15,
+          "area_rel": 0.0,
+          "center_mm": 2.0157198962043246e-14,
+          "covariance_mm2": 2.4158453015843406e-13
+        }
+      },
+      "mesh": {
+        "moments": [
+          3619.6557487407017,
+          11.647097662773502,
+          1.402904274062737,
+          6.492973581305675,
+          53.70200944077604,
+          -25.570783760417378,
+          -0.8264935766259072,
+          56.68728237183325,
+          12.122397066892777,
+          54.11224891702428
+        ],
+        "area_mm2": 2977.0131366562036,
+        "error": {
+          "volume_rel": 0.0001603708577340813,
+          "area_rel": 6.394445283863792e-05,
+          "center_mm": 0.00042968691443245356,
+          "covariance_mm2": 0.008899854069404967
+        },
+        "ok": true,
+        "vertices": 772,
+        "triangles": 1540,
+        "min_area": 0.5241623825215207,
+        "bad_directed_edges": 0
+      },
+      "gradient": {
+        "ok": false,
+        "exception": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 259's capture-time position (nearest at 2.163e-3 mm); node correspondence across the perturbation is lost\")"
+      },
+      "boundary": {
+        "forward": {
+          "samples": 55,
+          "max_mm": 8.140289677804162e-15,
+          "worst": [
+            25.17726588178207,
+            -8.413402185716794,
+            14.192162253304403
+          ]
+        },
+        "reverse": {
+          "samples": 55,
+          "max_mm": 1.2932072993408848e-14,
+          "worst": [
+            25.177265881782077,
+            -8.4134021857168,
+            14.192162253304396
+          ]
+        },
+        "ok": true
+      },
+      "ok": false,
+      "kind": "cup",
+      "x": [
+        227.5,
+        31.0,
+        1.3,
+        2.5,
+        -3.5
+      ]
+    },
+    {
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          3965.2444199336774,
+          6.006130873267089,
+          4.645224455388377,
+          12.434684955073024,
+          18.406366214077806,
+          1.082911751318519,
+          9.113125482300333,
+          11.362723927065353,
+          -6.761673326387056,
+          53.98268903449299
+        ],
+        "area_mm2": 1627.1557940306084,
+        "error": {
+          "volume_rel": 3.44049926859795e-16,
+          "area_rel": 0.0,
+          "center_mm": 8.881784197001252e-16,
+          "covariance_mm2": 4.973799150320701e-14
+        }
+      },
+      "mesh": {
+        "moments": [
+          3965.1448942300094,
+          6.00616260274729,
+          4.645130109600638,
+          12.43465700328686,
+          18.405983691512425,
+          1.0828264598435808,
+          9.113219108682557,
+          11.36248071593866,
+          -6.761740561611781,
+          53.982639468247925
+        ],
+        "area_mm2": 1627.1443478783328,
+        "error": {
+          "volume_rel": 2.509951295032131e-05,
+          "area_rel": 7.034453810450536e-06,
+          "center_mm": 0.0001033885386670094,
+          "covariance_mm2": 0.000382522565388399
+        },
+        "ok": true,
+        "vertices": 772,
+        "triangles": 1540,
+        "min_area": 0.15554467585605627,
+        "bad_directed_edges": 0
+      },
+      "gradient": {
+        "ok": false,
+        "exception": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 259's capture-time position (nearest at 2.163e-3 mm); node correspondence across the perturbation is lost\")"
+      },
+      "boundary": {
+        "forward": {
+          "samples": 55,
+          "max_mm": 1.246617817651181e-14,
+          "worst": [
+            2.4642022633613063,
+            4.528548404052153,
+            22.760654584206677
+          ]
+        },
+        "reverse": {
+          "samples": 55,
+          "max_mm": 1.3673332971056464e-14,
+          "worst": [
+            2.4642022633613223,
+            4.528548404052152,
+            22.760654584206673
+          ]
+        },
+        "ok": true
+      },
+      "ok": false,
+      "kind": "shoulder",
+      "x": [
+        90.0,
+        31.0,
+        1.3,
+        2.5,
+        -3.5
+      ]
+    },
+    {
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          7930.488839867354,
+          11.058812747882138,
+          2.3585380508647287,
+          10.65269046264706,
+          42.05601698104602,
+          -13.366031118705175,
+          2.0364366697863927,
+          19.597119303937816,
+          -2.2378880049497325,
+          56.032676100385565
+        ],
+        "area_mm2": 2514.091588061216,
+        "error": {
+          "volume_rel": 4.5873323581306e-16,
+          "area_rel": 2.220446049250313e-16,
+          "center_mm": 8.881784197001252e-16,
+          "covariance_mm2": 9.237055564881302e-14
+        }
+      },
+      "mesh": {
+        "moments": [
+          7929.692652223897,
+          11.058686022593893,
+          2.358275456318968,
+          10.652668110619901,
+          42.052160409588254,
+          -13.364951882634115,
+          2.0376058342936147,
+          19.595337475109144,
+          -2.2386461635717296,
+          56.0322066970228
+        ],
+        "area_mm2": 2514.000020479758,
+        "error": {
+          "volume_rel": 0.00010039578385857237,
+          "area_rel": 3.642173654028191e-05,
+          "center_mm": 0.00029242914913161724,
+          "covariance_mm2": 0.003856571457674818
+        },
+        "ok": true,
+        "vertices": 772,
+        "triangles": 1540,
+        "min_area": 0.3110834955429856,
+        "bad_directed_edges": 0
+      },
+      "gradient": {
+        "ok": false,
+        "exception": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 259's capture-time position (nearest at 2.163e-3 mm); node correspondence across the perturbation is lost\")"
+      },
+      "boundary": {
+        "forward": {
+          "samples": 55,
+          "max_mm": 1.1374233532693354e-14,
+          "worst": [
+            5.938232480871075,
+            9.582153983537484,
+            22.923891553811973
+          ]
+        },
+        "reverse": {
+          "samples": 44,
+          "max_mm": 1.020439314654103e-14,
+          "worst": [
+            5.938232480871085,
+            9.582153983537479,
+            22.92389155381197
+          ]
+        },
+        "ok": true
+      },
+      "ok": false,
+      "kind": "shoulder",
+      "x": [
+        180.0,
+        31.0,
+        1.3,
+        2.5,
+        -3.5
+      ]
+    },
+    {
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          10023.256728165677,
+          11.681476128611347,
+          -0.07193483027970221,
+          9.982825619081284,
+          37.120892586315456,
+          -17.53727084290004,
+          2.687357603910183,
+          40.185496246280884,
+          2.166344052515203,
+          56.5160999839845
+        ],
+        "area_mm2": 2982.196590466258,
+        "error": {
+          "volume_rel": 1.0888613069848457e-15,
+          "area_rel": 4.440892098500626e-16,
+          "center_mm": 3.935521390205134e-15,
+          "covariance_mm2": 6.661338147750939e-14
+        }
+      },
+      "mesh": {
+        "moments": [
+          10021.649289886907,
+          11.681223762771817,
+          -0.07215940428134117,
+          9.982843630246576,
+          37.115533135934385,
+          -17.5348999795935,
+          2.6891339909595473,
+          40.17937807344843,
+          2.1643595769871546,
+          56.515233401230375
+        ],
+        "area_mm2": 2982.011722251359,
+        "error": {
+          "volume_rel": 0.00016037085773370355,
+          "area_rel": 6.199061976375209e-05,
+          "center_mm": 0.00033829927763274207,
+          "covariance_mm2": 0.006118172832472624
+        },
+        "ok": true,
+        "vertices": 772,
+        "triangles": 1540,
+        "min_area": 0.39316907786508243,
+        "bad_directed_edges": 0
+      },
+      "gradient": {
+        "ok": false,
+        "exception": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 259's capture-time position (nearest at 2.163e-3 mm); node correspondence across the perturbation is lost\")"
+      },
+      "boundary": {
+        "forward": {
+          "samples": 55,
+          "max_mm": 8.140289677804162e-15,
+          "worst": [
+            25.17726588178207,
+            -8.413402185716794,
+            14.192162253304403
+          ]
+        },
+        "reverse": {
+          "samples": 55,
+          "max_mm": 1.2932072993408848e-14,
+          "worst": [
+            25.177265881782077,
+            -8.4134021857168,
+            14.192162253304396
+          ]
+        },
+        "ok": true
+      },
+      "ok": false,
+      "kind": "shoulder",
+      "x": [
+        227.5,
+        31.0,
+        1.3,
+        2.5,
+        -3.5
+      ]
+    },
+    {
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          1159.5492820693764,
+          3.958186727525644,
+          5.503425864753972,
+          2.7164680775221424,
+          13.906943796597101,
+          -0.981471447155951,
+          1.4779350935887317,
+          13.188641506963585,
+          -5.731153309308734,
+          9.018868194040753
+        ],
+        "area_mm2": 768.7499958482674,
+        "error": {
+          "volume_rel": 1.7647918123299308e-15,
+          "area_rel": 8.881784197001252e-16,
+          "center_mm": 9.989539754686299e-15,
+          "covariance_mm2": 5.5067062021407764e-14
+        }
+      },
+      "mesh": {
+        "moments": [
+          1159.5201779471568,
+          3.9582137745780726,
+          5.50334544189639,
+          2.7164442506765476,
+          13.906625462597752,
+          -0.9814847813824485,
+          1.4779884445152724,
+          13.188351917253637,
+          -5.731133436888353,
+          9.018881450015874
+        ],
+        "area_mm2": 768.7410139971976,
+        "error": {
+          "volume_rel": 2.5099512950225062e-05,
+          "area_rel": 1.1683708772691759e-05,
+          "center_mm": 8.81311388656973e-05,
+          "covariance_mm2": 0.0003183339992940404
+        },
+        "ok": true,
+        "vertices": 258,
+        "triangles": 512,
+        "min_area": 0.5736158483116334,
+        "bad_directed_edges": 0
+      },
+      "gradient": {
+        "ok": false,
+        "exception": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 1's capture-time position (nearest at 1.200e-3 mm); node correspondence across the perturbation is lost\")"
+      },
+      "boundary": {
+        "forward": {
+          "samples": 22,
+          "max_mm": 6.646518689688359e-15,
+          "worst": [
+            4.95731000676653,
+            -1.1835664543615536,
+            10.646725699347808
+          ]
+        },
+        "reverse": {
+          "samples": 22,
+          "max_mm": 4.7207330545682824e-15,
+          "worst": [
+            11.183590199268236,
+            9.601496757991807,
+            1.7121945717506177
+          ]
+        },
+        "ok": true
+      },
+      "ok": false,
+      "kind": "tip",
+      "x": [
+        90.0,
+        31.0,
+        1.3,
+        2.5,
+        -3.5
+      ]
+    },
+    {
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          2319.0985641387488,
+          8.26522707912949,
+          3.5541935837294214,
+          1.1974485992180095,
+          29.473185342782454,
+          -9.026877746384889,
+          -8.351782919421446,
+          17.282586811724364,
+          -0.9296310214223922,
+          14.016204594294033
+        ],
+        "area_mm2": 1253.5799916965348,
+        "error": {
+          "volume_rel": 3.9217595829554005e-15,
+          "area_rel": 1.1102230246251565e-15,
+          "center_mm": 1.790180836524724e-14,
+          "covariance_mm2": 1.1013412404281553e-13
+        }
+      },
+      "mesh": {
+        "moments": [
+          2318.865736420565,
+          8.265119055124902,
+          3.553969741157744,
+          1.197429545755854,
+          29.470252999172317,
+          -9.02606244257574,
+          -8.350752392022747,
+          17.280982140351846,
+          -0.9299628620275722,
+          14.015887609721995
+        ],
+        "area_mm2": 1253.5081386720708,
+        "error": {
+          "volume_rel": 0.00010039578385890257,
+          "area_rel": 5.731826045507482e-05,
+          "center_mm": 0.00024927438072319094,
+          "covariance_mm2": 0.002932343610027033
+        },
+        "ok": true,
+        "vertices": 258,
+        "triangles": 512,
+        "min_area": 1.1471826616768477,
+        "bad_directed_edges": 0
+      },
+      "gradient": {
+        "ok": false,
+        "exception": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 1's capture-time position (nearest at 1.200e-3 mm); node correspondence across the perturbation is lost\")"
+      },
+      "boundary": {
+        "forward": {
+          "samples": 22,
+          "max_mm": 6.646518689688359e-15,
+          "worst": [
+            4.95731000676653,
+            -1.1835664543615536,
+            10.646725699347808
+          ]
+        },
+        "reverse": {
+          "samples": 15,
+          "max_mm": 4.782987168225453e-15,
+          "worst": [
+            19.34810584966591,
+            5.575354410374425,
+            -6.031260896371887
+          ]
+        },
+        "ok": true
+      },
+      "ok": false,
+      "kind": "tip",
+      "x": [
+        180.0,
+        31.0,
+        1.3,
+        2.5,
+        -3.5
+      ]
+    },
+    {
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          2931.0829074531393,
+          8.796001897892664,
+          1.4823938875798433,
+          0.6264379987181712,
+          25.499099269512616,
+          -11.661703645259701,
+          -8.388187619481492,
+          31.252986719038176,
+          4.663973627712874,
+          15.745301407445194
+        ],
+        "area_mm2": 1509.4624895053425,
+        "error": {
+          "volume_rel": 4.1889563897062085e-15,
+          "area_rel": 1.2212453270876722e-15,
+          "center_mm": 2.2601697722453982e-14,
+          "covariance_mm2": 1.2079226507921703e-13
+        }
+      },
+      "mesh": {
+        "moments": [
+          2930.612847173196,
+          8.79578677454211,
+          1.4822024547307253,
+          0.6264533519142851,
+          25.495033661245117,
+          -11.659933945251783,
+          -8.386562188588632,
+          31.248122900629767,
+          4.662681656744941,
+          15.744596837975173
+        ],
+        "area_mm2": 1509.3174243352705,
+        "error": {
+          "volume_rel": 0.00016037085773332844,
+          "area_rel": 9.610385887848238e-05,
+          "center_mm": 0.00028837529767736675,
+          "covariance_mm2": 0.004863818408288978
+        },
+        "ok": true,
+        "vertices": 258,
+        "triangles": 512,
+        "min_area": 1.4498620558660205,
+        "bad_directed_edges": 0
+      },
+      "gradient": {
+        "ok": false,
+        "exception": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 1's capture-time position (nearest at 1.200e-3 mm); node correspondence across the perturbation is lost\")"
+      },
+      "boundary": {
+        "forward": {
+          "samples": 22,
+          "max_mm": 6.646518689688359e-15,
+          "worst": [
+            4.95731000676653,
+            -1.1835664543615536,
+            10.646725699347808
+          ]
+        },
+        "reverse": {
+          "samples": 22,
+          "max_mm": 5.617333549722722e-15,
+          "worst": [
+            9.379341075941634,
+            -6.330792331461254,
+            8.427905943479006
+          ]
+        },
+        "ok": true
+      },
+      "ok": false,
+      "kind": "tip",
+      "x": [
+        227.5,
+        31.0,
+        1.3,
+        2.5,
+        -3.5
+      ]
+    }
+  ]
+}

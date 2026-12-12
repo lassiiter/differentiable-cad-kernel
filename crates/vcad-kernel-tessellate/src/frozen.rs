@@ -2258,7 +2258,12 @@ fn evaluate_plan_impl(
             }
             NodeRecipe::PartialRim { vertex, .. } | NodeRecipe::TopoVertex { vertex }
                 if topo.partial_turn.as_ref().is_some_and(|turn| {
-                    ci.vertices.get(vertex as usize).is_some_and(|v| turn.stations.contains_key(v))
+                    // Only an intact strip chart preserves station order.
+                    // After clipping, the same slot can name an unrelated
+                    // station on a rebuild. Use geometric correspondence
+                    // below for all topology vertices of a clipped sector.
+                    !turn.strips.is_empty()
+                        && ci.vertices.get(vertex as usize).is_some_and(|v| turn.stations.contains_key(v))
                 }) => {
                 let (_, q, _) = recipe.vertex_sample(brep, &ci)?;
                 let distance = (q - anchor).norm();

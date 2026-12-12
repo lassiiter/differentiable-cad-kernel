@@ -1,0 +1,9 @@
+# Replay when a clipped sector changes vertex order
+
+In the [90° through cut](last_meridian78.json) a fixed cutter touches the moving end plane. A +0.0001° sweep edit changed vertex enumeration. Node 577 at (0, 8.65147186, 0) mm found a station 17.8843 mm away at the same list position, while its nearest rebuilt vertex moved 0.00001602 mm. The [Rust reproducer](../../../../crates/vcad-kernel-diff/tests/clipped_replay.rs) records this distinction. Only intact sector strips now use the station order. A clipped sector uses the same geometric matching and ambiguity rejection as other boolean results.
+
+The [position test](clipped_report79.json) found a one-to-one match within 1e−8 mm to fresh tessellation for every vertex at ±0.0001° and ±0.00005°. All [six last-meridian solids](last_meridian79.json) passed STEP, mesh, sampled boundary and integrated gradient checks with 84 integrated stencils. Worst relative STEP volume error was 5.20e−16 and worst relative mesh volume error was 6.98e−5. The largest scaled discrepancy against OpenCASCADE derivatives was 1.40e−4. All [882 previous field comparisons](trim_incident79.json) passed. Rust reported 1,018 passes and four ignored tests. The 27-operation matrix passed.
+
+**Normal replay still failed in this build.** At both sweep steps the 90° through case had 585 incorrect split-normal derivatives and zero position mismatches. For example, the corner at (0, 7, 14) mm should rotate with the meridian. Its fresh normal derivative is (0, −π/180, 0) per degree. At the larger step frozen replay returned (5000.00873, −5000.00873, 0). This build corrects the positions and preserves evidence of the independent face-order problem. The other 82 end-plane field stencils passed.
+
+[Commands and revision](clipped_commands79.json) · [Verifier](../../../../validation/occt_inner/clipped_report.py) · [Earlier planar control](projected_cut.md)

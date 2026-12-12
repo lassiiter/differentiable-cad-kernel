@@ -1,0 +1,74 @@
+{
+  "extension": "f0b5ea94736961c05551378d4fde3097af245977d6a8925dd5aca614dd75f9c8",
+  "torch": "2.15.0+cu132",
+  "rows": [
+    {
+      "n": 16,
+      "parameters": [
+        200.0,
+        48.0,
+        0.6
+      ],
+      "dtype": "torch.float32",
+      "vertices": 80,
+      "triangles": 156,
+      "fresh_fd": [
+        13509.119999944232,
+        3595.08787188679,
+        62957.81375374644
+      ],
+      "error": "differentiation failed: contract_checked param[0]: implicit vertex system inconsistent (residual 5.091e-4); vertex is not on the common intersection of its adjacent surfaces"
+    },
+    {
+      "n": 16,
+      "parameters": [
+        200.0,
+        48.0,
+        0.6
+      ],
+      "dtype": "torch.float64",
+      "vertices": 80,
+      "triangles": 156,
+      "fresh_fd": [
+        13509.119999944232,
+        3595.08787188679,
+        62957.81375374644
+      ],
+      "error": "differentiation failed: contract_checked param[0]: implicit vertex system inconsistent (residual 5.091e-4); vertex is not on the common intersection of its adjacent surfaces"
+    },
+    {
+      "n": 32,
+      "parameters": [
+        200.0,
+        48.0,
+        0.6
+      ],
+      "dtype": "torch.float32",
+      "vertices": 160,
+      "triangles": 316,
+      "fresh_fd": [
+        27018.239999888465,
+        7190.17574400641,
+        125915.62753077595
+      ],
+      "error": "differentiation failed: contract_checked param[0]: implicit vertex system inconsistent (residual 1.649e-4); vertex is not on the common intersection of its adjacent surfaces"
+    },
+    {
+      "n": 32,
+      "parameters": [
+        200.0,
+        48.0,
+        0.6
+      ],
+      "dtype": "torch.float64",
+      "vertices": 160,
+      "triangles": 316,
+      "fresh_fd": [
+        27018.239999888465,
+        7190.17574400641,
+        125915.62753077595
+      ],
+      "error": "differentiation failed: contract_checked param[0]: implicit vertex system inconsistent (residual 1.649e-4); vertex is not on the common intersection of its adjacent surfaces"
+    }
+  ]
+}

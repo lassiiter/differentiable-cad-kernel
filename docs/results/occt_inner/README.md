@@ -1,5 +1,7 @@
 # Recovering extrusion dimensions from OCCT measurements
 
+The results below are the original extrusion baseline. Later rounds cover [periodic STEP and rim derivatives](rims/README.md), [moving cone and cylinder rows](rulings/README.md), and [the 27-operation survey, loft recovery and helix convergence](ruled/README.md).
+
 **Both bounded least-squares methods recovered all 24 starts.** The dcad fit had a maximum parameter error of 0.0018513 mm at 96 segments. The non-differentiable CadQuery baseline stayed below 2e−9 mm or degrees. Native TrustRegionAdam passed 15 of 24 starts at 600 steps. All nine misses passed when rerun from the original starts with a 4,000-step cap.
 
 [Geometry and derivative report](geometry.md) covers the independent construction paths, STEP imports, two-way boundary samples and a rounded-corner derivative discrepancy. All tests used CPU float64 and the supplied dcad build for `89313c1d`. The scope is noiseless mass properties with a known feature family and fixed topology. Photographic recovery, global uniqueness, timing and cross-topology optimization are outside this experiment.

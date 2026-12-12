@@ -13,6 +13,10 @@ the reconstruction experiment. Its `CadAssembly` is a separate implementation an
 remains the default pending a verified end-to-end comparison. Distinguish the CAD
 backend from the gradient method when reporting results.
 
+The [single-photo reconstruction goal](docs/single-photo-reconstruction-goal.md)
+is for the renderer thread. The kernel-completeness thread owns dcad internals
+and independent kernel validation. Share reproducers and verified fixes between them.
+
 ## How the four layers work together
 
 1. **Geometry here.** Python authors a parametric B-rep. Rust builds and tessellates

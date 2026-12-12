@@ -351,6 +351,15 @@ impl TangentBand {
 /// How to recompute one mesh node's position from a (rebuilt) B-rep.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum NodeRecipe {
+    /// A material station between the two cuts of a partial revolution.
+    PartialRim {
+        /// Canonical interior vertex supplying incidence and signed sweep.
+        vertex: u32,
+        /// First vertex on this rail.
+        start: u32,
+        /// Angular fraction from the first to the second cut.
+        fraction: f64,
+    },
     /// Sample of a moving sector bounded by two tangent meridians.
     TangentBand(TangentBand),
     /// Fan center on a complete circular cap. The mean of its welded
@@ -407,6 +416,31 @@ pub enum NodeRecipe {
         /// Capture-time v on face b.
         vb: f64,
     },
+}
+
+impl NodeRecipe {
+    /// Locate a vertex or interpolated station and its incident supports.
+    /// The optional fraction overrides the witness's material coordinate.
+    pub fn vertex_sample(
+        self,
+        brep: &BRepSolid,
+        ci: &CanonicalIndex,
+    ) -> Result<(VertexId, Point3, Option<f64>), FrozenError> {
+        let id = |i: u32| ci.vertices.get(i as usize).copied().ok_or(FrozenError::RecipeOutOfRange);
+        match self {
+            Self::TopoVertex { vertex } => {
+                let v = id(vertex)?;
+                Ok((v, brep.topology.vertices[v].point, None))
+            }
+            Self::PartialRim { vertex, start, fraction } => {
+                let witness = id(vertex)?;
+                let rim = crate::RimSample { witness, start: id(start)?, fraction };
+                let p = rim.point(&brep.topology, &brep.geometry).ok_or(FrozenError::RecipeOutOfRange)?;
+                Ok((witness, p, Some(fraction)))
+            }
+            _ => Err(FrozenError::RecipeOutOfRange),
+        }
+    }
 }
 
 /// The parameterization frame of a face's surface, snapshotted at capture.
@@ -1213,12 +1247,13 @@ fn tessellate_face_for_capture(
     precise: &mut Vec<Point3>,
     rulings: &mut Vec<crate::Ruling>,
     patch_uv: &mut Vec<Point2>,
+    rims: &mut Vec<Option<crate::RimSample>>,
 ) -> crate::TriangleMesh {
     let topo = &brep.topology;
     let face = &topo.faces[face_id];
     let surface = &brep.geometry.surfaces[face.surface_index];
     let reversed = face.orientation == Orientation::Reversed;
-    if let Some(mesh) = crate::partial_strip(topo, &brep.geometry, face_id, Some(precise)) {
+    if let Some(mesh) = crate::partial_strip(topo, &brep.geometry, face_id, params, Some((precise, rims))) {
         return mesh;
     }
     if let Some(grid) = face.bezier_grid {
@@ -1466,6 +1501,7 @@ fn capture_plan_inner(
         let mut precise = Vec::new();
         let mut local_rulings = Vec::new();
         let mut coords = Vec::new();
+        let mut rims = Vec::new();
         let mesh = tessellate_face_for_capture(
             brep,
             face_id,
@@ -1473,6 +1509,7 @@ fn capture_plan_inner(
             &mut precise,
             &mut local_rulings,
             &mut coords,
+            &mut rims,
         );
         debug_assert!(precise.is_empty() || precise.len() == mesh.num_vertices());
         if mesh.indices.is_empty() {
@@ -1556,6 +1593,12 @@ fn capture_plan_inner(
                 }
             }
             let (recipe, position) = match (coords.get(v), best.map(|(idx, _)| idx)) {
+                _ if rims.get(v).is_some_and(Option::is_some) => {
+                    let rim = rims[v].unwrap();
+                    let vertex = ci.vertex_position(rim.witness).ok_or(FrozenError::RecipeOutOfRange)?;
+                    let start = ci.vertex_position(rim.start).ok_or(FrozenError::RecipeOutOfRange)?;
+                    (NodeRecipe::PartialRim { vertex, start, fraction: rim.fraction }, p)
+                }
                 // The grid includes its boundary. Treat even a shared
                 // corner as a material spline sample: tangent panels do
                 // not supply independent implicit vertex equations.
@@ -1609,6 +1652,8 @@ fn capture_plan_inner(
                             None
                         }
                         _ if !coords.is_empty() => Some((recipe, position, kind)),
+                        (NodeRecipe::PartialRim { .. }, _) => None,
+                        (_, NodeRecipe::PartialRim { .. }) => Some((recipe, position, kind)),
                         (NodeRecipe::TopoVertex { .. }, _) => None,
                         (_, NodeRecipe::TopoVertex { .. }) => Some((recipe, position, kind)),
                         (NodeRecipe::Boundary { .. }, _) | (_, NodeRecipe::Boundary { .. }) => None,
@@ -1910,6 +1955,7 @@ fn evaluate_plan_impl(
                     .push((Point2::new(ub, vb), anchor, i));
             }
             NodeRecipe::TopoVertex { .. }
+            | NodeRecipe::PartialRim { .. }
             | NodeRecipe::Ruling { .. }
             | NodeRecipe::DiskCenter { .. } => {}
         }
@@ -2052,15 +2098,15 @@ fn evaluate_plan_impl(
                 }
                 p
             }
-            NodeRecipe::TopoVertex { vertex } if topo.partial_turn.is_some() => {
-                let id = ci.vertices.get(vertex as usize).ok_or(FrozenError::RecipeOutOfRange)?;
-                let q = topo.vertices[*id].point;
+            NodeRecipe::PartialRim { .. } | NodeRecipe::TopoVertex { .. } if topo.partial_turn.is_some() => {
+                let (_, q, _) = recipe.vertex_sample(brep, &ci)?;
                 let distance = (q - anchor).norm();
                 if !distance.is_finite() || distance > MATCH_TOL {
                     return Err(FrozenError::CorrespondenceLost { node: i, distance });
                 }
                 q
             }
+            NodeRecipe::PartialRim { .. } => return Err(FrozenError::RecipeOutOfRange),
             NodeRecipe::TopoVertex { .. } => {
                 let (best, second_d2) = resolve_vertex(&anchor);
                 let (q, d2) = match best {

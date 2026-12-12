@@ -203,15 +203,11 @@ pub fn evaluate_with_second_derivative(
                 velocities.push(Vec3::zeros());
                 accelerations.push(Vec3::zeros());
             }
-            NodeRecipe::TopoVertex { vertex } => {
-                let vid = *ci
-                    .vertices
-                    .get(vertex as usize)
-                    .ok_or(FrozenError::RecipeOutOfRange)?;
-                let x = topo.vertices[vid].point;
+            NodeRecipe::TopoVertex { .. } | NodeRecipe::PartialRim { .. } => {
+                let (vid, x, station) = recipe.vertex_sample(brep, &ci)?;
                 anchor_check(i, &x, &plan.base_positions[i])?;
                 let incident = vertex_incident_surfaces(brep, &ctx, vid, &x);
-                let rows1: Vec<ConstraintRow> = assemble_vertex_rows(brep, vid, &incident, vel, &x)?
+                let rows1: Vec<ConstraintRow> = assemble_vertex_rows(brep, vid, station, &incident, vel, &x)?
                     .into_iter()
                     .map(|(_, row)| row)
                     .collect();
@@ -222,7 +218,7 @@ pub fn evaluate_with_second_derivative(
                 // linear in the projected acceleration of the carrier.
                 if topo.partial_turn.is_some() {
                     let mut extra = Vec::new();
-                    crate::seam::partial_turn_rows(brep, vid, acc, &x, &mut extra);
+                    crate::seam::partial_turn_rows(brep, vid, station, acc, &x, &mut extra);
                     rows2.extend(extra.into_iter().map(|(_, row)| row));
                 }
                 let xddot = solve_vertex_velocity(&rows2)?;

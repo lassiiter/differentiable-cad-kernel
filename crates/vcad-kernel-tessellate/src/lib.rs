@@ -2497,42 +2497,89 @@ fn fill_tiny_boundary_loops(
     }
 }
 
+/// An angular sample uses the first point and an interior witness on
+/// the same rim. The signed witness angle is unambiguous even when the
+/// two meridians nearly coincide, or the cone's axis is reversed.
+#[derive(Clone, Copy)]
+struct RimSample {
+    start: vcad_kernel_topo::VertexId,
+    witness: vcad_kernel_topo::VertexId,
+    fraction: f64,
+}
+
+impl RimSample {
+    fn point(self, topo: &Topology, geom: &GeometryStore) -> Option<Point3> {
+        let turn = topo.partial_turn.as_ref()?;
+        let &(carrier, station) = turn.stations.get(&self.witness)?;
+        let surface = geom.surfaces[topo.faces[carrier].surface_index].as_ref();
+        let (origin, axis) = frozen::face_frame(surface).axis_line()?;
+        let p = topo.vertices[self.start].point;
+        let center = origin + axis * (p - origin).dot(axis);
+        let r = p - center;
+        let q = topo.vertices[self.witness].point - center;
+        let theta = axis.dot(r.cross(q)).atan2(r.dot(q)) * (self.fraction / station);
+        Some(center + r * theta.cos() + axis.cross(r) * theta.sin())
+    }
+}
+
 /// Tessellate each pair of shared angular rails in lockstep. A rail on
 /// the axis reduces to one vertex, including at a pointed cone.
 fn partial_strip(
     topo: &Topology,
     geom: &GeometryStore,
     id: FaceId,
-    mut precise: Option<&mut Vec<Point3>>,
+    params: &TessellationParams,
+    mut capture: Option<(&mut Vec<Point3>, &mut Vec<Option<RimSample>>)>,
 ) -> Option<TriangleMesh> {
-    let [a, b] = topo.partial_turn.as_ref()?.strips.get(&id)?;
+    let turn = topo.partial_turn.as_ref()?;
+    let [a, b] = turn.strips.get(&id)?;
+    // A single subdivision count for the entire profile keeps adjacent
+    // strips watertight even when adaptive refinement depends on radius.
+    let &(carrier, _) = turn.stations.values().next()?;
+    let surface = geom.surfaces[topo.faces[carrier].surface_index].as_ref();
+    let (origin, axis) = frozen::face_frame(surface).axis_line()?;
+    let radius = turn.strips.values().flatten().map(|rail| {
+        (topo.vertices[rail[0]].point - origin).cross(axis).norm()
+    }).fold(0.0, f64::max);
+    let count = params.circle_segments_for_radius(radius) as usize;
     let face = &topo.faces[id];
     let support = geom.surfaces[face.surface_index].as_ref();
     let mut mesh = TriangleMesh::new();
     let mut points = Vec::new();
-    let mut map = std::collections::BTreeMap::new();
-    let mut rail = |ids: &[vcad_kernel_topo::VertexId]| -> Vec<u32> {
-        ids.iter()
-            .map(|&v| {
-                *map.entry(v).or_insert_with(|| {
-                    let p = topo.vertices[v].point;
-                    let uv = frozen::invert_uv(support, &p).unwrap_or(Point2::new(0., 0.));
-                    let normal = *support.normal(uv);
-                    let n = if face.orientation == Orientation::Reversed {
-                        -normal
-                    } else {
-                        normal
-                    };
-                    let index = points.len() as u32;
-                    points.push(p);
-                    mesh.vertices.extend([p.x as f32, p.y as f32, p.z as f32]);
-                    mesh.normals.extend([n.x as f32, n.y as f32, n.z as f32]);
-                    index
-                })
-            })
-            .collect()
+    let mut rail = |ids: &[vcad_kernel_topo::VertexId]| -> Option<Vec<u32>> {
+        let steps = ids.len() - 1;
+        let collapsed = ids[0] == ids[steps];
+        let mut indices = Vec::with_capacity(count + 1);
+        for j in 0..=count {
+            let (p, recipe) = if (j * steps) % count == 0 {
+                (topo.vertices[ids[j * steps / count]].point, None)
+            } else {
+                let rim = RimSample {
+                    start: ids[0],
+                    witness: ids[steps / 4],
+                    fraction: j as f64 / count as f64,
+                };
+                (rim.point(topo, geom)?, Some(rim))
+            };
+            let uv = frozen::invert_uv(support, &p).unwrap_or(Point2::new(0., 0.));
+            let normal = *support.normal(uv);
+            let n = if face.orientation == Orientation::Reversed { -normal } else { normal };
+            let index = points.len() as u32;
+            points.push(p);
+            mesh.vertices.extend([p.x as f32, p.y as f32, p.z as f32]);
+            mesh.normals.extend([n.x as f32, n.y as f32, n.z as f32]);
+            if let Some((_, recipes)) = capture.as_mut() {
+                recipes.push(recipe);
+            }
+            indices.push(index);
+            if collapsed {
+                indices.resize(count + 1, index);
+                break;
+            }
+        }
+        Some(indices)
     };
-    let (left, right) = (rail(a), rail(b));
+    let (left, right) = (rail(a)?, rail(b)?);
     for (a, b) in left.windows(2).zip(right.windows(2)) {
         if a[0] != a[1] {
             mesh.indices.extend([a[0], a[1], b[1]]);
@@ -2541,7 +2588,7 @@ fn partial_strip(
             mesh.indices.extend([a[0], b[1], b[0]]);
         }
     }
-    if let Some(buf) = precise.as_mut() {
+    if let Some((buf, _)) = capture {
         buf.extend(points);
     }
     align_winding_to_normals(&mut mesh);
@@ -2555,7 +2602,7 @@ fn tessellate_face(
     face_id: FaceId,
     params: &TessellationParams,
 ) -> TriangleMesh {
-    if let Some(mesh) = partial_strip(topo, geom, face_id, None) {
+    if let Some(mesh) = partial_strip(topo, geom, face_id, params, None) {
         return mesh;
     }
     let face = &topo.faces[face_id];

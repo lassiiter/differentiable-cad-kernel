@@ -529,15 +529,11 @@ pub fn evaluate_with_pullback(
         let w = weights[i];
         match *recipe {
             NodeRecipe::Ruling { .. } | NodeRecipe::DiskCenter { .. } => continue,
-            NodeRecipe::TopoVertex { vertex } => {
-                let vid = *ci
-                    .vertices
-                    .get(vertex as usize)
-                    .ok_or(FrozenError::RecipeOutOfRange)?;
-                let x = topo.vertices[vid].point;
+            NodeRecipe::TopoVertex { .. } | NodeRecipe::PartialRim { .. } => {
+                let (vid, x, station) = recipe.vertex_sample(brep, &ci)?;
                 anchor_check(i, &x, &plan.base_positions[i])?;
                 let incident = vertex_incident_surfaces(brep, &ctx, vid, &x);
-                let sourced = assemble_vertex_rows(brep, vid, &incident, &empty, &x)?;
+                let sourced = assemble_vertex_rows(brep, vid, station, &incident, &empty, &x)?;
                 let rows: Vec<ConstraintRow> = sourced.iter().map(|(_, row)| *row).collect();
                 let (m, dep_alphas) = row_pullbacks_with_checks(&rows);
                 for ((source, _), mj) in sourced.iter().zip(&m) {

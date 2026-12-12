@@ -496,6 +496,7 @@ pub(crate) enum RowSource {
 pub(crate) fn partial_turn_rows(
     brep: &BRepSolid,
     vertex: VertexId,
+    station: Option<f64>,
     seeding: &ParamSeeding,
     x: &Point3,
     rows: &mut Vec<(RowSource, ConstraintRow)>,
@@ -507,6 +508,7 @@ pub(crate) fn partial_turn_rows(
     let Some(&(wall, fraction)) = turn.stations.get(&vertex) else {
         return;
     };
+    let fraction = station.unwrap_or(fraction);
     let surface = topo.faces[wall].surface_index;
     let support = brep.geometry.surfaces[surface].as_ref();
     let Some((origin, axis)) = vcad_kernel_tessellate::frozen::face_frame(support).axis_line()
@@ -760,12 +762,13 @@ fn carry_rows(
 pub(crate) fn assemble_vertex_rows(
     brep: &BRepSolid,
     vertex: VertexId,
+    station: Option<f64>,
     incident: &BTreeSet<usize>,
     seeding: &ParamSeeding,
     x: &Point3,
 ) -> Result<Vec<(RowSource, ConstraintRow)>, DiffError> {
     let mut rows = Vec::new();
-    partial_turn_rows(brep, vertex, seeding, x, &mut rows);
+    partial_turn_rows(brep, vertex, station, seeding, x, &mut rows);
     // Adjacent swept patches share *material* corners. At a fine resolution
     // their normals can be almost parallel, making an implicit intersection
     // ill-conditioned. Take the corner motion directly, retaining every
@@ -887,15 +890,11 @@ pub fn evaluate_with_sensitivity(
                 positions.push(plan.base_positions[i]);
                 velocities.push(Vec3::zeros());
             }
-            NodeRecipe::TopoVertex { vertex } => {
-                let vid = *ci
-                    .vertices
-                    .get(vertex as usize)
-                    .ok_or(FrozenError::RecipeOutOfRange)?;
-                let x = topo.vertices[vid].point;
+            NodeRecipe::TopoVertex { .. } | NodeRecipe::PartialRim { .. } => {
+                let (vid, x, station) = recipe.vertex_sample(brep, &ci)?;
                 anchor_check(i, &x, &plan.base_positions[i])?;
                 let incident = vertex_incident_surfaces(brep, &ctx, vid, &x);
-                let rows: Vec<ConstraintRow> = assemble_vertex_rows(brep, vid, &incident, seeding, &x)?
+                let rows: Vec<ConstraintRow> = assemble_vertex_rows(brep, vid, station, &incident, seeding, &x)?
                     .into_iter()
                     .map(|(_, row)| row)
                     .collect();
@@ -1008,13 +1007,17 @@ fn partial_turn_transports_material_angles_and_their_pullbacks() {
 
     let profile = SketchProfile::rectangle(Point3::new(5., 0., 0.), Vec3::x(), Vec3::z(), 3., 10.);
     let build = |a| revolve(&profile, Point3::origin(), Vec3::z(), a).unwrap();
-    for degrees in [0.1_f64, 90., 180., 227.5, 359.999] {
+    for (degrees, count) in [0.1_f64, 90., 180., 227.5, 359.999]
+        .into_iter()
+        .flat_map(|angle| [79, 192, 512, 768].map(|n| (angle, n)))
+    {
         let a = degrees.to_radians();
         let h = 1e-7;
         let base = build(a);
         let plus = build(a + h);
         let minus = build(a - h);
-        let plan = capture_plan(&base, &TessellationParams::from_segments(192)).unwrap();
+        let plan = capture_plan(&base, &TessellationParams::from_segments(count)).unwrap();
+        assert_eq!(plan.nodes.len(), 4 * (count.min(512) as usize + 1));
         let prepared = crate::prepare_synthesis(&base).unwrap();
         let seed = crate::synthesize_from_builds(&prepared, &plus, &minus, h).unwrap();
         let seam = evaluate_with_sensitivity(&base, &plan, &seed).unwrap();

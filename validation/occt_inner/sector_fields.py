@@ -17,10 +17,10 @@ N = 192
 LIMIT = 1e-6
 
 
-def expected(kind,z):
+def expected(kind,z,n=N):
     a,b,h,angle,pose = z
     verts = points(kind,a,b,h)
-    q = np.linspace(0.,np.radians(angle),N+1)
+    q = np.linspace(0.,np.radians(angle),n+1)
     radial = np.column_stack([np.cos(q),np.sin(q),np.zeros_like(q)])
     up = np.array([0.,0.,1.])
     rotation = Rotation.from_rotvec(np.radians(pose)*np.array(AXIS)/np.linalg.norm(AXIS))
@@ -47,16 +47,16 @@ def expected(kind,z):
     return rotation.apply(positions), rotation.apply(corners), rotation.apply(normals)
 
 
-def check(kind,x,reverse):
+def check(kind,x,reverse,count=N):
     p = make(kind,x,reverse)
     def match(t):
         z = t.detach().numpy()
-        v,f,n,af,_,meta = p.forward_with_normals(t,circle_segments=N,height_segments=2,
+        v,f,n,af,_,meta = p.forward_with_normals(t,circle_segments=count,height_segments=2,
                                                  mesh_dtype=torch.float64,retain_handle=True)
         lookup = np.full(len(n),-1,dtype=int)
         lookup[af.numpy()] = f.numpy()
         assert np.all(lookup>=0) and np.array_equal(lookup[af.numpy()],f.numpy())
-        pos, corners, normal = expected(kind,z)
+        pos, corners, normal = expected(kind,z,count)
         vv, nn = v.detach().numpy(),n.detach().numpy()
         err, ids = cKDTree(vv).query(pos)
         nc, idx = cKDTree(np.c_[vv[lookup],nn]).query(np.c_[corners,normal])
@@ -77,7 +77,7 @@ def check(kind,x,reverse):
     def dot(pos,normals):
         return np.array([(pos*w[0]).sum(),(normals*w[1]).sum()])
     def sample(z):
-        pos,_,normals = expected(kind,z)
+        pos,_,normals = expected(kind,z,count)
         u,m,ix,jx,_,report = match(torch.tensor(z))
         assert report["ok"], report
         def frozen(fn):
@@ -99,12 +99,13 @@ def check(kind,x,reverse):
 
 if __name__ == "__main__":
     dest = Path(sys.argv[1])
-    data = dict(environment=environment(),parameters=NAMES,axis=AXIS,segments=N,seed=SEED,limit=LIMIT,cases=[])
+    count = int(sys.argv[2]) if len(sys.argv)>2 else N
+    data = dict(environment=environment(),parameters=NAMES,axis=AXIS,segments=count,seed=SEED,limit=LIMIT,cases=[])
     for kind in CASES:
         dims = [12.,7.,14.] if kind in ("tube","frustum","tip") else [9.,12.,18.]
         for angle,pose,reverse in [(90.,0.,False),(227.5,31.,True)]:
             x = np.array([*dims,angle,pose])
-            row = attempt(lambda:check(kind,x,reverse))
+            row = attempt(lambda:check(kind,x,reverse,count))
             row.update(kind=kind,x=x,reverse=reverse)
             print(kind,angle,row["ok"],row.get("exception","")[:140],row.get("pos_mm"),
                   row.get("corner_error"),row.get("normal_count"),row.get("expected_normals"),flush=True)

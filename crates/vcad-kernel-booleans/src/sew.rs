@@ -51,11 +51,11 @@ use std::collections::HashMap;
 
 use crate::repair;
 
-/// Pair complete through cuts. The cutter's surface
+/// Pair complete cut openings. The cutter's surface
 /// orientation is reversed at copy time but its rims can still run in
 /// the same direction as the stock's. Change traversal only when the
 /// entire wall consists of paired sides and two unambiguous end rings.
-/// A blind bore also requires reversing its complete, paired disk floor.
+/// Include all connected walls and floors to preserve existing twins.
 fn pair_cut_rims(t: &mut Topology, geom: &GeometryStore) {
     use std::collections::HashSet;
     use vcad_kernel_geom::CylinderSurface;
@@ -165,98 +165,126 @@ fn pair_cut_rims(t: &mut Topology, geom: &GeometryStore) {
         }
         edits.push((reverse, pairs));
     }
-    'wall: for (_, f) in &t.faces {
-        if f.orientation != Orientation::Reversed || !f.inner_loops.is_empty() {
-            continue;
-        }
-        let Some(cylinder) = geom.surfaces[f.surface_index]
-            .as_any()
-            .downcast_ref::<CylinderSurface>()
-        else {
-            continue;
-        };
-        let mut caps = HashSet::new();
-        let mut disk = None;
+    // Follow already paired rims from wall to floor and back. A stepped
+    // bore can have several bands, even a band with no exposed opening.
+    // Plan the reversal for the entire connected cut before editing.
+    let plan = |start: FaceId| {
+        let mut pending = vec![start];
+        let mut walls = HashSet::new();
+        let mut floors = HashSet::new();
         let mut reverse = Vec::new();
         let mut pairs = Vec::new();
-        for h in t.loop_half_edges(f.outer_loop) {
-            let e = &t.half_edges[h];
-            let (u, v) = (e.origin, t.half_edge_dest(h));
-            let Some(&[a, b]) = uses.get(&(u.min(v), u.max(v))).map(Vec::as_slice) else {
-                continue 'wall;
-            };
-            let other = if a == h { b } else { a };
-            let o = &t.half_edges[other];
-            if u == v {
-                continue 'wall;
-            }
-            reverse.push((h, v));
-            if e.twin == Some(other)
-                && o.twin == Some(h)
-                && o.loop_id == Some(f.outer_loop)
-                && o.origin == v
-                && t.half_edge_dest(other) == u
-            {
+        while let Some(id) = pending.pop() {
+            if !walls.insert(id) {
                 continue;
             }
-            let Some(ring) = o.loop_id else {
-                continue 'wall;
-            };
-            let Some(id) = t.loops[ring].face else {
-                continue 'wall;
-            };
-            let cap = &t.faces[id];
-            let surface = &geom.surfaces[cap.surface_index];
-            if surface.surface_type() != SurfaceKind::Plane
-                || surface
-                    .normal(vcad_kernel_math::Point2::new(0., 0.))
-                    .as_ref()
-                    .cross(*cylinder.axis.as_ref())
-                    .norm()
-                    > 1e-10
-            {
-                continue 'wall;
+            let f = &t.faces[id];
+            if f.orientation != Orientation::Reversed || !f.inner_loops.is_empty() {
+                return None;
             }
-            if cap.orientation == Orientation::Reversed
-                && cap.outer_loop == ring
-                && cap.inner_loops.is_empty()
-                && e.twin == Some(other)
-                && o.twin == Some(h)
-                && o.origin == v
-                && t.half_edge_dest(other) == u
-            {
-                if disk.replace(ring).is_some_and(|previous| previous != ring) {
-                    continue 'wall;
+            let cylinder = geom.surfaces[f.surface_index]
+                .as_any()
+                .downcast_ref::<CylinderSurface>()?;
+            let mut caps = HashSet::new();
+            let mut seam = 0;
+            for h in t.loop_half_edges(f.outer_loop) {
+                let e = &t.half_edges[h];
+                let (u, v) = (e.origin, t.half_edge_dest(h));
+                let &[a, b] = uses.get(&(u.min(v), u.max(v)))?.as_slice() else {
+                    return None;
+                };
+                let other = if a == h { b } else { a };
+                let o = &t.half_edges[other];
+                if u == v {
+                    return None;
                 }
-            } else if e.twin.is_none()
-                && o.twin.is_none()
-                && o.origin == u
-                && t.half_edge_dest(other) == v
-                && cap.orientation == Orientation::Forward
-                && cap.inner_loops.contains(&ring)
-            {
-                pairs.push((h, other));
-            } else {
-                continue 'wall;
+                reverse.push((h, v));
+                let paired = e.twin == Some(other)
+                    && o.twin == Some(h)
+                    && o.origin == v
+                    && t.half_edge_dest(other) == u;
+                let ring = o.loop_id?;
+                if paired && ring == f.outer_loop {
+                    seam += 1;
+                    continue;
+                }
+                let peer = t.loops[ring].face?;
+                let cap = &t.faces[peer];
+                let surface = &geom.surfaces[cap.surface_index];
+                if surface.surface_type() != SurfaceKind::Plane
+                    || surface
+                        .normal(vcad_kernel_math::Point2::new(0., 0.))
+                        .as_ref()
+                        .cross(*cylinder.axis.as_ref())
+                        .norm()
+                        > 1e-10
+                {
+                    return None;
+                }
+                if paired && cap.orientation == Orientation::Reversed {
+                    if floors.insert(peer) {
+                        // Each complete floor ring must belong to one wall.
+                        // The wall visit checks reciprocal twins and directions.
+                        for l in
+                            std::iter::once(cap.outer_loop).chain(cap.inner_loops.iter().copied())
+                        {
+                            let mut neighbor = None;
+                            for edge in t.loop_half_edges(l) {
+                                let twin = t.half_edges[edge].twin?;
+                                if t.half_edges[twin].twin != Some(edge) {
+                                    return None;
+                                }
+                                let loop_id = t.half_edges[twin].loop_id?;
+                                let wall = t.loops[loop_id].face?;
+                                if t.faces[wall].outer_loop != loop_id
+                                    || neighbor.replace(wall).is_some_and(|w| w != wall)
+                                {
+                                    return None;
+                                }
+                                reverse.push((edge, t.half_edge_dest(edge)));
+                            }
+                            pending.push(neighbor?);
+                        }
+                    }
+                } else if e.twin.is_none()
+                    && o.twin.is_none()
+                    && o.origin == u
+                    && t.half_edge_dest(other) == v
+                    && cap.inner_loops.contains(&ring)
+                {
+                    // Drilling a pilot after a blind recess opens an
+                    // already oriented floor. Leave that floor fixed.
+                    if cap.orientation == Orientation::Reversed
+                        && !caps.contains(&ring)
+                        && t.loop_half_edges(cap.outer_loop)
+                            .any(|edge| t.half_edges[edge].twin.is_none())
+                    {
+                        return None;
+                    }
+                    pairs.push((h, other));
+                } else {
+                    return None;
+                }
+                caps.insert(ring);
             }
-            caps.insert(ring);
+            let perimeter: usize = caps.iter().map(|&ring| t.loop_len(ring)).sum();
+            if seam != 2 || caps.len() != 2 || t.loop_len(f.outer_loop) != perimeter + seam {
+                return None;
+            }
         }
-        let perimeter: usize = caps.iter().map(|&ring| t.loop_len(ring)).sum();
-        if caps.len() != 2 || reverse.len() != perimeter + 2 || pairs.is_empty() {
+        Some((walls, reverse, pairs))
+    };
+    let mut processed = HashSet::new();
+    for (id, f) in &t.faces {
+        if f.orientation != Orientation::Reversed || processed.contains(&id) {
             continue;
         }
-        if let Some(ring) = disk {
-            // Preserve the already sewn lower rim. Reverse both sides
-            // together only if the whole disk belongs to this wall.
-            for h in t.loop_half_edges(ring) {
-                let Some(twin) = t.half_edges[h].twin else { continue 'wall };
-                if t.half_edges[twin].loop_id != Some(f.outer_loop) {
-                    continue 'wall;
-                }
-                reverse.push((h, t.half_edge_dest(h)));
+        if let Some((walls, reverse, pairs)) = plan(id) {
+            processed.extend(walls);
+            if !pairs.is_empty() {
+                edits.push((reverse, pairs));
             }
         }
-        edits.push((reverse, pairs));
     }
     for (reverse, pairs) in edits {
         for (h, dest) in reverse {

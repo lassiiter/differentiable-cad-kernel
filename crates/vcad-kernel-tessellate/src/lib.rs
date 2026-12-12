@@ -9388,51 +9388,144 @@ fn perpendicular_unit(v: Vec3) -> Vec3 {
     (a - v * a.dot(v)).normalize()
 }
 
-// Measure the distance to the chord segment, since a material midpoint
-// need not be at the physical midpoint even on a straight boundary.
-fn patch_grid_within_tolerance(
+// Test material coordinates against the finite chord, since even a
+// straight edge need not have uniform speed in the patch parameter.
+fn refine_patch_grid(
     patch: &dyn vcad_kernel_geom::Surface,
-    mesh: &TriangleMesh,
-    points: &[Point3],
-    coords: &[Point2],
-    chord: Option<f64>,
-    angle: Option<f64>,
+    mesh: &mut TriangleMesh,
+    points: &mut Vec<Point3>,
+    coords: &mut Vec<Point2>,
+    tolerances: (Option<f64>, Option<f64>),
+    reversed: bool,
+    budget: usize,
 ) -> bool {
-    let limit = chord.unwrap_or(f64::INFINITY);
-    let min_cos = angle.map(|a| (0.5 * a.min(PI)).cos());
-    for tri in mesh.indices.chunks_exact(3) {
-        for i in 0..3 {
-            let a = tri[i] as usize;
-            let b = tri[(i + 1) % 3] as usize;
-            // One orientation per shared edge. All four unpaired outer
-            // segments are already known to be straight.
-            if a > b {
-                continue;
-            }
+    let limit = tolerances.0.unwrap_or(f64::INFINITY);
+    let min_cos = tolerances.1.map(|a| (0.5 * a.min(PI)).cos());
+    // At coarse levels the budget only fits the current samples. At
+    // the last doubling, spend the remaining vertices on shared edges.
+    // Bound the number of passes on singular or extremely tight inputs.
+    const MAX_PASSES: usize = 4;
+    for pass in 0..=MAX_PASSES {
+        let needs_split = |a: usize, b: usize| {
             let d = points[b] - points[a];
             let d2 = d.dot(d);
             if d2 <= 0. {
-                return false;
+                return true;
             }
-            for t in [0.5, 0.25, 0.75] {
+            // Corner fans can span half the domain even at high
+            // resolution. Probe their long spokes more densely to
+            // catch off-center peaks on nonuniform parameterizations.
+            let divisions = if a < 4 { 20 } else { 4 };
+            let sample = |t: f64| {
                 let uv = coords[a] + (coords[b] - coords[a]) * t;
                 let h = patch.evaluate(uv) - points[a];
                 let offset = h - d * (h.dot(d) / d2).clamp(0., 1.);
-                if offset.dot(offset) > limit * limit {
-                    return false;
+                (offset.dot(offset), h)
+            };
+            let mut peak = 0.;
+            let mut at = 0;
+            for i in 1..divisions {
+                let (sag2, h) = sample(i as f64 / divisions as f64);
+                if sag2 > limit * limit {
+                    return true;
+                }
+                if sag2 > peak {
+                    peak = sag2;
+                    at = i;
                 }
                 if let Some(c) = min_cos {
-                    // For a circular arc, twice the angle between its
-                    // consecutive chords is the angle subtended at center.
+                    // Twice the angle between successive chords equals
+                    // the angle subtended at center on a circular arc.
                     let other = d - h;
                     if h.dot(other) < c * h.norm() * other.norm() {
-                        return false;
+                        return true;
+                    }
+                }
+            }
+            // A peak close to the threshold can cross it between
+            // samples. Search the bracket around the largest sample.
+            // This remains a local estimate of curvature error.
+            if peak > 0.9 * limit * limit {
+                let mut lo = (at - 1) as f64 / divisions as f64;
+                let mut hi = (at + 1) as f64 / divisions as f64;
+                for _ in 0..16 {
+                    let t = (hi - lo) / 3.;
+                    let left = sample(lo + t).0;
+                    let right = sample(hi - t).0;
+                    if left.max(right) > limit * limit {
+                        return true;
+                    }
+                    if left < right {
+                        lo += t;
+                    } else {
+                        hi -= t;
+                    }
+                }
+            }
+            false
+        };
+        let mut split = std::collections::HashMap::new();
+        let mut extra = Vec::new();
+        for tri in mesh.indices.chunks_exact(3) {
+            for i in 0..3 {
+                let a = tri[i];
+                let b = tri[(i + 1) % 3];
+                // Visit each shared edge once. The outer boundary has
+                // exactly the four straight edges between corner nodes.
+                if a >= b || b < 4 || !needs_split(a as usize, b as usize) {
+                    continue;
+                }
+                let id = points.len() + extra.len();
+                if pass == MAX_PASSES || id >= budget {
+                    return false;
+                }
+                split.insert((a, b), id as u32);
+                let p = coords[a as usize];
+                extra.push(p + (coords[b as usize] - p) * 0.5);
+            }
+        }
+        if extra.is_empty() {
+            return true;
+        }
+        for uv in extra {
+            let p = patch.evaluate(uv);
+            let n = patch.normal(uv);
+            let n = if reversed { -n } else { n };
+            mesh.vertices.extend([p.x as f32, p.y as f32, p.z as f32]);
+            mesh.normals.extend([n.x as f32, n.y as f32, n.z as f32]);
+            points.push(p);
+            coords.push(uv);
+        }
+        let mid = |a: u32, b: u32| split.get(&(a.min(b), a.max(b))).copied();
+        let mut next = Vec::with_capacity(mesh.indices.len() + 6 * split.len());
+        for &[a, b, c] in mesh.indices.as_chunks::<3>().0 {
+            let m = [mid(a, b), mid(b, c), mid(c, a)];
+            match m {
+                [None, None, None] => next.extend([a, b, c]),
+                [Some(x), Some(y), Some(z)] => next.extend([a, x, z, b, y, x, c, z, y, x, y, z]),
+                _ => {
+                    // Rotate cyclically so the exceptional edge is AB.
+                    // In the two-split case the diagonal stays fixed in
+                    // material space even when physical lengths change.
+                    let one = m.iter().flatten().count() == 1;
+                    let i = m.iter().position(|v| v.is_some() == one).unwrap();
+                    let mut tri = [a, b, c];
+                    tri.rotate_left(i);
+                    let [a, b, c] = tri;
+                    if one {
+                        let x = m[i].unwrap();
+                        next.extend([a, x, c, x, b, c]);
+                    } else {
+                        let y = m[(i + 1) % 3].unwrap();
+                        let z = m[(i + 2) % 3].unwrap();
+                        next.extend([a, b, y, a, y, z, y, c, z]);
                     }
                 }
             }
         }
+        mesh.indices = next;
     }
-    true
+    false
 }
 
 // Keep the original tolerance for complete spline patches. Their four
@@ -9514,15 +9607,30 @@ fn whole_spline_grid(
     loop {
         points.clear();
         coords.clear();
-        let mesh = inset_grid(
+        let mut mesh = inset_grid(
             surface,
             n + 2,
             reversed,
             Some(&mut points),
             Some(&mut coords),
         );
+        // A failed local trial is discarded. The capped regular grid
+        // remains the fallback if the requested tolerance cannot fit.
+        let budget = if 2 * n > ADAPTIVE_SEG_CEIL {
+            4 + (ADAPTIVE_SEG_CEIL as usize + 1).pow(2)
+        } else {
+            points.len()
+        };
         if n >= ADAPTIVE_SEG_CEIL
-            || patch_grid_within_tolerance(surface, &mesh, &points, &coords, chord, angle)
+            || refine_patch_grid(
+                surface,
+                &mut mesh,
+                &mut points,
+                &mut coords,
+                (chord, angle),
+                reversed,
+                budget,
+            )
         {
             if let Some((p, uv)) = samples {
                 p.extend(points);

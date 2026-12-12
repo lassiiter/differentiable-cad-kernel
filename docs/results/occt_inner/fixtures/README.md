@@ -1,5 +1,7 @@
 # Replaying ignored Rust cases against OpenCASCADE
 
+[Local spline refinement](local.md) revisits the two 0.0001 mm misses, compares remeshing with frozen derivatives and tests recovery from volume and height.
+
 [Adaptive spline meshes](adaptive.md) checks edge deviations, seam closure, motion and the automatic refinement limit against OCCT.
 
 [Rational patch derivatives](rational_motion.md) covers weight motion, volume and area derivatives, and noisy recovery with independent OCCT fits.

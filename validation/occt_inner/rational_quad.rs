@@ -156,7 +156,12 @@ fn adaptive(s: &NurbsSurface) {
     use vcad_kernel::vcad_kernel_tessellate::{frozen::capture_plan, TessellationParams};
     let mut body = make_cube(12., 10., 8.);
     body.geometry.surfaces[1] = Box::new(s.clone());
-    for chord in [0.2, 0.05, 0.01, 0.002] {
+    let chords = if let Some(arg) = std::env::args().nth(3) {
+        vec![arg.parse().unwrap()]
+    } else {
+        vec![0.2, 0.05, 0.01, 0.002]
+    };
+    for chord in chords {
         let params = TessellationParams::from_tolerances(Some(chord), None);
         let plan = capture_plan(&body, &params).unwrap();
         let mut edges = std::collections::BTreeMap::new();

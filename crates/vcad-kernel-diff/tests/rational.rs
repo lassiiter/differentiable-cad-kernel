@@ -294,10 +294,13 @@ fn only_ordered_straight_edges_use_the_natural_grid() {
 fn adaptive_roofs() {
     use vcad_kernel_tessellate::{tessellate_brep_with, tessellate_solid};
     let extended = std::env::var_os("DCAD_ADAPTIVE_CHECK").is_some();
+    let local = std::env::var_os("DCAD_LOCAL_CHECK").is_some();
     for multi in [false, true] {
         let b = build(multi, 0., 1.);
         let s = motion(multi, 1.);
-        let cases = if extended {
+        let cases = if local {
+            vec![(0.0001, 0.)]
+        } else if extended {
             vec![
                 (0.2, 0.),
                 (0.05, 0.),
@@ -334,12 +337,57 @@ fn adaptive_roofs() {
             assert!(edges.values().all(|&e| e == [1, 1]));
             let m = evaluate_with_sensitivity(&b, &plan, &s.velocity).unwrap();
             let step = 0.0001;
-            let [l, r] =
-                [-step, step].map(|t| capture_plan(&build(multi, t, 1.), &params).unwrap());
-            assert!(l.triangles == plan.triangles && r.triangles == plan.triangles);
+            let [left, right] = [-step, step].map(|t| build(multi, t, 1.));
+            let [l, r] = [&left, &right].map(|b| capture_plan(b, &params).unwrap());
+            let same = l.triangles == plan.triangles && r.triangles == plan.triangles;
+            let [lo, hi] = if local {
+                use vcad_kernel_tessellate::frozen::evaluate_plan;
+                assert!(plan.nodes.len() > 193 * 193 + 8 && plan.nodes.len() < 257 * 257 + 8);
+                println!(
+                    "fresh={multi} same={same} minus={} plus={}",
+                    l.nodes.len(),
+                    r.nodes.len()
+                );
+                use vcad_kernel_diff::mesh_volume;
+                let frozen = [&left, &right].map(|b| evaluate_plan(b, &plan).unwrap().positions);
+                let (v, d, a) = volume_with_second_derivative(
+                    &evaluate_with_second_derivative(&b, &plan, &s).unwrap(),
+                );
+                let [lo, hi] = frozen.each_ref().map(|p| mesh_volume(p, &plan.triangles));
+                let rate = (hi - lo) / (2. * step);
+                assert!((rate - d).abs() < 1e-5);
+                println!(
+                    "flux={multi} values={:?} rate={rate} frozen={:?}",
+                    [v, d, a],
+                    [lo, hi]
+                );
+                let report =
+                    |h: f64,
+                     l: &vcad_kernel_tessellate::frozen::FrozenPlan,
+                     r: &vcad_kernel_tessellate::frozen::FrozenPlan| {
+                        let [x, y] = [l, r].map(|q| mesh_volume(&q.base_positions, &q.triangles));
+                        let same = [l, r].iter().all(|q| q.triangles == plan.triangles);
+                        println!(
+                            "rebuilt={multi} step={h} nodes={:?} same={same} values={:?} fd={}",
+                            [l.nodes.len(), r.nodes.len()],
+                            [x, y],
+                            (y - x) / (2. * h)
+                        );
+                    };
+                report(step, &l, &r);
+                for h in [1e-5, 1e-6] {
+                    let [minus, plus] =
+                        [-h, h].map(|t| capture_plan(&build(multi, t, 1.), &params).unwrap());
+                    report(h, &minus, &plus);
+                }
+                frozen
+            } else {
+                assert!(same);
+                [l.base_positions, r.base_positions]
+            };
             let mut max = 0_f64;
             for (i, &d) in m.velocities.iter().enumerate() {
-                let e = ((r.base_positions[i] - l.base_positions[i]) / (2. * step) - d).norm();
+                let e = ((hi[i] - lo[i]) / (2. * step) - d).norm();
                 assert!(e.is_finite() && e < 1e-6);
                 max = max.max(e);
             }
@@ -355,7 +403,7 @@ fn adaptive_roofs() {
                 plan.nodes.len(),
                 plan.triangles.len()
             );
-            if extended {
+            if extended || local {
                 for i in 0..13 {
                     let (node, q) = uv[i * (uv.len() - 1) / 12];
                     let p = m.positions[node];

@@ -977,8 +977,29 @@ impl<'a> StepReader<'a> {
             for bound in &step_face.bounds {
                 let loop_ = parse_edge_loop(self.file, bound.loop_id)?;
 
-                // Skip empty loops (VERTEX_LOOP returns empty edge list)
+                // A VERTEX_LOOP is the entire bound of an untrimmed
+                // SPHERICAL_SURFACE. Restore the primitive's paired seam
+                // and pole edges so the sphere survives a round trip.
                 if loop_.edge_ids.is_empty() {
+                    if step_face.bounds.len() == 1
+                        && self.file.get(bound.loop_id).is_some_and(|e| e.type_name == "VERTEX_LOOP")
+                    {
+                        if let Some(s) = geom.surfaces[surface_idx]
+                            .as_any()
+                            .downcast_ref::<vcad_kernel_geom::SphereSurface>()
+                        {
+                            let pole = *s.axis.as_ref() * s.radius;
+                            let south = topo.add_vertex(s.center - pole);
+                            let north = topo.add_vertex(s.center + pole);
+                            let bottom = topo.add_half_edge(south);
+                            let up = topo.add_half_edge(south);
+                            let top = topo.add_half_edge(north);
+                            let down = topo.add_half_edge(north);
+                            outer_candidates.push(topo.add_loop(&[bottom, up, top, down]));
+                            topo.add_edge(up, down);
+                            topo.add_edge(top, bottom);
+                        }
+                    }
                     continue;
                 }
 

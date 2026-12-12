@@ -413,12 +413,78 @@ impl<'a> StepWriter<'a> {
         self.write_points()?;
         self.write_surfaces()?;
         self.write_vertices()?;
-        self.write_edges()?;
-        self.write_loops()?;
+        if !self.write_periodic_primitive() {
+            self.write_edges()?;
+            self.write_loops()?;
+        }
         self.write_faces()?;
         let shell_id = self.write_shell()?;
         let solid_id = self.write_solid(shell_id, name)?;
         Ok(solid_id)
+    }
+
+    /// Full, untrimmed analytic primitives have parameter seams rather
+    /// than straight edges. Only handle the primitive's paired four-sided
+    /// domain here, never a trimmed patch or a multi-face shell.
+    fn write_periodic_primitive(&mut self) -> bool {
+        let topo = &self.solid.topology;
+        if topo.faces.len() != 1 || topo.edges.len() != 2 {
+            return false;
+        }
+        let (_, face) = topo.faces.iter().next().unwrap();
+        let lid = face.outer_loop;
+        let hs: Vec<_> = topo.loop_half_edges(lid).collect();
+        if !face.inner_loops.is_empty() || hs.len() != 4
+            || (0..4).any(|i| topo.half_edges[hs[i]].twin != Some(hs[(i + 2) % 4]))
+        {
+            return false;
+        }
+        let vid = topo.half_edges[hs[0]].origin;
+        let vertex = self.vertex_map[&vid];
+        let p = topo.vertices[vid].point;
+        let surface = self.solid.geometry.surfaces[face.surface_index].as_any();
+        let entity = if let Some(s) = surface.downcast_ref::<SphereSurface>() {
+            // A closed sphere has no trim. STEP represents it by a
+            // vertex loop at a pole, without a collapsed pole curve.
+            if hs.iter().any(|&he| {
+                let point = topo.vertices[topo.half_edges[he].origin].point;
+                let r = point - s.center;
+                r.cross(*s.axis.as_ref()).norm() > fit_tol(s.radius)
+                    || (r.norm() - s.radius).abs() > fit_tol(s.radius)
+            }) {
+                return false;
+            }
+            format!("VERTEX_LOOP('', #{vertex})")
+        } else if let Some(t) = surface.downcast_ref::<TorusSurface>() {
+            let axis = *t.axis.as_ref();
+            let radial = p - t.center;
+            let outer = t.major_radius + t.minor_radius;
+            if hs.iter().any(|&he| topo.half_edges[he].origin != vid)
+                || radial.dot(axis).abs() > fit_tol(outer)
+                || (radial.norm() - outer).abs() > fit_tol(outer)
+            {
+                return false;
+            }
+            let center = t.center + radial.normalize() * t.major_radius;
+            let minor = t.minor_radius;
+            let (u, _) = self.write_arc_edge_curve(vertex, vertex, p, t.center, outer, t.axis);
+            let (v, _) = self.write_arc_edge_curve(
+                vertex, vertex, p, center, minor, Dir3::new_normalize(radial.cross(axis)),
+            );
+            let mut edges = Vec::new();
+            for (edge, forward) in [(u, true), (v, true), (u, false), (v, false)] {
+                let id = self.alloc_id();
+                self.emit(id, &write_oriented_edge("", edge, forward));
+                edges.push(id);
+            }
+            write_edge_loop("", &edges)
+        } else {
+            return false;
+        };
+        let id = self.alloc_id();
+        self.emit(id, &entity);
+        self.loop_map.insert(lid, id);
+        true
     }
 
     fn write_points(&mut self) -> Result<(), StepError> {
@@ -1188,6 +1254,53 @@ impl<'a> StepWriter<'a> {
         Ok(())
     }
 
+    /// Full revolutions encode each unpaired rim as a single half-edge
+    /// returning to its origin. Recover the actual circle from the owning
+    /// analytic face; the opposite face can reuse the closed EDGE_CURVE.
+    fn revolution_rim(&self, he: HalfEdgeId) -> Option<(Point3, f64, Dir3)> {
+        let topo = &self.solid.topology;
+        let h = &topo.half_edges[he];
+        if h.origin != topo.half_edge_dest(he) || h.edge.is_some() {
+            return None;
+        }
+        let lid = h.loop_id?;
+        let face = &topo.faces[topo.loops[lid].face?];
+        let surface = self.solid.geometry.surfaces[face.surface_index].as_any();
+        let p = topo.vertices[h.origin].point;
+        let sense = if face.orientation == Orientation::Forward { 1.0 } else { -1.0 };
+        let (center, normal) = if let Some(plane) = surface.downcast_ref::<Plane>() {
+            // The annular face constructor places its plane origin on the
+            // rotation axis. Only its outer loop uses this convention.
+            if lid != face.outer_loop || h.next != Some(he) {
+                return None;
+            }
+            (plane.origin, *plane.normal_dir.as_ref() * sense)
+        } else {
+            let (origin, axis, expected) = if let Some(c) = surface.downcast_ref::<CylinderSurface>() {
+                (c.center, *c.axis.as_ref(), c.radius)
+            } else {
+                let c = surface.downcast_ref::<ConeSurface>()?;
+                let axis = *c.axis.as_ref();
+                (c.apex, axis, (p - c.apex).dot(axis) * c.half_angle.tan())
+            };
+            let center = origin + axis * (p - origin).dot(axis);
+            let seam = h.next?;
+            if topo.half_edges[seam].twin != h.prev || h.prev.is_none()
+                || ((p - center).norm() - expected).abs() > fit_tol(expected)
+            {
+                return None;
+            }
+            let other = topo.vertices[topo.half_edge_dest(seam)].point;
+            let rise = (other - p).dot(axis);
+            if rise.abs() < 1e-12 {
+                return None;
+            }
+            (center, axis * (sense * rise.signum()))
+        };
+        let radius = (p - center).norm();
+        (radius > 1e-12).then(|| (center, radius, Dir3::new_normalize(normal)))
+    }
+
     /// If `loop_id` is entirely twinless half-edges tracing one full circle
     /// with no corners, the circle (traversal normal included).
     fn free_circle_loop(&self, loop_id: LoopId) -> Option<(Point3, f64, Dir3)> {
@@ -1211,7 +1324,19 @@ impl<'a> StepWriter<'a> {
                 center,
                 radius,
                 normal,
-            } => Some((center, radius, normal)),
+            } => {
+                // Revolved annuli sample their inner loop about the sweep
+                // axis regardless of cap side. A hole winds opposite the
+                // outer rim on the oriented cap.
+                let face = &topo.faces[topo.loops[loop_id].face?];
+                let outer = topo.loops[face.outer_loop].half_edge;
+                if loop_id != face.outer_loop {
+                    if let Some((_, _, n)) = self.revolution_rim(outer) {
+                        return Some((center, radius, Dir3::new_normalize(-*n.as_ref())));
+                    }
+                }
+                Some((center, radius, normal))
+            }
             ChainGeom::Line => None,
         }
     }
@@ -1318,6 +1443,15 @@ impl<'a> StepWriter<'a> {
     /// reconstruct identical geometry, and the curve cache then hands the
     /// second side the first side's EDGE_CURVE (reversed) instead of a copy.
     fn write_orphan_run(&mut self, run: &[HalfEdgeId], closed: bool) -> Vec<(u64, bool)> {
+        if let &[he] = run {
+            if let Some((center, radius, normal)) = self.revolution_rim(he) {
+                let topo = &self.solid.topology;
+                let v = topo.half_edges[he].origin;
+                let sv = self.vertex_map[&v];
+                let p = topo.vertices[v].point;
+                return vec![self.write_arc_edge_curve(sv, sv, p, center, radius, normal)];
+            }
+        }
         let vids: Vec<VertexId> = {
             let topo = &self.solid.topology;
             let mut v: Vec<VertexId> = run.iter().map(|he| topo.half_edges[*he].origin).collect();
@@ -1673,6 +1807,25 @@ mod tests {
     use vcad_kernel_nurbs::BSplineSurface;
     use vcad_kernel_primitives::make_cube;
     use vcad_kernel_topo::{Orientation, ShellType, Topology};
+
+    #[test]
+    fn periodic_primitives_do_not_export_collapsed_lines() {
+        use vcad_kernel_primitives::{make_sphere, make_torus};
+        let sphere = write_step_to_buffer(&make_sphere(7.0, 24)).unwrap();
+        let text = String::from_utf8_lossy(&sphere);
+        assert!(text.contains("= VERTEX_LOOP("));
+        assert!(!text.contains("= LINE("));
+        let imported = read_step_from_buffer(&sphere).unwrap();
+        assert_eq!(imported.len(), 1);
+        assert_eq!(imported[0].topology.faces.len(), 1);
+        assert_eq!(imported[0].topology.edges.len(), 2);
+
+        let torus = write_step_to_buffer(&make_torus(10.0, 2.0, 24)).unwrap();
+        let text = String::from_utf8_lossy(&torus);
+        assert_eq!(text.matches("= CIRCLE(").count(), 2);
+        assert!(!text.contains("= LINE("));
+        assert_eq!(text.matches("= ORIENTED_EDGE(").count(), 4);
+    }
 
     #[test]
     fn test_write_cube() {

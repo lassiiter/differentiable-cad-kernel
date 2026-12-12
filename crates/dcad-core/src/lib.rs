@@ -206,6 +206,11 @@ mod tests {
         let theta = vec![25.0, 32.0, 70.0, 4.0, 5.0];
         let cap = Capture::new(Arc::clone(&prog), theta.clone(), 24, 2, None).expect("capture cup");
         assert!(cap.census().all_analytic(), "revolved cup must be analytic");
+        let step = String::from_utf8(cap.export_step_bytes().unwrap()).unwrap();
+        // Outer bottom, both lip rims, and the inner floor. Each closed
+        // circle must be shared by its wall and cap, never a zero line.
+        assert_eq!(step.matches("= CIRCLE(").count(), 4);
+        assert_eq!(step.matches("= LINE(").count(), 2);
 
         let pts: Vec<Point3> = cap
             .positions()

@@ -9,7 +9,7 @@ use vcad_kernel_nurbs::BSplineSurface;
 use vcad_kernel_primitives::BRepSolid;
 use vcad_kernel_topo::{HalfEdgeId, Orientation, ShellType, Topology, VertexId};
 
-use crate::{SketchError, SketchProfile, SketchSegment};
+use crate::{pair_twin_half_edges, SketchError, SketchProfile, SketchSegment};
 
 /// Options for the extrude operation.
 #[derive(Debug, Clone)]
@@ -1587,28 +1587,28 @@ where
     face_id
 }
 
-fn pair_twin_half_edges(topo: &mut Topology, he_map: &HashMap<([i64; 3], [i64; 3]), HalfEdgeId>) {
-    let mut paired = std::collections::HashSet::new();
-
-    for (&(origin_key, dest_key), &he_id) in he_map {
-        if paired.contains(&(dest_key, origin_key)) {
-            continue;
-        }
-
-        if let Some(&twin_id) = he_map.get(&(dest_key, origin_key)) {
-            if topo.half_edges[he_id].twin.is_none() && topo.half_edges[twin_id].twin.is_none() {
-                topo.add_edge(he_id, twin_id);
-                paired.insert((origin_key, dest_key));
-            }
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::f64::consts::PI;
     use vcad_kernel_geom::SurfaceKind;
+
+    #[test]
+    fn extruded_edges_follow_half_edge_order() {
+        let profile = SketchProfile::rectangle(Point3::origin(), Vec3::x(), Vec3::y(), 10.0, 5.0);
+        for direction in [Vec3::new(0.0, 0.0, 8.0), Vec3::new(3.0, -2.0, 8.0)] {
+            let solid = extrude(&profile, direction).unwrap();
+            let t = &solid.topology;
+            let first: Vec<_> = t.edges.values().map(|e| e.half_edge).collect();
+            assert_eq!(first.len(), 12);
+            assert!(first.windows(2).all(|w| w[0] < w[1]));
+            for h in first {
+                let twin = t.half_edges[h].twin.unwrap();
+                assert!(h < twin);
+                assert_eq!(t.half_edges[twin].twin, Some(h));
+            }
+        }
+    }
 
     #[test]
     fn test_extrude_rectangle() {

@@ -35,7 +35,29 @@ pub use extrude::{
 pub use profile::{SketchProfile, SketchSegment};
 pub use revolve::revolve;
 
+use std::collections::HashMap;
 use thiserror::Error;
+use vcad_kernel_topo::{HalfEdgeId, Topology};
+
+fn pair_twin_half_edges(topo: &mut Topology, he_map: &HashMap<([i64; 3], [i64; 3]), HalfEdgeId>) {
+    // Edge order and the representative half-edge determine how STEP
+    // numbers and orients each edge. Follow construction order, independent
+    // of the hash seed. The twin check below skips the second direction.
+    let mut directed: Vec<_> = he_map.iter().collect();
+    directed.sort_unstable_by_key(|(_, id)| **id);
+    for (&(origin_key, dest_key), &he_id) in directed {
+        // A full-circle rim starts and ends at one vertex. Looked up in
+        // reverse it finds itself, and must not become its own twin.
+        if origin_key == dest_key {
+            continue;
+        }
+        if let Some(&twin_id) = he_map.get(&(dest_key, origin_key)) {
+            if topo.half_edges[he_id].twin.is_none() && topo.half_edges[twin_id].twin.is_none() {
+                topo.add_edge(he_id, twin_id);
+            }
+        }
+    }
+}
 
 /// Errors from sketch-based operations.
 #[derive(Debug, Clone, Error)]

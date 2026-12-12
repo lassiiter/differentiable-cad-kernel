@@ -8,7 +8,7 @@ use vcad_kernel_math::{Dir3, Point3, Tolerance, Vec3};
 use vcad_kernel_primitives::BRepSolid;
 use vcad_kernel_topo::{HalfEdgeId, Orientation, ShellType, Topology, VertexId};
 
-use crate::{SketchError, SketchProfile, SketchSegment};
+use crate::{pair_twin_half_edges, SketchError, SketchProfile, SketchSegment};
 
 /// Revolve a closed profile around an axis to create a B-rep solid.
 ///
@@ -701,26 +701,6 @@ where
     }
 
     face_id
-}
-
-fn pair_twin_half_edges(topo: &mut Topology, he_map: &HashMap<([i64; 3], [i64; 3]), HalfEdgeId>) {
-    // Edge order and the representative half-edge determine how STEP
-    // numbers and orients each seam. Follow construction order, independent
-    // of the hash seed. The twin check below skips the second direction.
-    let mut directed: Vec<_> = he_map.iter().collect();
-    directed.sort_unstable_by_key(|(_, id)| **id);
-    for (&(origin_key, dest_key), &he_id) in directed {
-        // A full-circle rim starts and ends at one vertex; looked up in
-        // reverse it finds itself, and must not become its own twin.
-        if origin_key == dest_key {
-            continue;
-        }
-        if let Some(&twin_id) = he_map.get(&(dest_key, origin_key)) {
-            if topo.half_edges[he_id].twin.is_none() && topo.half_edges[twin_id].twin.is_none() {
-                topo.add_edge(he_id, twin_id);
-            }
-        }
-    }
 }
 
 fn rotate_point(point: &Point3, axis_origin: &Point3, axis: &Vec3, angle: f64) -> Point3 {

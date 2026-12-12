@@ -1,0 +1,137 @@
+{
+  "baseline": "e41ee1278a54f82904329e7fc6d1f8aae8e37e67198368a40cccda6258a08da0",
+  "native": "275787ead83e80eb5ff297dc1d0ed0e429a93ba99613f14874e23345e0b11591",
+  "before": {
+    "triangle": {
+      "bytes_distinct": 24,
+      "vertices_distinct": 1,
+      "triangles_distinct": 1,
+      "step_volume_rel": 4.440892098500626e-16,
+      "mesh_volume_rel": 0.0,
+      "autograd_vs_occt_rel": 3.26405569239796e-13,
+      "autograd_vs_fresh_abs": 2.7193891583010554e-10
+    },
+    "concave": {
+      "bytes_distinct": 24,
+      "vertices_distinct": 1,
+      "triangles_distinct": 1,
+      "step_volume_rel": 3.3306690738754696e-16,
+      "mesh_volume_rel": 0.0,
+      "autograd_vs_occt_rel": 4.022338018216942e-13,
+      "autograd_vs_fresh_abs": 2.901288098655641e-10
+    },
+    "oblique": {
+      "bytes_distinct": 24,
+      "vertices_distinct": 1,
+      "triangles_distinct": 1,
+      "step_volume_rel": 2.220446049250313e-16,
+      "mesh_volume_rel": 2.220446049250313e-16,
+      "autograd_vs_occt_rel": 6.43229913777077e-11,
+      "autograd_vs_fresh_abs": 1.566263563290704e-08
+    },
+    "window": {
+      "bytes_distinct": 24,
+      "vertices_distinct": 1,
+      "triangles_distinct": 1,
+      "step_volume_rel": 4.440892098500626e-16,
+      "mesh_volume_rel": 4.440892098500626e-16,
+      "autograd_vs_occt_rel": 4.454214774796128e-13,
+      "autograd_vs_fresh_abs": 3.4560798667371273e-10
+    },
+    "round": {
+      "bytes_distinct": 24,
+      "vertices_distinct": 1,
+      "triangles_distinct": 1,
+      "step_volume_rel": 4.440892098500626e-16,
+      "mesh_volume_rel": 6.809471145952095e-06,
+      "autograd_vs_occt_rel": 6.809470407431739e-06,
+      "autograd_vs_fresh_abs": 4.6806007958366536e-09
+    },
+    "cube": {
+      "bytes_distinct": 1,
+      "vertices_distinct": 1,
+      "triangles_distinct": 1,
+      "step_volume_rel": 2.220446049250313e-16,
+      "mesh_volume_rel": 2.220446049250313e-16,
+      "autograd_vs_occt_rel": 2.0727863869751673e-13,
+      "autograd_vs_fresh_abs": 4.644107320928015e-11
+    }
+  },
+  "after": {
+    "triangle": {
+      "bytes_distinct": 1,
+      "vertices_distinct": 1,
+      "triangles_distinct": 1,
+      "step_volume_rel": 2.220446049250313e-16,
+      "mesh_volume_rel": 0.0,
+      "autograd_vs_occt_rel": 3.26405569239796e-13,
+      "autograd_vs_fresh_abs": 2.7193891583010554e-10
+    },
+    "concave": {
+      "bytes_distinct": 1,
+      "vertices_distinct": 1,
+      "triangles_distinct": 1,
+      "step_volume_rel": 3.3306690738754696e-16,
+      "mesh_volume_rel": 0.0,
+      "autograd_vs_occt_rel": 4.022338018216942e-13,
+      "autograd_vs_fresh_abs": 2.901288098655641e-10
+    },
+    "oblique": {
+      "bytes_distinct": 1,
+      "vertices_distinct": 1,
+      "triangles_distinct": 1,
+      "step_volume_rel": 1.1102230246251565e-16,
+      "mesh_volume_rel": 2.220446049250313e-16,
+      "autograd_vs_occt_rel": 6.43229913777077e-11,
+      "autograd_vs_fresh_abs": 1.566263563290704e-08
+    },
+    "window": {
+      "bytes_distinct": 1,
+      "vertices_distinct": 1,
+      "triangles_distinct": 1,
+      "step_volume_rel": 2.220446049250313e-16,
+      "mesh_volume_rel": 4.440892098500626e-16,
+      "autograd_vs_occt_rel": 4.454214774796128e-13,
+      "autograd_vs_fresh_abs": 3.4560798667371273e-10
+    },
+    "round": {
+      "bytes_distinct": 1,
+      "vertices_distinct": 1,
+      "triangles_distinct": 1,
+      "step_volume_rel": 2.220446049250313e-16,
+      "mesh_volume_rel": 6.809471145952095e-06,
+      "autograd_vs_occt_rel": 6.809470407431739e-06,
+      "autograd_vs_fresh_abs": 4.6806007958366536e-09
+    },
+    "cube": {
+      "bytes_distinct": 1,
+      "vertices_distinct": 1,
+      "triangles_distinct": 1,
+      "step_volume_rel": 2.220446049250313e-16,
+      "mesh_volume_rel": 2.220446049250313e-16,
+      "autograd_vs_occt_rel": 2.0727863869751673e-13,
+      "autograd_vs_fresh_abs": 4.644107320928015e-11
+    }
+  },
+  "matched_mesh_hashes": true,
+  "plane_hashes_equal_210_211": true,
+  "plane_runs_208_210_211": [
+    {
+      "changed": 0,
+      "corner": 8.676938124283101e-07,
+      "volume_rel": 9.551081836534081e-08
+    },
+    {
+      "changed": 72,
+      "corner": 8.676938124283101e-07,
+      "volume_rel": 8.436460907645937e-08
+    },
+    {
+      "changed": 72,
+      "corner": 8.676938124283101e-07,
+      "volume_rel": 8.436460907645937e-08
+    }
+  ],
+  "recovery_max_mm": 0.00033527734209481963,
+  "step_boundary_max_mm": 8.379058453350832e-15
+}

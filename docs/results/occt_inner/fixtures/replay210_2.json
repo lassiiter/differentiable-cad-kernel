@@ -1,0 +1,1074 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "275787ead83e80eb5ff297dc1d0ed0e429a93ba99613f14874e23345e0b11591",
+      "_extrusion.py": "9e2b94790e4ebca31e7e2980f44eee440c7c9610eccb643aeb1c5902d191564c",
+      "autograd.py": "57155de2beb0f097a0416663ada2798c92108f333a405cb698ef50ae658bf662",
+      "cad.py": "3c8d811e9f7e28824e369e23027a07b9bf0fa0bc101c489993b7291b377b61b5",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "cases": [
+    {
+      "kind": "triangle",
+      "reference_volume": 1092.0,
+      "reference_derivative": 136.49999999995543,
+      "exports": [
+        {
+          "sha256": "460abfea86d9d2857fa58ee1430d19d8ba2345a0e6d408fabdb2f36abb82fc46",
+          "valid": true,
+          "volume": 1092.0000000000002,
+          "counts": [
+            6,
+            8
+          ],
+          "vertices": "86121e9a84bf86767eda0de91f863b533967aae9775a9030b499c96ca1368292",
+          "triangles": "ae4edfc64222d216d28764a64682705a11babb1f79e8c9d5d95a2af661bf6f3f",
+          "mesh_volume": 1092.0,
+          "gradient": 136.5,
+          "fresh": 136.49999999972806
+        },
+        {
+          "sha256": "460abfea86d9d2857fa58ee1430d19d8ba2345a0e6d408fabdb2f36abb82fc46",
+          "valid": true,
+          "volume": 1092.0000000000002,
+          "counts": [
+            6,
+            8
+          ],
+          "vertices": "86121e9a84bf86767eda0de91f863b533967aae9775a9030b499c96ca1368292",
+          "triangles": "ae4edfc64222d216d28764a64682705a11babb1f79e8c9d5d95a2af661bf6f3f",
+          "mesh_volume": 1092.0,
+          "gradient": 136.5,
+          "fresh": 136.49999999972806
+        },
+        {
+          "sha256": "460abfea86d9d2857fa58ee1430d19d8ba2345a0e6d408fabdb2f36abb82fc46",
+          "valid": true,
+          "volume": 1092.0000000000002,
+          "counts": [
+            6,
+            8
+          ],
+          "vertices": "86121e9a84bf86767eda0de91f863b533967aae9775a9030b499c96ca1368292",
+          "triangles": "ae4edfc64222d216d28764a64682705a11babb1f79e8c9d5d95a2af661bf6f3f",
+          "mesh_volume": 1092.0,
+          "gradient": 136.5,
+          "fresh": 136.49999999972806
+        },
+        {
+          "sha256": "460abfea86d9d2857fa58ee1430d19d8ba2345a0e6d408fabdb2f36abb82fc46",
+          "valid": true,
+          "volume": 1092.0000000000002,
+          "counts": [
+            6,
+            8
+          ],
+          "vertices": "86121e9a84bf86767eda0de91f863b533967aae9775a9030b499c96ca1368292",
+          "triangles": "ae4edfc64222d216d28764a64682705a11babb1f79e8c9d5d95a2af661bf6f3f",
+          "mesh_volume": 1092.0,
+          "gradient": 136.5,
+          "fresh": 136.49999999972806
+        },
+        {
+          "sha256": "460abfea86d9d2857fa58ee1430d19d8ba2345a0e6d408fabdb2f36abb82fc46",
+          "valid": true,
+          "volume": 1092.0000000000002,
+          "counts": [
+            6,
+            8
+          ],
+          "vertices": "86121e9a84bf86767eda0de91f863b533967aae9775a9030b499c96ca1368292",
+          "triangles": "ae4edfc64222d216d28764a64682705a11babb1f79e8c9d5d95a2af661bf6f3f",
+          "mesh_volume": 1092.0,
+          "gradient": 136.5,
+          "fresh": 136.49999999972806
+        },
+        {
+          "sha256": "460abfea86d9d2857fa58ee1430d19d8ba2345a0e6d408fabdb2f36abb82fc46",
+          "valid": true,
+          "volume": 1092.0000000000002,
+          "counts": [
+            6,
+            8
+          ],
+          "vertices": "86121e9a84bf86767eda0de91f863b533967aae9775a9030b499c96ca1368292",
+          "triangles": "ae4edfc64222d216d28764a64682705a11babb1f79e8c9d5d95a2af661bf6f3f",
+          "mesh_volume": 1092.0,
+          "gradient": 136.5,
+          "fresh": 136.49999999972806
+        },
+        {
+          "sha256": "460abfea86d9d2857fa58ee1430d19d8ba2345a0e6d408fabdb2f36abb82fc46",
+          "valid": true,
+          "volume": 1092.0000000000002,
+          "counts": [
+            6,
+            8
+          ],
+          "vertices": "86121e9a84bf86767eda0de91f863b533967aae9775a9030b499c96ca1368292",
+          "triangles": "ae4edfc64222d216d28764a64682705a11babb1f79e8c9d5d95a2af661bf6f3f",
+          "mesh_volume": 1092.0,
+          "gradient": 136.5,
+          "fresh": 136.49999999972806
+        },
+        {
+          "sha256": "460abfea86d9d2857fa58ee1430d19d8ba2345a0e6d408fabdb2f36abb82fc46",
+          "valid": true,
+          "volume": 1092.0000000000002,
+          "counts": [
+            6,
+            8
+          ],
+          "vertices": "86121e9a84bf86767eda0de91f863b533967aae9775a9030b499c96ca1368292",
+          "triangles": "ae4edfc64222d216d28764a64682705a11babb1f79e8c9d5d95a2af661bf6f3f",
+          "mesh_volume": 1092.0,
+          "gradient": 136.5,
+          "fresh": 136.49999999972806
+        },
+        {
+          "sha256": "460abfea86d9d2857fa58ee1430d19d8ba2345a0e6d408fabdb2f36abb82fc46",
+          "valid": true,
+          "volume": 1092.0000000000002,
+          "counts": [
+            6,
+            8
+          ],
+          "vertices": "86121e9a84bf86767eda0de91f863b533967aae9775a9030b499c96ca1368292",
+          "triangles": "ae4edfc64222d216d28764a64682705a11babb1f79e8c9d5d95a2af661bf6f3f",
+          "mesh_volume": 1092.0,
+          "gradient": 136.5,
+          "fresh": 136.49999999972806
+        },
+        {
+          "sha256": "460abfea86d9d2857fa58ee1430d19d8ba2345a0e6d408fabdb2f36abb82fc46",
+          "valid": true,
+          "volume": 1092.0000000000002,
+          "counts": [
+            6,
+            8
+          ],
+          "vertices": "86121e9a84bf86767eda0de91f863b533967aae9775a9030b499c96ca1368292",
+          "triangles": "ae4edfc64222d216d28764a64682705a11babb1f79e8c9d5d95a2af661bf6f3f",
+          "mesh_volume": 1092.0,
+          "gradient": 136.5,
+          "fresh": 136.49999999972806
+        },
+        {
+          "sha256": "460abfea86d9d2857fa58ee1430d19d8ba2345a0e6d408fabdb2f36abb82fc46",
+          "valid": true,
+          "volume": 1092.0000000000002,
+          "counts": [
+            6,
+            8
+          ],
+          "vertices": "86121e9a84bf86767eda0de91f863b533967aae9775a9030b499c96ca1368292",
+          "triangles": "ae4edfc64222d216d28764a64682705a11babb1f79e8c9d5d95a2af661bf6f3f",
+          "mesh_volume": 1092.0,
+          "gradient": 136.5,
+          "fresh": 136.49999999972806
+        },
+        {
+          "sha256": "460abfea86d9d2857fa58ee1430d19d8ba2345a0e6d408fabdb2f36abb82fc46",
+          "valid": true,
+          "volume": 1092.0000000000002,
+          "counts": [
+            6,
+            8
+          ],
+          "vertices": "86121e9a84bf86767eda0de91f863b533967aae9775a9030b499c96ca1368292",
+          "triangles": "ae4edfc64222d216d28764a64682705a11babb1f79e8c9d5d95a2af661bf6f3f",
+          "mesh_volume": 1092.0,
+          "gradient": 136.5,
+          "fresh": 136.49999999972806
+        }
+      ]
+    },
+    {
+      "kind": "concave",
+      "reference_volume": 1248.0,
+      "reference_derivative": 156.00000000006276,
+      "exports": [
+        {
+          "sha256": "2ebd87bcbb41dc06a0b914c242e96e893a264927f9b3419d7482010519e9a232",
+          "valid": true,
+          "volume": 1247.9999999999995,
+          "counts": [
+            12,
+            20
+          ],
+          "vertices": "58da219e7e173bfeae29486d4ecf0a0c1cc54e59a6b76e2629284ffa37b7be41",
+          "triangles": "faaa5749166386012775f4f361abbed07e203eed1bb1008d9c2b867c9860324c",
+          "mesh_volume": 1248.0,
+          "gradient": 156.0,
+          "fresh": 156.00000000029013
+        },
+        {
+          "sha256": "2ebd87bcbb41dc06a0b914c242e96e893a264927f9b3419d7482010519e9a232",
+          "valid": true,
+          "volume": 1247.9999999999995,
+          "counts": [
+            12,
+            20
+          ],
+          "vertices": "58da219e7e173bfeae29486d4ecf0a0c1cc54e59a6b76e2629284ffa37b7be41",
+          "triangles": "faaa5749166386012775f4f361abbed07e203eed1bb1008d9c2b867c9860324c",
+          "mesh_volume": 1248.0,
+          "gradient": 156.0,
+          "fresh": 156.00000000029013
+        },
+        {
+          "sha256": "2ebd87bcbb41dc06a0b914c242e96e893a264927f9b3419d7482010519e9a232",
+          "valid": true,
+          "volume": 1247.9999999999995,
+          "counts": [
+            12,
+            20
+          ],
+          "vertices": "58da219e7e173bfeae29486d4ecf0a0c1cc54e59a6b76e2629284ffa37b7be41",
+          "triangles": "faaa5749166386012775f4f361abbed07e203eed1bb1008d9c2b867c9860324c",
+          "mesh_volume": 1248.0,
+          "gradient": 156.0,
+          "fresh": 156.00000000029013
+        },
+        {
+          "sha256": "2ebd87bcbb41dc06a0b914c242e96e893a264927f9b3419d7482010519e9a232",
+          "valid": true,
+          "volume": 1247.9999999999995,
+          "counts": [
+            12,
+            20
+          ],
+          "vertices": "58da219e7e173bfeae29486d4ecf0a0c1cc54e59a6b76e2629284ffa37b7be41",
+          "triangles": "faaa5749166386012775f4f361abbed07e203eed1bb1008d9c2b867c9860324c",
+          "mesh_volume": 1248.0,
+          "gradient": 156.0,
+          "fresh": 156.00000000029013
+        },
+        {
+          "sha256": "2ebd87bcbb41dc06a0b914c242e96e893a264927f9b3419d7482010519e9a232",
+          "valid": true,
+          "volume": 1247.9999999999995,
+          "counts": [
+            12,
+            20
+          ],
+          "vertices": "58da219e7e173bfeae29486d4ecf0a0c1cc54e59a6b76e2629284ffa37b7be41",
+          "triangles": "faaa5749166386012775f4f361abbed07e203eed1bb1008d9c2b867c9860324c",
+          "mesh_volume": 1248.0,
+          "gradient": 156.0,
+          "fresh": 156.00000000029013
+        },
+        {
+          "sha256": "2ebd87bcbb41dc06a0b914c242e96e893a264927f9b3419d7482010519e9a232",
+          "valid": true,
+          "volume": 1247.9999999999995,
+          "counts": [
+            12,
+            20
+          ],
+          "vertices": "58da219e7e173bfeae29486d4ecf0a0c1cc54e59a6b76e2629284ffa37b7be41",
+          "triangles": "faaa5749166386012775f4f361abbed07e203eed1bb1008d9c2b867c9860324c",
+          "mesh_volume": 1248.0,
+          "gradient": 156.0,
+          "fresh": 156.00000000029013
+        },
+        {
+          "sha256": "2ebd87bcbb41dc06a0b914c242e96e893a264927f9b3419d7482010519e9a232",
+          "valid": true,
+          "volume": 1247.9999999999995,
+          "counts": [
+            12,
+            20
+          ],
+          "vertices": "58da219e7e173bfeae29486d4ecf0a0c1cc54e59a6b76e2629284ffa37b7be41",
+          "triangles": "faaa5749166386012775f4f361abbed07e203eed1bb1008d9c2b867c9860324c",
+          "mesh_volume": 1248.0,
+          "gradient": 156.0,
+          "fresh": 156.00000000029013
+        },
+        {
+          "sha256": "2ebd87bcbb41dc06a0b914c242e96e893a264927f9b3419d7482010519e9a232",
+          "valid": true,
+          "volume": 1247.9999999999995,
+          "counts": [
+            12,
+            20
+          ],
+          "vertices": "58da219e7e173bfeae29486d4ecf0a0c1cc54e59a6b76e2629284ffa37b7be41",
+          "triangles": "faaa5749166386012775f4f361abbed07e203eed1bb1008d9c2b867c9860324c",
+          "mesh_volume": 1248.0,
+          "gradient": 156.0,
+          "fresh": 156.00000000029013
+        },
+        {
+          "sha256": "2ebd87bcbb41dc06a0b914c242e96e893a264927f9b3419d7482010519e9a232",
+          "valid": true,
+          "volume": 1247.9999999999995,
+          "counts": [
+            12,
+            20
+          ],
+          "vertices": "58da219e7e173bfeae29486d4ecf0a0c1cc54e59a6b76e2629284ffa37b7be41",
+          "triangles": "faaa5749166386012775f4f361abbed07e203eed1bb1008d9c2b867c9860324c",
+          "mesh_volume": 1248.0,
+          "gradient": 156.0,
+          "fresh": 156.00000000029013
+        },
+        {
+          "sha256": "2ebd87bcbb41dc06a0b914c242e96e893a264927f9b3419d7482010519e9a232",
+          "valid": true,
+          "volume": 1247.9999999999995,
+          "counts": [
+            12,
+            20
+          ],
+          "vertices": "58da219e7e173bfeae29486d4ecf0a0c1cc54e59a6b76e2629284ffa37b7be41",
+          "triangles": "faaa5749166386012775f4f361abbed07e203eed1bb1008d9c2b867c9860324c",
+          "mesh_volume": 1248.0,
+          "gradient": 156.0,
+          "fresh": 156.00000000029013
+        },
+        {
+          "sha256": "2ebd87bcbb41dc06a0b914c242e96e893a264927f9b3419d7482010519e9a232",
+          "valid": true,
+          "volume": 1247.9999999999995,
+          "counts": [
+            12,
+            20
+          ],
+          "vertices": "58da219e7e173bfeae29486d4ecf0a0c1cc54e59a6b76e2629284ffa37b7be41",
+          "triangles": "faaa5749166386012775f4f361abbed07e203eed1bb1008d9c2b867c9860324c",
+          "mesh_volume": 1248.0,
+          "gradient": 156.0,
+          "fresh": 156.00000000029013
+        },
+        {
+          "sha256": "2ebd87bcbb41dc06a0b914c242e96e893a264927f9b3419d7482010519e9a232",
+          "valid": true,
+          "volume": 1247.9999999999995,
+          "counts": [
+            12,
+            20
+          ],
+          "vertices": "58da219e7e173bfeae29486d4ecf0a0c1cc54e59a6b76e2629284ffa37b7be41",
+          "triangles": "faaa5749166386012775f4f361abbed07e203eed1bb1008d9c2b867c9860324c",
+          "mesh_volume": 1248.0,
+          "gradient": 156.0,
+          "fresh": 156.00000000029013
+        }
+      ]
+    },
+    {
+      "kind": "oblique",
+      "reference_volume": 1948.0000000000005,
+      "reference_derivative": 243.49999999992633,
+      "exports": [
+        {
+          "sha256": "1ef55ed4c74100c92b676e7a7b61ab59a18550e98275cb7689262293f336b0b7",
+          "valid": true,
+          "volume": 1948.0000000000002,
+          "counts": [
+            8,
+            12
+          ],
+          "vertices": "f90add1f53e24af36641f466cef64d2a26aded4044c436e611e719b8163acf10",
+          "triangles": "89ce2460065a14e2aeb440e7dcbb34a854aea20b1262593ffa03de6ebaa93115",
+          "mesh_volume": 1948.0000000000007,
+          "gradient": 243.50000001558897,
+          "fresh": 243.49999999992633
+        },
+        {
+          "sha256": "1ef55ed4c74100c92b676e7a7b61ab59a18550e98275cb7689262293f336b0b7",
+          "valid": true,
+          "volume": 1948.0000000000002,
+          "counts": [
+            8,
+            12
+          ],
+          "vertices": "f90add1f53e24af36641f466cef64d2a26aded4044c436e611e719b8163acf10",
+          "triangles": "89ce2460065a14e2aeb440e7dcbb34a854aea20b1262593ffa03de6ebaa93115",
+          "mesh_volume": 1948.0000000000007,
+          "gradient": 243.50000001558897,
+          "fresh": 243.49999999992633
+        },
+        {
+          "sha256": "1ef55ed4c74100c92b676e7a7b61ab59a18550e98275cb7689262293f336b0b7",
+          "valid": true,
+          "volume": 1948.0000000000002,
+          "counts": [
+            8,
+            12
+          ],
+          "vertices": "f90add1f53e24af36641f466cef64d2a26aded4044c436e611e719b8163acf10",
+          "triangles": "89ce2460065a14e2aeb440e7dcbb34a854aea20b1262593ffa03de6ebaa93115",
+          "mesh_volume": 1948.0000000000007,
+          "gradient": 243.50000001558897,
+          "fresh": 243.49999999992633
+        },
+        {
+          "sha256": "1ef55ed4c74100c92b676e7a7b61ab59a18550e98275cb7689262293f336b0b7",
+          "valid": true,
+          "volume": 1948.0000000000002,
+          "counts": [
+            8,
+            12
+          ],
+          "vertices": "f90add1f53e24af36641f466cef64d2a26aded4044c436e611e719b8163acf10",
+          "triangles": "89ce2460065a14e2aeb440e7dcbb34a854aea20b1262593ffa03de6ebaa93115",
+          "mesh_volume": 1948.0000000000007,
+          "gradient": 243.50000001558897,
+          "fresh": 243.49999999992633
+        },
+        {
+          "sha256": "1ef55ed4c74100c92b676e7a7b61ab59a18550e98275cb7689262293f336b0b7",
+          "valid": true,
+          "volume": 1948.0000000000002,
+          "counts": [
+            8,
+            12
+          ],
+          "vertices": "f90add1f53e24af36641f466cef64d2a26aded4044c436e611e719b8163acf10",
+          "triangles": "89ce2460065a14e2aeb440e7dcbb34a854aea20b1262593ffa03de6ebaa93115",
+          "mesh_volume": 1948.0000000000007,
+          "gradient": 243.50000001558897,
+          "fresh": 243.49999999992633
+        },
+        {
+          "sha256": "1ef55ed4c74100c92b676e7a7b61ab59a18550e98275cb7689262293f336b0b7",
+          "valid": true,
+          "volume": 1948.0000000000002,
+          "counts": [
+            8,
+            12
+          ],
+          "vertices": "f90add1f53e24af36641f466cef64d2a26aded4044c436e611e719b8163acf10",
+          "triangles": "89ce2460065a14e2aeb440e7dcbb34a854aea20b1262593ffa03de6ebaa93115",
+          "mesh_volume": 1948.0000000000007,
+          "gradient": 243.50000001558897,
+          "fresh": 243.49999999992633
+        },
+        {
+          "sha256": "1ef55ed4c74100c92b676e7a7b61ab59a18550e98275cb7689262293f336b0b7",
+          "valid": true,
+          "volume": 1948.0000000000002,
+          "counts": [
+            8,
+            12
+          ],
+          "vertices": "f90add1f53e24af36641f466cef64d2a26aded4044c436e611e719b8163acf10",
+          "triangles": "89ce2460065a14e2aeb440e7dcbb34a854aea20b1262593ffa03de6ebaa93115",
+          "mesh_volume": 1948.0000000000007,
+          "gradient": 243.50000001558897,
+          "fresh": 243.49999999992633
+        },
+        {
+          "sha256": "1ef55ed4c74100c92b676e7a7b61ab59a18550e98275cb7689262293f336b0b7",
+          "valid": true,
+          "volume": 1948.0000000000002,
+          "counts": [
+            8,
+            12
+          ],
+          "vertices": "f90add1f53e24af36641f466cef64d2a26aded4044c436e611e719b8163acf10",
+          "triangles": "89ce2460065a14e2aeb440e7dcbb34a854aea20b1262593ffa03de6ebaa93115",
+          "mesh_volume": 1948.0000000000007,
+          "gradient": 243.50000001558897,
+          "fresh": 243.49999999992633
+        },
+        {
+          "sha256": "1ef55ed4c74100c92b676e7a7b61ab59a18550e98275cb7689262293f336b0b7",
+          "valid": true,
+          "volume": 1948.0000000000002,
+          "counts": [
+            8,
+            12
+          ],
+          "vertices": "f90add1f53e24af36641f466cef64d2a26aded4044c436e611e719b8163acf10",
+          "triangles": "89ce2460065a14e2aeb440e7dcbb34a854aea20b1262593ffa03de6ebaa93115",
+          "mesh_volume": 1948.0000000000007,
+          "gradient": 243.50000001558897,
+          "fresh": 243.49999999992633
+        },
+        {
+          "sha256": "1ef55ed4c74100c92b676e7a7b61ab59a18550e98275cb7689262293f336b0b7",
+          "valid": true,
+          "volume": 1948.0000000000002,
+          "counts": [
+            8,
+            12
+          ],
+          "vertices": "f90add1f53e24af36641f466cef64d2a26aded4044c436e611e719b8163acf10",
+          "triangles": "89ce2460065a14e2aeb440e7dcbb34a854aea20b1262593ffa03de6ebaa93115",
+          "mesh_volume": 1948.0000000000007,
+          "gradient": 243.50000001558897,
+          "fresh": 243.49999999992633
+        },
+        {
+          "sha256": "1ef55ed4c74100c92b676e7a7b61ab59a18550e98275cb7689262293f336b0b7",
+          "valid": true,
+          "volume": 1948.0000000000002,
+          "counts": [
+            8,
+            12
+          ],
+          "vertices": "f90add1f53e24af36641f466cef64d2a26aded4044c436e611e719b8163acf10",
+          "triangles": "89ce2460065a14e2aeb440e7dcbb34a854aea20b1262593ffa03de6ebaa93115",
+          "mesh_volume": 1948.0000000000007,
+          "gradient": 243.50000001558897,
+          "fresh": 243.49999999992633
+        },
+        {
+          "sha256": "1ef55ed4c74100c92b676e7a7b61ab59a18550e98275cb7689262293f336b0b7",
+          "valid": true,
+          "volume": 1948.0000000000002,
+          "counts": [
+            8,
+            12
+          ],
+          "vertices": "f90add1f53e24af36641f466cef64d2a26aded4044c436e611e719b8163acf10",
+          "triangles": "89ce2460065a14e2aeb440e7dcbb34a854aea20b1262593ffa03de6ebaa93115",
+          "mesh_volume": 1948.0000000000007,
+          "gradient": 243.50000001558897,
+          "fresh": 243.49999999992633
+        }
+      ]
+    },
+    {
+      "kind": "window",
+      "reference_volume": 1959.9999999999998,
+      "reference_derivative": 244.99999999989086,
+      "exports": [
+        {
+          "sha256": "bb270f21b6781c6cc65895713070b66aefb6188cc465da521afb09f25127a28c",
+          "valid": true,
+          "volume": 1960.0,
+          "counts": [
+            16,
+            32
+          ],
+          "vertices": "0dc0150242f4b117a7f270bc01792096710f284f2ba0efd4d0049b8af38e004a",
+          "triangles": "705ff5e0f29c1843bcedc204b949f2d83cfe21cb155308f6ece080027cbc6f46",
+          "mesh_volume": 1960.0000000000007,
+          "gradient": 245.0,
+          "fresh": 245.0000000003456
+        },
+        {
+          "sha256": "bb270f21b6781c6cc65895713070b66aefb6188cc465da521afb09f25127a28c",
+          "valid": true,
+          "volume": 1960.0,
+          "counts": [
+            16,
+            32
+          ],
+          "vertices": "0dc0150242f4b117a7f270bc01792096710f284f2ba0efd4d0049b8af38e004a",
+          "triangles": "705ff5e0f29c1843bcedc204b949f2d83cfe21cb155308f6ece080027cbc6f46",
+          "mesh_volume": 1960.0000000000007,
+          "gradient": 245.0,
+          "fresh": 245.0000000003456
+        },
+        {
+          "sha256": "bb270f21b6781c6cc65895713070b66aefb6188cc465da521afb09f25127a28c",
+          "valid": true,
+          "volume": 1960.0,
+          "counts": [
+            16,
+            32
+          ],
+          "vertices": "0dc0150242f4b117a7f270bc01792096710f284f2ba0efd4d0049b8af38e004a",
+          "triangles": "705ff5e0f29c1843bcedc204b949f2d83cfe21cb155308f6ece080027cbc6f46",
+          "mesh_volume": 1960.0000000000007,
+          "gradient": 245.0,
+          "fresh": 245.0000000003456
+        },
+        {
+          "sha256": "bb270f21b6781c6cc65895713070b66aefb6188cc465da521afb09f25127a28c",
+          "valid": true,
+          "volume": 1960.0,
+          "counts": [
+            16,
+            32
+          ],
+          "vertices": "0dc0150242f4b117a7f270bc01792096710f284f2ba0efd4d0049b8af38e004a",
+          "triangles": "705ff5e0f29c1843bcedc204b949f2d83cfe21cb155308f6ece080027cbc6f46",
+          "mesh_volume": 1960.0000000000007,
+          "gradient": 245.0,
+          "fresh": 245.0000000003456
+        },
+        {
+          "sha256": "bb270f21b6781c6cc65895713070b66aefb6188cc465da521afb09f25127a28c",
+          "valid": true,
+          "volume": 1960.0,
+          "counts": [
+            16,
+            32
+          ],
+          "vertices": "0dc0150242f4b117a7f270bc01792096710f284f2ba0efd4d0049b8af38e004a",
+          "triangles": "705ff5e0f29c1843bcedc204b949f2d83cfe21cb155308f6ece080027cbc6f46",
+          "mesh_volume": 1960.0000000000007,
+          "gradient": 245.0,
+          "fresh": 245.0000000003456
+        },
+        {
+          "sha256": "bb270f21b6781c6cc65895713070b66aefb6188cc465da521afb09f25127a28c",
+          "valid": true,
+          "volume": 1960.0,
+          "counts": [
+            16,
+            32
+          ],
+          "vertices": "0dc0150242f4b117a7f270bc01792096710f284f2ba0efd4d0049b8af38e004a",
+          "triangles": "705ff5e0f29c1843bcedc204b949f2d83cfe21cb155308f6ece080027cbc6f46",
+          "mesh_volume": 1960.0000000000007,
+          "gradient": 245.0,
+          "fresh": 245.0000000003456
+        },
+        {
+          "sha256": "bb270f21b6781c6cc65895713070b66aefb6188cc465da521afb09f25127a28c",
+          "valid": true,
+          "volume": 1960.0,
+          "counts": [
+            16,
+            32
+          ],
+          "vertices": "0dc0150242f4b117a7f270bc01792096710f284f2ba0efd4d0049b8af38e004a",
+          "triangles": "705ff5e0f29c1843bcedc204b949f2d83cfe21cb155308f6ece080027cbc6f46",
+          "mesh_volume": 1960.0000000000007,
+          "gradient": 245.0,
+          "fresh": 245.0000000003456
+        },
+        {
+          "sha256": "bb270f21b6781c6cc65895713070b66aefb6188cc465da521afb09f25127a28c",
+          "valid": true,
+          "volume": 1960.0,
+          "counts": [
+            16,
+            32
+          ],
+          "vertices": "0dc0150242f4b117a7f270bc01792096710f284f2ba0efd4d0049b8af38e004a",
+          "triangles": "705ff5e0f29c1843bcedc204b949f2d83cfe21cb155308f6ece080027cbc6f46",
+          "mesh_volume": 1960.0000000000007,
+          "gradient": 245.0,
+          "fresh": 245.0000000003456
+        },
+        {
+          "sha256": "bb270f21b6781c6cc65895713070b66aefb6188cc465da521afb09f25127a28c",
+          "valid": true,
+          "volume": 1960.0,
+          "counts": [
+            16,
+            32
+          ],
+          "vertices": "0dc0150242f4b117a7f270bc01792096710f284f2ba0efd4d0049b8af38e004a",
+          "triangles": "705ff5e0f29c1843bcedc204b949f2d83cfe21cb155308f6ece080027cbc6f46",
+          "mesh_volume": 1960.0000000000007,
+          "gradient": 245.0,
+          "fresh": 245.0000000003456
+        },
+        {
+          "sha256": "bb270f21b6781c6cc65895713070b66aefb6188cc465da521afb09f25127a28c",
+          "valid": true,
+          "volume": 1960.0,
+          "counts": [
+            16,
+            32
+          ],
+          "vertices": "0dc0150242f4b117a7f270bc01792096710f284f2ba0efd4d0049b8af38e004a",
+          "triangles": "705ff5e0f29c1843bcedc204b949f2d83cfe21cb155308f6ece080027cbc6f46",
+          "mesh_volume": 1960.0000000000007,
+          "gradient": 245.0,
+          "fresh": 245.0000000003456
+        },
+        {
+          "sha256": "bb270f21b6781c6cc65895713070b66aefb6188cc465da521afb09f25127a28c",
+          "valid": true,
+          "volume": 1960.0,
+          "counts": [
+            16,
+            32
+          ],
+          "vertices": "0dc0150242f4b117a7f270bc01792096710f284f2ba0efd4d0049b8af38e004a",
+          "triangles": "705ff5e0f29c1843bcedc204b949f2d83cfe21cb155308f6ece080027cbc6f46",
+          "mesh_volume": 1960.0000000000007,
+          "gradient": 245.0,
+          "fresh": 245.0000000003456
+        },
+        {
+          "sha256": "bb270f21b6781c6cc65895713070b66aefb6188cc465da521afb09f25127a28c",
+          "valid": true,
+          "volume": 1960.0,
+          "counts": [
+            16,
+            32
+          ],
+          "vertices": "0dc0150242f4b117a7f270bc01792096710f284f2ba0efd4d0049b8af38e004a",
+          "triangles": "705ff5e0f29c1843bcedc204b949f2d83cfe21cb155308f6ece080027cbc6f46",
+          "mesh_volume": 1960.0000000000007,
+          "gradient": 245.0,
+          "fresh": 245.0000000003456
+        }
+      ]
+    },
+    {
+      "kind": "round",
+      "reference_volume": 3293.6637061435918,
+      "reference_derivative": 411.707963267645,
+      "exports": [
+        {
+          "sha256": "246500c3545e88eb5c1b97ec51b6680c4e6e3707ef125fd44e7e4c681d832e3b",
+          "valid": true,
+          "volume": 3293.6637061435927,
+          "counts": [
+            1154,
+            2308
+          ],
+          "vertices": "6446dae0d8658a285021be11fdc3b924ccda0b024edca1c56d787ed6d6665f64",
+          "triangles": "112b1967f3015377b4290ebc3caf7b027f18ab6c60f696cdb74a8e8290f108b3",
+          "mesh_volume": 3293.6412780356204,
+          "gradient": 411.70515975445267,
+          "fresh": 411.70515974977206
+        },
+        {
+          "sha256": "246500c3545e88eb5c1b97ec51b6680c4e6e3707ef125fd44e7e4c681d832e3b",
+          "valid": true,
+          "volume": 3293.6637061435927,
+          "counts": [
+            1154,
+            2308
+          ],
+          "vertices": "6446dae0d8658a285021be11fdc3b924ccda0b024edca1c56d787ed6d6665f64",
+          "triangles": "112b1967f3015377b4290ebc3caf7b027f18ab6c60f696cdb74a8e8290f108b3",
+          "mesh_volume": 3293.6412780356204,
+          "gradient": 411.70515975445267,
+          "fresh": 411.70515974977206
+        },
+        {
+          "sha256": "246500c3545e88eb5c1b97ec51b6680c4e6e3707ef125fd44e7e4c681d832e3b",
+          "valid": true,
+          "volume": 3293.6637061435927,
+          "counts": [
+            1154,
+            2308
+          ],
+          "vertices": "6446dae0d8658a285021be11fdc3b924ccda0b024edca1c56d787ed6d6665f64",
+          "triangles": "112b1967f3015377b4290ebc3caf7b027f18ab6c60f696cdb74a8e8290f108b3",
+          "mesh_volume": 3293.6412780356204,
+          "gradient": 411.70515975445267,
+          "fresh": 411.70515974977206
+        },
+        {
+          "sha256": "246500c3545e88eb5c1b97ec51b6680c4e6e3707ef125fd44e7e4c681d832e3b",
+          "valid": true,
+          "volume": 3293.6637061435927,
+          "counts": [
+            1154,
+            2308
+          ],
+          "vertices": "6446dae0d8658a285021be11fdc3b924ccda0b024edca1c56d787ed6d6665f64",
+          "triangles": "112b1967f3015377b4290ebc3caf7b027f18ab6c60f696cdb74a8e8290f108b3",
+          "mesh_volume": 3293.6412780356204,
+          "gradient": 411.70515975445267,
+          "fresh": 411.70515974977206
+        },
+        {
+          "sha256": "246500c3545e88eb5c1b97ec51b6680c4e6e3707ef125fd44e7e4c681d832e3b",
+          "valid": true,
+          "volume": 3293.6637061435927,
+          "counts": [
+            1154,
+            2308
+          ],
+          "vertices": "6446dae0d8658a285021be11fdc3b924ccda0b024edca1c56d787ed6d6665f64",
+          "triangles": "112b1967f3015377b4290ebc3caf7b027f18ab6c60f696cdb74a8e8290f108b3",
+          "mesh_volume": 3293.6412780356204,
+          "gradient": 411.70515975445267,
+          "fresh": 411.70515974977206
+        },
+        {
+          "sha256": "246500c3545e88eb5c1b97ec51b6680c4e6e3707ef125fd44e7e4c681d832e3b",
+          "valid": true,
+          "volume": 3293.6637061435927,
+          "counts": [
+            1154,
+            2308
+          ],
+          "vertices": "6446dae0d8658a285021be11fdc3b924ccda0b024edca1c56d787ed6d6665f64",
+          "triangles": "112b1967f3015377b4290ebc3caf7b027f18ab6c60f696cdb74a8e8290f108b3",
+          "mesh_volume": 3293.6412780356204,
+          "gradient": 411.70515975445267,
+          "fresh": 411.70515974977206
+        },
+        {
+          "sha256": "246500c3545e88eb5c1b97ec51b6680c4e6e3707ef125fd44e7e4c681d832e3b",
+          "valid": true,
+          "volume": 3293.6637061435927,
+          "counts": [
+            1154,
+            2308
+          ],
+          "vertices": "6446dae0d8658a285021be11fdc3b924ccda0b024edca1c56d787ed6d6665f64",
+          "triangles": "112b1967f3015377b4290ebc3caf7b027f18ab6c60f696cdb74a8e8290f108b3",
+          "mesh_volume": 3293.6412780356204,
+          "gradient": 411.70515975445267,
+          "fresh": 411.70515974977206
+        },
+        {
+          "sha256": "246500c3545e88eb5c1b97ec51b6680c4e6e3707ef125fd44e7e4c681d832e3b",
+          "valid": true,
+          "volume": 3293.6637061435927,
+          "counts": [
+            1154,
+            2308
+          ],
+          "vertices": "6446dae0d8658a285021be11fdc3b924ccda0b024edca1c56d787ed6d6665f64",
+          "triangles": "112b1967f3015377b4290ebc3caf7b027f18ab6c60f696cdb74a8e8290f108b3",
+          "mesh_volume": 3293.6412780356204,
+          "gradient": 411.70515975445267,
+          "fresh": 411.70515974977206
+        },
+        {
+          "sha256": "246500c3545e88eb5c1b97ec51b6680c4e6e3707ef125fd44e7e4c681d832e3b",
+          "valid": true,
+          "volume": 3293.6637061435927,
+          "counts": [
+            1154,
+            2308
+          ],
+          "vertices": "6446dae0d8658a285021be11fdc3b924ccda0b024edca1c56d787ed6d6665f64",
+          "triangles": "112b1967f3015377b4290ebc3caf7b027f18ab6c60f696cdb74a8e8290f108b3",
+          "mesh_volume": 3293.6412780356204,
+          "gradient": 411.70515975445267,
+          "fresh": 411.70515974977206
+        },
+        {
+          "sha256": "246500c3545e88eb5c1b97ec51b6680c4e6e3707ef125fd44e7e4c681d832e3b",
+          "valid": true,
+          "volume": 3293.6637061435927,
+          "counts": [
+            1154,
+            2308
+          ],
+          "vertices": "6446dae0d8658a285021be11fdc3b924ccda0b024edca1c56d787ed6d6665f64",
+          "triangles": "112b1967f3015377b4290ebc3caf7b027f18ab6c60f696cdb74a8e8290f108b3",
+          "mesh_volume": 3293.6412780356204,
+          "gradient": 411.70515975445267,
+          "fresh": 411.70515974977206
+        },
+        {
+          "sha256": "246500c3545e88eb5c1b97ec51b6680c4e6e3707ef125fd44e7e4c681d832e3b",
+          "valid": true,
+          "volume": 3293.6637061435927,
+          "counts": [
+            1154,
+            2308
+          ],
+          "vertices": "6446dae0d8658a285021be11fdc3b924ccda0b024edca1c56d787ed6d6665f64",
+          "triangles": "112b1967f3015377b4290ebc3caf7b027f18ab6c60f696cdb74a8e8290f108b3",
+          "mesh_volume": 3293.6412780356204,
+          "gradient": 411.70515975445267,
+          "fresh": 411.70515974977206
+        },
+        {
+          "sha256": "246500c3545e88eb5c1b97ec51b6680c4e6e3707ef125fd44e7e4c681d832e3b",
+          "valid": true,
+          "volume": 3293.6637061435927,
+          "counts": [
+            1154,
+            2308
+          ],
+          "vertices": "6446dae0d8658a285021be11fdc3b924ccda0b024edca1c56d787ed6d6665f64",
+          "triangles": "112b1967f3015377b4290ebc3caf7b027f18ab6c60f696cdb74a8e8290f108b3",
+          "mesh_volume": 3293.6412780356204,
+          "gradient": 411.70515975445267,
+          "fresh": 411.70515974977206
+        }
+      ]
+    },
+    {
+      "kind": "cube",
+      "reference_volume": 1792.0,
+      "reference_derivative": 224.00000000004638,
+      "exports": [
+        {
+          "sha256": "7bdef732e59650867fcde6f5b0df102d283babdab70c640234013bfa8c83c821",
+          "valid": true,
+          "volume": 1792.0000000000005,
+          "counts": [
+            8,
+            12
+          ],
+          "vertices": "490d6fccf05912424d339ab79532392ca5ac6716a144e144f5bd059e50f82cd0",
+          "triangles": "2f219e6ca10a15b59be57f2b1b5b0d94b26d66542f8e0a06bfae7d77c6c7b083",
+          "mesh_volume": 1792.0000000000002,
+          "gradient": 223.99999999999994,
+          "fresh": 224.00000000004638
+        },
+        {
+          "sha256": "7bdef732e59650867fcde6f5b0df102d283babdab70c640234013bfa8c83c821",
+          "valid": true,
+          "volume": 1792.0000000000005,
+          "counts": [
+            8,
+            12
+          ],
+          "vertices": "490d6fccf05912424d339ab79532392ca5ac6716a144e144f5bd059e50f82cd0",
+          "triangles": "2f219e6ca10a15b59be57f2b1b5b0d94b26d66542f8e0a06bfae7d77c6c7b083",
+          "mesh_volume": 1792.0000000000002,
+          "gradient": 223.99999999999994,
+          "fresh": 224.00000000004638
+        },
+        {
+          "sha256": "7bdef732e59650867fcde6f5b0df102d283babdab70c640234013bfa8c83c821",
+          "valid": true,
+          "volume": 1792.0000000000005,
+          "counts": [
+            8,
+            12
+          ],
+          "vertices": "490d6fccf05912424d339ab79532392ca5ac6716a144e144f5bd059e50f82cd0",
+          "triangles": "2f219e6ca10a15b59be57f2b1b5b0d94b26d66542f8e0a06bfae7d77c6c7b083",
+          "mesh_volume": 1792.0000000000002,
+          "gradient": 223.99999999999994,
+          "fresh": 224.00000000004638
+        },
+        {
+          "sha256": "7bdef732e59650867fcde6f5b0df102d283babdab70c640234013bfa8c83c821",
+          "valid": true,
+          "volume": 1792.0000000000005,
+          "counts": [
+            8,
+            12
+          ],
+          "vertices": "490d6fccf05912424d339ab79532392ca5ac6716a144e144f5bd059e50f82cd0",
+          "triangles": "2f219e6ca10a15b59be57f2b1b5b0d94b26d66542f8e0a06bfae7d77c6c7b083",
+          "mesh_volume": 1792.0000000000002,
+          "gradient": 223.99999999999994,
+          "fresh": 224.00000000004638
+        },
+        {
+          "sha256": "7bdef732e59650867fcde6f5b0df102d283babdab70c640234013bfa8c83c821",
+          "valid": true,
+          "volume": 1792.0000000000005,
+          "counts": [
+            8,
+            12
+          ],
+          "vertices": "490d6fccf05912424d339ab79532392ca5ac6716a144e144f5bd059e50f82cd0",
+          "triangles": "2f219e6ca10a15b59be57f2b1b5b0d94b26d66542f8e0a06bfae7d77c6c7b083",
+          "mesh_volume": 1792.0000000000002,
+          "gradient": 223.99999999999994,
+          "fresh": 224.00000000004638
+        },
+        {
+          "sha256": "7bdef732e59650867fcde6f5b0df102d283babdab70c640234013bfa8c83c821",
+          "valid": true,
+          "volume": 1792.0000000000005,
+          "counts": [
+            8,
+            12
+          ],
+          "vertices": "490d6fccf05912424d339ab79532392ca5ac6716a144e144f5bd059e50f82cd0",
+          "triangles": "2f219e6ca10a15b59be57f2b1b5b0d94b26d66542f8e0a06bfae7d77c6c7b083",
+          "mesh_volume": 1792.0000000000002,
+          "gradient": 223.99999999999994,
+          "fresh": 224.00000000004638
+        },
+        {
+          "sha256": "7bdef732e59650867fcde6f5b0df102d283babdab70c640234013bfa8c83c821",
+          "valid": true,
+          "volume": 1792.0000000000005,
+          "counts": [
+            8,
+            12
+          ],
+          "vertices": "490d6fccf05912424d339ab79532392ca5ac6716a144e144f5bd059e50f82cd0",
+          "triangles": "2f219e6ca10a15b59be57f2b1b5b0d94b26d66542f8e0a06bfae7d77c6c7b083",
+          "mesh_volume": 1792.0000000000002,
+          "gradient": 223.99999999999994,
+          "fresh": 224.00000000004638
+        },
+        {
+          "sha256": "7bdef732e59650867fcde6f5b0df102d283babdab70c640234013bfa8c83c821",
+          "valid": true,
+          "volume": 1792.0000000000005,
+          "counts": [
+            8,
+            12
+          ],
+          "vertices": "490d6fccf05912424d339ab79532392ca5ac6716a144e144f5bd059e50f82cd0",
+          "triangles": "2f219e6ca10a15b59be57f2b1b5b0d94b26d66542f8e0a06bfae7d77c6c7b083",
+          "mesh_volume": 1792.0000000000002,
+          "gradient": 223.99999999999994,
+          "fresh": 224.00000000004638
+        },
+        {
+          "sha256": "7bdef732e59650867fcde6f5b0df102d283babdab70c640234013bfa8c83c821",
+          "valid": true,
+          "volume": 1792.0000000000005,
+          "counts": [
+            8,
+            12
+          ],
+          "vertices": "490d6fccf05912424d339ab79532392ca5ac6716a144e144f5bd059e50f82cd0",
+          "triangles": "2f219e6ca10a15b59be57f2b1b5b0d94b26d66542f8e0a06bfae7d77c6c7b083",
+          "mesh_volume": 1792.0000000000002,
+          "gradient": 223.99999999999994,
+          "fresh": 224.00000000004638
+        },
+        {
+          "sha256": "7bdef732e59650867fcde6f5b0df102d283babdab70c640234013bfa8c83c821",
+          "valid": true,
+          "volume": 1792.0000000000005,
+          "counts": [
+            8,
+            12
+          ],
+          "vertices": "490d6fccf05912424d339ab79532392ca5ac6716a144e144f5bd059e50f82cd0",
+          "triangles": "2f219e6ca10a15b59be57f2b1b5b0d94b26d66542f8e0a06bfae7d77c6c7b083",
+          "mesh_volume": 1792.0000000000002,
+          "gradient": 223.99999999999994,
+          "fresh": 224.00000000004638
+        },
+        {
+          "sha256": "7bdef732e59650867fcde6f5b0df102d283babdab70c640234013bfa8c83c821",
+          "valid": true,
+          "volume": 1792.0000000000005,
+          "counts": [
+            8,
+            12
+          ],
+          "vertices": "490d6fccf05912424d339ab79532392ca5ac6716a144e144f5bd059e50f82cd0",
+          "triangles": "2f219e6ca10a15b59be57f2b1b5b0d94b26d66542f8e0a06bfae7d77c6c7b083",
+          "mesh_volume": 1792.0000000000002,
+          "gradient": 223.99999999999994,
+          "fresh": 224.00000000004638
+        },
+        {
+          "sha256": "7bdef732e59650867fcde6f5b0df102d283babdab70c640234013bfa8c83c821",
+          "valid": true,
+          "volume": 1792.0000000000005,
+          "counts": [
+            8,
+            12
+          ],
+          "vertices": "490d6fccf05912424d339ab79532392ca5ac6716a144e144f5bd059e50f82cd0",
+          "triangles": "2f219e6ca10a15b59be57f2b1b5b0d94b26d66542f8e0a06bfae7d77c6c7b083",
+          "mesh_volume": 1792.0000000000002,
+          "gradient": 223.99999999999994,
+          "fresh": 224.00000000004638
+        }
+      ]
+    }
+  ]
+}

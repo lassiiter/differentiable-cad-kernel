@@ -8,7 +8,7 @@ The goal is to recover accurate, valid CAD from observations. A user should be a
 
 Use one RGB image for every reconstruction decision. Other photographs and scans belong only in the evaluator. Record time as a cost. Judge success by the accuracy of the resulting editable part.
 
-The [first six-object pilot](https://github.com/lassiiter/inverse-differentiable-renderer/blob/68ee0f779efc10adeee73159dc76f66d8f5930db/docs/results/single_photo/README.md) used calibrated table contact, single-image prompts and sparse landmarks. The outer loop chose among supplied programs using the input image alone. The inner loop adjusted dimensions and pose from three starts. All programs and parameters were frozen before scoring. The seed is the landmark initialization of the selected family.
+The [first six-object pilot](https://github.com/lassiiter/inverse-differentiable-renderer/blob/68ee0f779efc10adeee73159dc76f66d8f5930db/docs/results/single_photo/README.md) used calibrated table contact, single-image prompts and sparse landmarks. A fixed list of supplied programs was fitted from three starts and ranked using the input image alone. No agent revised the structure after seeing fit diagnostics. All programs and parameters were frozen before scoring. The seed is the landmark initialization of the selected family.
 
 | Mean across six objects | Seed | After refinement |
 | --- | ---: | ---: |
@@ -17,6 +17,8 @@ The [first six-object pilot](https://github.com/lassiiter/inverse-differentiable
 | Bidirectional surface error, lower is better | 4.19 mm | 4.84 mm |
 
 **Every input silhouette improved and every 3D error increased.** Keep the seed as a baseline. Neither this observation nor the earlier timed experiments establish which gradient method recovers more accurate models from photographs.
+
+**First integration milestone.** Reconnect the renderer's structural agent to dcad. On a case with an intentionally missing visible feature, save the initial program, fit, spatial residuals, proposed structural change, fresh topology build, refit and acceptance or rejection reason. Both decisions must use only the single input. Preserve a no-edit control. This tests the feedback loop separately from the accuracy experiments below. See [the four-layer responsibilities](../AGENTS.md).
 
 1. **Preserve visible evidence.** Test retaining corner and rim reprojection errors during refinement. The pilot used them to initialize a fit, then optimized silhouette loss with a weak parameter penalty. Compare against the seed with identical shape candidates.
 2. **Test the program choice.** Include plausible noncircular cross sections and score structural alternatives against the single image. Record ambiguity when several programs explain it. Restart the topology check on a structural change. Do not select a program using hidden views.

@@ -707,10 +707,10 @@ fn full_shell_is_manifold_at_every_step() {
     assert!(report.is_manifold(), "{report}");
 
     // Independent mesh CSG reference in docs/results/occt_inner/channels.
-    // Allow 10 ppm for f32 vertices and welds. A detached ledge alone
+    // Allow 1 ppm for f32 vertices and welds. A detached ledge alone
     // accounts for about 0.92 mm³.
     assert!(
-        (report.signed_volume / 13_183.749_284_974 - 1.0).abs() < 1e-5,
+        (report.signed_volume / 13_183.749_284_974 - 1.0).abs() < 1e-6,
         "shell volume {:.6} mm³ is not in the expected band: {report}",
         report.signed_volume
     );

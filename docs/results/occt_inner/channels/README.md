@@ -72,3 +72,59 @@ cargo test --locked --offline --release --no-fail-fast *> target/occt_inner/rust
 $runs = foreach ($name in 'rana20','channelsdiag','channelslocal','channelsfirst','channelsfixed') { [PSCustomObject]@{ name=$name; log=(Get-Content "target/occt_inner/$name.log" -Raw) } }
 $runs | ConvertTo-Json -Depth 4 | Set-Content -Encoding utf8 docs/results/occt_inner/channels/runs.json
 ```
+
+## Round 22
+
+The [stitching control](stitch.json) swept the distance for inserting a point on an edge and merging boundary endpoints on the original 360-facet tube. A local weld alone closed every stage at 0.0001, 0.0002 and 0.0005 mm. Both 0.00002 and 0.00005 mm left one intermediate defective. The smallest passing value is also the kernel's existing weld tolerance. The production implementation now tries that distance first. It checks the welded result, then retries on the original classified fragments at the wider tolerance if needed. This removes the custom fan replacement. The raw projection path keeps its original tolerance.
+
+On the [360-facet baseline](weld.json) the final volume is 13183.749200 mm³, an absolute difference of 0.000085 mm³. All 15 stages remained single shells. [Dense validation](dense22.json) showed zero mismatched columns, 1.85e-6 mm maximum height error, no broken vertex links and a worst sampled surface distance of 4.87e-5 mm. The Rust volume gate tightens to one ppm. [Suite results](suite22.json) include overlapping, coplanar and empty box checks.
+
+The resolution sweep changes only the facet count of the stock. It repeats every cut, tests the 396 columns, one connected shell, directed edges, vertex links and one ppm volume per stage, then checks the dense rays and surface distance at 0.001 mm on the final part.
+
+| Tube facets | Stages passing | Dense ray mismatches | Max sampled surface distance (mm) |
+|---|---:|---:|---:|
+| [240](tube240.json) | 15 / 15 | 0 | 0.0000144 |
+| [400](tube400.json) | 7 / 15 | 71 | 0.526051 |
+| [720](tube720.json) | 15 / 15 | 0 | 0.0000485 |
+
+The 400-facet run first deviates at the eighth tool, top-leg@60. The result is still topologically closed. Its sampled roof at 52.7 degrees and radius 34.5 mm is 0.272 mm too low. This is an open failure in this round.
+
+Use the commit introducing round 22 (parent `f1b758ae`). Retain the baseline scratch files for the dense comparison. The diagnostic sweep uses a scratch copy of the CSG implementation at `418b2195` and should run separately after the fixture manifest exists.
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path .\target\layer\pkg).Path
+$env:CUDA_VISIBLE_DEVICES = '-1'
+$env:OMP_NUM_THREADS = '1'
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:MKL_NUM_THREADS = '1'
+$python = '..\inverse-differentiable-renderer\.venv\Scripts\python.exe'
+$env:PYO3_PYTHON=(Resolve-Path $python).Path
+$env:CARGO_TARGET_DIR=(Resolve-Path target/occt_inner).Path + '\cargo'
+$env:CARGO_BUILD_JOBS='4'
+powershell -NoProfile -ExecutionPolicy Bypass -File validation/occt_inner/channels.ps1 weld *> target/occt_inner/channelsweld.log
+cargo build --locked --offline --release -p dcad-py --features extension-module
+if ($LASTEXITCODE -ne 0) {exit $LASTEXITCODE}
+New-Item -ItemType Directory -Force target/occt_inner/pkg22/dcad | Out-Null
+Copy-Item python/dcad/*.py target/occt_inner/pkg22/dcad
+Copy-Item target/occt_inner/cargo/release/_dcad.dll target/occt_inner/pkg22/dcad/_dcad.pyd
+
+$env:PYTHONPATH = (Resolve-Path .\target\occt_inner\pkg22).Path
+$env:CUDA_VISIBLE_DEVICES = '-1'
+$env:OMP_NUM_THREADS = '1'
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:MKL_NUM_THREADS = '1'
+$python = '..\inverse-differentiable-renderer\.venv\Scripts\python.exe'
+& $python -B -m pytest -q -p no:cacheprovider tests/test_gradcheck.py tests/test_boolean_intersections.py tests/test_sim_export.py *> target/occt_inner/pytest22.log
+cargo test --locked --offline --release --no-fail-fast *> target/occt_inner/rust22.log
+& $python -B -u validation/occt_inner/channels.py weld docs/results/occt_inner/channels/weld.json
+& $python -B validation/occt_inner/channel_dense.py docs/results/occt_inner/channels/dense22.json weld
+& $python -B -u validation/occt_inner/operations.py target/occt_inner/matrix22.json --frozen-steps 1e-5 5e-6
+foreach ($n in 400,240,720) {
+    powershell -NoProfile -ExecutionPolicy Bypass -File validation/occt_inner/channels.ps1 "tube$n" -TubeSegments $n *> "target/occt_inner/tube$n.log"
+    if ($LASTEXITCODE -ne 0) { Get-Content "target/occt_inner/tube$n.log" -Tail 10; exit 1 }
+    & $python -B validation/occt_inner/channel_sweep.py $n "docs/results/occt_inner/channels/tube$n.json"
+    if ($LASTEXITCODE -ne 0) { exit 1 }
+}
+& $python -B validation/occt_inner/fixture_summary.py 22 docs/results/occt_inner/channels/suite22.json
+pwsh -NoProfile -File validation/occt_inner/stitch_control.ps1
+```

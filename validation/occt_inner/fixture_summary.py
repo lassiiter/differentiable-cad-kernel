@@ -25,7 +25,8 @@ def collect(n):
     pytest = text(f"pytest{n}.log").strip().splitlines()[-1]
     assert "passed" in pytest and "failed" not in pytest
     pattern = (r"^test (.*(?:gear_teeth|overhanging_teeth|split_cylinder_rims|through_hole_reconstructs|"
-               r"flanged_hub_mesh_validation|support_check_is_clean|full_shell_|seam_repair).*?) \.\.\. ok$")
+               r"flanged_hub_mesh_validation|support_check_is_clean|full_shell_|seam_repair|"
+               r"manifold_csg_preserves|make_manifold_stitches).*?) \.\.\. ok$")
     tests = re.findall(pattern, log, re.M)
     data = dict(cargo=cargo, restored=tests, pytest=pytest, survey=matrix)
     if (ROOT/f"hub{n}.log").is_file():

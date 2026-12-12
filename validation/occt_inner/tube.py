@@ -1,6 +1,8 @@
 """Smooth helical tube moments, independent of the section polygons or a CAD kernel."""
 
+import argparse
 import json
+from pathlib import Path
 
 import numpy as np
 
@@ -34,7 +36,7 @@ def smooth(x, order=64):
     return np.r_[np.pi*r*r*length, mean, cov[np.triu_indices(3)]]
 
 
-def main():
+def main(segments, output):
     x = np.array([1., 8., 6., 12., 2.])
     body = reference("SweepHelix", 1.)
     target = smooth(x)
@@ -43,29 +45,33 @@ def main():
                 parameters=["radius", "path_radius", "pitch", "height", "turns"],
                 smooth=target, occt=obs, occt_minus_smooth=obs-target,
                 analytic=analytic(x), quadrature_delta=smooth(x, 128)-target,
-                profile_segments=6, path_segments=16, circle_segments=32)
+                profile_segments=6, path_segments=16, circle_segments=segments)
     p = program(x, 6, 16)
-    value, jac = measure(p, x, 32, True)
+    value, jac = measure(p, x, segments, True)
     checks = []
     for h in (1e-5, 2e-6):
-        rebuilt = central(lambda z: measure(p, z, 32), x, h)
+        rebuilt = central(lambda z: measure(p, z, segments), x, h)
         ref = central(smooth, x, h)
         occt = central(lambda z: exact(reference("SweepHelix", z[0])), x[:1], h)
         checks.append(dict(h=h, rebuilt=compare(jac, rebuilt, "fd_mesh"),
                            smooth=compare(jac, ref, "fd_occt"), occt_radius=occt,
                            occt_minus_smooth_radius=occt-ref[:, :1]))
     data.update(mesh=value, jac=jac, comparisons=checks,
-                frozen=frozen_checks(p, x, 32, jac, [1e-5, 2e-6]))
+                frozen=frozen_checks(p, x, segments, jac, [1e-5, 2e-6]))
     for k in ("rebuilt", "smooth"):
         print(k, [v[k]["max_ratio"] for v in checks])
     print("frozen", [v["max_ratio"] for v in data["frozen"]])
     SCRATCH.mkdir(parents=True, exist_ok=True)
-    (SCRATCH/"tube.json").write_text(json.dumps(data, indent=2, default=serialize,
-                                                 allow_nan=False)+"\n", encoding="utf8")
+    output.write_text(json.dumps(data, indent=2, default=serialize,
+                                 allow_nan=False)+"\n", encoding="utf8")
     assert max(abs(data["quadrature_delta"])) < 1e-10
     assert all(c["rebuilt"]["ok"] for c in checks)
     assert all(c["ok"] for c in data["frozen"])
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--segments", type=int, default=32)
+    parser.add_argument("--output", type=Path, default=SCRATCH/"tube.json")
+    args = parser.parse_args()
+    main(args.segments, args.output)

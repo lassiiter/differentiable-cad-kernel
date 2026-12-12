@@ -108,10 +108,13 @@ fn boundary_nodes_track_a_moving_plane_trim() {
     let seam = evaluate_with_sensitivity(&base, &plan, &seeding(&base, H0)).expect("seam");
 
     // Top-rim boundary nodes ride up with the cap at exactly ẑ; bottom-rim
-    // boundary nodes are pinned. Wall interior samples are pinned (the
-    // cylinder surface does not move with h).
+    // boundary nodes are pinned. Each wall row follows its height fraction.
     for (i, recipe) in seam.recipes.iter().enumerate() {
         match recipe {
+            NodeRecipe::Ruling { .. } => {
+                let expected = Vec3::z() * (seam.positions[i].z / H0);
+                assert!((seam.velocities[i] - expected).norm() < 1e-9);
+            }
             NodeRecipe::Boundary { .. } if seam.positions[i].z > H0 - 1e-9 => {
                 assert!(
                     (seam.velocities[i] - Vec3::z()).norm() < 1e-9,
@@ -157,4 +160,36 @@ fn boundary_nodes_track_a_moving_plane_trim() {
         cmp.max_rel_err,
         cmp.worst_node
     );
+}
+
+#[test]
+fn near_cylindrical_frustum_tracks_rim_radii_in_both_modes() {
+    // The moving bottom radius shifts the apex by -3201 mm/mm. No mesh
+    // sample should see that speed. At row t the radial rate is 1 - t.
+    let base = vcad_kernel_primitives::make_cone(32.0, 33.0, 97.0, 96);
+    let mut params = TessellationParams::from_segments(64);
+    params.height_segments = 2;
+    let plan = capture_plan(&base, &params).unwrap();
+    let mut seeds = ParamSeeding::new();
+    let wall = |s: &dyn vcad_kernel_geom::Surface| s.as_any().is::<vcad_kernel_geom::ConeSurface>();
+    seeds.seed_where(&base.geometry, wall, SurfaceSeed::Translate {
+        velocity: Vec3::z() * (-97.0 * 33.0),
+    });
+    seeds.seed_where(&base.geometry, wall, SurfaceSeed::ConeAngle {
+        rate: -97.0 / (97.0 * 97.0 + 1.0),
+    });
+    let seam = evaluate_with_sensitivity(&base, &plan, &seeds).unwrap();
+    assert_eq!(seam.positions.len(), 194);
+    let mut weights = vec![Vec3::zeros(); 194];
+    for (i, p) in seam.positions.iter().enumerate() {
+        let radial = Vec3::new(p.x, p.y, 0.0);
+        if radial.norm() > 1.0 {
+            weights[i] = radial.normalize() / 194.0;
+            let expected = radial.normalize() * (1.0 - p.z / 97.0);
+            assert!((seam.velocities[i] - expected).norm() < 1e-9);
+        }
+    }
+    let pullback = vcad_kernel_diff::evaluate_with_pullback(&base, &plan, &weights).unwrap();
+    let derivative = pullback.contract_checked(&seeds).unwrap();
+    assert!((derivative - 96.0 / 194.0).abs() < 1e-10);
 }

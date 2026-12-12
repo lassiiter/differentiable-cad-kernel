@@ -198,6 +198,11 @@ pub fn evaluate_with_second_derivative(
 
     for (i, recipe) in plan.nodes.iter().enumerate() {
         match *recipe {
+            NodeRecipe::Ruling { .. } => {
+                positions.push(plan.base_positions[i]);
+                velocities.push(Vec3::zeros());
+                accelerations.push(Vec3::zeros());
+            }
             NodeRecipe::TopoVertex { vertex } => {
                 let vid = *ci
                     .vertices
@@ -278,6 +283,12 @@ pub fn evaluate_with_second_derivative(
         }
     }
 
+    for sample in plan.rulings() {
+        let (i, a, b, t) = sample?;
+        positions[i] = positions[a] + (positions[b] - positions[a]) * t;
+        velocities[i] = velocities[a] * (1.0 - t) + velocities[b] * t;
+        accelerations[i] = accelerations[a] * (1.0 - t) + accelerations[b] * t;
+    }
     Ok(SeamMeshSecond {
         positions,
         velocities,

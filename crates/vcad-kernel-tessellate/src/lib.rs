@@ -605,12 +605,15 @@ impl TessellationParams {
     /// Number of latitude bands for a sphere of the given radius.
     /// Balance the leading relative volume losses of the inscribed mesh:
     /// longitude contributes (2π / lon)² / 6, latitude (π / lat)² / 4.
-    /// Use an even minimum so the default grid samples the equator.
+    /// Round down in groups of four bands so the balanced grid includes
+    /// the equator and ±45° without overspending the coarse mesh budget. Respect
+    /// the original lower bounds for latitude and angular tolerances.
     pub fn latitude_segments_for_radius(&self, radius: f64) -> u32 {
         let lon = self.circle_segments_for_radius(radius);
-        let balanced = 2 * (0.5 * lon as f64 * (3.0_f64 / 8.0).sqrt()).ceil() as u32;
+        let balanced = 4 * (0.25 * lon as f64 * (3.0_f64 / 8.0).sqrt()).floor() as u32;
         self.latitude_segments
             .max(ADAPTIVE_SEG_FLOOR)
+            .max(lon / 2)
             .max(balanced)
             .clamp(ADAPTIVE_SEG_FLOOR, ADAPTIVE_SEG_CEIL)
     }
@@ -4337,7 +4340,7 @@ fn tessellate_cylindrical_face(
     params: &TessellationParams,
     reversed: bool,
 ) -> TriangleMesh {
-    cylindrical_face_grid(topo, geom, face_id, params, reversed, None)
+    cylindrical_face_grid(topo, geom, face_id, params, reversed, None, None)
 }
 
 /// Capture can retain the analytic grid points before display conversion.
@@ -4350,6 +4353,7 @@ fn cylindrical_face_grid(
     params: &TessellationParams,
     reversed: bool,
     mut precise: Option<&mut Vec<Point3>>,
+    mut rulings: Option<&mut Vec<Ruling>>,
 ) -> TriangleMesh {
     let face = &topo.faces[face_id];
     let surface = &geom.surfaces[face.surface_index];
@@ -4743,6 +4747,14 @@ fn cylindrical_face_grid(
     let mut col_start: Vec<u32> = Vec::with_capacity(u_samples.len());
     for (i, u_raw) in u_samples.iter().enumerate() {
         col_start.push((mesh.vertices.len() / 3) as u32);
+        if let Some(samples) = rulings.as_mut() {
+            let a = col_start[i];
+            let b = a + columns[i].len() as u32 - 1;
+            let interior = columns[i].len().saturating_sub(2);
+            for (j, &v) in columns[i].iter().enumerate().skip(1).take(interior) {
+                samples.push((a + j as u32, a, b, (v - v_min) / height));
+            }
+        }
         // Normalize u to [0, 2π) for surface evaluation
         let u_eval = u_raw.rem_euclid(2.0 * PI);
         for &v in &columns[i] {
@@ -6824,6 +6836,9 @@ fn stitch_ring_to_boundary(
     }
 }
 
+// Local node, first and last nodes on its straight generator, fraction.
+type Ruling = (u32, u32, u32, f64);
+
 /// Tessellate a conical face (lateral surface of a cone/frustum).
 fn tessellate_conical_face(
     topo: &Topology,
@@ -6832,10 +6847,22 @@ fn tessellate_conical_face(
     params: &TessellationParams,
     reversed: bool,
 ) -> TriangleMesh {
+    conical_face_grid(topo, geom, face_id, params, reversed, None, None)
+}
+
+fn conical_face_grid(
+    topo: &Topology,
+    geom: &GeometryStore,
+    face_id: FaceId,
+    params: &TessellationParams,
+    reversed: bool,
+    mut precise: Option<&mut Vec<Point3>>,
+    rulings: Option<&mut Vec<Ruling>>,
+) -> TriangleMesh {
     let face = &topo.faces[face_id];
     let surface = &geom.surfaces[face.surface_index];
     let mut n_circ = params.circle_segments as usize;
-    let n_height = params.height_segments as usize;
+    let n_height = params.height_segments.max(1) as usize;
 
     // Get seam vertices to determine the cone extent
     let verts: Vec<_> = loop_points(topo, geom, face.outer_loop, params);
@@ -6949,6 +6976,9 @@ fn tessellate_conical_face(
         if r.abs() < 1e-12 {
             // Apex point - use average normal (axis direction)
             let pt = apex + v * half_angle.cos() * axis;
+            if let Some(points) = precise.as_mut() {
+                points.push(pt);
+            }
             let idx = mesh.num_vertices() as u32;
             mesh.vertices.push(pt.x as f32);
             mesh.vertices.push(pt.y as f32);
@@ -6966,6 +6996,9 @@ fn tessellate_conical_face(
             for i in 0..=n_circ {
                 let u = 2.0 * PI * (i as f64 / n_circ as f64);
                 let pt = center + r * (u.cos() * ref_dir + u.sin() * y_dir);
+                if let Some(points) = precise.as_mut() {
+                    points.push(pt);
+                }
                 let idx = mesh.num_vertices() as u32;
                 mesh.vertices.push(pt.x as f32);
                 mesh.vertices.push(pt.y as f32);
@@ -6976,6 +7009,20 @@ fn tessellate_conical_face(
         }
 
         rows.push(row);
+    }
+
+    if let Some(samples) = rulings {
+        let endpoint = |row: &[u32], i: usize| row[if row.len() == 1 { 0 } else { i }];
+        for j in 1..n_height {
+            for (i, &node) in rows[j].iter().enumerate() {
+                samples.push((
+                    node,
+                    endpoint(&rows[0], i),
+                    endpoint(&rows[n_height], i),
+                    j as f64 / n_height as f64,
+                ));
+            }
+        }
     }
 
     // Generate triangles between adjacent rows

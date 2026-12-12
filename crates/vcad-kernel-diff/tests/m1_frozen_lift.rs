@@ -54,14 +54,14 @@ fn m1_cylinder_interior_samples_match_fd() {
     let plan = capture_plan(&base, &params()).expect("capture");
     let seam = evaluate_with_sensitivity(&base, &plan, &seeding(&base)).expect("seam");
 
-    // The plan must contain genuine interior (u, v) samples on the moving
-    // face — that's what M1 is about.
+    // Check each interior sample against the independent surface lift as
+    // well as the exact radial field and the frozen-plan FD oracle.
     let interior: Vec<usize> = seam
         .recipes
         .iter()
         .enumerate()
         .filter_map(|(i, r)| match r {
-            NodeRecipe::SurfaceUv { v, .. } if *v > 0.0 && *v < HEIGHT => Some(i),
+            NodeRecipe::Ruling { t, .. } if *t > 0.0 && *t < 1.0 => Some(i),
             _ => None,
         })
         .collect();
@@ -71,18 +71,17 @@ fn m1_cylinder_interior_samples_match_fd() {
         interior.len()
     );
 
-    // Every interior sample's analytic velocity is the exact radial
-    // direction at its frozen angle (Pillar 2 via the lift-bridge).
+    let wall = base.geometry.surfaces.iter()
+        .find_map(|s| s.as_any().downcast_ref::<CylinderSurface>()).unwrap();
+    let lifted = lift_surface(wall, &[SurfaceSeed::CylinderRadius { rate: 1.0 }]).unwrap();
     for &i in &interior {
-        if let NodeRecipe::SurfaceUv { u, .. } = seam.recipes[i] {
-            let radial = Vec3::new(u.cos(), u.sin(), 0.0);
-            assert!(
-                (seam.velocities[i] - radial).norm() < 1e-12,
-                "node {i}: analytic velocity {:?} vs exact radial {:?}",
-                seam.velocities[i],
-                radial
-            );
-        }
+        let p = seam.positions[i];
+        let radial = Vec3::new(p.x, p.y, 0.0) / R0;
+        let u = radial.dot(wall.axis.as_ref().cross(wall.ref_dir.as_ref()))
+            .atan2(radial.dot(wall.ref_dir.as_ref()));
+        let (_, velocity) = lifted.evaluate_with_velocity(Point2::new(u, p.z));
+        assert!((velocity - radial).norm() < 1e-12);
+        assert!((seam.velocities[i] - radial).norm() < 1e-12);
     }
 
     // FD oracle over the whole mesh (interior samples included).

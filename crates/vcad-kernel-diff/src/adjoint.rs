@@ -504,9 +504,17 @@ pub fn evaluate_with_pullback(
     let mut cots: BTreeMap<usize, SurfaceCotangent> = BTreeMap::new();
     let mut consistency_checks: Vec<BTreeMap<usize, SurfaceCotangent>> = Vec::new();
 
-    for (i, recipe) in plan.nodes.iter().enumerate() {
+    let mut weights = std::borrow::Cow::Borrowed(mesh_gradient);
+    for sample in plan.rulings() {
+        let (i, a, b, t) = sample?;
         let w = mesh_gradient[i];
+        weights.to_mut()[a] += w * (1.0 - t);
+        weights.to_mut()[b] += w * t;
+    }
+    for (i, recipe) in plan.nodes.iter().enumerate() {
+        let w = weights[i];
         match *recipe {
+            NodeRecipe::Ruling { .. } => continue,
             NodeRecipe::TopoVertex { vertex } => {
                 let vid = *ci
                     .vertices

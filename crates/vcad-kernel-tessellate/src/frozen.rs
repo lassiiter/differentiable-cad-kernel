@@ -105,6 +105,15 @@ impl CanonicalIndex {
 /// How to recompute one mesh node's position from a (rebuilt) B-rep.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum NodeRecipe {
+    /// An interior grid sample on a straight ruling between two moving rims.
+    Ruling {
+        /// First welded endpoint.
+        start: u32,
+        /// Last welded endpoint.
+        end: u32,
+        /// Fraction of the distance from start to end.
+        t: f64,
+    },
     /// The node coincides with a topology vertex; read its position.
     /// `vertex` is a canonical first-visit index into [`CanonicalIndex`].
     TopoVertex {
@@ -435,6 +444,26 @@ pub struct FrozenPlan {
     pub attr_triangles: Vec<[u32; 3]>,
     /// Canonical B-rep face slot owning each triangle (parallel to `triangles`).
     pub triangle_faces: Vec<u32>,
+}
+
+impl FrozenPlan {
+    /// Interpolation stencils depend only on primary nodes. Evaluate them
+    /// after the rim nodes in forward mode, or scatter to those nodes first
+    /// in reverse mode. Reject invalid indices and nested stencils.
+    pub fn rulings(&self) -> impl Iterator<Item = Result<(usize, usize, usize, f64), FrozenError>> + '_ {
+        self.nodes.iter().enumerate().filter_map(move |(i, recipe)| {
+            let NodeRecipe::Ruling { start, end, t } = *recipe else {
+                return None;
+            };
+            let (a, b) = (start as usize, end as usize);
+            let primary = |k| !matches!(self.nodes.get(k), None | Some(NodeRecipe::Ruling { .. }));
+            Some(if a != b && t > 0.0 && t < 1.0 && primary(a) && primary(b) {
+                Ok((i, a, b, t))
+            } else {
+                Err(FrozenError::RecipeOutOfRange)
+            })
+        })
+    }
 }
 
 /// A frozen tessellation evaluated against a concrete B-rep: `f64` node
@@ -873,6 +902,7 @@ fn tessellate_face_for_capture(
     face_id: FaceId,
     params: &TessellationParams,
     precise: &mut Vec<Point3>,
+    rulings: &mut Vec<crate::Ruling>,
 ) -> crate::TriangleMesh {
     let topo = &brep.topology;
     let face = &topo.faces[face_id];
@@ -884,7 +914,12 @@ fn tessellate_face_for_capture(
     }
     if surface.surface_type() == SurfaceKind::Cylinder {
         return crate::cylindrical_face_grid(
-            topo, &brep.geometry, face_id, params, reversed, Some(precise),
+            topo, &brep.geometry, face_id, params, reversed, Some(precise), Some(rulings),
+        );
+    }
+    if surface.surface_type() == SurfaceKind::Cone {
+        return crate::conical_face_grid(
+            topo, &brep.geometry, face_id, params, reversed, Some(precise), Some(rulings),
         );
     }
     if surface.surface_type() == SurfaceKind::Torus {
@@ -1067,12 +1102,14 @@ fn capture_plan_inner(
             best.map(|(idx, _)| idx)
         };
 
+    let mut rulings = Vec::new();
     for (fi, &face_id) in ci.faces.iter().enumerate() {
         let face = &topo.faces[face_id];
         let surface = brep.geometry.surfaces[face.surface_index].as_ref();
         let kind = surface.surface_type();
         let mut precise = Vec::new();
-        let mesh = tessellate_face_for_capture(brep, face_id, params, &mut precise);
+        let mut local_rulings = Vec::new();
+        let mesh = tessellate_face_for_capture(brep, face_id, params, &mut precise, &mut local_rulings);
         debug_assert!(precise.is_empty() || precise.len() == mesh.num_vertices());
         if mesh.indices.is_empty() {
             // A degenerate-cap loop that carries holes needs the CDT path
@@ -1176,6 +1213,9 @@ fn capture_plan_inner(
                         (NodeRecipe::TopoVertex { .. }, _) => None,
                         (_, NodeRecipe::TopoVertex { .. }) => Some((recipe, position, kind)),
                         (NodeRecipe::Boundary { .. }, _) | (_, NodeRecipe::Boundary { .. }) => None,
+                        (NodeRecipe::Ruling { .. }, _) | (_, NodeRecipe::Ruling { .. }) => {
+                            unreachable!("rulings are assigned only after all welds")
+                        }
                         (
                             NodeRecipe::SurfaceUv {
                                 face: fa,
@@ -1198,7 +1238,7 @@ fn capture_plan_inner(
                                     // weld, independent of cap traversal order.
                                     // Rounding it through f32 introduces noise
                                     // amplified by fresh finite differences.
-                                    let branch = if kind == SurfaceKind::Cylinder {
+                                    let branch = if matches!(kind, SurfaceKind::Cylinder | SurfaceKind::Cone) {
                                         &position
                                     } else {
                                         &base_positions[e]
@@ -1253,6 +1293,12 @@ fn capture_plan_inner(
         }
 
         let fi_u32 = fi as u32;
+        for (mid, start, end, t) in local_rulings {
+            let [i, a, b] = [mid, start, end].map(|k| local_map[k as usize]);
+            if ![i, a, b].contains(&u32::MAX) && i != a && i != b && a != b {
+                rulings.push((fi_u32, i as usize, a, b, t));
+            }
+        }
         for tri in mesh.indices.as_chunks::<3>().0 {
             let a = local_map[tri[0] as usize];
             let b = local_map[tri[1] as usize];
@@ -1276,6 +1322,15 @@ fn capture_plan_inner(
         }
     }
 
+    // Wait for all welds. Never replace a trim constraint or a topology
+    // vertex, even when that node also appears inside a grid column.
+    for (slot, i, start, end, t) in rulings {
+        if matches!(nodes[i], NodeRecipe::SurfaceUv { face, .. } if face == slot)
+            && t > 0.0 && t < 1.0
+        {
+            nodes[i] = NodeRecipe::Ruling { start, end, t };
+        }
+    }
     Ok(FrozenPlan {
         signature,
         nodes,
@@ -1380,7 +1435,7 @@ fn evaluate_plan_impl(
                     .or_default()
                     .push((Point2::new(ub, vb), anchor, i));
             }
-            NodeRecipe::TopoVertex { .. } => {}
+            NodeRecipe::TopoVertex { .. } | NodeRecipe::Ruling { .. } => {}
         }
     }
     let mut face_match: HashMap<u32, FaceId> = HashMap::new();
@@ -1395,7 +1450,18 @@ fn evaluate_plan_impl(
             let mut worst = 0.0_f64;
             let mut worst_node = samples[0].2;
             for &(uv, anchor, node) in samples {
-                let uv2 = transport_uv(frame, surface, uv, &anchor);
+                let mut uv2 = transport_uv(frame, surface, uv, &anchor);
+                // Match a trimmed cone at the anchor's axial station. A
+                // near-cylinder's apex may move many millimeters while its
+                // actual trim moves only microns. The trim solve below still
+                // verifies the final 3D displacement of every boundary node.
+                if matches!(frame, FaceFrame::Cone { .. })
+                    && matches!(plan.nodes[node], NodeRecipe::Boundary { .. })
+                {
+                    if let Some(cone) = surface.as_any().downcast_ref::<ConeSurface>() {
+                        uv2.y = (anchor - cone.apex).dot(cone.axis.as_ref()) / cone.half_angle.cos();
+                    }
+                }
                 let d2 = (surface.evaluate(uv2) - anchor).norm_squared();
                 if d2 > worst {
                     worst = d2;
@@ -1471,6 +1537,7 @@ fn evaluate_plan_impl(
     for (i, recipe) in plan.nodes.iter().enumerate() {
         let anchor = plan.base_positions[i];
         let p = match *recipe {
+            NodeRecipe::Ruling { .. } => anchor,
             NodeRecipe::TopoVertex { .. } => {
                 let (best, second_d2) = resolve_vertex(&anchor);
                 let (q, d2) = match best {
@@ -1561,6 +1628,10 @@ fn evaluate_plan_impl(
         positions.push(p);
     }
 
+    for sample in plan.rulings() {
+        let (i, a, b, t) = sample?;
+        positions[i] = positions[a] + (positions[b] - positions[a]) * t;
+    }
     Ok(FrozenMesh {
         positions,
         triangles: plan.triangles.clone(),
@@ -1676,9 +1747,9 @@ mod tests {
         let interior = plan
             .nodes
             .iter()
-            .filter(|n| matches!(n, NodeRecipe::SurfaceUv { .. }))
+            .filter(|n| matches!(n, NodeRecipe::Ruling { .. }))
             .count();
-        assert!(interior > 0, "expected frozen (u,v) samples");
+        assert_eq!(interior, 24 * 3);
 
         // Volume of the frozen mesh matches the inscribed prism closed form.
         let n = 24.0_f64;

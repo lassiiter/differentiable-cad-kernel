@@ -293,6 +293,18 @@ pub fn evaluate_with_second_derivative(
         }
     }
 
+    for sample in plan.rim_samples() {
+        let s = sample?;
+        let (idx, wall) = crate::rim::support(brep, &ci, s)?;
+        let (x, v, a) = crate::rim::second(
+            s, wall, [vel.get(idx), acc.get(idx)],
+            s.ends.map(|i| (positions[i], velocities[i], accelerations[i])),
+        )?;
+        anchor_check(s.node, &x, &plan.base_positions[s.node])?;
+        positions[s.node] = x;
+        velocities[s.node] = v;
+        accelerations[s.node] = a;
+    }
     for sample in plan.rulings() {
         let (i, a, b, t) = sample?;
         positions[i] = positions[a] + (positions[b] - positions[a]) * t;

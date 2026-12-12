@@ -525,6 +525,16 @@ pub fn evaluate_with_pullback(
         weights.to_mut()[a] += w * (1.0 - t);
         weights.to_mut()[b] += w * t;
     }
+    for sample in plan.rim_samples() {
+        let s = sample?;
+        let (idx, wall) = crate::rim::support(brep, &ci, s)?;
+        let [a, b] = s.ends;
+        let ends = [
+            plan.nodes[a].vertex_sample(brep, &ci)?.1,
+            plan.nodes[b].vertex_sample(brep, &ci)?.1,
+        ];
+        crate::rim::scatter(s, wall, ends, weights.to_mut(), cots.entry(idx).or_default())?;
+    }
     for (i, recipe) in plan.nodes.iter().enumerate() {
         let w = weights[i];
         match *recipe {

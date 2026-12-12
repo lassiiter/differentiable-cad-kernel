@@ -1021,6 +1021,17 @@ pub fn evaluate_with_sensitivity(
         }
     }
 
+    for sample in plan.rim_samples() {
+        let s = sample?;
+        let (idx, wall) = crate::rim::support(brep, &ci, s)?;
+        let (x, v) = crate::rim::first(
+            s, wall, seeding.get(idx),
+            s.ends.map(|i| positions[i]), s.ends.map(|i| velocities[i]),
+        )?;
+        anchor_check(s.node, &x, &plan.base_positions[s.node])?;
+        positions[s.node] = x;
+        velocities[s.node] = v;
+    }
     for sample in plan.rulings() {
         let (i, a, b, t) = sample?;
         positions[i] = positions[a] + (positions[b] - positions[a]) * t;

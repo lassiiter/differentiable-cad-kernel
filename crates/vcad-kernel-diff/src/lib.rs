@@ -43,6 +43,7 @@ mod mass;
 mod normals;
 mod optimize;
 mod band;
+mod rim;
 mod seam;
 mod second_order;
 mod synthesize;

@@ -713,6 +713,7 @@ pub struct FrozenPlan {
     /// Per-node recompute recipes.
     pub nodes: Vec<NodeRecipe>,
     disk_rims: Vec<Vec<usize>>,
+    rim_samples: Vec<RimSample>,
     /// Capture-time parameterization frame of each face in the canonical
     /// traversal (indexed by the same slots recipes use).
     pub face_frames: Vec<FaceFrame>,
@@ -737,6 +738,157 @@ pub struct FrozenPlan {
     pub attr_triangles: Vec<[u32; 3]>,
     /// Canonical B-rep face slot owning each triangle (parallel to `triangles`).
     pub triangle_faces: Vec<u32>,
+}
+
+/// A uniform angular sample of a short circular edge between two mesh nodes.
+#[derive(Clone, Copy, Debug)]
+pub struct RimSample {
+    /// Boundary node to update.
+    pub node: usize,
+    /// Endpoint nodes in edge order.
+    pub ends: [usize; 2],
+    /// Cylinder face in canonical order.
+    pub wall: u32,
+    /// Fraction of the signed angle from the first endpoint to the second.
+    pub fraction: f64,
+}
+
+impl RimSample {
+    /// Reproduce uniform edge sampling, including the change in angle when a
+    /// trim moves. The short arc has an unambiguous signed angle. Reversing
+    /// the wall axis reverses both the angle and the tangent.
+    pub fn point<S: tang::Scalar>(
+        &self,
+        wall: &CylinderSurface<S>,
+        [a, b]: [tang::Point3<S>; 2],
+    ) -> tang::Point3<S> {
+        let axis = *wall.axis.as_ref();
+        let center = wall.center + axis * (a - wall.center).dot(axis);
+        let u = a - center;
+        let v = b - center;
+        let angle = axis.dot(u.cross(v)).atan2(u.dot(v)) * S::from_f64(self.fraction);
+        center + u * angle.cos() + axis.cross(u) * angle.sin()
+    }
+}
+
+impl FrozenPlan {
+    /// Uniform arc samples depend only on endpoint vertices. Evaluate before
+    /// rulings and disk centers, and scatter in reverse order for the adjoint.
+    pub fn rim_samples(&self) -> impl Iterator<Item = Result<RimSample, FrozenError>> + '_ {
+        self.rim_samples.iter().copied().map(|s| {
+            if matches!(self.nodes.get(s.node), Some(NodeRecipe::Boundary{face_a,face_b,..}) if [*face_a,*face_b].contains(&s.wall))
+                && s.ends.iter().all(|&i| matches!(self.nodes.get(i), Some(NodeRecipe::TopoVertex{..}|NodeRecipe::PartialRim{..}))) {
+                Ok(s)
+            } else {Err(FrozenError::RecipeOutOfRange)}
+        })
+    }
+}
+
+// Recover the subdivision only for welded points actually sampled on a
+// shared plane-cylinder edge. Full-circle seams and independent UV grids
+// have no pair of endpoint witnesses and keep their existing convention.
+fn capture_rim_samples(
+    brep: &BRepSolid,
+    ci: &CanonicalIndex,
+    params: &TessellationParams,
+    nodes: &[NodeRecipe],
+    positions: &[Point3],
+) -> Vec<RimSample> {
+    let mut endpoints = HashMap::new();
+    let mut boundaries = HashMap::new();
+    for (i, recipe) in nodes.iter().enumerate() {
+        match *recipe {
+            NodeRecipe::TopoVertex { vertex } | NodeRecipe::PartialRim { vertex, .. } => {
+                endpoints.insert(ci.vertices[vertex as usize], i);
+            }
+            NodeRecipe::Boundary { face_a, face_b, .. } => {
+                let mut pair = [ci.faces[face_a as usize], ci.faces[face_b as usize]];
+                pair.sort();
+                boundaries.entry(pair).or_insert_with(Vec::new).push(i);
+            }
+            _ => {}
+        }
+    }
+    if endpoints.is_empty() {
+        return Vec::new();
+    }
+    let topo = &brep.topology;
+    let mut samples = Vec::new();
+    const TOL: f64 = 1e-8;
+    for (pair, indices) in boundaries {
+        let [x, y] = pair;
+        let surf = |id| brep.geometry.surfaces[topo.faces[id].surface_index].as_ref();
+        let (wall, cap) = if surf(x).surface_type() == SurfaceKind::Cylinder {
+            (x, y)
+        } else {
+            (y, x)
+        };
+        let Some(cylinder) = surf(wall).as_any().downcast_ref::<CylinderSurface>() else {
+            continue;
+        };
+        if face_frame(surf(wall))
+            .rim_axis(&face_frame(surf(cap)))
+            .is_none()
+        {
+            continue;
+        }
+        let mut grid = PointGrid::new(TOL);
+        for &i in &indices {
+            grid.insert(positions[i]);
+        }
+        let mut found = HashMap::new();
+        let face = &topo.faces[wall];
+        for ring in std::iter::once(face.outer_loop).chain(face.inner_loops.iter().copied()) {
+            for he in topo.loop_half_edges(ring) {
+                let h = &topo.half_edges[he];
+                let Some(twin) = h.twin.and_then(|t| topo.half_edges.get(t)) else {
+                    continue;
+                };
+                if twin.loop_id.and_then(|l| topo.loops[l].face) != Some(cap) {
+                    continue;
+                }
+                let (Some(&a), Some(&b)) = (endpoints.get(&h.origin), endpoints.get(&twin.origin))
+                else {
+                    continue;
+                };
+                let points =
+                    crate::edge_samples::edge_interior_samples(topo, &brep.geometry, he, params);
+                for (j, p) in points.iter().enumerate() {
+                    let (Some((idx, _)), second) = grid.two_nearest(p, TOL) else {
+                        continue;
+                    };
+                    if second.is_finite() {
+                        continue;
+                    }
+                    let node = indices[idx as usize];
+                    let NodeRecipe::Boundary { face_a, face_b, .. } = nodes[node] else {
+                        unreachable!()
+                    };
+                    let s = RimSample {
+                        node,
+                        ends: [a, b],
+                        wall: if ci.faces[face_a as usize] == wall {
+                            face_a
+                        } else {
+                            face_b
+                        },
+                        fraction: (j + 1) as f64 / (points.len() + 1) as f64,
+                    };
+                    if (s.point(cylinder, [positions[a], positions[b]]) - positions[node]).norm()
+                        < TOL
+                    {
+                        found
+                            .entry(node)
+                            .and_modify(|v| *v = None)
+                            .or_insert(Some(s));
+                    }
+                }
+            }
+        }
+        samples.extend(found.into_values().flatten());
+    }
+    samples.sort_by_key(|s| s.node);
+    samples
 }
 
 impl FrozenPlan {
@@ -1851,6 +2003,7 @@ fn capture_plan_inner(
         }
     }
     Ok(FrozenPlan {
+        rim_samples: capture_rim_samples(brep, &ci, params, &nodes, &base_positions),
         signature,
         nodes,
         disk_rims,
@@ -2205,6 +2358,23 @@ fn evaluate_plan_impl(
         positions.push(p);
     }
 
+    for sample in plan.rim_samples() {
+        let s = sample?;
+        let face = resolve_face(s.wall)?;
+        let wall = brep.geometry.surfaces[topo.faces[face].surface_index]
+            .as_any()
+            .downcast_ref::<CylinderSurface>()
+            .ok_or(FrozenError::RecipeOutOfRange)?;
+        let p = s.point(wall, s.ends.map(|i| positions[i]));
+        let distance = (p - plan.base_positions[s.node]).norm();
+        if !distance.is_finite() || distance > MATCH_TOL {
+            return Err(FrozenError::CorrespondenceLost {
+                node: s.node,
+                distance,
+            });
+        }
+        positions[s.node] = p;
+    }
     for sample in plan.rulings() {
         let (i, a, b, t) = sample?;
         positions[i] = positions[a] + (positions[b] - positions[a]) * t;

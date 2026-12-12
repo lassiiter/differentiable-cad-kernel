@@ -1,0 +1,94 @@
+{
+  "sha256": "66d9fbe8900d4cfae616e084eea7e1b1ac011e7dcffa149e09b2b91b5047337e",
+  "before": {
+    "nodes": 27635,
+    "passed": 0,
+    "failures": [
+      108,
+      108
+    ],
+    "mismatch": 0.262743934563117,
+    "drift": 2.627451156140472e-05,
+    "vjp": 0.2627439345537312
+  },
+  "after": {
+    "nodes": 27635,
+    "passed": 42,
+    "failures": [
+      0,
+      0
+    ],
+    "mismatch": 2.00043335305257e-09,
+    "drift": 2.728789977747041e-13,
+    "vjp": 2.0524561954077585e-09
+  },
+  "integrated": {
+    "checks": {
+      "step": 21,
+      "mesh": 21,
+      "boundary": 21,
+      "gradient": 21
+    },
+    "passed": 21,
+    "step": 1.1015254462606179e-15,
+    "area": 1.4432899320127035e-15,
+    "mesh": 7.120119160997833e-05,
+    "tolerance": 1e-07,
+    "distance": 2.2748467065386707e-14,
+    "bad_edges": 0,
+    "min_area": 1.0133171548967448e-05,
+    "probe_count": 294,
+    "failed_probes": 0,
+    "scaled": {
+      "fresh": 1.314504235037081e-08,
+      "frozen": 1.3056224508400797e-08,
+      "occt": 0.0003866008733374557,
+      "formula": 0.00038660085504940207,
+      "occt_fd": 4.957445648651586e-09
+    }
+  },
+  "recovery": {
+    "dcad": [
+      0.00019346127932884372,
+      5.2626449217996196e-05,
+      3.914775813740334e-06,
+      0.00018589799501000925,
+      0.0006756897609911938,
+      0.0009676535318978718,
+      0.0015058085507462238
+    ],
+    "occt": [
+      4.263966957296361e-11,
+      5.004974212852176e-11,
+      2.538413923502958e-12,
+      2.1103119252074976e-11,
+      1.112514302903378e-09,
+      2.18830487064281e-09,
+      5.240465839051467e-10
+    ]
+  },
+  "focused_test": "   Compiling vcad-kernel-diff v0.11.0 (C:\\Users\\Lassiter\\Documents\\GitHub\\differentiable-cad-kernel\\crates\\vcad-kernel-diff)\n    Finished `release` profile [optimized] target(s) in 2.60s\n     Running tests\\trimmed_rim.rs (target\\occt_inner\\cargo\\release\\deps\\trimmed_rim-a10090924e7afb54.exe)\n\nrunning 1 test\ntest clipped_rim_follows_endpoint_through_second_order ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s\n\n",
+  "sweep": "   Compiling vcad-kernel-diff v0.11.0 (C:\\Users\\Lassiter\\Documents\\GitHub\\differentiable-cad-kernel\\crates\\vcad-kernel-diff)\n    Finished `release` profile [optimized] target(s) in 2.53s\n     Running tests\\trimmed_rim.rs (target\\occt_inner\\cargo\\release\\deps\\trimmed_rim-a10090924e7afb54.exe)\n\nrunning 1 test\nh=0.0001 node=1050 fresh=0.000002080116422283049 replay=0.0000001741537531060111\nh=0.0001 node=1051 fresh=0.0000012610048827262086 replay=0.0000005094838312449977\nh=0.0001 node=1227 fresh=0.000001069671886032468 replay=0.00000019552668829719774\nh=0.0001 node=1228 fresh=0.0000020918088939799396 replay=0.00000012171137983360265\nh=0.0002 node=1050 fresh=0.00001046518177913643 replay=0.0000012382318338062695\nh=0.0002 node=1051 fresh=0.000005444986731650211 replay=0.0000013116086149203775\nh=0.0002 node=1227 fresh=0.000005164565114106029 replay=0.00000039209294622548865\nh=0.0002 node=1228 fresh=0.000009931688837698889 replay=0.00000013372655088987304\nh=0.0004 node=1050 fresh=0.000002050026868028121 replay=0.00000025682489842879457\nh=0.0004 node=1051 fresh=0.0000010598715859008811 replay=0.0000002899728375565416\nh=0.0004 node=1227 fresh=0.0000010546218664502094 replay=0.00000007855516229936825\nh=0.0004 node=1228 fresh=0.0000020404672772026645 replay=0.000000035475565309590704\nh=0.0006 node=1050 fresh=0.0000004895739927338387 replay=0.00000007196190721767904\nh=0.0006 node=1051 fresh=0.0000002668450129801115 replay=0.00000010492182744992961\nh=0.0006 node=1227 fresh=0.0000002696567702821388 replay=0.000000055830102829783535\nh=0.0006 node=1228 fresh=0.0000004807033539040043 replay=0.000000024482922241553577\nh=0.0008 node=1050 fresh=0.0000004690939023332755 replay=0.00000007819866313450902\nh=0.0008 node=1051 fresh=0.0000002793346691311448 replay=0.00000013499968288280997\nh=0.0008 node=1227 fresh=0.0000002677328841043928 replay=0.000000087196950786053\nh=0.0008 node=1228 fresh=0.0000004418498864150275 replay=0.000000036108828381830065\ntest clipped_rim_follows_endpoint_through_second_order ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.10s\n\n",
+  "acceleration": {
+    "0.0001": [
+      2.0918088939799396e-06,
+      5.094838312449977e-07
+    ],
+    "0.0002": [
+      1.046518177913643e-05,
+      1.3116086149203775e-06
+    ],
+    "0.0004": [
+      2.050026868028121e-06,
+      2.899728375565416e-07
+    ],
+    "0.0006": [
+      4.895739927338387e-07,
+      1.0492182744992961e-07
+    ],
+    "0.0008": [
+      4.690939023332755e-07,
+      1.3499968288280997e-07
+    ]
+  }
+}

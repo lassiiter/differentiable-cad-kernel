@@ -1,0 +1,1173 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "feee46d499e2808a56257cdf8524272f288d461f96160ddd4f8145b03a50b6c1",
+      "autograd.py": "8a68710fd4e325be3c68cb709f6fbc0c1a2ec412625bfc479cc6f08ad1f798c0",
+      "cad.py": "9f9aa2bb75855ff79b9ba21f5652b8760d53fd442700f59e3ca2f7ebd7058c66",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "radius": 1.0,
+  "segments": 128,
+  "cases": [
+    {
+      "reference_volume": 17828.814210510758,
+      "reference_area": 5193.061929829747,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          17828.81421051076,
+          0.23682452890980574,
+          -0.06766415111708776,
+          6.0,
+          196.64657264514418,
+          0.4896735885320034,
+          1.0202525990054309e-15,
+          87.9451020725143,
+          -2.1935430878616765e-15,
+          11.999999999999982
+        ],
+        "area_mm2": 5193.061929829747,
+        "error": {
+          "volume_rel": 2.0405051980108622e-16,
+          "area_rel": 0.0,
+          "center_mm": 1.757226075334661e-15,
+          "covariance_mm2": 1.4210854715202004e-13
+        }
+      },
+      "mesh": {
+        "moments": [
+          17829.05641786469,
+          0.23672621680181247,
+          -0.06763606194337513,
+          6.0,
+          196.64472131707572,
+          0.4894636626668616,
+          -2.220446049250313e-16,
+          87.94407407200109,
+          -1.8318679906315083e-15,
+          11.999999999999993
+        ],
+        "area_mm2": 5193.072019066993,
+        "error": {
+          "volume_rel": 1.3585163380535835e-05,
+          "area_rel": 1.9428301418766836e-06,
+          "center_mm": 0.000102246135663517,
+          "covariance_mm2": 0.0018513280685965583
+        },
+        "ok": true,
+        "vertices": 390,
+        "triangles": 780,
+        "min_area": 0.07442677550110943,
+        "bad_directed_edges": 0
+      },
+      "boundary": {
+        "to_ref": {
+          "samples": 66,
+          "max_mm": 1.3322676295501878e-15,
+          "worst": [
+            -9.828427124746192,
+            -0.8284271247461898,
+            12.0
+          ]
+        },
+        "from_ref": {
+          "samples": 55,
+          "max_mm": 9.930136612989092e-16,
+          "worst": [
+            -3.0000000000000004,
+            1.9999999999999991,
+            12.0
+          ]
+        },
+        "imported": {
+          "valid": true,
+          "solids": 1,
+          "shells": 1,
+          "stats": {
+            "vertex": {
+              "n": 12,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "Vertex",
+              "worst_center": [
+                -24.0,
+                -16.0,
+                0.0
+              ]
+            },
+            "edge": {
+              "n": 18,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "LINE",
+              "worst_center": [
+                -1.7763568394002505e-15,
+                -16.0,
+                0.0
+              ]
+            },
+            "face": {
+              "n": 8,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "PLANE",
+              "worst_center": [
+                6.245004513516506e-16,
+                -16.0,
+                6.0
+              ]
+            }
+          },
+          "max_mm": 1e-07
+        },
+        "ok": true
+      },
+      "ok": true,
+      "kind": "sketch",
+      "route": null
+    },
+    {
+      "reference_volume": 17739.790532960305,
+      "reference_area": 5013.297760036033,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          17739.790532960313,
+          0.24250718012590106,
+          -0.06928776575025654,
+          6.0,
+          195.986902587349,
+          0.5018171409411248,
+          5.947160718140352e-15,
+          87.54192118716774,
+          -6.203503852542954e-15,
+          11.905013945953264
+        ],
+        "area_mm2": 5013.297760036032,
+        "error": {
+          "volume_rel": 4.101490150441624e-16,
+          "area_rel": 2.220446049250313e-16,
+          "center_mm": 4.674981605194437e-15,
+          "covariance_mm2": 1.1368683772161603e-13
+        }
+      },
+      "mesh": {
+        "moments": [
+          17739.68797151556,
+          0.2425045845116958,
+          -0.06928702414620716,
+          6.000000000000014,
+          195.9857710867144,
+          0.501811590026212,
+          1.2212453270876722e-14,
+          87.54124177395829,
+          4.3798298321462426e-14,
+          11.904885460635718
+        ],
+        "area_mm2": 5013.232813167097,
+        "error": {
+          "volume_rel": 5.781434936093817e-06,
+          "area_rel": 1.295491950492611e-05,
+          "center_mm": 2.6994795205862455e-06,
+          "covariance_mm2": 0.001131500634699023
+        },
+        "ok": true,
+        "vertices": 34306,
+        "triangles": 68612,
+        "min_area": 5.9086372291593905e-05,
+        "bad_directed_edges": 0
+      },
+      "boundary": {
+        "to_ref": {
+          "samples": 218,
+          "max_mm": 2.6645352591003757e-15,
+          "worst": [
+            -10.53553390593274,
+            -1.5355339059327382,
+            0.0
+          ]
+        },
+        "from_ref": {
+          "samples": 193,
+          "max_mm": 1.9860273225978185e-15,
+          "worst": [
+            -7.000000000000001,
+            -3.0,
+            12.0
+          ]
+        },
+        "imported": {
+          "valid": true,
+          "solids": 1,
+          "shells": 1,
+          "stats": {
+            "vertex": {
+              "n": 32,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "Vertex",
+              "worst_center": [
+                -23.0,
+                -15.0,
+                0.0
+              ]
+            },
+            "edge": {
+              "n": 62,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "LINE",
+              "worst_center": [
+                0.0,
+                -15.0,
+                0.0
+              ]
+            },
+            "face": {
+              "n": 32,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "CYLINDER",
+              "worst_center": [
+                3.180554681463517e-16,
+                -15.63661977236758,
+                0.3633802276324186
+              ]
+            }
+          },
+          "max_mm": 1e-07
+        },
+        "ok": true
+      },
+      "ok": true,
+      "kind": "sketch",
+      "route": "fillet"
+    },
+    {
+      "reference_volume": 17739.790532960305,
+      "reference_area": 5013.297760036033,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          17739.790532960313,
+          0.24250718012590106,
+          -0.06928776575025654,
+          6.0,
+          195.986902587349,
+          0.5018171409411248,
+          5.947160718140352e-15,
+          87.54192118716774,
+          -6.203503852542954e-15,
+          11.905013945953264
+        ],
+        "area_mm2": 5013.297760036032,
+        "error": {
+          "volume_rel": 4.101490150441624e-16,
+          "area_rel": 2.220446049250313e-16,
+          "center_mm": 4.674981605194437e-15,
+          "covariance_mm2": 1.1368683772161603e-13
+        }
+      },
+      "mesh": {
+        "moments": [
+          17739.68797151556,
+          0.2425045845116958,
+          -0.06928702414620716,
+          6.000000000000014,
+          195.9857710867144,
+          0.501811590026212,
+          1.2212453270876722e-14,
+          87.54124177395829,
+          4.3798298321462426e-14,
+          11.904885460635718
+        ],
+        "area_mm2": 5013.232813167097,
+        "error": {
+          "volume_rel": 5.781434936093817e-06,
+          "area_rel": 1.295491950492611e-05,
+          "center_mm": 2.6994795205862455e-06,
+          "covariance_mm2": 0.001131500634699023
+        },
+        "ok": true,
+        "vertices": 34306,
+        "triangles": 68612,
+        "min_area": 5.9086372291593905e-05,
+        "bad_directed_edges": 0
+      },
+      "boundary": {
+        "to_ref": {
+          "samples": 218,
+          "max_mm": 2.6645352591003757e-15,
+          "worst": [
+            -10.53553390593274,
+            -1.5355339059327382,
+            0.0
+          ]
+        },
+        "from_ref": {
+          "samples": 193,
+          "max_mm": 1.9860273225978185e-15,
+          "worst": [
+            -7.000000000000001,
+            -3.0,
+            12.0
+          ]
+        },
+        "imported": {
+          "valid": true,
+          "solids": 1,
+          "shells": 1,
+          "stats": {
+            "vertex": {
+              "n": 32,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "Vertex",
+              "worst_center": [
+                -23.0,
+                -15.0,
+                0.0
+              ]
+            },
+            "edge": {
+              "n": 62,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "LINE",
+              "worst_center": [
+                0.0,
+                -15.0,
+                0.0
+              ]
+            },
+            "face": {
+              "n": 32,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "CYLINDER",
+              "worst_center": [
+                3.180554681463517e-16,
+                -15.63661977236758,
+                0.3633802276324186
+              ]
+            }
+          },
+          "max_mm": 1e-07
+        },
+        "ok": true
+      },
+      "ok": true,
+      "kind": "sketch",
+      "route": "fillet_edges"
+    },
+    {
+      "reference_volume": 17739.790532960305,
+      "reference_area": 5013.297760036033,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          17739.790532960313,
+          0.24250718012590106,
+          -0.06928776575025654,
+          6.0,
+          195.986902587349,
+          0.5018171409411248,
+          5.947160718140352e-15,
+          87.54192118716774,
+          -6.203503852542954e-15,
+          11.905013945953264
+        ],
+        "area_mm2": 5013.297760036032,
+        "error": {
+          "volume_rel": 4.101490150441624e-16,
+          "area_rel": 2.220446049250313e-16,
+          "center_mm": 4.674981605194437e-15,
+          "covariance_mm2": 1.1368683772161603e-13
+        }
+      },
+      "mesh": {
+        "moments": [
+          17739.68797151556,
+          0.2425045845116958,
+          -0.06928702414620716,
+          6.000000000000014,
+          195.9857710867144,
+          0.501811590026212,
+          1.2212453270876722e-14,
+          87.54124177395829,
+          4.3798298321462426e-14,
+          11.904885460635718
+        ],
+        "area_mm2": 5013.232813167097,
+        "error": {
+          "volume_rel": 5.781434936093817e-06,
+          "area_rel": 1.295491950492611e-05,
+          "center_mm": 2.6994795205862455e-06,
+          "covariance_mm2": 0.001131500634699023
+        },
+        "ok": true,
+        "vertices": 34306,
+        "triangles": 68612,
+        "min_area": 5.9086372291593905e-05,
+        "bad_directed_edges": 0
+      },
+      "boundary": {
+        "to_ref": {
+          "samples": 218,
+          "max_mm": 2.6645352591003757e-15,
+          "worst": [
+            -10.53553390593274,
+            -1.5355339059327382,
+            0.0
+          ]
+        },
+        "from_ref": {
+          "samples": 193,
+          "max_mm": 1.9860273225978185e-15,
+          "worst": [
+            -7.000000000000001,
+            -3.0,
+            12.0
+          ]
+        },
+        "imported": {
+          "valid": true,
+          "solids": 1,
+          "shells": 1,
+          "stats": {
+            "vertex": {
+              "n": 32,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "Vertex",
+              "worst_center": [
+                -23.0,
+                -15.0,
+                0.0
+              ]
+            },
+            "edge": {
+              "n": 62,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "LINE",
+              "worst_center": [
+                0.0,
+                -15.0,
+                0.0
+              ]
+            },
+            "face": {
+              "n": 32,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "CYLINDER",
+              "worst_center": [
+                3.180554681463517e-16,
+                -15.63661977236758,
+                0.3633802276324186
+              ]
+            }
+          },
+          "max_mm": 1e-07
+        },
+        "ok": true
+      },
+      "ok": true,
+      "kind": "sketch",
+      "route": "edge_blend"
+    },
+    {
+      "reference_volume": 17828.814210510758,
+      "reference_area": 5193.061929829747,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          17828.81421051076,
+          0.23682452890980804,
+          -0.06766415111708723,
+          5.999999999999998,
+          196.64657264514418,
+          0.4896735885320001,
+          -2.4486062376130344e-15,
+          87.94510207251433,
+          -5.101262995027154e-16,
+          12.000000000000034
+        ],
+        "area_mm2": 5193.061929829747,
+        "error": {
+          "volume_rel": 2.0405051980108622e-16,
+          "area_rel": 0.0,
+          "center_mm": 2.1615963170948163e-15,
+          "covariance_mm2": 1.4210854715202004e-13
+        }
+      },
+      "mesh": {
+        "moments": [
+          17829.013818648375,
+          0.2367435076552862,
+          -0.06764100218722463,
+          5.999999999999996,
+          196.64504692857807,
+          0.4895005834296864,
+          1.5543122344752192e-15,
+          87.94425487771203,
+          1.1102230246251565e-16,
+          12.00000000000005
+        ],
+        "area_mm2": 5193.070244977425,
+        "error": {
+          "volume_rel": 1.1195816797438756e-05,
+          "area_rel": 1.6012032575396518e-06,
+          "center_mm": 8.42633766109441e-05,
+          "covariance_mm2": 0.0015257165662490024
+        },
+        "ok": true,
+        "vertices": 431,
+        "triangles": 862,
+        "min_area": 0.052526337199611195,
+        "bad_directed_edges": 0
+      },
+      "boundary": {
+        "to_ref": {
+          "samples": 55,
+          "max_mm": 9.930136612989092e-16,
+          "worst": [
+            -3.0,
+            2.0,
+            0.0
+          ]
+        },
+        "from_ref": {
+          "samples": 55,
+          "max_mm": 9.930136612989092e-16,
+          "worst": [
+            -3.0000000000000004,
+            1.9999999999999991,
+            12.0
+          ]
+        },
+        "imported": {
+          "valid": true,
+          "solids": 1,
+          "shells": 1,
+          "stats": {
+            "vertex": {
+              "n": 10,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "Vertex",
+              "worst_center": [
+                24.0,
+                -16.0,
+                0.0
+              ]
+            },
+            "edge": {
+              "n": 15,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "LINE",
+              "worst_center": [
+                1.7763568394002505e-15,
+                -16.0,
+                0.0
+              ]
+            },
+            "face": {
+              "n": 7,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "PLANE",
+              "worst_center": [
+                6.245004513516506e-16,
+                -16.0,
+                6.0
+              ]
+            }
+          },
+          "max_mm": 1e-07
+        },
+        "ok": true
+      },
+      "ok": true,
+      "kind": "boolean",
+      "route": null
+    },
+    {
+      "reference_volume": 17739.790532960305,
+      "reference_area": 5013.297760036033,
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 fillet: this blend cannot preserve the inner loops on 2 face(s)')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 fillet: this blend cannot preserve the inner loops on 2 face(s)')"
+      },
+      "ok": false,
+      "kind": "boolean",
+      "route": "fillet"
+    },
+    {
+      "reference_volume": 17739.790532960305,
+      "reference_area": 5013.297760036033,
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 edge_blend: this blend cannot preserve the inner loops on 2 face(s)')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 edge_blend: this blend cannot preserve the inner loops on 2 face(s)')"
+      },
+      "ok": false,
+      "kind": "boolean",
+      "route": "fillet_edges"
+    },
+    {
+      "reference_volume": 17739.790532960305,
+      "reference_area": 5013.297760036033,
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 edge_blend: this blend cannot preserve the inner loops on 2 face(s)')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 edge_blend: this blend cannot preserve the inner loops on 2 face(s)')"
+      },
+      "ok": false,
+      "kind": "boolean",
+      "route": "edge_blend"
+    },
+    {
+      "reference_volume": 18080.141622797943,
+      "reference_area": 5167.929188601029,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          18080.141622797943,
+          0.13622728692062375,
+          -0.03892208197732104,
+          5.951347397528348,
+          194.68652682372203,
+          0.2777568234703187,
+          0.3471960293379043,
+          86.83680557465762,
+          -0.09919886552511331,
+          12.030067992587213
+        ],
+        "area_mm2": 5167.929188601029,
+        "error": {
+          "volume_rel": 0.0,
+          "area_rel": 0.0,
+          "center_mm": 1.458422788693753e-15,
+          "covariance_mm2": 4.263256414560601e-14
+        }
+      },
+      "mesh": {
+        "moments": [
+          18080.258060878215,
+          0.13618132913601128,
+          -0.03890895118171716,
+          5.951363811022851,
+          194.6856525027644,
+          0.27766133095923823,
+          0.34707666369904433,
+          86.83632462258468,
+          -0.0991647610568733,
+          12.030058647106586
+        ],
+        "area_mm2": 5167.914632757129,
+        "error": {
+          "volume_rel": 6.440108860989624e-06,
+          "area_rel": 2.816571854746819e-06,
+          "center_mm": 5.053650721438713e-05,
+          "covariance_mm2": 0.0008743209576493882
+        },
+        "ok": true,
+        "vertices": 431,
+        "triangles": 858,
+        "min_area": 0.0007075492009565986,
+        "bad_directed_edges": 0
+      },
+      "boundary": {
+        "to_ref": {
+          "samples": 59,
+          "max_mm": 5.329070518200751e-15,
+          "worst": [
+            -10.99900717306904,
+            2.089115822065415,
+            5.0
+          ]
+        },
+        "from_ref": {
+          "samples": 55,
+          "max_mm": 9.930136612989092e-16,
+          "worst": [
+            -3.0000000000000004,
+            1.9999999999999991,
+            12.0
+          ]
+        },
+        "imported": {
+          "valid": true,
+          "solids": 1,
+          "shells": 1,
+          "stats": {
+            "vertex": {
+              "n": 11,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "Vertex",
+              "worst_center": [
+                -24.0,
+                -16.0,
+                0.0
+              ]
+            },
+            "edge": {
+              "n": 16,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "LINE",
+              "worst_center": [
+                -1.7763568394002505e-15,
+                -16.0,
+                0.0
+              ]
+            },
+            "face": {
+              "n": 8,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "PLANE",
+              "worst_center": [
+                6.245004513516506e-16,
+                -16.0,
+                6.0
+              ]
+            }
+          },
+          "max_mm": 1e-07
+        },
+        "ok": true
+      },
+      "ok": true,
+      "kind": "blind",
+      "route": null
+    },
+    {
+      "reference_volume": 18001.905010100574,
+      "reference_area": 4987.2753659266755,
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 fillet: this blend cannot preserve the inner loops on 1 face(s)')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 fillet: this blend cannot preserve the inner loops on 1 face(s)')"
+      },
+      "ok": false,
+      "kind": "blind",
+      "route": "fillet"
+    },
+    {
+      "reference_volume": 18001.905010100574,
+      "reference_area": 4987.2753659266755,
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 edge_blend: this blend cannot preserve the inner loops on 1 face(s)')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 edge_blend: this blend cannot preserve the inner loops on 1 face(s)')"
+      },
+      "ok": false,
+      "kind": "blind",
+      "route": "fillet_edges"
+    },
+    {
+      "reference_volume": 18001.905010100574,
+      "reference_area": 4987.2753659266755,
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 edge_blend: this blend cannot preserve the inner loops on 1 face(s)')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 edge_blend: this blend cannot preserve the inner loops on 1 face(s)')"
+      },
+      "ok": false,
+      "kind": "blind",
+      "route": "edge_blend"
+    },
+    {
+      "reference_volume": 17074.83197364921,
+      "reference_area": 5318.725635973338,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          17074.831973649212,
+          0.5563847538363299,
+          -0.15896707252466524,
+          5.845448679489907,
+          202.0321272238309,
+          1.201216363187382,
+          1.167849241987737,
+          90.74826928514146,
+          -0.33367121199649563,
+          11.873079675655253
+        ],
+        "area_mm2": 5318.725635973339,
+        "error": {
+          "volume_rel": 2.1306088473995153e-16,
+          "area_rel": 2.220446049250313e-16,
+          "center_mm": 2.187061866953045e-15,
+          "covariance_mm2": 7.105427357601002e-14
+        }
+      },
+      "mesh": {
+        "moments": [
+          17075.11543636665,
+          0.5562593108567897,
+          -0.1589312316733684,
+          5.845468433415905,
+          202.03008871078936,
+          1.2009255991178183,
+          1.1676805888223671,
+          90.74720768537414,
+          -0.33362302537782296,
+          11.873098950539656
+        ],
+        "area_mm2": 5318.733908722291,
+        "error": {
+          "volume_rel": 1.66012009886267e-05,
+          "area_rel": 1.5554005825535455e-06,
+          "center_mm": 0.00013194970757891735,
+          "covariance_mm2": 0.0020385130416116226
+        },
+        "ok": true,
+        "vertices": 1028,
+        "triangles": 2056,
+        "min_area": 0.0010069829423166084,
+        "bad_directed_edges": 0
+      },
+      "boundary": {
+        "to_ref": {
+          "samples": 74,
+          "max_mm": 5.329070518200751e-15,
+          "worst": [
+            -10.99900717306904,
+            2.089115822065415,
+            7.0
+          ]
+        },
+        "from_ref": {
+          "samples": 66,
+          "max_mm": 2.6645352591003757e-15,
+          "worst": [
+            -6.999999999999999,
+            10.0,
+            12.0
+          ]
+        },
+        "imported": {
+          "valid": true,
+          "solids": 1,
+          "shells": 1,
+          "stats": {
+            "vertex": {
+              "n": 14,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "Vertex",
+              "worst_center": [
+                -24.0,
+                -16.0,
+                0.0
+              ]
+            },
+            "edge": {
+              "n": 20,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "LINE",
+              "worst_center": [
+                -1.7763568394002505e-15,
+                -16.0,
+                0.0
+              ]
+            },
+            "face": {
+              "n": 9,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "PLANE",
+              "worst_center": [
+                6.245004513516506e-16,
+                -16.0,
+                6.0
+              ]
+            }
+          },
+          "max_mm": 1e-07
+        },
+        "ok": true
+      },
+      "ok": true,
+      "kind": "counterbore",
+      "route": null
+    },
+    {
+      "reference_volume": 16985.205924987888,
+      "reference_area": 5095.813206767307,
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 7 fillet: this blend cannot preserve the inner loops on 3 face(s)')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 7 fillet: this blend cannot preserve the inner loops on 3 face(s)')"
+      },
+      "ok": false,
+      "kind": "counterbore",
+      "route": "fillet"
+    },
+    {
+      "reference_volume": 16985.205924987888,
+      "reference_area": 5095.813206767307,
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 7 edge_blend: this blend cannot preserve the inner loops on 3 face(s)')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 7 edge_blend: this blend cannot preserve the inner loops on 3 face(s)')"
+      },
+      "ok": false,
+      "kind": "counterbore",
+      "route": "fillet_edges"
+    },
+    {
+      "reference_volume": 16985.205924987888,
+      "reference_area": 5095.813206767307,
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 7 edge_blend: this blend cannot preserve the inner loops on 3 face(s)')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 7 edge_blend: this blend cannot preserve the inner loops on 3 face(s)')"
+      },
+      "ok": false,
+      "kind": "counterbore",
+      "route": "edge_blend"
+    },
+    {
+      "reference_volume": 17472.0,
+      "reference_area": 5264.0,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          17472.0,
+          0.38461538461538475,
+          -0.10989010989010935,
+          6.0,
+          199.25133840518458,
+          0.8114961961115781,
+          -8.328706060191651e-16,
+          89.49708167290589,
+          2.6027206438098906e-15,
+          12.0
+        ],
+        "area_mm2": 5264.0,
+        "error": {
+          "volume_rel": 0.0,
+          "area_rel": 0.0,
+          "center_mm": 1.1857187100668868e-16,
+          "covariance_mm2": 5.684341886080802e-14
+        }
+      },
+      "mesh": {
+        "moments": [
+          17472.0,
+          0.38461538461538464,
+          -0.10989010989010989,
+          6.0,
+          199.25133840518455,
+          0.8114961961115807,
+          -4.440892098500626e-16,
+          89.49708167290585,
+          0.0,
+          12.0
+        ],
+        "area_mm2": 5264.0,
+        "error": {
+          "volume_rel": 0.0,
+          "area_rel": 0.0,
+          "center_mm": 5.828670879282072e-16,
+          "covariance_mm2": 2.842170943040401e-14
+        },
+        "ok": true,
+        "vertices": 16,
+        "triangles": 32,
+        "min_area": 48.0,
+        "bad_directed_edges": 0
+      },
+      "boundary": {
+        "to_ref": {
+          "samples": 88,
+          "max_mm": 0.0,
+          "worst": [
+            -24.0,
+            -16.0,
+            0.0
+          ]
+        },
+        "from_ref": {
+          "samples": 88,
+          "max_mm": 0.0,
+          "worst": [
+            -24.0,
+            -16.0,
+            12.0
+          ]
+        },
+        "imported": {
+          "valid": true,
+          "solids": 1,
+          "shells": 1,
+          "stats": {
+            "vertex": {
+              "n": 16,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "Vertex",
+              "worst_center": [
+                -24.0,
+                -16.0,
+                0.0
+              ]
+            },
+            "edge": {
+              "n": 24,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "LINE",
+              "worst_center": [
+                -1.7763568394002505e-15,
+                -16.0,
+                0.0
+              ]
+            },
+            "face": {
+              "n": 10,
+              "above": 0,
+              "max_mm": 1e-07,
+              "worst_kind": "PLANE",
+              "worst_center": [
+                6.245004513516506e-16,
+                -16.0,
+                6.0
+              ]
+            }
+          },
+          "max_mm": 1e-07
+        },
+        "ok": true
+      },
+      "ok": true,
+      "kind": "rectangle",
+      "route": null
+    },
+    {
+      "reference_volume": 17389.34980639654,
+      "reference_area": 5057.496060165398,
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: this blend cannot preserve the inner loops on 2 face(s)')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: this blend cannot preserve the inner loops on 2 face(s)')"
+      },
+      "ok": false,
+      "kind": "rectangle",
+      "route": "fillet"
+    },
+    {
+      "reference_volume": 17389.34980639654,
+      "reference_area": 5057.496060165398,
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 edge_blend: this blend cannot preserve the inner loops on 2 face(s)')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 edge_blend: this blend cannot preserve the inner loops on 2 face(s)')"
+      },
+      "ok": false,
+      "kind": "rectangle",
+      "route": "fillet_edges"
+    },
+    {
+      "reference_volume": 17389.34980639654,
+      "reference_area": 5057.496060165398,
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 edge_blend: this blend cannot preserve the inner loops on 2 face(s)')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 edge_blend: this blend cannot preserve the inner loops on 2 face(s)')"
+      },
+      "ok": false,
+      "kind": "rectangle",
+      "route": "edge_blend"
+    }
+  ]
+}

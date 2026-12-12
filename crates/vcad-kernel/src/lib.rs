@@ -160,9 +160,7 @@ pub enum BlendError {
     EmptySolid,
     /// The blend profile carried no keys.
     NoKeys,
-    /// Faces carry inner boundary loops (holes left by a boolean). The
-    /// rebuild reconstructs faces from outer loops only, so running it
-    /// would silently fill the holes back in.
+    /// This blend cannot preserve all the inner boundary loops.
     InnerLoops {
         /// How many faces have inner loops.
         faces: usize,
@@ -232,8 +230,7 @@ impl std::fmt::Display for BlendError {
             Self::NoKeys => write!(f, "blend profile has no keys"),
             Self::InnerLoops { faces } => write!(
                 f,
-                "{faces} face(s) carry inner loops (holes from a boolean); \
-                 the blend rebuild would fill them in"
+                "this blend cannot preserve the inner loops on {faces} face(s)"
             ),
             Self::NoTargetEdges => write!(f, "no edges were eligible for blending"),
             Self::Refused(r) => write!(f, "{r}"),
@@ -980,9 +977,10 @@ impl Solid {
     /// surface tangent to both adjacent faces, each original face is trimmed
     /// inward, and each vertex becomes a triangular face.
     ///
-    /// Straight, hole-free extrusions have dedicated paths for convex
-    /// profiles of lines and circular arcs, and for circular arcs meeting
-    /// at reentrant corners. These paths round both rims and the vertical
+    /// Straight convex extrusions of lines and circular arcs can include
+    /// disjoint circular through bores with enough clearance on both caps.
+    /// A separate path handles hole-free circular arcs meeting at
+    /// reentrant corners. These paths round both rims and the vertical
     /// junctions using cylinders, torus patches and spherical corners.
     /// The generic curved path rounds plane-cylinder edges with torus blends
     /// and leaves cylinder-cylinder edges sharp. It skips seam edges within
@@ -1042,9 +1040,14 @@ impl Solid {
         // Never pass unrecognized holes to an outer-loop-only rebuild.
         let holes = count_inner_loop_faces(brep);
         let is_planar = brep_is_all_planar(brep);
-        let axial = if is_planar { None } else { arc_blend::build(brep, radius) };
+        let axial = if is_planar {
+            None
+        } else {
+            arc_blend::build(brep, radius)
+        };
         if holes > 0 && axial.is_none() {
-            let e = BlendError::InnerLoops { faces: holes };
+            let e = arc_blend::bore_conflict(brep, radius)
+                .unwrap_or(BlendError::InnerLoops { faces: holes });
             report.declined = Some(e.clone());
             return (Err(e), report);
         }
@@ -1206,20 +1209,18 @@ impl Solid {
         if let Some(out) = self.revolved_edge_blend(brep, query, keys) {
             return out;
         }
-        // Fast path: whole-solid constant fillet/chamfer already have
-        // dedicated pipelines with analytic blend surfaces and corner
-        // patches — use them. They share `fillet`'s inner-loop hazard (see
-        // count_inner_loop_faces); the per-edge loft below carries holes
-        // and curved faces it doesn't touch through unchanged.
+        // Use the whole-solid fillet's recognition and safety checks for
+        // the equivalent all-edge query. Other sections retain their
+        // own inner-loop restrictions.
         if matches!(query, vcad_kernel_fillet::EdgeQuery::All) && keys.len() == 1 {
+            let s = keys[0].section;
+            if s.shape >= 1.0 - 1e-12 {
+                return self.fillet_reported(s.size);
+            }
             let holes = count_inner_loop_faces(brep);
             if holes > 0 {
                 let e = decline(&mut report, BlendError::InnerLoops { faces: holes });
                 return (Err(e), report);
-            }
-            let s = keys[0].section;
-            if s.shape >= 1.0 - 1e-12 {
-                return self.fillet_reported(s.size);
             }
             if s.shape <= 1e-12 {
                 let (solid, report) = self.chamfer_lenient(s.size);

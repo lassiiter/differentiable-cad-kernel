@@ -1,5 +1,7 @@
 # Blending and fitting plates with circular through-holes
 
+[Round 41](bore_routes.md) resolves the all-edge API discrepancy recorded below and adds clearance diagnostics.
+
 ## Construction
 
 [Round 38](bores38.json) rejected five valid CadQuery controls. The general blend rebuild loses inner loops. Round 39 adds a separate recognition path for straight, convex sketch extrusions with circular through-holes. It verifies the reversed cylindrical walls on both caps, checks axial side edges, counts the full angular turn and accounts for all wall faces. Each bore flares outward by the blend radius at each cap. Supporting lines and circular arcs of the outside profile must leave room for both offsets, and expanded circles must stay disjoint. Each wall and torus is built in half turns. The two cap faces share their inner loops with these rims.

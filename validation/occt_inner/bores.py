@@ -22,7 +22,7 @@ def holes(kind, b, x, y):
     return [(x, y, b)] + ([(11., -4., 3.5)] if kind == "pair" else [])
 
 
-def program(kind, z, rotate_first=False):
+def program(kind, z, rotate_first=False, route="fillet"):
     m = dcad.Model()
     h, r, b, x, y = [m.param(key, float(v)) for key, v in zip(KEYS, z)]
     s = m.sketch()
@@ -38,11 +38,11 @@ def program(kind, z, rotate_first=False):
         s.circle_hole(cx, cy, a)
     part = s.extrude(h)
     if not rotate_first:
-        part = part.fillet(r)
+        part = getattr(part, route)(r)
     if len(z) == 6:
         part = part.rotate_axis((1., -2., 3.), m.param("angle", float(z[5])))
     if rotate_first:
-        part = part.fillet(r)
+        part = getattr(part, route)(r)
     return m.compile(part)
 
 

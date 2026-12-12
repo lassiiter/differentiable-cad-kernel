@@ -153,14 +153,14 @@ fn through_bores(
 /// At each cap the bore expands by r and the convex stock shrinks by r.
 /// Check the supporting lines, including the continuous range of normals
 /// along each outer arc, and require disjoint expanded circles.
-fn have_clearance(profile: &[Piece], holes: &[Arc], axis: Vec3, r: f64) -> bool {
+fn clearance(profile: &[Piece], holes: &[Arc], axis: Vec3, height: f64) -> (f64, &'static str) {
+    let mut tightest = (height, "between the caps");
     for (i, hole) in holes.iter().enumerate() {
-        let limit = hole.radius + 2. * r + EPS;
-        if holes[..i]
-            .iter()
-            .any(|other| (hole.center - other.center).norm() <= limit + other.radius)
-        {
-            return false;
+        for other in &holes[..i] {
+            let gap = (hole.center - other.center).norm() - hole.radius - other.radius;
+            if gap < tightest.0 {
+                tightest = (gap, "between circular bores");
+            }
         }
         for &piece in profile {
             let distance = match piece {
@@ -177,12 +177,28 @@ fn have_clearance(profile: &[Piece], holes: &[Arc], axis: Vec3, r: f64) -> bool 
                     a.radius - support
                 }
             };
-            if distance <= limit {
-                return false;
+            let gap = distance - hole.radius;
+            if gap < tightest.0 {
+                tightest = (gap, "between a circular bore and the outer wall");
             }
         }
     }
-    true
+    tightest
+}
+
+/// Refine a refusal only for a recognized convex extrusion. Leave the
+/// generic inner-loop diagnostic in place for other profiles.
+pub(super) fn bore_conflict(b: &BRepSolid, r: f64) -> Option<super::BlendError> {
+    let (pieces, holes, axis, height) = profile(b)?;
+    convex(&pieces, axis, r)?;
+    let (gap, location) = clearance(&pieces, &holes, axis, height);
+    (!holes.is_empty() && gap <= 2. * r + EPS).then(|| {
+        super::BlendError::DoesNotFit(format!(
+            "fillet radius {r} mm leaves insufficient clearance {location}. \
+             The available gap is {gap:.6} mm and must exceed {:.6} mm",
+            2. * r + EPS
+        ))
+    })
 }
 
 /// Require two planar caps and one planar or cylindrical
@@ -606,7 +622,7 @@ pub(super) fn build(b: &BRepSolid, r: f64) -> Option<BRepSolid> {
                 .collect(),
         )
     })?;
-    if !have_clearance(&profile, &holes, axis, r) {
+    if clearance(&profile, &holes, axis, h).0 <= 2. * r + EPS {
         return None;
     }
     let mut t = Topology::new();
@@ -862,6 +878,37 @@ mod tests {
                 let plan = capture_plan(b, &TessellationParams::from_segments(n)).unwrap();
                 assert_eq!(evaluate_plan(b, &plan).unwrap().open_edge_count(), 0);
             }
+        }
+    }
+
+    #[test]
+    fn circular_bores_all_edge_query_obeys_fillet_limits() {
+        use vcad_kernel_fillet::{BlendKey, BlendSection, EdgeQuery};
+        let key = |shape| [BlendKey {
+            t: 0.,
+            section: BlendSection { size: 1.5, shape },
+        }];
+        let axis = Vec3::z() * 12.;
+        let plate = bored(&[14., 32.], axis);
+        let (direct, dr) = plate.fillet_reported(1.5);
+        let (all, ar) = plate.edge_blend_reported(&EdgeQuery::All, &key(1.));
+        assert_eq!(ar.applied, dr.applied);
+        assert_eq!(ar.requested, dr.requested);
+        assert!((direct.unwrap().volume() - all.unwrap().volume()).abs() < 1e-8);
+        for shape in [0., 0.5] {
+            assert!(matches!(
+                plate.edge_blend(&EdgeQuery::All, &key(shape)),
+                Err(crate::BlendError::InnerLoops { .. })
+            ));
+        }
+        for (xs, reason) in [
+            (&[7.][..], "outer wall"),
+            (&[14., 25.][..], "between circular bores"),
+        ] {
+            let tight = bored(xs, axis);
+            let e = tight.edge_blend(&EdgeQuery::All, &key(1.)).unwrap_err();
+            assert_eq!(e, tight.fillet(1.5).unwrap_err());
+            assert!(e.to_string().contains(reason));
         }
     }
 

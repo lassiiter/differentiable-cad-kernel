@@ -2,6 +2,7 @@
 
 mod bore;
 mod rim;
+mod seam;
 
 use std::collections::HashMap;
 use std::io::Write;
@@ -30,22 +31,27 @@ use vcad_kernel_nurbs::{BSplineSurface, NurbsSurface};
 use vcad_kernel_primitives::BRepSolid;
 use vcad_kernel_topo::{EdgeId, FaceId, HalfEdgeId, LoopId, Orientation, VertexId};
 
+fn distant_axis(cyl: &CylinderSurface) -> bool {
+    let center = cyl.center - Point3::origin();
+    center.cross(*cyl.axis.as_ref()).norm() > 1e6 * cyl.radius.abs()
+}
+
 /// For cylinders far from the world axis, OCCT can classify points well
 /// inside a bore as lying on its boundary or invert the whole shell. A
 /// circular extrusion describes exactly the same surface. Keep the usual
 /// carrier near the origin and for tilted axes when the uncertainty of
 /// subtracting world coordinates exceeds the 1e-7 mm edge tolerance. In
 /// that regime OCCT can fail to orient the trims of a tilted extrusion.
+/// The writer separately handles walls with a proven reference seam.
 fn use_circular_extrusion(cyl: &CylinderSurface) -> bool {
     let axis = *cyl.axis.as_ref();
     let center = cyl.center - Point3::origin();
-    let distance = center.cross(axis).norm();
     let scale = center.x.abs().max(center.y.abs()).max(center.z.abs());
     let aligned = [axis.x, axis.y, axis.z]
         .iter()
         .filter(|v| v.abs() > 1e-14)
         .count() == 1;
-    distance > 1e6 * cyl.radius.abs() && (aligned || f64::EPSILON * scale <= 1e-7)
+    distant_axis(cyl) && (aligned || f64::EPSILON * scale <= 1e-7)
 }
 
 /// Write a BRepSolid to a STEP file.
@@ -352,6 +358,10 @@ struct StepWriter<'a> {
     oriented_edge_map: HashMap<HalfEdgeId, u64>,
     /// Maps vcad surface index to STEP surface ID.
     surface_map: HashMap<usize, u64>,
+    /// Straight seams with explicit traces at both ends of the angular domain.
+    seams: HashMap<EdgeId, seam::Seam>,
+    /// Unambiguous seam endpoints, indexed by STEP vertex id.
+    seam_vertices: HashMap<u64, Option<usize>>,
     /// Maps vcad LoopId to STEP edge loop ID.
     loop_map: HashMap<LoopId, u64>,
     /// Maps vcad FaceId to STEP face bound ID.
@@ -404,6 +414,8 @@ impl<'a> StepWriter<'a> {
             edge_map: HashMap::new(),
             oriented_edge_map: HashMap::new(),
             surface_map: HashMap::new(),
+            seams: HashMap::new(),
+            seam_vertices: HashMap::new(),
             loop_map: HashMap::new(),
             face_bound_map: HashMap::new(),
             face_map: HashMap::new(),
@@ -430,10 +442,12 @@ impl<'a> StepWriter<'a> {
         // write_edges/write_loops can consult the plan.
         self.plan = plan_edge_merges(self.solid);
         self.junctions = junction_vertices(self.solid);
+        self.seams = self.distant_seams();
         // Write all geometry and topology
         self.write_points()?;
         self.write_surfaces()?;
         self.write_vertices()?;
+        self.index_seam_vertices();
         // Periodicity belongs to the individual shell. A planar solid
         // may contain several complete spheres or tori as voids.
         let topo = &self.solid.topology;
@@ -557,7 +571,9 @@ impl<'a> StepWriter<'a> {
                             StepError::InvalidGeometry("failed to downcast Cylinder surface".into())
                         })?;
                     let placement_id = self.write_axis_placement(&cylinder_to_placement(cyl))?;
-                    let entity = if use_circular_extrusion(cyl) {
+                    let entity = if use_circular_extrusion(cyl)
+                        || self.seams.values().any(|s| s.surface == idx)
+                    {
                         // Same frame, angular direction and axial length parameter
                         // as the cylinder, including any associated trim curves.
                         let circle = self.alloc_id();
@@ -1145,6 +1161,14 @@ impl<'a> StepWriter<'a> {
                     ),
                 );
                 (eid, true)
+            } else if let Some(&seam) = self.seams.get(&edge_id) {
+                self.write_line_edge_between(
+                    self.vertex_map[&start_vid],
+                    self.vertex_map[&end_vid],
+                    topo.vertices[start_vid].point,
+                    topo.vertices[end_vid].point,
+                    Some(seam),
+                )
             } else if let Some((curve, reverse)) = self.rim_curve(edge_id) {
                 self.write_rim_curve(curve, reverse, start_vid, end_vid)?
             } else if let Some((center, radius, normal)) =
@@ -1195,7 +1219,7 @@ impl<'a> StepWriter<'a> {
                             SegEnd::Topo(v) => self.solid.topology.vertices[v].point,
                             SegEnd::Synth(i) => chain.synth_points[i],
                         };
-                        self.write_line_edge_between(start_vertex, end_vertex, start_pt, end_pt)
+                        self.write_line_edge_between(start_vertex, end_vertex, start_pt, end_pt, None)
                     }
                     ChainGeom::Arc {
                         center,
@@ -1331,6 +1355,7 @@ impl<'a> StepWriter<'a> {
         end_vertex: u64,
         start_point: Point3,
         end_point: Point3,
+        seam: Option<seam::Seam>,
     ) -> (u64, bool) {
         if let Some(hit) = self.take_cached_curve(start_vertex, end_vertex, None) {
             return hit;
@@ -1361,6 +1386,7 @@ impl<'a> StepWriter<'a> {
             &format!("LINE('', #{}, #{})", line_point_id, vec_id),
         );
 
+        let line_id = seam.map_or(line_id, |s| self.write_seam(line_id, s));
         let step_edge_id = self.alloc_id();
         let entity = write_edge_curve("", start_vertex, end_vertex, line_id, true);
         self.emit(step_edge_id, &entity);
@@ -1389,6 +1415,9 @@ impl<'a> StepWriter<'a> {
         {
             return hit;
         }
+        let normal = self
+            .rim_axis(start_vertex, end_vertex, center, radius, normal)
+            .unwrap_or(normal);
         let ref_dir = Dir3::new_normalize(start_point - center);
         let placement = AxisPlacement {
             location: center,
@@ -1434,7 +1463,7 @@ impl<'a> StepWriter<'a> {
         let end_vertex = self.vertex_map[&end_vid];
         let start_point = self.solid.topology.vertices[start_vid].point;
         let end_point = self.solid.topology.vertices[end_vid].point;
-        self.write_line_edge_between(start_vertex, end_vertex, start_point, end_point)
+        self.write_line_edge_between(start_vertex, end_vertex, start_point, end_point, None)
     }
 
     fn write_loops(&mut self) -> Result<(), StepError> {

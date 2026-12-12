@@ -1,0 +1,6160 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "157f072bd9e0a1496c718b619159d245ff7c0c86cf96b2b190319488f2d65bb5",
+      "_extrusion.py": "9e2b94790e4ebca31e7e2980f44eee440c7c9610eccb643aeb1c5902d191564c",
+      "autograd.py": "57155de2beb0f097a0416663ada2798c92108f333a405cb698ef50ae658bf662",
+      "cad.py": "3c8d811e9f7e28824e369e23027a07b9bf0fa0bc101c489993b7291b377b61b5",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "rows": [
+    {
+      "stage": "repeat",
+      "name": "190_000.step",
+      "sha256": "9cba747cb8e2290e7284de8c058b6cca1a282025abb8f744783becae7eefcb15",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8052816215752,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -4.731995977635961e-05,
+      "edge_tol": 1.018534801644681e-06
+    },
+    {
+      "stage": "repeat",
+      "name": "190_001.step",
+      "sha256": "71c4fca52fdc623ed5bf20df39de54508f5d5cd543a14d71353f91e885333f0e",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64599897463532,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -4.319213502412822e-06,
+      "edge_tol": 1.018534801644681e-06
+    },
+    {
+      "stage": "repeat",
+      "name": "190_002.step",
+      "sha256": "f5db0a7ec4c0b6901e43989dba64fc95bd9e68872272ec3220a541df8d471ea6",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466456992095,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -6.488544158855802e-06,
+      "edge_tol": 6.743563196700664e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "190_003.step",
+      "sha256": "eece8703051a6d9b71fafb34044a955b8530eed5362163030ab905101b539db5",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.7994204564202,
+      "failures": [
+        [
+          5,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          70,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.005908485114787254,
+      "edge_tol": 0.0018932407941451973
+    },
+    {
+      "stage": "repeat",
+      "name": "190_004.step",
+      "sha256": "725b470f3fb644179d2ba506fdd11d74e80524ff605463415de777abf57a8ba0",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.65595560243395,
+      "failures": [
+        [
+          44,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.009952308585127412,
+      "edge_tol": 0.0020383266629157145
+    },
+    {
+      "stage": "repeat",
+      "name": "190_005.step",
+      "sha256": "5fa5c147dfcc80152f7dfb42d880f5d4a252eba8315a6c1bd65f46b777ff351d",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.1946753613552,
+      "failures": [
+        [
+          35,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          44,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 4.3028900904573675e-06,
+      "edge_tol": 7.633195243686704e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "190_006.step",
+      "sha256": "1a79751258c715cd0494bc17fbda378198471a62472e4be458397f9d72532b0a",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8054314970893,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 0.00010255555434923735,
+      "edge_tol": 1.0662509623430086e-06
+    },
+    {
+      "stage": "repeat",
+      "name": "190_007.step",
+      "sha256": "c7acd5b9e1d0266ecc0edc04b269250e723838975906da755a832b673e2b8a7b",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64599949207795,
+      "failures": [
+        [
+          2,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          8,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          60,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -3.8017708732240862e-06,
+      "edge_tol": 9.310636256222026e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "190_008.step",
+      "sha256": "4535130b44383f00ccf8924f9d830c386befb455ea19e4dd815638a048693879",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466573519975,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -5.323265355627882e-06,
+      "edge_tol": 7.152628898620606e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "190_009.step",
+      "sha256": "bb31c76ef841c396f1869eb8151e9cb2ee155e18f8b9c9d5c5424f0f09bd0445",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8055748107809,
+      "failures": [
+        [
+          39,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.0002458692458731093,
+      "edge_tol": 1.0662509623430086e-06
+    },
+    {
+      "stage": "repeat",
+      "name": "190_010.step",
+      "sha256": "2dd7ad0989412fc9a0df499ea3d58676506c24b1cef46d61659afe53ed314118",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.60783580837338,
+      "failures": [
+        [
+          4,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.0381674854754408,
+      "edge_tol": 0.002339701059578878
+    },
+    {
+      "stage": "repeat",
+      "name": "190_011.step",
+      "sha256": "ea6e445edcc51ecb8a72458e5b95cd2039688e163073519ab34226d50e9bc62b",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.1946595295494,
+      "failures": [
+        [
+          53,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -1.1528915706549014e-05,
+      "edge_tol": 5.331254811715043e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "190_012.step",
+      "sha256": "1fc318f3577dc9890e06e9594245ed0d49fb152e631f6cf166e41bf096a38d59",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1566.1482280676757,
+      "failures": [
+        [
+          38,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          49,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.34289912614076457,
+      "edge_tol": 0.002062223114283303
+    },
+    {
+      "stage": "repeat",
+      "name": "190_013.step",
+      "sha256": "3dd6a6b0ba1ae3600af8496a1e79e331e3c05a740534be8f1396804631d1a65d",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.73577190670358,
+      "failures": [
+        [
+          56,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          57,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.08976861285475479,
+      "edge_tol": 0.0028143984192432647
+    },
+    {
+      "stage": "repeat",
+      "name": "190_014.step",
+      "sha256": "37af079ff5d469aa4938c3439b3d988a628c17095945e1696971e15536debd04",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.34791284591856,
+      "failures": [
+        [
+          46,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.15324178745345307,
+      "edge_tol": 0.002371281722388794
+    },
+    {
+      "stage": "repeat",
+      "name": "190_015.step",
+      "sha256": "9781685ee61c1a6b55f59c788c922afa2e46eaf535a3d51b36345a8d8fa9f94d",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805325021945,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -3.919589971701498e-06,
+      "edge_tol": 1.0662509623430086e-06
+    },
+    {
+      "stage": "repeat",
+      "name": "190_016.step",
+      "sha256": "799e9a87e14bd63ff37f2c1062944987d7fc0837c1c25d75a6b7874bd293c721",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.65803943248866,
+      "failures": [
+        [
+          17,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.012036138639842875,
+      "edge_tol": 0.002024191731703313
+    },
+    {
+      "stage": "repeat",
+      "name": "190_017.step",
+      "sha256": "bef1682782c9903dc472aff159c66fcb49146029b9b0c36ea62c49ca7e1bdf5f",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466303433052,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -8.024134587003573e-06,
+      "edge_tol": 5.331254811715043e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "190_018.step",
+      "sha256": "b454dee75a8a8511686b948ae0cc6f9906778a33b490326705914fc3228fe1cb",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8148287520455,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 0.00949981051053328,
+      "edge_tol": 0.0019812973846582813
+    },
+    {
+      "stage": "repeat",
+      "name": "190_019.step",
+      "sha256": "39b7ab1ff966a064121a15d931e1223a8c58ce4086aa69fd93eabadd76a5d668",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.68745258064808,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 0.04144928679926352,
+      "edge_tol": 0.0018729076330408327
+    },
+    {
+      "stage": "repeat",
+      "name": "190_020.step",
+      "sha256": "647b6ef9de5e95d25a72e31c65a7011b30493dc1c8cb291e372f212305f9a773",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19467152597113,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 4.6750602678002906e-07,
+      "edge_tol": 5.840097040368571e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "190_021.step",
+      "sha256": "06055cced0924723a86a9138941446d0e13a607d0d7a29f99d2b0c2086f35c9f",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8052587234495,
+      "failures": [
+        [
+          8,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          36,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -7.021808551144204e-05,
+      "edge_tol": 1.018534801644681e-06
+    },
+    {
+      "stage": "repeat",
+      "name": "190_022.step",
+      "sha256": "aff8664498e7e1cde330ce19f832b3f0756386178dca558db30130de346fe78c",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64599701485508,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -6.278993737396377e-06,
+      "edge_tol": 1.018534801644681e-06
+    },
+    {
+      "stage": "repeat",
+      "name": "190_023.step",
+      "sha256": "77f5e6145c45eab175e4d8e178f06f57e21128a8379a2083a5b33d8c82f4b38c",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466023667093,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -1.082179417721818e-05,
+      "edge_tol": 9.83034814995269e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "190_024.step",
+      "sha256": "b1e9a617c1ca647e90b47ea27b9df22a757d11f5808ccc2be099a1a9364382a2",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.7316172176972,
+      "failures": [
+        [
+          28,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.07371172383773228,
+      "edge_tol": 0.0026967863794800937
+    },
+    {
+      "stage": "repeat",
+      "name": "190_025.step",
+      "sha256": "d73609ac11cff9f73b108334137bac46a7c9dd4a650a5e93df647b7facc7051d",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.6892119449036,
+      "failures": [
+        [
+          0,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          60,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.04320865105478333,
+      "edge_tol": 0.003464826741668375
+    },
+    {
+      "stage": "repeat",
+      "name": "190_026.step",
+      "sha256": "a783a3ba8b3ac8aee43d9d49bfc2233ea438a94c3d6b3b34d786314f4574c270",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.2378809005367,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 0.0432098420716045,
+      "edge_tol": 0.003464826741668375
+    },
+    {
+      "stage": "repeat",
+      "name": "190_027.step",
+      "sha256": "8c3d23d9a9e6128f1bbfa4a91b99f562d5d0cc62aaacf21aa0aa59248a8bab87",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.7991277397214,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -0.006201201813610169,
+      "edge_tol": 0.002828732416741671
+    },
+    {
+      "stage": "repeat",
+      "name": "190_028.step",
+      "sha256": "768714e7875413b647cb77721819f32a0704111900fc3150e800db5baae50d78",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.60836019668585,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -0.03764309716297021,
+      "edge_tol": 0.0023265162677130182
+    },
+    {
+      "stage": "repeat",
+      "name": "190_029.step",
+      "sha256": "b8819cb5dfb201486055daf07462295c7215f71ce2c1d74fbfd88219bc09277d",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19468232776066,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 1.126929555539391e-05,
+      "edge_tol": 5.331254811715043e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "190_030.step",
+      "sha256": "db36a198bc98dd998c201e2d8faf2859dd1c6a35968daf8dd7256124c3ff3222",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.0878874415444,
+      "failures": [
+        [
+          73,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.7174414999906276,
+      "edge_tol": 0.0016170623206075531
+    },
+    {
+      "stage": "repeat",
+      "name": "190_031.step",
+      "sha256": "2f3ab4c15cf75ea771994cb4dee5f801a966d7ee040ccf1e7fdeb3007c58f776",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.63428816653666,
+      "failures": [
+        [
+          30,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.011715127312157847,
+      "edge_tol": 0.002021317853134611
+    },
+    {
+      "stage": "repeat",
+      "name": "190_032.step",
+      "sha256": "141e0140efc5e7ea003d9396f53472e50abb6a8b8845db41057a8b3f14b994fc",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.23086410951686,
+      "failures": [
+        [
+          56,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          59,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.036193051051753855,
+      "edge_tol": 0.0026512590468687892
+    },
+    {
+      "stage": "repeat",
+      "name": "190_033.step",
+      "sha256": "907ff7844194cae3f824905d8e2a4a3546562e78f4ec5d352c4c7a481daf4803",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8052441705304,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -8.477100459458597e-05,
+      "edge_tol": 1.5079065718388468e-06
+    },
+    {
+      "stage": "repeat",
+      "name": "190_034.step",
+      "sha256": "5c7c7b6d96fd7fc67cef13765194a9c7601b72d98752daa32058ca4cbccb5f01",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64602752617432,
+      "failures": [
+        [
+          28,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          29,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          31,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          33,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 2.4232325500861407e-05,
+      "edge_tol": 1.092582111528585e-06
+    },
+    {
+      "stage": "repeat",
+      "name": "190_035.step",
+      "sha256": "e020ff52b6ff42a9507f5b6131b3e8dec76f886e3ea04205ce82e447f76fe62c",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.1946951676017,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 2.410913660355618e-05,
+      "edge_tol": 1.092582111528585e-06
+    },
+    {
+      "stage": "repeat",
+      "name": "192_000.step",
+      "sha256": "904188043189d5d8de958393f3ca08b55fcf7e0d214c01dd40a3d6e079759210",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805338036916,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 9.095381074075704e-06,
+      "edge_tol": 9.541494054608379e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_001.step",
+      "sha256": "56192d389dfeebe74f0fa00bad68d4cdb3fbbc5dd08865920a172f91e55fc0c0",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.6460030943993,
+      "failures": [
+        [
+          4,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -1.994495164581167e-07,
+      "edge_tol": 9.61567588303073e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_002.step",
+      "sha256": "152258ad9306f0419c7c782a799d490087849280fe4d1096423d42f460e832b3",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466870893945,
+      "failures": [
+        [
+          1,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -2.3495256584737945e-06,
+      "edge_tol": 4.768419265747071e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_003.step",
+      "sha256": "d8f64541c1b92d4a59a7dfcafb1459e75c9d1fba4dea5498e81607a9633382d6",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8052790589325,
+      "failures": [
+        [
+          4,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          9,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          12,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -4.988260252503096e-05,
+      "edge_tol": 8.194365836464387e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_004.step",
+      "sha256": "a7cc98d16833aa2c3ace3b7a1688c35317de3ce675e8487300bc9d59dd934f20",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64601124710163,
+      "failures": [
+        [
+          1,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          4,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          24,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          40,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          65,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 7.953252804782096e-06,
+      "edge_tol": 5.684753529726242e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_005.step",
+      "sha256": "a47884a726149e740dc9b935525184e9d162ec91fc15c263df6f9407fa4d5ad2",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19467809358005,
+      "failures": [
+        [
+          24,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 7.035114947484544e-06,
+      "edge_tol": 5.057672397525496e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_006.step",
+      "sha256": "b26d5a57d529e61d602b74b9526aeedd2819b9482ef03c24ceed3c46134bd0e4",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8201931084718,
+      "failures": [
+        [
+          7,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.01486416693683168,
+      "edge_tol": 0.0038097184858310075
+    },
+    {
+      "stage": "repeat",
+      "name": "192_007.step",
+      "sha256": "4a304409d1ebc670e5f1675762a574c68827d79f337c49bd8e35d4f7fe06ec82",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.58172346231143,
+      "failures": [
+        [
+          1,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.06427983153739092,
+      "edge_tol": 0.003410538244370379
+    },
+    {
+      "stage": "repeat",
+      "name": "192_008.step",
+      "sha256": "fe36c5581a69da16d72600a8d5b3743f9741f872c006081df818b9656c25d0ac",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.13038953466437,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -0.06428152380073016,
+      "edge_tol": 0.003410538244370379
+    },
+    {
+      "stage": "repeat",
+      "name": "192_009.step",
+      "sha256": "8ac690cedc6d227124b039c2fceb2d8097ba644af34fc48cfdb18939534c337d",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8054098124771,
+      "failures": [
+        [
+          5,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 8.087094215625257e-05,
+      "edge_tol": 1.0728943347930908e-06
+    },
+    {
+      "stage": "repeat",
+      "name": "192_010.step",
+      "sha256": "c322d8a543a4ecede24c10d34005ee0d481c8a5b33bcb241bd443f0623523ec7",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.6460015687516,
+      "failures": [
+        [
+          56,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -1.725097234839268e-06,
+      "edge_tol": 1.1680194080737143e-06
+    },
+    {
+      "stage": "repeat",
+      "name": "192_011.step",
+      "sha256": "ea0377a942d60a6257789ef5d3747e65743629183d2918f739019fc6a4ba2d15",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466902353042,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -2.0349346812054137e-06,
+      "edge_tol": 5.960524082183838e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_012.step",
+      "sha256": "09c8d97005595cab02c9cf4d438ca31fde98ab0f76114ff545f7916b9c3b17b4",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805327995789,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -9.457460237172199e-07,
+      "edge_tol": 4.768419265747071e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_013.step",
+      "sha256": "7e7e2c57ce9370e645192b9044782d7992afdac75e71eed2b2b922176a5309e2",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.6460026295571,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -6.642917185217811e-07,
+      "edge_tol": 2.4575870374881726e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_014.step",
+      "sha256": "295d61706782422a0dbd6087bfb472dd5d594a66aee819413c77a12de4912a70",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466947070015,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -1.5877649559570273e-06,
+      "edge_tol": 2.4575870374881726e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_015.step",
+      "sha256": "6b1af7ba41fcc47a9eaeaff1ce4e453854db571d8e37a977e9f5da9f5a42cb1d",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8052512640713,
+      "failures": [
+        [
+          1,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -7.767746365061612e-05,
+      "edge_tol": 9.83034814995269e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_016.step",
+      "sha256": "b618c7729a5ad4b368d6d8ffb704119a4e1bffb899fe00a3267f16c0b9be0813",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64476093907246,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -0.001242354776366028,
+      "edge_tol": 0.001864271248624102
+    },
+    {
+      "stage": "repeat",
+      "name": "192_017.step",
+      "sha256": "3c09b68c9eb4fff8843796943a25dd4fdd8811f811744b98d77d28572b14cefb",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.1876566467572,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -0.007014411707899626,
+      "edge_tol": 0.0014198718889514037
+    },
+    {
+      "stage": "repeat",
+      "name": "192_018.step",
+      "sha256": "b30bb16033a3e286f9a09f2d3ff50d0016ccd5343a51ddb267c511535b5d1367",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8052590583484,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -6.988318659750803e-05,
+      "edge_tol": 1.0679156799255366e-06
+    },
+    {
+      "stage": "repeat",
+      "name": "192_019.step",
+      "sha256": "e54e2b52763de838475ce652c4de83d59cbf0a530ec17c415c940bb02496bf3a",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 170.21104895017714,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 0.5650456563283228,
+      "edge_tol": 0.0022796313820454724
+    },
+    {
+      "stage": "repeat",
+      "name": "192_020.step",
+      "sha256": "cc1c0bdfbef7645ee4f9947fba4b413a8ca5ba4ae6b66b9d81f907ea34886706",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466673919857,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -4.319266537322619e-06,
+      "edge_tol": 5.339578399627683e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_021.step",
+      "sha256": "778d9fc66ee28104cf74bca1a3e3d355404a2ee3ca2ef850e35c9c4e6be69564",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805258521511,
+      "failures": [
+        [
+          4,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          13,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          44,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -7.042002403068182e-05,
+      "edge_tol": 1.390221167651236e-06
+    },
+    {
+      "stage": "repeat",
+      "name": "192_022.step",
+      "sha256": "0471d724a23cf587b4a4946f186da52030fa24b8e1aa3163df68586f6e4d8ed7",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.6460097213469,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 6.427498078664939e-06,
+      "edge_tol": 8.596390082780705e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_023.step",
+      "sha256": "7ab0746534b5077aa1e0775043fba217ffe34892f2126012318e857dfba72de8",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.1946793738451,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 8.31538000056753e-06,
+      "edge_tol": 2.3842096328735353e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_024.step",
+      "sha256": "b58ec4a08c8ba9b241ac7b39beb1dc0fdfaea5347ba8ecfd453fce1b1af6a8aa",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805344814525,
+      "failures": [
+        [
+          17,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          31,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          63,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          69,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          77,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 1.5872989933995996e-05,
+      "edge_tol": 7.563057199850634e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_025.step",
+      "sha256": "1b4943c403230c532a6d2dc0add2f4a7387c42bad28a29d3897ba1e25ffe69a1",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64601361524728,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 1.032139846302016e-05,
+      "edge_tol": 4.129572220032103e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_026.step",
+      "sha256": "f56b6c13d995669784fcb77965773a365e4b3e2920062ac94fa2ee2a81c86de0",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19468210952704,
+      "failures": [
+        [
+          13,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 1.1051061932221273e-05,
+      "edge_tol": 3.576314449310303e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_027.step",
+      "sha256": "1ab56b060a97d68b27308a4a60797136d618123bf9ef2c4a59b563b6cd22a292",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8052740637027,
+      "failures": [
+        [
+          0,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          2,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          3,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          12,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          21,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          31,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          33,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          35,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          56,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          57,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          58,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          68,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -5.4877832326383214e-05,
+      "edge_tol": 8.217366660904305e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_028.step",
+      "sha256": "4c3aeb586836ae34700b20db08d8e9e35820c4ad4261e19a732aa1bffb993eba",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64599768511187,
+      "failures": [
+        [
+          41,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          62,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -5.608736955764471e-06,
+      "edge_tol": 8.429453995875829e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_029.step",
+      "sha256": "2c4080763d79e9e5eca2c44262b73f66808d418ed87b9448240fd2e9e0706793",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466046097665,
+      "failures": [
+        [
+          41,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -1.0597488454777704e-05,
+      "edge_tol": 4.300777315604302e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_030.step",
+      "sha256": "c0bcae0dc648ab5cd2f5b10ed394278c442d7283fc530fee817ea237c5317eb3",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805331393163,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 2.451628006383544e-06,
+      "edge_tol": 5.065486655127183e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_031.step",
+      "sha256": "cec2dbb646615d1c7b322ffac57fb542f6ca18a45a6596e4a113ac8aa008f61e",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64600071408606,
+      "failures": [
+        [
+          3,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -2.579762764298721e-06,
+      "edge_tol": 4.78004673793756e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_032.step",
+      "sha256": "0cb5a9814d1be4f01816c882336ee42ae7107f514977f9645dd3beab5aafa1a7",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466877430955,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -2.2841555562536087e-06,
+      "edge_tol": 4.771328790250966e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_033.step",
+      "sha256": "75a86c11d9642703770f346cad8596ffceb4935dbe726123c38c1b39077076c5",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8053147419241,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -1.419961085957766e-05,
+      "edge_tol": 6.078565721259023e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_034.step",
+      "sha256": "88611a256156161a896ca423063b3070616a157affa0e269c39968e73982540d",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64600687664355,
+      "failures": [
+        [
+          1,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          29,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          30,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          57,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          58,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 3.5827947328925802e-06,
+      "edge_tol": 4.844788122483184e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_035.step",
+      "sha256": "f0cf2af7c9de980901c34db723a28a150051a3235711b815e203f3342cda622a",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19467698536926,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 5.926904151465351e-06,
+      "edge_tol": 4.815337123376979e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_036.step",
+      "sha256": "b0a6bb3e5bae0b151ab7a475f514f41e5325619060cacacaf4aef80b95f6baa5",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.7318520107235,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -0.07347693081146645,
+      "edge_tol": 0.0014756522029082924
+    },
+    {
+      "stage": "repeat",
+      "name": "192_037.step",
+      "sha256": "4f5c687175a1091d14778d2090a7918ab0725c0a8c127fcfef8052c63221c0fd",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.76624162529095,
+      "failures": [
+        [
+          28,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          60,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.12023833144212404,
+      "edge_tol": 0.0012148290303652953
+    },
+    {
+      "stage": "repeat",
+      "name": "192_038.step",
+      "sha256": "4025e2008b284d5882106630fcf23a43afbf4988d90493abd64cf58379d5bb0f",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.31491194196076,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 0.12024088349565432,
+      "edge_tol": 0.0012148290303652953
+    },
+    {
+      "stage": "repeat",
+      "name": "192_039.step",
+      "sha256": "f75c3ceb3397036b4bda257c244f0924d2503fa0adcd7226794c07113fa62051",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.80526405609,
+      "failures": [
+        [
+          7,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          63,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -6.488544499916316e-05,
+      "edge_tol": 1.0109031710376994e-06
+    },
+    {
+      "stage": "repeat",
+      "name": "192_040.step",
+      "sha256": "ed376504ddbca4773ad43ca2f0f25fe6070a9630d94bf0f29ff5ef59a1bbf09b",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64600085676352,
+      "failures": [
+        [
+          31,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          41,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -2.4370852997890324e-06,
+      "edge_tol": 9.778541320900748e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_041.step",
+      "sha256": "fbe58e82d6dad005f7811be3058833be1bbf14f0111ac80e9b987dcb8b53b031",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.194666473903,
+      "failures": [
+        [
+          41,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -4.584562105947043e-06,
+      "edge_tol": 2.3842096328735353e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_042.step",
+      "sha256": "724307d8e686c5f48c10981cbf4380f059ba8d41d2a2607fd57d341b3ba93a79",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8053868824263,
+      "failures": [
+        [
+          67,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 5.7940891338148504e-05,
+      "edge_tol": 6.743563196700664e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_043.step",
+      "sha256": "be0359bfb0cbf499c899f1c039f7ef710d9907cb03b095cf45de9c874505bb7e",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.6460121697564,
+      "failures": [
+        [
+          35,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 8.875907582250875e-06,
+      "edge_tol": 6.743563196700664e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_044.step",
+      "sha256": "7838b3af5e30e8111285934ab92acce4793b6e70db3df6a859a5fb58cf040937",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19468411984673,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 1.3061381622492263e-05,
+      "edge_tol": 4.768419265747071e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_045.step",
+      "sha256": "5928e6d015aca602ce37006cfff5b5f0e2f279edf6b69095484a956236410b56",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8053060547545,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -2.288678047079884e-05,
+      "edge_tol": 7.152628898620606e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_046.step",
+      "sha256": "e06dcce5b36fe207b7a5e89eb4e8eb05e9e334b4298415c6e26562d2eec70f6b",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.6460010001548,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -2.2936940240469994e-06,
+      "edge_tol": 2.6656274058575215e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_047.step",
+      "sha256": "17ba59a382782b954c41cd2147b0cad077d0f9896d39328149e3948c00000569",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466813063246,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -2.927832639443295e-06,
+      "edge_tol": 2.6656274058575215e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_048.step",
+      "sha256": "01df2138f2597e02c134613ad3a7c73bccd5acbde0fe60eafff244a854b89427",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8052488289873,
+      "failures": [
+        [
+          1,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          59,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -8.011254772100074e-05,
+      "edge_tol": 6.848120799260728e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_049.step",
+      "sha256": "4e9370e4642d10cecea2dfd7c34f9148063820c69a110fb733860684b5ab96d0",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 170.6335009070266,
+      "failures": [
+        [
+          63,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.9874976131777657,
+      "edge_tol": 0.004431380337054087
+    },
+    {
+      "stage": "repeat",
+      "name": "192_050.step",
+      "sha256": "661e3e9c69660953a7ad9f1fad538c7a2020c78bb786645e24d1e8d3d92ea63b",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19465762354685,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -1.3434918258781181e-05,
+      "edge_tol": 6.848120799260728e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_051.step",
+      "sha256": "dd561c85c5c1c9fec87b45267d2c37e4e69f227808313ce35104b42c3f11d95d",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8053921474748,
+      "failures": [
+        [
+          72,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 6.320593979580735e-05,
+      "edge_tol": 1.0293775044876896e-06
+    },
+    {
+      "stage": "repeat",
+      "name": "192_052.step",
+      "sha256": "956b6ba6ee10ea8f0796826ab9c169d93344395fe21f73b61be23fcdb619d1b3",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64599610443358,
+      "failures": [
+        [
+          55,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          60,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          61,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -7.189415242692121e-06,
+      "edge_tol": 5.623147172849133e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_053.step",
+      "sha256": "f390a480fd1c27c96522f685503875117824a8401cd9ac0c619405457e30d4cb",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466059254898,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -1.0465916119528629e-05,
+      "edge_tol": 4.805528146550675e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_054.step",
+      "sha256": "599065633f7fe32a83a7bf3bec20d1d8d7ea38f79b0bd713c6bc66a13051bdc0",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8051451702038,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -0.00018377133119429345,
+      "edge_tol": 9.555447014616023e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_055.step",
+      "sha256": "74dc4f8e4d0f6a1ff22dcf247ce1003354c15df9707a99f915f9a5bd661f7d42",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64601058975953,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 7.2959107058068184e-06,
+      "edge_tol": 5.092674008223405e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_056.step",
+      "sha256": "f4aa1a96604253d252ebb9dd4eb7c54cfa74dc0aed5c713d00b4492c9eb4da50",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19467964679288,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 8.588327773395577e-06,
+      "edge_tol": 4.805528146550675e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_057.step",
+      "sha256": "412b7887030b7601727d6d2a5a1d8409b50bc1cd014626fa06787248ab8c3ba2",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8054011375211,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 7.21959861493815e-05,
+      "edge_tol": 1.0662509623430086e-06
+    },
+    {
+      "stage": "repeat",
+      "name": "192_058.step",
+      "sha256": "371e8e47cc0722e747721f712664803f64bcba14e8e4173194d05efcd87e19cc",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64600653443955,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 3.2405907290922187e-06,
+      "edge_tol": 7.152628898620606e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_059.step",
+      "sha256": "ea00c0a5813f77fdfc010ce3eda5317f1ba39486fce5fe11e4537c1a5e1457f5",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19467678164716,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 5.72318205627198e-06,
+      "edge_tol": 6.743563196700664e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_060.step",
+      "sha256": "5fd6062c016eaf7b01368883173efc74b3a1890715dd54a1f751c7bf369be685",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8054564576005,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 0.00012751606550409633,
+      "edge_tol": 1.2157131442518046e-06
+    },
+    {
+      "stage": "repeat",
+      "name": "192_061.step",
+      "sha256": "7c33f83aa8bb77141cee4daf91b7fe71f5f9ae6769381eb80aaa9a9713d6f102",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64600478840228,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 1.4945534587695875e-06,
+      "edge_tol": 1.3058853977459458e-06
+    },
+    {
+      "stage": "repeat",
+      "name": "192_062.step",
+      "sha256": "d13dee6be2e05094112fdace64cf910da9fcb62dc4fa3381456e1543b79867dc",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466356556546,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -7.492899641192707e-06,
+      "edge_tol": 1.3058853977459458e-06
+    },
+    {
+      "stage": "repeat",
+      "name": "192_063.step",
+      "sha256": "9afc111c94501d747bf2fe2205a0624dc35f4fb85087234df7be0d61b7520427",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8052541074417,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -7.483409331143775e-05,
+      "edge_tol": 8.596390082780705e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_064.step",
+      "sha256": "d7b960b979f8b376cf5c94052be24ca71fbd8ddb202794cb7a1e120a3fc9d387",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64599324757066,
+      "failures": [
+        [
+          1,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          28,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          47,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -1.0046278163144962e-05,
+      "edge_tol": 1.238871666009631e-06
+    },
+    {
+      "stage": "repeat",
+      "name": "192_065.step",
+      "sha256": "f3329ff461ae23629c2123009ac1c23851731fd32b5952f87a43fd8b2279531b",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.194665908422,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -5.150043108415048e-06,
+      "edge_tol": 4.915174074976345e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_066.step",
+      "sha256": "f3a4cd9c53cb887d6814e5be50598e9110967e8e45112a36b3d9b31da0c2277d",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.80532782457,
+      "failures": [
+        [
+          13,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          61,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -1.1169649951625615e-06,
+      "edge_tol": 5.339578399627683e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_067.step",
+      "sha256": "db8e227db9ca640e314251aed7f263aab885cb1a3f9469449fb68454cfa02645",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64599724720875,
+      "failures": [
+        [
+          61,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -6.046640066870168e-06,
+      "edge_tol": 3.6863805562322586e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_068.step",
+      "sha256": "fa3449f6612ff58c0d12ec3249a48f6c8ad6297caee8d8f40b7959e5d915b951",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.1946619850847,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -9.073380397239816e-06,
+      "edge_tol": 5.462910557642925e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_069.step",
+      "sha256": "30c4d7321aae9a8c7f4d0c5df9b831a09c5e6b30e3e5c0d87878b6ffcb29e2a8",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.782570020338,
+      "failures": [
+        [
+          64,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.02275892119700984,
+      "edge_tol": 0.0033577258334456877
+    },
+    {
+      "stage": "repeat",
+      "name": "192_070.step",
+      "sha256": "f02069ccd15b97b522a49ce6f88611a631e22f914fcd9fd2616531d3a3d54cb3",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.67008288664402,
+      "failures": [
+        [
+          56,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          58,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.024079592795203553,
+      "edge_tol": 0.003407587909774511
+    },
+    {
+      "stage": "repeat",
+      "name": "192_071.step",
+      "sha256": "d310535c56c496d4c5a561ae62584c2fbae22413ea47aa54fda485e96f455435",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.2565740434486,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 0.06190298498350444,
+      "edge_tol": 0.002974809697264451
+    },
+    {
+      "stage": "repeat",
+      "name": "192_072.step",
+      "sha256": "2aefbabda6623d4996544222793573b918effda9512eb7d04d4d764d43923eac",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8053015531932,
+      "failures": [
+        [
+          67,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -2.7388341777623282e-05,
+      "edge_tol": 8.596390082780705e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_073.step",
+      "sha256": "2846f616daf32d85f186cfed15275cb20a103328fef1b0339d41b70127c5e55e",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.62676151727354,
+      "failures": [
+        [
+          8,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          28,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          56,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          61,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.01924177657528503,
+      "edge_tol": 0.0014255631667151603
+    },
+    {
+      "stage": "repeat",
+      "name": "192_074.step",
+      "sha256": "57bca1151a3d17d5c492e0967b7ea79e32189da566d8afbeaa7b50f68cb9eac2",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19468989520098,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 1.8836735875993327e-05,
+      "edge_tol": 8.596390082780705e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_075.step",
+      "sha256": "d4c46722d7bb112858634c9c5805193e2be9d18957cd3e3343df3cbe23a478f6",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8053240870004,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -4.854534608966787e-06,
+      "edge_tol": 1.3328137029287607e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_076.step",
+      "sha256": "324ae18174b0e2e061b0c53a16e94f986609a7452fa2d7431e3c642f260c0db0",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64600283072363,
+      "failures": [
+        [
+          2,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          3,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          32,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          59,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -4.631251897535549e-07,
+      "edge_tol": 1.2731685020558513e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_077.step",
+      "sha256": "67536ce3a06df5e72be16b5f0248bcd43f5cdacbaf441761bab7879c786dd338",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466999478306,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -1.0636820491072285e-06,
+      "edge_tol": 1.2731685020558513e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_078.step",
+      "sha256": "29760fe279e0978081633e1edec292136f31b9b71a13988c0fd21d480b473ecc",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.7855385647858,
+      "failures": [
+        [
+          16,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          66,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          67,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.019790376749142524,
+      "edge_tol": 0.00284470998198725
+    },
+    {
+      "stage": "repeat",
+      "name": "192_079.step",
+      "sha256": "a309e2ee5b88bde4d2e3e9ee323852dffbdceb12dc8b6b5fe75924f0fc5bd30b",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.13027144630405,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -0.515731847544771,
+      "edge_tol": 0.00234385188198113
+    },
+    {
+      "stage": "repeat",
+      "name": "192_080.step",
+      "sha256": "1f77d03d3d0d9b7c3c894392a107bf6bfec41c401c1b7d66623dd03b38ec0727",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.1946685754848,
+      "failures": [
+        [
+          8,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -2.4829803066950262e-06,
+      "edge_tol": 4.915174074976345e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_081.step",
+      "sha256": "b914a411f786a36f419d6534c80e66f954ee6722012dea0f6299a0693b11ceac",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8053090433461,
+      "failures": [
+        [
+          7,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          14,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          21,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          69,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -1.9898188838851638e-05,
+      "edge_tol": 2.1490975206951762e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_082.step",
+      "sha256": "da3709c85227e7c28a0c0475efabd394474f98d1a3f5a3082ab9e218a0203b20",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.68218141502402,
+      "failures": [
+        [
+          60,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.036178121175197475,
+      "edge_tol": 0.0011753745555842644
+    },
+    {
+      "stage": "repeat",
+      "name": "192_083.step",
+      "sha256": "4395c03e13d0cf8340c3bde76166fb5be84b48efcd07b6a4cf2e86108446294f",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.1946687592124,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -2.2992527135556884e-06,
+      "edge_tol": 5.092674008223405e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_084.step",
+      "sha256": "bd4bbe9abffbd759295af795da7a05cd6f4c8d36621f2c6653e63cfc0df8a945",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.9502791254458,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 0.14495018391085068,
+      "edge_tol": 0.0015745402187465267
+    },
+    {
+      "stage": "repeat",
+      "name": "192_085.step",
+      "sha256": "c52da2057f96e9b9e8194a72e698c7036d76967aeb898ea16d5a102215ed1e10",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.68885900515082,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 0.04285571130199628,
+      "edge_tol": 0.0026570403759044875
+    },
+    {
+      "stage": "repeat",
+      "name": "192_086.step",
+      "sha256": "c2e3f4452b5c08ccf458b9d92335ed70b2dc5a9af31a161dbc7274c3d8393d79",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.22502532260592,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 0.030354264140811438,
+      "edge_tol": 0.0026570403759044875
+    },
+    {
+      "stage": "repeat",
+      "name": "192_087.step",
+      "sha256": "008972047fa5ca22bc73b05f3935f920b52b21e5605adf89b17d1895515f89da",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8069294275072,
+      "failures": [
+        [
+          3,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.0016004859721761022,
+      "edge_tol": 0.0018212307740828211
+    },
+    {
+      "stage": "repeat",
+      "name": "192_088.step",
+      "sha256": "7abd0b6417dee02730e2afd7e9be4d0075c596b192dd04caf9aafc5f038366d4",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.41399659788289,
+      "failures": [
+        [
+          6,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          56,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          62,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.2320066959659357,
+      "edge_tol": 0.0016965428501987817
+    },
+    {
+      "stage": "repeat",
+      "name": "192_089.step",
+      "sha256": "548b14a24ecd0326f5ae18d2df5828cf5cf890a45d48583d5d226f23c2d3188a",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.1560801660325,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -0.038590892432608825,
+      "edge_tol": 0.0016965428501987817
+    },
+    {
+      "stage": "repeat",
+      "name": "192_090.step",
+      "sha256": "572506537402d1b2d53bcae23d95fecee47ec4f02e2e8c5c49cb1daebfb13506",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8053205996707,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -8.341864258909482e-06,
+      "edge_tol": 9.902366315313224e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_091.step",
+      "sha256": "4253748cadbd0bfe8c2a91e7ff565fa2e711166e3ae9d1c1102b8f7b2b58a4b4",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.6450890340528,
+      "failures": [
+        [
+          5,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.0009142597960192234,
+      "edge_tol": 0.0026306995513841443
+    },
+    {
+      "stage": "repeat",
+      "name": "192_092.step",
+      "sha256": "f48e8990f235777e54d1fc635f04145aea436e2f06b8f05b51551108158b5f9c",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19465977503754,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -1.1283427568287152e-05,
+      "edge_tol": 5.331254811715043e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_093.step",
+      "sha256": "a910e2fbcc44ddc770fd5873d10cf45c2e1655790b8393c5d8c825224fa907a5",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8054363349256,
+      "failures": [
+        [
+          15,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.00010739339063547959,
+      "edge_tol": 1.1680194080737143e-06
+    },
+    {
+      "stage": "repeat",
+      "name": "192_094.step",
+      "sha256": "91daf983a1226ac5f33416c9ed30a34d85f4dc35f5b3b49334bfe1b54c63306f",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.65098284527417,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 0.004979551425350337,
+      "edge_tol": 0.0020566645028200037
+    },
+    {
+      "stage": "repeat",
+      "name": "192_095.step",
+      "sha256": "244da94d56502fcdea3bb7a411f4a7df30cc1b074b91a4fce4842bb3a6d99b2f",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19467122965796,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 1.7119285189437505e-07,
+      "edge_tol": 6.743563196700664e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_096.step",
+      "sha256": "f4da972c08efb658d267bd66da31fc8f0113a12a8e347cf75890849e9afbddb1",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8053223575994,
+      "failures": [
+        [
+          8,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          9,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          36,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -6.583935601156554e-06,
+      "edge_tol": 9.99165907191417e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_097.step",
+      "sha256": "42bfa041c4f779aed72d6d8a7623fde46a411ed4fc3ab6f5b8f71b5919201616",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64599955156206,
+      "failures": [
+        [
+          1,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          4,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -3.74228676491839e-06,
+      "edge_tol": 9.83034814995269e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_098.step",
+      "sha256": "982fcde6f5efb9b0a6437ab272d2dec36d48c1105e289d2874d9345065ae50c4",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466951679368,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -1.541671423410662e-06,
+      "edge_tol": 5.364471673965454e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_099.step",
+      "sha256": "436e27a46399b77e91e13d0deed3b6190d89a21a859406ce1a61073e5bde47f7",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805460915122,
+      "failures": [
+        [
+          5,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          33,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          68,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.00013197358703109785,
+      "edge_tol": 0.0011663636882873257
+    },
+    {
+      "stage": "repeat",
+      "name": "192_100.step",
+      "sha256": "a7118036a3ef08c806bf0a5256968d615475034b0100c97dbbd661e30bd58dcc",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64601044332304,
+      "failures": [
+        [
+          0,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          4,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          15,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          20,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          23,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          29,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          32,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          33,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          41,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          49,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          63,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 7.149474214429574e-06,
+      "edge_tol": 1.0202773774296867e-06
+    },
+    {
+      "stage": "repeat",
+      "name": "192_101.step",
+      "sha256": "b4de43a6899b9784c20d03d99bf07f2919f3d72e4010e7050701c82377f6adc1",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19467413231476,
+      "failures": [
+        [
+          27,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          65,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          81,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 3.073849654811056e-06,
+      "edge_tol": 1.0803192976761738e-06
+    },
+    {
+      "stage": "repeat",
+      "name": "192_102.step",
+      "sha256": "dca7ece4babfbdc13889bb6ec9a979d6eb29504c812fb659447b8802d8c7d3a0",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8052702495856,
+      "failures": [
+        [
+          7,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          13,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          14,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          31,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -5.869194933438848e-05,
+      "edge_tol": 1.0238620734295694e-06
+    },
+    {
+      "stage": "repeat",
+      "name": "192_103.step",
+      "sha256": "076fe6632db741ea8e5e9d00bd3149d120a07e95c1844a4f6c35516fbdcd2718",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64599770870277,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -5.585146055864243e-06,
+      "edge_tol": 1.0897331311604506e-06
+    },
+    {
+      "stage": "repeat",
+      "name": "192_104.step",
+      "sha256": "992b76a1219108cfba02eb6c06778fae6dc5197514e31625ffa1d0492f7677d8",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.1946699833883,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -1.0750767955869378e-06,
+      "edge_tol": 6.882990028785344e-07
+    },
+    {
+      "stage": "repeat",
+      "name": "192_105.step",
+      "sha256": "cad587ff0af31234d9449fb9c8dff769934456b6c5a5d804bb7f8f64169ca590",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8067997502524,
+      "failures": [
+        [
+          72,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.0014708087173858075,
+      "edge_tol": 0.0027399593113943146
+    },
+    {
+      "stage": "repeat",
+      "name": "192_106.step",
+      "sha256": "dec23727a936ac750f8519841447e346ff96c85f8da4f7abf9b06cdab66e9527",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.53196899341492,
+      "failures": [
+        [
+          32,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          33,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.11403430043390017,
+      "edge_tol": 0.0023543380444163552
+    },
+    {
+      "stage": "repeat",
+      "name": "192_107.step",
+      "sha256": "39640a54f004f9f6813b808aab5335c80fa11dbbd4c1705de06202196c7f62fe",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.08063717976412,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -0.11403387870097959,
+      "edge_tol": 0.0023543380444163552
+    },
+    {
+      "stage": "direct",
+      "name": "190_000.step",
+      "sha256": "4531d3198a65c6d67925efd70fd040caa3f280c7155976ca72abfef20504d7a1",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8052683390458,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -6.060248915673583e-05,
+      "edge_tol": 1.018534801644681e-06
+    },
+    {
+      "stage": "direct",
+      "name": "190_001.step",
+      "sha256": "b34c1cace9ec32959d178be22dc5ff60b2a02039cf4e5ea9af9c9b837e70d675",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64599897463535,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -4.3192134739911126e-06,
+      "edge_tol": 1.018534801644681e-06
+    },
+    {
+      "stage": "direct",
+      "name": "190_002.step",
+      "sha256": "44d6af7a94e3594a22bfbfae1f4c3d6343bf4744dc1d76798fd464dde4b9857b",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466456992066,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -6.488544443072897e-06,
+      "edge_tol": 5.331254811715043e-07
+    },
+    {
+      "stage": "direct",
+      "name": "190_003.step",
+      "sha256": "61ecb81f0137bff4a6f46bf30da60300ec6688473123dc504a919536ba177846",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.9436840003254,
+      "failures": [
+        [
+          5,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          70,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.1383550587904665,
+      "edge_tol": 0.0020927619356582356
+    },
+    {
+      "stage": "direct",
+      "name": "190_004.step",
+      "sha256": "3d4db3f85999b2252a88b2f151b5cece1f0e81abf430bb293c6ac4a37027f4ae",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64665003602323,
+      "failures": [
+        [
+          44,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.0006467421744105195,
+      "edge_tol": 0.0013776939107839141
+    },
+    {
+      "stage": "direct",
+      "name": "190_005.step",
+      "sha256": "74737d6bc9eafad525e48cf71e16bea41430a244b3c7944172ea596d198f2942",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.26164643884263,
+      "failures": [
+        [
+          35,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          44,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.06697538037752793,
+      "edge_tol": 0.0020383266629157145
+    },
+    {
+      "stage": "direct",
+      "name": "190_006.step",
+      "sha256": "c2ce382aeaf7feed0d730f2ea25bf59e68f081d739b94bfaa0f999dd80137a4a",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8054320844224,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 0.00010314288738300093,
+      "edge_tol": 1.0662509623430086e-06
+    },
+    {
+      "stage": "direct",
+      "name": "190_007.step",
+      "sha256": "a720b0d6032fdfc4d14ae564dc7e3b33d2e039c83c8d2b7463f8dc7f789bd28b",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64599940841,
+      "failures": [
+        [
+          2,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          8,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -3.885438815132147e-06,
+      "edge_tol": 1.0662509623430086e-06
+    },
+    {
+      "stage": "direct",
+      "name": "190_008.step",
+      "sha256": "f670db2eee57f1b1ddee0a35ffb113d58397e2d6ceb984b88eccb4678165ad49",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466573519924,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -5.323265867218652e-06,
+      "edge_tol": 7.152628898620606e-07
+    },
+    {
+      "stage": "direct",
+      "name": "190_009.step",
+      "sha256": "228191d81d7663982d4459e72d2a27b8934b0873f2293850e7e157fe91c4d6e3",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8055626724868,
+      "failures": [
+        [
+          39,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.00023373095177703362,
+      "edge_tol": 1.0662509623430086e-06
+    },
+    {
+      "stage": "direct",
+      "name": "190_010.step",
+      "sha256": "eb35b89c477e65fa0f678cd180a8b0033b777c707867a52b6a2e6053aceef108",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.8040324257506,
+      "failures": [
+        [
+          4,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.15802913190177037,
+      "edge_tol": 0.002325396572726203
+    },
+    {
+      "stage": "direct",
+      "name": "190_011.step",
+      "sha256": "984271c66ce02b590c1ebd3abe4924f527ed6300d86d15be058222b601ce241c",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19465952954937,
+      "failures": [
+        [
+          53,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -1.1528915734970724e-05,
+      "edge_tol": 4.915174074976345e-07
+    },
+    {
+      "stage": "direct",
+      "name": "190_012.step",
+      "sha256": "78316be8a47fe6e3788b9704da193058500c0cb10ce4ea6daf8b04f68a012672",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.607972932554,
+      "failures": [
+        [
+          7,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          33,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          38,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.19735600898093253,
+      "edge_tol": 0.0016245950029063795
+    },
+    {
+      "stage": "direct",
+      "name": "190_013.step",
+      "sha256": "ece897a1686122b11ec039c604949cbc169455bc9658dd7e5105aac3c2caa6ce",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.77499122421682,
+      "failures": [
+        [
+          56,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          57,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.12898793036799816,
+      "edge_tol": 0.0031583163081804417
+    },
+    {
+      "stage": "direct",
+      "name": "190_014.step",
+      "sha256": "7265414377fa03198bf2170cbaa5d331d6f8c502c93c5707fbc2a6c457dc469b",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.34791284591844,
+      "failures": [
+        [
+          46,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.15324178745333938,
+      "edge_tol": 0.002371281722388794
+    },
+    {
+      "stage": "direct",
+      "name": "190_015.step",
+      "sha256": "1578118e504eaeb484c17fc3a608e040b2c3f8cfa0250100ff036722f55df85d",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1566.2087118029528,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 0.4033828614178674,
+      "edge_tol": 0.0012270366146145224
+    },
+    {
+      "stage": "direct",
+      "name": "190_016.step",
+      "sha256": "599157a686758034f77ec643f1ae3286b246abe1c588387acd484770097cf1b4",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.66629057934176,
+      "failures": [
+        [
+          17,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.02028728549294101,
+      "edge_tol": 0.0021710980946406163
+    },
+    {
+      "stage": "direct",
+      "name": "190_017.step",
+      "sha256": "49972cdb8de438e20b1c6c1b2a9ae338676bab5e905593773cd29b42cac18a53",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466303433052,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -8.024134587003573e-06,
+      "edge_tol": 5.331254811715043e-07
+    },
+    {
+      "stage": "direct",
+      "name": "190_018.step",
+      "sha256": "2070f8d9c530c813a7ec11460a1f2ea3251bbf0bf78e2d09a5543e44462d75d9",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8034775868614,
+      "failures": [
+        [
+          5,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.001851354673590322,
+      "edge_tol": 0.002125382531618315
+    },
+    {
+      "stage": "direct",
+      "name": "190_019.step",
+      "sha256": "05c4e87c8b36b2ad7c2e31b0d3af30b61ccac67304a0fd1c3de9748df587b02d",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.5962627005828,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -0.04974059326602287,
+      "edge_tol": 0.0022283749750274117
+    },
+    {
+      "stage": "direct",
+      "name": "190_020.step",
+      "sha256": "314574ce6739bc26368c5880e172ae413c3b6fec24452be37a27038d32cc0ee7",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19467152597085,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 4.6750574256293476e-07,
+      "edge_tol": 5.840097040368571e-07
+    },
+    {
+      "stage": "direct",
+      "name": "190_021.step",
+      "sha256": "7ec4289a95fccb2c64dafb2a55548c8bbffc8b409c6c3e946d5a4f5c314c2d48",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.6966120809898,
+      "failures": [
+        [
+          8,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          36,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.10871686054520069,
+      "edge_tol": 0.0026066842968426344
+    },
+    {
+      "stage": "direct",
+      "name": "190_022.step",
+      "sha256": "3d5ef2a2dccefdb9cd8b839e1407379abcc5cf9495d18fe0caad3357a262f887",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 170.18787292876925,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 0.541869634920431,
+      "edge_tol": 0.002331773125889473
+    },
+    {
+      "stage": "direct",
+      "name": "190_023.step",
+      "sha256": "7d7a63a5a7bb6b92028c190fc2e3019efa75ff43e2e73911e8f7b99db3a2d9e8",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.17945510677214,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -0.015215951692965746,
+      "edge_tol": 0.002494646220333843
+    },
+    {
+      "stage": "direct",
+      "name": "190_024.step",
+      "sha256": "59f647c8eca0fa4c33c71ee5a0f9aedce37b60a2ae4a074dd0b127a3a959cf58",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.790340631646,
+      "failures": [
+        [
+          28,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.014988309889076845,
+      "edge_tol": 0.003137622343050089
+    },
+    {
+      "stage": "direct",
+      "name": "190_025.step",
+      "sha256": "b9b5f71af660650d22b772464923cb3676c2aac51b21bf52c3d935e20549900a",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.81353539962106,
+      "failures": [
+        [
+          0,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          60,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.16753210577223854,
+      "edge_tol": 0.003294668115279947
+    },
+    {
+      "stage": "direct",
+      "name": "190_026.step",
+      "sha256": "987450fe919b6f5afd551f43ad026b0e3bc70111431b20844a5b48e0803fb413",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.2378809005367,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 0.0432098420716045,
+      "edge_tol": 0.003464826741668375
+    },
+    {
+      "stage": "direct",
+      "name": "190_027.step",
+      "sha256": "7fe9e28fc94523c6782816258cd7eb8f81d30a788541a0b42f4fcc1f330627c6",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.7915949476342,
+      "failures": [
+        [
+          3,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          8,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.013733993900814312,
+      "edge_tol": 0.0026760642648562226
+    },
+    {
+      "stage": "direct",
+      "name": "190_028.step",
+      "sha256": "ef767efa783890d9a58c401bfe1f429eca376ec9e50358e5b8182997f81a1cba",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64601441790333,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 1.1124054509537018e-05,
+      "edge_tol": 1.1921048164367676e-06
+    },
+    {
+      "stage": "direct",
+      "name": "190_029.step",
+      "sha256": "cbdcdeb34e274c593332e894a0c74174a2029ace6e2d9b59f53762a05eeeeaf1",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19468232776055,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 1.1269295441707072e-05,
+      "edge_tol": 5.331254811715043e-07
+    },
+    {
+      "stage": "direct",
+      "name": "190_030.step",
+      "sha256": "1ef381401159e4b54c7f398c29d2ba5899ded18a0a42536dbf3660a4effb3b05",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805399318581,
+      "failures": [
+        [
+          5,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 7.037704608592321e-05,
+      "edge_tol": 5.331254811715043e-07
+    },
+    {
+      "stage": "direct",
+      "name": "190_031.step",
+      "sha256": "ff0b41db4dc17aa09ee968a45646b833f2f456fde65877dee1bff6380e5f3d43",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64396999631154,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -0.002033297537280987,
+      "edge_tol": 0.002925585959815722
+    },
+    {
+      "stage": "direct",
+      "name": "190_032.step",
+      "sha256": "3ddd6c4ae464046b0e5f40a002becbf1836c8311e7d6abae3a395abfce1732f6",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.18295328657663,
+      "failures": [
+        [
+          57,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.011717771888470452,
+      "edge_tol": 0.002021317853134611
+    },
+    {
+      "stage": "direct",
+      "name": "190_033.step",
+      "sha256": "6d9c130d1b79ad86a63334b8c475ab53f33e89948dc1a5c1ba9450e3e263b6d2",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805292046945,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -3.6894590039082686e-05,
+      "edge_tol": 1.1246294345698266e-06
+    },
+    {
+      "stage": "direct",
+      "name": "190_034.step",
+      "sha256": "e6794c9a5b2a38700386c212cd31c029ee267af26dc696f665f2cb703ffbac79",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.6460165347779,
+      "failures": [
+        [
+          28,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          29,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          31,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          33,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 1.3240929092717124e-05,
+      "edge_tol": 9.61105629310135e-07
+    },
+    {
+      "stage": "direct",
+      "name": "190_035.step",
+      "sha256": "3f396fc4704d8e99cfac228a6921d0f98dfa6d3e908aef675f719be4a9b952e2",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.1946841385863,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 1.3080121192388106e-05,
+      "edge_tol": 5.462910557642925e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_000.step",
+      "sha256": "ddb25fd1b6a14adf994c7b5d544c8af1d900ebd2beffe5719d9dba288a188f34",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8053562422976,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 2.7300762667437084e-05,
+      "edge_tol": 9.541494054608379e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_001.step",
+      "sha256": "85f9191afe769fe5c9c57f8c36ce5c0ef2147eac3f5a68f8f995958c90931d77",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64600159199114,
+      "failures": [
+        [
+          4,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -1.701857684111019e-06,
+      "edge_tol": 7.754410462007524e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_002.step",
+      "sha256": "b30c92297810410ed71e1bae0a09cea204635c1baa0517f6c50cfa48f96cba69",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.1946687089394,
+      "failures": [
+        [
+          1,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -2.3495257153172133e-06,
+      "edge_tol": 2.6656274058575215e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_003.step",
+      "sha256": "8c4984ddfa6f4ce65ce5071464d204565fe49cf6678471b3d09503204dc79352",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8052998811643,
+      "failures": [
+        [
+          4,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          9,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          67,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -2.9060370707156835e-05,
+      "edge_tol": 5.960524082183838e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_004.step",
+      "sha256": "b4d3f18919e19d7e86e5b11ed1e6ff1a9047550cefbd8e286c065802d57a32b4",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64600531168023,
+      "failures": [
+        [
+          1,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          4,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          24,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          40,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          65,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 2.0178314059648983e-06,
+      "edge_tol": 5.684753529726242e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_005.step",
+      "sha256": "d152fb56740b98994f54717d08fd489f2fe75010d149bd1a07218643cc38ea17",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19467210146746,
+      "failures": [
+        [
+          24,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 1.0430023564822477e-06,
+      "edge_tol": 1e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_006.step",
+      "sha256": "4ff5ce29c013cdca9abf6c161898d58ec28867488ae69d395fd83fa8ef640f4d",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.7099221433848,
+      "failures": [
+        [
+          7,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.09540679815017938,
+      "edge_tol": 0.0037694739823925178
+    },
+    {
+      "stage": "direct",
+      "name": "192_007.step",
+      "sha256": "d2a9befd2aca9a25490acf0f08b2c53cce419e04e7b081edbde7986f8d73d1f4",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.70313973909447,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 0.05713644524564643,
+      "edge_tol": 0.002687216277529057
+    },
+    {
+      "stage": "direct",
+      "name": "192_008.step",
+      "sha256": "06cd593d1406ab1e3dfc25fbb59967756e223952e8a9359869880f258b819bff",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.13038953466415,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -0.06428152380095753,
+      "edge_tol": 0.003410538244370379
+    },
+    {
+      "stage": "direct",
+      "name": "192_009.step",
+      "sha256": "c3646afb66a41903d6653ab6629042503eb8eb10b743d0ca0140dd17e6b9a81e",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805389931856,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 6.0990321117060375e-05,
+      "edge_tol": 1.0728943347930908e-06
+    },
+    {
+      "stage": "direct",
+      "name": "192_010.step",
+      "sha256": "46bea53d90c1aea0a884bf866f4502f40a8b98a54df98dd8f58a79265e3b7550",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64600096319418,
+      "failures": [
+        [
+          30,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          57,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -2.3306546381718363e-06,
+      "edge_tol": 1.1680194080737143e-06
+    },
+    {
+      "stage": "direct",
+      "name": "192_011.step",
+      "sha256": "2d8dd384a38ebe1000a34f9a618a052dd229267cc7b5f955cc2ab57378b72003",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466757523645,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -3.483228653067272e-06,
+      "edge_tol": 5.331254811715043e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_012.step",
+      "sha256": "d0023538634ac952f95ba33b306cc93faeced5de1815f74468cefe2e4dd72199",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805347050378,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 1.8108843050868018e-05,
+      "edge_tol": 4.768419265747071e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_013.step",
+      "sha256": "66002c5058de4fe2380882831255b17ea2b3e0d66ee3ab3c57e076b0d4eab854",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64600222815918,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -1.0656896449745545e-06,
+      "edge_tol": 1e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_014.step",
+      "sha256": "b82f0e0d6de5e16978c13997355b2455b5146968dd799d58b7f24bea169e2b7f",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.1946690690499,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -1.9894152103461238e-06,
+      "edge_tol": 1e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_015.step",
+      "sha256": "9f78f6582ce4bc2afcb6333d54431dcd82d19c69fcbec63b5c745e242801f2ef",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805281004393,
+      "failures": [
+        [
+          1,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -4.793714197148802e-05,
+      "edge_tol": 8.596390082780705e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_016.step",
+      "sha256": "f902ff54f26aff32a4a4182da21467d60aeaa58959296d6a3e027d80a6b9d884",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.62167151287667,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -0.0243317809721475,
+      "edge_tol": 0.0013653765736707322
+    },
+    {
+      "stage": "direct",
+      "name": "192_017.step",
+      "sha256": "9dd73b2d7ceb83e177998da2c9888d3e41e51f8b66e9654e58f363d61d9f6e3d",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.1876566467571,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -0.007014411708013313,
+      "edge_tol": 0.0014198718889514037
+    },
+    {
+      "stage": "direct",
+      "name": "192_018.step",
+      "sha256": "44e5281306343de1fb768e959948e4a617c886a20df3eb889d1fdccabd8c8f6b",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8052713237676,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -5.761776742474467e-05,
+      "edge_tol": 1.0679156799255366e-06
+    },
+    {
+      "stage": "direct",
+      "name": "192_019.step",
+      "sha256": "af4307794d98187b663f2fac66d76c4c864c121347fae47da79163ba2e8aeed9",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.0200492705304,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -0.6259540233184282,
+      "edge_tol": 0.002526716494063045
+    },
+    {
+      "stage": "direct",
+      "name": "192_020.step",
+      "sha256": "96adbad0875d14be828964f577a522854d0dcc35281d367f4f90dc0076ed10da",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466673919828,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -4.319266821539713e-06,
+      "edge_tol": 5.339578399627683e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_021.step",
+      "sha256": "30d974a555ff51c521da1af3a6c9d8c33f698e018cdf32852ac2fe0732302692",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8052558834602,
+      "failures": [
+        [
+          44,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          49,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -7.305807480406656e-05,
+      "edge_tol": 1.390221167651236e-06
+    },
+    {
+      "stage": "direct",
+      "name": "192_022.step",
+      "sha256": "0dd19af6126d4e340da1781a48a3447025673fa5e5e7a89d5f0ee53805c558c6",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.6460096285193,
+      "failures": [
+        [
+          6,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          32,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 6.334670473506776e-06,
+      "edge_tol": 8.596390082780705e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_023.step",
+      "sha256": "1df8f48f0de075de35611478f06c1196d4230f2b6fe4b7d3a737ca8bd663f41c",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19467937384508,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 8.31537997214582e-06,
+      "edge_tol": 2.3842096328735353e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_024.step",
+      "sha256": "232cf03d2251bb62dea26ec8c567f3bba99b338f16fc5cac60ec99eed83e411f",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8053461587451,
+      "failures": [
+        [
+          31,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          73,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 1.7217210142916883e-05,
+      "edge_tol": 7.152628898620606e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_025.step",
+      "sha256": "433aa72bbf0783de4ba5ceacd9ec3dc9180aa8136ebc4986672d2c90128727ab",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.646012200062,
+      "failures": [
+        [
+          15,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 8.906213167847454e-06,
+      "edge_tol": 4.129572220032103e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_026.step",
+      "sha256": "0acbe3ca25e4751adfe957a54bac8225f74673cc59acabc497ef393852a8f27b",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19467837221956,
+      "failures": [
+        [
+          15,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          77,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 7.313754451843124e-06,
+      "edge_tol": 3.816597621843352e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_027.step",
+      "sha256": "8248fded4088c9bdfbf5a390c497d5f5d998067dc4f8e5daad79099d90042541",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8052838719893,
+      "failures": [
+        [
+          0,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          2,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          3,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          12,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          21,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          31,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          33,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          35,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          56,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          57,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          58,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          68,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -4.5069545649312204e-05,
+      "edge_tol": 8.174017243256568e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_028.step",
+      "sha256": "9ef8725f05494c58d41f8f6f8c6195d66ed5dc8192f623ea34dc98c27a45cd1d",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.6459959309813,
+      "failures": [
+        [
+          27,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          39,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          40,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          41,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          62,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -7.362867535221085e-06,
+      "edge_tol": 8.307396911600233e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_029.step",
+      "sha256": "bfc3cb5b20727caa0da9e3174fd12e5ae7af38bb6cbe96316245f7d8562d211a",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.1946601634048,
+      "failures": [
+        [
+          29,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          41,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          51,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          69,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          77,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -1.0895060313487193e-05,
+      "edge_tol": 4.045369535451482e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_030.step",
+      "sha256": "2b5a1ee62326a3e731fb106d9a76259b64b36d8b4d2a889d5ce61996b1e5d364",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805331522857,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 2.5813219508563634e-06,
+      "edge_tol": 4.809136713663187e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_031.step",
+      "sha256": "b3d3c1f9fab6ab6598a636015cb5f75929150223e6f518319de73ca6aeba5bf9",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64600070338386,
+      "failures": [
+        [
+          3,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -2.5904649589847395e-06,
+      "edge_tol": 4.777723507308012e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_032.step",
+      "sha256": "cb0dcba478463bb00379be7164ecfe5aa4197d257e26df96f4c5224f1949694c",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.1946687454779,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -2.3129871919991274e-06,
+      "edge_tol": 1e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_033.step",
+      "sha256": "f920646b4edd5cf1516e0caf3556ebd75565a6b0cd0e0cb530603dae6fa82b70",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805296043335,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -3.289820006102673e-05,
+      "edge_tol": 7.277272664445192e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_034.step",
+      "sha256": "233e899f0ad1747b25bf6ffa230226b0439d5cf46a003e7c58fe3903f075fe9a",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64600692012553,
+      "failures": [
+        [
+          1,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          29,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          30,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          58,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 3.6262767082462233e-06,
+      "edge_tol": 4.820665976151308e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_035.step",
+      "sha256": "706f03df4086069ca753ef76f603e3cff7afa0dabd4d30c57b4f602a6a37a1d3",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19467707223097,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 6.013765869283816e-06,
+      "edge_tol": 4.792949154603627e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_036.step",
+      "sha256": "937c85edd5506a46ccf737ad94752f38996adf464444c145aba65c0ae4bba6bc",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805400354523,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 7.14129880634573e-05,
+      "edge_tol": 1.0666673853084422e-06
+    },
+    {
+      "stage": "direct",
+      "name": "192_037.step",
+      "sha256": "9f506df97357fcd4e742154a29907159cd816f3a6a0b7bfc01e670bd6e3b576b",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.66610273973302,
+      "failures": [
+        [
+          28,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          60,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.020099445884198985,
+      "edge_tol": 0.0009209266036082345
+    },
+    {
+      "stage": "direct",
+      "name": "192_038.step",
+      "sha256": "05a0ae368307a62b63bd1390ab538c75e5248615c2652e511bdc5b408913570b",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.22515355968667,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 0.030482501221570146,
+      "edge_tol": 0.0011659581707218203
+    },
+    {
+      "stage": "direct",
+      "name": "192_039.step",
+      "sha256": "b9ccc291dcac39086b23fe9cfeaeac8c2584b7316bab6601d85f9c3b3ffc55f1",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8052411236313,
+      "failures": [
+        [
+          7,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          63,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -8.781790370449016e-05,
+      "edge_tol": 1.018534801644681e-06
+    },
+    {
+      "stage": "direct",
+      "name": "192_040.step",
+      "sha256": "2ff04a76705b9fa76b71f3fb1e92687e4de0af9fe63448d22d777726c0454b58",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64599973324272,
+      "failures": [
+        [
+          31,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          41,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -3.56060610329223e-06,
+      "edge_tol": 9.795273998575862e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_041.step",
+      "sha256": "1241fe61dd67ebabd95da73cee62c52ffc02ebd0272db2eb397f1a6074cf71c1",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466572488895,
+      "failures": [
+        [
+          41,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -5.3335761549533345e-06,
+      "edge_tol": 2.3842096328735353e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_042.step",
+      "sha256": "f6c2b96f4a0ac12dad5d5d25ed72742b942c1c18dd5f08447a65867d795a377f",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8053891831676,
+      "failures": [
+        [
+          67,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 6.024163258189219e-05,
+      "edge_tol": 8.596390082780705e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_043.step",
+      "sha256": "577dfd06722e6a1b9837bdb49783537fbefa0974c575801a4e63e293eef84b80",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.6460121235465,
+      "failures": [
+        [
+          35,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 8.829697691226102e-06,
+      "edge_tol": 6.743563196700664e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_044.step",
+      "sha256": "60a5feaa0114a1fce2b6547f11d7aff9c99b5779e770828d89cb6933b7dd2d4b",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19468411984667,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 1.3061381565648844e-05,
+      "edge_tol": 4.768419265747071e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_045.step",
+      "sha256": "bc678a530e4ff4ed98bfb5d24edc571e2632c6aaa8f665a666d0627e0dad1062",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8052964826857,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -3.24588493185729e-05,
+      "edge_tol": 7.152628898620606e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_046.step",
+      "sha256": "7248a7ec095819fa9b3f45df38bc8052c28c82fcc573cc38ad37f713a0260485",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64600099764186,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -2.296206957907998e-06,
+      "edge_tol": 1.1921048164367677e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_047.step",
+      "sha256": "154ee9d91e0441813dd500aae4aa911c22059f4b839b7c4efa83ed7c3a97b370",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466812811953,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -2.930345573304294e-06,
+      "edge_tol": 1.1921048164367677e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_048.step",
+      "sha256": "2657e0e26d9dc80760b448c69c56100deb5ea451af1c39787ae32f87dd1dc368",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805265436692,
+      "failures": [
+        [
+          1,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          59,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -6.350484295580827e-05,
+      "edge_tol": 6.848120799260728e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_049.step",
+      "sha256": "e3c33ce88b3bd2775311eb8405447252cbc6f5012b6531d6c6da6f95025bed05",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.5532186403372,
+      "failures": [
+        [
+          63,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.09278465351161458,
+      "edge_tol": 0.0032688992404098878
+    },
+    {
+      "stage": "direct",
+      "name": "192_050.step",
+      "sha256": "49fb4fab29798faa047a5dc37493c1f7ce2514d05d6110f56aec65613a33ef55",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19465762354656,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -1.3434918542998275e-05,
+      "edge_tol": 6.848120799260728e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_051.step",
+      "sha256": "90d80963795a5435fe9d35b578a991fdaae27798c2276b173d7d8f4a25321820",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8053677029286,
+      "failures": [
+        [
+          2,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          7,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          72,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 3.8761393625463825e-05,
+      "edge_tol": 1.0293775044876896e-06
+    },
+    {
+      "stage": "direct",
+      "name": "192_052.step",
+      "sha256": "a3794f844f4c686ba9ec91b34f82cde2afa3f6e6a28722e5f9c08fba72a9ed54",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64599583724592,
+      "failures": [
+        [
+          60,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          61,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -7.456602901356746e-06,
+      "edge_tol": 5.092674008223405e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_053.step",
+      "sha256": "8b740907dc41ab5b541542d153966c037afc8cf0bf39a1ca745ef91e0c10d123",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466034775309,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -1.0710712018635604e-05,
+      "edge_tol": 4.851515109630128e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_054.step",
+      "sha256": "a022f9c35e73d9d74bdb521aa9b964286262805d00f27746aa75330bca709d16",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8051447015087,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -0.00018424002632855263,
+      "edge_tol": 9.555447014616023e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_055.step",
+      "sha256": "fa11d560a5e8e2d2daa8670f46a8339c06a1bb917ecf84970b97d10b84b8eb0b",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64601171829554,
+      "failures": [
+        [
+          62,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 8.424446718890977e-06,
+      "edge_tol": 5.092674008223405e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_056.step",
+      "sha256": "af21dd4889187439394fa67a6f1536630b10eb31ee26bb95be3aaa675ee795f8",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.1946774044921,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 6.3460269927873014e-06,
+      "edge_tol": 2.4575870374881726e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_057.step",
+      "sha256": "4e8602ec7dbf7fd7715e18da9090ac4d47776ac9f8fc32680ec82d826ecfba58",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8053604829538,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 3.1541418820779654e-05,
+      "edge_tol": 1.0662509623430086e-06
+    },
+    {
+      "stage": "direct",
+      "name": "192_058.step",
+      "sha256": "f9b45274f9fea689787e2f414c35880be496ec09872d24589089b225fee89cf3",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.6460065379634,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 3.244114566314238e-06,
+      "edge_tol": 7.152628898620606e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_059.step",
+      "sha256": "f93813510b5eaf163a471ded6c94f5e3b88bf7589f39f225c8012b574d221e09",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19467678164693,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 5.723181828898305e-06,
+      "edge_tol": 4.768419265747071e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_060.step",
+      "sha256": "725df6b0ed97ebc16e4f31d4f60f3f40f61673dd184ca90571ad913e244875e1",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805451275784,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 0.00012233424899932288,
+      "edge_tol": 9.902366315313224e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_061.step",
+      "sha256": "9bf237e812f571d0d78d7afa28bd0e4eaef01144a75d3d73bcfccf09eabca44b",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64599997979025,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -3.3140585742330586e-06,
+      "edge_tol": 9.902366315313224e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_062.step",
+      "sha256": "e040004bfa91aa6c571134daefdd6328d2efccbe5d03d0ecfc52ac0b1fcbeb11",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.1946587408754,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -1.2317589693111586e-05,
+      "edge_tol": 9.902366315313224e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_063.step",
+      "sha256": "c6077bb9068ffd81a523d12ca4970bea135b2bc84825b988817565c4e1dd7a37",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8052721312743,
+      "failures": [
+        [
+          5,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          66,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -5.681026073034445e-05,
+      "edge_tol": 9.83034814995269e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_064.step",
+      "sha256": "b542b9c2cc447cbc8e1fa8189826355aa750c7601281e356a4bca595d0d408b8",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64599802044268,
+      "failures": [
+        [
+          47,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          56,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -5.273406145533954e-06,
+      "edge_tol": 7.633195243686704e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_065.step",
+      "sha256": "3858a83e4210245504ca4abf04e1365a421e1fc6acef0904faf77d385b93fe0b",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.194665908422,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -5.150043108415048e-06,
+      "edge_tol": 4.768419265747071e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_066.step",
+      "sha256": "532daf00d8805e6fe41efaa04334ad23208e3dba2d3824be7d8468d80008cc38",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805326390436,
+      "failures": [
+        [
+          13,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          61,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -2.551098987169098e-06,
+      "edge_tol": 5.339578399627683e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_067.step",
+      "sha256": "3a510f5ee55487e81727dc8b1b59933780750cb706549acc0b310cf3170c2700",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.6459944389635,
+      "failures": [
+        [
+          1,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          34,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          61,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -8.85488532276213e-06,
+      "edge_tol": 3.5887107237392916e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_068.step",
+      "sha256": "1699ab1b2c442cc415c42d9b3831721067c2c26fcc9c0592cc04112b7a700ffd",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.22657839546557,
+      "failures": [
+        [
+          56,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.031907337000461666,
+      "edge_tol": 0.0015567939505652848
+    },
+    {
+      "stage": "direct",
+      "name": "192_069.step",
+      "sha256": "3f0070c5593329d731c4e2e85469c4abd9c220c3e12db384064d9be855561f1c",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.9038738176637,
+      "failures": [
+        [
+          64,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.09854487612869889,
+      "edge_tol": 0.003144539001807393
+    },
+    {
+      "stage": "direct",
+      "name": "192_070.step",
+      "sha256": "0452b46c58bb0b854ea888068d4243326331c7874063f73cf2556a4b8f2e70f8",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.28439629456082,
+      "failures": [
+        [
+          7,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          32,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          56,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.361606999288,
+      "edge_tol": 0.002771253337154169
+    },
+    {
+      "stage": "direct",
+      "name": "192_071.step",
+      "sha256": "160950f12011fc055777be5d553c6b635e17b01d379233612571f257ee29679e",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19468187697254,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 1.081850743389623e-05,
+      "edge_tol": 9.83034814995269e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_072.step",
+      "sha256": "3779fc49826b4272c1411c3ac82f2eca87ad7d4da31dcdcf292777b044124080",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805321237425,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -7.704109975747997e-06,
+      "edge_tol": 7.996882217572563e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_073.step",
+      "sha256": "50454ae89de52ae0c1c826a0c41966b3ac3db8f013f0276269f068bfa4ae122d",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64481934860336,
+      "failures": [
+        [
+          5,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          8,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          28,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          35,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          56,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.0011839452454580623,
+      "edge_tol": 0.0014698179597832709
+    },
+    {
+      "stage": "direct",
+      "name": "192_074.step",
+      "sha256": "810ea8063e4501b7e55b3e5c4473e32790be2d55ad3976ad714aae5b75ca86be",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19468022527957,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 9.166814464833806e-06,
+      "edge_tol": 7.539532859194234e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_075.step",
+      "sha256": "5eb9491de7b24d467e64dec88067141930a0370a486cdfa3797806433af210ba",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8053240870004,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -4.854534608966787e-06,
+      "edge_tol": 1.3328137029287607e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_076.step",
+      "sha256": "1b6e21bbafca4a9de6e350c81b0b9e22d75a84b519d38bdd061b57521e0bdd4d",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64600283072366,
+      "failures": [
+        [
+          2,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          3,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          32,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          59,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -4.6312516133184545e-07,
+      "edge_tol": 1.3328137029287607e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_077.step",
+      "sha256": "4fc58c2e6c308e841603ee1c7af6440aab38482f8ab98965a6991969932856d8",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19467038162193,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -6.76843171731889e-07,
+      "edge_tol": 1.2287935187440863e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_078.step",
+      "sha256": "14720b2ceae7069f4c057781061f8533bfd9e9c6613ee859fe057f14d183c684",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8052707922966,
+      "failures": [
+        [
+          49,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -5.8149238384430646e-05,
+      "edge_tol": 7.539532859194234e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_079.step",
+      "sha256": "3be631f430cb9c7abd9e1cfcf6ac95e36c0543db9280004776cff7260bed4a0c",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.66869556347447,
+      "failures": [
+        [
+          35,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.02269226962565085,
+      "edge_tol": 0.0020946726654311634
+    },
+    {
+      "stage": "direct",
+      "name": "192_080.step",
+      "sha256": "3a3f3d2190714a8264751cbe66ec926a1273cb7d45848aecc1ab86d2417c24ae",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.1946713743597,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 3.1589459581482515e-07,
+      "edge_tol": 4.915174074976345e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_081.step",
+      "sha256": "0d15a6e03d8e86610aec348c51d1f469cda150aba2f657458eba18b6b04e597d",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8053087927078,
+      "failures": [
+        [
+          6,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          7,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          63,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          69,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -2.0148827161392546e-05,
+      "edge_tol": 1.685890799175166e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_082.step",
+      "sha256": "9b4eb7f7c8184a90503d588d5c7b34a4a24800b6511e8499afbee423bd5232c7",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.61813926843374,
+      "failures": [
+        [
+          21,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          30,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          32,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          56,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          60,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.02786402541508437,
+      "edge_tol": 0.0015210655974774773
+    },
+    {
+      "stage": "direct",
+      "name": "192_083.step",
+      "sha256": "4379e05d25c9fc38e04e9dbd5f0e5463c8a01f536a4c080a237b7626235122ea",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466967283998,
+      "failures": [
+        [
+          21,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -1.3856251257493568e-06,
+      "edge_tol": 4.805528146550675e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_084.step",
+      "sha256": "bd7e622eaeed5ccc1177b877a3048a68e22f58087c9f8791332933a8f615382d",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805260122574,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -6.881896092636453e-05,
+      "edge_tol": 5.331254811715043e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_085.step",
+      "sha256": "47c5bc595758ca7c1adbf2691f11dc85b346dc3a5a2b6cb8de13c8ec31483ae3",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.65799230633417,
+      "failures": [
+        [
+          3,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          58,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.01198901248534412,
+      "edge_tol": 0.0025258702138160846
+    },
+    {
+      "stage": "direct",
+      "name": "192_086.step",
+      "sha256": "34bf95d43c25fa33d1786e277c5559f6ed2552ba11ab31de57061041ff1e990f",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466503855745,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -6.019907658583179e-06,
+      "edge_tol": 5.331254811715043e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_087.step",
+      "sha256": "a9466ed808bf8b3e14e44c9823c8fab7dd08835346344aa8f5046ebc31602097",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8053403075646,
+      "failures": [
+        [
+          68,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 1.1366029639248154e-05,
+      "edge_tol": 5.331254811715043e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_088.step",
+      "sha256": "08b7a9237ede9c80285a984691b7cabb82f8b1829c4d642f8e7858f2885fee86",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.31281852895566,
+      "failures": [
+        [
+          28,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          35,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          60,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.3331847648931614,
+      "edge_tol": 0.0014142717605282566
+    },
+    {
+      "stage": "direct",
+      "name": "192_089.step",
+      "sha256": "565d7653255ed2cb7adeb02247d2086630467d5e9226aadf2770a2ca2ceec0c9",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19467260610463,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 1.547639527643696e-06,
+      "edge_tol": 4.915174074976345e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_090.step",
+      "sha256": "5f781a20d5bc711c442bb62ef190c4e7850bd96578ca183370729502649e2140",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805316785935,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -1.2155599961261032e-05,
+      "edge_tol": 9.902366315313224e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_091.step",
+      "sha256": "a1f45d008f312131e5a1ce06233781aea6ddbf165ddc261479c13c0fa9550139",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.68498424604704,
+      "failures": [
+        [
+          5,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.038980952198215846,
+      "edge_tol": 0.001908795402949362
+    },
+    {
+      "stage": "direct",
+      "name": "192_092.step",
+      "sha256": "075c5b030a0ff61bad559f0e3562e47ff7a2315a90c846b982dccdd22bfb7168",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19465977503754,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -1.1283427568287152e-05,
+      "edge_tol": 5.331254811715043e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_093.step",
+      "sha256": "e4b9cc8b245b88f152fa238262d1d66ae1d459f5517120a13493c5fcd9c0ec0e",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8054432181777,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 0.00011427664276197902,
+      "edge_tol": 1.092582111528585e-06
+    },
+    {
+      "stage": "direct",
+      "name": "192_094.step",
+      "sha256": "98e260bc915ae0109293e8fe377c8c935606bc82a1a56bb6acf96a9554be48cc",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64600511335956,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 1.8195107429619384e-06,
+      "edge_tol": 1.7841791168917701e-06
+    },
+    {
+      "stage": "direct",
+      "name": "192_095.step",
+      "sha256": "868943c418a5e4df10fb68df4a993252f37c85e144cd24a1eea672ff9afc41c2",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.1946752207736,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 4.162308499644496e-06,
+      "edge_tol": 6.743563196700664e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_096.step",
+      "sha256": "ed11c3e7488f88c9700c836a4d4a34344afde1affed21bea772cbdb2d10cd470",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8053289009015,
+      "failures": [
+        [
+          8,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          9,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          36,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -4.0633494791109115e-08,
+      "edge_tol": 9.99165907191417e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_097.step",
+      "sha256": "2a212c071bf1907eb14eb0b7ce4b57fa9af8a2e6af13cec251f1dfcd3c8bb4e7",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64600375198637,
+      "failures": [
+        [
+          4,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 4.5813754923074157e-07,
+      "edge_tol": 9.098345140128715e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_098.step",
+      "sha256": "a21baf3a07fd1de73c6f92f26a8888e3550be5ab74479769be0cf88f02a1ff53",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466951679362,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -1.541671480254081e-06,
+      "edge_tol": 5.364471673965454e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_099.step",
+      "sha256": "b788d1f15705ba21a492c56610693c447765222915c05f7dd22923d0fbbe6680",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8053660801415,
+      "failures": [
+        [
+          0,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          5,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          9,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          21,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          42,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          45,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          58,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          77,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 3.713860655807366e-05,
+      "edge_tol": 6.364098204859395e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_100.step",
+      "sha256": "8a195e9cca8a94033bc4ce7c46ec3a99421771dca90fc65d0b75d065de32d1df",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64600605413762,
+      "failures": [
+        [
+          0,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          4,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          27,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          29,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          32,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          33,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          63,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          65,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          72,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          81,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 2.760288793979271e-06,
+      "edge_tol": 1.0666673853084422e-06
+    },
+    {
+      "stage": "direct",
+      "name": "192_101.step",
+      "sha256": "3d26c1dd3876228d04972e87b77c7bfc0aa10c24c4b76a01f05622428b736924",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19467454972482,
+      "failures": [
+        [
+          13,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          15,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          20,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          23,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          33,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          43,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          61,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 3.491259718657602e-06,
+      "edge_tol": 1.0662509623430086e-06
+    },
+    {
+      "stage": "direct",
+      "name": "192_102.step",
+      "sha256": "15705b6bc670850a862848347fcd7450d005e353d32c628bd018eac54b5bcdde",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8042681426946,
+      "failures": [
+        [
+          13,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          31,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          73,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.001060798840399002,
+      "edge_tol": 0.0008541210401579078
+    },
+    {
+      "stage": "direct",
+      "name": "192_103.step",
+      "sha256": "f3510cce1169022b612c39caa766130d686e8d99957e1f151e59958d1ffe4f58",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.6460019607547,
+      "failures": [
+        [
+          30,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          55,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -1.333094132860424e-06,
+      "edge_tol": 1.0170348901493394e-06
+    },
+    {
+      "stage": "direct",
+      "name": "192_104.step",
+      "sha256": "1ffc6cecd1d3b1d6e0997bd4cb24c5910e6524b3e2bef99a8e7d27ab739c78d9",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.1946704219666,
+      "failures": [
+        [
+          79,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -6.364984983520117e-07,
+      "edge_tol": 1.0513874939572307e-06
+    },
+    {
+      "stage": "direct",
+      "name": "192_105.step",
+      "sha256": "9f7c3db2d2d82389fe186882f7aa2343a77f29031f8bb148d6b219bdfed9d881",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8054786230462,
+      "failures": [
+        [
+          65,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.00014968151117500383,
+      "edge_tol": 8.596390082780705e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_106.step",
+      "sha256": "fec94ddb4312425d41dc31a7a17fdf677556e7a2d06eae1324813b8f727e41db",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64598718423133,
+      "failures": [
+        [
+          32,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          33,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -1.6109617490656092e-05,
+      "edge_tol": 5.331254811715043e-07
+    },
+    {
+      "stage": "direct",
+      "name": "192_107.step",
+      "sha256": "d6a79c2af2a13f2d1d557db13895e330ed07e92865c888f4f57c11373daf1226",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19465526616764,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -1.5792297460848204e-05,
+      "edge_tol": 5.331254811715043e-07
+    }
+  ]
+}

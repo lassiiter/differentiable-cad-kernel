@@ -1,0 +1,4312 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "a440725d49faa8bc60a11c69d601e4d236cffdf06c2d22f77697e91815aff5af",
+      "_extrusion.py": "9e2b94790e4ebca31e7e2980f44eee440c7c9610eccb643aeb1c5902d191564c",
+      "autograd.py": "57155de2beb0f097a0416663ada2798c92108f333a405cb698ef50ae658bf662",
+      "cad.py": "3c8d811e9f7e28824e369e23027a07b9bf0fa0bc101c489993b7291b377b61b5",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "rows": [
+    {
+      "group": 190,
+      "name": "190_000.step",
+      "axis": "x",
+      "kind": "bore",
+      "angle": 10,
+      "tx": [
+        1000000000.0,
+        -2000000000.0,
+        3000000000.0
+      ],
+      "sha256": "d15b8a71ce3d63678f56fc793a029a2b3a620750036a30eebdd353f84aa7e39a",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8052683390458,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -6.060248915673583e-05,
+      "edge_tol": 1.018534801644681e-06
+    },
+    {
+      "group": 190,
+      "name": "190_001.step",
+      "axis": "x",
+      "kind": "shell",
+      "angle": 10,
+      "tx": [
+        1000000000.0,
+        -2000000000.0,
+        3000000000.0
+      ],
+      "sha256": "6468460c672b4ea748c08742c932d092439c1dc8414a2e17dae68af084dba767",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64599897463535,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -4.3192134739911126e-06,
+      "edge_tol": 1.018534801644681e-06
+    },
+    {
+      "group": 190,
+      "name": "190_002.step",
+      "axis": "x",
+      "kind": "cylinder",
+      "angle": 10,
+      "tx": [
+        1000000000.0,
+        -2000000000.0,
+        3000000000.0
+      ],
+      "sha256": "fd8bcc31c426b999387c647aaaacdb8ab2c503f8e3e112ac9d6dde7b9a36584e",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466456992066,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -6.488544443072897e-06,
+      "edge_tol": 5.331254811715043e-07
+    },
+    {
+      "group": 190,
+      "name": "190_003.step",
+      "axis": "x",
+      "kind": "bore",
+      "angle": 17,
+      "tx": [
+        1000000000.0,
+        -2000000000.0,
+        3000000000.0
+      ],
+      "sha256": "fcb304195b1d0d86141a0a7c305e1e9b8430af1c96fd1338ddee5696b3623c72",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.9436840003254,
+      "failures": [
+        [
+          5,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          70,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.1383550587904665,
+      "edge_tol": 0.0020927619356582356
+    },
+    {
+      "group": 190,
+      "name": "190_004.step",
+      "axis": "x",
+      "kind": "shell",
+      "angle": 17,
+      "tx": [
+        1000000000.0,
+        -2000000000.0,
+        3000000000.0
+      ],
+      "sha256": "ab34cce306da31c2684d6176f087076f1de9a7c5c30a192f4e934ff87a0a721c",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64665003602323,
+      "failures": [
+        [
+          44,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.0006467421744105195,
+      "edge_tol": 0.0013776939107839141
+    },
+    {
+      "group": 190,
+      "name": "190_005.step",
+      "axis": "x",
+      "kind": "cylinder",
+      "angle": 17,
+      "tx": [
+        1000000000.0,
+        -2000000000.0,
+        3000000000.0
+      ],
+      "sha256": "7ccede7e5a1499bd421c9c06ab0026c3d92809b0b7291fe7e769c4a042eaa291",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.26164643884263,
+      "failures": [
+        [
+          35,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          44,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.06697538037752793,
+      "edge_tol": 0.0020383266629157145
+    },
+    {
+      "group": 190,
+      "name": "190_006.step",
+      "axis": "x",
+      "kind": "bore",
+      "angle": 31,
+      "tx": [
+        1000000000.0,
+        -2000000000.0,
+        3000000000.0
+      ],
+      "sha256": "f283cb554231d661c1a08878614293e9921ec0a2355e4d34b6aed7ddfff63b94",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8054320844224,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 0.00010314288738300093,
+      "edge_tol": 1.0662509623430086e-06
+    },
+    {
+      "group": 190,
+      "name": "190_007.step",
+      "axis": "x",
+      "kind": "shell",
+      "angle": 31,
+      "tx": [
+        1000000000.0,
+        -2000000000.0,
+        3000000000.0
+      ],
+      "sha256": "756157b89c1c05760d3337137dff3edcdd1e107d39ed65b517969e3a8d1e48ba",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64599940841,
+      "failures": [
+        [
+          2,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          8,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -3.885438815132147e-06,
+      "edge_tol": 1.0662509623430086e-06
+    },
+    {
+      "group": 190,
+      "name": "190_008.step",
+      "axis": "x",
+      "kind": "cylinder",
+      "angle": 31,
+      "tx": [
+        1000000000.0,
+        -2000000000.0,
+        3000000000.0
+      ],
+      "sha256": "9f16490707570a28cbb985ddcdd480109baf981effab329f05d6a5ab93d466c1",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466573519924,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -5.323265867218652e-06,
+      "edge_tol": 7.152628898620606e-07
+    },
+    {
+      "group": 190,
+      "name": "190_009.step",
+      "axis": "x",
+      "kind": "bore",
+      "angle": 45,
+      "tx": [
+        1000000000.0,
+        -2000000000.0,
+        3000000000.0
+      ],
+      "sha256": "a9b12bed27e325ca4072cab8ff748ffe45664ff6832fce7e54aedb05aa1968a9",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8055626724868,
+      "failures": [
+        [
+          39,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.00023373095177703362,
+      "edge_tol": 1.0662509623430086e-06
+    },
+    {
+      "group": 190,
+      "name": "190_010.step",
+      "axis": "x",
+      "kind": "shell",
+      "angle": 45,
+      "tx": [
+        1000000000.0,
+        -2000000000.0,
+        3000000000.0
+      ],
+      "sha256": "4db5e28aaff50b0cd780df84d466743655c1d82887b65c8a0880a1b462f002f6",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.8040324257506,
+      "failures": [
+        [
+          4,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.15802913190177037,
+      "edge_tol": 0.002325396572726203
+    },
+    {
+      "group": 190,
+      "name": "190_011.step",
+      "axis": "x",
+      "kind": "cylinder",
+      "angle": 45,
+      "tx": [
+        1000000000.0,
+        -2000000000.0,
+        3000000000.0
+      ],
+      "sha256": "1c3cd3e022f376c84726d5292114f16da72bf06be67a0a5bcf349f8d08444447",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19465952954937,
+      "failures": [
+        [
+          53,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -1.1528915734970724e-05,
+      "edge_tol": 4.915174074976345e-07
+    },
+    {
+      "group": 190,
+      "name": "190_012.step",
+      "axis": "x",
+      "kind": "bore",
+      "angle": 51,
+      "tx": [
+        1000000000.0,
+        -2000000000.0,
+        3000000000.0
+      ],
+      "sha256": "f0b24f3b80bc55738ad4ec21d7ae6cf42853d8ee92039370dc855a56f302e0bd",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.607972932554,
+      "failures": [
+        [
+          7,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          33,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          38,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.19735600898093253,
+      "edge_tol": 0.0016245950029063795
+    },
+    {
+      "group": 190,
+      "name": "190_013.step",
+      "axis": "x",
+      "kind": "shell",
+      "angle": 51,
+      "tx": [
+        1000000000.0,
+        -2000000000.0,
+        3000000000.0
+      ],
+      "sha256": "f0c5288a567765db36655e9c59bbf171e1e2cac20e1e810954faa39beb379bde",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.77499122421682,
+      "failures": [
+        [
+          56,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          57,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.12898793036799816,
+      "edge_tol": 0.0031583163081804417
+    },
+    {
+      "group": 190,
+      "name": "190_014.step",
+      "axis": "x",
+      "kind": "cylinder",
+      "angle": 51,
+      "tx": [
+        1000000000.0,
+        -2000000000.0,
+        3000000000.0
+      ],
+      "sha256": "7aae9bfb4bf9338ccfcf22440d25b6dab3fc7a5a91b05aa4ad31ea5e50a67323",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.34791284591844,
+      "failures": [
+        [
+          46,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.15324178745333938,
+      "edge_tol": 0.002371281722388794
+    },
+    {
+      "group": 190,
+      "name": "190_015.step",
+      "axis": "x",
+      "kind": "bore",
+      "angle": 63,
+      "tx": [
+        1000000000.0,
+        -2000000000.0,
+        3000000000.0
+      ],
+      "sha256": "0c32f6b0d5634bd807188995a37e3f90c1da50b0d6e6186ecf91e807f7a6fb7e",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1566.2087118029528,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 0.4033828614178674,
+      "edge_tol": 0.0012270366146145224
+    },
+    {
+      "group": 190,
+      "name": "190_016.step",
+      "axis": "x",
+      "kind": "shell",
+      "angle": 63,
+      "tx": [
+        1000000000.0,
+        -2000000000.0,
+        3000000000.0
+      ],
+      "sha256": "aa09f866f430ce5a0837921a2ff3a44d367861e55bc74deee750935c9f96363e",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.66629057934176,
+      "failures": [
+        [
+          17,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.02028728549294101,
+      "edge_tol": 0.0021710980946406163
+    },
+    {
+      "group": 190,
+      "name": "190_017.step",
+      "axis": "x",
+      "kind": "cylinder",
+      "angle": 63,
+      "tx": [
+        1000000000.0,
+        -2000000000.0,
+        3000000000.0
+      ],
+      "sha256": "640de7c2c4877b43fddb9ec798020ec9ee773eaa5780394a15e3fbd3295dfab2",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466303433052,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -8.024134587003573e-06,
+      "edge_tol": 5.331254811715043e-07
+    },
+    {
+      "group": 190,
+      "name": "190_018.step",
+      "axis": "x",
+      "kind": "bore",
+      "angle": 73,
+      "tx": [
+        1000000000.0,
+        -2000000000.0,
+        3000000000.0
+      ],
+      "sha256": "3d83c6f85a6dd4f207d37de00abef4d7880e27436ca8c8285d3ae9035e3f8a98",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8034775868614,
+      "failures": [
+        [
+          5,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.001851354673590322,
+      "edge_tol": 0.002125382531618315
+    },
+    {
+      "group": 190,
+      "name": "190_019.step",
+      "axis": "x",
+      "kind": "shell",
+      "angle": 73,
+      "tx": [
+        1000000000.0,
+        -2000000000.0,
+        3000000000.0
+      ],
+      "sha256": "89aa40bb5305934ac645e1fbce35746075a09b43538fd30af733f01f6db7bc42",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.5962627005828,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -0.04974059326602287,
+      "edge_tol": 0.0022283749750274117
+    },
+    {
+      "group": 190,
+      "name": "190_020.step",
+      "axis": "x",
+      "kind": "cylinder",
+      "angle": 73,
+      "tx": [
+        1000000000.0,
+        -2000000000.0,
+        3000000000.0
+      ],
+      "sha256": "58e03af16e73b719e108be7e553a1541a6a602244f1c2cc50fe069075876a11c",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19467152597085,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 4.6750574256293476e-07,
+      "edge_tol": 5.840097040368571e-07
+    },
+    {
+      "group": 190,
+      "name": "190_021.step",
+      "axis": "x",
+      "kind": "bore",
+      "angle": 89,
+      "tx": [
+        1000000000.0,
+        -2000000000.0,
+        3000000000.0
+      ],
+      "sha256": "16410641ee965cdf5b6da207ca3f75d003285e53b513b7fc96d0f8b000881292",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.6966120809898,
+      "failures": [
+        [
+          8,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          36,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.10871686054520069,
+      "edge_tol": 0.0026066842968426344
+    },
+    {
+      "group": 190,
+      "name": "190_022.step",
+      "axis": "x",
+      "kind": "shell",
+      "angle": 89,
+      "tx": [
+        1000000000.0,
+        -2000000000.0,
+        3000000000.0
+      ],
+      "sha256": "7426d240a9a2659c89f4994a3503bc57cc4f2429688a2b4a0819261d24c56ddc",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 170.18787292876925,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 0.541869634920431,
+      "edge_tol": 0.002331773125889473
+    },
+    {
+      "group": 190,
+      "name": "190_023.step",
+      "axis": "x",
+      "kind": "cylinder",
+      "angle": 89,
+      "tx": [
+        1000000000.0,
+        -2000000000.0,
+        3000000000.0
+      ],
+      "sha256": "afcdf71f88856ba24af432c9a280cc19aa84ad2ebfb962475628632f87f2b761",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.17945510677214,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -0.015215951692965746,
+      "edge_tol": 0.002494646220333843
+    },
+    {
+      "group": 190,
+      "name": "190_024.step",
+      "axis": "x",
+      "kind": "bore",
+      "angle": 115,
+      "tx": [
+        1000000000.0,
+        -2000000000.0,
+        3000000000.0
+      ],
+      "sha256": "7f2490207f15800b6e500d5ff5a7ef9df5f313522117134784edef6cd6bc70c9",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.790340631646,
+      "failures": [
+        [
+          28,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.014988309889076845,
+      "edge_tol": 0.003137622343050089
+    },
+    {
+      "group": 190,
+      "name": "190_025.step",
+      "axis": "x",
+      "kind": "shell",
+      "angle": 115,
+      "tx": [
+        1000000000.0,
+        -2000000000.0,
+        3000000000.0
+      ],
+      "sha256": "dac5e5c685d6324e9869dc548a9fe7095709c0f24bc898d9be6b230db2999f20",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.81353539962106,
+      "failures": [
+        [
+          0,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          60,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.16753210577223854,
+      "edge_tol": 0.003294668115279947
+    },
+    {
+      "group": 190,
+      "name": "190_026.step",
+      "axis": "x",
+      "kind": "cylinder",
+      "angle": 115,
+      "tx": [
+        1000000000.0,
+        -2000000000.0,
+        3000000000.0
+      ],
+      "sha256": "683c24467e953f2f0d3ec1e119901a2bfe51d208964fb1cef24a11cbe1d4c2df",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.2378809005367,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 0.0432098420716045,
+      "edge_tol": 0.003464826741668375
+    },
+    {
+      "group": 190,
+      "name": "190_027.step",
+      "axis": "x",
+      "kind": "bore",
+      "angle": 137,
+      "tx": [
+        1000000000.0,
+        -2000000000.0,
+        3000000000.0
+      ],
+      "sha256": "66f9757f673490f446afa44339710e44b2cd38e7855789bc54d66af16ee7a978",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.7915949476342,
+      "failures": [
+        [
+          3,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          8,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.013733993900814312,
+      "edge_tol": 0.0026760642648562226
+    },
+    {
+      "group": 190,
+      "name": "190_028.step",
+      "axis": "x",
+      "kind": "shell",
+      "angle": 137,
+      "tx": [
+        1000000000.0,
+        -2000000000.0,
+        3000000000.0
+      ],
+      "sha256": "5722f59efe6a888de49688da607efef8d899303164866433f33f429281d3763e",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64601441790333,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 1.1124054509537018e-05,
+      "edge_tol": 1.1921048164367676e-06
+    },
+    {
+      "group": 190,
+      "name": "190_029.step",
+      "axis": "x",
+      "kind": "cylinder",
+      "angle": 137,
+      "tx": [
+        1000000000.0,
+        -2000000000.0,
+        3000000000.0
+      ],
+      "sha256": "eb51eea71ae709db67515125b45b8a04a23ecbabf29f828a4108047f0567ee37",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19468232776055,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 1.1269295441707072e-05,
+      "edge_tol": 5.331254811715043e-07
+    },
+    {
+      "group": 190,
+      "name": "190_030.step",
+      "axis": "y",
+      "kind": "bore",
+      "angle": -52,
+      "tx": [
+        -3000000000.0,
+        2000000000.0,
+        1000000000.0
+      ],
+      "sha256": "cc29f5ed2588f8ea44d037a4391042371eaa72ae20f91d7c8e10716165ddd32c",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805399318581,
+      "failures": [
+        [
+          5,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 7.037704608592321e-05,
+      "edge_tol": 5.331254811715043e-07
+    },
+    {
+      "group": 190,
+      "name": "190_031.step",
+      "axis": "y",
+      "kind": "shell",
+      "angle": -52,
+      "tx": [
+        -3000000000.0,
+        2000000000.0,
+        1000000000.0
+      ],
+      "sha256": "f1e23a44201784abde761ac8059bf29ca8443d7d298e31aa72cdd62136304f3c",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64396999631154,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -0.002033297537280987,
+      "edge_tol": 0.002925585959815722
+    },
+    {
+      "group": 190,
+      "name": "190_032.step",
+      "axis": "y",
+      "kind": "cylinder",
+      "angle": -52,
+      "tx": [
+        -3000000000.0,
+        2000000000.0,
+        1000000000.0
+      ],
+      "sha256": "b2f9dc08a5fdcb9a5177b0d7abed7317d1f0dd51b5f6456e9264da8537516f5c",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.18295328657663,
+      "failures": [
+        [
+          57,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.011717771888470452,
+      "edge_tol": 0.002021317853134611
+    },
+    {
+      "group": 190,
+      "name": "190_033.step",
+      "axis": "y",
+      "kind": "bore",
+      "angle": 24,
+      "tx": [
+        -3000000000.0,
+        2000000000.0,
+        1000000000.0
+      ],
+      "sha256": "6ebdd86f7b0815fcab262cdc9f465cab8b234079fdcc1f9b804bf34d49a2a8e2",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805292046945,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -3.6894590039082686e-05,
+      "edge_tol": 1.1246294345698266e-06
+    },
+    {
+      "group": 190,
+      "name": "190_034.step",
+      "axis": "y",
+      "kind": "shell",
+      "angle": 24,
+      "tx": [
+        -3000000000.0,
+        2000000000.0,
+        1000000000.0
+      ],
+      "sha256": "677a243c317bf570b5caa7c64dc742027d42a4d3e4a2ff97d0cf165afb7bbe34",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.6460165347779,
+      "failures": [
+        [
+          28,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          29,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          31,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          33,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 1.3240929092717124e-05,
+      "edge_tol": 9.61105629310135e-07
+    },
+    {
+      "group": 190,
+      "name": "190_035.step",
+      "axis": "y",
+      "kind": "cylinder",
+      "angle": 24,
+      "tx": [
+        -3000000000.0,
+        2000000000.0,
+        1000000000.0
+      ],
+      "sha256": "d0481311d164399baa2090f066a447e3991c7e32443b518f45503be8b8f82530",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.1946841385863,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 1.3080121192388106e-05,
+      "edge_tol": 5.462910557642925e-07
+    },
+    {
+      "group": 192,
+      "name": "192_000.step",
+      "axis": "x",
+      "kind": "bore",
+      "angle": 177.51582744127467,
+      "tx": [
+        -282202178.0267465,
+        -1642530916.6327028,
+        239895030.89696652
+      ],
+      "sha256": "2625a94b67a4d966c255fed9e34c7543c5553ad5376e418586deac2fae163c86",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8053562422976,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 2.7300762667437084e-05,
+      "edge_tol": 9.541494054608379e-07
+    },
+    {
+      "group": 192,
+      "name": "192_001.step",
+      "axis": "x",
+      "kind": "shell",
+      "angle": 177.51582744127467,
+      "tx": [
+        -282202178.0267465,
+        -1642530916.6327028,
+        239895030.89696652
+      ],
+      "sha256": "3484cd5f20b0f2ea7515c041ee817eba6c82e6b20d8aa760b5a00675b6bb758b",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64600159199114,
+      "failures": [
+        [
+          4,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -1.701857684111019e-06,
+      "edge_tol": 7.754410462007524e-07
+    },
+    {
+      "group": 192,
+      "name": "192_002.step",
+      "axis": "x",
+      "kind": "cylinder",
+      "angle": 177.51582744127467,
+      "tx": [
+        -282202178.0267465,
+        -1642530916.6327028,
+        239895030.89696652
+      ],
+      "sha256": "b1cde7df685cc59722824a8b53cd6f3e7d991c1c2eb68a98a2fbc44445028f64",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.1946687089394,
+      "failures": [
+        [
+          1,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -2.3495257153172133e-06,
+      "edge_tol": 2.6656274058575215e-07
+    },
+    {
+      "group": 192,
+      "name": "192_003.step",
+      "axis": "x",
+      "kind": "bore",
+      "angle": -50.17652892316693,
+      "tx": [
+        -824080244.7464013,
+        390832068.4209077,
+        2476615199.4341354
+      ],
+      "sha256": "09da3ceeec231ecd2cb1664be0177b9f6f037357a5be1c389c47de53024b6034",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8052998811643,
+      "failures": [
+        [
+          4,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          9,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          67,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -2.9060370707156835e-05,
+      "edge_tol": 5.960524082183838e-07
+    },
+    {
+      "group": 192,
+      "name": "192_004.step",
+      "axis": "x",
+      "kind": "shell",
+      "angle": -50.17652892316693,
+      "tx": [
+        -824080244.7464013,
+        390832068.4209077,
+        2476615199.4341354
+      ],
+      "sha256": "d2dc9052bc16652bc0bf028c09cf408e38e2f945cd913634e300e4485d2c890d",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64600531168023,
+      "failures": [
+        [
+          1,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          4,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          24,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          40,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          65,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 2.0178314059648983e-06,
+      "edge_tol": 5.684753529726242e-07
+    },
+    {
+      "group": 192,
+      "name": "192_005.step",
+      "axis": "x",
+      "kind": "cylinder",
+      "angle": -50.17652892316693,
+      "tx": [
+        -824080244.7464013,
+        390832068.4209077,
+        2476615199.4341354
+      ],
+      "sha256": "e4813c5ee67f8f6753ac6bafc8c2428cafbacde33c169afb52ed12634f78c422",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19467210146746,
+      "failures": [
+        [
+          24,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 1.0430023564822477e-06,
+      "edge_tol": 1e-07
+    },
+    {
+      "group": 192,
+      "name": "192_006.step",
+      "axis": "x",
+      "kind": "bore",
+      "angle": -14.76788668689133,
+      "tx": [
+        1894592026.8151512,
+        -2801095997.7131157,
+        -2720308080.043618
+      ],
+      "sha256": "7f67f062982e2c7089d4029c9543db2b4c03fdca37fc7893a891569c5e7324f8",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.7099221433848,
+      "failures": [
+        [
+          7,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.09540679815017938,
+      "edge_tol": 0.0037694739823925178
+    },
+    {
+      "group": 192,
+      "name": "192_007.step",
+      "axis": "x",
+      "kind": "shell",
+      "angle": -14.76788668689133,
+      "tx": [
+        1894592026.8151512,
+        -2801095997.7131157,
+        -2720308080.043618
+      ],
+      "sha256": "944d0f7eddb84aae103cd55ea96eb0c6ed6c9d10f95464d8f5b9a5cc88060d70",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.70313973909447,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 0.05713644524564643,
+      "edge_tol": 0.002687216277529057
+    },
+    {
+      "group": 192,
+      "name": "192_008.step",
+      "axis": "x",
+      "kind": "cylinder",
+      "angle": -14.76788668689133,
+      "tx": [
+        1894592026.8151512,
+        -2801095997.7131157,
+        -2720308080.043618
+      ],
+      "sha256": "11b7e409a5370ec9b80455d093fcabf769be77cb0f2d854f87e17eb047945a77",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.13038953466415,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -0.06428152380095753,
+      "edge_tol": 0.003410538244370379
+    },
+    {
+      "group": 192,
+      "name": "192_009.step",
+      "axis": "x",
+      "kind": "bore",
+      "angle": -58.49007420558472,
+      "tx": [
+        -991280084.1704899,
+        2475650010.2947454,
+        2010588829.9326766
+      ],
+      "sha256": "48dadc90ade4bff3da1eb825d27a9aa0a9c603acf9cfeeebb1a1ce8a9e65d667",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805389931856,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 6.0990321117060375e-05,
+      "edge_tol": 1.0728943347930908e-06
+    },
+    {
+      "group": 192,
+      "name": "192_010.step",
+      "axis": "x",
+      "kind": "shell",
+      "angle": -58.49007420558472,
+      "tx": [
+        -991280084.1704899,
+        2475650010.2947454,
+        2010588829.9326766
+      ],
+      "sha256": "c8eeac674dd6f6e2a7418e720e90b279fb25771275566f0b51a958fe7ff2231b",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64600096319418,
+      "failures": [
+        [
+          30,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          57,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -2.3306546381718363e-06,
+      "edge_tol": 1.1680194080737143e-06
+    },
+    {
+      "group": 192,
+      "name": "192_011.step",
+      "axis": "x",
+      "kind": "cylinder",
+      "angle": -58.49007420558472,
+      "tx": [
+        -991280084.1704899,
+        2475650010.2947454,
+        2010588829.9326766
+      ],
+      "sha256": "e0befdb35e2f0b4b2bbd94a04d4d2c331bb7849c74cf84259085204533e5c3e7",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466757523645,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -3.483228653067272e-06,
+      "edge_tol": 5.331254811715043e-07
+    },
+    {
+      "group": 192,
+      "name": "192_012.step",
+      "axis": "x",
+      "kind": "bore",
+      "angle": -178.87066992631785,
+      "tx": [
+        -1774299979.2632115,
+        370548290.0921533,
+        -1847091170.3332412
+      ],
+      "sha256": "d042606649afde689e7808eaea71fed626e386d79b65d417e3a6f795640b0a0e",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805347050378,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 1.8108843050868018e-05,
+      "edge_tol": 4.768419265747071e-07
+    },
+    {
+      "group": 192,
+      "name": "192_013.step",
+      "axis": "x",
+      "kind": "shell",
+      "angle": -178.87066992631785,
+      "tx": [
+        -1774299979.2632115,
+        370548290.0921533,
+        -1847091170.3332412
+      ],
+      "sha256": "4e6ed1baa2c24b2c58fea1a98bab025d1bf3f436379ab38a0699397c0de3d587",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64600222815918,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -1.0656896449745545e-06,
+      "edge_tol": 1e-07
+    },
+    {
+      "group": 192,
+      "name": "192_014.step",
+      "axis": "x",
+      "kind": "cylinder",
+      "angle": -178.87066992631785,
+      "tx": [
+        -1774299979.2632115,
+        370548290.0921533,
+        -1847091170.3332412
+      ],
+      "sha256": "3a9e549989380127c35739332d4a08cc33d8ef8d28b0598b2460806ddfa02da5",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.1946690690499,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -1.9894152103461238e-06,
+      "edge_tol": 1e-07
+    },
+    {
+      "group": 192,
+      "name": "192_015.step",
+      "axis": "x",
+      "kind": "bore",
+      "angle": -159.53382742783026,
+      "tx": [
+        -683974260.1668739,
+        2852743196.653229,
+        -1119718631.5440142
+      ],
+      "sha256": "e88c3103a10107bd39e16ebf6cdd9103e2823750bea5889d09f06d28539eb7b5",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805281004393,
+      "failures": [
+        [
+          1,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -4.793714197148802e-05,
+      "edge_tol": 8.596390082780705e-07
+    },
+    {
+      "group": 192,
+      "name": "192_016.step",
+      "axis": "x",
+      "kind": "shell",
+      "angle": -159.53382742783026,
+      "tx": [
+        -683974260.1668739,
+        2852743196.653229,
+        -1119718631.5440142
+      ],
+      "sha256": "41925fbda72e62cdf64d9fb3abf1afcbbe140c17bc63bd9f43d61a93ad0bc766",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.62167151287667,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -0.0243317809721475,
+      "edge_tol": 0.0013653765736707322
+    },
+    {
+      "group": 192,
+      "name": "192_017.step",
+      "axis": "x",
+      "kind": "cylinder",
+      "angle": -159.53382742783026,
+      "tx": [
+        -683974260.1668739,
+        2852743196.653229,
+        -1119718631.5440142
+      ],
+      "sha256": "1dfe53a124ae099712d9be62b8f44ee88a92ac43f06a3ad8a67aafbe3cbc9fb8",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.1876566467571,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -0.007014411708013313,
+      "edge_tol": 0.0014198718889514037
+    },
+    {
+      "group": 192,
+      "name": "192_018.step",
+      "axis": "x",
+      "kind": "bore",
+      "angle": 2.5696986525919954,
+      "tx": [
+        -1661051270.7580807,
+        -2954257518.9056945,
+        155127719.2702094
+      ],
+      "sha256": "f1322baab308059260036dd562c84a628cff1a604cc9ddde3897f5ded92e4f3e",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8052713237676,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -5.761776742474467e-05,
+      "edge_tol": 1.0679156799255366e-06
+    },
+    {
+      "group": 192,
+      "name": "192_019.step",
+      "axis": "x",
+      "kind": "shell",
+      "angle": 2.5696986525919954,
+      "tx": [
+        -1661051270.7580807,
+        -2954257518.9056945,
+        155127719.2702094
+      ],
+      "sha256": "2584a49514740e31bd2653acdb1466b0a585ff6a6d9d118d40c2314e215750c0",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.0200492705304,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -0.6259540233184282,
+      "edge_tol": 0.002526716494063045
+    },
+    {
+      "group": 192,
+      "name": "192_020.step",
+      "axis": "x",
+      "kind": "cylinder",
+      "angle": 2.5696986525919954,
+      "tx": [
+        -1661051270.7580807,
+        -2954257518.9056945,
+        155127719.2702094
+      ],
+      "sha256": "17d38138154dcce39aeef88f7b32a42f0016794db2e3fcadf835338fad221c86",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466673919828,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -4.319266821539713e-06,
+      "edge_tol": 5.339578399627683e-07
+    },
+    {
+      "group": 192,
+      "name": "192_021.step",
+      "axis": "x",
+      "kind": "bore",
+      "angle": 34.84963555432569,
+      "tx": [
+        -687368145.3747879,
+        -1629797078.023942,
+        1919616766.6883905
+      ],
+      "sha256": "80a0ffdffe8fa86622cee8de4c24130e8d4d5bf3312910144c343ad8a2b75042",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8052558834602,
+      "failures": [
+        [
+          44,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          49,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -7.305807480406656e-05,
+      "edge_tol": 1.390221167651236e-06
+    },
+    {
+      "group": 192,
+      "name": "192_022.step",
+      "axis": "x",
+      "kind": "shell",
+      "angle": 34.84963555432569,
+      "tx": [
+        -687368145.3747879,
+        -1629797078.023942,
+        1919616766.6883905
+      ],
+      "sha256": "07a3e4038ec6d092c52af256f9f644ee867d424094f7c46c38ad3456fcc7740c",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.6460096285193,
+      "failures": [
+        [
+          6,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          32,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 6.334670473506776e-06,
+      "edge_tol": 8.596390082780705e-07
+    },
+    {
+      "group": 192,
+      "name": "192_023.step",
+      "axis": "x",
+      "kind": "cylinder",
+      "angle": 34.84963555432569,
+      "tx": [
+        -687368145.3747879,
+        -1629797078.023942,
+        1919616766.6883905
+      ],
+      "sha256": "0c3209b9e79f4b19dafdd9c34000a394cb5419546a6c22c44496814659b17f14",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19467937384508,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 8.31537997214582e-06,
+      "edge_tol": 2.3842096328735353e-07
+    },
+    {
+      "group": 192,
+      "name": "192_024.step",
+      "axis": "x",
+      "kind": "bore",
+      "angle": -36.8575797712636,
+      "tx": [
+        1353191816.0999455,
+        -138771325.5276748,
+        1810086455.046939
+      ],
+      "sha256": "b65a1664b6acf623bf3e6fc37d77463735b1018969d216ee9de713d006b5e22e",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8053461587451,
+      "failures": [
+        [
+          31,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          73,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 1.7217210142916883e-05,
+      "edge_tol": 7.152628898620606e-07
+    },
+    {
+      "group": 192,
+      "name": "192_025.step",
+      "axis": "x",
+      "kind": "shell",
+      "angle": -36.8575797712636,
+      "tx": [
+        1353191816.0999455,
+        -138771325.5276748,
+        1810086455.046939
+      ],
+      "sha256": "f28ffa8a2356e23c2341fe2bfa6bafb03fe3e6e84358f0886b88f2f5f8bb13a4",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.646012200062,
+      "failures": [
+        [
+          15,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 8.906213167847454e-06,
+      "edge_tol": 4.129572220032103e-07
+    },
+    {
+      "group": 192,
+      "name": "192_026.step",
+      "axis": "x",
+      "kind": "cylinder",
+      "angle": -36.8575797712636,
+      "tx": [
+        1353191816.0999455,
+        -138771325.5276748,
+        1810086455.046939
+      ],
+      "sha256": "4031e2a99b67a7b9e49d8f40e48a5a1c38801042ba4ef5f44073e9b2f1fc4a9e",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19467837221956,
+      "failures": [
+        [
+          15,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          77,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 7.313754451843124e-06,
+      "edge_tol": 3.816597621843352e-07
+    },
+    {
+      "group": 192,
+      "name": "192_027.step",
+      "axis": "x",
+      "kind": "bore",
+      "angle": -47.51206239800376,
+      "tx": [
+        -104082431.4270683,
+        1817722027.8146446,
+        504542948.73085994
+      ],
+      "sha256": "42ba784ef2b52d1c43dc26f6cdbca1e641a983ac1f3b2c963bd74723d47eaa8a",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8052838719893,
+      "failures": [
+        [
+          0,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          2,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          3,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          12,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          21,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          31,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          33,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          35,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          56,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          57,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          58,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          68,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -4.5069545649312204e-05,
+      "edge_tol": 8.174017243256568e-07
+    },
+    {
+      "group": 192,
+      "name": "192_028.step",
+      "axis": "x",
+      "kind": "shell",
+      "angle": -47.51206239800376,
+      "tx": [
+        -104082431.4270683,
+        1817722027.8146446,
+        504542948.73085994
+      ],
+      "sha256": "9abe92fd3929d0f11a0a1fcc2e272f052e272fffcbdb5f960b0a74030ef3580a",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.6459959309813,
+      "failures": [
+        [
+          27,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          39,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          40,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          41,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          62,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -7.362867535221085e-06,
+      "edge_tol": 8.307396911600233e-07
+    },
+    {
+      "group": 192,
+      "name": "192_029.step",
+      "axis": "x",
+      "kind": "cylinder",
+      "angle": -47.51206239800376,
+      "tx": [
+        -104082431.4270683,
+        1817722027.8146446,
+        504542948.73085994
+      ],
+      "sha256": "93a6dcde249f801ed87959d7742f1ccc400706a2adfa1276889eb6b4fdc95374",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.1946601634048,
+      "failures": [
+        [
+          29,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          41,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          51,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          69,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          77,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -1.0895060313487193e-05,
+      "edge_tol": 4.045369535451482e-07
+    },
+    {
+      "group": 192,
+      "name": "192_030.step",
+      "axis": "x",
+      "kind": "bore",
+      "angle": -19.30063762576745,
+      "tx": [
+        2151058678.7521443,
+        -94465204.36327788,
+        -28204770.978682347
+      ],
+      "sha256": "7865ecfc2ce8fcc9c88e5705fa6fc761d03d58d8a610facf407fcd46b3040713",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805331522857,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 2.5813219508563634e-06,
+      "edge_tol": 4.809136713663187e-07
+    },
+    {
+      "group": 192,
+      "name": "192_031.step",
+      "axis": "x",
+      "kind": "shell",
+      "angle": -19.30063762576745,
+      "tx": [
+        2151058678.7521443,
+        -94465204.36327788,
+        -28204770.978682347
+      ],
+      "sha256": "d8af19ba63848a3a416f453c6cd44bb13ebd7e9a92726d2fcf99744ae5cbdae3",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64600070338386,
+      "failures": [
+        [
+          3,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -2.5904649589847395e-06,
+      "edge_tol": 4.777723507308012e-07
+    },
+    {
+      "group": 192,
+      "name": "192_032.step",
+      "axis": "x",
+      "kind": "cylinder",
+      "angle": -19.30063762576745,
+      "tx": [
+        2151058678.7521443,
+        -94465204.36327788,
+        -28204770.978682347
+      ],
+      "sha256": "af6edc0a2f5855901aeba09089b28e0e2f107199b062c1a9b645611e972dbbd9",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.1946687454779,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -2.3129871919991274e-06,
+      "edge_tol": 1e-07
+    },
+    {
+      "group": 192,
+      "name": "192_033.step",
+      "axis": "x",
+      "kind": "bore",
+      "angle": 10.402660554687799,
+      "tx": [
+        2634314944.2422276,
+        -26689509.406758737,
+        1049907931.90019
+      ],
+      "sha256": "b8bf431c99ca1f710428c444efe04a254404d2d4648582f508273737dd8baffd",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805296043335,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -3.289820006102673e-05,
+      "edge_tol": 7.277272664445192e-07
+    },
+    {
+      "group": 192,
+      "name": "192_034.step",
+      "axis": "x",
+      "kind": "shell",
+      "angle": 10.402660554687799,
+      "tx": [
+        2634314944.2422276,
+        -26689509.406758737,
+        1049907931.90019
+      ],
+      "sha256": "9ebbaaa1c102c23cb64619ef738764ae65a967e3ed22b6e7172b5b3610a9454e",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64600692012553,
+      "failures": [
+        [
+          1,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          29,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          30,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          58,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 3.6262767082462233e-06,
+      "edge_tol": 4.820665976151308e-07
+    },
+    {
+      "group": 192,
+      "name": "192_035.step",
+      "axis": "x",
+      "kind": "cylinder",
+      "angle": 10.402660554687799,
+      "tx": [
+        2634314944.2422276,
+        -26689509.406758737,
+        1049907931.90019
+      ],
+      "sha256": "ce10c5126035e653057f00a42ec16c38354c60c2cb7d5d2b0dbbcdb75c589b61",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19467707223097,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 6.013765869283816e-06,
+      "edge_tol": 4.792949154603627e-07
+    },
+    {
+      "group": 192,
+      "name": "192_036.step",
+      "axis": "x",
+      "kind": "bore",
+      "angle": 88.17866557301494,
+      "tx": [
+        321065883.6266322,
+        73701622.87810844,
+        2533686385.0006638
+      ],
+      "sha256": "dd07b5c9142fb970923fe3f84187c1d9d4c9015948983420567f97bdd52f4e41",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805400354523,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 7.14129880634573e-05,
+      "edge_tol": 1.0666673853084422e-06
+    },
+    {
+      "group": 192,
+      "name": "192_037.step",
+      "axis": "x",
+      "kind": "shell",
+      "angle": 88.17866557301494,
+      "tx": [
+        321065883.6266322,
+        73701622.87810844,
+        2533686385.0006638
+      ],
+      "sha256": "6b1ba4eaf2e6c9454dda94c031470f05391e12dd25824c784cd5874cc26240d0",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.66610273973302,
+      "failures": [
+        [
+          28,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          60,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.020099445884198985,
+      "edge_tol": 0.0009209266036082345
+    },
+    {
+      "group": 192,
+      "name": "192_038.step",
+      "axis": "x",
+      "kind": "cylinder",
+      "angle": 88.17866557301494,
+      "tx": [
+        321065883.6266322,
+        73701622.87810844,
+        2533686385.0006638
+      ],
+      "sha256": "f8273c0180e681f1a22c961ada50c11b6d905e588581d0c376dfc7057ef62afa",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.22515355968667,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 0.030482501221570146,
+      "edge_tol": 0.0011659581707218203
+    },
+    {
+      "group": 192,
+      "name": "192_039.step",
+      "axis": "x",
+      "kind": "bore",
+      "angle": 167.62322664558758,
+      "tx": [
+        67105757.922155894,
+        -1427998894.8906646,
+        1440831250.870355
+      ],
+      "sha256": "3edb258dfb3ef44fc23ec671aa3573035fcbb9cc4f0ad59f780a6a477fa1bcdf",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8052411236313,
+      "failures": [
+        [
+          7,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          63,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -8.781790370449016e-05,
+      "edge_tol": 1.018534801644681e-06
+    },
+    {
+      "group": 192,
+      "name": "192_040.step",
+      "axis": "x",
+      "kind": "shell",
+      "angle": 167.62322664558758,
+      "tx": [
+        67105757.922155894,
+        -1427998894.8906646,
+        1440831250.870355
+      ],
+      "sha256": "a7a5435f14627afbb351ddbea62cc367f7abd45c267e3432985f5cd5ab8bb78c",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64599973324272,
+      "failures": [
+        [
+          31,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          41,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -3.56060610329223e-06,
+      "edge_tol": 9.795273998575862e-07
+    },
+    {
+      "group": 192,
+      "name": "192_041.step",
+      "axis": "x",
+      "kind": "cylinder",
+      "angle": 167.62322664558758,
+      "tx": [
+        67105757.922155894,
+        -1427998894.8906646,
+        1440831250.870355
+      ],
+      "sha256": "2547b5d9d726e8770a039461c9973758ed68d0bbff681c0209232171720f8050",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466572488895,
+      "failures": [
+        [
+          41,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -5.3335761549533345e-06,
+      "edge_tol": 2.3842096328735353e-07
+    },
+    {
+      "group": 192,
+      "name": "192_042.step",
+      "axis": "x",
+      "kind": "bore",
+      "angle": -77.419992135587,
+      "tx": [
+        -2427491353.0839033,
+        1720578427.5900352,
+        -609236669.9205937
+      ],
+      "sha256": "5937ff4c81c2e85ae5cd40f57c15f51dad4125953699d625a6fbb7cd11694cf0",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8053891831676,
+      "failures": [
+        [
+          67,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 6.024163258189219e-05,
+      "edge_tol": 8.596390082780705e-07
+    },
+    {
+      "group": 192,
+      "name": "192_043.step",
+      "axis": "x",
+      "kind": "shell",
+      "angle": -77.419992135587,
+      "tx": [
+        -2427491353.0839033,
+        1720578427.5900352,
+        -609236669.9205937
+      ],
+      "sha256": "21dce70f18d1fd1f29330b324acfe6bfbdc7d06cdba8c203dfc7736599827a25",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.6460121235465,
+      "failures": [
+        [
+          35,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 8.829697691226102e-06,
+      "edge_tol": 6.743563196700664e-07
+    },
+    {
+      "group": 192,
+      "name": "192_044.step",
+      "axis": "x",
+      "kind": "cylinder",
+      "angle": -77.419992135587,
+      "tx": [
+        -2427491353.0839033,
+        1720578427.5900352,
+        -609236669.9205937
+      ],
+      "sha256": "df10a5dc0256ea3137dddcbbd17628ad90ca9d9a5f887322534e9c6cb8a464e1",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19468411984667,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 1.3061381565648844e-05,
+      "edge_tol": 4.768419265747071e-07
+    },
+    {
+      "group": 192,
+      "name": "192_045.step",
+      "axis": "x",
+      "kind": "bore",
+      "angle": 0.17168786999084773,
+      "tx": [
+        -1946060630.8113518,
+        657168499.4467697,
+        -1157308167.1119819
+      ],
+      "sha256": "a2c52190aeec1d16598fb216eea195f416d381f8c94c5c7bb1b1d8330a18f1de",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8052964826857,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -3.24588493185729e-05,
+      "edge_tol": 7.152628898620606e-07
+    },
+    {
+      "group": 192,
+      "name": "192_046.step",
+      "axis": "x",
+      "kind": "shell",
+      "angle": 0.17168786999084773,
+      "tx": [
+        -1946060630.8113518,
+        657168499.4467697,
+        -1157308167.1119819
+      ],
+      "sha256": "96a39036f6fcec8bfc622c71bb564347426b86c46938c0b091e28010aff13c63",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64600099764186,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -2.296206957907998e-06,
+      "edge_tol": 1.1921048164367677e-07
+    },
+    {
+      "group": 192,
+      "name": "192_047.step",
+      "axis": "x",
+      "kind": "cylinder",
+      "angle": 0.17168786999084773,
+      "tx": [
+        -1946060630.8113518,
+        657168499.4467697,
+        -1157308167.1119819
+      ],
+      "sha256": "300f9c0b4859e425aee4fc753a32ec66bfaefa832753409f02825f15a91fd088",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466812811953,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -2.930345573304294e-06,
+      "edge_tol": 1.1921048164367677e-07
+    },
+    {
+      "group": 192,
+      "name": "192_048.step",
+      "axis": "x",
+      "kind": "bore",
+      "angle": 23.062113899799385,
+      "tx": [
+        2964872563.4757457,
+        2877595604.281029,
+        759919820.0503073
+      ],
+      "sha256": "3a328c7a3c341149aaa076446d66cd034c12b2df85ed5d44c726a48d3970fb8a",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805265436692,
+      "failures": [
+        [
+          1,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          59,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -6.350484295580827e-05,
+      "edge_tol": 6.848120799260728e-07
+    },
+    {
+      "group": 192,
+      "name": "192_049.step",
+      "axis": "x",
+      "kind": "shell",
+      "angle": 23.062113899799385,
+      "tx": [
+        2964872563.4757457,
+        2877595604.281029,
+        759919820.0503073
+      ],
+      "sha256": "7de510ab58410a13d6337deed83c480d621129228063fd558783b037efd90cae",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.5532186403372,
+      "failures": [
+        [
+          63,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.09278465351161458,
+      "edge_tol": 0.0032688992404098878
+    },
+    {
+      "group": 192,
+      "name": "192_050.step",
+      "axis": "x",
+      "kind": "cylinder",
+      "angle": 23.062113899799385,
+      "tx": [
+        2964872563.4757457,
+        2877595604.281029,
+        759919820.0503073
+      ],
+      "sha256": "b972d1e1c30a78f8096b65849809b2dd8da87e947d6f82f7bdfc5f5bc1c58219",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19465762354656,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -1.3434918542998275e-05,
+      "edge_tol": 6.848120799260728e-07
+    },
+    {
+      "group": 192,
+      "name": "192_051.step",
+      "axis": "x",
+      "kind": "bore",
+      "angle": 67.59680921417234,
+      "tx": [
+        1397574090.5236025,
+        2286909997.992865,
+        149007282.9201985
+      ],
+      "sha256": "8c7cfc46fd67de831df22d6f154b4bced9219d96f60a71d94a04d96cf069f126",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8053677029286,
+      "failures": [
+        [
+          2,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          7,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          72,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 3.8761393625463825e-05,
+      "edge_tol": 1.0293775044876896e-06
+    },
+    {
+      "group": 192,
+      "name": "192_052.step",
+      "axis": "x",
+      "kind": "shell",
+      "angle": 67.59680921417234,
+      "tx": [
+        1397574090.5236025,
+        2286909997.992865,
+        149007282.9201985
+      ],
+      "sha256": "e7b4f6a64dcfac56246a9170f48b8ef407887efacf3fcf9c5ba1a3fcdb4a35c5",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64599583724592,
+      "failures": [
+        [
+          60,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          61,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -7.456602901356746e-06,
+      "edge_tol": 5.092674008223405e-07
+    },
+    {
+      "group": 192,
+      "name": "192_053.step",
+      "axis": "x",
+      "kind": "cylinder",
+      "angle": 67.59680921417234,
+      "tx": [
+        1397574090.5236025,
+        2286909997.992865,
+        149007282.9201985
+      ],
+      "sha256": "a63dfd1c193ed71ec58adc4f28402dc280703a57050d1c4b7def7e5f61e71442",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466034775309,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -1.0710712018635604e-05,
+      "edge_tol": 4.851515109630128e-07
+    },
+    {
+      "group": 192,
+      "name": "192_054.step",
+      "axis": "y",
+      "kind": "bore",
+      "angle": 86.37195644830757,
+      "tx": [
+        2541328104.5683594,
+        1599511228.8234577,
+        188801323.50590095
+      ],
+      "sha256": "91c35dfa619f0e6028aef860cbbe512dfd968b5e780a1fe532d4286f268ed729",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8051447015087,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -0.00018424002632855263,
+      "edge_tol": 9.555447014616023e-07
+    },
+    {
+      "group": 192,
+      "name": "192_055.step",
+      "axis": "y",
+      "kind": "shell",
+      "angle": 86.37195644830757,
+      "tx": [
+        2541328104.5683594,
+        1599511228.8234577,
+        188801323.50590095
+      ],
+      "sha256": "23f913f4e4f1cf555ae425a6e4ac9722939b684d1774ee7a55a639c34430054d",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64601171829554,
+      "failures": [
+        [
+          62,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 8.424446718890977e-06,
+      "edge_tol": 5.092674008223405e-07
+    },
+    {
+      "group": 192,
+      "name": "192_056.step",
+      "axis": "y",
+      "kind": "cylinder",
+      "angle": 86.37195644830757,
+      "tx": [
+        2541328104.5683594,
+        1599511228.8234577,
+        188801323.50590095
+      ],
+      "sha256": "3e8b7098c38d7237af4c5394d0c011f21423ce5f677c2b734f7aa091c42b7221",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.1946774044921,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 6.3460269927873014e-06,
+      "edge_tol": 2.4575870374881726e-07
+    },
+    {
+      "group": 192,
+      "name": "192_057.step",
+      "axis": "y",
+      "kind": "bore",
+      "angle": -65.99180209355265,
+      "tx": [
+        2444627371.022829,
+        1706310291.2650585,
+        -2326848500.0097985
+      ],
+      "sha256": "bd23cf00a0e6bb91bca6adc22bf6f856eec2c602f6d828b39ec0099a999dae8c",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8053604829538,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 3.1541418820779654e-05,
+      "edge_tol": 1.0662509623430086e-06
+    },
+    {
+      "group": 192,
+      "name": "192_058.step",
+      "axis": "y",
+      "kind": "shell",
+      "angle": -65.99180209355265,
+      "tx": [
+        2444627371.022829,
+        1706310291.2650585,
+        -2326848500.0097985
+      ],
+      "sha256": "89d047c4e82ff22e6bda01e155fe062a43dec2741947a270fcd1cec6e45c1a10",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.6460065379634,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 3.244114566314238e-06,
+      "edge_tol": 7.152628898620606e-07
+    },
+    {
+      "group": 192,
+      "name": "192_059.step",
+      "axis": "y",
+      "kind": "cylinder",
+      "angle": -65.99180209355265,
+      "tx": [
+        2444627371.022829,
+        1706310291.2650585,
+        -2326848500.0097985
+      ],
+      "sha256": "dd6b2883b19a6dfeb6d22ca205f53fca46fbcd391dbbdd2bb84427d01026fb75",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19467678164693,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 5.723181828898305e-06,
+      "edge_tol": 4.768419265747071e-07
+    },
+    {
+      "group": 192,
+      "name": "192_060.step",
+      "axis": "y",
+      "kind": "bore",
+      "angle": 170.1115751075526,
+      "tx": [
+        -1536542303.7786114,
+        -1096754266.2829223,
+        -1059807433.3307089
+      ],
+      "sha256": "84af71e1eacd73c5e044568c548d675088088cde3f63d39bb191f997a9c7be74",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805451275784,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 0.00012233424899932288,
+      "edge_tol": 9.902366315313224e-07
+    },
+    {
+      "group": 192,
+      "name": "192_061.step",
+      "axis": "y",
+      "kind": "shell",
+      "angle": 170.1115751075526,
+      "tx": [
+        -1536542303.7786114,
+        -1096754266.2829223,
+        -1059807433.3307089
+      ],
+      "sha256": "7f53bd49c3a5c8725200b97a124fa3c1c5450347244b015ef2a19785258a3bd8",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64599997979025,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -3.3140585742330586e-06,
+      "edge_tol": 9.902366315313224e-07
+    },
+    {
+      "group": 192,
+      "name": "192_062.step",
+      "axis": "y",
+      "kind": "cylinder",
+      "angle": 170.1115751075526,
+      "tx": [
+        -1536542303.7786114,
+        -1096754266.2829223,
+        -1059807433.3307089
+      ],
+      "sha256": "b2e8c573d9fa95f12e9dbfa7287c601e7789704aff0e6ef976c224bc26b55b84",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.1946587408754,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -1.2317589693111586e-05,
+      "edge_tol": 9.902366315313224e-07
+    },
+    {
+      "group": 192,
+      "name": "192_063.step",
+      "axis": "y",
+      "kind": "bore",
+      "angle": 165.03662046424228,
+      "tx": [
+        1216817243.2971768,
+        -932338322.4169328,
+        -1090690229.0913577
+      ],
+      "sha256": "8f60479db3a0cef376b082309729783459d449679c0e6b8d9b683915b0ffa772",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8052721312743,
+      "failures": [
+        [
+          5,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          66,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -5.681026073034445e-05,
+      "edge_tol": 9.83034814995269e-07
+    },
+    {
+      "group": 192,
+      "name": "192_064.step",
+      "axis": "y",
+      "kind": "shell",
+      "angle": 165.03662046424228,
+      "tx": [
+        1216817243.2971768,
+        -932338322.4169328,
+        -1090690229.0913577
+      ],
+      "sha256": "3f7842b8c83efdd8b915f7935ca5e0b2f509d43ccf7bf429893d2ef7abc6f293",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64599802044268,
+      "failures": [
+        [
+          47,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          56,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -5.273406145533954e-06,
+      "edge_tol": 7.633195243686704e-07
+    },
+    {
+      "group": 192,
+      "name": "192_065.step",
+      "axis": "y",
+      "kind": "cylinder",
+      "angle": 165.03662046424228,
+      "tx": [
+        1216817243.2971768,
+        -932338322.4169328,
+        -1090690229.0913577
+      ],
+      "sha256": "a250f547eae9bddd9ba2ffe88a9d34e180455f33df81a4772e54f4df669d4ce2",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.194665908422,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -5.150043108415048e-06,
+      "edge_tol": 4.768419265747071e-07
+    },
+    {
+      "group": 192,
+      "name": "192_066.step",
+      "axis": "y",
+      "kind": "bore",
+      "angle": 127.1821372182074,
+      "tx": [
+        -1215059523.81967,
+        1675822960.453564,
+        -217624824.80441082
+      ],
+      "sha256": "b0d71b86c7189d2996b1748f1b0fdb3e0c3bd78297479a1357269021cbbc4ecf",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805326390436,
+      "failures": [
+        [
+          13,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          61,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -2.551098987169098e-06,
+      "edge_tol": 5.339578399627683e-07
+    },
+    {
+      "group": 192,
+      "name": "192_067.step",
+      "axis": "y",
+      "kind": "shell",
+      "angle": 127.1821372182074,
+      "tx": [
+        -1215059523.81967,
+        1675822960.453564,
+        -217624824.80441082
+      ],
+      "sha256": "81f28cbd90069f50e3be0f4ba8997257f2dd84b5afb1f31b20089d778006811e",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.6459944389635,
+      "failures": [
+        [
+          1,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          34,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          61,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -8.85488532276213e-06,
+      "edge_tol": 3.5887107237392916e-07
+    },
+    {
+      "group": 192,
+      "name": "192_068.step",
+      "axis": "y",
+      "kind": "cylinder",
+      "angle": 127.1821372182074,
+      "tx": [
+        -1215059523.81967,
+        1675822960.453564,
+        -217624824.80441082
+      ],
+      "sha256": "20465eba4d99ca92c9b1e666808cf321a4575711a68796fc52c4ec09902a144b",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.22657839546557,
+      "failures": [
+        [
+          56,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.031907337000461666,
+      "edge_tol": 0.0015567939505652848
+    },
+    {
+      "group": 192,
+      "name": "192_069.step",
+      "axis": "y",
+      "kind": "bore",
+      "angle": 43.48170058518431,
+      "tx": [
+        1737617744.3320363,
+        2838471629.6200275,
+        -2235875279.9685683
+      ],
+      "sha256": "b2caa74073291cc8f7e949b8b9798afe627519e99745fa61b28eca2b64514f10",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.9038738176637,
+      "failures": [
+        [
+          64,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.09854487612869889,
+      "edge_tol": 0.003144539001807393
+    },
+    {
+      "group": 192,
+      "name": "192_070.step",
+      "axis": "y",
+      "kind": "shell",
+      "angle": 43.48170058518431,
+      "tx": [
+        1737617744.3320363,
+        2838471629.6200275,
+        -2235875279.9685683
+      ],
+      "sha256": "1b1089a5f4cd99093695cfea7835c80341fed43cf22b6d80c1dde20b9315d2b6",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.28439629456082,
+      "failures": [
+        [
+          7,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          32,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          56,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.361606999288,
+      "edge_tol": 0.002771253337154169
+    },
+    {
+      "group": 192,
+      "name": "192_071.step",
+      "axis": "y",
+      "kind": "cylinder",
+      "angle": 43.48170058518431,
+      "tx": [
+        1737617744.3320363,
+        2838471629.6200275,
+        -2235875279.9685683
+      ],
+      "sha256": "bad2263e295453f02ad3eee7c46926bc66247d9109ebef29ce8d1d6a57984ac7",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19468187697254,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 1.081850743389623e-05,
+      "edge_tol": 9.83034814995269e-07
+    },
+    {
+      "group": 192,
+      "name": "192_072.step",
+      "axis": "y",
+      "kind": "bore",
+      "angle": -30.485384057500823,
+      "tx": [
+        -1820879067.656809,
+        1466122639.9287336,
+        861750226.8005124
+      ],
+      "sha256": "0ffa66b50de7525556b51d0da92ca3629f9180a2a17a8c05035e76a3382e758b",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805321237425,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -7.704109975747997e-06,
+      "edge_tol": 7.996882217572563e-07
+    },
+    {
+      "group": 192,
+      "name": "192_073.step",
+      "axis": "y",
+      "kind": "shell",
+      "angle": -30.485384057500823,
+      "tx": [
+        -1820879067.656809,
+        1466122639.9287336,
+        861750226.8005124
+      ],
+      "sha256": "d4049798e7e93651b1b5ec4ad434a5c239de83568191937d1ab38b893ea4df37",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64481934860336,
+      "failures": [
+        [
+          5,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          8,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          28,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          35,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          56,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.0011839452454580623,
+      "edge_tol": 0.0014698179597832709
+    },
+    {
+      "group": 192,
+      "name": "192_074.step",
+      "axis": "y",
+      "kind": "cylinder",
+      "angle": -30.485384057500823,
+      "tx": [
+        -1820879067.656809,
+        1466122639.9287336,
+        861750226.8005124
+      ],
+      "sha256": "e6e26ac77a03705722a59d27dc7abb0e898742f5ac552b1e0ccdad9077cb409d",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19468022527957,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 9.166814464833806e-06,
+      "edge_tol": 7.539532859194234e-07
+    },
+    {
+      "group": 192,
+      "name": "192_075.step",
+      "axis": "y",
+      "kind": "bore",
+      "angle": 173.9326965267678,
+      "tx": [
+        -98574713.03034826,
+        917465266.2109928,
+        647156840.8789645
+      ],
+      "sha256": "98eb98960bbed684e7c6895c02f643f70407f1ebbf0cc3486e41e211776ad0c8",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8053240870004,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -4.854534608966787e-06,
+      "edge_tol": 1.3328137029287607e-07
+    },
+    {
+      "group": 192,
+      "name": "192_076.step",
+      "axis": "y",
+      "kind": "shell",
+      "angle": 173.9326965267678,
+      "tx": [
+        -98574713.03034826,
+        917465266.2109928,
+        647156840.8789645
+      ],
+      "sha256": "36370c113bba6d915736449b594df6614ba5c21335a9c7730bb3e3df08c37dc7",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64600283072366,
+      "failures": [
+        [
+          2,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          3,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          32,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          59,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -4.6312516133184545e-07,
+      "edge_tol": 1.3328137029287607e-07
+    },
+    {
+      "group": 192,
+      "name": "192_077.step",
+      "axis": "y",
+      "kind": "cylinder",
+      "angle": 173.9326965267678,
+      "tx": [
+        -98574713.03034826,
+        917465266.2109928,
+        647156840.8789645
+      ],
+      "sha256": "04f320fdcd517cbcbfc6af3d8d4f394105c1bfaf428ac742315af03ed4680a85",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19467038162193,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -6.76843171731889e-07,
+      "edge_tol": 1.2287935187440863e-07
+    },
+    {
+      "group": 192,
+      "name": "192_078.step",
+      "axis": "y",
+      "kind": "bore",
+      "angle": 51.39304320467903,
+      "tx": [
+        -1940530139.1074731,
+        -2550417186.5485177,
+        717537489.6192932
+      ],
+      "sha256": "85e2a9bd174ba2bfcae1d03d529bfe9a9329f94566cbf2c3db808bcdb0beccf4",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8052707922966,
+      "failures": [
+        [
+          49,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -5.8149238384430646e-05,
+      "edge_tol": 7.539532859194234e-07
+    },
+    {
+      "group": 192,
+      "name": "192_079.step",
+      "axis": "y",
+      "kind": "shell",
+      "angle": 51.39304320467903,
+      "tx": [
+        -1940530139.1074731,
+        -2550417186.5485177,
+        717537489.6192932
+      ],
+      "sha256": "dc0ad872fa7fd0254441f703aa2e0d955b7d13f1b8193d224d2a5f3eed6c5024",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.66869556347447,
+      "failures": [
+        [
+          35,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.02269226962565085,
+      "edge_tol": 0.0020946726654311634
+    },
+    {
+      "group": 192,
+      "name": "192_080.step",
+      "axis": "y",
+      "kind": "cylinder",
+      "angle": 51.39304320467903,
+      "tx": [
+        -1940530139.1074731,
+        -2550417186.5485177,
+        717537489.6192932
+      ],
+      "sha256": "35eb73d81c6162ba58c54647714d43e66270ea4d4ddce2a1abbbe22767b7000e",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.1946713743597,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 3.1589459581482515e-07,
+      "edge_tol": 4.915174074976345e-07
+    },
+    {
+      "group": 192,
+      "name": "192_081.step",
+      "axis": "y",
+      "kind": "bore",
+      "angle": 59.01902713538624,
+      "tx": [
+        -709133849.1964195,
+        -2694625141.801838,
+        435484608.5431605
+      ],
+      "sha256": "6e36ce0b7fac2baaa1a94b8dd0723fea4d99626e3dc4abcb21bfdc6244388ae2",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8053087927078,
+      "failures": [
+        [
+          6,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          7,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          63,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          69,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -2.0148827161392546e-05,
+      "edge_tol": 1.685890799175166e-07
+    },
+    {
+      "group": 192,
+      "name": "192_082.step",
+      "axis": "y",
+      "kind": "shell",
+      "angle": 59.01902713538624,
+      "tx": [
+        -709133849.1964195,
+        -2694625141.801838,
+        435484608.5431605
+      ],
+      "sha256": "4073505ded3b94c741ddbcd35f206014582a2adb248375c0211477abc048c1c4",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.61813926843374,
+      "failures": [
+        [
+          21,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          30,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          32,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          56,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          60,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.02786402541508437,
+      "edge_tol": 0.0015210655974774773
+    },
+    {
+      "group": 192,
+      "name": "192_083.step",
+      "axis": "y",
+      "kind": "cylinder",
+      "angle": 59.01902713538624,
+      "tx": [
+        -709133849.1964195,
+        -2694625141.801838,
+        435484608.5431605
+      ],
+      "sha256": "1c9fc3e9ccda4a83fe2d192e75640c5c5e65096d9441c98240b085024c174422",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466967283998,
+      "failures": [
+        [
+          21,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -1.3856251257493568e-06,
+      "edge_tol": 4.805528146550675e-07
+    },
+    {
+      "group": 192,
+      "name": "192_084.step",
+      "axis": "y",
+      "kind": "bore",
+      "angle": 156.63127935783154,
+      "tx": [
+        955667320.9679296,
+        2473503766.8298235,
+        1911323516.8166697
+      ],
+      "sha256": "8d4a764d119934b92024e4b168db989c5b117e6a037c136148fbb8c2aa6a804a",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805260122574,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -6.881896092636453e-05,
+      "edge_tol": 5.331254811715043e-07
+    },
+    {
+      "group": 192,
+      "name": "192_085.step",
+      "axis": "y",
+      "kind": "shell",
+      "angle": 156.63127935783154,
+      "tx": [
+        955667320.9679296,
+        2473503766.8298235,
+        1911323516.8166697
+      ],
+      "sha256": "c9cd91206b8b6b9564c552216a13836e8d034413d2b3ef6fb02fa345e491d35b",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.65799230633417,
+      "failures": [
+        [
+          3,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          58,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.01198901248534412,
+      "edge_tol": 0.0025258702138160846
+    },
+    {
+      "group": 192,
+      "name": "192_086.step",
+      "axis": "y",
+      "kind": "cylinder",
+      "angle": 156.63127935783154,
+      "tx": [
+        955667320.9679296,
+        2473503766.8298235,
+        1911323516.8166697
+      ],
+      "sha256": "a5b2b067489f82c986167f256bb11b894035c26c52fc97b8dfee71c238ab7947",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466503855745,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -6.019907658583179e-06,
+      "edge_tol": 5.331254811715043e-07
+    },
+    {
+      "group": 192,
+      "name": "192_087.step",
+      "axis": "y",
+      "kind": "bore",
+      "angle": -138.68860097594154,
+      "tx": [
+        1034985627.6246631,
+        -2724078360.8403597,
+        547144788.0114666
+      ],
+      "sha256": "362a9a5b631b5c98822c9e48ad6c69aaaf9e24a33d3fc5b3a42581d68ed9f068",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8053403075646,
+      "failures": [
+        [
+          68,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 1.1366029639248154e-05,
+      "edge_tol": 5.331254811715043e-07
+    },
+    {
+      "group": 192,
+      "name": "192_088.step",
+      "axis": "y",
+      "kind": "shell",
+      "angle": -138.68860097594154,
+      "tx": [
+        1034985627.6246631,
+        -2724078360.8403597,
+        547144788.0114666
+      ],
+      "sha256": "f205b5839362c994df1e3fca7e34583da66a4226b76d50f5b0f8c4a34b29f558",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.31281852895566,
+      "failures": [
+        [
+          28,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          35,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          60,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.3331847648931614,
+      "edge_tol": 0.0014142717605282566
+    },
+    {
+      "group": 192,
+      "name": "192_089.step",
+      "axis": "y",
+      "kind": "cylinder",
+      "angle": -138.68860097594154,
+      "tx": [
+        1034985627.6246631,
+        -2724078360.8403597,
+        547144788.0114666
+      ],
+      "sha256": "d9d92a71fa0292815526bf91ac3e512ece00df53491fb9dcbdedb625a58bfda4",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19467260610463,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 1.547639527643696e-06,
+      "edge_tol": 4.915174074976345e-07
+    },
+    {
+      "group": 192,
+      "name": "192_090.step",
+      "axis": "y",
+      "kind": "bore",
+      "angle": 12.370456809793069,
+      "tx": [
+        -2454115013.1388793,
+        -2122035066.8781016,
+        756296623.3197974
+      ],
+      "sha256": "bd3ef4f9806fbf2c3656a892bd38f73a316325c5ea11cfe1be930e18d567b44d",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.805316785935,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -1.2155599961261032e-05,
+      "edge_tol": 9.902366315313224e-07
+    },
+    {
+      "group": 192,
+      "name": "192_091.step",
+      "axis": "y",
+      "kind": "shell",
+      "angle": 12.370456809793069,
+      "tx": [
+        -2454115013.1388793,
+        -2122035066.8781016,
+        756296623.3197974
+      ],
+      "sha256": "3f81865c9f484f410e0b1863452d4ca72e905fbd13d6a6eb0e28a7f686e153ec",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.68498424604704,
+      "failures": [
+        [
+          5,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.038980952198215846,
+      "edge_tol": 0.001908795402949362
+    },
+    {
+      "group": 192,
+      "name": "192_092.step",
+      "axis": "y",
+      "kind": "cylinder",
+      "angle": 12.370456809793069,
+      "tx": [
+        -2454115013.1388793,
+        -2122035066.8781016,
+        756296623.3197974
+      ],
+      "sha256": "344e4a83e83ec00ce7e64d1681dad3ad883a2110a77837415397167b21344592",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19465977503754,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -1.1283427568287152e-05,
+      "edge_tol": 5.331254811715043e-07
+    },
+    {
+      "group": 192,
+      "name": "192_093.step",
+      "axis": "y",
+      "kind": "bore",
+      "angle": 118.63548220298748,
+      "tx": [
+        -2770540398.447106,
+        -1160891646.722122,
+        2180015148.316708
+      ],
+      "sha256": "5e543f6750b048ca06c26778e158bbfdb32e2e0a65f0c2460495c8554e1696e7",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8054432181777,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 0.00011427664276197902,
+      "edge_tol": 1.092582111528585e-06
+    },
+    {
+      "group": 192,
+      "name": "192_094.step",
+      "axis": "y",
+      "kind": "shell",
+      "angle": 118.63548220298748,
+      "tx": [
+        -2770540398.447106,
+        -1160891646.722122,
+        2180015148.316708
+      ],
+      "sha256": "d2bf69c90d099c8f7a45688dbd8dcd6564db7bb70d427a669e24943ef3041a7f",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64600511335956,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 1.8195107429619384e-06,
+      "edge_tol": 1.7841791168917701e-06
+    },
+    {
+      "group": 192,
+      "name": "192_095.step",
+      "axis": "y",
+      "kind": "cylinder",
+      "angle": 118.63548220298748,
+      "tx": [
+        -2770540398.447106,
+        -1160891646.722122,
+        2180015148.316708
+      ],
+      "sha256": "0e0b525e82494f2ad68e8893eb2cfbe578a3f5b3a3238b3c91657e90944c0e28",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.1946752207736,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": 4.162308499644496e-06,
+      "edge_tol": 6.743563196700664e-07
+    },
+    {
+      "group": 192,
+      "name": "192_096.step",
+      "axis": "y",
+      "kind": "bore",
+      "angle": -107.63237157061532,
+      "tx": [
+        -409624372.31625515,
+        2452026372.9025135,
+        1760854271.9106941
+      ],
+      "sha256": "0ce8a366134d2d39c1db72c76849a4d2c922b915c3d13870a9a7e6eca686e1a4",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8053289009015,
+      "failures": [
+        [
+          8,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          9,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          36,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -4.0633494791109115e-08,
+      "edge_tol": 9.99165907191417e-07
+    },
+    {
+      "group": 192,
+      "name": "192_097.step",
+      "axis": "y",
+      "kind": "shell",
+      "angle": -107.63237157061532,
+      "tx": [
+        -409624372.31625515,
+        2452026372.9025135,
+        1760854271.9106941
+      ],
+      "sha256": "de4452ff5e93e05d7f5e9fee15a79e114f685bc3818f7bb5ac69833a21063913",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64600375198637,
+      "failures": [
+        [
+          4,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 4.5813754923074157e-07,
+      "edge_tol": 9.098345140128715e-07
+    },
+    {
+      "group": 192,
+      "name": "192_098.step",
+      "axis": "y",
+      "kind": "cylinder",
+      "angle": -107.63237157061532,
+      "tx": [
+        -409624372.31625515,
+        2452026372.9025135,
+        1760854271.9106941
+      ],
+      "sha256": "a1c454df3aee7b6c2781beefb50b750dbbfb9f7f88289dfa0d2d6c65aac5ff1f",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19466951679362,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -1.541671480254081e-06,
+      "edge_tol": 5.364471673965454e-07
+    },
+    {
+      "group": 192,
+      "name": "192_099.step",
+      "axis": "y",
+      "kind": "bore",
+      "angle": -41.324153660108465,
+      "tx": [
+        201387509.53691974,
+        -174630850.18826962,
+        2975365805.2173257
+      ],
+      "sha256": "8d7f6d880fbbd81e3f31ef4e24332dc5fa89f078d442d0cf6e36a144f3138156",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8053660801415,
+      "failures": [
+        [
+          0,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          5,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          9,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          21,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          42,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          45,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          58,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          77,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 3.713860655807366e-05,
+      "edge_tol": 6.364098204859395e-07
+    },
+    {
+      "group": 192,
+      "name": "192_100.step",
+      "axis": "y",
+      "kind": "shell",
+      "angle": -41.324153660108465,
+      "tx": [
+        201387509.53691974,
+        -174630850.18826962,
+        2975365805.2173257
+      ],
+      "sha256": "1b3ad3731a931c7954c415df6ebb184c42f4893d190ec2995844274827a59267",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64600605413762,
+      "failures": [
+        [
+          0,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          4,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          27,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          29,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          32,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          33,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          63,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          65,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          72,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          81,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 2.760288793979271e-06,
+      "edge_tol": 1.0666673853084422e-06
+    },
+    {
+      "group": 192,
+      "name": "192_101.step",
+      "axis": "y",
+      "kind": "cylinder",
+      "angle": -41.324153660108465,
+      "tx": [
+        201387509.53691974,
+        -174630850.18826962,
+        2975365805.2173257
+      ],
+      "sha256": "60d467f2b63e01d7a243bdf4ccb78265f42d462ad1ff77407bda2b99a9586708",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19467454972482,
+      "failures": [
+        [
+          13,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          15,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          20,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          23,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          33,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          43,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ],
+        [
+          61,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 3.491259718657602e-06,
+      "edge_tol": 1.0662509623430086e-06
+    },
+    {
+      "group": 192,
+      "name": "192_102.step",
+      "axis": "y",
+      "kind": "bore",
+      "angle": -115.8493867840858,
+      "tx": [
+        -571601281.3528186,
+        28645133.922811538,
+        2957782228.4749227
+      ],
+      "sha256": "c241c1f5dbeef347127f23138b756bdb2d923dc0e7eaba46e781be1b6091bfad",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8042681426946,
+      "failures": [
+        [
+          13,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          31,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          73,
+          "TopAbs_IN",
+          "TopAbs_OUT"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -0.001060798840399002,
+      "edge_tol": 0.0008541210401579078
+    },
+    {
+      "group": 192,
+      "name": "192_103.step",
+      "axis": "y",
+      "kind": "shell",
+      "angle": -115.8493867840858,
+      "tx": [
+        -571601281.3528186,
+        28645133.922811538,
+        2957782228.4749227
+      ],
+      "sha256": "35e7841dc7e03a080a31916d5f84c3e3daa8e846ec1fcacbdb6a0dae5d62a7c1",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.6460019607547,
+      "failures": [
+        [
+          30,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          55,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -1.333094132860424e-06,
+      "edge_tol": 1.0170348901493394e-06
+    },
+    {
+      "group": 192,
+      "name": "192_104.step",
+      "axis": "y",
+      "kind": "cylinder",
+      "angle": -115.8493867840858,
+      "tx": [
+        -571601281.3528186,
+        28645133.922811538,
+        2957782228.4749227
+      ],
+      "sha256": "526439d8ebda0785e6cf04d6e752cc9a1ae54953ebb08553b5802ee16b64b9be",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.1946704219666,
+      "failures": [
+        [
+          79,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -6.364984983520117e-07,
+      "edge_tol": 1.0513874939572307e-06
+    },
+    {
+      "group": 192,
+      "name": "192_105.step",
+      "axis": "y",
+      "kind": "bore",
+      "angle": 53.51920807042407,
+      "tx": [
+        -2987546247.9894133,
+        -2696451445.035068,
+        1224870087.772919
+      ],
+      "sha256": "de8ccc82a884edcdc76ad603dfc030e1771726ba467834f413bdda94bd68dd12",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 1565.8054786230462,
+      "failures": [
+        [
+          65,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": 0.00014968151117500383,
+      "edge_tol": 8.596390082780705e-07
+    },
+    {
+      "group": 192,
+      "name": "192_106.step",
+      "axis": "y",
+      "kind": "shell",
+      "angle": 53.51920807042407,
+      "tx": [
+        -2987546247.9894133,
+        -2696451445.035068,
+        1224870087.772919
+      ],
+      "sha256": "3b43acc54a94cd26cd36425a41c4dc892df5b8048ac1cdc502089144eab17e72",
+      "seams": 2,
+      "pcurves": 4,
+      "cylinders": 0,
+      "extrusions": 2,
+      "valid": true,
+      "volume": 169.64598718423133,
+      "failures": [
+        [
+          32,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ],
+        [
+          33,
+          "TopAbs_OUT",
+          "TopAbs_IN"
+        ]
+      ],
+      "infinite": "TopAbs_OUT",
+      "error": -1.6109617490656092e-05,
+      "edge_tol": 5.331254811715043e-07
+    },
+    {
+      "group": 192,
+      "name": "192_107.step",
+      "axis": "y",
+      "kind": "cylinder",
+      "angle": 53.51920807042407,
+      "tx": [
+        -2987546247.9894133,
+        -2696451445.035068,
+        1224870087.772919
+      ],
+      "sha256": "05f8fcb90d96c1bd0cb7d86e47a54e04360765fa5c0ef53980438d5608df7644",
+      "seams": 1,
+      "pcurves": 2,
+      "cylinders": 0,
+      "extrusions": 1,
+      "valid": true,
+      "volume": 226.19465526616764,
+      "failures": [],
+      "infinite": "TopAbs_OUT",
+      "error": -1.5792297460848204e-05,
+      "edge_tol": 5.331254811715043e-07
+    }
+  ]
+}

@@ -16,6 +16,7 @@ debug-boolean = []
 
 [dependencies]
 vcad-kernel-math = { workspace = true }
+vcad-kernel-nurbs = { workspace = true }
 vcad-kernel-topo = { workspace = true }
 vcad-kernel-geom = { workspace = true }
 vcad-kernel-primitives = { workspace = true }

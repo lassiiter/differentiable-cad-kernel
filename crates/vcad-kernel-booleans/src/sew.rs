@@ -704,7 +704,7 @@ pub(crate) fn sew_split_faces(
 /// Copy selected faces from a source BRep into the target topology/geometry.
 ///
 /// Returns a mapping from source FaceId to new FaceId.
-fn copy_faces(
+pub(super) fn copy_faces(
     source: &BRepSolid,
     face_ids: &[FaceId],
     reverse_orientation: bool,

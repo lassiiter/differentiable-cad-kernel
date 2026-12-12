@@ -24,6 +24,7 @@ pub mod merge;
 pub mod mesh;
 mod no_crossing;
 mod pipeline;
+mod prism;
 pub mod recut_log;
 mod repair;
 mod sector;

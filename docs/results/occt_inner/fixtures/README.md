@@ -1,5 +1,7 @@
 # Replaying ignored Rust cases against OpenCASCADE
 
+[Parallel cuts through ruled spline walls](prism.md) cover bores, bosses, disconnected results, island winding and finite-difference accuracy.
+
 [Renderer integration checks](integration119.md) put six reported failures on a single pinned CPU build and recover the original loft objective.
 
 The [oblique extrusion study](oblique.md) covers [ruled circular walls](oblique_fix.md), [stationary shear and moving sketch frames](stationary.md), and [copied panels in arrays and cavities](panel_array.md).

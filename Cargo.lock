@@ -762,6 +762,7 @@ dependencies = [
  "slotmap",
  "vcad-kernel-geom",
  "vcad-kernel-math",
+ "vcad-kernel-nurbs",
  "vcad-kernel-primitives",
  "vcad-kernel-sketch",
  "vcad-kernel-tessellate",

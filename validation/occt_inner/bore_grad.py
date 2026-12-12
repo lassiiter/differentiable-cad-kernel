@@ -57,11 +57,13 @@ def check(kind, z, n):
     return check_model(program(kind, z), z, n, lambda t: reference(kind, t), lambda t: analytic(kind, t))
 
 
-def check_model(p, z, n, make_ref, formula_at, steps=(1e-4, 5e-5)):
+def check_model(p, z, n, make_ref, formula_at, steps=(1e-4, 5e-5), *, observe=None):
     def native(t):
         return p(t, circle_segments=n, height_segments=2, mesh_dtype=torch.float64,
                  retain_handle=True)
     def occt(t):
+        if observe is not None:
+            return observe(t)
         ref = make_ref(t)
         return np.array([ref.Volume(), ref.Area(), *ref.Center().toTuple()])
     x = torch.tensor(z, requires_grad=True)

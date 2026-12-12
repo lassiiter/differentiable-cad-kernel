@@ -85,6 +85,10 @@ fn main() {
         adaptive(&surface);
         return;
     }
+    if std::env::args().nth(2).as_deref() == Some("grid") {
+        grid(&surface);
+        return;
+    }
     let DualSurface2::BSpline(f) = lift_surface_second(&surface, &speed, &accel).unwrap() else {
         panic!()
     };
@@ -115,6 +119,36 @@ fn main() {
         }
     }
     println!("{result:?}");
+}
+
+fn grid(s: &NurbsSurface) {
+    use std::io::Write;
+    use vcad_kernel::vcad_kernel_primitives::make_cube;
+    use vcad_kernel::vcad_kernel_tessellate::{frozen::capture_plan, TessellationParams};
+    let mut body = make_cube(12., 10., 8.);
+    body.geometry.surfaces[1] = Box::new(s.clone());
+    let arg = |i| {
+        let x: f64 = std::env::args().nth(i).unwrap().parse().unwrap();
+        (x > 0.).then_some(x)
+    };
+    let params = TessellationParams::from_tolerances(arg(3), arg(4));
+    let plan = capture_plan(&body, &params).unwrap();
+    let mut stream = std::io::BufWriter::new(std::io::stdout().lock());
+    for (index, tri) in plan.triangles.iter().enumerate() {
+        let corners = plan.attr_triangles[index].map(|c| c as usize);
+        if plan.patch_uv.get(corners[0]).copied().flatten().is_none() {
+            continue;
+        }
+        for (k, &i) in tri.iter().enumerate() {
+            let uv = plan.patch_uv[corners[k]].unwrap();
+            assert_eq!(i, plan.corners[corners[k]].0);
+            let p = plan.base_positions[i as usize];
+            for x in [uv.x, uv.y, p.x, p.y, p.z] {
+                stream.write_all(&x.to_le_bytes()).unwrap();
+            }
+        }
+    }
+    stream.flush().unwrap();
 }
 
 fn adaptive(s: &NurbsSurface) {

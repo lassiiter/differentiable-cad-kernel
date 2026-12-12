@@ -289,3 +289,85 @@ fn only_ordered_straight_edges_use_the_natural_grid() {
     q.control_points[0].weight = -1.;
     assert!(!q.has_linear_boundary());
 }
+
+#[test]
+fn adaptive_roofs() {
+    use vcad_kernel_tessellate::{tessellate_brep_with, tessellate_solid};
+    let extended = std::env::var_os("DCAD_ADAPTIVE_CHECK").is_some();
+    for multi in [false, true] {
+        let b = build(multi, 0., 1.);
+        let s = motion(multi, 1.);
+        let cases = if extended {
+            vec![
+                (0.2, 0.),
+                (0.05, 0.),
+                (0.01, 0.),
+                (0.002, 0.),
+                (0., 0.35),
+                (0., 0.15),
+                (0.01, 0.12),
+            ]
+        } else {
+            vec![(0.01, 0.)]
+        };
+        for (chord, angle) in cases {
+            let params = TessellationParams::from_tolerances(
+                (chord > 0.).then_some(chord),
+                (angle > 0.).then_some(angle),
+            );
+            let plan = capture_plan(&b, &params).unwrap();
+            for mesh in [
+                tessellate_solid(&b, &params),
+                tessellate_brep_with(&b, params),
+            ] {
+                assert!(mesh.boundary_edges().is_empty());
+                assert!(mesh.non_manifold_edges().is_empty());
+                assert_eq!(mesh.num_triangles(), plan.triangles.len());
+                assert_eq!(mesh.num_vertices(), plan.nodes.len());
+            }
+            let mut edges = std::collections::BTreeMap::new();
+            for &[i, j, k] in &plan.triangles {
+                for (x, y) in [(i, j), (j, k), (k, i)] {
+                    edges.entry((x.min(y), x.max(y))).or_insert([0, 0])[usize::from(x > y)] += 1;
+                }
+            }
+            assert!(edges.values().all(|&e| e == [1, 1]));
+            let m = evaluate_with_sensitivity(&b, &plan, &s.velocity).unwrap();
+            let step = 0.0001;
+            let [l, r] =
+                [-step, step].map(|t| capture_plan(&build(multi, t, 1.), &params).unwrap());
+            assert!(l.triangles == plan.triangles && r.triangles == plan.triangles);
+            let mut max = 0_f64;
+            for (i, &d) in m.velocities.iter().enumerate() {
+                let e = ((r.base_positions[i] - l.base_positions[i]) / (2. * step) - d).norm();
+                assert!(e.is_finite() && e < 1e-6);
+                max = max.max(e);
+            }
+            let uv: Vec<_> = plan
+                .patch_uv
+                .iter()
+                .enumerate()
+                .filter_map(|(i, q)| q.map(|p| (plan.corners[i].0 as usize, p)))
+                .collect();
+            assert!(uv.len() > 100);
+            println!(
+                "grid={multi} chord={chord} angle={angle} nodes={} tris={} max={max}",
+                plan.nodes.len(),
+                plan.triangles.len()
+            );
+            if extended {
+                for i in 0..13 {
+                    let (node, q) = uv[i * (uv.len() - 1) / 12];
+                    let p = m.positions[node];
+                    let v = m.velocities[node];
+                    println!(
+                        "probe={multi} chord={chord} angle={angle} uv={:?} point={:?} rate={:?}",
+                        [q.x, q.y],
+                        [p.x, p.y, p.z],
+                        [v.x, v.y, v.z]
+                    );
+                }
+            }
+        }
+    }
+}

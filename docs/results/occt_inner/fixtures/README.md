@@ -1,5 +1,7 @@
 # Replaying ignored Rust cases against OpenCASCADE
 
+[Adaptive spline meshes](adaptive.md) checks edge deviations, seam closure, motion and the automatic refinement limit against OCCT.
+
 [Rational patch derivatives](rational_motion.md) covers weight motion, volume and area derivatives, and noisy recovery with independent OCCT fits.
 
 [Rational evaluation](rational.md) compares curve tangents, knot insertion, surface partials and weight scaling with OCCT.

@@ -650,8 +650,13 @@ pub fn tessellate_brep_by_face(
 /// fill (e.g. intermediate meshes produced during boolean operations).
 pub fn tessellate_solid(brep: &BRepSolid, params: &TessellationParams) -> TriangleMesh {
     let mut mesh = TriangleMesh::new();
+    let mut interiors = Vec::new();
     for face_id in brep.topology.solid_faces(brep.solid_id) {
-        let face_mesh = tessellate_face(&brep.topology, &brep.geometry, face_id, params);
+        let face_mesh =
+            solid_inset_grid(brep, face_id, params, mesh.num_vertices(), &mut interiors)
+                .unwrap_or_else(|| {
+                    tessellate_face(&brep.topology, &brep.geometry, face_id, params)
+                });
 
         // Validate face mesh before merge
         #[cfg(debug_assertions)]
@@ -677,7 +682,7 @@ pub fn tessellate_solid(brep: &BRepSolid, params: &TessellationParams) -> Triang
     // four boundary edges in the combined mesh instead of two shared ones
     // — the "armpit hole" pattern visible on extruded multi-arc profiles.
     // Weld coincident vertices so the shell is watertight at face seams.
-    weld_coincident_vertices(&mut mesh);
+    weld_face_seams(&mut mesh, &interiors);
 
     // NOTE: we don't run fill_tiny_boundary_loops here because this
     // path doesn't track sphere-face vertex positions. The primary
@@ -2084,6 +2089,12 @@ fn refill_defective_neighborhoods(mesh: &mut TriangleMesh) {
 /// unchanged. Triangles whose three corners collapse to fewer than three
 /// distinct vertices are dropped (degenerate after weld).
 fn weld_coincident_vertices(mesh: &mut TriangleMesh) {
+    weld_face_seams(mesh, &[]);
+}
+
+// Ranges are in merge order. A patch interior cannot participate in
+// a face seam, even if its inset falls inside a corner's weld cell.
+fn weld_face_seams(mesh: &mut TriangleMesh, interiors: &[std::ops::Range<usize>]) {
     let n = mesh.num_vertices();
     if n == 0 {
         return;
@@ -2114,9 +2125,12 @@ fn weld_coincident_vertices(mesh: &mut TriangleMesh) {
     let mut dedup: std::collections::HashMap<[i64; 3], u32> = std::collections::HashMap::new();
     let mut new_vertices: Vec<f32> = Vec::with_capacity(mesh.vertices.len());
     let mut new_normals: Vec<f32> = Vec::with_capacity(mesh.normals.len());
+    let mut ranges = interiors.iter().peekable();
     for (i, remap_i) in remap.iter_mut().enumerate() {
-        let k = key(i);
-        let idx = *dedup.entry(k).or_insert_with(|| {
+        while ranges.peek().is_some_and(|r| i >= r.end) {
+            ranges.next();
+        }
+        let mut append = || {
             let new_i = (new_vertices.len() / 3) as u32;
             new_vertices.extend_from_slice(&mesh.vertices[3 * i..3 * i + 3]);
             // `copy_normals` guarantees `normals.len() == vertices.len()`, so
@@ -2125,8 +2139,12 @@ fn weld_coincident_vertices(mesh: &mut TriangleMesh) {
                 new_normals.extend_from_slice(&mesh.normals[3 * i..3 * i + 3]);
             }
             new_i
-        });
-        *remap_i = idx;
+        };
+        *remap_i = if ranges.peek().is_some_and(|r| r.contains(&i)) {
+            append()
+        } else {
+            *dedup.entry(key(i)).or_insert_with(append)
+        };
     }
     let mut new_indices: Vec<u32> = Vec::with_capacity(mesh.indices.len());
     let had_face_kinds = mesh.face_kinds.len() == mesh.indices.len() / 3;
@@ -9370,9 +9388,85 @@ fn perpendicular_unit(v: Vec3) -> Vec3 {
     (a - v * a.dot(v)).normalize()
 }
 
+// Measure the distance to the chord segment, since a material midpoint
+// need not be at the physical midpoint even on a straight boundary.
+fn patch_grid_within_tolerance(
+    patch: &dyn vcad_kernel_geom::Surface,
+    mesh: &TriangleMesh,
+    points: &[Point3],
+    coords: &[Point2],
+    chord: Option<f64>,
+    angle: Option<f64>,
+) -> bool {
+    let limit = chord.unwrap_or(f64::INFINITY);
+    let min_cos = angle.map(|a| (0.5 * a.min(PI)).cos());
+    for tri in mesh.indices.chunks_exact(3) {
+        for i in 0..3 {
+            let a = tri[i] as usize;
+            let b = tri[(i + 1) % 3] as usize;
+            // One orientation per shared edge. All four unpaired outer
+            // segments are already known to be straight.
+            if a > b {
+                continue;
+            }
+            let d = points[b] - points[a];
+            let d2 = d.dot(d);
+            if d2 <= 0. {
+                return false;
+            }
+            for t in [0.5, 0.25, 0.75] {
+                let uv = coords[a] + (coords[b] - coords[a]) * t;
+                let h = patch.evaluate(uv) - points[a];
+                let offset = h - d * (h.dot(d) / d2).clamp(0., 1.);
+                if offset.dot(offset) > limit * limit {
+                    return false;
+                }
+                if let Some(c) = min_cos {
+                    // For a circular arc, twice the angle between its
+                    // consecutive chords is the angle subtended at center.
+                    let other = d - h;
+                    if h.dot(other) < c * h.norm() * other.norm() {
+                        return false;
+                    }
+                }
+            }
+        }
+    }
+    true
+}
+
+// Keep the original tolerance for complete spline patches. Their four
+// straight seams need only the corners, so they do not depend on the
+// common segment count used to synchronize circular boundaries.
+fn solid_inset_grid(
+    brep: &BRepSolid,
+    face_id: FaceId,
+    params: &TessellationParams,
+    start: usize,
+    interiors: &mut Vec<std::ops::Range<usize>>,
+) -> Option<TriangleMesh> {
+    let face = &brep.topology.faces[face_id];
+    if face.bezier_grid.is_some()
+        || brep.geometry.surfaces[face.surface_index].surface_type() != SurfaceKind::BSpline
+    {
+        return None;
+    }
+    let mesh = whole_spline_grid(
+        &brep.topology,
+        &brep.geometry,
+        face_id,
+        params,
+        face.orientation == Orientation::Reversed,
+        None,
+    )?;
+    // inset_grid emits its four corners first, then strictly interior points.
+    interiors.push(start + 4..start + mesh.num_vertices());
+    Some(mesh)
+}
+
 // Only a whole patch with exactly the four straight natural edges
-// can use an inset grid. A trimmed loop, split edge, hole or adaptive
-// tolerance request must continue through the trimmed-region mesher.
+// can use an inset grid. A trimmed loop, split edge or hole must
+// continue through the trimmed-region mesher.
 fn whole_spline_grid(
     topo: &Topology,
     geom: &GeometryStore,
@@ -9383,9 +9477,7 @@ fn whole_spline_grid(
 ) -> Option<TriangleMesh> {
     let face = &topo.faces[face_id];
     let surface = geom.surfaces[face.surface_index].as_ref();
-    if params.chord_tolerance.is_some()
-        || params.angular_tolerance.is_some()
-        || !face.inner_loops.is_empty()
+    if !face.inner_loops.is_empty()
         || topo.loop_len(face.outer_loop) != 4
         || !surface.has_linear_boundary()
     {
@@ -9406,8 +9498,40 @@ fn whole_spline_grid(
         return None;
     }
     let n = params.circle_segments.clamp(24, EXPLICIT_SEG_CEIL);
-    let (points, coords) = samples.unzip();
-    Some(inset_grid(surface, n + n % 2 + 2, reversed, points, coords))
+    let mut n = n + n % 2;
+    let chord = params.chord_tolerance.filter(|x| x.is_finite() && *x > 0.);
+    let angle = params
+        .angular_tolerance
+        .filter(|x| x.is_finite() && *x > 0.);
+    if chord.is_none() && angle.is_none() {
+        let (points, coords) = samples.unzip();
+        return Some(inset_grid(surface, n + 2, reversed, points, coords));
+    }
+    // The same grid is used by standard tessellation and frozen capture.
+    // Trial buffers never append rejected levels to the caller's plan.
+    let mut points = Vec::new();
+    let mut coords = Vec::new();
+    loop {
+        points.clear();
+        coords.clear();
+        let mesh = inset_grid(
+            surface,
+            n + 2,
+            reversed,
+            Some(&mut points),
+            Some(&mut coords),
+        );
+        if n >= ADAPTIVE_SEG_CEIL
+            || patch_grid_within_tolerance(surface, &mesh, &points, &coords, chord, angle)
+        {
+            if let Some((p, uv)) = samples {
+                p.extend(points);
+                uv.extend(coords);
+            }
+            return Some(mesh);
+        }
+        n = (2 * n).min(ADAPTIVE_SEG_CEIL);
+    }
 }
 
 /// Tessellate a B-spline or NURBS face. Prefer known grids, then
@@ -9953,6 +10077,8 @@ pub fn tessellate_brep_with(brep: &BRepSolid, params: TessellationParams) -> Tri
     // (which samples at the larger radius). Half the largest bbox extent
     // bounds every circle on the solid, so this count satisfies the
     // tolerance everywhere; the fixed-count path is already watertight.
+    let requested = params;
+    let mut interiors = Vec::new();
     let params = if params.chord_tolerance.is_some() || params.angular_tolerance.is_some() {
         let (mut lo, mut hi) = ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]);
         for (_, v) in brep.topology.vertices.iter() {
@@ -10076,13 +10202,17 @@ pub fn tessellate_brep_with(brep: &BRepSolid, params: TessellationParams) -> Tri
                 mesh.merge(&face_mesh);
             }
             SurfaceKind::BSpline => {
-                let face_mesh = tessellate_bspline_face(
-                    &brep.topology,
-                    &brep.geometry,
-                    face_id,
-                    &params,
-                    reversed,
-                );
+                let face_mesh =
+                    solid_inset_grid(brep, face_id, &requested, pre_face_verts, &mut interiors)
+                        .unwrap_or_else(|| {
+                            tessellate_bspline_face(
+                                &brep.topology,
+                                &brep.geometry,
+                                face_id,
+                                &params,
+                                reversed,
+                            )
+                        });
                 mesh.merge(&face_mesh);
             }
         }
@@ -10117,7 +10247,7 @@ pub fn tessellate_brep_with(brep: &BRepSolid, params: TessellationParams) -> Tri
         mesh.face_ids[pre_face_tris..post_face_tris].fill(face_ordinal);
     }
 
-    weld_coincident_vertices(&mut mesh);
+    weld_face_seams(&mut mesh, &interiors);
     heal_t_junctions(&mut mesh);
     fill_tiny_boundary_loops(&mut mesh, 6, &sphere_vert_keys);
     // NOTE: the heavier `repair_watertightness` pipeline is deliberately

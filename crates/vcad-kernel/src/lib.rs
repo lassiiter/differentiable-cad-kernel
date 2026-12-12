@@ -1113,15 +1113,15 @@ impl Solid {
             report.applied = 0;
             return (Err(e), report);
         }
-        // A cracked or volume-gaining result is silently-bad geometry.
-        // The planar all-edges pipeline is expected to produce a
-        // perfectly watertight shell; the curved per-edge path
-        // intentionally tolerates residual corner-blend gaps
-        // (arc-extrude sphere vertex blends), so it only gets the
-        // volume-sanity check.
+        // The curved builder can emit detached corner patches even
+        // when every individual edge operation reported success.
         if !blend_result_is_valid(brep, &filleted, is_planar) {
             report.declined = Some(BlendError::InvalidResult);
             report.applied = 0;
+            for edge in &mut report.edges {
+                edge.skipped
+                    .get_or_insert_with(|| BlendError::InvalidResult.to_string());
+            }
             return (Err(BlendError::InvalidResult), report);
         }
         (
@@ -3040,21 +3040,6 @@ fn fillet_aabb_is_reasonable(input: &BRepSolid, filleted: &BRepSolid, radius: f6
     true
 }
 
-/// Post-flight validity gate for edge-blend results. The blend output
-/// must not *gain* volume (fillets and chamfers only remove material)
-/// nor collapse most of it, and — when `require_watertight` — must
-/// tessellate with no boundary edges. A result failing these checks is
-/// silently-bad geometry (cracked shell, inverted inset faces) and
-/// callers should fall back to the unmodified input instead.
-/// In strict mode (planar all-edges pipeline) the mesh must be perfectly
-/// watertight and the volume must shrink (within tolerance) but not
-/// collapse. In lenient mode (curved per-edge pipeline, which today
-/// intentionally tolerates residual corner-blend gaps at sphere/torus
-/// junctions — see the arc-profile regression test) the mesh volume is
-/// unreliable, so the gate instead bounds the *total length* of open
-/// boundary edges relative to the input's bbox diagonal: shipped-good
-/// curved fillets measure ≈1.4×, while broken rebuilds (cracked cap
-/// rims, fillet-of-fillet) measure 2.6–26×.
 /// Up-front bound for whole-solid blends: a size reaching half the
 /// thinnest bbox extent can never fit (opposing blends meet), so refuse
 /// with the number instead of letting the rebuild fail opaquely.
@@ -3108,40 +3093,26 @@ fn shell_result_is_valid(input: &Solid, out: &Solid, thickness: f64) -> Result<(
     Ok(())
 }
 
-fn blend_result_is_valid(input: &BRepSolid, blended: &BRepSolid, strict: bool) -> bool {
+/// Reject open surfaces before relying on their volume. The volume
+/// bounds apply to the planar and revolved pipelines. A curved blend
+/// may add material at a concave junction.
+fn blend_result_is_valid(input: &BRepSolid, blended: &BRepSolid, check_volume: bool) -> bool {
     let mesh = tessellate_brep(blended, 32);
-    if strict {
-        if !mesh.boundary_edges().is_empty() {
-            return false;
-        }
-        let vol_out = compute_volume(&mesh);
-        if !vol_out.is_finite() || vol_out <= 0.0 {
-            return false;
-        }
-        let vol_in = compute_volume(&tessellate_brep(input, 32));
-        return vol_out <= vol_in * (1.0 + 1e-6) && vol_out >= vol_in * 0.5;
+    if !mesh.boundary_edges().is_empty() {
+        return false;
     }
-    let mut open_len = 0.0;
-    for (a, b) in mesh.boundary_edges() {
-        let (a, b) = (a as usize * 3, b as usize * 3);
-        let dx = (mesh.vertices[a] - mesh.vertices[b]) as f64;
-        let dy = (mesh.vertices[a + 1] - mesh.vertices[b + 1]) as f64;
-        let dz = (mesh.vertices[a + 2] - mesh.vertices[b + 2]) as f64;
-        open_len += (dx * dx + dy * dy + dz * dz).sqrt();
+    if !check_volume {
+        let report = vcad_kernel_tessellate::manifold::check_manifold(&mesh);
+        return report.is_manifold()
+            && report.duplicate_triangles == 0
+            && report.signed_volume > 0.;
     }
-    let mut min = [f64::MAX; 3];
-    let mut max = [f64::MIN; 3];
-    for (_id, v) in &input.topology.vertices {
-        let p = [v.point.x, v.point.y, v.point.z];
-        for i in 0..3 {
-            min[i] = min[i].min(p[i]);
-            max[i] = max[i].max(p[i]);
-        }
+    let vol_out = compute_volume(&mesh);
+    if !vol_out.is_finite() || vol_out <= 0.0 {
+        return false;
     }
-    let diag = ((max[0] - min[0]).powi(2) + (max[1] - min[1]).powi(2) + (max[2] - min[2]).powi(2))
-        .sqrt()
-        .max(1e-9);
-    open_len <= 2.0 * diag
+    let vol_in = compute_volume(&tessellate_brep(input, 32));
+    vol_out <= vol_in * (1.0 + 1e-6) && vol_out >= vol_in * 0.5
 }
 
 fn brep_is_all_planar(brep: &BRepSolid) -> bool {
@@ -4727,45 +4698,8 @@ mod tests {
         // per junction on the bottom cap and one per junction on the top
         // cap. Without them the fillet leaves a visible crescent gap
         // between adjacent torus blends.
-        use vcad_kernel_sketch::{SketchProfile, SketchSegment};
-        let segments = vec![
-            SketchSegment::Arc {
-                start: vcad_kernel_math::Point2::new(45.0, 0.0),
-                end: vcad_kernel_math::Point2::new(20.0, 40.0),
-                center: vcad_kernel_math::Point2::new(10.0, 15.0),
-                ccw: true,
-            },
-            SketchSegment::Arc {
-                start: vcad_kernel_math::Point2::new(20.0, 40.0),
-                end: vcad_kernel_math::Point2::new(-30.0, 35.0),
-                center: vcad_kernel_math::Point2::new(-5.0, 25.0),
-                ccw: true,
-            },
-            SketchSegment::Arc {
-                start: vcad_kernel_math::Point2::new(-30.0, 35.0),
-                end: vcad_kernel_math::Point2::new(-50.0, 5.0),
-                center: vcad_kernel_math::Point2::new(-25.0, 15.0),
-                ccw: true,
-            },
-            SketchSegment::Arc {
-                start: vcad_kernel_math::Point2::new(-50.0, 5.0),
-                end: vcad_kernel_math::Point2::new(-35.0, -25.0),
-                center: vcad_kernel_math::Point2::new(-30.0, -5.0),
-                ccw: true,
-            },
-            SketchSegment::Arc {
-                start: vcad_kernel_math::Point2::new(-35.0, -25.0),
-                end: vcad_kernel_math::Point2::new(10.0, -30.0),
-                center: vcad_kernel_math::Point2::new(-10.0, -10.0),
-                ccw: true,
-            },
-            SketchSegment::Arc {
-                start: vcad_kernel_math::Point2::new(10.0, -30.0),
-                end: vcad_kernel_math::Point2::new(45.0, 0.0),
-                center: vcad_kernel_math::Point2::new(20.0, -10.0),
-                ccw: true,
-            },
-        ];
+        use vcad_kernel_sketch::SketchProfile;
+        let segments = porkchop_segments();
         let profile = SketchProfile::new(
             Point3::new(0.0, 0.0, 0.0),
             Vec3::new(1.0, 0.0, 0.0),
@@ -4774,9 +4708,7 @@ mod tests {
         )
         .expect("valid profile");
         let extruded = Solid::extrude(profile, Vec3::new(0.0, 0.0, 18.0)).expect("extrude ok");
-        // Best-effort on purpose: this case is allowed to decline (the AABB
-        // guard), and the assertions below hold either way.
-        let (filleted, _report) = extruded.fillet_lenient(4.0);
+        let filleted = raw_arc_blend(&extruded);
 
         let (sphere_surfaces, sphere_faces, shell_face_count) = match &filleted.repr {
             SolidRepr::BRep(b) => {
@@ -4837,45 +4769,53 @@ mod tests {
 
     /// Shared pork-chop kidney profile for regression + diagnostic tests.
     fn porkchop_segments() -> Vec<vcad_kernel_sketch::SketchSegment> {
+        use vcad_kernel_math::Point2;
         use vcad_kernel_sketch::SketchSegment;
-        vec![
-            SketchSegment::Arc {
-                start: vcad_kernel_math::Point2::new(45.0, 0.0),
-                end: vcad_kernel_math::Point2::new(20.0, 40.0),
-                center: vcad_kernel_math::Point2::new(10.0, 15.0),
-                ccw: true,
-            },
-            SketchSegment::Arc {
-                start: vcad_kernel_math::Point2::new(20.0, 40.0),
-                end: vcad_kernel_math::Point2::new(-30.0, 35.0),
-                center: vcad_kernel_math::Point2::new(-5.0, 25.0),
-                ccw: true,
-            },
-            SketchSegment::Arc {
-                start: vcad_kernel_math::Point2::new(-30.0, 35.0),
-                end: vcad_kernel_math::Point2::new(-50.0, 5.0),
-                center: vcad_kernel_math::Point2::new(-25.0, 15.0),
-                ccw: true,
-            },
-            SketchSegment::Arc {
-                start: vcad_kernel_math::Point2::new(-50.0, 5.0),
-                end: vcad_kernel_math::Point2::new(-35.0, -25.0),
-                center: vcad_kernel_math::Point2::new(-30.0, -5.0),
-                ccw: true,
-            },
-            SketchSegment::Arc {
-                start: vcad_kernel_math::Point2::new(-35.0, -25.0),
-                end: vcad_kernel_math::Point2::new(10.0, -30.0),
-                center: vcad_kernel_math::Point2::new(-10.0, -10.0),
-                ccw: true,
-            },
-            SketchSegment::Arc {
-                start: vcad_kernel_math::Point2::new(10.0, -30.0),
-                end: vcad_kernel_math::Point2::new(45.0, 0.0),
-                center: vcad_kernel_math::Point2::new(20.0, -10.0),
-                ccw: true,
-            },
-        ]
+        // The original six centers missed the perpendicular bisectors.
+        // Project only in this fixture, preserving every endpoint.
+        let points = [
+            (45., 0.),
+            (20., 40.),
+            (-30., 35.),
+            (-50., 5.),
+            (-35., -25.),
+            (10., -30.),
+        ];
+        let centers = [
+            (10., 15.),
+            (-5., 25.),
+            (-25., 15.),
+            (-30., -5.),
+            (-10., -10.),
+            (20., -10.),
+        ];
+        centers
+            .into_iter()
+            .enumerate()
+            .map(|(i, (x, y))| {
+                let point = |j: usize| Point2::new(points[j].0, points[j].1);
+                let start = point(i);
+                let end = point((i + 1) % points.len());
+                let d = end - start;
+                let c = Point2::new(x, y);
+                let center = c + d * ((start + d * 0.5 - c).dot(d) / d.dot(d));
+                SketchSegment::Arc {
+                    start,
+                    end,
+                    center,
+                    ccw: true,
+                }
+            })
+            .collect()
+    }
+
+    // Inspect the builder directly. Public lenient mode returns the
+    // original extrusion after a decline, hiding all candidate defects.
+    fn raw_arc_blend(extruded: &Solid) -> Solid {
+        let brep = extruded.as_brep().unwrap();
+        let edges = collect_fillet_target_edges(brep);
+        let (candidate, _) = vcad_kernel_fillet::fillet_edges_detailed(brep, &edges, 4.0);
+        Solid::from_brep(candidate)
     }
 
     /// Diagnostic test — not an assertion, meant to be run with
@@ -4899,9 +4839,7 @@ mod tests {
         )
         .expect("valid profile");
         let extruded = Solid::extrude(profile, Vec3::new(0.0, 0.0, 18.0)).expect("extrude ok");
-        // Best-effort on purpose: this case is allowed to decline (the AABB
-        // guard), and the assertions below hold either way.
-        let (filleted, _report) = extruded.fillet_lenient(4.0);
+        let filleted = raw_arc_blend(&extruded);
         let mesh = filleted.to_mesh(32);
 
         let boundary = mesh.boundary_edges();
@@ -5005,57 +4943,11 @@ mod tests {
     }
 
     #[test]
-    fn test_fillet_on_extruded_arc_profile_produces_curved_blend() {
-        // Regression for the "pork-chop sawtooth": extruding a sketch profile
-        // containing arcs now produces analytic `CylinderSurface` side walls
-        // (one per arc, not a strip of thin planar quads). `Solid::fillet`
-        // detects non-planar faces and routes to the curved fillet pipeline,
-        // which emits torus blends at plane-cylinder edges and rolling-ball
-        // NURBS blends at cylinder-cylinder edges. The result has strictly
-        // more faces than the input (adds blend faces + vertex caps) and
-        // must tessellate cleanly.
-        use vcad_kernel_math::Point2;
-        use vcad_kernel_sketch::{SketchProfile, SketchSegment};
-
-        // Kidney-shaped profile (6 arcs, matching the user's pork-chop).
-        let segments = vec![
-            SketchSegment::Arc {
-                start: Point2::new(45.0, 0.0),
-                end: Point2::new(20.0, 40.0),
-                center: Point2::new(10.0, 15.0),
-                ccw: true,
-            },
-            SketchSegment::Arc {
-                start: Point2::new(20.0, 40.0),
-                end: Point2::new(-30.0, 35.0),
-                center: Point2::new(-5.0, 25.0),
-                ccw: true,
-            },
-            SketchSegment::Arc {
-                start: Point2::new(-30.0, 35.0),
-                end: Point2::new(-50.0, 5.0),
-                center: Point2::new(-25.0, 15.0),
-                ccw: true,
-            },
-            SketchSegment::Arc {
-                start: Point2::new(-50.0, 5.0),
-                end: Point2::new(-35.0, -25.0),
-                center: Point2::new(-30.0, -5.0),
-                ccw: true,
-            },
-            SketchSegment::Arc {
-                start: Point2::new(-35.0, -25.0),
-                end: Point2::new(10.0, -30.0),
-                center: Point2::new(-10.0, -10.0),
-                ccw: true,
-            },
-            SketchSegment::Arc {
-                start: Point2::new(10.0, -30.0),
-                end: Point2::new(45.0, 0.0),
-                center: Point2::new(20.0, -10.0),
-                ccw: true,
-            },
-        ];
+    fn test_fillet_on_extruded_arc_profile_never_returns_an_open_shell() {
+        // The raw candidate is inspected separately. The public result
+        // must remain closed even when the builder cannot join the blends.
+        use vcad_kernel_sketch::SketchProfile;
+        let segments = porkchop_segments();
         let profile = SketchProfile::new(
             Point3::new(0.0, 0.0, 0.0),
             Vec3::new(1.0, 0.0, 0.0),
@@ -5066,8 +4958,7 @@ mod tests {
 
         let extruded = Solid::extrude(profile, Vec3::new(0.0, 0.0, 18.0)).expect("extrude ok");
 
-        // Count faces before fillet — this is the tessellated-arc B-rep we
-        // want to protect. Many thin side faces, two planar caps.
+        // One analytic cylinder per input arc and two planar caps.
         let (face_count_before, cyl_count_before) = match &extruded.repr {
             SolidRepr::BRep(b) => {
                 let cyls = b
@@ -5089,7 +4980,12 @@ mod tests {
             "expected one analytic cylinder per arc, got {cyl_count_before}"
         );
 
-        let (filleted, _report) = extruded.fillet_lenient(4.0);
+        let (filleted, report) = extruded.fillet_lenient(4.0);
+        if report.declined() {
+            assert_eq!(report.applied, 0);
+            assert!(report.edges.iter().all(|edge| edge.skipped.is_some()));
+            assert!(extruded.fillet(4.0).is_err());
+        }
         let face_count_after = match &filleted.repr {
             SolidRepr::BRep(b) => b.topology.faces.len(),
             _ => 0,
@@ -5110,6 +5006,8 @@ mod tests {
         // checks passed.
         let mesh = filleted.to_mesh(32);
         assert!(mesh.num_triangles() > 0, "mesh should be non-empty");
+        assert!(mesh.boundary_edges().is_empty());
+        assert!(mesh.non_manifold_edges().is_empty());
         let n = mesh.num_vertices();
         for i in 0..n {
             let x = mesh.vertices[3 * i] as f64;

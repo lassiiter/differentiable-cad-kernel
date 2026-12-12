@@ -46,6 +46,17 @@ pub enum SketchError {
     #[error("degenerate segment at index {0}")]
     DegenerateSegment(usize),
 
+    /// Arc endpoints must lie on the same circle about the supplied center.
+    #[error("arc at index {index} has inconsistent endpoint radii {start_radius:.9} and {end_radius:.9} mm")]
+    InconsistentArc {
+        /// Index in the sketch loop.
+        index: usize,
+        /// Distance from center to the first endpoint in mm.
+        start_radius: f64,
+        /// Distance from center to the last endpoint in mm.
+        end_radius: f64,
+    },
+
     /// Extrusion direction has zero length.
     #[error("extrusion direction is zero")]
     ZeroExtrusion,

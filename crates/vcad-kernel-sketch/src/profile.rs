@@ -128,6 +128,7 @@ impl SketchProfile {
     /// Returns an error if:
     /// - The profile has no segments
     /// - Any segment is degenerate
+    /// - An arc's endpoint radii disagree beyond the linear tolerance
     /// - The profile is not closed (start of first segment != end of last segment)
     pub fn new(
         origin: Point3,
@@ -143,6 +144,21 @@ impl SketchProfile {
         for (i, seg) in segments.iter().enumerate() {
             if seg.is_degenerate() {
                 return Err(SketchError::DegenerateSegment(i));
+            }
+            if let SketchSegment::Arc {
+                start, end, center, ..
+            } = seg
+            {
+                let start_radius = (start - center).norm();
+                let end_radius = (end - center).norm();
+                let mismatch = (start_radius - end_radius).abs();
+                if !mismatch.is_finite() || mismatch > Tolerance::DEFAULT.linear {
+                    return Err(SketchError::InconsistentArc {
+                        index: i,
+                        start_radius,
+                        end_radius,
+                    });
+                }
             }
         }
 
@@ -565,6 +581,38 @@ mod tests {
         // Local (5, 3) should map to (10, 5, 3) since x_dir=Y, y_dir=Z
         let p1 = profile.to_3d(Point2::new(5.0, 3.0));
         assert!((p1.to_vec() - Point3::new(10.0, 5.0, 3.0).to_vec()).norm() < 1e-12);
+    }
+
+    #[test]
+    fn arc_endpoint_radius_must_match_the_start_radius() {
+        let build = |delta: f64| {
+            let start = Point2::new(10.0, 0.0);
+            let end = Point2::new(0.0, 10.0 + delta);
+            SketchProfile::new(
+                Point3::origin(),
+                Vec3::x(),
+                Vec3::y(),
+                vec![
+                    SketchSegment::Line {
+                        start: end,
+                        end: start,
+                    },
+                    SketchSegment::Arc {
+                        start,
+                        end,
+                        center: Point2::origin(),
+                        ccw: true,
+                    },
+                ],
+            )
+        };
+        assert!(build(0.5 * Tolerance::DEFAULT.linear).is_ok());
+        for delta in [-1.0, 2.0 * Tolerance::DEFAULT.linear, f64::NAN] {
+            assert!(matches!(
+                build(delta),
+                Err(SketchError::InconsistentArc { index: 1, .. })
+            ));
+        }
     }
 
     #[test]

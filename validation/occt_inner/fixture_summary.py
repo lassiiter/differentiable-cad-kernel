@@ -26,11 +26,15 @@ def collect(n):
     assert "passed" in pytest and "failed" not in pytest
     pattern = (r"^test (.*(?:gear_teeth|overhanging_teeth|split_cylinder_rims|through_hole_reconstructs|"
                r"flanged_hub_mesh_validation|support_check_is_clean|full_shell_|seam_repair|"
-               r"manifold_csg_preserves|make_manifold_stitches|slit_repair_).*?) \.\.\. ok$")
+               r"manifold_csg_preserves|make_manifold_stitches|slit_repair_|"
+               r"arc_endpoint_radius|fillet_.*arc_profile).*?) \.\.\. ok$")
     tests = re.findall(pattern, log, re.M)
     data = dict(cargo=cargo, restored=tests, pytest=pytest, survey=matrix)
     if (ROOT/f"hub{n}.log").is_file():
         data["hub_test"] = text(f"hub{n}.log")
+    if (ROOT/f"arctest{n}.log").is_file():
+        data["arc_test"] = text(f"arctest{n}.log")
+        data["arc_example"] = text(f"arcexample{n}.log")
     return data
 
 

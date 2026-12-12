@@ -230,3 +230,79 @@ $env:MKL_NUM_THREADS = '1'
 $python = '..\inverse-differentiable-renderer\.venv\Scripts\python.exe'
 & $python -B -u validation/occt_inner/flywheel.py docs/results/occt_inner/fixtures/flywheel22.json
 ```
+
+## Six-arc profile and inward corners
+
+[Before](arc24.json) uses kernel 018be8f5. [After](arc25.json) uses the kernel introduced with this report. The historical test uses six circular arcs with endpoint radii differing by 0.87 to 11.15 mm. No circle about each specified center can satisfy those endpoints. Both ignored diagnostics exited successfully on the earlier source despite 265 boundary edges and 15 non-manifold edges. The raw Rust diagnostic and Python measurements have different tessellations. Triangle counts in the curved builder also vary across runs.
+
+The sketch constructor now checks the difference against its 1e−6 mm linear tolerance. Both mesh and STEP requests for the original profile report the first offending arc and its radii. The corrected **test fixture** projects each center onto the chord's perpendicular bisector. Production leaves user-supplied centers unchanged. The original malformed rows use the corrected reference only for context. Their success criterion is rejection.
+
+The corrected 18 mm extrusion passed OCCT STEP and mesh checks at 384 segments and passed both finite difference scales for the height derivative of volume. The 128-segment mesh exceeded the covariance tolerance. The [suite](suite25.json) includes the raw candidate diagnostic, the separate public API test, 991 Rust tests passed with four ignored by default, 28 Python passes and the 27-operation survey. The survey's fillet program is a box, a different case.
+
+**The 4 mm fillet on the corrected sketch remains unsupported.** Previously, OCCT read 13 shells from the STEP result. Both native meshes had over 1,000 bad directed edges and zero-area triangles. Signed integration on this open mesh does not measure solid volume. The public builder now declines a cracked curved blend. Lenient mode explicitly reports the decline and returns the input. The raw patch test and diagnostic inspect the attempted geometry directly to keep this failure visible. Public rejection protects downstream users and is still scored as a failed geometry comparison.
+
+### Independent reference for a repair
+
+[Section integrals and OCCT results](arc_sections25.json) cover (height, radius) = (18, 4), (14, 2), (26, 5) mm. The turns at all six original junctions are negative. A circle of radius r tangent externally to two neighboring circular walls has its center at the nearby intersection of their radius-plus-r offsets. The middle section alternates trimmed original arcs and short clockwise connecting arcs. Let A and L be its area from Green's theorem and perimeter. At inward offset t, the rounded section has area A − Lt + πt² and perimeter L − 2πt while the same arc order holds. End blends use t = r − √(r² − (r−z)²) for 0 ≤ z ≤ r, with z measured from the nearer cap. Integration gives
+
+- V = hA − 2Lr²(1−π/4) + 2πr³(5/3−π/2)
+- S = 2(A−Lr+πr²) + (h−2r)L + 2r[πL/2 − 2πr(π/2−1)]
+
+Central values agree with OCCT to relative error below 5e−16 and the two numerical derivative stencils agree within 9e−11 (h and r, steps 0.001 and 0.0005 mm). These are two independent reference calculations. They establish no native fillet accuracy. At (18, 4) OCCT reports 24 torus, six cylindrical, six spline and two planar faces.
+
+### Commands
+
+Use the round 24 package from the [channel runs](../channels/README.md) and the validation scripts here with kernel 018be8f5 first. Then run the second block with the kernel from this commit. Use the CAD root in PowerShell.
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path .\target\layer\pkg).Path
+$env:CUDA_VISIBLE_DEVICES = '-1'
+$env:OMP_NUM_THREADS = '1'
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:MKL_NUM_THREADS = '1'
+$python = '..\inverse-differentiable-renderer\.venv\Scripts\python.exe'
+$env:PYO3_PYTHON=(Resolve-Path $python).Path
+$env:CARGO_TARGET_DIR=(Resolve-Path target/occt_inner).Path + '\cargo'
+$env:CARGO_BUILD_JOBS='4'
+cargo test --locked --offline --release -p vcad-kernel --lib diag_porkchop -- --ignored --nocapture --test-threads=1 *> target/occt_inner/pork24.log
+$env:PYTHONPATH = (Resolve-Path .\target\occt_inner\pkg24).Path
+$env:CUDA_VISIBLE_DEVICES = '-1'
+$env:OMP_NUM_THREADS = '1'
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:MKL_NUM_THREADS = '1'
+$python = '..\inverse-differentiable-renderer\.venv\Scripts\python.exe'
+& $python -B -u validation/occt_inner/arc_blend.py docs/results/occt_inner/fixtures/arc24.json pork24.log
+```
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path .\target\layer\pkg).Path
+$env:CUDA_VISIBLE_DEVICES = '-1'
+$env:OMP_NUM_THREADS = '1'
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:MKL_NUM_THREADS = '1'
+$python = '..\inverse-differentiable-renderer\.venv\Scripts\python.exe'
+$env:PYO3_PYTHON=(Resolve-Path $python).Path
+$env:CARGO_TARGET_DIR=(Resolve-Path target/occt_inner).Path + '\cargo'
+$env:CARGO_BUILD_JOBS='4'
+cargo test --locked --offline --release -p vcad-kernel --lib diag_porkchop -- --ignored --nocapture --test-threads=1 *> target/occt_inner/pork25.log
+cargo build --locked --offline --release -p dcad-py --features extension-module
+if ($LASTEXITCODE -ne 0) {exit $LASTEXITCODE}
+New-Item -ItemType Directory -Force target/occt_inner/pkg25/dcad | Out-Null
+Copy-Item python/dcad/*.py target/occt_inner/pkg25/dcad
+Copy-Item target/occt_inner/cargo/release/_dcad.dll target/occt_inner/pkg25/dcad/_dcad.pyd
+cargo test --locked --offline --release --no-fail-fast *> target/occt_inner/rust25.log
+cargo test --locked --offline --release -p vcad-kernel --lib arc_profile -- --nocapture *> target/occt_inner/arctest25.log
+if ($LASTEXITCODE -ne 0) { Get-Content target/occt_inner/arctest25.log -Tail 20; exit 1 }
+cargo run --locked --offline --release -p vcad-kernel --example porkchop_diag -- target/occt_inner/arc25 *> target/occt_inner/arcexample25.log
+$env:PYTHONPATH = (Resolve-Path .\target\occt_inner\pkg25).Path
+$env:CUDA_VISIBLE_DEVICES = '-1'
+$env:OMP_NUM_THREADS = '1'
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:MKL_NUM_THREADS = '1'
+$python = '..\inverse-differentiable-renderer\.venv\Scripts\python.exe'
+& $python -B -u validation/occt_inner/arc_blend.py docs/results/occt_inner/fixtures/arc25.json pork25.log
+& $python -B -m pytest -q -p no:cacheprovider tests/test_gradcheck.py tests/test_boolean_intersections.py tests/test_sim_export.py *> target/occt_inner/pytest25.log
+& $python -B -u validation/occt_inner/operations.py target/occt_inner/matrix25.json --frozen-steps 1e-5 5e-6
+& $python -B -u validation/occt_inner/arc_sections.py docs/results/occt_inner/fixtures/arc_sections25.json
+& $python -B validation/occt_inner/fixture_summary.py 25 docs/results/occt_inner/fixtures/suite25.json
+```

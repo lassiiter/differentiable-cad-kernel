@@ -17,7 +17,7 @@
 //! re-open `/tmp/diag/porkchop.obj` in MeshLab — ≈3s per cycle vs. ≈45s
 //! for cargo + wasm-pack + browser reload.
 //!
-//! # Current state of the remaining holes (diagnosed via this harness)
+//! # Historical observations before correcting the six arc centers
 //!
 //! After the cylinder-seam weld fix, the pork-chop has 18 boundary
 //! loops (72 boundary edges) of two kinds, which this harness's
@@ -67,44 +67,42 @@ use vcad_kernel_fillet::{fillet_edges_detailed_with_trace, JunctionOutcome};
 use vcad_kernel_tessellate::{tessellate_brep_by_face, TessellationParams};
 
 fn porkchop_segments() -> Vec<SketchSegment> {
-    vec![
-        SketchSegment::Arc {
-            start: Point2::new(45.0, 0.0),
-            end: Point2::new(20.0, 40.0),
-            center: Point2::new(10.0, 15.0),
-            ccw: true,
-        },
-        SketchSegment::Arc {
-            start: Point2::new(20.0, 40.0),
-            end: Point2::new(-30.0, 35.0),
-            center: Point2::new(-5.0, 25.0),
-            ccw: true,
-        },
-        SketchSegment::Arc {
-            start: Point2::new(-30.0, 35.0),
-            end: Point2::new(-50.0, 5.0),
-            center: Point2::new(-25.0, 15.0),
-            ccw: true,
-        },
-        SketchSegment::Arc {
-            start: Point2::new(-50.0, 5.0),
-            end: Point2::new(-35.0, -25.0),
-            center: Point2::new(-30.0, -5.0),
-            ccw: true,
-        },
-        SketchSegment::Arc {
-            start: Point2::new(-35.0, -25.0),
-            end: Point2::new(10.0, -30.0),
-            center: Point2::new(-10.0, -10.0),
-            ccw: true,
-        },
-        SketchSegment::Arc {
-            start: Point2::new(10.0, -30.0),
-            end: Point2::new(45.0, 0.0),
-            center: Point2::new(20.0, -10.0),
-            ccw: true,
-        },
-    ]
+    // The original six centers missed the perpendicular bisectors.
+    // Project only in this fixture, preserving every endpoint.
+    let points = [
+        (45., 0.),
+        (20., 40.),
+        (-30., 35.),
+        (-50., 5.),
+        (-35., -25.),
+        (10., -30.),
+    ];
+    let centers = [
+        (10., 15.),
+        (-5., 25.),
+        (-25., 15.),
+        (-30., -5.),
+        (-10., -10.),
+        (20., -10.),
+    ];
+    centers
+        .into_iter()
+        .enumerate()
+        .map(|(i, (x, y))| {
+            let point = |j: usize| Point2::new(points[j].0, points[j].1);
+            let start = point(i);
+            let end = point((i + 1) % points.len());
+            let d = end - start;
+            let c = Point2::new(x, y);
+            let center = c + d * ((start + d * 0.5 - c).dot(d) / d.dot(d));
+            SketchSegment::Arc {
+                start,
+                end,
+                center,
+                ccw: true,
+            }
+        })
+        .collect()
 }
 
 fn main() {
@@ -135,8 +133,9 @@ fn main() {
     write_faces_csv(&out_dir.join("porkchop_faces.csv"), &per_face);
     write_junctions_csv(&out_dir.join("porkchop_junctions.csv"), &trace);
 
-    // Weld + boundary detection on the unified mesh.
-    let full = extruded.fillet_lenient(4.0).0.to_mesh(32);
+    // Keep boundary diagnostics on the same candidate as the face dump,
+    // even if public fillet validation rejects the blend.
+    let full = Solid::from_brep(brep_out).to_mesh(32);
     write_boundary_obj(&out_dir.join("porkchop_boundary.obj"), &full);
 
     let n_built = trace

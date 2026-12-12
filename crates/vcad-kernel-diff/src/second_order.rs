@@ -198,7 +198,7 @@ pub fn evaluate_with_second_derivative(
 
     for (i, recipe) in plan.nodes.iter().enumerate() {
         match *recipe {
-            NodeRecipe::Ruling { .. } => {
+            NodeRecipe::Ruling { .. } | NodeRecipe::DiskCenter { .. } => {
                 positions.push(plan.base_positions[i]);
                 velocities.push(Vec3::zeros());
                 accelerations.push(Vec3::zeros());
@@ -288,6 +288,13 @@ pub fn evaluate_with_second_derivative(
         positions[i] = positions[a] + (positions[b] - positions[a]) * t;
         velocities[i] = velocities[a] * (1.0 - t) + velocities[b] * t;
         accelerations[i] = accelerations[a] * (1.0 - t) + accelerations[b] * t;
+    }
+    for sample in plan.disk_centers() {
+        use vcad_kernel_tessellate::frozen::{disk_mean, disk_mean_vector};
+        let (i, rim) = sample?;
+        positions[i] = disk_mean(rim, &positions);
+        velocities[i] = disk_mean_vector(rim, &velocities);
+        accelerations[i] = disk_mean_vector(rim, &accelerations);
     }
     Ok(SeamMeshSecond {
         positions,

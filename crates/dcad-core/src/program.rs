@@ -1175,10 +1175,23 @@ impl Program {
                         && (sy - sz).abs() <= 1e-12 * sy.max(sz).max(1.0);
                     if !is_uniform {
                         if let Some(brep) = solids[*target].as_brep() {
-                            let has_curved = brep.geometry.surfaces.iter().any(|s| {
-                                s.surface_type() != vcad_kernel_geom::SurfaceKind::Plane
+                            use vcad_kernel_geom::{BilinearSurface, SurfaceKind};
+                            // Polynomials are closed under affine maps. Restrict
+                            // spline support to complete control-net patches with
+                            // known trims. Circular quadrics require other forms.
+                            let unsupported = brep.topology.faces.values().any(|f| {
+                                let s = &brep.geometry.surfaces[f.surface_index];
+                                match s.surface_type() {
+                                    SurfaceKind::Plane => false,
+                                    SurfaceKind::Bilinear => s
+                                        .as_any()
+                                        .downcast_ref::<BilinearSurface>()
+                                        .is_none_or(|b| b.corner_normals.is_some()),
+                                    SurfaceKind::BSpline => f.bezier_grid.is_none(),
+                                    _ => true,
+                                }
                             });
-                            if has_curved {
+                            if unsupported {
                                 return Err(CoreError::CadBuild(format!(
                                     "node {i} non-uniform scale ({sx}, {sy}, {sz}) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly"
                                 )));

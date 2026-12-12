@@ -221,8 +221,8 @@ class SolidRef:
     def scale(self, x: ScalarLike, y: ScalarLike, z: ScalarLike) -> "SolidRef":
         """Scale the solid by strictly positive `(x, y, z)`.
 
-        Uniform scale works on all analytic solids; non-uniform scale is supported on
-        planar solids only (curved quadrics fail closed).
+        Non-uniform scale supports planes, bilinear loft panels and complete
+        spline panels from sweep_helix. Circular quadrics require uniform scale.
         """
         return self._model._add_node(
             {

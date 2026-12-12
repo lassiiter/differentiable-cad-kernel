@@ -47,13 +47,16 @@ fn translated_rim_keeps_the_full_tangential_velocity() {
     let mut weights = vec![Vec3::zeros(); plan.nodes.len()];
     let mut count = 0;
     for (i, recipe) in plan.nodes.iter().enumerate() {
-        if matches!(recipe, NodeRecipe::Boundary { .. }) {
+        if matches!(
+            recipe,
+            NodeRecipe::Boundary { .. } | NodeRecipe::DiskCenter { .. }
+        ) {
             assert!((seam.velocities[i] - velocity).norm() < 1e-10);
             weights[i] = velocity;
             count += 1;
         }
     }
-    assert_eq!(count, 2 * (SEGMENTS - 1));
+    assert_eq!(count, 2 * (SEGMENTS + 1));
     let pullback = vcad_kernel_diff::evaluate_with_pullback(&base, &plan, &weights).unwrap();
     let derivative = pullback.contract_checked(&seeds).unwrap();
     assert!((derivative - count as f64 * velocity.norm_squared()).abs() < 1e-9);
@@ -92,8 +95,7 @@ fn boundary_nodes_track_a_moving_plane_trim() {
     let base = build(H0);
     let plan = capture_plan(&base, &params).expect("capture");
 
-    // The cap rims must have been captured as Boundary nodes: one ring per
-    // cap, minus the seam anchor vertex that topology carries.
+    // Include the artificial seam point in each circular rim.
     let boundary_nodes = plan
         .nodes
         .iter()
@@ -101,7 +103,7 @@ fn boundary_nodes_track_a_moving_plane_trim() {
         .count();
     assert_eq!(
         boundary_nodes,
-        2 * (SEGMENTS as usize - 1),
+        2 * SEGMENTS as usize,
         "expected a Boundary ring on each cap"
     );
 

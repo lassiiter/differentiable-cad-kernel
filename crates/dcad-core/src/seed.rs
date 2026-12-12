@@ -14,7 +14,7 @@
 //!   rebuilds during backward! (Ambiguous coplanar ties with differing velocities
 //!   fail closed to a local node probe.)
 //! - **Derived feature / generator ops (`Fillet`, `Chamfer`, `Shell`, `ShellOpen`,
-//!   `Prism`, `Extrude`, `Revolve`, `Loft`, `Sweep*`)**:
+//!   `Prism`, `Extrude`, `Revolve`, `Loft`)**:
 //!   isolated **local-node** incremental `±h` probe on only that node's ancestor
 //!   subgraph (never rebuilding downstream Booleans), whose resulting surface
 //!   seeds then propagate analytically through all downstream transforms & Booleans.
@@ -356,6 +356,38 @@ fn dmat3_mul_dvec(m: &DMat3, v: DVec3) -> DVec3 {
         y: m[1][0] * v.x + m[1][1] * v.y + m[1][2] * v.z,
         z: m[2][0] * v.x + m[2][1] * v.y + m[2][2] * v.z,
     }
+}
+
+/// Affine maps act directly on the controls, including both the incoming
+/// deformation and the motion of the map itself. Fold prior translation
+/// into the point velocities once so subsequent transforms can compose.
+fn transform_patch(
+    surface: &dyn Surface,
+    prev: &SurfDeriv,
+    map: impl Fn(DVec3) -> DVec3,
+) -> Option<SurfDeriv> {
+    use vcad_kernel_diff::{lift_surface, DualSurface};
+    let kind = surface.surface_type();
+    if !matches!(kind, SurfaceKind::Bilinear | SurfaceKind::BSpline) {
+        return None;
+    }
+    let velocity = |p: tang::Point3<D>| map(DVec3::from_arr([p.x, p.y, p.z])).dual();
+    let mut result = SurfDeriv::default();
+    match lift_surface(surface, &prev.to_seeds(kind)).ok()? {
+        DualSurface::Bilinear(b) => {
+            result.bilinear_corners = [b.p00, b.p10, b.p01, b.p11].map(velocity);
+        }
+        DualSurface::BSpline(b) => {
+            result.bspline_cps = b
+                .control_points
+                .into_iter()
+                .map(velocity)
+                .enumerate()
+                .collect();
+        }
+        _ => return None,
+    }
+    Some(result)
 }
 
 /// Extract angular velocity vector `ω` from a skew-symmetric matrix `W = [ω]_×`.
@@ -968,11 +1000,24 @@ fn synthesize_param_analytical(
                         let mut out = Vec::with_capacity(n_s);
                         let mut ok = true;
                         for (sidx, surf) in brep.geometry.surfaces.iter().enumerate() {
+                            let prev =
+                                prev_slice.map_or_else(SurfDeriv::default, |p| p[sidx].clone());
+                            if let Some(d) = base_solids[*target]
+                                .as_brep()
+                                .and_then(|b| b.geometry.surfaces.get(sidx))
+                                .and_then(|s| {
+                                    transform_patch(s.as_ref(), &prev, |p| {
+                                        dmat3_mul_dvec(&r_dual, p)
+                                    })
+                                })
+                            {
+                                out.push(d);
+                                continue;
+                            }
                             let Some(p_out) = surface_ref_point(surf.as_ref()) else {
                                 ok = false;
                                 break;
                             };
-                            let prev = prev_slice.map_or_else(SurfDeriv::default, |p| p[sidx].clone());
                             out.push(SurfDeriv {
                                 vel: mat3_mul_vec(&r_mat, prev.vel) + omega_t.cross(p_out.coords()),
                                 omega: mat3_mul_vec(&r_mat, prev.omega) + omega_t,
@@ -1017,6 +1062,19 @@ fn synthesize_param_analytical(
                         for (sidx, in_surf) in in_b.geometry.surfaces.iter().enumerate() {
                             let prev = prev_slice.map_or_else(SurfDeriv::default, |p| p[sidx].clone());
                             match in_surf.surface_type() {
+                                SurfaceKind::Bilinear | SurfaceKind::BSpline => {
+                                    let Some(d) =
+                                        transform_patch(in_surf.as_ref(), &prev, |p| DVec3 {
+                                            x: sx * p.x,
+                                            y: sy * p.y,
+                                            z: sz * p.z,
+                                        })
+                                    else {
+                                        ok = false;
+                                        break;
+                                    };
+                                    out.push(d);
+                                }
                                 SurfaceKind::Plane => {
                                     let Some(p) = in_surf.as_any().downcast_ref::<Plane>() else {
                                         ok = false;
@@ -1158,11 +1216,18 @@ fn synthesize_param_analytical(
                         let mut out = Vec::with_capacity(n_s);
                         let mut ok = true;
                         for (sidx, in_surf) in in_b.geometry.surfaces.iter().enumerate() {
+                            let prev =
+                                prev_slice.map_or_else(SurfDeriv::default, |p| p[sidx].clone());
+                            if let Some(d) = transform_patch(in_surf.as_ref(), &prev, |p| {
+                                o_d.add(dmat3_mul_dvec(&m_dual, p.sub(o_d)))
+                            }) {
+                                out.push(d);
+                                continue;
+                            }
                             let Some(p_in) = surface_ref_point(in_surf.as_ref()) else {
                                 ok = false;
                                 break;
                             };
-                            let prev = prev_slice.map_or_else(SurfDeriv::default, |p| p[sidx].clone());
                             let pin_d = DVec3::from_real_dual(p_in.coords(), prev.vel);
                             let pout_d = o_d.add(dmat3_mul_dvec(&m_dual, pin_d.sub(o_d)));
                             out.push(SurfDeriv {
@@ -1291,11 +1356,18 @@ fn synthesize_param_analytical(
                         let mut out = Vec::with_capacity(n_s);
                         let mut ok = true;
                         for (sidx, in_surf) in in_b.geometry.surfaces.iter().enumerate() {
+                            let prev =
+                                prev_slice.map_or_else(SurfDeriv::default, |p| p[sidx].clone());
+                            if let Some(d) = transform_patch(in_surf.as_ref(), &prev, |p| {
+                                o_d.add(dmat3_mul_dvec(&r_dual, p.sub(o_d)))
+                            }) {
+                                out.push(d);
+                                continue;
+                            }
                             let Some(p_in) = surface_ref_point(in_surf.as_ref()) else {
                                 ok = false;
                                 break;
                             };
-                            let prev = prev_slice.map_or_else(SurfDeriv::default, |p| p[sidx].clone());
                             let pin_d = DVec3::from_real_dual(p_in.coords(), prev.vel);
                             let pout_d = o_d.add(dmat3_mul_dvec(&r_dual, pin_d.sub(o_d)));
                             out.push(SurfDeriv {

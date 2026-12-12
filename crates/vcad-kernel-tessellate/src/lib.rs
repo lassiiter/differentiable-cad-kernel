@@ -5445,6 +5445,21 @@ fn tessellate_spherical_face(
     spherical_face_grid(topo, geom, face_id, params, reversed, None)
 }
 
+// A full sphere has two degenerate pole edges and a repeated meridian.
+// A trimmed spherical quadrilateral must keep its own frame.
+fn is_sphere_seam(topo: &Topology, face_id: FaceId) -> bool {
+    let face = &topo.faces[face_id];
+    let ring = face.outer_loop;
+    face.inner_loops.is_empty()
+        && topo.loop_len(ring) == 4
+        && topo.loop_half_edges(ring).all(|he| {
+            topo.half_edges[he]
+                .twin
+                .and_then(|t| topo.half_edges[t].loop_id)
+                == Some(ring)
+        })
+}
+
 fn spherical_face_grid(
     topo: &Topology,
     geom: &GeometryStore,
@@ -5493,6 +5508,19 @@ fn spherical_face_grid(
         return tessellate_spherical_cap(surface.as_ref(), &enriched, params, reversed);
     }
 
+    // An untrimmed sphere is invariant to frame rotation. Use the same
+    // world-space grid for fresh captures as for transported samples.
+    let canonical;
+    let surface: &dyn vcad_kernel_geom::Surface = match surface
+        .as_any()
+        .downcast_ref::<vcad_kernel_geom::SphereSurface>(
+    ) {
+        Some(s) if is_sphere_seam(topo, face_id) => {
+            canonical = vcad_kernel_geom::SphereSurface::with_center(s.center, s.radius);
+            &canonical
+        }
+        _ => surface.as_ref(),
+    };
     let sphere_radius = surface
         .as_any()
         .downcast_ref::<vcad_kernel_geom::SphereSurface>()
@@ -8831,11 +8859,15 @@ fn tessellate_disk_general(
     y_dir: vcad_kernel_math::Vec3,
     segments: u32,
     flip: bool,
+    mut precise: Option<&mut Vec<Point3>>,
 ) -> TriangleMesh {
     let mut mesh = TriangleMesh::new();
     let n = segments as usize;
 
     // Center vertex
+    if let Some(points) = precise.as_mut() {
+        points.push(center);
+    }
     mesh.vertices.push(center.x as f32);
     mesh.vertices.push(center.y as f32);
     mesh.vertices.push(center.z as f32);
@@ -8844,6 +8876,9 @@ fn tessellate_disk_general(
     for i in 0..=n {
         let u = 2.0 * PI * (i as f64 / n as f64);
         let pt = center + radius * (u.cos() * x_dir + u.sin() * y_dir);
+        if let Some(points) = precise.as_mut() {
+            points.push(pt);
+        }
         mesh.vertices.push(pt.x as f32);
         mesh.vertices.push(pt.y as f32);
         mesh.vertices.push(pt.z as f32);
@@ -8916,6 +8951,7 @@ fn tessellate_degenerate_cap(
     face_id: FaceId,
     params: &TessellationParams,
     reversed: bool,
+    precise: Option<&mut Vec<Point3>>,
 ) -> TriangleMesh {
     let face = &brep.topology.faces[face_id];
     // Degenerate cap face with ≤1 vertex — single degenerate edge
@@ -8940,7 +8976,15 @@ fn tessellate_degenerate_cap(
     let y_dir = normal.as_ref().cross(x_dir);
 
     if face.inner_loops.is_empty() {
-        return tessellate_disk_general(center, r, x_dir, y_dir, params.circle_segments, reversed);
+        return tessellate_disk_general(
+            center,
+            r,
+            x_dir,
+            y_dir,
+            params.circle_segments,
+            reversed,
+            precise,
+        );
     }
 
     // Degenerate outer loop WITH inner loops (holes) —
@@ -9255,7 +9299,8 @@ pub fn tessellate_brep_with(brep: &BRepSolid, params: TessellationParams) -> Tri
         match surface.surface_type() {
             SurfaceKind::Plane => {
                 if loop_len <= 1 {
-                    let face_mesh = tessellate_degenerate_cap(brep, face_id, &params, reversed);
+                    let face_mesh =
+                        tessellate_degenerate_cap(brep, face_id, &params, reversed, None);
                     mesh.merge(&face_mesh);
                 } else {
                     // Use winding-aware tessellation to handle faces with mismatched loop winding

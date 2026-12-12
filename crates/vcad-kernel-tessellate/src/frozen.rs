@@ -105,6 +105,12 @@ impl CanonicalIndex {
 /// How to recompute one mesh node's position from a (rebuilt) B-rep.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum NodeRecipe {
+    /// Fan center on a complete circular cap. The mean of its welded
+    /// rim samples follows the axis even under in-plane translation.
+    DiskCenter {
+        /// Index into the plan's list of circular rims.
+        ring: u32,
+    },
     /// An interior grid sample on a straight ruling between two moving rims.
     Ruling {
         /// First welded endpoint.
@@ -348,7 +354,7 @@ pub fn transport_uv(
                 let axis2 = *s.axis.as_ref();
                 let ref2 = *s.ref_dir.as_ref();
                 let y2 = axis2.cross(ref2);
-                let v2 = d.dot(axis2).clamp(-1.0, 1.0).asin();
+                let v2 = d.dot(axis2).atan2(d.dot(ref2).hypot(d.dot(y2)));
                 let u2 = d
                     .dot(y2)
                     .atan2(d.dot(ref2))
@@ -423,6 +429,7 @@ pub struct FrozenPlan {
     pub signature: TopologySignature,
     /// Per-node recompute recipes.
     pub nodes: Vec<NodeRecipe>,
+    disk_rims: Vec<Vec<usize>>,
     /// Capture-time parameterization frame of each face in the canonical
     /// traversal (indexed by the same slots recipes use).
     pub face_frames: Vec<FaceFrame>,
@@ -450,22 +457,57 @@ pub struct FrozenPlan {
 }
 
 impl FrozenPlan {
+    /// Validated fan-center stencils. The rim samples are independent
+    /// nodes, with the duplicate endpoint at 2π omitted.
+    pub fn disk_centers(&self) -> impl Iterator<Item = Result<(usize, &[usize]), FrozenError>> {
+        self.nodes
+            .iter()
+            .enumerate()
+            .filter_map(move |(i, recipe)| {
+                let NodeRecipe::DiskCenter { ring } = *recipe else {
+                    return None;
+                };
+                let rim = self.disk_rims.get(ring as usize).filter(|rim| {
+                    rim.len() >= 3
+                        && rim.iter().all(|&j| {
+                            matches!(self.nodes.get(j), Some(NodeRecipe::Boundary { .. }))
+                        })
+                });
+                Some(
+                    rim.map(|r| (i, r.as_slice()))
+                        .ok_or(FrozenError::RecipeOutOfRange),
+                )
+            })
+    }
+
     /// Interpolation stencils depend only on primary nodes. Evaluate them
     /// after the rim nodes in forward mode, or scatter to those nodes first
     /// in reverse mode. Reject invalid indices and nested stencils.
-    pub fn rulings(&self) -> impl Iterator<Item = Result<(usize, usize, usize, f64), FrozenError>> + '_ {
-        self.nodes.iter().enumerate().filter_map(move |(i, recipe)| {
-            let NodeRecipe::Ruling { start, end, t } = *recipe else {
-                return None;
-            };
-            let (a, b) = (start as usize, end as usize);
-            let primary = |k| !matches!(self.nodes.get(k), None | Some(NodeRecipe::Ruling { .. }));
-            Some(if a != b && t > 0.0 && t < 1.0 && primary(a) && primary(b) {
-                Ok((i, a, b, t))
-            } else {
-                Err(FrozenError::RecipeOutOfRange)
+    pub fn rulings(
+        &self,
+    ) -> impl Iterator<Item = Result<(usize, usize, usize, f64), FrozenError>> + '_ {
+        self.nodes
+            .iter()
+            .enumerate()
+            .filter_map(move |(i, recipe)| {
+                let NodeRecipe::Ruling { start, end, t } = *recipe else {
+                    return None;
+                };
+                let (a, b) = (start as usize, end as usize);
+                let primary = |k| {
+                    !matches!(
+                        self.nodes.get(k),
+                        None | Some(NodeRecipe::Ruling { .. } | NodeRecipe::DiskCenter { .. })
+                    )
+                };
+                Some(
+                    if a != b && t > 0.0 && t < 1.0 && primary(a) && primary(b) {
+                        Ok((i, a, b, t))
+                    } else {
+                        Err(FrozenError::RecipeOutOfRange)
+                    },
+                )
             })
-        })
     }
 }
 
@@ -715,9 +757,10 @@ pub fn invert_uv(surface: &dyn Surface, p: &Point3) -> Result<Point2, FrozenErro
                 },
             )?;
             let d = *p - sph.center;
-            let r = sph.radius.abs().max(f64::MIN_POSITIVE);
-            let v = (d.dot(sph.axis.as_ref()) / r).clamp(-1.0, 1.0).asin();
             let y = sph.y_dir();
+            let v = d
+                .dot(sph.axis.as_ref())
+                .atan2(d.dot(sph.ref_dir.as_ref()).hypot(d.dot(y)));
             let u = d.dot(y).atan2(d.dot(sph.ref_dir.as_ref()));
             Ok(Point2::new(u.rem_euclid(2.0 * std::f64::consts::PI), v))
         }
@@ -922,7 +965,7 @@ fn tessellate_face_for_capture(
     }
 
     if surface.surface_type() == SurfaceKind::Plane && topo.loop_len(face.outer_loop) <= 1 {
-        return crate::tessellate_degenerate_cap(brep, face_id, params, reversed);
+        return crate::tessellate_degenerate_cap(brep, face_id, params, reversed, Some(precise));
     }
     if surface.surface_type() == SurfaceKind::Cylinder {
         return crate::cylindrical_face_grid(
@@ -1115,7 +1158,38 @@ fn capture_plan_inner(
             best.map(|(idx, _)| idx)
         };
 
+    // A single-edge cap loop has a seam vertex only because a closed
+    // circle needs a start in the B-rep. Give it the same azimuth rule
+    // as the other samples on the rim. A genuine split rim retains its
+    // topology vertices and their adjacent constraints.
+    let mut rim_seams = std::collections::HashSet::new();
+    for (fi, &id) in ci.faces.iter().enumerate() {
+        if !matches!(face_frames[fi], FaceFrame::Plane { .. }) {
+            continue;
+        }
+        let f = &topo.faces[id];
+        for ring in std::iter::once(f.outer_loop).chain(f.inner_loops.iter().copied()) {
+            let first = &topo.half_edges[topo.loops[ring].half_edge];
+            if first.next != Some(topo.loops[ring].half_edge) {
+                continue;
+            }
+            let other = first
+                .twin
+                .and_then(|h| topo.half_edges[h].loop_id)
+                .and_then(|l| topo.loops[l].face);
+            if let Some(wall) = other {
+                let support = &brep.geometry.surfaces[topo.faces[wall].surface_index];
+                if face_frame(support.as_ref())
+                    .rim_axis(&face_frames[fi])
+                    .is_some()
+                {
+                    rim_seams.insert(first.origin);
+                }
+            }
+        }
+    }
     let mut rulings = Vec::new();
+    let mut fans = Vec::new();
     for (fi, &face_id) in ci.faces.iter().enumerate() {
         let face = &topo.faces[face_id];
         let surface = brep.geometry.surfaces[face.surface_index].as_ref();
@@ -1151,6 +1225,9 @@ fn capture_plan_inner(
         for loop_id in loops {
             for he in topo.loop_half_edges(loop_id) {
                 let vid = topo.half_edges[he].origin;
+                if rim_seams.contains(&vid) {
+                    continue;
+                }
                 let idx = ci
                     .vertex_position(vid)
                     .expect("loop vertex visited by canonical walk");
@@ -1158,6 +1235,9 @@ fn capture_plan_inner(
             }
         }
 
+        if kind == SurfaceKind::Sphere && crate::is_sphere_seam(topo, face_id) {
+            loop_verts.clear();
+        }
         // A full torus has one artificial seam vertex. Freezing that vertex
         // in the rebuilt frame while transporting all other samples in the
         // captured frame introduces a spurious twist at just one node.
@@ -1251,8 +1331,9 @@ fn capture_plan_inner(
                         (NodeRecipe::TopoVertex { .. }, _) => None,
                         (_, NodeRecipe::TopoVertex { .. }) => Some((recipe, position, kind)),
                         (NodeRecipe::Boundary { .. }, _) | (_, NodeRecipe::Boundary { .. }) => None,
-                        (NodeRecipe::Ruling { .. }, _) | (_, NodeRecipe::Ruling { .. }) => {
-                            unreachable!("rulings are assigned only after all welds")
+                        (NodeRecipe::Ruling { .. } | NodeRecipe::DiskCenter { .. }, _)
+                        | (_, NodeRecipe::Ruling { .. } | NodeRecipe::DiskCenter { .. }) => {
+                            unreachable!("interpolation is assigned only after all welds")
                         }
                         (
                             NodeRecipe::SurfaceUv {
@@ -1331,6 +1412,19 @@ fn capture_plan_inner(
         }
 
         let fi_u32 = fi as u32;
+        if kind == SurfaceKind::Plane
+            && face.inner_loops.is_empty()
+            && topo.loop_len(face.outer_loop) == 1
+            && local_map.len() >= 5
+            && local_map[1] == *local_map.last().unwrap()
+            && !local_map.contains(&u32::MAX)
+        {
+            let ring: Vec<_> = local_map[1..local_map.len() - 1]
+                .iter()
+                .map(|&v| v as usize)
+                .collect();
+            fans.push((fi_u32, local_map[0] as usize, ring));
+        }
         for (mid, start, end, t) in local_rulings {
             let [i, a, b] = [mid, start, end].map(|k| local_map[k as usize]);
             if ![i, a, b].contains(&u32::MAX) && i != a && i != b && a != b {
@@ -1373,9 +1467,23 @@ fn capture_plan_inner(
             nodes[i] = NodeRecipe::Ruling { start, end, t };
         }
     }
+    let mut disk_rims = Vec::new();
+    for (slot, i, rim) in fans {
+        if matches!(nodes[i], NodeRecipe::SurfaceUv { face, .. } if face == slot)
+            && rim
+                .iter()
+                .all(|&j| matches!(nodes[j], NodeRecipe::Boundary { .. }))
+        {
+            nodes[i] = NodeRecipe::DiskCenter {
+                ring: disk_rims.len() as u32,
+            };
+            disk_rims.push(rim);
+        }
+    }
     Ok(FrozenPlan {
         signature,
         nodes,
+        disk_rims,
         face_frames,
         base_positions,
         triangles,
@@ -1478,7 +1586,9 @@ fn evaluate_plan_impl(
                     .or_default()
                     .push((Point2::new(ub, vb), anchor, i));
             }
-            NodeRecipe::TopoVertex { .. } | NodeRecipe::Ruling { .. } => {}
+            NodeRecipe::TopoVertex { .. }
+            | NodeRecipe::Ruling { .. }
+            | NodeRecipe::DiskCenter { .. } => {}
         }
     }
     let mut face_match: HashMap<u32, FaceId> = HashMap::new();
@@ -1584,7 +1694,7 @@ fn evaluate_plan_impl(
     for (i, recipe) in plan.nodes.iter().enumerate() {
         let anchor = plan.base_positions[i];
         let p = match *recipe {
-            NodeRecipe::Ruling { .. } => anchor,
+            NodeRecipe::Ruling { .. } | NodeRecipe::DiskCenter { .. } => anchor,
             NodeRecipe::TopoVertex { .. } => {
                 let (best, second_d2) = resolve_vertex(&anchor);
                 let (q, d2) = match best {
@@ -1679,10 +1789,28 @@ fn evaluate_plan_impl(
         let (i, a, b, t) = sample?;
         positions[i] = positions[a] + (positions[b] - positions[a]) * t;
     }
+    for sample in plan.disk_centers() {
+        let (i, rim) = sample?;
+        positions[i] = disk_mean(rim, &positions);
+    }
     Ok(FrozenMesh {
         positions,
         triangles: plan.triangles.clone(),
     })
+}
+
+/// Average the rim around a nearby point to limit roundoff after translation.
+pub fn disk_mean(rim: &[usize], positions: &[Point3]) -> Point3 {
+    let a = positions[rim[0]];
+    a + rim
+        .iter()
+        .fold(Vec3::zeros(), |v, &j| v + (positions[j] - a))
+        / rim.len() as f64
+}
+
+/// Mean first or second derivative of a disk's rim.
+pub fn disk_mean_vector(rim: &[usize], values: &[Vec3]) -> Vec3 {
+    rim.iter().fold(Vec3::zeros(), |v, &j| v + values[j]) / rim.len() as f64
 }
 
 /// Signed mesh volume via the divergence theorem (outward winding →

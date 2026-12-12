@@ -255,6 +255,90 @@ mod tests {
     }
 
     #[test]
+    fn spline_controls_follow_affine_chain_without_local_probes() {
+        let c = Expr::constant;
+        let p = Expr::param;
+        let program = Program::from_spec(ProgramSpec {
+            num_params: 5,
+            param_names: ["r", "dx", "angle", "sx", "tilt"]
+                .map(str::to_owned)
+                .to_vec(),
+            nodes: vec![
+                NodeOp::SweepHelix {
+                    profile_radius: p(0),
+                    helix_radius: c(5.),
+                    pitch: c(4.),
+                    height: c(9.),
+                    turns: c(-1.25),
+                    profile_segments: 8,
+                    path_segments: 24,
+                },
+                NodeOp::Translate {
+                    target: 0,
+                    x: p(1),
+                    y: c(-2.),
+                    z: c(1.3),
+                },
+                NodeOp::Scale {
+                    target: 1,
+                    x: p(3),
+                    y: c(0.91),
+                    z: c(1.15),
+                },
+                NodeOp::Rotate {
+                    target: 2,
+                    x_deg: c(13.),
+                    y_deg: p(2),
+                    z_deg: c(-17.),
+                },
+                NodeOp::RotateAxis {
+                    target: 3,
+                    axis: [c(1.), c(-2.), c(3.)],
+                    angle_deg: p(2),
+                    origin: [c(0.3), c(-0.7), c(0.2)],
+                },
+                NodeOp::Mirror {
+                    target: 4,
+                    plane_origin: [c(1.2), c(-1.7), c(2.)],
+                    plane_normal: [c(1.), p(4), c(-0.36)],
+                },
+            ],
+            output: 5,
+        })
+        .unwrap();
+        let x = vec![0.8, 3.5, 24., 1.1, 0.42];
+        let cap = Capture::new(Arc::new(program), x.clone(), 16, 2, None).unwrap();
+        let stats = cap.analytical_seeding_stats(1e-6).unwrap();
+        assert_eq!(stats.local_probe_steps, 0);
+        let weights = (0..cap.positions().len())
+            .map(|i| {
+                let a = i as f64;
+                [a.sin(), (a * 2.7).cos(), (a * 0.3).sin()]
+            })
+            .collect::<Vec<_>>();
+        let (grad, _) = cap.backward(&weights, 1e-6).unwrap();
+        for j in 0..x.len() {
+            let eval = |h: f64| {
+                let mut z = x.clone();
+                z[j] += h;
+                cap.evaluate_frozen_at(&z).unwrap()
+            };
+            let h = 2e-6;
+            let fd: f64 = eval(h)
+                .iter()
+                .zip(eval(-h))
+                .zip(&weights)
+                .map(|((a, b), w)| (0..3).map(|k| (a[k] - b[k]) * w[k] / (2. * h)).sum::<f64>())
+                .sum();
+            assert!(
+                (grad[j] - fd).abs() < 1e-6 * fd.abs().max(1.),
+                "{j}: {} vs {fd}",
+                grad[j]
+            );
+        }
+    }
+
+    #[test]
     fn analytical_seeding_all_transforms_mirror_and_primitives_match_fd() {
         // Exercises Cube, Wedge, Cone, Sphere, Torus, Translate, Rotate (3-axis Euler),
         // Scale (uniform + non-uniform), Mirror (moving plane + normal), and Union/Difference

@@ -178,3 +178,55 @@ cargo test --locked --offline --release --no-fail-fast *> target/occt_inner/rust
 & $python -B validation/occt_inner/hub_rings.py docs/results/occt_inner/fixtures/hub20.json docs/results/occt_inner/fixtures/hub_rings20.json
 & $python -B validation/occt_inner/fixture_summary.py 20 docs/results/occt_inner/fixtures/suite20.json
 ```
+
+## Flywheel design check
+
+[Measurements, printed history and binary hashes](flywheel22.json) for kernel 1bcd71fd. The ignored M3 L-BFGS integration test ran explicitly on CPU. It stopped at iteration 75 (StepConverged) in 174.17 s. Starting from radii (3, 2.5) mm, it printed (12, 4.9586) mm. The objective uses a scalar target inertia from (8, 5) and a mass reference from the start. This tests design optimization. The solver does not fit those two target radii.
+
+For a unit density radius 40 mm disc of thickness 10 mm, write x = bore radius squared, y = satellite radius squared. Four satellite holes sit on pitch radius 25 mm. The smooth independent model gives
+
+- m = 10π (1600 − x − 4y)
+- I = 5π (40⁴ − x² − 4y² − 8·625y)
+- J = m/m_start + 100 (I/I_target − 1)²
+
+At fixed I, dy/dx = −x/[4(y+625)], hence dm/dx = −10π[1−x/(y+625)] < 0 throughout x ∈ [4,144], y ∈ [4,64]. Increasing x lowers J until x = 144 or y = 4. Along y = 4, I remains above target even at x = 144, so increasing x still lowers J. At x = 144, J decreases until I reaches target and is strictly convex in y thereafter with positive derivative at y = 64. The unique minimum has radii (12, 4.95852288) mm. The printed mesh solution differs by 0.00007712 mm in satellite radius including rounding, with smooth mass down 13.305% and inertia 0.597% below target. Mesh and smooth references use their own respective mass and inertia evaluations.
+
+A separate double precision dcad program at both printed endpoints produced valid single-solid STEP imports. Relative volume and area errors against CadQuery stayed below 3e-16. For both radii and both mass properties, maximum relative autograd differences were 9e-9 vs fresh central differences, 3.1e-8 vs frozen differences and 8.84e-4 vs OCCT differences (upper bounds, h = 1e-4 and 5e-5 mm). The latter comparison includes tessellation error. Only the printed trajectory and endpoints are available from the Rust test.
+
+Run each PowerShell block from the root in a fresh shell. Use the test executable named by Cargo if its suffix differs.
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path .\target\layer\pkg).Path
+$env:CUDA_VISIBLE_DEVICES = '-1'
+$env:OMP_NUM_THREADS = '1'
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:MKL_NUM_THREADS = '1'
+$python = '..\inverse-differentiable-renderer\.venv\Scripts\python.exe'
+$env:PYO3_PYTHON=(Resolve-Path $python).Path
+$env:CARGO_TARGET_DIR=(Resolve-Path target/occt_inner).Path + '\cargo'
+$env:CARGO_BUILD_JOBS='4'
+cargo build --locked --offline --release -p dcad-py --features extension-module
+if ($LASTEXITCODE -ne 0) {exit $LASTEXITCODE}
+New-Item -ItemType Directory -Force target/occt_inner/pkg22/dcad | Out-Null
+Copy-Item python/dcad/*.py target/occt_inner/pkg22/dcad
+Copy-Item target/occt_inner/cargo/release/_dcad.dll target/occt_inner/pkg22/dcad/_dcad.pyd
+cargo test --locked --offline --release --no-fail-fast *> target/occt_inner/rust22.log
+$env:CUDA_VISIBLE_DEVICES='-1'
+$env:RAYON_NUM_THREADS='2'
+$fly = '.\target\occt_inner\cargo\release\deps\m3_flywheel_optimize-f827453993639544.exe'
+Get-FileHash $fly -Algorithm SHA256 | Select-Object Hash | ConvertTo-Json | Set-Content -Encoding utf8 target/occt_inner/fly22hash.json
+& $fly --ignored flywheel_hits_target_inertia_with_less_mass --nocapture *> target/occt_inner/fly22.log
+$code=$LASTEXITCODE
+Get-Content target/occt_inner/fly22.log -Tail 15
+exit $code
+```
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path .\target\occt_inner\pkg22).Path
+$env:CUDA_VISIBLE_DEVICES = '-1'
+$env:OMP_NUM_THREADS = '1'
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:MKL_NUM_THREADS = '1'
+$python = '..\inverse-differentiable-renderer\.venv\Scripts\python.exe'
+& $python -B -u validation/occt_inner/flywheel.py docs/results/occt_inner/fixtures/flywheel22.json
+```

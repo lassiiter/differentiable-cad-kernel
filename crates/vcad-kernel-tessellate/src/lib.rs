@@ -4429,6 +4429,18 @@ fn cylindrical_face_grid(
             target_segments,
             params.height_segments,
             precise.as_deref_mut(),
+            // The ends of a rounded extrusion follow their tangent
+            // torus sectors. Other paired strips use their existing
+            // cylindrical frame, including sphere-ended box fillets.
+            rulings.as_deref_mut().filter(|_| {
+                topo.loop_half_edges(face.outer_loop).any(|he| {
+                    topo.half_edges[he].twin
+                        .and_then(|t| topo.half_edges[t].loop_id)
+                        .and_then(|l| topo.loops[l].face)
+                        .is_some_and(|f| geom.surfaces[topo.faces[f].surface_index]
+                            .surface_type() == SurfaceKind::Torus)
+                })
+            }),
         ) {
             return mesh;
         }
@@ -5010,6 +5022,7 @@ fn tessellate_ruled_two_chain(
     target_segments: u32,
     height_rows: u32,
     mut precise: Option<&mut Vec<Point3>>,
+    rulings: Option<&mut Vec<Ruling>>,
 ) -> Option<TriangleMesh> {
     let l = verts.len();
     if l < 4 {
@@ -5300,6 +5313,16 @@ fn tessellate_ruled_two_chain(
                 })
                 .collect();
             grid_rows.push(row);
+        }
+        if let Some(samples) = rulings {
+            for k in 1..rows {
+                for i in 0..grid_rows[k].len() {
+                    let (a, mid, b) = (grid_rows[0][i], grid_rows[k][i], grid_rows[rows][i]);
+                    if mid != a && mid != b {
+                        samples.push((mid, a, b, k as f64 / rows as f64));
+                    }
+                }
+            }
         }
         for k in 0..rows {
             let (lo, hi) = (&grid_rows[k], &grid_rows[k + 1]);
@@ -7430,6 +7453,7 @@ fn tessellate_torus_two_chain(
     verts: &[Point3],
     reversed: bool,
     n_v: usize,
+    mut precise: Option<&mut Vec<Point3>>,
 ) -> Option<TriangleMesh> {
     // Which vertex the loop happens to start at decides whether both
     // rails come out contiguous: a rail that spans the loop *closure* is
@@ -7439,7 +7463,7 @@ fn tessellate_torus_two_chain(
     let l = verts.len();
     for rot in 0..l {
         let rotated: Vec<Point3> = (0..l).map(|i| verts[(rot + i) % l]).collect();
-        if let Some(mesh) = torus_two_chain_rotated(torus, &rotated, reversed, n_v) {
+        if let Some(mesh) = torus_two_chain_rotated(torus, &rotated, reversed, n_v, precise.as_deref_mut()) {
             return Some(mesh);
         }
     }
@@ -7452,6 +7476,7 @@ fn torus_two_chain_rotated(
     verts: &[Point3],
     reversed: bool,
     n_v: usize,
+    mut precise: Option<&mut Vec<Point3>>,
 ) -> Option<TriangleMesh> {
     let l = verts.len();
     if l < 4 {
@@ -7664,6 +7689,9 @@ fn torus_two_chain_rotated(
             } else {
                 torus.evaluate(Point2::new(u, v))
             };
+            if let Some(points) = precise.as_mut() {
+                points.push(pt);
+            }
             let normal = *torus.normal(Point2::new(u, v));
             mesh.vertices
                 .extend_from_slice(&[pt.x as f32, pt.y as f32, pt.z as f32]);
@@ -7782,12 +7810,21 @@ fn toroidal_face_grid(
         // subdivision — and patches that share a v range derive the same
         // count, so the end edges they share stay welded.
         let uv: Vec<(f64, f64)> = verts.iter().map(|p| torus_uv(torus, p)).collect();
-        let v_span = uv.iter().map(|p| p.1).fold(f64::MIN, f64::max)
-            - uv.iter().map(|p| p.1).fold(f64::MAX, f64::min);
+        // The rails use the short arc across the tube. In particular,
+        // angles just below zero must not turn a quarter round into a
+        // three-quarter sweep. Snap roundoff before rounding up so two
+        // tangent patches share their meridian subdivision count.
+        let v0 = uv.first().map_or(0.0, |p| p.1);
+        let mut bounds = (0.0_f64, 0.0_f64);
+        for &(_, v) in &uv {
+            let dv = (v - v0 + PI).rem_euclid(2.0 * PI) - PI;
+            bounds = (bounds.0.min(dv), bounds.1.max(dv));
+        }
+        let v_span = bounds.1 - bounds.0;
         let n_full = params.circle_segments_for_radius(torus.minor_radius.abs().max(1e-6)) as f64;
-        let n_v = ((n_full * v_span / (2.0 * PI)).ceil() as usize).max(1);
+        let n_v = ((n_full * v_span / (2.0 * PI) - 1e-9).ceil() as usize).max(1);
         let two_chain = if seam_band.is_none() {
-            tessellate_torus_two_chain(torus, &verts, reversed, n_v)
+            tessellate_torus_two_chain(torus, &verts, reversed, n_v, precise.as_deref_mut())
         } else {
             None
         };

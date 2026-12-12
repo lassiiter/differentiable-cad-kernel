@@ -233,13 +233,15 @@ $python = '..\inverse-differentiable-renderer\.venv\Scripts\python.exe'
 
 ## Six-arc profile and inward corners
 
+**Update** — [Rounds 26–29](arc_blends.md) restore the all-edge fillet for the corrected profile and validate its gradients and parameter recovery. The findings below describe the earlier kernels through 403cf6e7.
+
 [Before](arc24.json) uses kernel 018be8f5. [After](arc25.json) uses the kernel introduced with this report. The historical test uses six circular arcs with endpoint radii differing by 0.87 to 11.15 mm. No circle about each specified center can satisfy those endpoints. Both ignored diagnostics exited successfully on the earlier source despite 265 boundary edges and 15 non-manifold edges. The raw Rust diagnostic and Python measurements have different tessellations. Triangle counts in the curved builder also vary across runs.
 
 The sketch constructor now checks the difference against its 1e−6 mm linear tolerance. Both mesh and STEP requests for the original profile report the first offending arc and its radii. The corrected **test fixture** projects each center onto the chord's perpendicular bisector. Production leaves user-supplied centers unchanged. The original malformed rows use the corrected reference only for context. Their success criterion is rejection.
 
 The corrected 18 mm extrusion passed OCCT STEP and mesh checks at 384 segments and passed both finite difference scales for the height derivative of volume. The 128-segment mesh exceeded the covariance tolerance. The [suite](suite25.json) includes the raw candidate diagnostic, the separate public API test, 991 Rust tests passed with four ignored by default, 28 Python passes and the 27-operation survey. The survey's fillet program is a box, a different case.
 
-**The 4 mm fillet on the corrected sketch remains unsupported.** Previously, OCCT read 13 shells from the STEP result. Both native meshes had over 1,000 bad directed edges and zero-area triangles. Signed integration on this open mesh does not measure solid volume. The public builder now declines a cracked curved blend. Lenient mode explicitly reports the decline and returns the input. The raw patch test and diagnostic inspect the attempted geometry directly to keep this failure visible. Public rejection protects downstream users and is still scored as a failed geometry comparison.
+**Round 25 still declined the 4 mm fillet on the corrected sketch.** Previously, OCCT read 13 shells from the STEP result. Both native meshes had over 1,000 bad directed edges and zero-area triangles. Signed integration on this open mesh does not measure solid volume. The public builder declined the cracked curved blend. Lenient mode explicitly reported the decline and returned the input. The raw patch test and diagnostic inspect the attempted geometry directly to keep this failure visible. Public rejection protected downstream users and was scored as a failed geometry comparison.
 
 ### Independent reference for a repair
 

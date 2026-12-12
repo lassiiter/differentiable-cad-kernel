@@ -27,7 +27,8 @@ def collect(n):
     pattern = (r"^test (.*(?:gear_teeth|overhanging_teeth|split_cylinder_rims|through_hole_reconstructs|"
                r"flanged_hub_mesh_validation|support_check_is_clean|full_shell_|seam_repair|"
                r"manifold_csg_preserves|make_manifold_stitches|slit_repair_|"
-               r"arc_endpoint_radius|fillet_.*arc_profile).*?) \.\.\. ok$")
+               r"arc_endpoint_radius|fillet_.*arc_profile|tangent_bands|overlapping_rims|"
+               r"m14_analytical_normal_pullback).*?) \.\.\. ok$")
     tests = re.findall(pattern, log, re.M)
     data = dict(cargo=cargo, restored=tests, pytest=pytest, survey=matrix)
     if (ROOT/f"hub{n}.log").is_file():
@@ -35,6 +36,13 @@ def collect(n):
     if (ROOT/f"arctest{n}.log").is_file():
         data["arc_test"] = text(f"arctest{n}.log")
         data["arc_example"] = text(f"arcexample{n}.log")
+    if (ROOT/f"band{n}.log").is_file():
+        data["band_test"] = text(f"band{n}.log")
+        assert "FAILED" not in data["band_test"] and "test result: ok" in data["band_test"]
+    if n == 29:
+        data["trial28"] = dict(cargo=rust("rust28.log"), band_test=text("band28.log"),
+                               pytest=text("pytest28.log"), survey=json.loads(text("matrix28.json")),
+                               repeats=[text(f"m14old{i}.log") for i in [1, 2, 3]])
     return data
 
 

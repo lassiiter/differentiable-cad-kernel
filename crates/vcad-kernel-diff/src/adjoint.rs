@@ -548,7 +548,8 @@ pub fn evaluate_with_pullback(
                     }
                 }
             }
-            NodeRecipe::SurfaceUv { face, u, v } => {
+            NodeRecipe::SurfaceUv { .. } | NodeRecipe::TangentBand(_) => {
+                let (face, u, v) = crate::band::coordinates(*recipe);
                 let surface_index = {
                     let face_id = *ci
                         .faces
@@ -590,6 +591,9 @@ pub fn evaluate_with_pullback(
                 };
                 let (p, vx) = basis_velocity(0)?;
                 anchor_check(i, &p, &plan.base_positions[i])?;
+                if let NodeRecipe::TangentBand(band) = *recipe {
+                    crate::band::Motion::new(brep, &ci, band, p)?.pullback(&mut cots, w);
+                }
                 let (_, vy) = basis_velocity(1)?;
                 let (_, vz) = basis_velocity(2)?;
                 let rot_cot = if has_rotate(kind) {

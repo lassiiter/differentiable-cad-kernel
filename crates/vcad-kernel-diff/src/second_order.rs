@@ -222,7 +222,8 @@ pub fn evaluate_with_second_derivative(
                 velocities.push(xdot);
                 accelerations.push(xddot);
             }
-            NodeRecipe::SurfaceUv { face, u, v } => {
+            NodeRecipe::SurfaceUv { .. } | NodeRecipe::TangentBand(_) => {
+                let (face, u, v) = crate::band::coordinates(*recipe);
                 let surface_index = {
                     let face_id = *ci
                         .faces
@@ -239,7 +240,12 @@ pub fn evaluate_with_second_derivative(
                         acc.get(surface_index),
                     )?);
                 }
-                let (p, vx, ax) = lifted[&face].evaluate_with_acceleration(uv);
+                let (p, mut vx, mut ax) = lifted[&face].evaluate_with_acceleration(uv);
+                if let NodeRecipe::TangentBand(band) = *recipe {
+                    let motion = crate::band::Motion::new(brep, &ci, band, p)?;
+                    ax += motion.second(vel, acc, vx);
+                    vx += motion.velocity(vel);
+                }
                 anchor_check(i, &p, &plan.base_positions[i])?;
                 positions.push(p);
                 velocities.push(vx);

@@ -798,7 +798,8 @@ pub fn evaluate_with_sensitivity(
                 positions.push(x);
                 velocities.push(v);
             }
-            NodeRecipe::SurfaceUv { face, u, v } => {
+            NodeRecipe::SurfaceUv { .. } | NodeRecipe::TangentBand(_) => {
+                let (face, u, v) = crate::band::coordinates(*recipe);
                 let surface_index = {
                     let face_id = *ci
                         .faces
@@ -810,8 +811,11 @@ pub fn evaluate_with_sensitivity(
                     let surface = brep.geometry.surfaces[surface_index].as_ref();
                     e.insert(lift_surface(surface, seeding.get(surface_index))?);
                 }
-                let (p, vel) =
+                let (p, mut vel) =
                     lifted[&face].evaluate_with_velocity(vcad_kernel_math::Point2::new(u, v));
+                if let NodeRecipe::TangentBand(band) = *recipe {
+                    vel += crate::band::Motion::new(brep, &ci, band, p)?.velocity(seeding);
+                }
                 anchor_check(i, &p, &plan.base_positions[i])?;
                 positions.push(p);
                 velocities.push(vel);

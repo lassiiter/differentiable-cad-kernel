@@ -40,6 +40,7 @@ pub use analytic_clearance::{refine_cylinder_clearance, ClearanceBasis, RefinedC
 pub mod hull;
 pub use faces::{inspect_faces, FaceInfo, FaceQueryError, FaceReport};
 
+mod arc_blend;
 mod sweep_rotate;
 pub use sweep_rotate::{DEFAULT_COVER_MM, DEFAULT_SAG_MM, MAX_SWEEP_SAMPLES};
 
@@ -979,12 +980,12 @@ impl Solid {
     /// surface tangent to both adjacent faces, each original face is trimmed
     /// inward, and each vertex becomes a triangular face.
     ///
-    /// For B-reps containing non-planar faces (e.g. an arc-extruded profile
-    /// with `CylinderSurface` side walls), the curved fillet path is used:
-    /// plane-cylinder edges get torus blends, cylinder-cylinder edges are
-    /// left sharp (parallel-axis offset is numerically fragile in the
-    /// generic rolling-ball solver). "Seam" edges inside a single analytic
-    /// surface are skipped since they aren't real geometric edges.
+    /// Straight, hole-free extrusions of short circular arcs meeting at
+    /// reentrant corners have a dedicated path. It rounds both the vertical
+    /// junctions and the two rims using tangent cylinders and torus patches.
+    /// The generic curved path rounds plane-cylinder edges with torus blends
+    /// and leaves cylinder-cylinder edges sharp. It skips seam edges within
+    /// a single analytic surface.
     ///
     /// If the chosen fillet path would produce geometry that escapes the
     /// input AABB expanded by 2·radius, the blend is deemed degenerate —
@@ -1060,6 +1061,10 @@ impl Solid {
                     return (Err(e), report);
                 }
             }
+        } else if let Some(blend) = arc_blend::build(brep, radius) {
+            report.requested = brep.topology.edges.len();
+            report.applied = report.requested;
+            blend
         } else {
             let target_edges = collect_fillet_target_edges(brep);
             if target_edges.is_empty() {

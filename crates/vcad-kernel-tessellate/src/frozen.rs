@@ -102,9 +102,71 @@ impl CanonicalIndex {
     }
 }
 
+/// A quarter-round between tangent tori. Both ends of the sector
+/// follow the lines between the three major-circle centers.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TangentBand {
+    /// Canonical face indices for this patch and its two neighbors.
+    pub faces: [u32; 3],
+    /// Fraction of the signed sweep between the tangent meridians.
+    pub fraction: f64,
+    /// Captured coordinates used for matching surfaces.
+    pub uv: Point2,
+}
+
+fn band_limits(brep: &BRepSolid, ci: &CanonicalIndex, face: usize) -> Option<([u32; 3], f64, f64)> {
+    let topo = &brep.topology;
+    let support = |id: FaceId| {
+        brep.geometry.surfaces[topo.faces[id].surface_index].as_any().downcast_ref::<TorusSurface>()
+    };
+    let id = ci.faces[face];
+    let a = support(id)?;
+    let axis = *a.axis.as_ref();
+    let mut limits = Vec::new();
+    for he in topo.loop_half_edges(topo.faces[id].outer_loop) {
+        let twin = topo.half_edges[he].twin?;
+        let other = topo.loops[topo.half_edges[twin].loop_id?].face?;
+        let Some(b) = support(other) else { continue };
+        let d = b.center - a.center;
+        if (axis - *b.axis.as_ref()).norm() > 1e-9 || d.dot(axis).abs() > 1e-8
+            || (d.norm() - a.major_radius - b.major_radius).abs() > 1e-8
+            || (a.minor_radius - b.minor_radius).abs() > 1e-8 {
+            return None;
+        }
+        let center = a.center + d.normalize() * a.major_radius;
+        let p = topo.vertices[topo.half_edges[he].origin].point - center;
+        let q = topo.vertices[topo.half_edge_dest(he)].point - center;
+        if (p.norm() - a.minor_radius).abs() > 1e-8 || (q.norm() - a.minor_radius).abs() > 1e-8
+            || p.dot(q).abs() > 1e-8 || p.dot(axis.cross(d)).abs() > 1e-8 || q.dot(axis.cross(d)).abs() > 1e-8 {
+            return None;
+        }
+        let slot = ci.faces.iter().position(|&f| f == other)? as u32;
+        limits.push((slot, d.dot(a.y_dir()).atan2(d.dot(a.ref_dir.as_ref()))));
+    }
+    let &[(start,u), (end,w)] = limits.as_slice() else { return None };
+    let sweep = (w-u).sin().atan2((w-u).cos());
+    (sweep.abs()>1e-8 && sweep.abs()<std::f64::consts::PI-1e-8).then_some(([face as u32,start,end],u,sweep))
+}
+
+impl TangentBand {
+    /// Evaluate at the same fraction of the moved sector. The minor
+    /// angle is unchanged on a quarter round.
+    pub fn evaluate(&self, [a,b,c]: [&TorusSurface;3]) -> Point3 {
+        let x = (b.center-a.center).normalize();
+        let y = a.axis.as_ref().cross(x);
+        let end = c.center-a.center;
+        let phi = self.fraction * end.dot(y).atan2(end.dot(x));
+        let dir = x*phi.cos() + y*phi.sin();
+        a.center + dir*(a.major_radius+a.minor_radius*self.uv.y.cos())
+            + *a.axis.as_ref()*(a.minor_radius*self.uv.y.sin())
+    }
+}
+
 /// How to recompute one mesh node's position from a (rebuilt) B-rep.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum NodeRecipe {
+    /// Sample of a moving sector bounded by two tangent meridians.
+    TangentBand(TangentBand),
     /// Fan center on a complete circular cap. The mean of its welded
     /// rim samples follows the axis even under in-plane translation.
     DiskCenter {
@@ -1189,6 +1251,7 @@ fn capture_plan_inner(
         }
     }
     let mut rulings = Vec::new();
+    let mut bands = Vec::new();
     let mut fans = Vec::new();
     for (fi, &face_id) in ci.faces.iter().enumerate() {
         let face = &topo.faces[face_id];
@@ -1331,8 +1394,8 @@ fn capture_plan_inner(
                         (NodeRecipe::TopoVertex { .. }, _) => None,
                         (_, NodeRecipe::TopoVertex { .. }) => Some((recipe, position, kind)),
                         (NodeRecipe::Boundary { .. }, _) | (_, NodeRecipe::Boundary { .. }) => None,
-                        (NodeRecipe::Ruling { .. } | NodeRecipe::DiskCenter { .. }, _)
-                        | (_, NodeRecipe::Ruling { .. } | NodeRecipe::DiskCenter { .. }) => {
+                        (NodeRecipe::Ruling { .. } | NodeRecipe::DiskCenter { .. } | NodeRecipe::TangentBand(_), _)
+                        | (_, NodeRecipe::Ruling { .. } | NodeRecipe::DiskCenter { .. } | NodeRecipe::TangentBand(_)) => {
                             unreachable!("interpolation is assigned only after all welds")
                         }
                         (
@@ -1412,6 +1475,19 @@ fn capture_plan_inner(
         }
 
         let fi_u32 = fi as u32;
+        // Defer until all welds: the same meridian belongs to two
+        // tangent faces, and its endpoints also lie on the cap or wall.
+        if let Some((faces, u0, sweep)) = band_limits(brep, &ci, fi) {
+            for &node in &local_map {
+                if node == u32::MAX { continue; }
+                let uv = invert_uv(surface, &base_positions[node as usize])?;
+                let du = uv.x-u0;
+                let fraction = du.sin().atan2(du.cos())/sweep;
+                if (-1e-8..=1.0+1e-8).contains(&fraction) {
+                    bands.push((node, TangentBand { faces, fraction, uv }));
+                }
+            }
+        }
         if kind == SurfaceKind::Plane
             && face.inner_loops.is_empty()
             && topo.loop_len(face.outer_loop) == 1
@@ -1466,6 +1542,9 @@ fn capture_plan_inner(
         {
             nodes[i] = NodeRecipe::Ruling { start, end, t };
         }
+    }
+    for (i, band) in bands {
+        nodes[i as usize] = NodeRecipe::TangentBand(band);
     }
     let mut disk_rims = Vec::new();
     for (slot, i, rim) in fans {
@@ -1563,6 +1642,9 @@ fn evaluate_plan_impl(
     for (i, recipe) in plan.nodes.iter().enumerate() {
         let anchor = plan.base_positions[i];
         match *recipe {
+            NodeRecipe::TangentBand(band) => {
+                slot_samples.entry(band.faces[0]).or_default().push((band.uv, anchor, i));
+            }
             NodeRecipe::SurfaceUv { face, u, v } => {
                 slot_samples
                     .entry(face)
@@ -1695,6 +1777,20 @@ fn evaluate_plan_impl(
         let anchor = plan.base_positions[i];
         let p = match *recipe {
             NodeRecipe::Ruling { .. } | NodeRecipe::DiskCenter { .. } => anchor,
+            NodeRecipe::TangentBand(band) => {
+                let support = |slot| {
+                    let fid = resolve_face(slot)?;
+                    brep.geometry.surfaces[topo.faces[fid].surface_index]
+                        .as_any().downcast_ref::<TorusSurface>().ok_or(FrozenError::RecipeOutOfRange)
+                };
+                let [a,b,c] = band.faces;
+                let p = band.evaluate([support(a)?, support(b)?, support(c)?]);
+                let distance = (p-anchor).norm();
+                if !distance.is_finite() || distance > MATCH_TOL {
+                    return Err(FrozenError::CorrespondenceLost { node: i, distance });
+                }
+                p
+            }
             NodeRecipe::TopoVertex { .. } => {
                 let (best, second_d2) = resolve_vertex(&anchor);
                 let (q, d2) = match best {

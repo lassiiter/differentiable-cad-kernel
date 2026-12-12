@@ -42,6 +42,7 @@ mod lift;
 mod mass;
 mod normals;
 mod optimize;
+mod band;
 mod seam;
 mod second_order;
 mod synthesize;

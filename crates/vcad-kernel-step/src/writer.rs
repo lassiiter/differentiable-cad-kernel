@@ -857,6 +857,45 @@ impl<'a> StepWriter<'a> {
         axial_corner.then(|| (sphere.center, r, Dir3::new_normalize(u.cross(v))))
     }
 
+    /// Two tangent torus bands meet on the same minor circle. Check
+    /// both endpoints against both supports before emitting a quarter
+    /// circle along that meridian instead of the straight chord.
+    fn shared_meridian(&self, edge: EdgeId) -> Option<(Point3, f64, Dir3)> {
+        let topo = &self.solid.topology;
+        let (a, b) = topo.edge_faces(edge);
+        let torus = |id: FaceId| {
+            self.solid.geometry.surfaces[topo.faces[id].surface_index]
+                .as_any().downcast_ref::<TorusSurface>()
+        };
+        let (a, b) = (torus(a?)?, torus(b?)?);
+        let r = a.minor_radius;
+        let tol = fit_tol(r).min(1e-6);
+        if r <= tol || (r - b.minor_radius).abs() > tol
+            || a.axis.as_ref().cross(b.axis.as_ref()).norm() > 1e-9
+            || (a.center - b.center).norm() <= tol
+        {
+            return None;
+        }
+        let center = |t: &TorusSurface, p: Point3| {
+            let axis = *t.axis.as_ref();
+            let v = p - t.center;
+            let radial = v - axis * v.dot(axis);
+            (radial.norm() > tol).then(|| t.center + radial.normalize() * t.major_radius)
+        };
+        let he = topo.edges[edge].half_edge;
+        let p = topo.vertices[topo.half_edges[he].origin].point;
+        let q = topo.vertices[topo.half_edge_dest(he)].point;
+        let c = center(a, p)?;
+        let (u, v) = (p - c, q - c);
+        if (center(a, q)? - c).norm() > tol || (center(b, p)? - c).norm() > tol
+            || (center(b, q)? - c).norm() > tol || (u.norm() - r).abs() > tol
+            || (v.norm() - r).abs() > tol || u.dot(v).abs() > tol * r
+        {
+            return None;
+        }
+        Some((c, r, Dir3::new_normalize(u.cross(v))))
+    }
+
     fn write_edges(&mut self) -> Result<(), StepError> {
         let topo = &self.solid.topology;
 
@@ -916,7 +955,9 @@ impl<'a> StepWriter<'a> {
                 );
                 (eid, true)
             } else if let Some((center, radius, normal)) =
-                self.transverse_rim(edge_id).or_else(|| self.corner_arc(he))
+                self.transverse_rim(edge_id)
+                    .or_else(|| self.corner_arc(he))
+                    .or_else(|| self.shared_meridian(edge_id))
             {
                 self.write_arc_edge_curve(
                     self.vertex_map[&start_vid],

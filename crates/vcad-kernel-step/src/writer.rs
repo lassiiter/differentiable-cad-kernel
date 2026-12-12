@@ -413,7 +413,18 @@ impl<'a> StepWriter<'a> {
         self.write_points()?;
         self.write_surfaces()?;
         self.write_vertices()?;
-        if !self.write_periodic_primitive() {
+        // Periodicity belongs to the individual shell. A planar solid
+        // may contain several complete spheres or tori as voids.
+        let topo = &self.solid.topology;
+        let singles: Vec<_> = topo
+            .faces
+            .iter()
+            .filter_map(|(id, f)| (topo.shells[f.shell?].faces.len() == 1).then_some(id))
+            .collect();
+        for face in singles {
+            self.write_periodic_face(face);
+        }
+        if self.loop_map.len() != topo.loops.len() {
             self.write_edges()?;
             self.write_loops()?;
         }
@@ -421,29 +432,9 @@ impl<'a> StepWriter<'a> {
         self.write_solid(name)
     }
 
-    /// Full, untrimmed analytic primitives have parameter seams rather
-    /// than straight edges. Only handle the primitive's paired four-sided
-    /// domain here, never a trimmed patch or a multi-face shell. A
-    /// hollow periodic body has a separate domain on each boundary.
-    fn write_periodic_primitive(&mut self) -> bool {
-        let topo = &self.solid.topology;
-        if topo.edges.len() != 2 * topo.faces.len()
-            || topo.shells.values().any(|s| s.faces.len() != 1)
-        {
-            return false;
-        }
-        let ids: Vec<_> = topo.faces.keys().collect();
-        // Check all boundaries before emitting anything. A mixed or
-        // trimmed solid must use the ordinary edge writer throughout.
-        for &id in &ids {
-            if !self.write_periodic_face(id, false) {
-                return false;
-            }
-        }
-        ids.into_iter().all(|id| self.write_periodic_face(id, true))
-    }
-
-    fn write_periodic_face(&mut self, id: FaceId, emit: bool) -> bool {
+    /// Only emit a loop for an untrimmed, paired four-sided domain.
+    /// Other faces use the ordinary edge and loop passes.
+    fn write_periodic_face(&mut self, id: FaceId) {
         let topo = &self.solid.topology;
         let face = &topo.faces[id];
         let lid = face.outer_loop;
@@ -451,7 +442,7 @@ impl<'a> StepWriter<'a> {
         if !face.inner_loops.is_empty() || hs.len() != 4
             || (0..4).any(|i| topo.half_edges[hs[i]].twin != Some(hs[(i + 2) % 4]))
         {
-            return false;
+            return;
         }
         let vid = topo.half_edges[hs[0]].origin;
         let vertex = self.vertex_map[&vid];
@@ -466,10 +457,7 @@ impl<'a> StepWriter<'a> {
                 r.cross(*s.axis.as_ref()).norm() > fit_tol(s.radius)
                     || (r.norm() - s.radius).abs() > fit_tol(s.radius)
             }) {
-                return false;
-            }
-            if !emit {
-                return true;
+                return;
             }
             format!("VERTEX_LOOP('', #{vertex})")
         } else if let Some(t) = surface.downcast_ref::<TorusSurface>() {
@@ -480,10 +468,7 @@ impl<'a> StepWriter<'a> {
                 || radial.dot(axis).abs() > fit_tol(outer)
                 || (radial.norm() - outer).abs() > fit_tol(outer)
             {
-                return false;
-            }
-            if !emit {
-                return true;
+                return;
             }
             let center = t.center + radial.normalize() * t.major_radius;
             let minor = t.minor_radius;
@@ -499,12 +484,11 @@ impl<'a> StepWriter<'a> {
             }
             write_edge_loop("", &edges)
         } else {
-            return false;
+            return;
         };
         let id = self.alloc_id();
         self.emit(id, &entity);
         self.loop_map.insert(lid, id);
-        true
     }
 
     fn write_points(&mut self) -> Result<(), StepError> {
@@ -926,6 +910,11 @@ impl<'a> StepWriter<'a> {
                 continue; // replaced by a reconstructed chain segment
             }
             let he = self.solid.topology.edges[edge_id].half_edge;
+            // Both uses of a periodic seam are in its already written
+            // loop. A collapsed pole must never become a straight edge.
+            if topo.half_edges[he].loop_id.is_some_and(|id| self.loop_map.contains_key(&id)) {
+                continue;
+            }
             let start_vid = self.solid.topology.half_edges[he].origin;
             let end_vid = self.solid.topology.half_edge_dest(he);
             self.share_curves = self.solid.topology.half_edges[he].twin.is_none();
@@ -1280,6 +1269,9 @@ impl<'a> StepWriter<'a> {
         };
 
         for loop_id in loop_ids {
+            if self.loop_map.contains_key(&loop_id) {
+                continue;
+            }
             let he_ids: Vec<HalfEdgeId> = self.solid.topology.loop_half_edges(loop_id).collect();
             let n = he_ids.len();
 

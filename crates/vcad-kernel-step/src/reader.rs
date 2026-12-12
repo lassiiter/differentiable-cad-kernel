@@ -693,7 +693,16 @@ impl<'a> StepReader<'a> {
             let total: usize = solid_ids
                 .iter()
                 .filter_map(|&id| parse_body(self.file, id).ok())
-                .filter_map(|s| parse_shell(self.file, s.outer_shell_id).ok())
+                .flat_map(|s| {
+                    let mut ids = HashSet::from([s.outer_shell_id]);
+                    for oriented in s.void_shell_ids {
+                        if let Some(shell) = self.file.get(oriented).and_then(|e| e.entity_ref(2).ok()) {
+                            ids.insert(shell);
+                        }
+                    }
+                    ids
+                })
+                .filter_map(|id| parse_shell(self.file, id).ok())
                 .map(|sh| sh.face_ids.len())
                 .sum();
             p.set_stage(StepStage::Faces, 0, total);
@@ -1863,6 +1872,40 @@ END-ISO-10303-21;
             distinct.dedup();
             assert_eq!(distinct.len(), 4, "face loop {verts:?}");
         }
+    }
+
+    #[test]
+    fn box_with_spherical_void_preserves_periodic_boundary() {
+        let input = BOX_STEP.replace(
+            "#190 = MANIFOLD_SOLID_BREP('Box', #180);",
+            r#"#200 = CARTESIAN_POINT('', (5., 5., 5.));
+#201 = AXIS2_PLACEMENT_3D('', #200, #20, #21);
+#202 = SPHERICAL_SURFACE('', #201, 2.);
+#203 = CARTESIAN_POINT('', (5., 5., 3.));
+#204 = VERTEX_POINT('', #203);
+#205 = VERTEX_LOOP('', #204);
+#206 = FACE_OUTER_BOUND('', #205, .T.);
+#207 = ADVANCED_FACE('', (#206), #202, .T.);
+#208 = CLOSED_SHELL('', (#207));
+#209 = ORIENTED_CLOSED_SHELL('', *, #208, .F.);
+#190 = BREP_WITH_VOIDS('Box', #180, (#209));"#,
+        );
+        let file = Parser::parse(input.as_bytes()).unwrap();
+        let progress = StepProgress::new();
+        let mut reader = StepReader::new(&file);
+        reader.progress = Some(&progress);
+        let result = reader.read_all_solids().unwrap();
+        assert_eq!(result.report.solids[0].total_faces, 7);
+        let (_, done, total) = progress.snapshot();
+        assert_eq!((done, total), (7, 7));
+
+        let raw = crate::write_step_to_buffer(&result.solids[0]).unwrap();
+        let output = String::from_utf8_lossy(&raw);
+        assert_eq!(output.matches("= VERTEX_LOOP(").count(), 1);
+        assert_eq!(output.matches("= EDGE_CURVE(").count(), 12);
+        let read = read_step_from_buffer(&raw).unwrap();
+        assert_eq!(read.len(), 1);
+        assert_eq!(read[0].topology.faces.len(), 7);
     }
 
     #[test]

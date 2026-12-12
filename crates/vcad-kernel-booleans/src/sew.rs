@@ -51,6 +51,84 @@ use std::collections::HashMap;
 
 use crate::repair;
 
+/// A shell's inward cap keeps its trim order but reverses its surface
+/// orientation. When a tool crosses it, one planar rim may therefore
+/// run in the same direction as every edge of the new wall. Reverse
+/// just that entire, completely unpaired ring. Never disturb a twin or
+/// choose between coincident edges at an ambiguous junction.
+fn pair_free_planar_rims(t: &mut Topology, geom: &GeometryStore) {
+    if !t.half_edges.values().any(|h| h.twin.is_none()) {
+        return;
+    }
+    let mut uses = HashMap::new();
+    for (h, e) in &t.half_edges {
+        if e.loop_id.is_some() && e.next.is_some() {
+            let (u, v) = (e.origin, t.half_edge_dest(h));
+            if u != v {
+                uses.entry((u.min(v), u.max(v)))
+                    .or_insert_with(Vec::new)
+                    .push(h);
+            }
+        }
+    }
+    if uses.is_empty() {
+        return;
+    }
+    let mut edits = Vec::new();
+    for (id, f) in &t.faces {
+        if geom.surfaces[f.surface_index].surface_type() != SurfaceKind::Plane {
+            continue;
+        }
+        for ring in std::iter::once(f.outer_loop).chain(f.inner_loops.iter().copied()) {
+            let pairs: Option<Vec<_>> = t
+                .loop_half_edges(ring)
+                .map(|h| {
+                    let e = &t.half_edges[h];
+                    let (u, v) = (e.origin, t.half_edge_dest(h));
+                    let &[a, b] = uses.get(&(u.min(v), u.max(v)))?.as_slice() else {
+                        return None;
+                    };
+                    let peer = if a == h {
+                        b
+                    } else if b == h {
+                        a
+                    } else {
+                        return None;
+                    };
+                    let other = &t.half_edges[peer];
+                    if e.twin.is_some()
+                        || other.twin.is_some()
+                        || other.origin != u
+                        || t.half_edge_dest(peer) != v
+                        || t.loops[other.loop_id?].face? == id
+                    {
+                        return None;
+                    }
+                    Some((h, peer, v))
+                })
+                .collect();
+            if let Some(pairs) = pairs.filter(|v| v.len() >= 3) {
+                edits.push(pairs);
+            }
+        }
+    }
+    for ring in edits {
+        if ring
+            .iter()
+            .any(|&(h, p, _)| t.half_edges[h].twin.is_some() || t.half_edges[p].twin.is_some())
+        {
+            continue;
+        }
+        for (h, peer, v) in ring {
+            let edge = &mut t.half_edges[h];
+            edge.origin = v;
+            std::mem::swap(&mut edge.next, &mut edge.prev);
+            t.vertices[v].half_edge = Some(h);
+            t.add_edge(h, peer);
+        }
+    }
+}
+
 /// Pair complete cut openings. The cutter's surface
 /// orientation is reversed at copy time but its rims can still run in
 /// the same direction as the stock's. Change traversal only when the
@@ -448,6 +526,7 @@ pub fn sew_faces(
     if reverse_b {
         pair_cut_rims(&mut topo, &geom);
     }
+    pair_free_planar_rims(&mut topo, &geom);
 
     // Build shell from all faces
     let all_faces: Vec<FaceId> = topo.faces.keys().collect();

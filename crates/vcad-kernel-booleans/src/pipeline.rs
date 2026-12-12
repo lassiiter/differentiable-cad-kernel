@@ -1366,6 +1366,39 @@ pub(crate) fn brep_boolean(
 
     // 1. Find candidate face pairs via AABB filtering
     let pairs = bbox::find_candidate_face_pairs(&a, &b);
+
+    // Splitting along extensions of a tool's side planes can insert
+    // moving generators on a distant cylinder. A polyhedral tool lies
+    // in the convex hull of its vertices. If that entire hull fits
+    // strictly inside the infinite cylinder, no face can reach its wall.
+    let unreachable =
+        |walls: &BRepSolid, tool: &BRepSolid| {
+            let mut ids = std::collections::HashSet::new();
+            if tool.topology.faces.values().all(|f| {
+                tool.geometry.surfaces[f.surface_index].surface_type() == SurfaceKind::Plane
+            }) && !tool.topology.vertices.is_empty()
+            {
+                for (id, face) in &walls.topology.faces {
+                    if let Some(cyl) = walls.geometry.surfaces[face.surface_index]
+                        .as_any()
+                        .downcast_ref::<vcad_kernel_geom::CylinderSurface>()
+                    {
+                        let axis = *cyl.axis.as_ref();
+                        if tool
+                            .topology
+                            .vertices
+                            .values()
+                            .all(|v| (v.point - cyl.center).cross(axis).norm() < cyl.radius - 1e-6)
+                        {
+                            ids.insert(id);
+                        }
+                    }
+                }
+            }
+            ids
+        };
+    let clear_a = unreachable(&a, &b);
+    let clear_b = unreachable(&b, &a);
     debug_bool!("\n--- Stage 1: AABB filtering ---");
     debug_bool!("Candidate face pairs: {}", pairs.len());
 
@@ -1379,6 +1412,9 @@ pub(crate) fn brep_boolean(
     );
     let compute_ssi =
         |&(face_a, face_b): &(FaceId, FaceId)| -> Result<Option<SsiPairResult>, BooleanError> {
+            if clear_a.contains(&face_a) || clear_b.contains(&face_b) {
+                return Ok(None);
+            }
             // Get face data with bounds checking to avoid panics
             let Some(face_data_a) = a.topology.faces.get(face_a) else {
                 return Ok(None);

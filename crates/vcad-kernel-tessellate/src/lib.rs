@@ -37,7 +37,9 @@ pub use creased_normals::{
 };
 pub use manifold::{check_manifold, make_manifold, ManifoldReport, DEFAULT_WELD_EPS};
 pub use probe::{run_probe_file, run_suite, ProbeReport, ProbeSuite};
-pub use query::{clearance, is_inside, Assembly, Pose, QueryError, SolidQuery};
+pub use query::{
+    clearance, is_inside, Assembly, DistanceSample, FrozenQuery, Pose, QueryError, SolidQuery,
+};
 pub use render_bake::{render_bake, render_bake_default, RenderBakeOptions};
 
 /// Per-triangle tag identifying which face kind the triangle came from.

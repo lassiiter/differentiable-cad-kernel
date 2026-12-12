@@ -199,6 +199,13 @@ impl TriBvh {
             tris.push(tri);
         }
 
+        Some(Self::from_triangles(&tris).0)
+    }
+
+    /// The permutation maps each BVH slot back to the input triangle.
+    pub(crate) fn from_triangles(tris: &[Tri]) -> (Self, Vec<u32>) {
+        let num_tris = tris.len();
+        debug_assert!(num_tris > 0 && num_tris <= u32::MAX as usize);
         let mut order: Vec<u32> = (0..num_tris as u32).collect();
         let mut nodes = Vec::new();
         // Reserve slot 0 for the root so recursion can reference it by index.
@@ -210,14 +217,11 @@ impl TriBvh {
             start: 0,
             count: 0,
         });
-        build_node(&tris, &mut order, 0, num_tris, &mut nodes, 0);
+        build_node(tris, &mut order, 0, num_tris, &mut nodes, 0);
 
         // Reorder triangles so each leaf references a contiguous range.
         let sorted: Vec<Tri> = order.iter().map(|&i| tris[i as usize]).collect();
-        Some(TriBvh {
-            tris: sorted,
-            nodes,
-        })
+        (TriBvh { tris: sorted, nodes }, order)
     }
 }
 
@@ -541,51 +545,55 @@ fn closest_pt_segment_segment(
 /// Closest point on triangle `abc` to `p` (Ericson, Real-Time Collision
 /// Detection §5.1.5).
 fn closest_point_on_triangle(p: [f64; 3], a: [f64; 3], b: [f64; 3], c: [f64; 3]) -> [f64; 3] {
+    triangle_projection(p, a, b, c).0
+}
+
+fn triangle_projection(p: [f64; 3], a: [f64; 3], b: [f64; 3], c: [f64; 3]) -> ([f64; 3], [f64; 3]) {
     let ab = sub(b, a);
     let ac = sub(c, a);
     let ap = sub(p, a);
     let d1 = dot(ab, ap);
     let d2 = dot(ac, ap);
     if d1 <= 0.0 && d2 <= 0.0 {
-        return a;
+        return (a, [1., 0., 0.]);
     }
 
     let bp = sub(p, b);
     let d3 = dot(ab, bp);
     let d4 = dot(ac, bp);
     if d3 >= 0.0 && d4 <= d3 {
-        return b;
+        return (b, [0., 1., 0.]);
     }
 
     let vc = d1 * d4 - d3 * d2;
     if vc <= 0.0 && d1 >= 0.0 && d3 <= 0.0 {
         let v = d1 / (d1 - d3);
-        return add(a, scale(ab, v));
+        return (add(a, scale(ab, v)), [1. - v, v, 0.]);
     }
 
     let cp = sub(p, c);
     let d5 = dot(ab, cp);
     let d6 = dot(ac, cp);
     if d6 >= 0.0 && d5 <= d6 {
-        return c;
+        return (c, [0., 0., 1.]);
     }
 
     let vb = d5 * d2 - d1 * d6;
     if vb <= 0.0 && d2 >= 0.0 && d6 <= 0.0 {
         let w = d2 / (d2 - d6);
-        return add(a, scale(ac, w));
+        return (add(a, scale(ac, w)), [1. - w, 0., w]);
     }
 
     let va = d3 * d6 - d5 * d4;
     if va <= 0.0 && (d4 - d3) >= 0.0 && (d5 - d6) >= 0.0 {
         let w = (d4 - d3) / ((d4 - d3) + (d5 - d6));
-        return add(b, scale(sub(c, b), w));
+        return (add(b, scale(sub(c, b), w)), [0., 1. - w, w]);
     }
 
     let denom = 1.0 / (va + vb + vc);
     let v = vb * denom;
     let w = vc * denom;
-    add(add(a, scale(ab, v)), scale(ac, w))
+    (add(add(a, scale(ab, v)), scale(ac, w)), [1. - v - w, v, w])
 }
 
 // ---------------------------------------------------------------------------
@@ -854,20 +862,40 @@ fn ray_hits_aabb(orig: [f64; 3], dir: [f64; 3], min: [f64; 3], max: [f64; 3]) ->
 
 /// Closest point on the mesh surface to `p`, as `(distance, point)`.
 fn point_mesh_closest(p: [f64; 3], bvh: &TriBvh) -> (f64, [f64; 3]) {
+    let hit = nearest_triangle(p, bvh);
+    (hit.distance, hit.point)
+}
+
+pub(crate) struct Hit {
+    pub distance: f64,
+    pub point: [f64; 3],
+    pub slot: usize,
+    pub weights: [f64; 3],
+}
+
+pub(crate) fn nearest_triangle(p: [f64; 3], bvh: &TriBvh) -> Hit {
     let mut best_sq = f64::INFINITY;
-    let mut best_pt = [0.0; 3];
-    fn recurse(p: [f64; 3], bvh: &TriBvh, idx: u32, best_sq: &mut f64, best_pt: &mut [f64; 3]) {
+    let mut best = Hit {
+        distance: f64::INFINITY,
+        point: [0.; 3],
+        slot: usize::MAX,
+        weights: [0.; 3],
+    };
+    fn recurse(p: [f64; 3], bvh: &TriBvh, idx: u32, best_sq: &mut f64, best: &mut Hit) {
         let n = &bvh.nodes[idx as usize];
         if point_aabb_dist_sq(p, n.min, n.max) >= *best_sq {
             return;
         }
         if n.is_leaf() {
-            for tri in &bvh.tris[n.start as usize..(n.start + n.count) as usize] {
-                let c = closest_point_on_triangle(p, tri[0], tri[1], tri[2]);
+            for slot in n.start as usize..(n.start + n.count) as usize {
+                let tri = bvh.tris[slot];
+                let (c, weights) = triangle_projection(p, tri[0], tri[1], tri[2]);
                 let d2 = dist_sq(p, c);
                 if d2 < *best_sq {
                     *best_sq = d2;
-                    *best_pt = c;
+                    best.point = c;
+                    best.slot = slot;
+                    best.weights = weights;
                 }
             }
         } else {
@@ -882,16 +910,17 @@ fn point_mesh_closest(p: [f64; 3], bvh: &TriBvh) -> (f64, [f64; 3]) {
                 bvh.nodes[n.right as usize].max,
             );
             if dl <= dr {
-                recurse(p, bvh, n.left, best_sq, best_pt);
-                recurse(p, bvh, n.right, best_sq, best_pt);
+                recurse(p, bvh, n.left, best_sq, best);
+                recurse(p, bvh, n.right, best_sq, best);
             } else {
-                recurse(p, bvh, n.right, best_sq, best_pt);
-                recurse(p, bvh, n.left, best_sq, best_pt);
+                recurse(p, bvh, n.right, best_sq, best);
+                recurse(p, bvh, n.left, best_sq, best);
             }
         }
     }
-    recurse(p, bvh, 0, &mut best_sq, &mut best_pt);
-    (best_sq.sqrt(), best_pt)
+    recurse(p, bvh, 0, &mut best_sq, &mut best);
+    best.distance = best_sq.sqrt();
+    best
 }
 
 fn point_aabb_dist_sq(p: [f64; 3], min: [f64; 3], max: [f64; 3]) -> f64 {

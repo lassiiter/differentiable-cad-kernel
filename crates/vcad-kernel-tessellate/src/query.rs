@@ -36,6 +36,9 @@
 //! answer. Rana's probes dodged this by hand-picking off-axis coordinates
 //! (`x != y`, angles off the seam grid); here it is the API's job.
 
+mod frozen;
+pub use frozen::{DistanceSample, FrozenQuery};
+
 use crate::clearance::{point_in_mesh, point_in_mesh_winding, TriBvh};
 use crate::{mesh_clearance, ClearanceResult, TriangleMesh};
 

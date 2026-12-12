@@ -346,6 +346,7 @@ fn row_rhs_column(
     x: &Point3,
 ) -> Result<f64, DiffError> {
     match *source {
+        RowSource::Station { .. } => unreachable!("stations split in accumulate_row"),
         RowSource::Constraint { surface } => {
             let s = brep.geometry.surfaces[surface].as_ref();
             Ok(crate::constraint_row(s, &[seed], x)?.rhs)
@@ -376,6 +377,7 @@ fn row_rhs_column(
 
 fn source_surface(source: &RowSource) -> usize {
     match *source {
+        RowSource::Station { .. } => unreachable!("stations split in accumulate_row"),
         RowSource::Constraint { surface }
         | RowSource::Tangency { surface, .. }
         | RowSource::Rim { surface, .. }
@@ -454,6 +456,18 @@ fn accumulate_row(
     if lambda == 0.0 {
         return Ok(());
     }
+    if let RowSource::Station { terms } = *source {
+        for (surface, weight) in terms {
+            accumulate_row(
+                brep,
+                &RowSource::Constraint { surface },
+                lambda * weight,
+                x,
+                cots,
+            )?;
+        }
+        return Ok(());
+    }
     let sidx = source_surface(source);
     let surf = brep.geometry.surfaces[sidx].as_ref();
     let kind = surf.surface_type();
@@ -467,7 +481,9 @@ fn accumulate_row(
                 row.gradient * lambda
             }
             RowSource::Carry { direction, .. } => direction * lambda,
-            RowSource::Tangency { .. } | RowSource::Rim { .. } => return Ok(()),
+            RowSource::Station { .. } | RowSource::Tangency { .. } | RowSource::Rim { .. } => {
+                return Ok(())
+            }
         };
         let uv = vcad_kernel_tessellate::frozen::invert_uv(surf, x)?;
         let cot = cots.entry(sidx).or_default();

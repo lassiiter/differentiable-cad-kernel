@@ -1334,6 +1334,7 @@ impl<'a> StepReader<'a> {
         end_v: u64,
     ) {
         // Compute sample parameters [t_start, ..., t_end]
+        use crate::spline_trace::StepTrace;
         let trace = crate::spline_trace::SplineTrace::from_curve(
             curve,
             topo.vertices[self.vertex_map[&start_v]].point,

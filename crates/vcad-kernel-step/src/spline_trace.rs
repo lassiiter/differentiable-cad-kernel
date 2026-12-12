@@ -1,39 +1,12 @@
 //! Exact spline carriers for sampled STEP edges.
 use crate::entities::curves::StepCurve;
 use crate::reconstruct::{ChainGeom, ChainPlan, SegEnd, Segment};
-use vcad_kernel_geom::{Curve3d, CurveKind, GeometryStore};
-use vcad_kernel_math::{Point3, Transform, Vec3};
+use vcad_kernel_geom::{Curve3d, GeometryStore};
+use vcad_kernel_math::{Point3, Transform};
 use vcad_kernel_nurbs::{NurbsCurve, WeightedPoint};
 use vcad_kernel_topo::{HalfEdgeId, Topology};
 
-/// The half-edges follow the loop, which can traverse the curve backwards.
-#[derive(Debug, Clone)]
-pub(crate) struct SplineTrace {
-    pub curve: NurbsCurve,
-    pub range: (f64, f64),
-    pub chain: Vec<HalfEdgeId>,
-}
-
-impl Curve3d for SplineTrace {
-    fn evaluate(&self, t: f64) -> Point3 {
-        self.curve.eval(t)
-    }
-    fn tangent(&self, t: f64) -> Vec3 {
-        self.curve.tangent(t)
-    }
-    fn domain(&self) -> (f64, f64) {
-        (
-            self.range.0.min(self.range.1),
-            self.range.0.max(self.range.1),
-        )
-    }
-    fn curve_type(&self) -> CurveKind {
-        CurveKind::BSpline
-    }
-    fn clone_box(&self) -> Box<dyn Curve3d> {
-        Box::new(self.clone())
-    }
-}
+pub(crate) type SplineTrace = vcad_kernel_nurbs::SplineTrace<HalfEdgeId>;
 
 /// Transform the exact curves behind the STEP reader's sampled edges
 /// together with the vertices and surfaces of a copied solid.
@@ -49,13 +22,14 @@ pub fn transform_step_curves(store: &mut GeometryStore, transform: &Transform) {
     }
 }
 
-impl SplineTrace {
-    pub fn from_curve(
-        source: &StepCurve,
-        start: Point3,
-        end: Point3,
-        forward: bool,
-    ) -> Option<Self> {
+pub(crate) trait StepTrace: Sized {
+    fn from_curve(source: &StepCurve, start: Point3, end: Point3, forward: bool) -> Option<Self>;
+    fn segments(&self, minimum: usize) -> usize;
+    fn plan(&self, topo: &Topology) -> Option<ChainPlan>;
+}
+
+impl StepTrace for SplineTrace {
+    fn from_curve(source: &StepCurve, start: Point3, end: Point3, forward: bool) -> Option<Self> {
         let curve = match source.resolve() {
             StepCurve::BSpline(c) => NurbsCurve::new(
                 c.control_points
@@ -114,7 +88,7 @@ impl SplineTrace {
     // The topology still represents a curved boundary by chords.
     // Keep the lower bound for short arcs and refine strongly curved
     // trims, including closed splines with coincident endpoints.
-    pub fn segments(&self, minimum: usize) -> usize {
+    fn segments(&self, minimum: usize) -> usize {
         let start = self.sample(0, minimum);
         let scale = (1..=minimum)
             .map(|i| (self.sample(i, minimum) - start).norm())
@@ -145,14 +119,9 @@ impl SplineTrace {
         n
     }
 
-    pub fn sample(&self, i: usize, n: usize) -> Point3 {
-        self.curve
-            .eval(self.range.0 + (self.range.1 - self.range.0) * (i as f64 / n as f64))
-    }
-
     // A tool may have edited or replaced vertices since import. Never
     // merge a partial, broken or stale trace, even when slot IDs survive.
-    pub fn plan(&self, topo: &Topology) -> Option<ChainPlan> {
+    fn plan(&self, topo: &Topology) -> Option<ChainPlan> {
         let n = self.chain.len();
         let mut edges = Vec::with_capacity(n);
         let mut vertices = Vec::with_capacity(n + 1);
@@ -283,7 +252,7 @@ mod tests {
             vec![0., 0., 0., 1., 1., 1.],
             2,
         );
-        assert_eq!(c.curve_type(), CurveKind::BSpline);
+        assert_eq!(c.curve_type(), vcad_kernel_geom::CurveKind::BSpline);
         let source = StepCurve::Nurbs(c.clone());
         for (a, b) in [(0.15, 0.77), (0.77, 0.15)] {
             let trace = SplineTrace::from_curve(&source, c.eval(a), c.eval(b), a < b).unwrap();

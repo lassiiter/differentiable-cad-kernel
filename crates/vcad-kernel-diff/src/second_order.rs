@@ -206,6 +206,15 @@ fn acceleration_row(
     let omega = |i| angular(vel.get(i));
     let alpha = |i| angular(acc.get(i));
     let rhs = match source {
+        RowSource::Station { terms } => {
+            let mut rhs = 0.;
+            for (i, weight) in terms {
+                let plane = brep.geometry.surfaces[i].as_ref();
+                let row = constraint_row_2(plane, vel.get(i), acc.get(i), x, &xdot)?;
+                rhs += weight * row.rhs;
+            }
+            rhs
+        }
         RowSource::Constraint { surface: i } => {
             return constraint_row_2(
                 brep.geometry.surfaces[i].as_ref(),

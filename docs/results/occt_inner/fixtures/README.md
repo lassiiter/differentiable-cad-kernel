@@ -1,5 +1,7 @@
 # Replaying ignored Rust cases against OpenCASCADE
 
+[Rectangular through-cuts](roof.md) compares native spline intersections with OpenCASCADE and checks first and second derivatives for moving openings.
+
 [Shared spline trims](trim.md) checks STEP edge and volume preservation after cuts, repeated exports, pose changes and metre scaling.
 
 [Local spline refinement](local.md) revisits the two 0.0001 mm misses, compares remeshing with frozen derivatives and tests recovery from volume and height.

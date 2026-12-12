@@ -723,6 +723,8 @@ pub(crate) enum RowSource {
         /// Unit direction the implicit rows left unconstrained.
         direction: Vec3,
     },
+    /// A zero of the weighted sum of two plane equations.
+    Station { terms: [(usize, f64); 2] },
     /// Circular trim phase follows the axis line. Axial spin is gauge.
     Rim {
         surface: usize,
@@ -1010,6 +1012,24 @@ pub(crate) fn assemble_vertex_rows(
 ) -> Result<Vec<(RowSource, ConstraintRow)>, DiffError> {
     let mut rows = Vec::new();
     partial_turn_rows(brep, vertex, station, seeding, x, &mut rows);
+    // A point on the roof and one wall can still slide along the
+    // intersection. Its signed distances to the other two (opposing)
+    // planes have a fixed ratio, including as those planes rotate.
+    if let Some(&(ends, t)) = brep.topology.trim_stations.get(&vertex) {
+        let [a, b] = ends.map(|id| brep.topology.faces[id].surface_index);
+        let terms = [(a, 1. - t), (b, -t)];
+        let mut row = ConstraintRow {
+            gradient: Vec3::zeros(),
+            rhs: 0.,
+        };
+        for (i, weight) in terms {
+            let s = brep.geometry.surfaces[i].as_ref();
+            let part = constraint_row(s, seeding.get(i), x)?;
+            row.gradient += part.gradient * weight;
+            row.rhs += part.rhs * weight;
+        }
+        rows.push((RowSource::Station { terms }, row));
+    }
     // Adjacent swept patches share *material* corners. At a fine resolution
     // their normals can be almost parallel, making an implicit intersection
     // ill-conditioned. Take the corner motion directly, retaining every

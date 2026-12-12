@@ -1005,6 +1005,48 @@ impl vcad_kernel_geom::Curve3d for NurbsCurve {
     }
 }
 
+/// The half-edges follow the loop, which can traverse the curve backwards.
+#[derive(Debug, Clone)]
+pub struct SplineTrace<H> {
+    /// Spline supporting the entire edge.
+    pub curve: NurbsCurve,
+    /// Directed parameter interval of the sampled portion.
+    pub range: (f64, f64),
+    /// Ordered handles of the segments, local to the owning solid.
+    pub chain: Vec<H>,
+}
+
+impl<H: Copy + Send + Sync + std::fmt::Debug + 'static> vcad_kernel_geom::Curve3d
+    for SplineTrace<H>
+{
+    fn evaluate(&self, t: f64) -> Point3 {
+        self.curve.eval(t)
+    }
+    fn tangent(&self, t: f64) -> Vec3 {
+        self.curve.tangent(t)
+    }
+    fn domain(&self) -> (f64, f64) {
+        (
+            self.range.0.min(self.range.1),
+            self.range.0.max(self.range.1),
+        )
+    }
+    fn curve_type(&self) -> CurveKind {
+        CurveKind::BSpline
+    }
+    fn clone_box(&self) -> Box<dyn vcad_kernel_geom::Curve3d> {
+        Box::new(self.clone())
+    }
+}
+
+impl<H> SplineTrace<H> {
+    /// Evaluate the material point at fraction i/n of the parameter interval.
+    pub fn sample(&self, i: usize, n: usize) -> Point3 {
+        self.curve
+            .eval(self.range.0 + (self.range.1 - self.range.0) * (i as f64 / n as f64))
+    }
+}
+
 // =============================================================================
 // NURBS surface
 // =============================================================================

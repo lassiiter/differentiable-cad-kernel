@@ -175,6 +175,7 @@ pub(crate) fn plan_edge_merges(solid: &BRepSolid) -> EdgeMergePlan {
         else {
             continue;
         };
+        use crate::spline_trace::StepTrace;
         let Some(chain) = trace.plan(topo) else {
             continue;
         };

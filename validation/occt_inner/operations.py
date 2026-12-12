@@ -164,7 +164,7 @@ def mesh_check(p, x, ref):
     return row
 
 
-def derivative(p, x, kind, oracle):
+def derivative(p, x, kind, oracle, steps):
     if oracle == "frozen":
         cap = p.capture(x, circle_segments=SEGMENTS)
         f = np.frombuffer(cap.triangles_u32_bytes(), np.uint32).reshape(-1, 3)
@@ -180,7 +180,7 @@ def derivative(p, x, kind, oracle):
     else:
         def fn(t):
             return measure(p, t, SEGMENTS)
-    return np.stack([central(fn, x, h)[:, 0] for h in STEPS])
+    return np.stack([central(fn, x, h)[:, 0] for h in steps])
 
 
 def attempt(fn):
@@ -190,7 +190,7 @@ def attempt(fn):
         return dict(ok=False, exception=repr(exc))
 
 
-def run(kind, value):
+def run(kind, value, frozen_steps=STEPS):
     x = np.array([value])
     ref = reference(kind, value)
     m = dcad.Model()
@@ -202,7 +202,8 @@ def run(kind, value):
     jac = attempt(lambda: measure(p, x, SEGMENTS, True)[1][:, 0])
     row["autograd"] = jac
     for oracle in ("frozen", "rebuilt", "occt"):
-        fd = attempt(lambda: derivative(p, x, kind, oracle))
+        steps = frozen_steps if oracle == "frozen" else STEPS
+        fd = attempt(lambda: derivative(p, x, kind, oracle, steps))
         if isinstance(fd, dict):
             row[oracle] = fd
         elif isinstance(jac, dict):
@@ -216,16 +217,17 @@ def run(kind, value):
     return row
 
 
-def main(path, selected):
+def main(path, selected, frozen_steps):
     SCRATCH.mkdir(exist_ok=True, parents=True)
     src = Path("crates/dcad-core/src/program.rs").read_text(encoding="utf8")
     variants = re.findall(r"^    (\w+) \{", src.split("pub enum NodeOp {")[1].split("\n}")[0], re.M)
     if set(variants) != set(START):
         raise ValueError(f"Update operation coverage for {set(variants) ^ set(START)}")
-    data = dict(environment=environment(), segments=SEGMENTS, steps=STEPS, limits=LIMITS,
+    data = dict(environment=environment(), segments=SEGMENTS, steps=STEPS, frozen_steps=frozen_steps,
+                limits=LIMITS,
                 observables=LABELS, units=UNITS, operations={})
     for kind in selected or variants:
-        r = attempt(lambda: run(kind, START[kind]))
+        r = attempt(lambda: run(kind, START[kind], frozen_steps))
         data["operations"][kind] = r
         print(kind, [k for k, v in r.items() if isinstance(v, dict) and not v["ok"]],
               r.get("exception", ""), flush=True)
@@ -237,5 +239,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
     parser.add_argument("cases", nargs="*")
+    parser.add_argument("--frozen-steps", nargs="+", type=float, default=STEPS)
     args = parser.parse_args()
-    raise SystemExit(main(args.output, args.cases))
+    raise SystemExit(main(args.output, args.cases, args.frozen_steps))

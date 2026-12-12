@@ -2931,62 +2931,104 @@ fn tessellate_bilinear_face(
     params: &TessellationParams,
     reversed: bool,
 ) -> TriangleMesh {
+    bilinear_face_grid(topo, geom, face_id, params, reversed, None)
+}
+
+fn bilinear_face_grid(
+    topo: &Topology,
+    geom: &GeometryStore,
+    face_id: FaceId,
+    params: &TessellationParams,
+    reversed: bool,
+    mut precise: Option<&mut Vec<Point3>>,
+) -> TriangleMesh {
     let face = &topo.faces[face_id];
     let surface = &geom.surfaces[face.surface_index];
+    let Some(patch) = surface.as_any().downcast_ref::<BilinearSurface>() else {
+        return TriangleMesh::new();
+    };
 
-    // Try to downcast to BilinearSurface
-    if let Some(bilinear) = surface.as_any().downcast_ref::<BilinearSurface>() {
-        let n_u = params.circle_segments.max(2) as usize;
-        let n_v = params.height_segments.max(2) as usize;
-
-        let mut mesh = TriangleMesh::new();
-
-        // Generate grid of vertices with surface normals
-        for j in 0..=n_v {
-            let v = j as f64 / n_v as f64;
-            for i in 0..=n_u {
-                let u = i as f64 / n_u as f64;
-                let uv = Point2::new(u, v);
-                let pt: Point3 = bilinear.evaluate(uv);
-                let normal = bilinear.normal(uv);
-
-                mesh.vertices.push(pt.x as f32);
-                mesh.vertices.push(pt.y as f32);
-                mesh.vertices.push(pt.z as f32);
-
-                let (nx, ny, nz) = if reversed {
-                    (-normal.x as f32, -normal.y as f32, -normal.z as f32)
-                } else {
-                    (normal.x as f32, normal.y as f32, normal.z as f32)
-                };
-                mesh.normals.push(nx);
-                mesh.normals.push(ny);
-                mesh.normals.push(nz);
-            }
-        }
-
-        // Generate triangles
-        let stride = (n_u + 1) as u32;
-        for j in 0..n_v {
-            for i in 0..n_u {
-                let bl = j as u32 * stride + i as u32;
-                let br = bl + 1;
-                let tl = bl + stride;
-                let tr = tl + 1;
-
-                if reversed {
-                    mesh.indices.extend_from_slice(&[bl, tl, br, br, tl, tr]);
-                } else {
-                    mesh.indices.extend_from_slice(&[bl, br, tl, br, tr, tl]);
-                }
-            }
-        }
-
-        mesh
-    } else {
-        // Fallback to simple quad tessellation
-        TriangleMesh::new()
+    // All four edges are lines. A regular UV grid subdivides these edges
+    // without telling the adjacent face (often a planar sweep cap), leaving
+    // T-junctions. Refine the interior only. Sweeps already have one patch
+    // per profile edge per path interval, not one per full circle.
+    let mut n = params.height_segments.max(2);
+    if patch.corner_normals.is_none() {
+        n = n.max(params.circle_segments);
     }
+    if let Some(tol) = params.chord_tolerance.filter(|&t| t > 0.0) {
+        // Only the mixed term of a bilinear map contributes interpolation
+        // error. In an interior cell its maximum is |mixed| * du * dv / 4.
+        let mixed = ((patch.p11 - patch.p10) - (patch.p01 - patch.p00)).norm();
+        let required = (0.5 * (mixed / tol).sqrt()).ceil() as u32;
+        n = n.max(required.saturating_add(2).min(ADAPTIVE_SEG_CEIL));
+    }
+    if n == 3 {
+        n = 4;
+    }
+
+    let mut mesh = TriangleMesh::new();
+    let mut sample = |u, v| {
+        let uv = Point2::new(u, v);
+        let pt = patch.evaluate(uv);
+        let normal = patch.normal(uv);
+        let sign = if reversed { -1.0 } else { 1.0 };
+        if let Some(points) = precise.as_mut() {
+            points.push(pt);
+        }
+        mesh.vertices.extend([pt.x as f32, pt.y as f32, pt.z as f32]);
+        mesh.normals.extend([
+            (sign * normal.x) as f32,
+            (sign * normal.y) as f32,
+            (sign * normal.z) as f32,
+        ]);
+    };
+    sample(0.0, 0.0);
+    sample(1.0, 0.0);
+    sample(1.0, 1.0);
+    sample(0.0, 1.0);
+
+    // Keep the long boundary triangles thin so their error also decreases
+    // quadratically. At minimum resolution all four share the patch center.
+    let last = n - 2;
+    let inset = 1.0 / (n as f64).powi(2);
+    let coord = |i: u32| {
+        if last == 0 {
+            0.5
+        } else {
+            inset + (1.0 - 2.0 * inset) * i as f64 / last as f64
+        }
+    };
+    for j in 0..=last {
+        for i in 0..=last {
+            sample(coord(i), coord(j));
+        }
+    }
+
+    let index = |i, j| 4 + j * (last + 1) + i;
+    let mut triangle = |a, b, c| {
+        mesh.indices.extend(if reversed { [a, c, b] } else { [a, b, c] });
+    };
+    for j in 0..last {
+        for i in 0..last {
+            triangle(index(i, j), index(i + 1, j), index(i, j + 1));
+            triangle(index(i + 1, j), index(i + 1, j + 1), index(i, j + 1));
+        }
+    }
+    for a in 0..4 {
+        let b = (a + 1) % 4;
+        let row = |i| match a {
+            0 => index(i, 0),
+            1 => index(last, i),
+            2 => index(last - i, last),
+            _ => index(0, last - i),
+        };
+        triangle(a, b, row(last / 2));
+        for i in 0..last {
+            triangle(if i < last / 2 { a } else { b }, row(i + 1), row(i));
+        }
+    }
+    mesh
 }
 
 /// Newell's area-weighted normal of a closed polygon: its direction follows
@@ -9677,6 +9719,32 @@ mod tests {
         let idx = brep.geometry.add_surface(surf);
         brep.topology.faces[top].surface_index = idx;
         (brep, ordinal)
+    }
+
+    #[test]
+    fn bilinear_refinement_preserves_all_four_unsplit_edges() {
+        let (brep, ordinal) = cube_with_twisted_top(false);
+        let topo = &brep.topology;
+        let shell = &topo.shells[topo.solids[brep.solid_id].outer_shell];
+        let face = shell.faces[ordinal as usize];
+        for n in [3, 4, 5, 16] {
+            let params = TessellationParams::from_segments(n);
+            for reversed in [false, true] {
+                let mesh = tessellate_bilinear_face(topo, &brep.geometry, face, &params, reversed);
+                let mut edges = std::collections::HashSet::new();
+                for t in mesh.indices.chunks_exact(3) {
+                    for i in 0..3 {
+                        assert!(edges.insert((t[i], t[(i + 1) % 3])));
+                    }
+                }
+                let boundary: Vec<_> = edges.iter().filter(|&&(a, b)| !edges.contains(&(b, a))).collect();
+                assert_eq!(boundary.len(), 4);
+                for &(a, b) in boundary {
+                    assert!(a < 4 && b < 4);
+                    assert_eq!(b, (a + if reversed { 3 } else { 1 }) % 4);
+                }
+            }
+        }
     }
 
     /// Max |z - (10 + 5uv)| over the centroids of the triangles tagged with

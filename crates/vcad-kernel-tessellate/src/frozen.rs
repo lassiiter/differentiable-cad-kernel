@@ -892,6 +892,11 @@ fn tessellate_face_for_capture(
             topo, &brep.geometry, face_id, params, reversed, Some(precise),
         );
     }
+    if surface.surface_type() == SurfaceKind::Bilinear {
+        return crate::bilinear_face_grid(
+            topo, &brep.geometry, face_id, params, reversed, Some(precise),
+        );
+    }
 
     crate::tessellate_face(topo, &brep.geometry, face_id, params)
 }

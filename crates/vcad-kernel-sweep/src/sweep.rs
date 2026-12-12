@@ -54,11 +54,12 @@ impl Default for SweepOptions {
 ///
 /// A B-rep solid with:
 /// * N lateral faces (one per profile segment × path segment)
-/// * 2 cap faces (start and end)
+/// * 2 cap faces on open paths, or a shared ring on periodic paths
 ///
 /// # Errors
 ///
-/// Returns an error if the path has zero length or the profile is invalid.
+/// Returns an error if the path has zero length, the profile is invalid,
+/// or the two end profiles of a closed path do not coincide.
 pub fn sweep(
     profile: &SketchProfile,
     path: &dyn Curve3d,
@@ -139,6 +140,13 @@ pub(crate) fn build_swept_solid(
 
     // Get profile vertices in 2D (from tessellated profile)
     let mut profile_verts_2d = tessellated_profile.vertices_2d();
+    let periodic = (frames[n_path_segments].position - frames[0].position).norm() < 1e-9
+        && frames.iter().any(|f| (f.position - frames[0].position).norm() > 1e-9);
+    if periodic && n_path_segments < 3 {
+        return Err(SweepError::InvalidProfile(
+            "a closed path needs at least three intervals".into(),
+        ));
+    }
 
     if normalize_winding {
         // Signed area of the profile in frame (normal, binormal) coordinates.
@@ -152,7 +160,7 @@ pub(crate) fn build_swept_solid(
         // lateral-quad winding below assumes (normal × binormal) points the
         // way the sweep is going.
         let f = &frames[0];
-        let travel = &(frames[n_path_samples - 1].position - f.position);
+        let travel = &(frames[if periodic { 1 } else { n_path_segments }].position - f.position);
         let across = f.normal.as_ref().cross(f.binormal.as_ref());
         let handedness = across.dot(travel).signum();
         if area2 * handedness < 0.0 {
@@ -190,31 +198,39 @@ pub(crate) fn build_swept_solid(
             options.scale_start
         };
 
-        // Avoid clone + sin/cos when twist is zero
-        let mut ring_verts = Vec::with_capacity(n_profile_verts);
-        let mut ring_points = Vec::with_capacity(n_profile_verts);
-        let mut ring_keys = Vec::with_capacity(n_profile_verts);
-        if has_twist {
-            let twisted_frame = frame.with_twist(options.twist_angle * t);
-            for p2d in &profile_verts_2d {
-                let p3d = twisted_frame.transform_point_scaled(*p2d, scale);
-                let v_id = topo.add_vertex(p3d);
-                ring_keys.push(quantize_pt(p3d));
-                ring_points.push(p3d);
-                ring_verts.push(v_id);
-            }
+        let twisted;
+        let frame = if has_twist {
+            twisted = frame.with_twist(options.twist_angle * t);
+            &twisted
         } else {
-            for p2d in &profile_verts_2d {
-                let p3d = frame.transform_point_scaled(*p2d, scale);
-                let v_id = topo.add_vertex(p3d);
-                ring_keys.push(quantize_pt(p3d));
-                ring_points.push(p3d);
-                ring_verts.push(v_id);
-            }
-        }
+            frame
+        };
+        let mut ring_points: Vec<_> = profile_verts_2d.iter()
+            .map(|&p| frame.transform_point_scaled(p, scale))
+            .collect();
+        let ring_verts = if periodic && path_idx == n_path_segments {
+            // A symmetric profile may return rotated by a whole number of
+            // edges. Reuse the actual start vertices, including their exact
+            // positions, so both half-edges address the same seam.
+            let first = &point_grid[0];
+            let shift = (0..n_profile_verts).find(|&offset| {
+                ring_points.iter().enumerate().all(|(i, &p)| {
+                    (p - first[(i + offset) % n_profile_verts]).norm() < 1e-9
+                })
+            }).ok_or_else(|| SweepError::InvalidProfile(
+                "closed path has incompatible end profiles".into(),
+            ))?;
+            ring_points.clone_from(first);
+            ring_points.rotate_left(shift);
+            let mut ids = vertex_grid[0].clone();
+            ids.rotate_left(shift);
+            ids
+        } else {
+            ring_points.iter().map(|&p| topo.add_vertex(p)).collect()
+        };
+        key_grid.push(ring_points.iter().copied().map(quantize_pt).collect());
         vertex_grid.push(ring_verts);
         point_grid.push(ring_points);
-        key_grid.push(ring_keys);
     }
 
     // Build faces — pre-allocate with exact capacity
@@ -297,29 +313,13 @@ pub(crate) fn build_swept_solid(
         }
     }
 
-    // Build start cap (first ring, reversed winding for outward normal)
-    let start_ring = &vertex_grid[0];
-    let start_face_id = build_cap_face(
-        &mut topo,
-        &mut geom,
-        start_ring,
-        true,
-        &mut he_map,
-        quantize_pt,
-    );
-    all_faces.push(start_face_id);
-
-    // Build end cap (last ring, forward winding)
-    let end_ring = &vertex_grid[n_path_samples - 1];
-    let end_face_id = build_cap_face(
-        &mut topo,
-        &mut geom,
-        end_ring,
-        false,
-        &mut he_map,
-        quantize_pt,
-    );
-    all_faces.push(end_face_id);
+    if !periodic {
+        for (ring, reversed) in [(0, true), (n_path_segments, false)] {
+            all_faces.push(build_cap_face(
+                &mut topo, &mut geom, &vertex_grid[ring], reversed, &mut he_map, quantize_pt,
+            ));
+        }
+    }
 
     // Pair twin half-edges
     pair_twin_half_edges(&mut topo, &he_map);
@@ -904,6 +904,28 @@ mod tests {
             "found {} unpaired half-edges",
             unpaired.len()
         );
+    }
+
+    #[test]
+    fn circular_path_shares_a_single_ring_even_after_symmetric_twist() {
+        let path = vcad_kernel_geom::Circle3d::with_normal(Point3::origin(), 10.0, Vec3::z());
+        let profile = create_circle_profile(1.0, 8);
+        for twist_angle in [0.0, PI / 2.0] {
+            let opts = SweepOptions { path_segments: 64, twist_angle, ..Default::default() };
+            let solid = sweep(&profile, &path, opts).unwrap();
+            let topo = &solid.topology;
+            assert_eq!(topo.vertices.len(), 64 * 8 * 8);
+            assert_eq!(topo.faces.len(), topo.vertices.len());
+            assert_eq!(topo.edges.len(), 2 * topo.faces.len());
+            for he in topo.half_edges.values() {
+                let twin = &topo.half_edges[he.twin.unwrap()];
+                assert_eq!(topo.half_edges[he.next.unwrap()].origin, twin.origin);
+            }
+            let expected = 2.0 * PI * PI * 10.0;
+            assert!((signed_volume(&solid) / expected - 1.0).abs() < 0.005);
+        }
+        let opts = SweepOptions { scale_end: 1.1, ..Default::default() };
+        assert!(matches!(sweep(&profile, &path, opts), Err(SweepError::InvalidProfile(_))));
     }
 
     #[test]

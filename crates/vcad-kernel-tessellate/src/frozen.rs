@@ -1507,6 +1507,14 @@ fn capture_plan_inner(
         }
 
         let mut local_map: Vec<u32> = vec![u32::MAX; mesh.num_vertices()];
+        // A rolling corner's f64 latitude grid is dense near the pole.
+        // The first row can have distinct azimuths closer than the f32
+        // weld tolerance. Its shared meridians are analytic, so require
+        // close agreement for both vertex matches and sample welds.
+        let corner_grid = kind == SurfaceKind::Sphere
+            && !precise.is_empty()
+            && topo.loop_len(face.outer_loop) == 3;
+        let vertex_tol = if corner_grid { 1e-8 } else { VERTEX_MATCH_TOL };
         for (v, mapped) in local_map.iter_mut().enumerate() {
             if !used[v] {
                 continue;
@@ -1522,7 +1530,7 @@ fn capture_plan_inner(
             let mut best: Option<(u32, f64)> = None;
             for &(idx, q) in &loop_verts {
                 let d2 = (p - q).norm_squared();
-                if d2 < VERTEX_MATCH_TOL * VERTEX_MATCH_TOL
+                if d2 < vertex_tol * vertex_tol
                     && best.map(|(_, bd)| d2 < bd).unwrap_or(true)
                 {
                     best = Some((idx, d2));
@@ -1561,7 +1569,10 @@ fn capture_plan_inner(
                 }
             };
 
-            let idx = match find_near(&dedup, &base_positions, &position) {
+            let candidate = find_near(&dedup, &base_positions, &position).filter(|&i| {
+                !corner_grid || (base_positions[i as usize] - position).norm_squared() < vertex_tol * vertex_tol
+            });
+            let idx = match candidate {
                 Some(existing) => {
                     // Merge coincident contributions. A matched topology
                     // vertex always wins; two samples on *distinct*

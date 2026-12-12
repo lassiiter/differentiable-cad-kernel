@@ -272,8 +272,16 @@ mod tests {
     #[test]
     fn polygonal_openings_keep_cap_topology_and_volume() {
         let raw = pair(-7., 2.);
+        let before = &raw.as_brep().unwrap().topology;
+        assert_eq!(before.edges.len(), 36);
+        for (h, e) in &before.half_edges {
+            let twin = e.twin.unwrap();
+            assert_eq!(before.half_edges[twin].twin, Some(h));
+            assert_eq!(before.half_edge_dest(twin), e.origin);
+        }
         let (result, report) = raw.fillet_reported(1.);
         let rounded = result.unwrap();
+        assert_eq!(report.requested, 36);
         assert_eq!(report.requested, report.applied);
         let v = rounded.signed_volume();
         assert!((v - 16230.617040).abs() < 8., "rounded volume {v}");
@@ -295,6 +303,28 @@ mod tests {
             assert!(check_manifold(&tessellate_brep(b, n)).is_manifold());
             let plan = capture_plan(b, &TessellationParams::from_segments(n)).unwrap();
             assert_eq!(evaluate_plan(b, &plan).unwrap().open_edge_count(), 0);
+        }
+    }
+
+    #[test]
+    fn polygonal_openings_retain_dense_corner_samples() {
+        let rounded = pair(-7., 2.).fillet(1.).unwrap();
+        let b = rounded.as_brep().unwrap();
+        for n in [192, 256] {
+            let plan = capture_plan(b, &TessellationParams::from_segments(n)).unwrap();
+            // At 256 segments the first ring has neighbors only 0.00060 mm apart.
+            let theta = std::f64::consts::TAU / n as f64;
+            let count = plan
+                .base_positions
+                .iter()
+                .filter(|p| {
+                    p.x >= 23. - 1e-8
+                        && p.y >= 15. - 1e-8
+                        && (p.z - 11. - theta.cos()).abs() < 1e-8
+                        && ((p.x - 23.).hypot(p.y - 15.) - theta.sin()).abs() < 1e-8
+                })
+                .count();
+            assert_eq!(count, n as usize / 4 + 1);
         }
     }
 

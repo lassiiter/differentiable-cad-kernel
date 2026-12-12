@@ -2547,7 +2547,16 @@ fn tessellate_planar_face_with_geom(
     let mut mesh = if !face.inner_loops.is_empty() {
         tessellate_planar_face_with_holes(topo, geom, face_id, params, reversed)
     } else {
-        tessellate_planar_face_core(&outer_verts, reversed)
+        // Through-cut walls can already follow the outward traversal
+        // so their rims twin with both stock caps. Retain their cutter
+        // frames and avoid flipping their triangles a second time.
+        let outward = reversed
+            && outer_verts.len() == 4
+            && topo.loop_half_edges(face.outer_loop).all(|h| topo.half_edges[h].twin.is_some())
+            && (outer_verts[1] - outer_verts[0])
+                .cross(outer_verts[2] - outer_verts[0])
+                .dot(*surface_normal.as_ref()) < 0.;
+        tessellate_planar_face_core(&outer_verts, reversed && !outward)
     };
 
     let face_normal = if reversed {

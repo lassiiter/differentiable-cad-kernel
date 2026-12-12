@@ -51,10 +51,10 @@ use std::collections::HashMap;
 
 use crate::repair;
 
-/// Pair complete cylindrical through cuts. The cutter's surface
+/// Pair complete through cuts. The cutter's surface
 /// orientation is reversed at copy time but its rims can still run in
 /// the same direction as the stock's. Change traversal only when the
-/// entire wall consists of a paired seam and two unambiguous cap holes.
+/// entire wall consists of paired sides and two unambiguous cap holes.
 /// Leave trimmed walls and pocket floors in their original frames.
 fn pair_cut_rims(t: &mut Topology, geom: &GeometryStore) {
     use std::collections::HashSet;
@@ -69,6 +69,102 @@ fn pair_cut_rims(t: &mut Topology, geom: &GeometryStore) {
         }
     }
     let mut edits = Vec::new();
+    // For a polygon the axial sides belong to neighboring faces. Collect
+    // the complete rings before reversing any wall, so no existing twin
+    // is ever reversed on just one side.
+    let planar = t
+        .faces
+        .values()
+        .all(|f| geom.surfaces[f.surface_index].surface_type() == SurfaceKind::Plane);
+    if planar {
+        let caps: Vec<_> = t
+            .faces
+            .values()
+            .filter(|f| !f.inner_loops.is_empty())
+            .collect();
+        let [a, b] = caps.as_slice() else { return };
+        let normal = |i: usize| {
+            *geom.surfaces[i]
+                .normal(vcad_kernel_math::Point2::new(0., 0.))
+                .as_ref()
+        };
+        let axis = normal(a.surface_index);
+        if a.orientation != Orientation::Forward
+            || b.orientation != Orientation::Forward
+            || (axis + normal(b.surface_index)).norm() > 1e-10
+            || a.inner_loops.len() != b.inner_loops.len()
+        {
+            return;
+        }
+        let mut reverse = Vec::new();
+        let mut pairs = Vec::new();
+        let mut changed = HashSet::new();
+        let mut linked = HashSet::new();
+        for ring in a.inner_loops.iter().chain(&b.inner_loops) {
+            for h in t.loop_half_edges(*ring) {
+                let e = &t.half_edges[h];
+                if e.twin.is_some() {
+                    continue;
+                }
+                let (u, v) = (e.origin, t.half_edge_dest(h));
+                let Some(&[j, k]) = uses.get(&(u.min(v), u.max(v))).map(Vec::as_slice) else {
+                    return;
+                };
+                let partner = if h == j { k } else { j };
+                let o = &t.half_edges[partner];
+                if u == v || o.twin.is_some() || o.origin != u || t.half_edge_dest(partner) != v {
+                    return;
+                }
+                let Some(id) = o.loop_id.and_then(|l| t.loops[l].face) else {
+                    return;
+                };
+                let f = &t.faces[id];
+                if f.orientation != Orientation::Reversed
+                    || t.loop_len(f.outer_loop) != 4
+                    || normal(f.surface_index).dot(axis).abs() > 1e-10
+                {
+                    return;
+                }
+                changed.insert(id);
+                pairs.push((partner, h));
+                linked.insert(partner);
+            }
+        }
+        for (id, f) in &t.faces {
+            if !changed.contains(&id) {
+                continue;
+            }
+            let mut count = 0;
+            for h in t.loop_half_edges(f.outer_loop) {
+                let e = &t.half_edges[h];
+                let v = t.half_edge_dest(h);
+                reverse.push((h, v));
+                if linked.contains(&h) {
+                    count += 1;
+                    continue;
+                }
+                let Some(twin) = e.twin else { return };
+                let other = &t.half_edges[twin];
+                let Some(peer) = other.loop_id.and_then(|l| t.loops[l].face) else {
+                    return;
+                };
+                let delta = t.vertices[v].point - t.vertices[e.origin].point;
+                if !changed.contains(&peer)
+                    || other.twin != Some(h)
+                    || other.origin != v
+                    || t.half_edge_dest(twin) != e.origin
+                    || delta.norm() <= 1e-10
+                    || delta.cross(axis).norm() > 1e-8
+                {
+                    return;
+                }
+            }
+            if count != 2 {
+                return;
+            }
+        }
+        edits.push((reverse, pairs));
+    }
     'wall: for (_, f) in &t.faces {
         if f.orientation != Orientation::Reversed || !f.inner_loops.is_empty() {
             continue;

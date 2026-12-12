@@ -19,7 +19,7 @@ def records(prefix, tag):
         yield {k: json.loads(v) for k, v in fields}
 
 
-def quality(prefix, case):
+def quality(prefix, case, *, final=False):
     faces, runs = [], []
     for row in records(prefix, case["tag"]):
         if "face" in row:
@@ -34,10 +34,10 @@ def quality(prefix, case):
         assert [f["slot"] for f in row["faces"]] == list(range(len(faces)))
         assert sum(f["role"] == "wall" for f in row["faces"]) == 1
         assert sum(f["role"] == "roof" for f in row["faces"]) == int(case["rx"] < 0)
-        if prefix == "mt149":
+        if final:
             assert row["open"] == row["bad"] == row["excess"] == 0
             assert all(f["degenerate"] == f["inverted"] == 0 and f["tris"] > 0 for f in row["faces"])
-    if prefix == "mt149":
+    if final:
         assert all(a["volume_error"] > b["volume_error"] for a, b in zip(runs, runs[1:]))
     return dict(faces=faces, runs=runs)
 
@@ -51,11 +51,11 @@ def motion(prefix, case):
             rows[-1]["fd"].append(q)
     for row in rows:
         assert [q["h"] for q in row["fd"]] == [.00025, .000125]
-        if prefix == "mx149":
+        if prefix.startswith("mx"):
             assert row["missed"] == 0
             for q in row["fd"]:
                 assert min(q["drift_l"], q["drift_r"]) >= 0
-    ns = [24, 128] if prefix == "mx149" else [24]
+    ns = [24, 128] if prefix.startswith("mx") else [24]
     scales = [False, True] if case["rx"] > 0 else [False]
     assert [(q["n"], q["scaling"]) for q in rows] == [(n, s) for n in ns for s in scales]
     return rows
@@ -64,7 +64,11 @@ def motion(prefix, case):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--final-only", action="store_true", help="Skip diagnostic builds 145-148")
-    history = not parser.parse_args().final_only
+    parser.add_argument("--round", type=int, help="Audit a new set of logs without historical builds")
+    args = parser.parse_args()
+    history = not args.final_only and args.round is None
+    number = 149 if args.round is None else args.round
+    quality_key, motion_key = f"mt{number}", f"mx{number}"
     assert len({c["tag"] for c in SOURCES}) == 8
     results = {}
     for case in SOURCES:
@@ -74,13 +78,15 @@ def main():
         if history and tag in ("nurbcyl", "round"):
             for prefix in ("quality145", "quality146"):
                 data[prefix] = quality(prefix, case)
-        for prefix in (("mt147", "mt148", "mt149") if history else ("mt149",)):
-            data[prefix] = quality(prefix, case)
+        if history:
+            for prefix in ("mt147", "mt148"):
+                data[prefix] = quality(prefix, case)
+        data[quality_key] = quality(quality_key, case, final=True)
         if history and tag not in ("short", "long"):
             data["motion148"] = motion("motion148", case)
-        data["mx149"] = motion("mx149", case)
-        print(tag, [r["volume_error"] for r in data["mt149"]["runs"]])
-    rows = [r for data in results.values() for r in data["mx149"]]
+        data[motion_key] = motion(motion_key, case)
+        print(tag, [r["volume_error"] for r in data[quality_key]["runs"]])
+    rows = [r for data in results.values() for r in data[motion_key]]
     pairs = [(row, q) for row in rows for q in row["fd"]]
     assert len(rows) == 28 and len(pairs) == 56
     errors = dict(
@@ -97,7 +103,7 @@ def main():
     )
     summary = dict(motion=len(rows), pairs=len(pairs), errors=errors, quality={})
     for n in (24, 64, 128, 256):
-        runs = [q for d in results.values() for q in d["mt149"]["runs"] if q["n"] == n]
+        runs = [q for d in results.values() for q in d[quality_key]["runs"] if q["n"] == n]
         summary["quality"][n] = dict(
             mesh=max(r["volume_error"] for r in runs),
             display_drift=max(abs(r["displayed"] - r["v"]) for r in runs),
@@ -117,7 +123,8 @@ def main():
         assert [r["bad"] for r in results["round"]["quality146"]["runs"]] == [0, 0, 192, 320]
         assert results["nurbcyl"]["motion148"][0]["missed"] == 288
         assert results["round"]["motion148"][0]["fd"][0]["err_fd"] > .46
-    output = REPORT / "periodic149.json" if history else ROOT / "periodic_final149.json"
+    output = (ROOT / f"periodic_final{number}.json" if args.final_only
+              else REPORT / f"periodic{number}.json")
     output.write_text(
         json.dumps(dict(summary=summary, results=results), indent=2, allow_nan=False) + "\n")
 

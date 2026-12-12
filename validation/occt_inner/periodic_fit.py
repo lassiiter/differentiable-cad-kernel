@@ -96,7 +96,12 @@ def derivatives(p, n, method):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--standard", action="store_true", help="Use non-adaptive integration on native ellipses")
-    method = "standard" if parser.parse_args().standard else "adaptive"
+    parser.add_argument("--round", type=int, help="Use a separate numbered executable and output")
+    args = parser.parse_args()
+    method = "standard" if args.standard else "adaptive"
+    global EXE
+    if args.round is not None:
+        EXE = ROOT / f"periodic_fit{args.round}.exe"
     template = ROOT/"trim/nurbcyl.step"
     result = dict(template=hashlib.sha256(template.read_bytes()).hexdigest(), units=UNITS.tolist(),
                   solver=hashlib.sha256(EXE.read_bytes()).hexdigest(), fits=[], checks=[])
@@ -116,6 +121,8 @@ def main():
             result["checks"].append(row)
             print(p, n, [max(r[k] for r in row["pairs"]) for k in ("fresh_error", "occt_error")], flush=True)
     name = "periodic_fit151.json" if method == "standard" else "periodic_fit150.json"
+    if args.round is not None:
+        name = f"periodic_fit{args.round}.json"
     (OUT/name).write_text(json.dumps(result, indent=2, allow_nan=False)+"\n")
 
 

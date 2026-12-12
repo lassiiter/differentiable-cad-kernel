@@ -1,5 +1,7 @@
 # Replaying ignored Rust cases against OpenCASCADE
 
+[Matched extrusion profiles](paired.md) checks shared rim refinement, sliding inside fixed planes and six rerun inverse fits.
+
 [Elliptical extrusion recovery](periodic_fit.md) fits six dimensions and placement parameters, checks recovered STEP shells and compares three OCCT integration methods.
 
 [Periodic rims](periodic.md) checks eight STEP imports, mesh convergence and two orders of affine motion against OpenCASCADE.

@@ -1997,6 +1997,23 @@ fn capture_plan_inner(
                         {
                             None
                         }
+                        // A matched extrusion grid samples the curved
+                        // profile directly. A planar end only trims the
+                        // profile. Its inverse UV cannot carry a radius
+                        // edit, so keep the wall recipe in either order.
+                        (NodeRecipe::SurfaceUv { face, .. }, NodeRecipe::SurfaceUv { .. })
+                            if !coords.is_empty()
+                                && surface.is_extruded_in_v()
+                                && surface.has_linear_boundary()
+                                && {
+                                    let id = ci.faces[face as usize];
+                                    let wall =
+                                        &brep.geometry.surfaces[topo.faces[id].surface_index];
+                                    wall.is_extruded_in_v() && !wall.has_linear_boundary()
+                                } =>
+                        {
+                            None
+                        }
                         _ if !coords.is_empty() => Some((recipe, position, kind)),
                         (NodeRecipe::PartialRim { .. }, _) => None,
                         (_, NodeRecipe::PartialRim { .. }) => Some((recipe, position, kind)),

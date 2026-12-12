@@ -1397,5 +1397,64 @@ mod periodic_tests {
             }
         }
         assert!(checked >= 64);
+
+        // With two planar spline caps, all samples can use matched
+        // stations. Keep the planes fixed and change the wall radius
+        // through its poles. Every added rim sample must follow it.
+        use vcad_kernel_math::Point2;
+        use vcad_kernel_nurbs::BSplineSurface;
+        for surface in b.geometry.surfaces.iter_mut() {
+            if surface.surface_type() != SurfaceKind::Plane {
+                continue;
+            }
+            let uv = Point2::new(0., 0.);
+            let z = surface.evaluate(uv).z;
+            let a = 4. * surface.normal(uv).as_ref().z.signum();
+            // Offset the support centre to distinguish it from the rim mean.
+            let k = vec![0., 0., 1., 1.];
+            *surface = Box::new(BSplineSurface::new(
+                vec![
+                    Point3::new(-a + 0.2, -4., z),
+                    Point3::new(a + 0.2, -4., z),
+                    Point3::new(-a + 0.2, 4., z),
+                    Point3::new(a + 0.2, 4., z),
+                ],
+                2,
+                2,
+                k.clone(),
+                k,
+                1,
+                1,
+            ));
+        }
+        let plan = capture_plan(b, &params).unwrap();
+        assert!(plan.nodes.len() >= 1026);
+        let mut seed = ParamSeeding::new();
+        let wall = b.geometry.surfaces[side]
+            .as_any()
+            .downcast_ref::<NurbsSurface>()
+            .unwrap();
+        for (index, pole) in wall.control_points.iter().enumerate() {
+            let velocity = Vec3::new(pole.point.x, pole.point.y, 0.);
+            seed.seed(
+                side,
+                crate::SurfaceSeed::BSplineControlPoint { index, velocity },
+            );
+        }
+        let m = evaluate_with_sensitivity(b, &plan, &seed).unwrap();
+        let mut sampled = 0;
+        for (p, velocity) in plan.base_positions.iter().zip(&m.velocities) {
+            assert!(p.z.abs() < 1e-8 || (p.z - 6.).abs() < 1e-8, "{p:?}");
+            if p.x.hypot(p.y) > 1. {
+                assert!(
+                    (*velocity - Vec3::new(p.x, p.y, 0.)).norm() < 1e-8,
+                    "{p:?} {velocity:?}"
+                );
+                sampled += 1;
+            } else {
+                assert!((p.x - 0.2).abs() < 1e-9 && velocity.norm() < 1e-9);
+            }
+        }
+        assert_eq!(sampled, plan.nodes.len() - 2);
     }
 }

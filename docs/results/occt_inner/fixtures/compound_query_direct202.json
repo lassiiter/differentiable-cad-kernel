@@ -1,0 +1,3512 @@
+[
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 59,
+    "max_error": 0.00043012225427063733,
+    "minimum_gap": 0.13274171730565487,
+    "n": 96,
+    "name": "00_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 31,
+    "max_error": 0.0001956911753135948,
+    "minimum_gap": 0.13274171730565487,
+    "n": 192,
+    "name": "00_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 59,
+    "max_error": 4.811952815786391e-05,
+    "minimum_gap": 0.13274171730565487,
+    "n": 384,
+    "name": "00_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 0,
+    "max_error": 0.0004301222542710814,
+    "minimum_gap": 0.13274171730565487,
+    "n": 96,
+    "name": "00_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 3,
+    "max_error": 0.0001956911753135948,
+    "minimum_gap": 0.13274171730565487,
+    "n": 192,
+    "name": "00_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 28,
+    "max_error": 4.8119528158530045e-05,
+    "minimum_gap": 0.13274171730565487,
+    "n": 384,
+    "name": "00_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 68,
+    "max_error": 0.0003373469509806992,
+    "minimum_gap": 0.13274171730565487,
+    "n": 96,
+    "name": "00_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 68,
+    "max_error": 0.00018421584095162924,
+    "minimum_gap": 0.13274171730565487,
+    "n": 192,
+    "name": "00_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 68,
+    "max_error": 3.9957091509223996e-05,
+    "minimum_gap": 0.13274171730565487,
+    "n": 384,
+    "name": "00_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 30,
+    "max_error": 0.00040168218824887525,
+    "minimum_gap": 0.12396417681541672,
+    "n": 96,
+    "name": "01_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 30,
+    "max_error": 0.00018275270110712505,
+    "minimum_gap": 0.12396417681541672,
+    "n": 192,
+    "name": "01_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 30,
+    "max_error": 4.493853991949237e-05,
+    "minimum_gap": 0.12396417681541672,
+    "n": 384,
+    "name": "01_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 30,
+    "max_error": 0.00040168245335636676,
+    "minimum_gap": 0.12396417681541672,
+    "n": 96,
+    "name": "01_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 2,
+    "max_error": 0.00018275290326297267,
+    "minimum_gap": 0.12396417681541672,
+    "n": 192,
+    "name": "01_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 30,
+    "max_error": 4.493907555369603e-05,
+    "minimum_gap": 0.12396417681541672,
+    "n": 384,
+    "name": "01_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 15,
+    "max_error": 0.0003656550312158974,
+    "minimum_gap": 0.12396417681541672,
+    "n": 96,
+    "name": "01_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 14,
+    "max_error": 0.000152394692684521,
+    "minimum_gap": 0.12396417681541672,
+    "n": 192,
+    "name": "01_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 68,
+    "max_error": 4.076278299400271e-05,
+    "minimum_gap": 0.12396417681541672,
+    "n": 384,
+    "name": "01_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 28,
+    "max_error": 0.0010040252619067935,
+    "minimum_gap": 0.309762904184129,
+    "n": 96,
+    "name": "02_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 31,
+    "max_error": 0.00045695583619087543,
+    "minimum_gap": 0.309762904184129,
+    "n": 192,
+    "name": "02_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 56,
+    "max_error": 0.00011266440127188915,
+    "minimum_gap": 0.309762904184129,
+    "n": 384,
+    "name": "02_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 59,
+    "max_error": 0.0010038191225376636,
+    "minimum_gap": 0.309762904184129,
+    "n": 96,
+    "name": "02_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 59,
+    "max_error": 0.0004567405547861725,
+    "minimum_gap": 0.309762904184129,
+    "n": 192,
+    "name": "02_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 56,
+    "max_error": 0.00011234886514399633,
+    "minimum_gap": 0.309762904184129,
+    "n": 384,
+    "name": "02_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 70,
+    "max_error": 0.0008847738361390522,
+    "minimum_gap": 0.309762904184129,
+    "n": 96,
+    "name": "02_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 15,
+    "max_error": 0.0003477513697845436,
+    "minimum_gap": 0.309762904184129,
+    "n": 192,
+    "name": "02_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 71,
+    "max_error": 9.06617200629456e-05,
+    "minimum_gap": 0.309762904184129,
+    "n": 384,
+    "name": "02_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 56,
+    "max_error": 0.000734224672215511,
+    "minimum_gap": 0.22653018941679104,
+    "n": 96,
+    "name": "03_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 56,
+    "max_error": 0.0003341680990240903,
+    "minimum_gap": 0.22653018941679104,
+    "n": 192,
+    "name": "03_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 56,
+    "max_error": 8.233045045935583e-05,
+    "minimum_gap": 0.22653018941679104,
+    "n": 384,
+    "name": "03_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 31,
+    "max_error": 0.0007342778580179399,
+    "minimum_gap": 0.22653018941679104,
+    "n": 96,
+    "name": "03_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 31,
+    "max_error": 0.0003342229424965204,
+    "minimum_gap": 0.22653018941679104,
+    "n": 192,
+    "name": "03_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 31,
+    "max_error": 8.24155137393312e-05,
+    "minimum_gap": 0.22653018941679104,
+    "n": 384,
+    "name": "03_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 43,
+    "max_error": 0.0005759028708658409,
+    "minimum_gap": 0.22653018941679104,
+    "n": 96,
+    "name": "03_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 43,
+    "max_error": 0.00031458395971920017,
+    "minimum_gap": 0.22653018941679104,
+    "n": 192,
+    "name": "03_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 43,
+    "max_error": 6.841896794901325e-05,
+    "minimum_gap": 0.22653018941679104,
+    "n": 384,
+    "name": "03_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 37,
+    "max_error": 0.0013556310009561479,
+    "minimum_gap": 0.4906277625435367,
+    "n": 96,
+    "name": "04_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 37,
+    "max_error": 0.0006945357692793586,
+    "minimum_gap": 0.4906277625435367,
+    "n": 192,
+    "name": "04_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 38,
+    "max_error": 0.00015732720794536803,
+    "minimum_gap": 0.4906277625435367,
+    "n": 384,
+    "name": "04_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 29,
+    "max_error": 0.0015899669033982988,
+    "minimum_gap": 0.4906277625435367,
+    "n": 96,
+    "name": "04_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 29,
+    "max_error": 0.0007234723383522379,
+    "minimum_gap": 0.4906277625435367,
+    "n": 192,
+    "name": "04_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 29,
+    "max_error": 0.00017797745725633973,
+    "minimum_gap": 0.4906277625435367,
+    "n": 384,
+    "name": "04_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 14,
+    "max_error": 0.0014773614126832868,
+    "minimum_gap": 0.4906277625435367,
+    "n": 96,
+    "name": "04_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 15,
+    "max_error": 0.0006144990378416093,
+    "minimum_gap": 0.4906277625435367,
+    "n": 192,
+    "name": "04_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 68,
+    "max_error": 0.0001350090063452769,
+    "minimum_gap": 0.4906277625435367,
+    "n": 384,
+    "name": "04_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 29,
+    "max_error": 0.0007162593470995127,
+    "minimum_gap": 0.22104760873560947,
+    "n": 96,
+    "name": "05_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 28,
+    "max_error": 0.00032587393949290444,
+    "minimum_gap": 0.22104760873560947,
+    "n": 192,
+    "name": "05_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 30,
+    "max_error": 8.013084995761588e-05,
+    "minimum_gap": 0.22104760873560947,
+    "n": 384,
+    "name": "05_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 0,
+    "max_error": 0.0007162593471008449,
+    "minimum_gap": 0.22104760873560947,
+    "n": 96,
+    "name": "05_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 57,
+    "max_error": 0.0003258739394942367,
+    "minimum_gap": 0.22104760873560947,
+    "n": 192,
+    "name": "05_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 0,
+    "max_error": 8.013084995894815e-05,
+    "minimum_gap": 0.22104760873560947,
+    "n": 384,
+    "name": "05_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 15,
+    "max_error": 0.0006339868865539722,
+    "minimum_gap": 0.22104760873560947,
+    "n": 96,
+    "name": "05_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 68,
+    "max_error": 0.00024028307208631694,
+    "minimum_gap": 0.22104760873560947,
+    "n": 192,
+    "name": "05_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 15,
+    "max_error": 7.865151867234021e-05,
+    "minimum_gap": 0.22104760873560947,
+    "n": 384,
+    "name": "05_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 59,
+    "max_error": 0.0005667664443802511,
+    "minimum_gap": 0.17491069921386915,
+    "n": 96,
+    "name": "06_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 3,
+    "max_error": 0.00025786302785069104,
+    "minimum_gap": 0.17491069921386915,
+    "n": 192,
+    "name": "06_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 59,
+    "max_error": 6.341000505472039e-05,
+    "minimum_gap": 0.17491069921386915,
+    "n": 384,
+    "name": "06_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 3,
+    "max_error": 0.0005667665605446626,
+    "minimum_gap": 0.17491069921386915,
+    "n": 96,
+    "name": "06_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 2,
+    "max_error": 0.0002578592649340461,
+    "minimum_gap": 0.17491069921386915,
+    "n": 192,
+    "name": "06_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 59,
+    "max_error": 6.340871769650036e-05,
+    "minimum_gap": 0.17491069921386915,
+    "n": 384,
+    "name": "06_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 14,
+    "max_error": 0.0004445213075396637,
+    "minimum_gap": 0.17491069921386915,
+    "n": 96,
+    "name": "06_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 14,
+    "max_error": 0.00024274350859687654,
+    "minimum_gap": 0.17491069921386915,
+    "n": 192,
+    "name": "06_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 14,
+    "max_error": 5.2654450685835075e-05,
+    "minimum_gap": 0.17491069921386915,
+    "n": 384,
+    "name": "06_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 28,
+    "max_error": 0.00164581317892587,
+    "minimum_gap": 0.5078998113227557,
+    "n": 96,
+    "name": "07_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 28,
+    "max_error": 0.0007488783488511785,
+    "minimum_gap": 0.5078998113227557,
+    "n": 192,
+    "name": "07_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 28,
+    "max_error": 0.00018422183836008799,
+    "minimum_gap": 0.5078998113227557,
+    "n": 384,
+    "name": "07_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 56,
+    "max_error": 0.0016460646652118882,
+    "minimum_gap": 0.5078998113227557,
+    "n": 96,
+    "name": "07_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 56,
+    "max_error": 0.00074914943947757,
+    "minimum_gap": 0.5078998113227557,
+    "n": 192,
+    "name": "07_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 56,
+    "max_error": 0.00018450101089140247,
+    "minimum_gap": 0.5078998113227557,
+    "n": 384,
+    "name": "07_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 14,
+    "max_error": 0.0015282432664912582,
+    "minimum_gap": 0.5078998113227557,
+    "n": 96,
+    "name": "07_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 15,
+    "max_error": 0.0006391072753672011,
+    "minimum_gap": 0.5078998113227557,
+    "n": 192,
+    "name": "07_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 68,
+    "max_error": 0.00013950199415013742,
+    "minimum_gap": 0.5078998113227557,
+    "n": 384,
+    "name": "07_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 3,
+    "max_error": 0.0005717788554384651,
+    "minimum_gap": 0.1762886183391117,
+    "n": 96,
+    "name": "08_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 3,
+    "max_error": 0.0002604505993095696,
+    "minimum_gap": 0.1762886183391117,
+    "n": 192,
+    "name": "08_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 3,
+    "max_error": 6.447974035928006e-05,
+    "minimum_gap": 0.1762886183391117,
+    "n": 384,
+    "name": "08_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 3,
+    "max_error": 0.0005716355819620489,
+    "minimum_gap": 0.1762886183391117,
+    "n": 96,
+    "name": "08_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 56,
+    "max_error": 0.0002603355880241853,
+    "minimum_gap": 0.1762886183391117,
+    "n": 192,
+    "name": "08_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 3,
+    "max_error": 6.4313907278013e-05,
+    "minimum_gap": 0.1762886183391117,
+    "n": 384,
+    "name": "08_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 15,
+    "max_error": 0.0005126738390716645,
+    "minimum_gap": 0.1762886183391117,
+    "n": 96,
+    "name": "08_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 14,
+    "max_error": 0.00019277130057157588,
+    "minimum_gap": 0.1762886183391117,
+    "n": 192,
+    "name": "08_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 22,
+    "max_error": 6.05343253521351e-05,
+    "minimum_gap": 0.1762886183391117,
+    "n": 384,
+    "name": "08_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 28,
+    "max_error": 0.000712378376505729,
+    "minimum_gap": 0.21979622139549182,
+    "n": 96,
+    "name": "09_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 28,
+    "max_error": 0.0003243225542779449,
+    "minimum_gap": 0.21979622139549182,
+    "n": 192,
+    "name": "09_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 28,
+    "max_error": 7.998842422685115e-05,
+    "minimum_gap": 0.21979622139549182,
+    "n": 384,
+    "name": "09_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 3,
+    "max_error": 0.0007126071550063173,
+    "minimum_gap": 0.21979622139549182,
+    "n": 96,
+    "name": "09_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 28,
+    "max_error": 0.0003243930470464562,
+    "minimum_gap": 0.21979622139549182,
+    "n": 192,
+    "name": "09_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 3,
+    "max_error": 8.014807496392606e-05,
+    "minimum_gap": 0.21979622139549182,
+    "n": 384,
+    "name": "09_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 43,
+    "max_error": 0.0005588205193287621,
+    "minimum_gap": 0.21979622139549182,
+    "n": 96,
+    "name": "09_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 68,
+    "max_error": 0.00030532112852996174,
+    "minimum_gap": 0.21979622139549182,
+    "n": 192,
+    "name": "09_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 68,
+    "max_error": 6.66560271657124e-05,
+    "minimum_gap": 0.21979622139549182,
+    "n": 384,
+    "name": "09_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 29,
+    "max_error": 0.0016911169703783813,
+    "minimum_gap": 0.5219022465921714,
+    "n": 96,
+    "name": "10_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 28,
+    "max_error": 0.000769401406785164,
+    "minimum_gap": 0.5219022465921714,
+    "n": 192,
+    "name": "10_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 29,
+    "max_error": 0.00018919214215351587,
+    "minimum_gap": 0.5219022465921714,
+    "n": 384,
+    "name": "10_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 56,
+    "max_error": 0.0016911169703810458,
+    "minimum_gap": 0.5219022465921714,
+    "n": 96,
+    "name": "10_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 56,
+    "max_error": 0.0007694014067904931,
+    "minimum_gap": 0.5219022465921714,
+    "n": 192,
+    "name": "10_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 56,
+    "max_error": 0.00018919214215529223,
+    "minimum_gap": 0.5219022465921714,
+    "n": 384,
+    "name": "10_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 71,
+    "max_error": 0.0013263511665447814,
+    "minimum_gap": 0.5219022465921714,
+    "n": 96,
+    "name": "10_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 71,
+    "max_error": 0.0007242836931874441,
+    "minimum_gap": 0.5219022465921714,
+    "n": 192,
+    "name": "10_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 71,
+    "max_error": 0.00015709978934108637,
+    "minimum_gap": 0.5219022465921714,
+    "n": 384,
+    "name": "10_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 38,
+    "max_error": 0.0008432393941835148,
+    "minimum_gap": 0.3052379086993744,
+    "n": 96,
+    "name": "11_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 38,
+    "max_error": 0.00043195980754817676,
+    "minimum_gap": 0.3052379086993744,
+    "n": 192,
+    "name": "11_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 38,
+    "max_error": 9.782637349098344e-05,
+    "minimum_gap": 0.3052379086993744,
+    "n": 384,
+    "name": "11_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 3,
+    "max_error": 0.000989064636336412,
+    "minimum_gap": 0.3052379086993744,
+    "n": 96,
+    "name": "11_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 3,
+    "max_error": 0.0004499926612577809,
+    "minimum_gap": 0.3052379086993744,
+    "n": 192,
+    "name": "11_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 58,
+    "max_error": 0.00011065461799386611,
+    "minimum_gap": 0.3052379086993744,
+    "n": 384,
+    "name": "11_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 14,
+    "max_error": 0.0007757311361153985,
+    "minimum_gap": 0.3052379086993744,
+    "n": 96,
+    "name": "11_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 14,
+    "max_error": 0.00042360733731144906,
+    "minimum_gap": 0.3052379086993744,
+    "n": 192,
+    "name": "11_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 14,
+    "max_error": 9.188625251183025e-05,
+    "minimum_gap": 0.3052379086993744,
+    "n": 384,
+    "name": "11_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 30,
+    "max_error": 0.0008289813229040988,
+    "minimum_gap": 0.25571298842028023,
+    "n": 96,
+    "name": "12_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 30,
+    "max_error": 0.00037751922517426095,
+    "minimum_gap": 0.25571298842028023,
+    "n": 192,
+    "name": "12_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 30,
+    "max_error": 9.316886231713895e-05,
+    "minimum_gap": 0.25571298842028023,
+    "n": 384,
+    "name": "12_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 3,
+    "max_error": 0.0008289412310431565,
+    "minimum_gap": 0.25571298842028023,
+    "n": 96,
+    "name": "12_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 3,
+    "max_error": 0.00037725601453564295,
+    "minimum_gap": 0.25571298842028023,
+    "n": 192,
+    "name": "12_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 30,
+    "max_error": 9.288097687631947e-05,
+    "minimum_gap": 0.25571298842028023,
+    "n": 384,
+    "name": "12_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 15,
+    "max_error": 0.000727266776857638,
+    "minimum_gap": 0.25571298842028023,
+    "n": 96,
+    "name": "12_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 68,
+    "max_error": 0.000279023023295355,
+    "minimum_gap": 0.25571298842028023,
+    "n": 192,
+    "name": "12_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 15,
+    "max_error": 8.410961267851791e-05,
+    "minimum_gap": 0.25571298842028023,
+    "n": 384,
+    "name": "12_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 28,
+    "max_error": 0.0015050895281509824,
+    "minimum_gap": 0.46441991510411196,
+    "n": 96,
+    "name": "13_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 28,
+    "max_error": 0.0006849327585625176,
+    "minimum_gap": 0.46441991510411196,
+    "n": 192,
+    "name": "13_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 28,
+    "max_error": 0.00016851765091274729,
+    "minimum_gap": 0.46441991510411196,
+    "n": 384,
+    "name": "13_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 0,
+    "max_error": 0.0015053098477038063,
+    "minimum_gap": 0.46441991510411196,
+    "n": 96,
+    "name": "13_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 0,
+    "max_error": 0.0006851534080203336,
+    "minimum_gap": 0.46441991510411196,
+    "n": 192,
+    "name": "13_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 0,
+    "max_error": 0.0001686943948673303,
+    "minimum_gap": 0.46441991510411196,
+    "n": 384,
+    "name": "13_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 12,
+    "max_error": 0.001180840764711033,
+    "minimum_gap": 0.46441991510411196,
+    "n": 96,
+    "name": "13_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 12,
+    "max_error": 0.0006451091215808336,
+    "minimum_gap": 0.46441991510411196,
+    "n": 192,
+    "name": "13_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 12,
+    "max_error": 0.00014024948371876844,
+    "minimum_gap": 0.46441991510411196,
+    "n": 384,
+    "name": "13_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 64,
+    "max_error": 0.0014111979847215572,
+    "minimum_gap": 0.5107778927245503,
+    "n": 96,
+    "name": "14_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 67,
+    "max_error": 0.0007228521223827666,
+    "minimum_gap": 0.5107778927245503,
+    "n": 192,
+    "name": "14_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 39,
+    "max_error": 0.00016380359695067348,
+    "minimum_gap": 0.5107778927245503,
+    "n": 384,
+    "name": "14_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 56,
+    "max_error": 0.0016553670489143357,
+    "minimum_gap": 0.5107778927245503,
+    "n": 96,
+    "name": "14_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 56,
+    "max_error": 0.0007533506950929691,
+    "minimum_gap": 0.5107778927245503,
+    "n": 192,
+    "name": "14_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 56,
+    "max_error": 0.0001854263336467099,
+    "minimum_gap": 0.5107778927245503,
+    "n": 384,
+    "name": "14_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 68,
+    "max_error": 0.001298375147729125,
+    "minimum_gap": 0.5107778927245503,
+    "n": 96,
+    "name": "14_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 14,
+    "max_error": 0.0007090500695795532,
+    "minimum_gap": 0.5107778927245503,
+    "n": 192,
+    "name": "14_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 70,
+    "max_error": 0.0001539371555604463,
+    "minimum_gap": 0.5107778927245503,
+    "n": 384,
+    "name": "14_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 56,
+    "max_error": 0.0004962235811813986,
+    "minimum_gap": 0.15314150727985987,
+    "n": 96,
+    "name": "15_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 56,
+    "max_error": 0.00022576505831906069,
+    "minimum_gap": 0.15314150727985987,
+    "n": 192,
+    "name": "15_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 0,
+    "max_error": 5.551455278118844e-05,
+    "minimum_gap": 0.15314150727985987,
+    "n": 384,
+    "name": "15_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 28,
+    "max_error": 0.0004962235811825089,
+    "minimum_gap": 0.15314150727985987,
+    "n": 96,
+    "name": "15_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 28,
+    "max_error": 0.00022576505832039295,
+    "minimum_gap": 0.15314150727985987,
+    "n": 192,
+    "name": "15_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 56,
+    "max_error": 5.5514552782742754e-05,
+    "minimum_gap": 0.15314150727985987,
+    "n": 384,
+    "name": "15_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 69,
+    "max_error": 0.00038919053932734426,
+    "minimum_gap": 0.15314150727985987,
+    "n": 96,
+    "name": "15_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 69,
+    "max_error": 0.00021252619086742364,
+    "minimum_gap": 0.15314150727985987,
+    "n": 192,
+    "name": "15_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 69,
+    "max_error": 4.609771023325604e-05,
+    "minimum_gap": 0.15314150727985987,
+    "n": 384,
+    "name": "15_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 39,
+    "max_error": 0.0014586472604649625,
+    "minimum_gap": 0.5280061077398059,
+    "n": 96,
+    "name": "16_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 67,
+    "max_error": 0.0007472008203410763,
+    "minimum_gap": 0.5280061077398059,
+    "n": 192,
+    "name": "16_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 39,
+    "max_error": 0.00016921279674009249,
+    "minimum_gap": 0.5280061077398059,
+    "n": 384,
+    "name": "16_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 31,
+    "max_error": 0.0017108988950056414,
+    "minimum_gap": 0.5280061077398059,
+    "n": 96,
+    "name": "16_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 31,
+    "max_error": 0.0007784034259508132,
+    "minimum_gap": 0.5280061077398059,
+    "n": 192,
+    "name": "16_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 31,
+    "max_error": 0.00019140786082783023,
+    "minimum_gap": 0.5280061077398059,
+    "n": 384,
+    "name": "16_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 14,
+    "max_error": 0.001586589340449085,
+    "minimum_gap": 0.5280061077398059,
+    "n": 96,
+    "name": "16_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 15,
+    "max_error": 0.0006699499816601451,
+    "minimum_gap": 0.5280061077398059,
+    "n": 192,
+    "name": "16_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 68,
+    "max_error": 0.00014429988983288844,
+    "minimum_gap": 0.5280061077398059,
+    "n": 384,
+    "name": "16_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 2,
+    "max_error": 0.0003693022307975635,
+    "minimum_gap": 0.11389864814258543,
+    "n": 96,
+    "name": "17_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 2,
+    "max_error": 0.00016823061517690086,
+    "minimum_gap": 0.11389864814258543,
+    "n": 192,
+    "name": "17_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 2,
+    "max_error": 4.158168865098233e-05,
+    "minimum_gap": 0.11389864814258543,
+    "n": 384,
+    "name": "17_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 30,
+    "max_error": 0.00036942267263828654,
+    "minimum_gap": 0.11389864814258543,
+    "n": 96,
+    "name": "17_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 30,
+    "max_error": 0.00016825436442324815,
+    "minimum_gap": 0.11389864814258543,
+    "n": 192,
+    "name": "17_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 2,
+    "max_error": 4.159388762348115e-05,
+    "minimum_gap": 0.11389864814258543,
+    "n": 384,
+    "name": "17_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 14,
+    "max_error": 0.00028973297298078016,
+    "minimum_gap": 0.11389864814258543,
+    "n": 96,
+    "name": "17_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 14,
+    "max_error": 0.00015837297022666674,
+    "minimum_gap": 0.11389864814258543,
+    "n": 192,
+    "name": "17_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 14,
+    "max_error": 3.4579279645216565e-05,
+    "minimum_gap": 0.11389864814258543,
+    "n": 384,
+    "name": "17_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 31,
+    "max_error": 0.001163016369111869,
+    "minimum_gap": 0.3589180890757748,
+    "n": 96,
+    "name": "18_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 31,
+    "max_error": 0.0005292661713758307,
+    "minimum_gap": 0.3589180890757748,
+    "n": 192,
+    "name": "18_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 31,
+    "max_error": 0.00013016486062200627,
+    "minimum_gap": 0.3589180890757748,
+    "n": 384,
+    "name": "18_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 3,
+    "max_error": 0.0011633259599026502,
+    "minimum_gap": 0.3589180890757748,
+    "n": 96,
+    "name": "18_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 3,
+    "max_error": 0.0005294920314433682,
+    "minimum_gap": 0.3589180890757748,
+    "n": 192,
+    "name": "18_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 3,
+    "max_error": 0.0001306031867467361,
+    "minimum_gap": 0.3589180890757748,
+    "n": 384,
+    "name": "18_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 14,
+    "max_error": 0.0010567765022795328,
+    "minimum_gap": 0.3589180890757748,
+    "n": 96,
+    "name": "18_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 15,
+    "max_error": 0.0004192734368485551,
+    "minimum_gap": 0.3589180890757748,
+    "n": 192,
+    "name": "18_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 68,
+    "max_error": 0.00010185639168813765,
+    "minimum_gap": 0.3589180890757748,
+    "n": 384,
+    "name": "18_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 28,
+    "max_error": 0.0006725644392369112,
+    "minimum_gap": 0.20745798975067364,
+    "n": 96,
+    "name": "19_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 28,
+    "max_error": 0.0003061354129312299,
+    "minimum_gap": 0.20745798975067364,
+    "n": 192,
+    "name": "19_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 31,
+    "max_error": 7.548489309083806e-05,
+    "minimum_gap": 0.20745798975067364,
+    "n": 384,
+    "name": "19_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 57,
+    "max_error": 0.0006726526246847442,
+    "minimum_gap": 0.20745798975067364,
+    "n": 96,
+    "name": "19_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 57,
+    "max_error": 0.00030624387900157757,
+    "minimum_gap": 0.20745798975067364,
+    "n": 192,
+    "name": "19_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 57,
+    "max_error": 7.562069155619966e-05,
+    "minimum_gap": 0.20745798975067364,
+    "n": 384,
+    "name": "19_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 19,
+    "max_error": 0.0005977442700544899,
+    "minimum_gap": 0.20745798975067364,
+    "n": 96,
+    "name": "19_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 68,
+    "max_error": 0.00022542644262651956,
+    "minimum_gap": 0.20745798975067364,
+    "n": 192,
+    "name": "19_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 19,
+    "max_error": 7.403766302649384e-05,
+    "minimum_gap": 0.20745798975067364,
+    "n": 384,
+    "name": "19_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 28,
+    "max_error": 0.0010056088883185765,
+    "minimum_gap": 0.31034490647294044,
+    "n": 96,
+    "name": "20_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 28,
+    "max_error": 0.00045751825976569904,
+    "minimum_gap": 0.31034490647294044,
+    "n": 192,
+    "name": "20_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 28,
+    "max_error": 0.00011250156144271273,
+    "minimum_gap": 0.31034490647294044,
+    "n": 384,
+    "name": "20_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 56,
+    "max_error": 0.0010056088883216852,
+    "minimum_gap": 0.31034490647294044,
+    "n": 96,
+    "name": "20_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 56,
+    "max_error": 0.00045751825976969585,
+    "minimum_gap": 0.31034490647294044,
+    "n": 192,
+    "name": "20_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 56,
+    "max_error": 0.00011250156144537726,
+    "minimum_gap": 0.31034490647294044,
+    "n": 384,
+    "name": "20_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 70,
+    "max_error": 0.0008866051116627749,
+    "minimum_gap": 0.31034490647294044,
+    "n": 96,
+    "name": "20_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 15,
+    "max_error": 0.00034807387819024704,
+    "minimum_gap": 0.31034490647294044,
+    "n": 192,
+    "name": "20_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 71,
+    "max_error": 9.058352461754904e-05,
+    "minimum_gap": 0.31034490647294044,
+    "n": 384,
+    "name": "20_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 30,
+    "max_error": 0.0012376812483232413,
+    "minimum_gap": 0.38196437161566843,
+    "n": 96,
+    "name": "21_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 30,
+    "max_error": 0.000563105829931132,
+    "minimum_gap": 0.38196437161566843,
+    "n": 192,
+    "name": "21_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 30,
+    "max_error": 0.00013846808259110333,
+    "minimum_gap": 0.38196437161566843,
+    "n": 384,
+    "name": "21_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 2,
+    "max_error": 0.0012376830579712284,
+    "minimum_gap": 0.38196437161566843,
+    "n": 96,
+    "name": "21_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 2,
+    "max_error": 0.0005631076550773884,
+    "minimum_gap": 0.38196437161566843,
+    "n": 192,
+    "name": "21_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 2,
+    "max_error": 0.00013846893001145943,
+    "minimum_gap": 0.38196437161566843,
+    "n": 384,
+    "name": "21_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 14,
+    "max_error": 0.001156257617669132,
+    "minimum_gap": 0.38196437161566843,
+    "n": 96,
+    "name": "21_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 15,
+    "max_error": 0.0004526020189301594,
+    "minimum_gap": 0.38196437161566843,
+    "n": 192,
+    "name": "21_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 68,
+    "max_error": 0.00010800413804490372,
+    "minimum_gap": 0.38196437161566843,
+    "n": 384,
+    "name": "21_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 2,
+    "max_error": 0.0006524767108777585,
+    "minimum_gap": 0.20123682587114722,
+    "n": 96,
+    "name": "22_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 2,
+    "max_error": 0.0002970901904078005,
+    "minimum_gap": 0.20123682587114722,
+    "n": 192,
+    "name": "22_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 2,
+    "max_error": 7.337118362737982e-05,
+    "minimum_gap": 0.20123682587114722,
+    "n": 384,
+    "name": "22_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 56,
+    "max_error": 0.0006524125398124081,
+    "minimum_gap": 0.20123682587114722,
+    "n": 96,
+    "name": "22_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 56,
+    "max_error": 0.00029705520437217636,
+    "minimum_gap": 0.20123682587114722,
+    "n": 192,
+    "name": "22_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 56,
+    "max_error": 7.338731688544264e-05,
+    "minimum_gap": 0.20123682587114722,
+    "n": 384,
+    "name": "22_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 42,
+    "max_error": 0.0005118508484078244,
+    "minimum_gap": 0.20123682587114722,
+    "n": 96,
+    "name": "22_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 42,
+    "max_error": 0.00027969412139455807,
+    "minimum_gap": 0.20123682587114722,
+    "n": 192,
+    "name": "22_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 42,
+    "max_error": 6.095377007886427e-05,
+    "minimum_gap": 0.20123682587114722,
+    "n": 384,
+    "name": "22_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 31,
+    "max_error": 0.0006416866895468942,
+    "minimum_gap": 0.1979427049117195,
+    "n": 96,
+    "name": "23_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 31,
+    "max_error": 0.0002921432214697539,
+    "minimum_gap": 0.1979427049117195,
+    "n": 192,
+    "name": "23_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 31,
+    "max_error": 7.204595182197515e-05,
+    "minimum_gap": 0.1979427049117195,
+    "n": 384,
+    "name": "23_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 31,
+    "max_error": 0.0006419000468766978,
+    "minimum_gap": 0.1979427049117195,
+    "n": 96,
+    "name": "23_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 31,
+    "max_error": 0.00029232307345439246,
+    "minimum_gap": 0.1979427049117195,
+    "n": 192,
+    "name": "23_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 31,
+    "max_error": 7.224130341620949e-05,
+    "minimum_gap": 0.1979427049117195,
+    "n": 384,
+    "name": "23_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 19,
+    "max_error": 0.0005718725170797412,
+    "minimum_gap": 0.1979427049117195,
+    "n": 96,
+    "name": "23_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 68,
+    "max_error": 0.0002147726290186447,
+    "minimum_gap": 0.1979427049117195,
+    "n": 192,
+    "name": "23_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 19,
+    "max_error": 7.012479086904166e-05,
+    "minimum_gap": 0.1979427049117195,
+    "n": 384,
+    "name": "23_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 59,
+    "max_error": 0.0005180611301411897,
+    "minimum_gap": 0.15983486985971496,
+    "n": 96,
+    "name": "24_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 59,
+    "max_error": 0.00023573260162024212,
+    "minimum_gap": 0.15983486985971496,
+    "n": 192,
+    "name": "24_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 59,
+    "max_error": 5.806349283710155e-05,
+    "minimum_gap": 0.15983486985971496,
+    "n": 384,
+    "name": "24_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 59,
+    "max_error": 0.0005180243930704709,
+    "minimum_gap": 0.15983486985971496,
+    "n": 96,
+    "name": "24_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 59,
+    "max_error": 0.0002357977444376047,
+    "minimum_gap": 0.15983486985971496,
+    "n": 192,
+    "name": "24_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 1,
+    "max_error": 5.8029179541785325e-05,
+    "minimum_gap": 0.15983486985971496,
+    "n": 384,
+    "name": "24_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 71,
+    "max_error": 0.00040633517035143507,
+    "minimum_gap": 0.15983486985971496,
+    "n": 96,
+    "name": "24_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 71,
+    "max_error": 0.00022189777605158278,
+    "minimum_gap": 0.15983486985971496,
+    "n": 192,
+    "name": "24_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 69,
+    "max_error": 4.833682037441722e-05,
+    "minimum_gap": 0.15983486985971496,
+    "n": 384,
+    "name": "24_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 58,
+    "max_error": 0.0010140910294222927,
+    "minimum_gap": 0.31296261333501496,
+    "n": 96,
+    "name": "25_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 29,
+    "max_error": 0.0004613773490023121,
+    "minimum_gap": 0.31296261333501496,
+    "n": 192,
+    "name": "25_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 30,
+    "max_error": 0.00011345049310929056,
+    "minimum_gap": 0.31296261333501496,
+    "n": 384,
+    "name": "25_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 58,
+    "max_error": 0.0010140910294227368,
+    "minimum_gap": 0.31296261333501496,
+    "n": 96,
+    "name": "25_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 59,
+    "max_error": 0.0004613773490023121,
+    "minimum_gap": 0.31296261333501496,
+    "n": 192,
+    "name": "25_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 0,
+    "max_error": 0.00011345049311062283,
+    "minimum_gap": 0.31296261333501496,
+    "n": 384,
+    "name": "25_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 70,
+    "max_error": 0.0008940834619333149,
+    "minimum_gap": 0.31296261333501496,
+    "n": 96,
+    "name": "25_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 15,
+    "max_error": 0.0003510097905258802,
+    "minimum_gap": 0.31296261333501496,
+    "n": 192,
+    "name": "25_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 71,
+    "max_error": 9.134758026196899e-05,
+    "minimum_gap": 0.31296261333501496,
+    "n": 384,
+    "name": "25_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 57,
+    "max_error": 0.00039940904074686756,
+    "minimum_gap": 0.1232629043952631,
+    "n": 96,
+    "name": "26_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 57,
+    "max_error": 0.00018171870734873252,
+    "minimum_gap": 0.1232629043952631,
+    "n": 192,
+    "name": "26_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 30,
+    "max_error": 4.468351529052228e-05,
+    "minimum_gap": 0.1232629043952631,
+    "n": 384,
+    "name": "26_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 57,
+    "max_error": 0.00039941134472099016,
+    "minimum_gap": 0.1232629043952631,
+    "n": 96,
+    "name": "26_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 57,
+    "max_error": 0.00018171908610375986,
+    "minimum_gap": 0.1232629043952631,
+    "n": 192,
+    "name": "26_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 57,
+    "max_error": 4.468561937986948e-05,
+    "minimum_gap": 0.1232629043952631,
+    "n": 384,
+    "name": "26_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 15,
+    "max_error": 0.00036358745960296535,
+    "minimum_gap": 0.1232629043952631,
+    "n": 96,
+    "name": "26_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 14,
+    "max_error": 0.00015153132600677355,
+    "minimum_gap": 0.1232629043952631,
+    "n": 192,
+    "name": "26_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 68,
+    "max_error": 4.053420197160096e-05,
+    "minimum_gap": 0.1232629043952631,
+    "n": 384,
+    "name": "26_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 29,
+    "max_error": 0.0016314530556229556,
+    "minimum_gap": 0.5033697427358428,
+    "n": 96,
+    "name": "27_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 29,
+    "max_error": 0.0007424147504657697,
+    "minimum_gap": 0.5033697427358428,
+    "n": 192,
+    "name": "27_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 29,
+    "max_error": 0.00018287077119172324,
+    "minimum_gap": 0.5033697427358428,
+    "n": 384,
+    "name": "27_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 59,
+    "max_error": 0.0016314542464215265,
+    "minimum_gap": 0.5033697427358428,
+    "n": 96,
+    "name": "27_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 59,
+    "max_error": 0.0007424343657653765,
+    "minimum_gap": 0.5033697427358428,
+    "n": 192,
+    "name": "27_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 59,
+    "max_error": 0.00018290374822438338,
+    "minimum_gap": 0.5033697427358428,
+    "n": 384,
+    "name": "27_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 14,
+    "max_error": 0.0015150653960196436,
+    "minimum_gap": 0.5033697427358428,
+    "n": 96,
+    "name": "27_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 15,
+    "max_error": 0.0006328232355842234,
+    "minimum_gap": 0.5033697427358428,
+    "n": 192,
+    "name": "27_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 68,
+    "max_error": 0.00013790489105758308,
+    "minimum_gap": 0.5033697427358428,
+    "n": 384,
+    "name": "27_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 0,
+    "max_error": 0.00036997087866996736,
+    "minimum_gap": 0.11405550904128936,
+    "n": 96,
+    "name": "28_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 0,
+    "max_error": 0.0001685962475890257,
+    "minimum_gap": 0.11405550904128936,
+    "n": 192,
+    "name": "28_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 0,
+    "max_error": 4.175670412265298e-05,
+    "minimum_gap": 0.11405550904128936,
+    "n": 384,
+    "name": "28_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 57,
+    "max_error": 0.00036999107488511207,
+    "minimum_gap": 0.11405550904128936,
+    "n": 96,
+    "name": "28_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 57,
+    "max_error": 0.00016859865104223992,
+    "minimum_gap": 0.11405550904128936,
+    "n": 192,
+    "name": "28_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 57,
+    "max_error": 4.1722937507815416e-05,
+    "minimum_gap": 0.11405550904128936,
+    "n": 384,
+    "name": "28_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 12,
+    "max_error": 0.00029026380630660376,
+    "minimum_gap": 0.11405550904128936,
+    "n": 96,
+    "name": "28_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 12,
+    "max_error": 0.0001586953865731905,
+    "minimum_gap": 0.11405550904128936,
+    "n": 192,
+    "name": "28_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 12,
+    "max_error": 3.4657691964201653e-05,
+    "minimum_gap": 0.11405550904128936,
+    "n": 384,
+    "name": "28_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 31,
+    "max_error": 0.0006526621339051353,
+    "minimum_gap": 0.20132522470551084,
+    "n": 96,
+    "name": "29_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 31,
+    "max_error": 0.0002970385642404594,
+    "minimum_gap": 0.20132522470551084,
+    "n": 192,
+    "name": "29_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 31,
+    "max_error": 7.325784221423604e-05,
+    "minimum_gap": 0.20132522470551084,
+    "n": 384,
+    "name": "29_solid.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 59,
+    "max_error": 0.000652579478567672,
+    "minimum_gap": 0.20132522470551084,
+    "n": 96,
+    "name": "29_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 59,
+    "max_error": 0.0002969594569235401,
+    "minimum_gap": 0.20132522470551084,
+    "n": 192,
+    "name": "29_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 59,
+    "max_error": 7.31604121397833e-05,
+    "minimum_gap": 0.20132522470551084,
+    "n": 384,
+    "name": "29_bore.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 71,
+    "max_error": 0.0005121026437894249,
+    "minimum_gap": 0.20132522470551084,
+    "n": 96,
+    "name": "29_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 71,
+    "max_error": 0.0002798033830216651,
+    "minimum_gap": 0.20132522470551084,
+    "n": 192,
+    "name": "29_tube.step",
+    "samples": 84
+  },
+  {
+    "failures": [
+      [],
+      [],
+      []
+    ],
+    "index": 71,
+    "max_error": 6.098535749557432e-05,
+    "minimum_gap": 0.20132522470551084,
+    "n": 384,
+    "name": "29_tube.step",
+    "samples": 84
+  }
+]

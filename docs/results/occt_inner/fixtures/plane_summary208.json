@@ -1,0 +1,50 @@
+{
+  "207": {
+    "triangle": {
+      "valid": 24,
+      "positive": 24,
+      "topology": 24,
+      "volume": 7.972342253026454e-08,
+      "corner": 8.5140791917443e-07
+    },
+    "concave": {
+      "valid": 24,
+      "positive": 24,
+      "topology": 24,
+      "volume": 8.985473609612882e-08,
+      "corner": 8.676938124283101e-07
+    },
+    "oblique": {
+      "valid": 24,
+      "positive": 24,
+      "topology": 24,
+      "volume": 7.019743264446987e-08,
+      "corner": 7.901167461678443e-07
+    }
+  },
+  "208": {
+    "triangle": {
+      "valid": 24,
+      "positive": 24,
+      "topology": 24,
+      "volume": 6.557798060136122e-08,
+      "corner": 8.5140791917443e-07
+    },
+    "concave": {
+      "valid": 24,
+      "positive": 24,
+      "topology": 24,
+      "volume": 9.551081836534081e-08,
+      "corner": 8.676938124283101e-07
+    },
+    "oblique": {
+      "valid": 24,
+      "positive": 24,
+      "topology": 24,
+      "volume": 6.500781601914696e-08,
+      "corner": 7.901167461678443e-07
+    }
+  },
+  "changed": 72,
+  "changed_near": 36
+}

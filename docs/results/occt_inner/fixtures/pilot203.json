@@ -1,0 +1,840 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "064edd6070089b63a85cd197f826cf5730d4f816b94a6ac885b92d6c36f6a321",
+      "_extrusion.py": "9e2b94790e4ebca31e7e2980f44eee440c7c9610eccb643aeb1c5902d191564c",
+      "autograd.py": "57155de2beb0f097a0416663ada2798c92108f333a405cb698ef50ae658bf662",
+      "cad.py": "3c8d811e9f7e28824e369e23027a07b9bf0fa0bc101c489993b7291b377b61b5",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "rows": [
+    {
+      "name": "09_bore.step",
+      "method": "",
+      "valid": false,
+      "volume": 1165.7397254233633,
+      "errors": {
+        "Faces0": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces1": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces2": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces3": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces4": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces5": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces6": [
+          "EXTRUSION",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ]
+      },
+      "edge_tol": 7.152628898620606e-07
+    },
+    {
+      "name": "09_bore.step",
+      "method": "r",
+      "valid": false,
+      "volume": 1165.707620597792,
+      "errors": {
+        "Faces0": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces1": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces2": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces3": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces4": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces5": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces6": [
+          "EXTRUSION",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ]
+      },
+      "edge_tol": 7.152628898620606e-07
+    },
+    {
+      "name": "09_bore.step",
+      "method": "u",
+      "valid": false,
+      "volume": 1165.7359662561785,
+      "errors": {
+        "Faces0": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces1": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces2": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces3": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces4": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces5": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces6": [
+          "EXTRUSION",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ]
+      },
+      "edge_tol": 7.152628898620606e-07
+    },
+    {
+      "name": "09_bore.step",
+      "method": "o",
+      "valid": false,
+      "volume": 1165.7359719349663,
+      "errors": {
+        "Faces0": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces1": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces2": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces3": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces4": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces5": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces6": [
+          "EXTRUSION",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ]
+      },
+      "edge_tol": 7.152628898620606e-07
+    },
+    {
+      "name": "09_bore.step",
+      "method": "ru",
+      "valid": false,
+      "volume": 1165.7359622485692,
+      "errors": {
+        "Faces0": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces1": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces2": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces3": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces4": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces5": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces6": [
+          "EXTRUSION",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ]
+      },
+      "edge_tol": 7.152628898620606e-07
+    },
+    {
+      "name": "09_bore.step",
+      "method": "ro",
+      "valid": false,
+      "volume": 1165.707621381543,
+      "errors": {
+        "Faces0": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces1": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces2": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces3": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces4": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces5": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces6": [
+          "EXTRUSION",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ]
+      },
+      "edge_tol": 7.152628898620606e-07
+    },
+    {
+      "name": "09_bore.step",
+      "method": "uo",
+      "valid": false,
+      "volume": 1165.7359643948334,
+      "errors": {
+        "Faces0": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces1": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces2": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces3": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces4": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces5": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces6": [
+          "EXTRUSION",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ]
+      },
+      "edge_tol": 7.152628898620606e-07
+    },
+    {
+      "name": "09_bore.step",
+      "method": "ruo",
+      "valid": false,
+      "volume": 1165.7359636190051,
+      "errors": {
+        "Faces0": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces1": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces2": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces3": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces4": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces5": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces6": [
+          "EXTRUSION",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ]
+      },
+      "edge_tol": 7.152628898620606e-07
+    },
+    {
+      "name": "19_bore.step",
+      "method": "",
+      "valid": false,
+      "volume": 1986.7263679956202,
+      "errors": {
+        "Faces0": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces1": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces2": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces3": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces4": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces5": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces6": [
+          "EXTRUSION",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ]
+      },
+      "edge_tol": 5.462910557642925e-07
+    },
+    {
+      "name": "19_bore.step",
+      "method": "r",
+      "valid": false,
+      "volume": 1986.7263803339415,
+      "errors": {
+        "Faces0": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces1": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces2": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces3": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces4": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces5": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces6": [
+          "EXTRUSION",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ]
+      },
+      "edge_tol": 5.462910557642925e-07
+    },
+    {
+      "name": "19_bore.step",
+      "method": "u",
+      "valid": false,
+      "volume": 1986.7263730048558,
+      "errors": {
+        "Faces0": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces1": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces2": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces3": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces4": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces5": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces6": [
+          "EXTRUSION",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ]
+      },
+      "edge_tol": 5.462910557642925e-07
+    },
+    {
+      "name": "19_bore.step",
+      "method": "o",
+      "valid": false,
+      "volume": 1986.7263679904693,
+      "errors": {
+        "Faces0": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces1": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces2": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces3": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces4": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces5": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces6": [
+          "EXTRUSION",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ]
+      },
+      "edge_tol": 5.462910557642925e-07
+    },
+    {
+      "name": "19_bore.step",
+      "method": "ru",
+      "valid": false,
+      "volume": 1986.726389146434,
+      "errors": {
+        "Faces0": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces1": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces2": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces3": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces4": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces5": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces6": [
+          "EXTRUSION",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ]
+      },
+      "edge_tol": 5.462910557642925e-07
+    },
+    {
+      "name": "19_bore.step",
+      "method": "ro",
+      "valid": false,
+      "volume": 1986.726380371441,
+      "errors": {
+        "Faces0": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces1": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces2": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces3": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces4": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces5": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces6": [
+          "EXTRUSION",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ]
+      },
+      "edge_tol": 5.462910557642925e-07
+    },
+    {
+      "name": "19_bore.step",
+      "method": "uo",
+      "valid": false,
+      "volume": 1986.7263730702884,
+      "errors": {
+        "Faces0": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces1": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces2": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces3": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces4": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces5": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces6": [
+          "EXTRUSION",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ]
+      },
+      "edge_tol": 5.462910557642925e-07
+    },
+    {
+      "name": "19_bore.step",
+      "method": "ruo",
+      "valid": false,
+      "volume": 1986.7263891606203,
+      "errors": {
+        "Faces0": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces1": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces2": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces3": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces4": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces5": [
+          "PLANE",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ],
+        "Faces6": [
+          "EXTRUSION",
+          [
+            "BRepCheck_UnorientableShape"
+          ]
+        ]
+      },
+      "edge_tol": 5.462910557642925e-07
+    }
+  ]
+}

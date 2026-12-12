@@ -1,0 +1,119 @@
+{
+  "native": {
+    "topology": 0,
+    "mesh_changes": 0,
+    "max_volume_drift": 2.3973007273525582e-05
+  },
+  "direct": {
+    "count": 144,
+    "invalid": [],
+    "negative": [],
+    "infinite": 0,
+    "wrong": 180,
+    "max_error": 0.6259540233184282,
+    "max_edge": 0.0037694739823925178,
+    "groups": {
+      "shell": {
+        "count": 48,
+        "invalid": [],
+        "negative": [],
+        "infinite": 0,
+        "wrong": 87,
+        "max_error": 0.6259540233184282,
+        "max_edge": 0.003294668115279947
+      },
+      "bore": {
+        "count": 48,
+        "invalid": [],
+        "negative": [],
+        "infinite": 0,
+        "wrong": 68,
+        "max_error": 0.403374669474033,
+        "max_edge": 0.0037694739823925178
+      },
+      "cylinder": {
+        "count": 48,
+        "invalid": [],
+        "negative": [],
+        "infinite": 0,
+        "wrong": 25,
+        "max_error": 0.15324178745333938,
+        "max_edge": 0.003464826741668375
+      },
+      "190": {
+        "count": 36,
+        "invalid": [],
+        "negative": [],
+        "infinite": 0,
+        "wrong": 31,
+        "max_error": 0.541869634920431,
+        "max_edge": 0.003464826741668375
+      },
+      "192": {
+        "count": 108,
+        "invalid": [],
+        "negative": [],
+        "infinite": 0,
+        "wrong": 149,
+        "max_error": 0.6259540233184282,
+        "max_edge": 0.0037694739823925178
+      }
+    }
+  },
+  "repeat": {
+    "count": 144,
+    "invalid": [],
+    "negative": [],
+    "infinite": 0,
+    "wrong": 157,
+    "max_error": 0.9874976131777657,
+    "max_edge": 0.004431380337054087,
+    "groups": {
+      "shell": {
+        "count": 48,
+        "invalid": [],
+        "negative": [],
+        "infinite": 0,
+        "wrong": 74,
+        "max_error": 0.9874976131777657,
+        "max_edge": 0.004431380337054087
+      },
+      "bore": {
+        "count": 48,
+        "invalid": [],
+        "negative": [],
+        "infinite": 0,
+        "wrong": 68,
+        "max_error": 0.7174493399309085,
+        "max_edge": 0.0038097184858310075
+      },
+      "cylinder": {
+        "count": 48,
+        "invalid": [],
+        "negative": [],
+        "infinite": 0,
+        "wrong": 15,
+        "max_error": 0.15324178745345307,
+        "max_edge": 0.003464826741668375
+      },
+      "190": {
+        "count": 36,
+        "invalid": [],
+        "negative": [],
+        "infinite": 0,
+        "wrong": 31,
+        "max_error": 0.7174493399309085,
+        "max_edge": 0.003464826741668375
+      },
+      "192": {
+        "count": 108,
+        "invalid": [],
+        "negative": [],
+        "infinite": 0,
+        "wrong": 126,
+        "max_error": 0.9874976131777657,
+        "max_edge": 0.004431380337054087
+      }
+    }
+  }
+}

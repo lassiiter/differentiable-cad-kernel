@@ -1,6 +1,7 @@
 //! STEP file writer: converts BRepSolid to STEP format.
 
 mod bore;
+mod planar;
 mod rim;
 mod seam;
 
@@ -1161,14 +1162,8 @@ impl<'a> StepWriter<'a> {
                     ),
                 );
                 (eid, true)
-            } else if let Some(&seam) = self.seams.get(&edge_id) {
-                self.write_line_edge_between(
-                    self.vertex_map[&start_vid],
-                    self.vertex_map[&end_vid],
-                    topo.vertices[start_vid].point,
-                    topo.vertices[end_vid].point,
-                    Some(seam),
-                )
+            } else if self.seams.contains_key(&edge_id) {
+                self.write_line_edge_curve(start_vid, end_vid, Some(edge_id))
             } else if let Some((curve, reverse)) = self.rim_curve(edge_id) {
                 self.write_rim_curve(curve, reverse, start_vid, end_vid)?
             } else if let Some((center, radius, normal)) =
@@ -1185,7 +1180,7 @@ impl<'a> StepWriter<'a> {
                     normal,
                 )
             } else {
-                self.write_line_edge_curve(start_vid, end_vid)
+                self.write_line_edge_curve(start_vid, end_vid, Some(edge_id))
             };
             self.edge_map.insert(edge_id, step_edge);
         }
@@ -1219,7 +1214,9 @@ impl<'a> StepWriter<'a> {
                             SegEnd::Topo(v) => self.solid.topology.vertices[v].point,
                             SegEnd::Synth(i) => chain.synth_points[i],
                         };
-                        self.write_line_edge_between(start_vertex, end_vertex, start_pt, end_pt, None)
+                        self.write_line_edge_between(
+                            start_vertex, end_vertex, start_pt, end_pt, Some(chain.edges[0]),
+                        )
                     }
                     ChainGeom::Arc {
                         center,
@@ -1355,14 +1352,18 @@ impl<'a> StepWriter<'a> {
         end_vertex: u64,
         start_point: Point3,
         end_point: Point3,
-        seam: Option<seam::Seam>,
+        edge: Option<EdgeId>,
     ) -> (u64, bool) {
         if let Some(hit) = self.take_cached_curve(start_vertex, end_vertex, None) {
             return hit;
         }
         let dir_vec = end_point - start_point;
         let magnitude = dir_vec.norm();
-        let dir = if magnitude > 1e-15 {
+        let dir = if let Some(axis) = edge.and_then(|e| {
+            self.plane_intersection_direction(e, start_point, end_point)
+        }) {
+            axis
+        } else if magnitude > 1e-15 {
             Dir3::new_normalize(dir_vec)
         } else {
             Dir3::new_normalize(Vec3::x())
@@ -1386,6 +1387,7 @@ impl<'a> StepWriter<'a> {
             &format!("LINE('', #{}, #{})", line_point_id, vec_id),
         );
 
+        let seam = edge.and_then(|e| self.seams.get(&e).copied());
         let line_id = seam.map_or(line_id, |s| self.write_seam(line_id, s));
         let step_edge_id = self.alloc_id();
         let entity = write_edge_curve("", start_vertex, end_vertex, line_id, true);
@@ -1458,12 +1460,17 @@ impl<'a> StepWriter<'a> {
     /// The geometry is approximated as a line segment regardless of the
     /// underlying surface's curvature; this matches `write_edges`'s existing
     /// limitation and keeps the writer's contract simple.
-    fn write_line_edge_curve(&mut self, start_vid: VertexId, end_vid: VertexId) -> (u64, bool) {
+    fn write_line_edge_curve(
+        &mut self,
+        start_vid: VertexId,
+        end_vid: VertexId,
+        edge: Option<EdgeId>,
+    ) -> (u64, bool) {
         let start_vertex = self.vertex_map[&start_vid];
         let end_vertex = self.vertex_map[&end_vid];
         let start_point = self.solid.topology.vertices[start_vid].point;
         let end_point = self.solid.topology.vertices[end_vid].point;
-        self.write_line_edge_between(start_vertex, end_vertex, start_point, end_point, None)
+        self.write_line_edge_between(start_vertex, end_vertex, start_point, end_point, edge)
     }
 
     fn write_loops(&mut self) -> Result<(), StepError> {
@@ -2019,7 +2026,7 @@ impl<'a> StepWriter<'a> {
             match classify_chain(points, false) {
                 Some(ChainGeom::Line) => {
                     return vec![
-                        self.write_line_edge_curve(*vids.first().unwrap(), *vids.last().unwrap())
+                        self.write_line_edge_curve(*vids.first().unwrap(), *vids.last().unwrap(), None)
                     ];
                 }
                 Some(ChainGeom::Arc {
@@ -2045,7 +2052,7 @@ impl<'a> StepWriter<'a> {
             .map(|he_id| {
                 let start_vid = self.solid.topology.half_edges[*he_id].origin;
                 let end_vid = self.solid.topology.half_edge_dest(*he_id);
-                self.write_line_edge_curve(start_vid, end_vid)
+                self.write_line_edge_curve(start_vid, end_vid, None)
             })
             .collect()
     }

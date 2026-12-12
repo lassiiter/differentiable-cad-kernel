@@ -1,5 +1,7 @@
 # Replaying ignored Rust cases against OpenCASCADE
 
+[Round through cuts](bore.md) compares polynomial roof intersections with OCCT and disk integrals, including three changes in mesh connectivity.
+
 [Matched extrusion profiles](paired.md) checks shared rim refinement, sliding inside fixed planes and six rerun inverse fits.
 
 [Elliptical extrusion recovery](periodic_fit.md) fits six dimensions and placement parameters, checks recovered STEP shells and compares three OCCT integration methods.

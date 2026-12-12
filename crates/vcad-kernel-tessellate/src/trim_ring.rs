@@ -56,6 +56,38 @@ pub(super) fn rings(
         o.y += q.y / m as f64;
         trim.push(q);
     }
+    // For a circular opening on an affine height patch, the chart rim
+    // is an ellipse. Moving the rim must not move all the interior UV
+    // samples: replay treats them as material coordinates. Construct the
+    // radial grid from a slightly larger, quantized guide. Only the final
+    // band meets the actual trim. Test visibility and winding as below.
+    let mut guide = trim.clone();
+    let extent = trim.iter().fold(Point2::new(0., 0.), |e, q| {
+        Point2::new(e.x.max((q.x - o.x).abs()), e.y.max((q.y - o.y).abs()))
+    });
+    let step = 1. / (8 * n) as f64;
+    if extent.x.min(extent.y) > step
+        && trim.iter().all(|q| {
+            let r = (q.x - o.x) / extent.x;
+            let s = (q.y - o.y) / extent.y;
+            (r * r + s * s - 1.).abs() < 1e-9
+        })
+    {
+        let snap = |x: f64| (x / step).round() * step;
+        let center = Point2::new(snap(o.x), snap(o.y));
+        let rx = snap(extent.x) + 2. * step;
+        let ry = snap(extent.y) + 2. * step;
+        if center.x.min(1. - center.x) > rx + 2. * pad
+            && center.y.min(1. - center.y) > ry + 2. * pad
+        {
+            let unit = |v: f64| (v * 1e10).round() / 1e10;
+            for q in &mut guide {
+                q.x = center.x + rx * unit((q.x - o.x) / extent.x);
+                q.y = center.y + ry * unit((q.y - o.y) / extent.y);
+            }
+            o = center;
+        }
+    }
     let corner = |i: usize| match i % 4 {
         0 => Point2::new(0., 0.),
         1 => Point2::new(1., 0.),
@@ -65,10 +97,11 @@ pub(super) fn rings(
     let inset = |w: Point2| Point2::new(pad + (1. - 2. * pad) * w.x, pad + (1. - 2. * pad) * w.y);
     let start = angle(o, inset(corner(0)));
     let phase = |q| (angle(o, q) - start).rem_euclid(TAU);
-    let first = (0..m).min_by(|&i, &j| phase(trim[i]).total_cmp(&phase(trim[j])))?;
+    let first = (0..m).min_by(|&i, &j| phase(guide[i]).total_cmp(&phase(guide[j])))?;
+    guide.rotate_left(first);
     trim.rotate_left(first);
     rim.rotate_left(first);
-    let a: Vec<_> = trim.iter().copied().map(phase).collect();
+    let a: Vec<_> = guide.iter().copied().map(phase).collect();
     if (0..m).any(|i| {
         let d = if i + 1 == m {
             TAU + a[0] - a[i]
@@ -87,7 +120,7 @@ pub(super) fn rings(
         let outer = inset(lo + (hi - lo) * ((i % n) as f64 / n as f64));
         let t = phase(outer);
         let k = a.partition_point(|&q| q <= t);
-        let (x, y) = (trim[(k + m - 1) % m], trim[k % m]);
+        let (x, y) = (guide[(k + m - 1) % m], guide[k % m]);
         let (sx, sy) = (det(o, outer, x), det(o, outer, y));
         let f = sx / (sx - sy);
         if !(-1e-9..=1. + 1e-9).contains(&f) {

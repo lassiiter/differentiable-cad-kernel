@@ -5769,7 +5769,9 @@ fn tessellate_ruled_two_chain(
             let b = chain_b[j].0 + chain_b[j + 1].0;
             a <= b + 2.0 * RUN_EPS
         } else {
-            chain_a[i + 1].0 <= chain_b[j + 1].0
+            // Paired generators have equal longitudes. An edit can
+            // reverse their last-bit order without moving the column.
+            chain_a[i + 1].0 <= chain_b[j + 1].0 + RUN_EPS
         }
     };
     // On a cylinder split by a hollow stock, either end generator

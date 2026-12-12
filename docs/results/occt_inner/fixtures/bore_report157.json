@@ -1,0 +1,47 @@
+{
+  "reference": 6.668915375485085e-08,
+  "occt_fd": [
+    7.99159680724415e-05,
+    0.0017894371308322388
+  ],
+  "step": 1.6698313629603945e-06,
+  "boundary": 5.5761968265428166e-08,
+  "changed": 3,
+  "aligned": 2.3432467344264296e-07,
+  "drift": 0,
+  "resolution": {
+    "24": {
+      "adjoint": 1.0658141036401503e-14,
+      "projection": 1.128490412227734e-09,
+      "volume": 2.3067610754878842e-07,
+      "second": 0.00011641532182687429,
+      "jvp": 2.3447910280083306e-13,
+      "fresh": 2.3067610754878842e-07,
+      "velocity": 1.50569544381774e-09,
+      "acceleration": 2.0055908086847708e-07,
+      "analytic": 0.09316283935498859,
+      "curvature": 0.19314523577691034,
+      "mesh_volume": 0.10476389663108421
+    },
+    "128": {
+      "adjoint": 7.66053886991358e-15,
+      "projection": 7.612661612199645e-10,
+      "volume": 2.3432467344264296e-07,
+      "second": 0.0003710738383211147,
+      "jvp": 9.734435479913373e-13,
+      "fresh": 0.010831496442361033,
+      "velocity": 1.50569544381774e-09,
+      "acceleration": 2.0055908086847708e-07,
+      "analytic": 0.006619878831500614,
+      "curvature": 0.03938630356798001,
+      "mesh_volume": 0.00846603911497823
+    }
+  },
+  "tests": [
+    "test roof::tests::decline_partial_oblique_and_non_affine_cuts ... ok",
+    "test roof::tests::exact_cut_preserves_iso_curves_and_wall_stations ... ok",
+    "test roof::tests::reject_blind_breakout_and_tilted_bores ... ok",
+    "test roof::tests::opening_mesh_keeps_connectivity_under_small_edits ... ok",
+    "test roof::tests::circular_intersections_are_exact_between_mesh_samples ... ok"
+  ]
+}

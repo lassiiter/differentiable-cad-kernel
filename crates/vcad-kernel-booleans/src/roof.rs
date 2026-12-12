@@ -1,9 +1,11 @@
-//! Rectangular through cuts in a polynomial height field.
+//! Rectangular and circular through cuts in a polynomial height field.
 //!
 //! When the stock and tool share a rectangular frame and the roof has
 //! affine planar coordinates, each wall cuts a constant-u or constant-v
 //! curve. Contract just the fixed direction of the control net. Retain
 //! the other direction's knots and the directed interval on the result.
+mod bore;
+
 use crate::BooleanOp;
 use vcad_kernel_geom::Plane;
 use vcad_kernel_math::{Point3, Vec3};
@@ -169,7 +171,7 @@ fn pair(t: &mut Topology, a: VertexId, b: VertexId) -> (HalfEdgeId, HalfEdgeId) 
 pub(crate) fn through_cut(stock: &BRepSolid, tool: &BRepSolid, op: BooleanOp) -> Option<BRepSolid> {
     if op != BooleanOp::Difference
         || stock.topology.faces.len() != 6
-        || tool.topology.faces.len() != 6
+        || !matches!(tool.topology.faces.len(), 3 | 6)
     {
         return None;
     }
@@ -201,14 +203,20 @@ pub(crate) fn through_cut(stock: &BRepSolid, tool: &BRepSolid, op: BooleanOp) ->
         axes: [dx / w, dy / d, z],
     };
     let host = frame.block(stock, Some(roof))?;
-    let cut = frame.block(tool, None)?;
+    let bore = bore::recognize(&frame, tool);
+    let (low, high) = if let Some(bore) = &bore {
+        (bore.low, bore.high)
+    } else {
+        let cut = frame.block(tool, None)?;
+        (cut.low, cut.high)
+    };
     if host.low[0].abs() > EPS
         || host.low[1].abs() > EPS
         || host.high[2].abs() > EPS
         || (host.high[0] - w).abs() > EPS
         || (host.high[1] - d).abs() > EPS
-        || cut.low[2] >= host.low[2] - CLEAR
-        || (0..2).any(|i| cut.low[i] <= CLEAR || cut.high[i] >= host.high[i] - CLEAR)
+        || low[2] >= host.low[2] - CLEAR
+        || (0..2).any(|i| low[i] <= CLEAR || high[i] >= host.high[i] - CLEAR)
     {
         return None;
     }
@@ -219,7 +227,7 @@ pub(crate) fn through_cut(stock: &BRepSolid, tool: &BRepSolid, op: BooleanOp) ->
         let [x, y, h] = frame.local(p);
         if !h.is_finite()
             || h <= host.low[2] + CLEAR
-            || h >= cut.high[2] - CLEAR
+            || h >= high[2] - CLEAR
             || (x - w * u as f64 / b.degree_u as f64).abs() > EPS
             || (y - d * v as f64 / b.degree_v as f64).abs() > EPS
             || ((u == 0 || v == 0 || u == b.degree_u || v == b.degree_v) && h.abs() > EPS)
@@ -227,14 +235,17 @@ pub(crate) fn through_cut(stock: &BRepSolid, tool: &BRepSolid, op: BooleanOp) ->
             return None;
         }
     }
+    if let Some(bore) = bore {
+        return bore::cut(stock, roof, &frame, &host, b, bore);
+    }
     let uv = |xy: [f64; 3]| {
         [
             b.knots_u[0] + (b.knots_u[b.n_u] - b.knots_u[0]) * (xy[0] / w),
             b.knots_v[0] + (b.knots_v[b.n_v] - b.knots_v[0]) * (xy[1] / d),
         ]
     };
-    let [x, y] = uv(cut.low);
-    let [r, s] = uv(cut.high);
+    let [x, y] = uv(low);
+    let [r, s] = uv(high);
     let mut ring = [[x, y], [x, s], [r, s], [r, y]];
     if sign < 0. {
         ring.reverse();
@@ -392,6 +403,81 @@ mod tests {
         assert!(through_cut(&patch(0.01), &cut, BooleanOp::Difference).is_none());
         assert!(through_cut(&stock, &cut, BooleanOp::Union).is_none());
         assert!(through_cut(&stock, &cut, BooleanOp::Intersection).is_none());
+    }
+
+    #[test]
+    fn circular_intersections_are_exact_between_mesh_samples() {
+        use vcad_kernel_primitives::make_cylinder;
+        use vcad_kernel_tessellate::{
+            frozen::capture_plan, tessellate_brep_with, TessellationParams,
+        };
+        let stock = patch(0.);
+        let tool = moved(
+            make_cylinder(1.3, 10., 32),
+            Transform::translation(3.5, 2.75, -1.),
+        );
+        let (crate::BooleanResult::BRep(s), report) =
+            crate::boolean_op_reported_exact(&stock, &tool, BooleanOp::Difference, 64).unwrap();
+        assert!(report.reason.is_none());
+        assert_eq!(s.topology.faces.len(), 7);
+        assert!(s
+            .topology
+            .half_edges
+            .values()
+            .all(|h| h.loop_id.is_some() && h.twin.is_some()));
+        let roof = s.geometry.surfaces[1]
+            .as_any()
+            .downcast_ref::<BSplineSurface>()
+            .unwrap();
+        let arcs: Vec<_> = s
+            .geometry
+            .curves_3d
+            .iter()
+            .filter_map(|c| {
+                (c.as_ref() as &dyn std::any::Any).downcast_ref::<SplineTrace<HalfEdgeId>>()
+            })
+            .collect();
+        assert_eq!(arcs.len(), 4);
+        for (i, arc) in arcs.iter().enumerate() {
+            assert_eq!(arc.curve.degree, 10);
+            assert!((arc.curve.eval(1.) - arcs[(i + 1) % 4].curve.eval(0.)).norm() < 1e-11);
+            for j in 0..=101 {
+                let p = arc.sample(j, 101);
+                assert!(((p.x - 3.5).hypot(p.y - 2.75) - 1.3).abs() < 1e-11);
+                let q = roof.eval(-2. + 5. * p.x / 9., 1. + p.y / 2.);
+                assert!((p - q).norm() < 1e-11);
+            }
+        }
+        let params = TessellationParams::from_segments(48);
+        let mesh = tessellate_brep_with(&s, params);
+        assert!(mesh.boundary_edges().is_empty() && mesh.non_manifold_edges().is_empty());
+        let plan = capture_plan(&s, &params).unwrap();
+        assert!(!plan.triangles.is_empty());
+    }
+
+    #[test]
+    fn reject_blind_breakout_and_tilted_bores() {
+        use vcad_kernel_primitives::make_cylinder;
+        let stock = patch(0.);
+        let cut = make_cylinder(1., 10., 32);
+        let shift = Transform::translation(3., 3., -1.);
+        for tr in [
+            Transform::translation(3., 3., 1.),
+            Transform::translation(3., 3., -8.),
+            Transform::translation(1., 3., -1.),
+            Transform::rotation_x(0.1).then(&shift),
+        ] {
+            assert!(through_cut(&stock, &moved(cut.clone(), tr), BooleanOp::Difference).is_none());
+        }
+        let tool = moved(cut, shift);
+        assert!(through_cut(&patch(0.1), &tool, BooleanOp::Difference).is_none());
+        assert!(through_cut(&stock, &tool, BooleanOp::Intersection).is_none());
+        let inverted = moved(
+            make_cylinder(1., 10., 32),
+            Transform::rotation_x(std::f64::consts::PI),
+        );
+        let reverse = moved(inverted, Transform::translation(3., 3., 9.));
+        assert!(through_cut(&stock, &reverse, BooleanOp::Difference).is_some());
     }
 
     #[test]

@@ -976,6 +976,46 @@ fn carry_rows(
         }
     }
     let surface = brep.geometry.surfaces[carrier].as_ref();
+    // At a transverse cylinder/spline intersection, the sampled bore
+    // follows a generator at fixed angular coordinate. Completing the
+    // system with the shortest displacement instead slides the sample
+    // around the rim whenever the spline has a circumferential slope.
+    if basis.len() == 2
+        && incident.len() == 2
+        && incident.iter().any(|&i| {
+            brep.geometry.surfaces[i].surface_type() == vcad_kernel_geom::SurfaceKind::BSpline
+        })
+    {
+        if let Some(cylinder) = surface
+            .as_any()
+            .downcast_ref::<vcad_kernel_geom::CylinderSurface>()
+        {
+            let offset = *x - cylinder.center;
+            let cross = cylinder.axis.as_ref().cross(offset);
+            if cross.norm() > 1e-9 {
+                let tangent = cross.normalize();
+                if tangent.dot(basis[0].cross(basis[1])).abs() > crate::implicit::DEPENDENT_TOL {
+                    let rhs = seeding
+                        .get(carrier)
+                        .iter()
+                        .map(|&seed| rim_rhs(seed, tangent, offset))
+                        .sum();
+                    return Ok(vec![(
+                        RowSource::Rim {
+                            surface: carrier,
+                            tangent,
+                            offset,
+                            spin: None,
+                        },
+                        ConstraintRow {
+                            gradient: tangent,
+                            rhs,
+                        },
+                    )]);
+                }
+            }
+        }
+    }
     free.into_iter()
         .map(|direction| {
             Ok((

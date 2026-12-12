@@ -49,7 +49,7 @@ fn porkchop_segments() -> Vec<SketchSegment> {
         .collect()
 }
 
-fn build([h, r, angle]: [f64; 3]) -> Solid {
+pub fn build([h, r, angle]: [f64; 3]) -> Solid {
     let profile =
         SketchProfile::new(Point3::origin(), Vec3::x(), Vec3::y(), porkchop_segments()).unwrap();
     let stock = Solid::extrude(profile, Vec3::z() * h)

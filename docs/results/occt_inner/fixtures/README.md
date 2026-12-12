@@ -1,5 +1,7 @@
 # Replaying ignored Rust cases against OpenCASCADE
 
+[Rim motion and inverse fits](rim_motion.md) check moving seam derivatives, OCCT edge integrals and recovery of height and fillet radius.
+
 [Rim-only fillets](rim.md) preserve sharp vertical edges and compare three STEP solids with OCCT and independent section integrals.
 
 [Supplemental Rust checks](supplement.md) distinguish the original rim-only fillet defect from the whole-solid result and replay the flywheel and external STEP tests.

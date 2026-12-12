@@ -172,6 +172,9 @@ pub fn split_torus_frames(b: &BRepSolid) -> HashMap<usize, Vec3> {
 pub struct TangentBand {
     /// Canonical face indices for this patch and its two neighbors.
     pub faces: [u32; 3],
+    /// Signed circle-intersection branches. Both entries are zero for
+    /// tangent contacts with fixed meridians.
+    pub branches: [i8; 2],
     /// Fraction of the signed sweep between the tangent meridians.
     pub fraction: f64,
     /// Signed angle at capture, including the branch for a major arc.
@@ -322,18 +325,36 @@ impl TangentBand {
     }
 
     /// Evaluate at the same fraction of a moved sector of three tori.
-    pub fn evaluate(&self, [a, b, c]: [&TorusSurface; 3]) -> Point3 {
-        let x = (b.center - a.center).normalize();
+    pub fn evaluate(&self, surfaces: [&TorusSurface; 3]) -> Point3 {
+        self.try_evaluate(surfaces).expect("band needs intersecting supports")
+    }
+
+    fn try_evaluate(&self, [a, b, c]: [&TorusSurface; 3]) -> Option<Point3> {
+        let direction = |other: &TorusSurface, branch| {
+            if branch == 0 {
+                Some((other.center - a.center).normalize())
+            } else {
+                crate::rim::ray(a, other, self.uv.y, branch)
+            }
+        };
+        let x = direction(b, self.branches[0])?;
         let y = a.axis.as_ref().cross(x);
-        let end = c.center - a.center;
+        let end = direction(c, self.branches[1])?;
         let phi = self.angle(end.dot(y).atan2(end.dot(x)));
         let dir = x * phi.cos() + y * phi.sin();
-        a.center
+        Some(a.center
             + dir * (a.major_radius + a.minor_radius * self.uv.y.cos())
-            + *a.axis.as_ref() * (a.minor_radius * self.uv.y.sin())
+            + *a.axis.as_ref() * (a.minor_radius * self.uv.y.sin()))
     }
 
     fn moved(&self, [a, b, c]: [&dyn Surface; 3]) -> Option<Point3> {
+        if self.branches != [0, 0] {
+            return self.try_evaluate([
+                a.as_any().downcast_ref()?,
+                b.as_any().downcast_ref()?,
+                c.as_any().downcast_ref()?,
+            ]);
+        }
         let frame = BandFrame::from_surface(a)?;
         let x = frame.ray(b)?;
         let y = frame.axis.cross(x);
@@ -2010,6 +2031,12 @@ fn capture_plan_inner(
                     v: uv.y,
                 }));
             }
+        } else if let Some(trim) = crate::rim::Trim::capture(brep, &ci, fi) {
+            for &node in &local_map {
+                if node == u32::MAX { continue; }
+                let uv = invert_uv(surface, &base_positions[node as usize])?;
+                bands.push((node, trim.sample(uv).ok_or(FrozenError::RecipeOutOfRange)?));
+            }
         } else if let Some((faces, u0, sweep)) = band_limits(brep, &ci, fi) {
             for &node in &local_map {
                 if node == u32::MAX { continue; }
@@ -2024,7 +2051,7 @@ fn capture_plan_inner(
                     0.5 + d.sin().atan2(d.cos()) / sweep
                 };
                 if (-1e-8..=1.0+1e-8).contains(&fraction) {
-                    bands.push((node, TangentBand { faces, fraction, sweep, uv }));
+                    bands.push((node, TangentBand { faces, fraction, sweep, uv, branches: [0, 0] }));
                 }
             }
         }

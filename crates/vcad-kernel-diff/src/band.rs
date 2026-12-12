@@ -1,4 +1,4 @@
-//! Angular transport for tangent torus and spherical sectors.
+//! Angular transport for intersecting and tangent torus bands and spherical sectors.
 //! Fixed-UV lifting already differentiates the center, radii and frame.
 //! Add the change of azimuth relative to that frame, including the
 //! dependence on the neighboring centers.
@@ -18,7 +18,78 @@ pub(crate) fn coordinates(recipe: NodeRecipe) -> (u32, f64, f64) {
     }
 }
 
+// For a transverse trim the end ray is rotated away from the
+// center line by a signed angle beta. Differentiate
+// d² + a² - 2 d a cos(beta) = b², where a and b are section radii.
+#[derive(Clone, Copy)]
+struct CutAngle {
+    d: f64,
+    a: f64,
+    cos: f64,
+    sin: f64,
+    tube_cos: f64,
+    // Partial derivatives in distance, first radius, second radius.
+    grad: [f64; 3],
+}
+
+impl CutAngle {
+    fn new(a: &TorusSurface, b: &TorusSurface, v: f64, sign: i8) -> Result<Self, DiffError> {
+        let d = (b.center - a.center).norm();
+        let tube_cos = v.cos();
+        let a = a.major_radius + a.minor_radius * tube_cos;
+        let b = b.major_radius + b.minor_radius * tube_cos;
+        let cos = (d * d + (a - b) * (a + b)) / (2. * d * a);
+        let sin = f64::from(sign) * (1. - cos * cos).sqrt();
+        let denom = d * a * sin;
+        if !denom.is_finite() || denom.abs() < 1e-14 {
+            return Err(FrozenError::RecipeOutOfRange.into());
+        }
+        Ok(Self {
+            d,
+            a,
+            cos,
+            sin,
+            tube_cos,
+            grad: [(a * cos - d) / denom, (d * cos - a) / denom, b / denom],
+        })
+    }
+
+    fn speeds(&self, s: &ParamSeeding, i: usize, j: usize, offset: Vec3) -> [f64; 3] {
+        let radius = |slot| {
+            s.get(slot)
+                .iter()
+                .map(|seed| match seed {
+                    SurfaceSeed::TorusMajorRadius { rate } => *rate,
+                    SurfaceSeed::TorusMinorRadius { rate } => *rate * self.tube_cos,
+                    _ => 0.,
+                })
+                .sum()
+        };
+        [
+            offset.dot(translation(s, j) - translation(s, i)) / self.d,
+            radius(i),
+            radius(j),
+        ]
+    }
+
+    fn rate(&self, [d, a, b]: [f64; 3]) -> f64 {
+        self.grad[0] * d + self.grad[1] * a + self.grad[2] * b
+    }
+
+    // Quadratic terms only. Motion::rate(acc) already accounts for
+    // parameter accelerations, including center and radius changes.
+    fn curvature(&self, speed: [f64; 3], relative: Vec3) -> f64 {
+        let [d, a, b] = speed;
+        let omega = self.rate(speed);
+        let q = d * d + a * a - b * b - 2. * d * a * self.cos
+            + 2. * (d * self.a + self.d * a) * self.sin * omega
+            + self.d * self.a * self.cos * omega * omega;
+        self.grad[0] * (relative.norm_squared() - d * d) / self.d - q / (self.d * self.a * self.sin)
+    }
+}
+
 pub(crate) struct Motion {
+    cuts: [Option<CutAngle>; 2],
     axis: Vec3,
     tangent: Vec3,
     index: usize,
@@ -73,6 +144,15 @@ impl Motion {
             let a = crate::downcast::<TorusSurface>(t, SurfaceKind::Torus)?;
             (a.center, *a.axis.as_ref())
         };
+        let cut = |slot, sign| -> Result<_, DiffError> {
+            if sign == 0 {
+                return Ok(None);
+            }
+            let a = crate::downcast::<TorusSurface>(t, SurfaceKind::Torus)?;
+            let b = crate::downcast::<TorusSurface>(support(slot)?.1, SurfaceKind::Torus)?;
+            Ok(Some(CutAngle::new(a, b, band.uv.y, sign)?))
+        };
+        let cuts = [cut(first, band.branches[0])?, cut(last, band.branches[1])?];
         let mut tilt = None;
         let mut end = |slot, weight| -> Result<_, DiffError> {
             let (i, other) = support(slot)?;
@@ -93,6 +173,7 @@ impl Motion {
             Ok((i, Some(d), weight))
         };
         Ok(Self {
+            cuts,
             axis,
             tangent: axis.cross(p - center),
             index,
@@ -110,7 +191,10 @@ impl Motion {
     fn rate(&self, s: &ParamSeeding) -> f64 {
         let mut rate = 0.;
         let v = translation(s, self.index);
-        for (i, d, w) in self.neighbors {
+        for ((i, d, w), cut) in self.neighbors.into_iter().zip(self.cuts) {
+            if let (Some(offset), Some(c)) = (d, cut) {
+                rate += w * c.rate(c.speeds(s, self.index, i, offset));
+            }
             rate += w * match d {
                 Some(d) => self.axis.cross(d).dot(translation(s, i) - v) / d.norm_squared(),
                 None => self.axis.dot(rotation(s, i)),
@@ -136,9 +220,17 @@ impl Motion {
 
     pub(crate) fn pullback(&self, cots: &mut BTreeMap<usize, SurfaceCotangent>, force: Vec3) {
         let torque = force.dot(self.tangent);
-        for (i, d, w) in self.neighbors {
+        for ((i, d, w), cut) in self.neighbors.into_iter().zip(self.cuts) {
             if let Some(d) = d {
-                let f = self.axis.cross(d) * (w * torque / d.norm_squared());
+                let mut f = self.axis.cross(d) * (w * torque / d.norm_squared());
+                if let Some(c) = cut {
+                    f += d * (w * torque * c.grad[0] / c.d);
+                    for (slot, g) in [(self.index, c.grad[1]), (i, c.grad[2])] {
+                        let out = cots.entry(slot).or_default();
+                        out.torus_major += g * w * torque;
+                        out.torus_minor += g * w * torque * c.tube_cos;
+                    }
+                }
                 cots.entry(i).or_default().translate += f;
                 cots.entry(self.index).or_default().translate -= f;
             } else {
@@ -159,9 +251,12 @@ impl Motion {
         let dc = translation(vel, self.index);
         let omega = self.rate(vel);
         let mut alpha = self.rate(acc);
-        for (i, d, w) in self.neighbors {
+        for ((i, d, w), cut) in self.neighbors.into_iter().zip(self.cuts) {
             let Some(d) = d else { continue };
             let dv = translation(vel, i) - dc;
+            if let Some(c) = cut {
+                alpha += w * c.curvature(c.speeds(vel, self.index, i, d), dv);
+            }
             alpha -= 2. * w * d.dot(dv) * self.axis.cross(d).dot(dv) / d.norm_squared().powi(2);
         }
         self.tangent * alpha + self.axis.cross((v - dc) * 2. + self.tangent * omega) * omega

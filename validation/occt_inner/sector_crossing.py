@@ -24,11 +24,14 @@ def formula(kind, rim, t):
     perimeter = (a+inner)*angle + 2*(a-inner)
     moment = (a**3-inner**3)/3
     mx, my = moment*angle.sin(), moment*(1-angle.cos())
-    if rim == "start":
-        # Circular segment above the first radial edge.
-        beta = torch.acos(-y/r)
+    if rim in ("start", "end"):
+        # Project onto the inward normal. On the last meridian the
+        # normal itself varies with the sweep even for a fixed cutter.
+        nx, ny = (0., 1.) if rim == "start" else (angle.sin(), -angle.cos())
+        beta = torch.acos(-(nx*x + ny*y)/r)
         removed = r*r*(beta-beta.sin()*beta.cos())
-        rx, ry = x*removed, y*removed+2*(r*beta.sin())**3/3
+        offset = 2*(r*beta.sin())**3/3
+        rx, ry = x*removed+nx*offset, y*removed+ny*offset
         new_edge = 2*r*beta
         old_edge = 2*r*beta.sin()
     else:

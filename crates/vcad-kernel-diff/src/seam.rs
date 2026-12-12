@@ -371,16 +371,13 @@ pub(crate) fn incidence_context(
         surface_aabbs.entry(sidx).or_default().push(aabb);
     }
     // A blind cut can stop partway down a sector. A ruling used to
-    // split the stock cylinder continues from the intersection at the
-    // floor to the opposite cap. Its two patches share the same support,
-    // so the cap endpoint lacks the cutter row that fixes its azimuth.
-    // Follow only a paired, axial edge to a real intersection with an
-    // exactly parallel cylinder. Do not extend arbitrary nearby faces.
-    if topo
-        .partial_turn
-        .as_ref()
-        .is_some_and(|s| s.strips.is_empty())
-    {
+    // split the stock wall continues from the intersection at the
+    // floor to the opposite cap. Its two patches share one support,
+    // so the cap endpoint lacks the cutter row that fixes its position.
+    // Follow only an axial edge on a cylinder or sector meridian to
+    // a transverse intersection with an actual cutter at the floor.
+    if let Some(turn) = topo.partial_turn.as_ref().filter(|s| s.strips.is_empty()) {
+        let meridians = turn.meridians.map(|f| topo.faces[f].surface_index);
         use vcad_kernel_geom::CylinderSurface;
         let cylinder = |idx: usize| {
             brep.geometry.surfaces[idx]
@@ -398,7 +395,10 @@ pub(crate) fn incidence_context(
             if peer.loop_id.and_then(support) != Some(id) {
                 continue;
             }
-            let Some(stock) = cylinder(id) else { continue };
+            let stock = cylinder(id);
+            if stock.is_none() && !meridians.contains(&id) {
+                continue;
+            }
             let (u, v) = (e.origin, peer.origin);
             let (Some(at_cap), Some(at_floor)) = (adjacent.get(&u), adjacent.get(&v)) else {
                 continue;
@@ -408,16 +408,31 @@ pub(crate) fn incidence_context(
             }
             let p = topo.vertices[u].point;
             let q = topo.vertices[v].point;
-            let axis = *stock.axis.as_ref();
-            if (p - q).cross(axis).norm() > 1e-9 || (p - q).norm() < 1e-8 {
+            if (p - q).norm() < 1e-8 {
                 continue;
             }
             for &i in at_floor.difference(at_cap) {
                 let Some(tool) = cylinder(i) else { continue };
-                if axis.cross(*tool.axis.as_ref()).norm() < 1e-10
-                    && ((p - tool.center).cross(axis).norm() - tool.radius).abs() < 1e-8
-                    && (stock.center - tool.center).cross(axis).norm() > 1e-8
-                {
+                let axis = *tool.axis.as_ref();
+                let radial = (p - tool.center).cross(axis);
+                if (p - q).cross(axis).norm() > 1e-9 || (radial.norm() - tool.radius).abs() > 1e-8 {
+                    continue;
+                }
+                let valid = if let Some(c) = stock {
+                    axis.cross(*c.axis.as_ref()).norm() < 1e-10
+                        && (c.center - tool.center).cross(axis).norm() > 1e-8
+                } else {
+                    // Both witnesses must lie on the same radial wall.
+                    // At tangency its normal cannot resolve the missing DOF.
+                    brep.geometry.surfaces[id]
+                        .as_any()
+                        .downcast_ref::<vcad_kernel_geom::Plane>()
+                        .is_some_and(|plane| {
+                            let n = *plane.normal_dir.as_ref();
+                            n.dot(axis).abs() < 1e-10 && n.dot(radial).abs() > 1e-8
+                        })
+                };
+                if valid {
                     extra.push((u, i));
                 }
             }

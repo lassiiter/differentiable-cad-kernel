@@ -1,5 +1,7 @@
 # Replaying ignored Rust cases against OpenCASCADE
 
+[Distant mass properties](far_mass.md) checks volume, inertia and derivatives under large translations, plus the four excluded Rust tests.
+
 [Opening recovery from mass properties](bore_fit.md) compares mesh derivatives, direct surface integration, OCCT and a single STEP correction across clean and noisy fits.
 
 [STEP trim curves](bore_step.md) fixes the large opening volume miss and checks both parameter curves after OCCT readback.

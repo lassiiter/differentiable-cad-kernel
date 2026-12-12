@@ -56,13 +56,18 @@ pub fn mass_properties<S: Scalar>(
     let mut first = [S::ZERO; 3];
     let mut second = [[S::ZERO; 3]; 3];
 
+    // Work in a frame attached to a referenced vertex. Subtracting
+    // two world-space inertias loses the entire central tensor for a
+    // small part far from zero. Carry the frame's dual slots as well.
+    let anchor = triangles
+        .first()
+        .map(|tri| positions[tri[0] as usize])
+        .unwrap_or_else(|| tang::Point3::new(S::ZERO, S::ZERO, S::ZERO));
     for t in triangles {
-        let a = &positions[t[0] as usize];
-        let b = &positions[t[1] as usize];
-        let c = &positions[t[2] as usize];
-        let a = [a.x, a.y, a.z];
-        let b = [b.x, b.y, b.z];
-        let c = [c.x, c.y, c.z];
+        let [a, b, c] = t.map(|i| {
+            let p = positions[i as usize];
+            [p.x - anchor.x, p.y - anchor.y, p.z - anchor.z]
+        });
 
         let det = a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0])
             + a[2] * (b[0] * c[1] - b[1] * c[0]);
@@ -83,26 +88,37 @@ pub fn mass_properties<S: Scalar>(
 
     let rho = S::from_f64(density);
     let mass = rho * volume;
-    let centroid = tang::Point3::new(first[0] / volume, first[1] / volume, first[2] / volume);
-
-    // I_origin = ρ (tr(P) δ − P), with P the second-moment matrix.
-    let trace = second[0][0] + second[1][1] + second[2][2];
-    let mut inertia_origin = [[S::ZERO; 3]; 3];
-    for i in 0..3 {
-        for j in 0..3 {
-            let kronecker = if i == j { trace } else { S::ZERO };
-            inertia_origin[i][j] = rho * (kronecker - second[i][j]);
-        }
-    }
-
-    // Parallel axis: I_centroid = I_origin − m (|d|² δ − d dᵀ).
-    let d = [centroid.x, centroid.y, centroid.z];
-    let d2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+    let local = first.map(|x| x / volume);
+    let world = [
+        anchor.x + local[0],
+        anchor.y + local[1],
+        anchor.z + local[2],
+    ];
+    let centroid = tang::Point3::new(world[0], world[1], world[2]);
     let mut inertia_centroid = [[S::ZERO; 3]; 3];
+    let mut inertia_origin = [[S::ZERO; 3]; 3];
+    // Accumulate just the perpendicular components on the diagonal.
+    // trace(P) - P_ii also cancels if the i axis dominates the extent.
     for i in 0..3 {
-        for j in 0..3 {
-            let kronecker = if i == j { d2 } else { S::ZERO };
-            inertia_centroid[i][j] = inertia_origin[i][j] - mass * (kronecker - d[i] * d[j]);
+        for j in i..3 {
+            let (central, shift) = if i == j {
+                let k = (i + 1) % 3;
+                let l = (i + 2) % 3;
+                let variance = |q: usize| second[q][q] - first[q] * local[q];
+                (
+                    rho * (variance(k) + variance(l)),
+                    mass * (world[k] * world[k] + world[l] * world[l]),
+                )
+            } else {
+                (
+                    rho * (first[i] * local[j] - second[i][j]),
+                    -mass * world[i] * world[j],
+                )
+            };
+            inertia_centroid[i][j] = central;
+            inertia_centroid[j][i] = central;
+            inertia_origin[i][j] = central + shift;
+            inertia_origin[j][i] = central + shift;
         }
     }
 
@@ -211,6 +227,43 @@ mod tests {
             [3, 4, 7], // −x
         ];
         (p, t)
+    }
+
+    #[test]
+    fn far_box_preserves_volume_inertia_and_sensitivities() {
+        use crate::{contract_sensitivity, volume_gradient, volume_with_derivative};
+        let (local, triangles) = cuboid(4., 3., 2.);
+        let offset = tang::Vec3::new(1e9, -2e9, 3e9);
+        let mut positions = local.iter().map(|&p| p + offset).collect::<Vec<_>>();
+        positions.push(Point3::new(-1e12, 5e12, 0.)); // unreferenced
+        let mut velocities = local
+            .iter()
+            .map(|p| tang::Vec3::new(2. + p.x / 4., -3., 1.))
+            .collect::<Vec<_>>();
+        velocities.push(tang::Vec3::new(0., 0., 0.));
+        let seam = SeamMesh {
+            positions,
+            velocities,
+            triangles,
+            recipes: Vec::new(),
+        };
+        let (p, dp) = mass_properties_with_derivative(&seam, 2.5);
+        assert_eq!(p.volume, 24.);
+        assert_eq!(p.centroid, Point3::new(1e9 + 2., -2e9 + 1.5, 3e9 + 1.));
+        assert!((dp.centroid.x - 2.5).abs() < 1e-12);
+        let (v, dv) = volume_with_derivative(&seam);
+        assert_eq!((v, dv), (24., 6.));
+        let grad = volume_gradient(&seam.positions, &seam.triangles);
+        assert!((contract_sensitivity(&seam, &grad) - dv).abs() < 1e-12);
+        assert_eq!(dp.mass, 15.);
+        for (i, (value, rate)) in [(65., 16.25), (100., 65.), (125., 71.25)]
+            .into_iter()
+            .enumerate()
+        {
+            assert!((p.inertia_centroid[i][i] - value).abs() < 1e-12);
+            assert!((dp.inertia_centroid[i][i] - rate).abs() < 1e-12);
+            assert!(p.inertia_centroid[i][(i + 1) % 3].abs() < 1e-12);
+        }
     }
 
     #[test]

@@ -1,0 +1,288 @@
+{
+  "164": {
+    "occt_fd": 6.041668069656225e-05,
+    "0": {
+      "volume": 173666668008.0,
+      "mass": 434166670020.0,
+      "centroid": 750000000.7207289,
+      "tensor": 2.1165625147550012e+29,
+      "origin_scaled": 4341666695.933334,
+      "d_volume": 763.0,
+      "d_mass": 1907.5,
+      "d_centroid": 56.24989736836662,
+      "d_tensor": 9.420937451897451e+20,
+      "d_origin_scaled": 10324074100.804733,
+      "grad": 339.3333332538605,
+      "plain": 173666668008.0,
+      "dual": 173666668008.0,
+      "jvp": 763.0,
+      "nested": 173666668008.0,
+      "nested_rate": 763.0,
+      "acc": 80.66666666666666,
+      "reverse": 1017.9999994039536
+    },
+    "37": {
+      "volume": 3608649704.0,
+      "mass": 9021624260.0,
+      "centroid": 749999964.2917557,
+      "tensor": 4.3980420009279033e+27,
+      "origin_scaled": 90216245.19790582,
+      "d_volume": 943.4843441645304,
+      "d_mass": 2358.710860411326,
+      "d_centroid": 129476.34549526591,
+      "d_tensor": 1.155961140646324e+21,
+      "d_origin_scaled": 17125350242.603859,
+      "grad": 3.999999999999999,
+      "plain": 3608649704.0,
+      "dual": 3608649704.0,
+      "jvp": 943.4843441645304,
+      "nested": 3608649704.0,
+      "nested_rate": 943.4843441645304,
+      "acc": 57.80701017379761,
+      "reverse": 26.000000018408496
+    },
+    "unclosed": [
+      [
+        0,
+        10000000
+      ],
+      [
+        0,
+        100000000
+      ],
+      [
+        0,
+        1000000000
+      ],
+      [
+        37,
+        100000
+      ],
+      [
+        37,
+        1000000
+      ],
+      [
+        37,
+        10000000
+      ],
+      [
+        37,
+        100000000
+      ],
+      [
+        37,
+        1000000000
+      ]
+    ],
+    "test": {
+      "angle": 0,
+      "t": 1000000,
+      "occt": [
+        23.999999999999996,
+        59.99999999999999,
+        1000002.0,
+        -1999998.5,
+        3000001.0000000005,
+        64.84375,
+        0.0,
+        0.0,
+        0.0,
+        99.921875,
+        0.0,
+        0.0,
+        0.0,
+        125.0390625
+      ],
+      "exact": [
+        24.0,
+        60.0,
+        1000002.0,
+        -1999998.5,
+        3000001.0,
+        65.0,
+        0.0,
+        0.0,
+        0.0,
+        100.0,
+        0.0,
+        0.0,
+        0.0,
+        125.0
+      ],
+      "native": {
+        "vertices": 8,
+        "triangles": 12,
+        "unmatched": 0,
+        "values": [
+          24.0,
+          24.0,
+          60.0,
+          1000002.0000101725,
+          -1999998.5,
+          3000001.00004069,
+          -41723.375,
+          -400.703125,
+          3112.4375,
+          -400.703125,
+          -32809.0,
+          -7992.8125,
+          3112.4375,
+          -7992.8125,
+          -14395.625
+        ]
+      }
+    }
+  },
+  "165": {
+    "occt_fd": 6.041668069656225e-05,
+    "0": {
+      "volume": 0.0,
+      "mass": 0.0,
+      "centroid": 0.0,
+      "tensor": 1.7763568394002505e-14,
+      "origin_scaled": 1.0256410256410223e-16,
+      "d_volume": 0.0,
+      "d_mass": 1.4210854715202004e-14,
+      "d_centroid": 3.3306690738754696e-16,
+      "d_tensor": 8.526512829121202e-14,
+      "d_origin_scaled": 3.989011849881265e-16,
+      "grad": 0.0,
+      "plain": 0.0,
+      "dual": 0.0,
+      "jvp": 3.552713678800501e-15,
+      "nested": 0.0,
+      "nested_rate": 3.552713678800501e-15,
+      "acc": 0.0,
+      "reverse": 7.105427357601002e-15
+    },
+    "37": {
+      "volume": 1.3305185930789776e-07,
+      "mass": 3.3262964649338755e-07,
+      "centroid": 2.384185791015625e-07,
+      "tensor": 2.0887834430993735e-06,
+      "origin_scaled": 5.543827531055863e-09,
+      "d_volume": 3.173865970040879e-07,
+      "d_mass": 7.934664978392902e-07,
+      "d_centroid": 4.973636502647594e-10,
+      "d_tensor": 2.2606309926231916e-06,
+      "d_origin_scaled": 2.0651005282710186e-08,
+      "grad": 8.520018046631606e-08,
+      "plain": 1.3305185575518408e-07,
+      "dual": 1.3305185575518408e-07,
+      "jvp": 3.1738660055680157e-07,
+      "nested": 1.3305185575518408e-07,
+      "nested_rate": 3.1738660055680157e-07,
+      "acc": 2.4781206420243507e-07,
+      "reverse": 3.173865970040879e-07
+    },
+    "unclosed": [
+      [
+        0,
+        10000000
+      ],
+      [
+        0,
+        100000000
+      ],
+      [
+        0,
+        1000000000
+      ],
+      [
+        37,
+        100000
+      ],
+      [
+        37,
+        1000000
+      ],
+      [
+        37,
+        10000000
+      ],
+      [
+        37,
+        100000000
+      ],
+      [
+        37,
+        1000000000
+      ]
+    ],
+    "test": {
+      "angle": 0,
+      "t": 1000000,
+      "occt": [
+        23.999999999999996,
+        59.99999999999999,
+        1000002.0,
+        -1999998.5,
+        3000001.0000000005,
+        64.84375,
+        0.0,
+        0.0,
+        0.0,
+        99.921875,
+        0.0,
+        0.0,
+        0.0,
+        125.0390625
+      ],
+      "exact": [
+        24.0,
+        60.0,
+        1000002.0,
+        -1999998.5,
+        3000001.0,
+        65.0,
+        0.0,
+        0.0,
+        0.0,
+        100.0,
+        0.0,
+        0.0,
+        0.0,
+        125.0
+      ],
+      "native": {
+        "vertices": 8,
+        "triangles": 12,
+        "unmatched": 0,
+        "values": [
+          24.0,
+          24.0,
+          60.0,
+          1000002.0,
+          -1999998.5,
+          3000001.0,
+          65.00000000000001,
+          0.0,
+          0.0,
+          0.0,
+          100.00000000000001,
+          -1.7763568394002505e-14,
+          0.0,
+          -1.7763568394002505e-14,
+          125.0
+        ]
+      }
+    }
+  },
+  "mass": "   Compiling vcad-kernel-diff v0.11.0 (C:\\Users\\Lassiter\\Documents\\GitHub\\differentiable-cad-kernel\\crates\\vcad-kernel-diff)\n    Finished `release` profile [optimized] target(s) in 8.72s\n     Running unittests src\\lib.rs (target\\occt_inner\\cargo\\release\\deps\\vcad_kernel_diff-b9374cfb99a8c194.exe)\n\nrunning 3 tests\ntest mass::tests::dual_derivative_matches_finite_difference ... ok\ntest mass::tests::far_box_preserves_volume_inertia_and_sensitivities ... ok\ntest mass::tests::cuboid_closed_forms ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 30 filtered out; finished in 0.00s\n\n",
+  "rim": "\nrunning 2 tests\ntest tests::diag_porkchop_boundary_edges ... pork-chop mesh: 28112 tris, 14058 verts\nboundary edges:  0\nnon-manifold edges: 0\nboundary loops: 0\nok\ntest tests::diag_porkchop_fillet_trace ... fillet trace: 0 junctions considered\n  built: 0, skipped: 0\nok\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 93 filtered out; finished in 0.05s\n\n",
+  "void": "\nrunning 1 test\nocct block cavities=1 exact=3458.125 mesh=3458.1250000000027 frozen=3458.1250000000027\nocct sphere cavities=1 exact=856.4112473379677 mesh=856.1013910368702 frozen=856.1013965707726\nocct torus cavities=1 exact=5459.124934352551 mesh=5458.028789567112 frozen=5458.028843126105\nocct cylinder cavities=1 exact=1168.7706419058277 mesh=1168.6719279288022 frozen=1168.5620429797066\nocct bore cavities=1 exact=3734.486978745478 mesh=3734.5016833828868 frozen=3734.4376544300476\nocct multiple cavities=2 exact=15470.44263153228 mesh=15471.097327690712 frozen=15471.097331877832\ntest occt_void_reference_files ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 1.55s\n\n",
+  "executables": {
+    "void_roundtrip-7803f702867e5060.exe": "22b2ae09e35d9080ea4bacedbdcef7e2d1676601d1966524294c05b56119913c",
+    "vcad_kernel-b44a076d2b0dba16.exe": "e2143d7cdcd8a09f4bc5b3b59430989d3f5dc31bde552f73b207a88d59f8e9a2",
+    "m3_flywheel_optimize-48bad67c531a329a.exe": "35fa58cae5f82e923ee1ad59a38a6da97993973517e13ad4b18b0fe11b8f8144"
+  },
+  "flywheel": {
+    "mass_change": -0.1330465235249041,
+    "miss": -0.0059696790612745465,
+    "rounded_error_mm": [
+      0.0,
+      7.712012184946104e-05
+    ]
+  }
+}

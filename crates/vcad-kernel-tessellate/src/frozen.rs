@@ -2737,18 +2737,22 @@ pub fn disk_mean_vector(rim: &[usize], values: &[Vec3]) -> Vec3 {
     rim.iter().fold(Vec3::zeros(), |v, &j| v + values[j]) / rim.len() as f64
 }
 
-/// Signed mesh volume via the divergence theorem (outward winding →
+/// Signed volume of a closed mesh via the divergence theorem (outward winding →
 /// positive), generic over the scalar type. This is the single volume
 /// integrator for the differentiable seam: the FD oracle evaluates it at
 /// `f64` and the analytic side at `Dual<f64>` (velocity-seeded points), so
 /// both sides of every FD-vs-analytic gate integrate with the same formula
 /// by construction.
 pub fn mesh_volume<S: tang::Scalar>(positions: &[tang::Point3<S>], triangles: &[[u32; 3]]) -> S {
+    let Some(first) = triangles.first() else {
+        return S::ZERO;
+    };
+    // A closed surface has zero net area vector. Choose a nearby
+    // tetrahedron apex so large placement offsets cancel before products.
+    let origin = positions[first[0] as usize];
     let mut six_v = S::ZERO;
     for t in triangles {
-        let a = &positions[t[0] as usize];
-        let b = &positions[t[1] as usize];
-        let c = &positions[t[2] as usize];
+        let [a, b, c] = t.map(|i| positions[i as usize] - origin);
         six_v += a.x * (b.y * c.z - b.z * c.y) - a.y * (b.x * c.z - b.z * c.x)
             + a.z * (b.x * c.y - b.y * c.x);
     }

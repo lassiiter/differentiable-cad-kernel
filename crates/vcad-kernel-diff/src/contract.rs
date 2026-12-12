@@ -28,8 +28,10 @@ pub fn contract_sensitivity(seam: &SeamMesh, dj_dx: &[Vec3]) -> f64 {
         .sum()
 }
 
-/// Analytic per-node gradient of the divergence-theorem volume:
-/// `∂V/∂a = (b × c)/6` accumulated over each triangle `(a, b, c)`.
+/// Analytic per-node volume gradient for a closed, oriented mesh.
+/// Linear vertex motion sweeps each triangle's area vector times the
+/// average velocity of its corners. The three contributions therefore
+/// use the same local cross product, independent of the world origin.
 ///
 /// Doubles as the reference functional for testing the contraction path:
 /// `contract_sensitivity(seam, volume_gradient(...))` must equal the dual
@@ -37,17 +39,11 @@ pub fn contract_sensitivity(seam: &SeamMesh, dj_dx: &[Vec3]) -> f64 {
 pub fn volume_gradient(positions: &[Point3], triangles: &[[u32; 3]]) -> Vec<Vec3> {
     let mut grad = vec![Vec3::new(0.0, 0.0, 0.0); positions.len()];
     for t in triangles {
-        let a = positions[t[0] as usize];
-        let b = positions[t[1] as usize];
-        let c = positions[t[2] as usize];
-        let (va, vb, vc) = (
-            Vec3::new(a.x, a.y, a.z),
-            Vec3::new(b.x, b.y, b.z),
-            Vec3::new(c.x, c.y, c.z),
-        );
-        grad[t[0] as usize] += vb.cross(vc) / 6.0;
-        grad[t[1] as usize] += vc.cross(va) / 6.0;
-        grad[t[2] as usize] += va.cross(vb) / 6.0;
+        let [a, b, c] = t.map(|i| positions[i as usize]);
+        let g = (b - a).cross(c - a) / 6.;
+        for &i in t {
+            grad[i as usize] += g;
+        }
     }
     grad
 }

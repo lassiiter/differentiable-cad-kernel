@@ -1,0 +1,722 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "a663dc5e8a207891fd1977a6394f88106e126d0048c26a954e6f40f3125ea1d1",
+      "autograd.py": "8a68710fd4e325be3c68cb709f6fbc0c1a2ec412625bfc479cc6f08ad1f798c0",
+      "cad.py": "9f9aa2bb75855ff79b9ba21f5652b8760d53fd442700f59e3ca2f7ebd7058c66",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "profiles": {
+    "tube": [
+      [
+        4.0,
+        0.0
+      ],
+      [
+        8.0,
+        0.0
+      ],
+      [
+        8.0,
+        14.0
+      ],
+      [
+        4.0,
+        14.0
+      ]
+    ],
+    "frustum": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        12.0,
+        0.0
+      ],
+      [
+        7.0,
+        14.0
+      ],
+      [
+        0.0,
+        14.0
+      ]
+    ],
+    "shoulder": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        8.0,
+        0.0
+      ],
+      [
+        11.0,
+        16.0
+      ],
+      [
+        9.0,
+        16.0
+      ],
+      [
+        9.0,
+        19.0
+      ],
+      [
+        0.0,
+        19.0
+      ]
+    ],
+    "cup": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        9.0,
+        0.0
+      ],
+      [
+        12.0,
+        18.0
+      ],
+      [
+        10.0,
+        18.0
+      ],
+      [
+        7.0,
+        2.0
+      ],
+      [
+        0.0,
+        2.0
+      ]
+    ]
+  },
+  "cases": [
+    {
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          2111.1502632123406,
+          -2.3694290960320806e-15,
+          -6.5052130349130305e-18,
+          7.000000000000001,
+          20.000000000000295,
+          -2.9660880233410117e-15,
+          1.723221160750607e-15,
+          19.999999999999908,
+          4.863834203119736e-16,
+          16.333333333333332
+        ],
+        "area_mm2": 1357.1680263507908,
+        "error": {
+          "volume_rel": 2.1540264509382556e-16,
+          "area_rel": 2.220446049250313e-16,
+          "center_mm": 9.5153955819227e-16,
+          "covariance_mm2": 4.334310688136611e-13
+        }
+      },
+      "counts": {
+        "73ece6555bc4fd53fbb5f34fd0c3bf5cd45162733ccb97333f21654513b0960c": 2,
+        "b82e5b94f753e920e2d56495098fc598fa6065073559ed4262e0044778fe4dbf": 1,
+        "5c6906785a20cdd29465f156e4c79871e64e5d0742f4f98e6699875f1438d9cd": 2,
+        "4e0db5145540c6b87882d04240acd6cb33c5ea2816c0502783c02d0305142f50": 1,
+        "c301020829bd050d1f6dca67bdf7ecf8d395d783d36a1afde6fe5a9d7e0277fa": 1,
+        "3bb87fb9c7309bd1dd2a8aa872b0ab2ee71af47f308c4765fd7d569ec041ac2b": 1
+      },
+      "exports": [
+        "73ece6555bc4fd53fbb5f34fd0c3bf5cd45162733ccb97333f21654513b0960c",
+        "b82e5b94f753e920e2d56495098fc598fa6065073559ed4262e0044778fe4dbf",
+        "5c6906785a20cdd29465f156e4c79871e64e5d0742f4f98e6699875f1438d9cd",
+        "4e0db5145540c6b87882d04240acd6cb33c5ea2816c0502783c02d0305142f50",
+        "73ece6555bc4fd53fbb5f34fd0c3bf5cd45162733ccb97333f21654513b0960c",
+        "c301020829bd050d1f6dca67bdf7ecf8d395d783d36a1afde6fe5a9d7e0277fa",
+        "3bb87fb9c7309bd1dd2a8aa872b0ab2ee71af47f308c4765fd7d569ec041ac2b",
+        "5c6906785a20cdd29465f156e4c79871e64e5d0742f4f98e6699875f1438d9cd"
+      ],
+      "bytes_ok": false,
+      "ok": false,
+      "name": "tube",
+      "angle": 360.0
+    },
+    {
+      "step": {
+        "ok": false,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          524.4027855793527,
+          3.948455150736779,
+          3.948455150736781,
+          7.000000000000001,
+          4.2816037919750825,
+          -2.9398731776008784,
+          3.4686875309715662e-15,
+          4.281603791975068,
+          -1.04060625929147e-14,
+          16.333333333333325
+        ],
+        "area_mm2": 450.38475686005194,
+        "error": {
+          "volume_rel": 0.0064131488557944705,
+          "area_rel": 0.002010338571041048,
+          "center_mm": 0.018009364828136247,
+          "covariance_mm2": 0.027372410376962364
+        }
+      },
+      "counts": {
+        "e21bf743d50d575c7fdddb00c11aee4af2b28836b755be29c37a8bdd5faab38f": 1,
+        "c517fdbcb469cfdbdaf0b628b73eb3745b2e0126b659e11166fbd11fa861b069": 1,
+        "b45268e5d0025e254d713c5c2ddaaba21fb11c71255cb551d434c243545773d7": 1,
+        "6f1512a504717d805c0e2baa9eec96ace9a4e51be55aa5b9b1d78e33f060d5d2": 1,
+        "9b9d7484729dec8a06aaaebfb1c8c25721fde565c33c62f95b9ed2072415695b": 1,
+        "be41e339dd71e2281236d931a4cc53115478fc03071cc2121a247eadd98437d3": 1,
+        "4e0f4a4619b8697035ba39edbd1c3341275f024c77f1dc8d6526f439a71ff629": 1,
+        "e85262403c923caeed212f68900723ec29c3295dcd0b9715979bf1b4676595ae": 1
+      },
+      "exports": [
+        "e21bf743d50d575c7fdddb00c11aee4af2b28836b755be29c37a8bdd5faab38f",
+        "c517fdbcb469cfdbdaf0b628b73eb3745b2e0126b659e11166fbd11fa861b069",
+        "b45268e5d0025e254d713c5c2ddaaba21fb11c71255cb551d434c243545773d7",
+        "6f1512a504717d805c0e2baa9eec96ace9a4e51be55aa5b9b1d78e33f060d5d2",
+        "9b9d7484729dec8a06aaaebfb1c8c25721fde565c33c62f95b9ed2072415695b",
+        "be41e339dd71e2281236d931a4cc53115478fc03071cc2121a247eadd98437d3",
+        "4e0f4a4619b8697035ba39edbd1c3341275f024c77f1dc8d6526f439a71ff629",
+        "e85262403c923caeed212f68900723ec29c3295dcd0b9715979bf1b4676595ae"
+      ],
+      "bytes_ok": false,
+      "ok": false,
+      "name": "tube",
+      "angle": 90.0
+    },
+    {
+      "step": {
+        "ok": false,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          1326.19463504719,
+          -1.151916725065185,
+          2.6179298998376885,
+          6.9999999999999964,
+          21.048211320740343,
+          5.737291150092476,
+          -1.508744109667767e-14,
+          10.533693850252304,
+          0.0,
+          16.333333333333368
+        ],
+        "area_mm2": 967.5280051889785,
+        "error": {
+          "volume_rel": 0.005947731539815836,
+          "area_rel": 0.0021933468005852497,
+          "center_mm": 0.008551499356943514,
+          "covariance_mm2": 0.1258422366445302
+        }
+      },
+      "counts": {
+        "2453d75f41d9e2debb7f7041e170e084073602149eadc80a79d0299dc045f27a": 1,
+        "62588da01aefc97d3dc134184bd1aea463d9334e4071c74cd962b885ba6b369d": 1,
+        "344f7787aedd99c54b897b8eafc9887f6c1193323208cb851d4cdf899fd6252b": 1,
+        "251460c9ad16c5662ff1aae6729ab6c9689f057d5711c620f013d58dabf1abef": 1,
+        "93e0a03f051cb715c32ea82fa99446baad58bc2c2ce67652e49268741cd2f940": 1,
+        "39ab6100e023b5a06e796fbdcec0292d474e681d92441d59494e7eb2f890cdeb": 1,
+        "6df38a40ca4fcfb7a41d572472347651d0ffd69a61bb350cc345b44832fff021": 1,
+        "38cc4e99b90f0b4d60791ea5d4b80648ef17afee3765230f9c431dcbce9e29e5": 1
+      },
+      "exports": [
+        "2453d75f41d9e2debb7f7041e170e084073602149eadc80a79d0299dc045f27a",
+        "62588da01aefc97d3dc134184bd1aea463d9334e4071c74cd962b885ba6b369d",
+        "344f7787aedd99c54b897b8eafc9887f6c1193323208cb851d4cdf899fd6252b",
+        "251460c9ad16c5662ff1aae6729ab6c9689f057d5711c620f013d58dabf1abef",
+        "93e0a03f051cb715c32ea82fa99446baad58bc2c2ce67652e49268741cd2f940",
+        "39ab6100e023b5a06e796fbdcec0292d474e681d92441d59494e7eb2f890cdeb",
+        "6df38a40ca4fcfb7a41d572472347651d0ffd69a61bb350cc345b44832fff021",
+        "38cc4e99b90f0b4d60791ea5d4b80648ef17afee3765230f9c431dcbce9e29e5"
+      ],
+      "bytes_ok": false,
+      "ok": false,
+      "name": "tube",
+      "angle": 227.5
+    },
+    {
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          4061.032103540406,
+          -2.071598001913181e-15,
+          -2.2513478656481476e-16,
+          5.799638989169676,
+          25.129061371841622,
+          -2.3769011616014017e-17,
+          -8.589481206976441e-15,
+          25.129061371841004,
+          3.230353210668264e-18,
+          15.187292288443714
+        ],
+        "area_mm2": 1493.6868970652263,
+        "error": {
+          "volume_rel": 2.2395654074737084e-16,
+          "area_rel": 0.0,
+          "center_mm": 2.8059604899837363e-15,
+          "covariance_mm2": 6.288303211476887e-13
+        }
+      },
+      "counts": {
+        "d92e272b619fd949f59bd4bb4120bd6413db5b29cdbd24eb7f46f89e07c7f958": 4,
+        "f99a3f0fc17493923112d2a4c79013938f52b490c88d3699d46a4cbb38d63a47": 4
+      },
+      "exports": [
+        "d92e272b619fd949f59bd4bb4120bd6413db5b29cdbd24eb7f46f89e07c7f958",
+        "f99a3f0fc17493923112d2a4c79013938f52b490c88d3699d46a4cbb38d63a47",
+        "d92e272b619fd949f59bd4bb4120bd6413db5b29cdbd24eb7f46f89e07c7f958",
+        "d92e272b619fd949f59bd4bb4120bd6413db5b29cdbd24eb7f46f89e07c7f958",
+        "f99a3f0fc17493923112d2a4c79013938f52b490c88d3699d46a4cbb38d63a47",
+        "f99a3f0fc17493923112d2a4c79013938f52b490c88d3699d46a4cbb38d63a47",
+        "d92e272b619fd949f59bd4bb4120bd6413db5b29cdbd24eb7f46f89e07c7f958",
+        "f99a3f0fc17493923112d2a4c79013938f52b490c88d3699d46a4cbb38d63a47"
+      ],
+      "bytes_ok": false,
+      "ok": false,
+      "name": "frustum",
+      "angle": 360.0
+    },
+    {
+      "step": {
+        "ok": false,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          1008.7470250380608,
+          4.20032443720236,
+          4.200324437202357,
+          5.799638989169673,
+          7.325386704751859,
+          -1.7480601934387003,
+          -2.2946304513539846,
+          7.325386704751894,
+          -2.294630451353963,
+          15.18729228844376
+        ],
+        "area_mm2": 637.9730321179107,
+        "error": {
+          "volume_rel": 0.0064131488557942,
+          "area_rel": 0.002265628603810743,
+          "center_mm": 0.01915817004328791,
+          "covariance_mm2": 0.04696325696884163
+        }
+      },
+      "counts": {
+        "02dfdf635650f6d41da31ef347da6a5a500a603512579cdf0218762aab779656": 1,
+        "e9d5cfc56f8b1d2c41cb787ddb8c9bf8cf447bcaa72ab0da6a7de45c77f2b23a": 1,
+        "596333b0be5907caaf8cf08fa87af31cd74f2d5a325f4ed49deb2590a30b1f03": 1,
+        "10cf7ba2634b80949ee737732cb32fddde701183ef6a4c76eec00c540c3f963e": 1,
+        "5f696a14a741c043fb143699d997cd95057773b6d9a12b4a438d8ef8d11a3bc1": 1,
+        "6e9dee6d3bd7fbd913fd198c2c4ed8399dd761b6185e7c326cce4b9ed4629d35": 1,
+        "374316c1aa175686408cabc17c09a47f6f0ee51890c6b0bcf52823fc7eeae340": 1,
+        "69bba23b07974e63f2f35755e1b35342c783eb5ad8cc051c6bc1ab5937d16fcd": 1
+      },
+      "exports": [
+        "02dfdf635650f6d41da31ef347da6a5a500a603512579cdf0218762aab779656",
+        "e9d5cfc56f8b1d2c41cb787ddb8c9bf8cf447bcaa72ab0da6a7de45c77f2b23a",
+        "596333b0be5907caaf8cf08fa87af31cd74f2d5a325f4ed49deb2590a30b1f03",
+        "10cf7ba2634b80949ee737732cb32fddde701183ef6a4c76eec00c540c3f963e",
+        "5f696a14a741c043fb143699d997cd95057773b6d9a12b4a438d8ef8d11a3bc1",
+        "6e9dee6d3bd7fbd913fd198c2c4ed8399dd761b6185e7c326cce4b9ed4629d35",
+        "374316c1aa175686408cabc17c09a47f6f0ee51890c6b0bcf52823fc7eeae340",
+        "69bba23b07974e63f2f35755e1b35342c783eb5ad8cc051c6bc1ab5937d16fcd"
+      ],
+      "bytes_ok": false,
+      "ok": false,
+      "name": "frustum",
+      "angle": 90.0
+    },
+    {
+      "step": {
+        "ok": false,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          2551.08273547272,
+          -1.2253967147152638,
+          2.7849258794592324,
+          5.7996389891696705,
+          26.611695425804104,
+          6.832269434578534,
+          0.6694322447262129,
+          14.090452481422684,
+          -1.5214005068682792,
+          15.187292288443798
+        ],
+        "area_mm2": 1206.5309563831336,
+        "error": {
+          "volume_rel": 0.005947731539815887,
+          "area_rel": 0.0028069293221827385,
+          "center_mm": 0.009096993723478731,
+          "covariance_mm2": 0.15910662592366975
+        }
+      },
+      "counts": {
+        "47dc762701603a1b7cd6cb3883fc23b217d8f904f5ddb9beb27fbca10cc1ab07": 1,
+        "5f30b392f7b36fcffc6fa61936a6825d2cd39a2ecc55a342f8c34e58105400ec": 1,
+        "e0416e16cff74244adac5e57f4a3cf26066bea0264c5d7f062fa9a604af5422f": 1,
+        "a46c7f56a7c4fa9758511ad9cafedaec3c379a155203e30742d3e0ec2a77e3bd": 1,
+        "34788dba9e3f40252cfe44520299bdaec7a06f6031c7af564df06ea0e72a07a6": 1,
+        "1cf44be5c3bb105efec902c4a7309a268e5317845ee49eb89cb11d78f1da70fd": 1,
+        "bb8e1a3f38a61118501df5cf6789df74693ddc6cbb94a65430f4463343800a87": 1,
+        "318e5117d6ebf7719237d0ebf194c99adc1a17d4cd73f9534d12e92785dac617": 1
+      },
+      "exports": [
+        "47dc762701603a1b7cd6cb3883fc23b217d8f904f5ddb9beb27fbca10cc1ab07",
+        "5f30b392f7b36fcffc6fa61936a6825d2cd39a2ecc55a342f8c34e58105400ec",
+        "e0416e16cff74244adac5e57f4a3cf26066bea0264c5d7f062fa9a604af5422f",
+        "a46c7f56a7c4fa9758511ad9cafedaec3c379a155203e30742d3e0ec2a77e3bd",
+        "34788dba9e3f40252cfe44520299bdaec7a06f6031c7af564df06ea0e72a07a6",
+        "1cf44be5c3bb105efec902c4a7309a268e5317845ee49eb89cb11d78f1da70fd",
+        "bb8e1a3f38a61118501df5cf6789df74693ddc6cbb94a65430f4463343800a87",
+        "318e5117d6ebf7719237d0ebf194c99adc1a17d4cd73f9534d12e92785dac617"
+      ],
+      "bytes_ok": false,
+      "ok": false,
+      "name": "frustum",
+      "angle": 227.5
+    },
+    {
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          5337.565918449059,
+          -1.3205614781031702e-15,
+          4.602499171815903e-17,
+          10.07445556209535,
+          23.030929958799543,
+          -2.328000791190832e-15,
+          1.7170759267439755e-15,
+          23.030929958799213,
+          1.744401924892936e-16,
+          27.11460547659109
+        ],
+        "area_mm2": 1722.5276848904086,
+        "error": {
+          "volume_rel": 0.0,
+          "area_rel": 2.220446049250313e-16,
+          "center_mm": 8.671156493031222e-16,
+          "covariance_mm2": 3.517186542012496e-13
+        }
+      },
+      "counts": {
+        "56a8fd3ce5b2967ade526c51f7c411c36485acfddec51ac75cba519cb22b90b5": 3,
+        "3767cf2f547a649492e6d4b9331dac47a56604b244bde4d485008763e378c78b": 3,
+        "be509cd96a0b61c25715af9238a617fa2dec6158c3262e2ab91ce8274b736de5": 1,
+        "f6e31e10a63beab94f8dc3db46717f0ad92f8bcd323cd784b825f7cda8864f47": 1
+      },
+      "exports": [
+        "56a8fd3ce5b2967ade526c51f7c411c36485acfddec51ac75cba519cb22b90b5",
+        "56a8fd3ce5b2967ade526c51f7c411c36485acfddec51ac75cba519cb22b90b5",
+        "56a8fd3ce5b2967ade526c51f7c411c36485acfddec51ac75cba519cb22b90b5",
+        "3767cf2f547a649492e6d4b9331dac47a56604b244bde4d485008763e378c78b",
+        "3767cf2f547a649492e6d4b9331dac47a56604b244bde4d485008763e378c78b",
+        "3767cf2f547a649492e6d4b9331dac47a56604b244bde4d485008763e378c78b",
+        "be509cd96a0b61c25715af9238a617fa2dec6158c3262e2ab91ce8274b736de5",
+        "f6e31e10a63beab94f8dc3db46717f0ad92f8bcd323cd784b825f7cda8864f47"
+      ],
+      "bytes_ok": false,
+      "ok": false,
+      "name": "shoulder",
+      "angle": 360.0
+    },
+    {
+      "step": {
+        "ok": false,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          1325.8338284216077,
+          4.0454816384020305,
+          4.045481638402028,
+          10.074455562095347,
+          6.517497318414274,
+          -1.798369195855009,
+          1.117312000367384,
+          6.517497318414274,
+          1.1173120003674168,
+          27.11460547659119
+        ],
+        "area_mm2": 787.2023954288314,
+        "error": {
+          "volume_rel": 0.0064131488557942545,
+          "area_rel": 0.001812665395986568,
+          "center_mm": 0.018451913963849292,
+          "covariance_mm2": 0.041774088312285684
+        }
+      },
+      "counts": {
+        "cb1f4f2f1ade428ef7548d59fb5c387ea21a0c0c121af3b5f0e315c90ffaa8ae": 1,
+        "f56df765d9345fb786ded912f1c4a8ec83eacb4f60df2f1a31d7ed1b13f0eba7": 1,
+        "b6443cf71e550c70b09677f26cc02299c76fef0c91eba64784149cc039ab3c18": 1,
+        "32dafdbc1af89a642f2e8d68bda4b89ae9d2887f8126380a8e43bc3c42852e78": 1,
+        "82e21b41bdbd96c332aa88a256804520df2d30ed34d558ff7c3fabd65ed6da0b": 1,
+        "1667bbcd53ee27f4e22ca3378ba832e01a2b5197ddde5dea34999c91609595ce": 1,
+        "88ae4fc897a3abb1dec1d27e46dd8db7b8e7ba04b56ef27d6cb3ebc1f8989ed6": 1,
+        "72ec4bd068653818d0ac5f0277cbd50df53d98c49aa4cf2526e5172b2ee5ba5f": 1
+      },
+      "exports": [
+        "cb1f4f2f1ade428ef7548d59fb5c387ea21a0c0c121af3b5f0e315c90ffaa8ae",
+        "f56df765d9345fb786ded912f1c4a8ec83eacb4f60df2f1a31d7ed1b13f0eba7",
+        "b6443cf71e550c70b09677f26cc02299c76fef0c91eba64784149cc039ab3c18",
+        "32dafdbc1af89a642f2e8d68bda4b89ae9d2887f8126380a8e43bc3c42852e78",
+        "82e21b41bdbd96c332aa88a256804520df2d30ed34d558ff7c3fabd65ed6da0b",
+        "1667bbcd53ee27f4e22ca3378ba832e01a2b5197ddde5dea34999c91609595ce",
+        "88ae4fc897a3abb1dec1d27e46dd8db7b8e7ba04b56ef27d6cb3ebc1f8989ed6",
+        "72ec4bd068653818d0ac5f0277cbd50df53d98c49aa4cf2526e5172b2ee5ba5f"
+      ],
+      "bytes_ok": false,
+      "ok": false,
+      "name": "shoulder",
+      "angle": 90.0
+    },
+    {
+      "step": {
+        "ok": false,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          3352.9831621207977,
+          -1.1802230954427442,
+          2.68226102009562,
+          10.074455562095348,
+          24.373068508883367,
+          6.299777436527468,
+          -0.32596302381681347,
+          12.827703599959982,
+          0.7408073237613783,
+          27.114605476591084
+        ],
+        "area_mm2": 1443.1906131685591,
+        "error": {
+          "volume_rel": 0.005947731539815477,
+          "area_rel": 0.0023166891531746225,
+          "center_mm": 0.008761637731370005,
+          "covariance_mm2": 0.14572210621353676
+        }
+      },
+      "counts": {
+        "524ebd8feeac00bf36af0dfee48525342746f460cc2247347abb81123a8256be": 1,
+        "cede1eb1f5353f240b6ef3484ba48920dd4170e4084b5b02c5eae41fbf69f415": 1,
+        "5bf255be80a094eb93a2546e80e1748a5d1ff3e99d0460e21084804280b3ccac": 1,
+        "d68aa007bb16c2f8be1dbbf46805e4c091088b73ca1b0bacfc861842c00020c9": 1,
+        "ec732ed2973ea0a38284a668e93c06d30543eb235f7cfde150d0cf62f9aca967": 1,
+        "b968d7415555c73482cd553607a8b21587b573a069c1c55d46ba4216323a4a2a": 1,
+        "a83f1827f1dc4a07166dac29b810fd281d1e52b91208b2a1942f287ffcf96ef0": 1,
+        "5cf78d52599598c5680f2d30b51b03a95861bbd7b42935358ac8eb34729599d9": 1
+      },
+      "exports": [
+        "524ebd8feeac00bf36af0dfee48525342746f460cc2247347abb81123a8256be",
+        "cede1eb1f5353f240b6ef3484ba48920dd4170e4084b5b02c5eae41fbf69f415",
+        "5bf255be80a094eb93a2546e80e1748a5d1ff3e99d0460e21084804280b3ccac",
+        "d68aa007bb16c2f8be1dbbf46805e4c091088b73ca1b0bacfc861842c00020c9",
+        "ec732ed2973ea0a38284a668e93c06d30543eb235f7cfde150d0cf62f9aca967",
+        "b968d7415555c73482cd553607a8b21587b573a069c1c55d46ba4216323a4a2a",
+        "a83f1827f1dc4a07166dac29b810fd281d1e52b91208b2a1942f287ffcf96ef0",
+        "5cf78d52599598c5680f2d30b51b03a95861bbd7b42935358ac8eb34729599d9"
+      ],
+      "bytes_ok": false,
+      "ok": false,
+      "name": "shoulder",
+      "angle": 227.5
+    },
+    {
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          2607.5219024795265,
+          -5.231948584447619e-16,
+          -1.332474506007321e-16,
+          8.33132530120482,
+          41.867590361446375,
+          -6.6821949822231005e-15,
+          -1.0988142619425233e-14,
+          41.86759036144552,
+          2.147270193115258e-15,
+          30.602833986548635
+        ],
+        "area_mm2": 2619.9437269785635,
+        "error": {
+          "volume_rel": 8.719914307412693e-16,
+          "area_rel": 0.0,
+          "center_mm": 4.03631360935004e-15,
+          "covariance_mm2": 8.384404281969182e-13
+        }
+      },
+      "counts": {
+        "70ecef89a77b01be7c1cc5935e276d789421bec19e06b6ffbae403791bd1dac5": 1,
+        "0b61fc1b3fa4505b0cb1402c86f34b3c261ac5d1ef77a837999d0a0e96411f19": 4,
+        "49beae79c136aabe62205d266e73b9e2e343d5c57e076d5300bb8a4ee4be3581": 1,
+        "81b8705000a1cb5abbccfc572c9dd0b9bca5d1982fe1900c16d87e23bde49047": 1,
+        "69e23a44bbb02a8b0c9eca4809b25e4224ab2744b09a7287783eded347ef1b7a": 1
+      },
+      "exports": [
+        "70ecef89a77b01be7c1cc5935e276d789421bec19e06b6ffbae403791bd1dac5",
+        "0b61fc1b3fa4505b0cb1402c86f34b3c261ac5d1ef77a837999d0a0e96411f19",
+        "0b61fc1b3fa4505b0cb1402c86f34b3c261ac5d1ef77a837999d0a0e96411f19",
+        "0b61fc1b3fa4505b0cb1402c86f34b3c261ac5d1ef77a837999d0a0e96411f19",
+        "49beae79c136aabe62205d266e73b9e2e343d5c57e076d5300bb8a4ee4be3581",
+        "81b8705000a1cb5abbccfc572c9dd0b9bca5d1982fe1900c16d87e23bde49047",
+        "0b61fc1b3fa4505b0cb1402c86f34b3c261ac5d1ef77a837999d0a0e96411f19",
+        "69e23a44bbb02a8b0c9eca4809b25e4224ab2744b09a7287783eded347ef1b7a"
+      ],
+      "bytes_ok": false,
+      "ok": false,
+      "name": "cup",
+      "angle": 360.0
+    },
+    {
+      "step": {
+        "ok": false,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          647.6998690935458,
+          5.673185893538175,
+          5.673185893538174,
+          8.331325301204823,
+          9.414394175809402,
+          -5.702897802531651,
+          5.225612396585981,
+          9.414394175809358,
+          5.225612396585975,
+          30.602833986548628
+        ],
+        "area_mm2": 759.2028659045843,
+        "error": {
+          "volume_rel": 0.006413148855794496,
+          "area_rel": 0.002343099610223831,
+          "center_mm": 0.0258760630662095,
+          "covariance_mm2": 0.06021706840220098
+        }
+      },
+      "counts": {
+        "4f5146d3a75033d72d6b25ad632619b8f512bb9c188b9b3c4b9c67002bf6f761": 1,
+        "7a069ac7bb29436c9e01ac5b47a31d095451e4f0c2d68625a61cfb550a7c2ca7": 1,
+        "ce6a1e41f025a554752de28397530cdc257f69a3064f3c84d5ee19834bd4bfc6": 1,
+        "271d78250dc0b0b952cfac35d84da8b7c3163be82be5b19daafb2f2fdac90e41": 1,
+        "0c2b039e47cd160c830c7f9f7bd0b83ea9c99568c619364a47bf846e6b1e49f7": 1,
+        "95dd48b2d2b923bc7a55884e1101ca9548c12067a54c5801cd4092de7f1568ad": 1,
+        "57b4a66fa8151630d9e2d526140266ea13008b76dda32092866d335885789994": 1,
+        "e8b39e774cfcb7a6ceb3df712e32fbfb8d8b582fc0bf5be1d84a325c12750871": 1
+      },
+      "exports": [
+        "4f5146d3a75033d72d6b25ad632619b8f512bb9c188b9b3c4b9c67002bf6f761",
+        "7a069ac7bb29436c9e01ac5b47a31d095451e4f0c2d68625a61cfb550a7c2ca7",
+        "ce6a1e41f025a554752de28397530cdc257f69a3064f3c84d5ee19834bd4bfc6",
+        "271d78250dc0b0b952cfac35d84da8b7c3163be82be5b19daafb2f2fdac90e41",
+        "0c2b039e47cd160c830c7f9f7bd0b83ea9c99568c619364a47bf846e6b1e49f7",
+        "95dd48b2d2b923bc7a55884e1101ca9548c12067a54c5801cd4092de7f1568ad",
+        "57b4a66fa8151630d9e2d526140266ea13008b76dda32092866d335885789994",
+        "e8b39e774cfcb7a6ceb3df712e32fbfb8d8b582fc0bf5be1d84a325c12750871"
+      ],
+      "bytes_ok": false,
+      "ok": false,
+      "name": "cup",
+      "angle": 90.0
+    },
+    {
+      "step": {
+        "ok": false,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          1638.0082545969751,
+          -1.65508723429493,
+          3.7614718696398524,
+          8.331325301204817,
+          44.10031141703506,
+          11.923018631237674,
+          -1.5245127748790919,
+          22.249444096647736,
+          3.4647188370449773,
+          30.60283398654866
+        ],
+        "area_mm2": 1757.4789558001264,
+        "error": {
+          "volume_rel": 0.005947731539816169,
+          "area_rel": 0.0023727222456826347,
+          "center_mm": 0.012286892890596502,
+          "covariance_mm2": 0.2636656279259597
+        }
+      },
+      "counts": {
+        "c76cc29ebb6c0cb1ba1675e2b022fe6215c48e85fba95355793d29775432fcd0": 1,
+        "eb11de91645bf0d94831a8fa8e871f8c00136e7c1ce0c021ac70b866b4c593fd": 1,
+        "1fc56a7fec24b3926c4037cec0a201dccb04529b422310e96102a351a551f9ea": 1,
+        "41530de7d52c445c4db3707817bc621ff0d98bd5a83425c38b4977f86da5f878": 1,
+        "58e494185385d40824458084bcc78a5c9dd5238a22e8744de53c69405564fac4": 1,
+        "737fa5f00c95d606d2cec45f893d60fa4340a1f80a1b26656c8d7eee6ca09a75": 1,
+        "73aef9b158f8e6fe3a6b280317398875461e585153b5bbe3c64103205fbfa692": 1,
+        "5bc13af03d806a581d9b7ee9cd979c8c945c126ea6261d582a5bb0430928f693": 1
+      },
+      "exports": [
+        "c76cc29ebb6c0cb1ba1675e2b022fe6215c48e85fba95355793d29775432fcd0",
+        "eb11de91645bf0d94831a8fa8e871f8c00136e7c1ce0c021ac70b866b4c593fd",
+        "1fc56a7fec24b3926c4037cec0a201dccb04529b422310e96102a351a551f9ea",
+        "41530de7d52c445c4db3707817bc621ff0d98bd5a83425c38b4977f86da5f878",
+        "58e494185385d40824458084bcc78a5c9dd5238a22e8744de53c69405564fac4",
+        "737fa5f00c95d606d2cec45f893d60fa4340a1f80a1b26656c8d7eee6ca09a75",
+        "73aef9b158f8e6fe3a6b280317398875461e585153b5bbe3c64103205fbfa692",
+        "5bc13af03d806a581d9b7ee9cd979c8c945c126ea6261d582a5bb0430928f693"
+      ],
+      "bytes_ok": false,
+      "ok": false,
+      "name": "cup",
+      "angle": 227.5
+    }
+  ]
+}

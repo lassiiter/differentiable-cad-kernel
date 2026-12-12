@@ -735,22 +735,20 @@ where
 }
 
 fn pair_twin_half_edges(topo: &mut Topology, he_map: &HashMap<([i64; 3], [i64; 3]), HalfEdgeId>) {
-    let mut paired = std::collections::HashSet::new();
-
-    for (&(origin_key, dest_key), &he_id) in he_map {
+    // Edge order and the representative half-edge determine how STEP
+    // numbers and orients each seam. Follow construction order, independent
+    // of the hash seed. The twin check below skips the second direction.
+    let mut directed: Vec<_> = he_map.iter().collect();
+    directed.sort_unstable_by_key(|(_, id)| **id);
+    for (&(origin_key, dest_key), &he_id) in directed {
         // A full-circle rim starts and ends at one vertex; looked up in
         // reverse it finds itself, and must not become its own twin.
         if origin_key == dest_key {
             continue;
         }
-        if paired.contains(&(dest_key, origin_key)) {
-            continue;
-        }
-
         if let Some(&twin_id) = he_map.get(&(dest_key, origin_key)) {
             if topo.half_edges[he_id].twin.is_none() && topo.half_edges[twin_id].twin.is_none() {
                 topo.add_edge(he_id, twin_id);
-                paired.insert((origin_key, dest_key));
             }
         }
     }
@@ -888,6 +886,37 @@ mod tests {
             .values()
             .filter(|he| he.twin.is_none())
             .count()
+    }
+
+    #[test]
+    fn revolved_seams_follow_half_edge_order() {
+        use vcad_kernel_math::Point2;
+        let points = [(0., 0.), (23., 0.), (29., 58.), (26., 58.), (20., 4.), (0., 4.)]
+            .map(|(x, y)| Point2::new(x, y));
+        let profile = SketchProfile::new(
+            Point3::origin(),
+            Vec3::x(),
+            Vec3::z(),
+            (0..points.len())
+                .map(|i| SketchSegment::Line {
+                    start: points[i],
+                    end: points[(i + 1) % points.len()],
+                })
+                .collect(),
+        )
+        .unwrap();
+        for angle in [2. * PI, PI / 2.] {
+            let solid = revolve(&profile, Point3::origin(), Vec3::z(), angle).unwrap();
+            let t = &solid.topology;
+            let first: Vec<_> = t.edges.values().map(|e| e.half_edge).collect();
+            assert!(first.len() >= 2);
+            assert!(first.windows(2).all(|w| w[0] < w[1]));
+            for h in first {
+                let twin = t.half_edges[h].twin.unwrap();
+                assert!(h < twin);
+                assert_eq!(t.half_edges[twin].twin, Some(h));
+            }
+        }
     }
 
     #[test]

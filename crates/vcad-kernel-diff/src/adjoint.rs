@@ -48,7 +48,6 @@ use crate::{
     lift_surface, ConstraintRow, DiffError, DualSurface, ParamSeeding, SurfaceSeed,
 };
 use vcad_kernel_geom::{Surface, SurfaceKind};
-use vcad_kernel_nurbs::BSplineSurface;
 
 /// Gradient of a mesh functional `J` with respect to one surface's seed
 /// slots.
@@ -84,6 +83,8 @@ pub struct SurfaceCotangent {
     pub bspline_cps: BTreeMap<usize, Vec3>,
     /// Gradients by (along U, index in the full knot vector).
     pub bspline_knots: BTreeMap<(bool, usize), f64>,
+    /// Gradients with respect to absolute rational weights, by pole index.
+    pub nurbs_weights: BTreeMap<usize, f64>,
 }
 
 /// A named scalar (non-translation) seed slot of a surface cotangent. Each
@@ -115,6 +116,7 @@ impl SurfaceCotangent {
 #[derive(Debug, Clone, Default)]
 pub struct MeshCotangents {
     per_surface: BTreeMap<usize, SurfaceCotangent>,
+    rational_sizes: BTreeMap<usize, usize>,
     valid_knots: std::collections::BTreeSet<(usize, bool, usize)>,
     pub(crate) undefined_normals: std::collections::BTreeSet<(usize, bool, usize)>,
     /// Pre-compiled linear consistency-residual functionals for every dropped
@@ -162,7 +164,15 @@ fn contract_map(map: &BTreeMap<usize, SurfaceCotangent>, seeding: &ParamSeeding)
                         0.0
                     }
                 }
-                SurfaceSeed::BSplineKnot { along_u, index, rate } => {
+                SurfaceSeed::NurbsWeight { index, rate } => {
+                    scale = scale.max(rate.abs());
+                    cot.nurbs_weights.get(&index).copied().unwrap_or(0.) * rate
+                }
+                SurfaceSeed::BSplineKnot {
+                    along_u,
+                    index,
+                    rate,
+                } => {
                     scale = scale.max(rate.abs());
                     cot.bspline_knots.get(&(along_u, index)).copied().unwrap_or(0.) * rate
                 }
@@ -208,6 +218,9 @@ impl MeshCotangents {
             for c in 0..4 {
                 dst.bilinear_corners[c] += ec.bilinear_corners[c];
             }
+            for (&index, &g) in &ec.nurbs_weights {
+                *dst.nurbs_weights.entry(index).or_default() += g;
+            }
             for (&key, &g) in &ec.bspline_knots {
                 *dst.bspline_knots.entry(key).or_default() += g;
             }
@@ -219,10 +232,25 @@ impl MeshCotangents {
         }
     }
 
-    fn check_knots(&self, seeding: &ParamSeeding) -> Result<(), DiffError> {
+    fn check_splines(&self, seeding: &ParamSeeding) -> Result<(), DiffError> {
         for (&idx, seeds) in &seeding.seeds {
             for &seed in seeds {
-                if let SurfaceSeed::BSplineKnot { along_u, index, rate } = seed {
+                if let SurfaceSeed::NurbsWeight { index, rate } = seed {
+                    if !rate.is_finite()
+                        || index >= self.rational_sizes.get(&idx).copied().unwrap_or(0)
+                    {
+                        return Err(DiffError::UnsupportedSeed {
+                            kind: SurfaceKind::BSpline,
+                            seed,
+                        });
+                    }
+                }
+                if let SurfaceSeed::BSplineKnot {
+                    along_u,
+                    index,
+                    rate,
+                } = seed
+                {
                     let key = (idx, along_u, index);
                     if !rate.is_finite() || !self.valid_knots.contains(&key) {
                         return Err(DiffError::UnsupportedSeed { kind: SurfaceKind::BSpline, seed });
@@ -236,10 +264,10 @@ impl MeshCotangents {
         Ok(())
     }
 
-    /// Contract surface rates. Invalid knot seeds give NaN here. Use
+    /// Contract surface rates. Invalid knot or weight seeds give NaN here. Use
     /// [`Self::contract_checked`] to obtain the corresponding diagnostic.
     pub fn contract(&self, seeding: &ParamSeeding) -> f64 {
-        if self.check_knots(seeding).is_err() {
+        if self.check_splines(seeding).is_err() {
             return f64::NAN;
         }
         contract_map(&self.per_surface, seeding).0
@@ -258,7 +286,7 @@ impl MeshCotangents {
                 });
             }
         }
-        self.check_knots(seeding)?;
+        self.check_splines(seeding)?;
         Ok(contract_map(&self.per_surface, seeding).0)
     }
 }
@@ -374,13 +402,37 @@ fn accumulate_parametric_uv(
             Ok(())
         }
         SurfaceKind::BSpline => {
-            let bs = crate::downcast::<BSplineSurface>(surface, SurfaceKind::BSpline)?;
+            let (grid, rational) = crate::knot::data(surface)?;
+            let bs = grid.as_ref();
             for (key, seed) in crate::knot::unit_seeds(bs, u, v) {
                 let uv = vcad_kernel_math::Point2::new(u, v);
-                let (_, velocity) = lift_surface(bs, &[seed])?.evaluate_with_velocity(uv);
+                let (_, velocity) = lift_surface(surface, &[seed])?.evaluate_with_velocity(uv);
                 *cot.bspline_knots.entry(key).or_default() += grad_s.dot(velocity);
             }
-            for (cp_idx, w) in bs.basis_weights(u, v) {
+            let basis = bs.basis_weights(u, v);
+            if let Some(n) = rational {
+                // S = sum(B_i w_i P_i) / W. Holding the Cartesian poles
+                // fixed gives dS/dw_i = B_i (P_i - S) / W.
+                let p = n.eval(u, v);
+                let scale = basis
+                    .iter()
+                    .map(|&(i, _)| n.control_points[i].weight)
+                    .fold(0., f64::max);
+                let denom: f64 = basis
+                    .iter()
+                    .map(|&(i, b)| b * (n.control_points[i].weight / scale))
+                    .sum();
+                for (i, b) in basis {
+                    let cp = &n.control_points[i];
+                    let factor = b / denom;
+                    *cot.bspline_cps.entry(i).or_insert_with(Vec3::zeros) +=
+                        grad_s * (factor * (cp.weight / scale));
+                    *cot.nurbs_weights.entry(i).or_default() +=
+                        grad_s.dot(cp.point - p) * factor / scale;
+                }
+                return Ok(());
+            }
+            for (cp_idx, w) in basis {
                 *cot.bspline_cps
                     .entry(cp_idx)
                     .or_insert_with(|| Vec3::new(0.0, 0.0, 0.0)) += grad_s * w;
@@ -716,10 +768,18 @@ pub fn evaluate_with_pullback(
         }
     }
 
+    let mut rational_sizes = BTreeMap::new();
     let mut valid_knots = std::collections::BTreeSet::new();
     for (idx, surface) in brep.geometry.surfaces.iter().enumerate() {
-        if let Some(b) = surface.as_any().downcast_ref::<BSplineSurface>() {
-            for (u, k, p) in [(true, &b.knots_u, b.degree_u), (false, &b.knots_v, b.degree_v)] {
+        if surface.surface_type() == SurfaceKind::BSpline {
+            let (b, rational) = crate::knot::data(surface.as_ref())?;
+            if let Some(n) = rational {
+                rational_sizes.insert(idx, n.control_points.len());
+            }
+            for (u, k, p) in [
+                (true, &b.knots_u, b.degree_u),
+                (false, &b.knots_v, b.degree_v),
+            ] {
                 for i in p + 1..k.len() - p - 1 {
                     if crate::knot::supported(k, p, i) {
                         valid_knots.insert((idx, u, i));
@@ -730,6 +790,7 @@ pub fn evaluate_with_pullback(
     }
     Ok(MeshCotangents {
         per_surface: cots,
+        rational_sizes,
         valid_knots,
         undefined_normals: Default::default(),
         consistency_checks,

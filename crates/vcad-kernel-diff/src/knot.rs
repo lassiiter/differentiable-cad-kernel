@@ -1,13 +1,42 @@
 //! Differentiate the Cox-de Boor recurrence within a fixed knot span.
 use crate::SurfaceSeed;
+use std::borrow::Cow;
 use tang::Scalar;
-use vcad_kernel_nurbs::BSplineSurface;
+use vcad_kernel_geom::{Surface, SurfaceKind};
+use vcad_kernel_nurbs::{BSplineSurface, NurbsSurface};
 
-/// Lifted polynomial patch. Only moving knots need the scalar-generic basis.
+/// Cartesian poles, with the original weights kept separate so an affine
+/// map acts on points and leaves the projective coordinates unchanged.
+pub(crate) fn data(
+    surface: &dyn Surface,
+) -> Result<(Cow<'_, BSplineSurface>, Option<&NurbsSurface>), crate::DiffError> {
+    if let Some(n) = surface.as_any().downcast_ref::<NurbsSurface>() {
+        if n.control_points
+            .iter()
+            .any(|cp| !cp.weight.is_finite() || cp.weight <= 0.)
+        {
+            return Err(
+                vcad_kernel_tessellate::frozen::FrozenError::UnsupportedFace {
+                    reason: "rational differentiation requires finite positive weights",
+                }
+                .into(),
+            );
+        }
+        return Ok((Cow::Owned(n.pole_grid()), Some(n)));
+    }
+    Ok((
+        Cow::Borrowed(crate::downcast(surface, SurfaceKind::BSpline)?),
+        None,
+    ))
+}
+
+/// Lifted patch with optional rational weights and moving knots.
 #[derive(Debug, Clone)]
 pub struct SeededSpline<S> {
     pub(crate) patch: BSplineSurface<S>,
     knots: Option<[Vec<S>; 2]>,
+    weights: Option<Vec<S>>,
+    scale: f64,
 }
 
 impl<S> std::ops::Deref for SeededSpline<S> {
@@ -105,8 +134,46 @@ fn basis<S: Scalar>(k: &[f64], values: &[S], p: usize, x: f64) -> (usize, Vec<[S
 }
 
 impl<S: Scalar> SeededSpline<S> {
-    pub(crate) fn new(patch: BSplineSurface<S>) -> Self {
-        Self { patch, knots: None }
+    pub(crate) fn lift(surface: &dyn Surface) -> Result<Self, crate::DiffError> {
+        let (b, rational) = data(surface)?;
+        let patch = b.lift::<S>();
+        let mut scale = 1.;
+        let weights = rational.map(|r| {
+            scale = r.control_points.iter().map(|p| p.weight).fold(0., f64::max);
+            r.control_points
+                .iter()
+                .map(|p| S::from_f64(p.weight / scale))
+                .collect()
+        });
+        // Use the same recurrence for rational and moving-knot contributions.
+        let knots = weights
+            .as_ref()
+            .map(|_| [&b.knots_u, &b.knots_v].map(|v| v.iter().map(|&x| S::from_f64(x)).collect()));
+        Ok(Self {
+            patch,
+            weights,
+            scale,
+            knots,
+        })
+    }
+
+    pub(crate) fn seed_weight(
+        &mut self,
+        index: usize,
+        rate: f64,
+        add: impl FnOnce(&mut S, f64),
+    ) -> bool {
+        let Some(w) = self.weights.as_mut().and_then(|v| v.get_mut(index)) else {
+            return false;
+        };
+        // Keep the normalization fixed at the evaluation point. Dividing
+        // the entire homogeneous jet by this scalar leaves S unchanged.
+        let r = rate / self.scale;
+        if !r.is_finite() {
+            return false;
+        }
+        add(w, r);
+        true
     }
 
     pub(crate) fn seed(
@@ -161,6 +228,12 @@ impl<S: Scalar> SeededSpline<S> {
         };
         let (iu, bu) = basis(&self.knots_u, ku, self.degree_u, u);
         let (iv, bv) = basis(&self.knots_v, kv, self.degree_v, v);
+        if let Some(weights) = &self.weights {
+            return vcad_kernel_nurbs::rational_derivatives(&bu, &bv, |i, j| {
+                let idx = (iv + j) * self.n_u + iu + i;
+                (self.control_points[idx], weights[idx])
+            });
+        }
         let sum = |a: usize, b: usize| {
             let mut out = tang::Vec3::new(S::ZERO, S::ZERO, S::ZERO);
             for (j, y) in bv.iter().enumerate() {

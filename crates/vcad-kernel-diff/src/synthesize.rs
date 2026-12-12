@@ -74,7 +74,6 @@ use vcad_kernel_geom::{
     TorusSurface,
 };
 use vcad_kernel_math::{Point3, Vec3};
-use vcad_kernel_nurbs::BSplineSurface;
 use vcad_kernel_primitives::BRepSolid;
 use vcad_kernel_tessellate::frozen::{topology_signature, FrozenError, TopologySignature};
 
@@ -193,6 +192,8 @@ enum SurfInfo {
         degree_v: usize,
         /// Full U and V knot vectors, including multiplicities.
         knots: [Vec<f64>; 2],
+        /// Rational pole weights in the input gauge.
+        weights: Option<Vec<f64>>,
         /// Control points in row-major order.
         control_points: Vec<Point3>,
     },
@@ -267,13 +268,14 @@ fn surf_info(s: &dyn Surface, ref_point: Option<Point3>) -> Result<SurfInfo, Dif
             })
         }
         SurfaceKind::BSpline => {
-            let bs = crate::downcast::<BSplineSurface>(s, SurfaceKind::BSpline)?;
+            let (bs, rational) = crate::knot::data(s)?;
             Ok(SurfInfo::BSpline {
                 n_u: bs.n_u,
                 n_v: bs.n_v,
                 degree_u: bs.degree_u,
                 degree_v: bs.degree_v,
                 knots: [bs.knots_u.clone(), bs.knots_v.clone()],
+                weights: rational.map(|n| n.control_points.iter().map(|p| p.weight).collect()),
                 control_points: bs.control_points.clone(),
             })
         }
@@ -463,6 +465,7 @@ fn same_surface(a: &SurfInfo, b: &SurfInfo, tols: &SynthTols) -> bool {
                 degree_u: dua,
                 degree_v: dva,
                 knots: ka,
+                weights: wa,
                 control_points: cpa,
             },
             SurfInfo::BSpline {
@@ -471,6 +474,7 @@ fn same_surface(a: &SurfInfo, b: &SurfInfo, tols: &SynthTols) -> bool {
                 degree_u: dub,
                 degree_v: dvb,
                 knots: kb,
+                weights: wb,
                 control_points: cpb,
             },
         ) => {
@@ -478,6 +482,16 @@ fn same_surface(a: &SurfInfo, b: &SurfInfo, tols: &SynthTols) -> bool {
                 && nva == nvb
                 && dua == dub
                 && dva == dvb
+                && match (wa, wb) {
+                    (None, None) => true,
+                    (Some(a), Some(b)) => {
+                        a.len() == b.len()
+                            && a.iter()
+                                .zip(b)
+                                .all(|(l, r)| (l - r).abs() <= 1e-3 * l.max(*r))
+                    }
+                    _ => false,
+                }
                 && ka.iter().zip(kb).all(|(a, b)| {
                     let span = a[a.len() - 1] - a[0];
                     a.len() == b.len() && a.iter().zip(b).all(|(l, r)| (l - r).abs() <= 1e-3 * span)
@@ -653,6 +667,7 @@ fn close_enough(a: &SurfInfo, b: &SurfInfo, tols: &SynthTols) -> bool {
                 degree_u: dua,
                 degree_v: dva,
                 knots: ka,
+                weights: wa,
                 control_points: cpa,
             },
             SurfInfo::BSpline {
@@ -661,6 +676,7 @@ fn close_enough(a: &SurfInfo, b: &SurfInfo, tols: &SynthTols) -> bool {
                 degree_u: dub,
                 degree_v: dvb,
                 knots: kb,
+                weights: wb,
                 control_points: cpb,
             },
         ) => {
@@ -668,6 +684,7 @@ fn close_enough(a: &SurfInfo, b: &SurfInfo, tols: &SynthTols) -> bool {
                 && nva == nvb
                 && dua == dub
                 && dva == dvb
+                && wa == wb
                 && ka == kb
                 && cpa.len() == cpb.len()
                 && cpa
@@ -878,14 +895,24 @@ fn extract_seeds(
         (
             SurfInfo::BSpline { .. },
             SurfInfo::BSpline {
+                weights: wp,
                 control_points: cpp,
                 ..
             },
             SurfInfo::BSpline {
+                weights: wm,
                 control_points: cpm,
                 ..
             },
         ) => {
+            if let (Some(p), Some(m)) = (wp, wm) {
+                for (i, (l, r)) in p.iter().zip(m).enumerate() {
+                    let rate = (l - r) / two_h;
+                    if rate != 0. {
+                        seeding.seed(index, SurfaceSeed::NurbsWeight { index: i, rate });
+                    }
+                }
+            }
             for (cp_idx, (pp, pm)) in cpp.iter().zip(cpm).enumerate() {
                 let vel = (*pp - *pm) / two_h;
                 if vel.x.abs() > zero_tol || vel.y.abs() > zero_tol || vel.z.abs() > zero_tol {

@@ -12,6 +12,7 @@ use vcad_kernel_geom::{
     TorusSurface,
 };
 use vcad_kernel_math::{Point2, Point3, Vec3};
+#[cfg(test)]
 use vcad_kernel_nurbs::BSplineSurface;
 
 use crate::{downcast, DiffError, SeededSpline, SurfaceSeed};
@@ -169,12 +170,17 @@ pub fn lift_surface(
             Ok(DualSurface::Bilinear(s))
         }
         SurfaceKind::BSpline => {
-            let mut s = SeededSpline::new(downcast::<BSplineSurface>(surface, kind)?.lift::<D>());
+            let mut s = SeededSpline::<D>::lift(surface)?;
             for seed in seeds {
                 match *seed {
                     SurfaceSeed::Translate { velocity } => {
                         for cp in &mut s.patch.control_points {
                             seed_point(cp, velocity);
+                        }
+                    }
+                    SurfaceSeed::NurbsWeight { index, rate } => {
+                        if !s.seed_weight(index, rate, |w, r| w.dual += r) {
+                            return Err(DiffError::UnsupportedSeed { kind, seed: *seed });
                         }
                     }
                     SurfaceSeed::BSplineKnot { along_u, index, rate } => {
@@ -500,7 +506,7 @@ pub fn lift_surface_second(
             Ok(DualSurface2::Bilinear(Box::new(s)))
         }
         SurfaceKind::BSpline => {
-            let mut s = SeededSpline::new(downcast::<BSplineSurface>(surface, kind)?.lift::<Dd>());
+            let mut s = SeededSpline::<Dd>::lift(surface)?;
             let n = s.control_points.len();
             let mut v = vec![Vec3::new(0.0, 0.0, 0.0); n];
             let mut a = vec![Vec3::new(0.0, 0.0, 0.0); n];
@@ -510,6 +516,9 @@ pub fn lift_surface_second(
                         *vi += velocity;
                     }
                     true
+                }
+                SurfaceSeed::NurbsWeight { index, rate } => {
+                    s.seed_weight(index, rate, |w, r| seed_scalar2(w, r, 0.))
                 }
                 SurfaceSeed::BSplineKnot { along_u, index, rate } => {
                     rate.is_finite() && s.seed(along_u, index, true, |x| seed_scalar2(x, rate, 0.))
@@ -526,6 +535,9 @@ pub fn lift_surface_second(
                         *ai += velocity;
                     }
                     true
+                }
+                SurfaceSeed::NurbsWeight { index, rate } => {
+                    s.seed_weight(index, rate, |w, r| seed_scalar2(w, 0., r))
                 }
                 SurfaceSeed::BSplineKnot { along_u, index, rate } => {
                     rate.is_finite() && s.seed(along_u, index, true, |x| seed_scalar2(x, 0., rate))

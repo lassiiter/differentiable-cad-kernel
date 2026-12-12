@@ -14,7 +14,6 @@ use vcad_kernel_geom::{
     TorusSurface,
 };
 use vcad_kernel_math::{Point3, Vec3};
-use vcad_kernel_nurbs::BSplineSurface;
 use vcad_kernel_primitives::BRepSolid;
 use vcad_kernel_tessellate::frozen::{invert_uv, FrozenError, FrozenPlan};
 use vcad_kernel_topo::Orientation;
@@ -139,6 +138,7 @@ pub(crate) fn dual_surface_normal(
             SurfaceSeed::ConeAngle { rate } => cone_rate += rate,
             SurfaceSeed::TorusMajorRadius { rate } => torus_major_rate += rate,
             SurfaceSeed::BilinearCorner { .. }
+            | SurfaceSeed::NurbsWeight { .. }
             | SurfaceSeed::BSplineKnot { .. }
             | SurfaceSeed::BSplineControlPoint { .. } => {}
         }
@@ -504,8 +504,12 @@ pub fn evaluate_with_normals_pullback(
         // Material coordinates are fixed on untrimmed panels. Transpose
         // normalize(Su x Sv) once, then distribute to the local controls.
         if let Some(Some(uv)) = plan.patch_uv.get(corner) {
-            let bs = downcast::<BSplineSurface>(surface, kind)?;
-            let (_, su, sv, ..) = bs.eval_derivs(uv.x, uv.y);
+            let (grid, rational) = crate::knot::data(surface)?;
+            let bs = grid.as_ref();
+            let (p, su, sv, ..) = match rational {
+                Some(n) => n.eval_derivs(uv.x, uv.y),
+                None => bs.eval_derivs(uv.x, uv.y),
+            };
             let cross = su.cross(sv);
             let length = cross.norm();
             if length > 1e-15 {
@@ -527,7 +531,32 @@ pub fn evaluate_with_normals_pullback(
                     let dual = |x: tang::Vec3<tang::Dual<f64>>| Vec3::new(x.x.dual, x.y.dual, x.z.dual);
                     *cot.bspline_knots.entry(key).or_default() += gu.dot(dual(u)) + gv.dot(dual(v));
                 }
-                for (idx, du, dv) in bs.basis_partials(uv.x, uv.y) {
+                let partials = bs.basis_with_partials(uv.x, uv.y);
+                if let Some(r) = rational {
+                    // For f_i = B_i/W, differentiate f_i*(P_i-S) in
+                    // material coordinates to get the tangent dependence on weight i.
+                    let scale = partials
+                        .iter()
+                        .map(|&(i, ..)| r.control_points[i].weight)
+                        .fold(0., f64::max);
+                    let (mut w, mut wu, mut wv) = (0., 0., 0.);
+                    for &(i, b, du, dv) in &partials {
+                        let a = r.control_points[i].weight / scale;
+                        w += a * b;
+                        wu += a * du;
+                        wv += a * dv;
+                    }
+                    for (i, b, du, dv) in partials {
+                        let cp = &r.control_points[i];
+                        let f = b / w;
+                        let grad = (gu * (du - f * wu) + gv * (dv - f * wv)) / w;
+                        *cot.bspline_cps.entry(i).or_insert(zero) += grad * (cp.weight / scale);
+                        *cot.nurbs_weights.entry(i).or_default() +=
+                            (grad.dot(cp.point - p) - f * (gu.dot(su) + gv.dot(sv))) / scale;
+                    }
+                    continue;
+                }
+                for (idx, _, du, dv) in partials {
                     *cot.bspline_cps.entry(idx).or_insert(zero) += gu * du + gv * dv;
                 }
             }
@@ -607,7 +636,8 @@ pub fn evaluate_with_normals_pullback(
                 }
             }
             SurfaceKind::BSpline => {
-                let bs = downcast::<BSplineSurface>(surface, kind)?;
+                let (grid, rational) = crate::knot::data(surface)?;
+                let bs = grid.as_ref();
                 let uv = invert_uv(surface, &x)?;
                 for (key, seed) in crate::knot::unit_seeds(bs, uv.x, uv.y) {
                     if crate::knot::normal_break(bs, uv.x, uv.y, seed) {
@@ -619,6 +649,14 @@ pub fn evaluate_with_normals_pullback(
                     *cot.bspline_knots.entry(key).or_default() += wn.dot(dn);
                 }
                 for cp_idx in bs.active_control_point_indices(uv.x, uv.y) {
+                    if rational.is_some() {
+                        let seed = SurfaceSeed::NurbsWeight {
+                            index: cp_idx,
+                            rate: 1.,
+                        };
+                        let (_, dn) = dual_surface_normal(surface, reversed, &[seed], x, zero)?;
+                        *cot.nurbs_weights.entry(cp_idx).or_default() += wn.dot(dn);
+                    }
                     let mut g = Vec3::new(0.0, 0.0, 0.0);
                     for (ax_i, &ax) in axes.iter().enumerate() {
                         let seed = [SurfaceSeed::BSplineControlPoint {

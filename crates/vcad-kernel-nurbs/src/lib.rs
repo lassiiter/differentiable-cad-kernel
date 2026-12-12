@@ -564,6 +564,15 @@ impl<S: Scalar> BSplineSurface<S> {
 
     /// Derivatives (index, dB/du, dB/dv) of the tensor product weights.
     pub fn basis_partials(&self, u: f64, v: f64) -> Vec<(usize, f64, f64)> {
+        self.basis_with_partials(u, v)
+            .into_iter()
+            .map(|(i, _, du, dv)| (i, du, dv))
+            .collect()
+    }
+
+    /// Local (index, B, dB/du, dB/dv), including zero values with nonzero
+    /// partials on the boundary. Unlike basis_weights, this is a dense span.
+    pub fn basis_with_partials(&self, u: f64, v: f64) -> Vec<(usize, f64, f64, f64)> {
         let ((u0, u1), (v0, v1)) = self.parameter_domain();
         let (u, v) = (u.clamp(u0, u1), v.clamp(v0, v1));
         let iu = find_span(&self.knots_u, self.n_u - 1, self.degree_u, u);
@@ -574,7 +583,12 @@ impl<S: Scalar> BSplineSurface<S> {
         for j in 0..=self.degree_v {
             for i in 0..=self.degree_u {
                 let k = (iv - self.degree_v + j) * self.n_u + iu - self.degree_u + i;
-                out.push((k, bu[1][i] * bv[0][j], bu[0][i] * bv[1][j]));
+                out.push((
+                    k,
+                    bu[0][i] * bv[0][j],
+                    bu[1][i] * bv[0][j],
+                    bu[0][i] * bv[1][j],
+                ));
             }
         }
         out
@@ -670,29 +684,42 @@ impl vcad_kernel_geom::Surface for BSplineSurface {
     }
 
     fn has_linear_boundary(&self) -> bool {
-        // A single clamped Bezier span has affine parameterization along
-        // an edge exactly when its boundary control polygon is uniformly
-        // spaced on the chord. Higher degrees retain adaptive refinement.
-        let span = |knots: &[f64], n: usize, p: usize| {
+        // Straight edges do not need affine UV speed. The variation
+        // diminishing property preserves the strictly ordered scalar
+        // projections of the poles onto each chord, also for positive
+        // rational weights. Exclude discontinuous internal breaks.
+        let clamped = |k: &[f64], n: usize, p: usize| {
             (1..=3).contains(&p)
-                && n == p + 1
-                && knots[..n].iter().all(|&k| k == knots[0])
-                && knots[n..].iter().all(|&k| k == knots[n])
-                && knots[n] > knots[0]
+                && n > p
+                && k[..=p].iter().all(|&q| q == k[0])
+                && k[n..].iter().all(|&q| q == k[n])
+                && k[p + 1] > k[p]
+                && k[n - 1] < k[n]
+                && (p + 1..n).all(|i| k[i] < k[i + p])
         };
-        if !span(&self.knots_u, self.n_u, self.degree_u)
-            || !span(&self.knots_v, self.n_v, self.degree_v)
+        if !clamped(&self.knots_u, self.n_u, self.degree_u)
+            || !clamped(&self.knots_v, self.n_v, self.degree_v)
         {
             return false;
         }
         let linear = |a: usize, step: usize, n: usize| {
             let p = self.control_points[a];
             let d = self.control_points[a + (n - 1) * step] - p;
-            d.norm() > 1e-8
-                && (1..n - 1).all(|i| {
-                    let expected = p + d * (i as f64 / (n - 1) as f64);
-                    (self.control_points[a + i * step] - expected).norm() <= 1e-10
-                })
+            let length = d.norm();
+            if length <= 1e-8 {
+                return false;
+            }
+            let e = d / length;
+            let mut last = 0.;
+            for i in 1..n - 1 {
+                let delta = self.control_points[a + i * step] - p;
+                let x = delta.dot(e);
+                if !(last < x && x < length && (delta - e * x).norm() <= 1e-10) {
+                    return false;
+                }
+                last = x;
+            }
+            true
         };
         linear(0, 1, self.n_u)
             && linear((self.n_v - 1) * self.n_u, 1, self.n_u)
@@ -1278,15 +1305,9 @@ impl vcad_kernel_geom::Surface for NurbsSurface {
     }
 
     fn has_linear_boundary(&self) -> bool {
-        // A polynomial boundary stays affine under common weight scaling.
-        let w = self.control_points[0].weight;
-        self.n_u <= 4
-            && self.n_v <= 4
-            && self.control_points.iter().enumerate().all(|(index, cp)| {
-                let (u, v) = (index % self.n_u, index / self.n_u);
-                let interior = u > 0 && v > 0 && u + 1 < self.n_u && v + 1 < self.n_v;
-                cp.weight.is_finite() && cp.weight > 0. && (interior || cp.weight == w)
-            })
+        self.control_points
+            .iter()
+            .all(|cp| cp.weight.is_finite() && cp.weight > 0.)
             && vcad_kernel_geom::Surface::has_linear_boundary(&self.pole_grid())
     }
 

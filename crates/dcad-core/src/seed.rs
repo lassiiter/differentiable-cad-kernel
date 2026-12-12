@@ -54,6 +54,7 @@ struct SurfDeriv {
     bilinear_corners: [Vec3; 4],
     bspline_cps: Vec<(usize, Vec3)>,
     bspline_knots: std::collections::BTreeMap<(bool, usize), f64>,
+    nurbs_weights: std::collections::BTreeMap<usize, f64>,
 }
 
 impl SurfDeriv {
@@ -70,6 +71,9 @@ impl SurfDeriv {
                 SurfaceSeed::TorusMinorRadius { rate } => d.torus_min += rate,
                 SurfaceSeed::BilinearCorner { corner, velocity } if (corner as usize) < 4 => {
                     d.bilinear_corners[corner as usize] += velocity;
+                }
+                SurfaceSeed::NurbsWeight { index, rate } => {
+                    *d.nurbs_weights.entry(index).or_default() += rate;
                 }
                 SurfaceSeed::BSplineKnot { along_u, index, rate } => {
                     *d.bspline_knots.entry((along_u, index)).or_default() += rate;
@@ -136,6 +140,9 @@ impl SurfDeriv {
                 }
             }
             SurfaceKind::BSpline => {
+                for (&index, &rate) in &self.nurbs_weights {
+                    out.push(SurfaceSeed::NurbsWeight { index, rate });
+                }
                 for (&(along_u, index), &rate) in &self.bspline_knots {
                     out.push(SurfaceSeed::BSplineKnot { along_u, index, rate });
                 }
@@ -162,6 +169,7 @@ impl SurfDeriv {
             && (self.torus_maj - other.torus_maj).abs() <= tol
             && (self.torus_min - other.torus_min).abs() <= tol
             && (0..4).all(|c| (self.bilinear_corners[c] - other.bilinear_corners[c]).norm() <= tol)
+            && self.nurbs_weights == other.nurbs_weights
             && self.bspline_knots.len() == other.bspline_knots.len()
             && self.bspline_knots.iter().all(|(k, v)| {
                 other.bspline_knots.get(k).is_some_and(|r| (r - v).abs() <= tol)
@@ -389,6 +397,7 @@ fn transform_patch(
             result.bilinear_corners = [b.p00, b.p10, b.p01, b.p11].map(velocity);
         }
         DualSurface::BSpline(b) => {
+            result.nurbs_weights = prev.nurbs_weights.clone();
             result.bspline_knots = prev.bspline_knots.clone();
             result.bspline_cps = b
                 .control_points

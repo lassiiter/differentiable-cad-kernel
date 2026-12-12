@@ -270,7 +270,7 @@ pub enum SurfaceSeed {
         /// Corner velocity in model units per unit θ.
         velocity: Vec3,
     },
-    /// Motion of a simple interior knot of a polynomial spline.
+    /// Motion of a simple interior knot of a polynomial or rational spline.
     /// Position rates require degree >= 2, second order requires >= 3.
     BSplineKnot {
         /// True for the U knot vector, false for V.
@@ -280,7 +280,14 @@ pub enum SurfaceSeed {
         /// Change of the knot coordinate per unit parameter.
         rate: f64,
     },
-    /// One control point of a polynomial B-spline surface moves:
+    /// Change of one rational weight with Cartesian pole coordinates held fixed.
+    NurbsWeight {
+        /// Row-major pole index.
+        index: usize,
+        /// Absolute weight change per unit parameter.
+        rate: f64,
+    },
+    /// One Cartesian control point of a B-spline or NURBS surface moves:
     /// `d(control_points[index])/dθ = velocity`.
     BSplineControlPoint {
         /// Row-major control-point index in `BSplineSurface::control_points`.

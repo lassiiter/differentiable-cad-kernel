@@ -225,7 +225,19 @@ fn face_aabb(brep: &BRepSolid, face_id: vcad_kernel_topo::FaceId) -> FaceAabb {
             }
         }
         SurfaceKind::BSpline => {
-            if let Some(bs) = surface.as_any().downcast_ref::<BSplineSurface>() {
+            if let Some(r) = surface
+                .as_any()
+                .downcast_ref::<vcad_kernel_nurbs::NurbsSurface>()
+            {
+                if r.control_points
+                    .iter()
+                    .all(|p| p.weight.is_finite() && p.weight > 0.)
+                {
+                    pts_aabb(&r.control_points.iter().map(|p| p.point).collect::<Vec<_>>())
+                } else {
+                    FaceAabb::unbounded()
+                }
+            } else if let Some(bs) = surface.as_any().downcast_ref::<BSplineSurface>() {
                 if !bs.control_points.is_empty() {
                     pts_aabb(&bs.control_points)
                 } else {

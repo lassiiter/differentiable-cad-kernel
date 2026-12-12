@@ -1,5 +1,7 @@
 # Replaying ignored Rust cases against OpenCASCADE
 
+[Rational patch derivatives](rational_motion.md) covers weight motion, volume and area derivatives, and noisy recovery with independent OCCT fits.
+
 [Rational evaluation](rational.md) compares curve tangents, knot insertion, surface partials and weight scaling with OCCT.
 
 [Moving knots](knot.md) covers automatic knot derivatives and recovery of three parameters from OCCT ray measurements.

@@ -482,7 +482,7 @@ fn patch_row_2(
 /// `x` is the vertex position, `xdot` its already-solved velocity (from
 /// [`solve_vertex_velocity`] on the first-order rows). Implemented for
 /// planes, cylinders, spheres, cones, tori, bilinear patches and
-/// polynomial B-splines on smooth spans, including moving simple interior knots of degree at least three.
+/// polynomial and rational B-splines on smooth spans, including moving simple interior knots of degree at least three.
 pub fn constraint_row_2(
     surface: &dyn Surface,
     vel_seeds: &[SurfaceSeed],

@@ -1,0 +1,256 @@
+{
+  "cargo": {
+    "groups": 130,
+    "passed": 1083,
+    "failed": 0,
+    "ignored": 4,
+    "failed_tests": [],
+    "failures": [],
+    "errors": [],
+    "ignored_tests": [
+      "tests::diag_porkchop_boundary_edges",
+      "tests::diag_porkchop_fillet_trace",
+      "occt_void_reference_files",
+      "flywheel_hits_target_inertia_with_less_mass"
+    ]
+  },
+  "assemblies": {
+    "center": 1.8189894035458565e-12,
+    "boundary": 3.637978807091713e-12,
+    "rotation": 6.661338147750939e-16,
+    "api": 1.1102230246251565e-16,
+    "n": 34,
+    "wrong": 0,
+    "placement_errors": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "groups": {
+    "fit": {
+      "before": {
+        "count": 50,
+        "topology_changes": 0,
+        "mesh_changes": 0,
+        "byte_changes": 40,
+        "max_drift": [
+          2.0108645344407705e-06,
+          3.3328303175039764e-06,
+          3.2721039815442055e-06,
+          4.528197678155266e-06
+        ]
+      },
+      "new": {
+        "count": 50,
+        "topology_changes": 0,
+        "mesh_changes": 0,
+        "byte_changes": 40,
+        "max_drift": [
+          1.9674312170536723e-06,
+          3.32059215679692e-06,
+          3.0756293085687503e-06,
+          4.616055775841232e-06
+        ]
+      },
+      "valid": 50,
+      "positive": 49
+    },
+    "cq": {
+      "before": {
+        "count": 10,
+        "topology_changes": 0,
+        "mesh_changes": 0,
+        "byte_changes": 10,
+        "max_drift": [
+          1.985125607006921e-06,
+          2.942649359738425e-06,
+          2.942649359738425e-06,
+          2.942649359738425e-06
+        ]
+      },
+      "new": {
+        "count": 10,
+        "topology_changes": 0,
+        "mesh_changes": 0,
+        "byte_changes": 10,
+        "max_drift": [
+          1.985125607006921e-06,
+          2.942649359738425e-06,
+          2.942649359738425e-06,
+          2.942649359738425e-06
+        ]
+      },
+      "valid": 10,
+      "positive": 2
+    },
+    "move": {
+      "before": {
+        "count": 30,
+        "topology_changes": 0,
+        "mesh_changes": 0,
+        "byte_changes": 28,
+        "max_drift": [
+          1.2726932766327081e-05,
+          1.2726932766327081e-05,
+          1.2726932766327081e-05,
+          1.2726932766327081e-05
+        ]
+      },
+      "new": {
+        "count": 30,
+        "topology_changes": 0,
+        "mesh_changes": 0,
+        "byte_changes": 28,
+        "max_drift": [
+          1.2726932766327081e-05,
+          1.2726932766327081e-05,
+          1.2726932766327081e-05,
+          1.2726932766327081e-05
+        ]
+      },
+      "valid": 30,
+      "positive": 12
+    },
+    "shift": {
+      "before": {
+        "count": 10,
+        "topology_changes": 0,
+        "mesh_changes": 4,
+        "byte_changes": 8,
+        "max_drift": [
+          5.195719268158427e-07,
+          5.19571813129005e-07,
+          5.195720405026805e-07,
+          5.195720405026805e-07
+        ]
+      },
+      "new": {
+        "count": 10,
+        "topology_changes": 0,
+        "mesh_changes": 0,
+        "byte_changes": 8,
+        "max_drift": [
+          5.195719268158427e-07,
+          5.19571813129005e-07,
+          5.195720405026805e-07,
+          5.195720405026805e-07
+        ]
+      },
+      "valid": 10,
+      "positive": 10
+    }
+  },
+  "tests": [
+    "test tests::rounded_rims_preserve_height_rows_within_precision ... ok"
+  ],
+  "changed": [],
+  "identical_step_files_vs_172": 400,
+  "hash_changes": 86,
+  "mesh_count_changes_vs_172": 36,
+  "fourth": {
+    "fit": {
+      "n": 50,
+      "raw": 42,
+      "local": 50,
+      "volume": 1.709758879542278e-05,
+      "samples": 8800,
+      "gap": 1.4365971013700078e-06
+    },
+    "cq": {
+      "n": 10,
+      "raw": 2,
+      "local": 10,
+      "volume": 0.01649447744864574,
+      "samples": 1672,
+      "gap": 0.0004685479216183695
+    },
+    "move": {
+      "n": 30,
+      "raw": 6,
+      "local": 30,
+      "volume": 2.1217030450770835e-05,
+      "samples": 5280,
+      "gap": 1.3172125030664576e-06
+    },
+    "shift": {
+      "n": 10,
+      "raw": 10,
+      "local": 10,
+      "volume": 1.591947420820361e-05,
+      "samples": 1760,
+      "gap": 5.838834453967277e-07
+    }
+  },
+  "raw_failures": [
+    "cq22.step",
+    "cq23.step",
+    "cq24.step",
+    "cq25.step",
+    "cq26.step",
+    "cq27.step",
+    "cq28.step",
+    "cq29.step",
+    "fit22_1000000000.step",
+    "fit23_1000000000.step",
+    "fit24_1000000000.step",
+    "fit25_1000000000.step",
+    "fit26_1000000000.step",
+    "fit27_1000000000.step",
+    "fit28_1000000000.step",
+    "fit29_1000000000.step",
+    "move22_15.step",
+    "move22_16.step",
+    "move22_17.step",
+    "move23_15.step",
+    "move23_16.step",
+    "move23_17.step",
+    "move24_15.step",
+    "move24_16.step",
+    "move24_17.step",
+    "move25_15.step",
+    "move25_16.step",
+    "move25_17.step",
+    "move26_15.step",
+    "move26_16.step",
+    "move26_17.step",
+    "move27_15.step",
+    "move27_16.step",
+    "move27_17.step",
+    "move28_15.step",
+    "move28_16.step",
+    "move28_17.step",
+    "move29_15.step",
+    "move29_16.step",
+    "move29_17.step"
+  ],
+  "local_failures": [],
+  "source": {
+    "source_error": 0.02423027303041181,
+    "first_change": 0.01039385046260577,
+    "later_change": 1.6900781929507502e-06,
+    "change": 0.01039385046260577,
+    "source": 0.0006327822568823223,
+    "first": 4.0092612422002877e-07,
+    "control": 0.0005047157524949291,
+    "initial": 0.0006327616445099949,
+    "vertices": 0.0004685479216183695
+  }
+}

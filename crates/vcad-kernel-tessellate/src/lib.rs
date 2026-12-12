@@ -5734,6 +5734,17 @@ fn tessellate_ruled_two_chain(
     // points interpolate exactly onto the surface; the rails stay verbatim.
     let flat = |c: &[(f64, f64)]| c.iter().all(|p| (p.1 - c[0].1).abs() < 1e-9);
     let rows = height_rows.max(1) as usize;
+    // Allow one nanometre of tangential mismatch on rounded rims,
+    // increasing with the coordinate ulp, up to the same angular
+    // limit used above for connector steps. Preserve both rims.
+    let world = cyl
+        .center
+        .x
+        .abs()
+        .max(cyl.center.y.abs())
+        .max(cyl.center.z.abs());
+    let linear = (16.0 * f64::EPSILON * world).clamp(1e-6, 1e-5);
+    let paired_tol = (linear / cyl.radius.abs().max(1e-12)).clamp(1e-7, SPIKE_U);
     if rows > 1
         && pts_a.len() == pts_b.len()
         && chain_a.len() == chain_b.len()
@@ -5742,7 +5753,7 @@ fn tessellate_ruled_two_chain(
         && chain_a
             .iter()
             .zip(chain_b.iter())
-            .all(|(a, b)| (a.0 - b.0).abs() <= 1e-7)
+            .all(|(a, b)| (a.0 - b.0).abs() <= paired_tol)
     {
         // Keep the straight generators at the ends of an open strip
         // unsplit, just like the grid path. Its planar neighbours use
@@ -10812,6 +10823,51 @@ pub fn repair_watertightness(mesh: &mut TriangleMesh) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn rounded_rims_preserve_height_rows_within_precision() {
+        for (world, offset, paired) in [
+            (0., 3e-7, true),
+            (0., 2e-6, false),
+            (1e9, 2e-6, true),
+            (1e9, 2e-5, false),
+        ] {
+            let mut cyl = vcad_kernel_geom::CylinderSurface::new(1.25);
+            cyl.center.x = world;
+            let point = |i: i32, z: f64| {
+                let t = i as f64 * PI / 32.;
+                let u = 0.5 * t + z * offset * t.sin();
+                cyl.center + Vec3::new(cyl.radius * u.cos(), cyl.radius * u.sin(), z)
+            };
+            let rim: Vec<_> = (0..=32)
+                .map(|i| point(i, 0.))
+                .chain((0..=32).rev().map(|i| point(i, 1.)))
+                .collect();
+            let mut precise = vec![];
+            let mut rulings = vec![];
+            tessellate_ruled_two_chain(
+                &cyl,
+                &rim,
+                false,
+                128,
+                2,
+                false,
+                Some(&mut precise),
+                Some(&mut rulings),
+            )
+            .unwrap();
+            let count = if paired { 31 } else { 0 };
+            assert_eq!(rulings.len(), count, "world={world} offset={offset}");
+            assert_eq!(precise.len(), rim.len() + count);
+            for p in rim {
+                assert!(precise.contains(&p));
+            }
+            for (mid, a, b, t) in rulings {
+                let p = precise[a as usize];
+                assert_eq!(precise[mid as usize], p + (precise[b as usize] - p) * t);
+            }
+        }
+    }
+
     #[test]
     fn explicit_resolution_can_exceed_the_adaptive_budget() {
         let mut p = TessellationParams::from_tolerances(Some(1e-8), None);

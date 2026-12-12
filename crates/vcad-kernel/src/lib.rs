@@ -2010,6 +2010,7 @@ impl Solid {
                 for (_id, vertex) in &mut new_brep.topology.vertices {
                     vertex.point = transform.apply_point(&vertex.point);
                 }
+                vcad_kernel_step::transform_step_curves(&mut new_brep.geometry, transform);
                 // Transform all surface definitions
                 for surface in &mut new_brep.geometry.surfaces {
                     *surface = surface.transform(transform);

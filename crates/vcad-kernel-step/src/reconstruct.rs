@@ -52,6 +52,8 @@ pub(crate) struct Segment {
 /// The analytic curve a chain was verified to lie on.
 #[derive(Debug, Clone)]
 pub(crate) enum ChainGeom {
+    /// The imported B-spline and whether the chain follows increasing parameter.
+    Spline(Box<vcad_kernel_nurbs::NurbsCurve>, bool),
     /// All chain vertices are collinear; the chain becomes one LINE edge.
     Line,
     /// All chain vertices lie on this circle. Chain-forward traversal is
@@ -165,7 +167,33 @@ pub(crate) fn plan_edge_merges(solid: &BRepSolid) -> EdgeMergePlan {
     };
 
     // Walk maximal chains through merge-through vertices.
+    let mut plan = EdgeMergePlan::default();
     let mut visited: HashMap<EdgeId, bool> = HashMap::new();
+    for curve in &solid.geometry.curves_3d {
+        let Some(trace) = (curve.as_ref() as &dyn std::any::Any)
+            .downcast_ref::<crate::spline_trace::SplineTrace>()
+        else {
+            continue;
+        };
+        let Some(chain) = trace.plan(topo) else {
+            continue;
+        };
+        if chain.edges.iter().any(|e| visited.contains_key(e))
+            || chain
+                .vertices
+                .iter()
+                .skip(1)
+                .take(chain.edges.len() - 1)
+                .any(|v| merge_through(*v).is_none())
+        {
+            continue;
+        }
+        for &e in &chain.edges {
+            visited.insert(e, true);
+            plan.edge_chain.insert(e, plan.chains.len());
+        }
+        plan.chains.push(chain);
+    }
     let mut raw_chains: Vec<(Vec<EdgeId>, Vec<VertexId>, bool)> = Vec::new();
     for (eid, ei) in &info {
         if visited.contains_key(eid) || ei.v0 == ei.v1 || ei.faces.is_none() {
@@ -227,8 +255,6 @@ pub(crate) fn plan_edge_merges(solid: &BRepSolid) -> EdgeMergePlan {
         }
     }
 
-    let mut plan = EdgeMergePlan::default();
-
     for (edges, vertices, closed) in raw_chains {
         let points: Vec<Point3> = vertices.iter().map(|v| topo.vertices[*v].point).collect();
         let geom = classify_chain(&points, closed);
@@ -276,7 +302,7 @@ pub(crate) fn plan_edge_merges(solid: &BRepSolid) -> EdgeMergePlan {
                     },
                 ]
             }
-            (ChainGeom::Line, true) => continue, // impossible; be safe
+            (ChainGeom::Line | ChainGeom::Spline(..), true) => continue, // impossible; be safe
         };
         let idx = plan.chains.len();
         for e in &edges {
@@ -574,7 +600,7 @@ fn single_closed_circle(solid: &BRepSolid, eid: EdgeId, v: VertexId) -> Option<C
     })
 }
 
-/// Drop any chain whose edges do not appear as one consecutive (cyclic) run
+/// Drop any chain whose edges do not appear as a consecutive (cyclic) run
 /// covering the whole chain in every loop that touches it. The writer replaces
 /// runs wholesale, so a fragmented appearance would corrupt that loop.
 fn validate_loop_consecutiveness(solid: &BRepSolid, plan: &mut EdgeMergePlan) {
@@ -603,6 +629,17 @@ fn validate_loop_consecutiveness(solid: &BRepSolid, plan: &mut EdgeMergePlan) {
             }
         }
         for (ci, (count, blocks)) in counts {
+            // A periodic face can use both sides of one seam. A retained
+            // spline verifies the entire forward run and its reversed
+            // twins, so two separate blocks must each be a full run.
+            let chain = &plan.chains[ci];
+            if matches!(chain.geom, ChainGeom::Spline(..))
+                && !chain.closed
+                && blocks == 2
+                && count == 2 * chain.edges.len()
+            {
+                continue;
+            }
             // blocks == 0 can only happen when EVERY half-edge in the loop
             // belongs to this chain (any non-member creates a transition), so
             // it is exactly the whole-loop case. The count guard applies in

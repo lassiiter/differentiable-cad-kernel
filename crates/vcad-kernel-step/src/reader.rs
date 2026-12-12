@@ -959,7 +959,10 @@ impl<'a> StepReader<'a> {
                     let edge = parse_edge_curve(self.file, oe.edge_id)?;
 
                     // Skip if already processed
-                    if self.half_edge_map.contains_key(&(edge.id, oe.orientation)) {
+                    let key = (edge.id, oe.orientation);
+                    if self.half_edge_map.contains_key(&key)
+                        || self.subdivided_edges.contains_key(&key)
+                    {
                         continue;
                     }
 
@@ -991,6 +994,7 @@ impl<'a> StepReader<'a> {
                     if needs_subdivision && !periodic {
                         self.subdivide_curved_edge(
                             &mut topo,
+                            &mut geom,
                             &edge,
                             &oe,
                             &curve.unwrap(),
@@ -1274,7 +1278,7 @@ impl<'a> StepReader<'a> {
             }
         }
 
-        // Chord subdivision loses the analytic curve but not the geometry —
+        // Topology uses chords even when the spline is retained separately —
         // note it once per solid rather than per face.
         let subdivided = self.subdivided_edges.len() / 2;
         if subdivided > 0 {
@@ -1295,6 +1299,7 @@ impl<'a> StepReader<'a> {
             for (_id, v) in &mut topo.vertices {
                 v.point = t.apply_point(&v.point);
             }
+            crate::transform_step_curves(&mut geom, &t);
             for surface in &mut geom.surfaces {
                 *surface = surface.transform(&t);
             }
@@ -1317,9 +1322,11 @@ impl<'a> StepReader<'a> {
     /// Subdivide a curved edge (circle, B-spline, or trimmed variant) into multiple
     /// segments by sampling intermediate points. This ensures loops with only 2
     /// vertices get enough points for tessellation.
+    #[allow(clippy::too_many_arguments)]
     fn subdivide_curved_edge(
         &mut self,
         topo: &mut Topology,
+        geom: &mut GeometryStore,
         edge: &crate::entities::topology::StepEdge,
         oe: &crate::entities::topology::StepOrientedEdge,
         curve: &StepCurve,
@@ -1327,7 +1334,20 @@ impl<'a> StepReader<'a> {
         end_v: u64,
     ) {
         // Compute sample parameters [t_start, ..., t_end]
-        let mid_pts = self.sample_curve_intermediates(topo, curve, edge, oe, start_v, end_v);
+        let trace = crate::spline_trace::SplineTrace::from_curve(
+            curve,
+            topo.vertices[self.vertex_map[&start_v]].point,
+            topo.vertices[self.vertex_map[&end_v]].point,
+            oe.orientation == edge.same_sense,
+        );
+        let mid_pts = if let Some(spline) = &trace {
+            let n = spline.segments(CURVE_SAMPLE_COUNT + 1);
+            (1..n)
+                .map(|i| topo.add_vertex(spline.sample(i, n)))
+                .collect()
+        } else {
+            self.sample_curve_intermediates(topo, curve, edge, oe, start_v, end_v)
+        };
 
         let start_vid = self.vertex_map[&start_v];
         let end_vid = self.vertex_map[&end_v];
@@ -1362,6 +1382,10 @@ impl<'a> StepReader<'a> {
             topo.add_edge(fwd_he, rev_he);
         }
 
+        if let Some(mut trace) = trace {
+            trace.chain = fwd_chain.clone();
+            geom.add_curve_3d(Box::new(trace));
+        }
         self.subdivided_edges
             .insert((edge.id, oe.orientation), fwd_chain);
         self.subdivided_edges

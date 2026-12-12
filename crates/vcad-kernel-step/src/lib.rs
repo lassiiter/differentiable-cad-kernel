@@ -50,6 +50,8 @@ mod error;
 mod pmi;
 mod reader;
 mod reconstruct;
+mod spline_trace;
+pub use spline_trace::transform_step_curves;
 mod style;
 mod writer;
 

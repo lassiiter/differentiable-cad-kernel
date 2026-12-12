@@ -1361,10 +1361,12 @@ pub enum CurveKind {
     Line,
     /// Circle.
     Circle,
+    /// Polynomial or rational B-spline.
+    BSpline,
 }
 
 /// A parametric curve in 3D space.
-pub trait Curve3d: Send + Sync + std::fmt::Debug {
+pub trait Curve3d: Send + Sync + std::fmt::Debug + std::any::Any {
     /// Evaluate the curve at parameter `t` to get a 3D point.
     fn evaluate(&self, t: f64) -> Point3;
 

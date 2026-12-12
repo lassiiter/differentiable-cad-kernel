@@ -1,5 +1,7 @@
 # Replaying ignored Rust cases against OpenCASCADE
 
+[Shared spline trims](trim.md) checks STEP edge and volume preservation after cuts, repeated exports, pose changes and metre scaling.
+
 [Local spline refinement](local.md) revisits the two 0.0001 mm misses, compares remeshing with frozen derivatives and tests recovery from volume and height.
 
 [Adaptive spline meshes](adaptive.md) checks edge deviations, seam closure, motion and the automatic refinement limit against OCCT.

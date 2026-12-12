@@ -903,6 +903,135 @@ impl<'a> StepWriter<'a> {
         Some((c, r, Dir3::new_normalize(u.cross(v))))
     }
 
+    fn write_spline(
+        &mut self,
+        curve: &vcad_kernel_nurbs::NurbsCurve,
+        uv: Option<&[[f64; 2]]>,
+    ) -> u64 {
+        let mut points = Vec::new();
+        for (i, pole) in curve.control_points.iter().enumerate() {
+            let id = self.alloc_id();
+            if let Some(coords) = uv {
+                let [u, v] = coords[i];
+                self.emit(id, &format!("CARTESIAN_POINT('',({u:.16E},{v:.16E}))"));
+            } else {
+                self.emit(id, &write_cartesian_point(&pole.point, ""));
+            }
+            points.push(format!("#{id}"));
+        }
+        let refs = points.join(",");
+        let degree = curve.degree;
+        let (knots, mults) = compress_knots(&curve.knots);
+        let mults = mults
+            .iter()
+            .map(usize::to_string)
+            .collect::<Vec<_>>()
+            .join(",");
+        let knots = knots
+            .iter()
+            .map(|v| format!("{v:.16E}"))
+            .collect::<Vec<_>>()
+            .join(",");
+        let data = if curve.control_points.iter().all(|p| p.weight == 1.) {
+            format!("B_SPLINE_CURVE_WITH_KNOTS('',{degree},({refs}),.UNSPECIFIED.,.U.,.U.,({mults}),({knots}),.UNSPECIFIED.)")
+        } else {
+            let weights = curve
+                .control_points
+                .iter()
+                .map(|p| format!("{:.16E}", p.weight))
+                .collect::<Vec<_>>()
+                .join(",");
+            format!("( BOUNDED_CURVE() B_SPLINE_CURVE({degree},({refs}),.UNSPECIFIED.,.U.,.U.) B_SPLINE_CURVE_WITH_KNOTS(({mults}),({knots}),.UNSPECIFIED.) CURVE() GEOMETRIC_REPRESENTATION_ITEM() RATIONAL_B_SPLINE_CURVE(({weights})) REPRESENTATION_ITEM('') )")
+        };
+        let cid = self.alloc_id();
+        self.emit(cid, &data);
+        cid
+    }
+
+    // An affine parameterization maps a rational control polygon by the
+    // same affine transform. Providing the resulting pcurve avoids a
+    // second approximation when a STEP importer projects the 3D curve.
+    fn affine_trim(
+        &self,
+        index: usize,
+        curve: &vcad_kernel_nurbs::NurbsCurve,
+    ) -> Option<Vec<[f64; 2]>> {
+        let s = self.solid.geometry.surfaces[index]
+            .as_any()
+            .downcast_ref::<BSplineSurface>()?;
+        if (s.degree_u, s.degree_v, s.n_u, s.n_v) != (1, 1, 2, 2) {
+            return None;
+        }
+        let p = &s.control_points;
+        let u = p[1] - p[0];
+        let v = p[2] - p[0];
+        if (p[3] - p[0] - u - v).norm() > 1e-10 {
+            return None;
+        }
+        let n = u.cross(v);
+        let n2 = n.dot(n);
+        if n2 <= 1e-20 || !n2.is_finite() {
+            return None;
+        }
+        let ((ua, ub), (va, vb)) = s.parameter_domain();
+        curve
+            .control_points
+            .iter()
+            .map(|pole| {
+                let x = pole.point - p[0];
+                let a = x.cross(v).dot(n) / n2;
+                let b = u.cross(x).dot(n) / n2;
+                ((x - u * a - v * b).norm() < 1e-8)
+                    .then_some([ua + (ub - ua) * a, va + (vb - va) * b])
+            })
+            .collect()
+    }
+
+    fn write_spline_edge(
+        &mut self,
+        edge: EdgeId,
+        curve: &vcad_kernel_nurbs::NurbsCurve,
+        forward: bool,
+        start: u64,
+        end: u64,
+    ) -> (u64, bool) {
+        let mut cid = self.write_spline(curve, None);
+        let (a, b) = self.solid.topology.edge_faces(edge);
+        let mut refs = Vec::new();
+        if a != b {
+            for face in [a, b].into_iter().flatten() {
+                let idx = self.solid.topology.faces[face].surface_index;
+                if let Some(points) = self.affine_trim(idx, curve) {
+                    let pc = self.write_spline(curve, Some(&points));
+                    let ctx = self.alloc_id();
+                    self.emit(ctx,"( GEOMETRIC_REPRESENTATION_CONTEXT(2) PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE','') )");
+                    let rep = self.alloc_id();
+                    self.emit(
+                        rep,
+                        &format!("DEFINITIONAL_REPRESENTATION('',(#{pc}),#{ctx})"),
+                    );
+                    let id = self.alloc_id();
+                    self.emit(
+                        id,
+                        &format!("PCURVE('',#{},#{rep})", self.surface_map[&idx]),
+                    );
+                    refs.push(format!("#{id}"));
+                }
+            }
+        }
+        if !refs.is_empty() {
+            let id = self.alloc_id();
+            self.emit(
+                id,
+                &format!("SURFACE_CURVE('',#{cid},({}),.CURVE_3D.)", refs.join(",")),
+            );
+            cid = id;
+        }
+        let eid = self.alloc_id();
+        self.emit(eid, &write_edge_curve("", start, end, cid, forward));
+        (eid, true)
+    }
+
     fn write_edges(&mut self) -> Result<(), StepError> {
         let topo = &self.solid.topology;
 
@@ -1004,6 +1133,13 @@ impl<'a> StepWriter<'a> {
                 let (end_vertex, _end_pt) =
                     self.resolve_seg_end(seg.end, chain, &mut synth_vertex_ids);
                 let id = match &chain.geom {
+                    ChainGeom::Spline(curve, forward) => self.write_spline_edge(
+                        chain.edges[0],
+                        curve,
+                        *forward,
+                        start_vertex,
+                        end_vertex,
+                    ),
                     ChainGeom::Line => {
                         let end_pt = match seg.end {
                             SegEnd::Topo(v) => self.solid.topology.vertices[v].point,
@@ -1486,7 +1622,7 @@ impl<'a> StepWriter<'a> {
                 }
                 Some((center, radius, normal))
             }
-            ChainGeom::Line => None,
+            ChainGeom::Line | ChainGeom::Spline(..) => None,
         }
     }
 
@@ -1818,7 +1954,7 @@ impl<'a> StepWriter<'a> {
                         self.write_arc_edge_curve(sv, ev, points[0], center, radius, normal)
                     ];
                 }
-                None => {}
+                Some(ChainGeom::Spline(..)) | None => {}
             }
         }
         self.write_orphan_fallback(hes)

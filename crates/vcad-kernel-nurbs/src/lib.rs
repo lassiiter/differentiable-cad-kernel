@@ -355,9 +355,7 @@ impl vcad_kernel_geom::Curve3d for BSplineCurve {
     }
 
     fn curve_type(&self) -> CurveKind {
-        // B-splines don't map to Line or Circle — we'd need a new variant
-        // For now, report as Line (general curve)
-        CurveKind::Line
+        CurveKind::BSpline
     }
 
     fn clone_box(&self) -> Box<dyn vcad_kernel_geom::Curve3d> {
@@ -999,7 +997,7 @@ impl vcad_kernel_geom::Curve3d for NurbsCurve {
     }
 
     fn curve_type(&self) -> CurveKind {
-        CurveKind::Circle // NURBS can represent circles exactly
+        CurveKind::BSpline
     }
 
     fn clone_box(&self) -> Box<dyn vcad_kernel_geom::Curve3d> {

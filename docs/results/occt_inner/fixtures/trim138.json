@@ -1,0 +1,2430 @@
+{
+  "ocp": "7.9.3.1",
+  "cadquery": "2.8.0",
+  "rows": [
+    {
+      "name": "whole",
+      "index": 0,
+      "source": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 6,
+        "edges": 12,
+        "volume": 1066.6666666666822,
+        "tight": [
+          1066.666666666682,
+          1.1102230246251568e-16
+        ]
+      },
+      "exact": 1066.6666666666667,
+      "sha256": "277f01b39f1ddac10c75b652faa0d9d633ebe392b9cd0790c80c3a7ea8010c81",
+      "before": [
+        {
+          "part": 0,
+          "clean": true,
+          "faces": 6,
+          "edges": 12,
+          "unused": 0,
+          "points": 8
+        },
+        {
+          "display": 0,
+          "n": 24,
+          "v": 1066.2993965505766,
+          "nodes": 633,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 24,
+          "v": 1066.2994085829903,
+          "nodes": 633,
+          "bad": 0
+        },
+        {
+          "display": 0,
+          "n": 64,
+          "v": 1066.6146520867476,
+          "nodes": 4233,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 64,
+          "v": 1066.614653600629,
+          "nodes": 4233,
+          "bad": 0
+        },
+        {
+          "display": 0,
+          "n": 128,
+          "v": 1066.653651921485,
+          "nodes": 16649,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 128,
+          "v": 1066.6536504083151,
+          "nodes": 16649,
+          "bad": 0
+        }
+      ],
+      "after": [
+        {
+          "part": 0,
+          "clean": true,
+          "faces": 6,
+          "edges": 12,
+          "unused": 0,
+          "points": 8
+        },
+        {
+          "display": 0,
+          "n": 24,
+          "v": 1066.2993965505766,
+          "nodes": 633,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 24,
+          "v": 1066.2994085829903,
+          "nodes": 633,
+          "bad": 0
+        },
+        {
+          "display": 0,
+          "n": 64,
+          "v": 1066.6146520867476,
+          "nodes": 4233,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 64,
+          "v": 1066.614653600629,
+          "nodes": 4233,
+          "bad": 0
+        },
+        {
+          "display": 0,
+          "n": 128,
+          "v": 1066.653651921485,
+          "nodes": 16649,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 128,
+          "v": 1066.6536504083151,
+          "nodes": 16649,
+          "bad": 0
+        },
+        {
+          "repeat": 0,
+          "pass": 1,
+          "splines": 0,
+          "unused": 0,
+          "edges": 12
+        },
+        {
+          "repeat": 0,
+          "pass": 2,
+          "splines": 0,
+          "unused": 0,
+          "edges": 12
+        },
+        {
+          "repeat": 0,
+          "pass": 3,
+          "splines": 0,
+          "unused": 0,
+          "edges": 12
+        }
+      ],
+      "old": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 6,
+        "edges": 12,
+        "volume": 1066.666666666682,
+        "tight": [
+          1066.666666666682,
+          1.3322676295501111e-16
+        ],
+        "file": "whole_0_out.step",
+        "sha256": "4ddc8ca205fa0d64eefcc08faab12c750c16c44536b40e02552bc89f61161752",
+        "delta": 0.0,
+        "boundary": [
+          {
+            "count": 68,
+            "maximum": 0.0,
+            "rms": 0.0,
+            "worst": [
+              12.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "count": 68,
+            "maximum": 0.0,
+            "rms": 0.0,
+            "worst": [
+              12.0,
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "passed": true
+      },
+      "new": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 6,
+        "edges": 12,
+        "volume": 1066.666666666682,
+        "tight": [
+          1066.666666666682,
+          1.3322676295501111e-16
+        ],
+        "file": "whole_0_out.step",
+        "sha256": "4ddc8ca205fa0d64eefcc08faab12c750c16c44536b40e02552bc89f61161752",
+        "delta": 0.0,
+        "boundary": [
+          {
+            "count": 68,
+            "maximum": 0.0,
+            "rms": 0.0,
+            "worst": [
+              12.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "count": 68,
+            "maximum": 0.0,
+            "rms": 0.0,
+            "worst": [
+              12.0,
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "passed": true
+      },
+      "repeat": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 6,
+        "edges": 12,
+        "volume": 1066.666666666682,
+        "tight": [
+          1066.666666666682,
+          1.3322676295501111e-16
+        ],
+        "file": "whole_0_third.step",
+        "sha256": "83c86a3cb89bfa61557f2e77f8326572bf075283b4344afea0b78c3b5d00ab78",
+        "delta": 0.0,
+        "boundary": [
+          {
+            "count": 68,
+            "maximum": 0.0,
+            "rms": 0.0,
+            "worst": [
+              12.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "count": 68,
+            "maximum": 0.0,
+            "rms": 0.0,
+            "worst": [
+              12.0,
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "passed": true
+      },
+      "moved": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 6,
+        "edges": 12,
+        "volume": 1066.666666666682,
+        "tight": [
+          1066.666666666682,
+          1.3322676295501873e-16
+        ],
+        "file": "whole_0_pose.step",
+        "sha256": "46b607d5c1e29f3e26cd3b8526db5d1886080b6687524655a917106e2cfbfab6",
+        "delta": -2.2737367544323206e-13,
+        "boundary": [
+          {
+            "count": 68,
+            "maximum": 4.440892098500626e-15,
+            "rms": 2.249320035456185e-15,
+            "worst": [
+              11.310940342004368,
+              4.1323075160383675,
+              4.0
+            ]
+          },
+          {
+            "count": 68,
+            "maximum": 3.972054645195637e-15,
+            "rms": 2.1494317152661944e-15,
+            "worst": [
+              12.87386485596146,
+              0.4502881022286047,
+              4.0
+            ]
+          }
+        ],
+        "passed": true
+      }
+    },
+    {
+      "name": "rect",
+      "index": 0,
+      "source": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 10,
+        "edges": 24,
+        "volume": 871.2542879791515,
+        "tight": [
+          871.2543210311226,
+          2.3169871818264136e-16
+        ]
+      },
+      "exact": 871.2543209876544,
+      "sha256": "c421ce8d22a5271aa49681daee342c287991c7e942116db1fcd50f446a478c12",
+      "before": [
+        {
+          "part": 0,
+          "clean": true,
+          "faces": 10,
+          "edges": 92,
+          "unused": 72,
+          "points": 80
+        },
+        {
+          "display": 0,
+          "n": 24,
+          "v": 870.54105407294,
+          "nodes": 604,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 24,
+          "v": 870.5410579242157,
+          "nodes": 604,
+          "bad": 0
+        },
+        {
+          "display": 0,
+          "n": 64,
+          "v": 870.8665193114554,
+          "nodes": 759,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 64,
+          "v": 870.8665210080394,
+          "nodes": 759,
+          "bad": 0
+        },
+        {
+          "display": 0,
+          "n": 128,
+          "v": 871.0952819757559,
+          "nodes": 1222,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 128,
+          "v": 871.0952813521991,
+          "nodes": 1222,
+          "bad": 0
+        }
+      ],
+      "after": [
+        {
+          "part": 0,
+          "clean": true,
+          "faces": 10,
+          "edges": 164,
+          "unused": 0,
+          "points": 156
+        },
+        {
+          "display": 0,
+          "n": 24,
+          "v": 870.5370279647826,
+          "nodes": 713,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 24,
+          "v": 870.5370311666992,
+          "nodes": 713,
+          "bad": 0
+        },
+        {
+          "display": 0,
+          "n": 64,
+          "v": 870.8805232791659,
+          "nodes": 907,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 64,
+          "v": 870.880524139428,
+          "nodes": 907,
+          "bad": 0
+        },
+        {
+          "display": 0,
+          "n": 128,
+          "v": 871.098477410885,
+          "nodes": 1865,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 128,
+          "v": 871.0984755540129,
+          "nodes": 1865,
+          "bad": 0
+        },
+        {
+          "repeat": 0,
+          "pass": 1,
+          "splines": 4,
+          "unused": 0,
+          "edges": 164
+        },
+        {
+          "repeat": 0,
+          "pass": 2,
+          "splines": 4,
+          "unused": 0,
+          "edges": 164
+        },
+        {
+          "repeat": 0,
+          "pass": 3,
+          "splines": 4,
+          "unused": 0,
+          "edges": 164
+        }
+      ],
+      "old": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 10,
+        "edges": 56,
+        "volume": 871.2739707760398,
+        "tight": [
+          871.2739707760823,
+          4.668891473601326e-16
+        ],
+        "file": "rect_0_out.step",
+        "sha256": "e0af5762f91053f1d53abcfe0f7fe360ee5db5a2af31a72bbc791a2f49be4dd6",
+        "delta": 0.019649744959679083,
+        "boundary": [
+          {
+            "count": 136,
+            "maximum": 0.0036598996436121314,
+            "rms": 0.0009652130570112344,
+            "worst": [
+              5.486598106435027,
+              3.0,
+              9.667699504975246
+            ]
+          },
+          {
+            "count": 328,
+            "maximum": 0.0036721438101062196,
+            "rms": 0.0018381953061985593,
+            "worst": [
+              6.047609061438193,
+              3.0,
+              9.676222044481563
+            ]
+          }
+        ],
+        "passed": false
+      },
+      "new": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 10,
+        "edges": 24,
+        "volume": 871.2543180910783,
+        "tight": [
+          871.2543210023665,
+          2.9441248978358546e-16
+        ],
+        "file": "rect_0_out.step",
+        "sha256": "290fc6b68ce1f0450432d659c46d78574814ec0e916bddc16a5c479452e97821",
+        "delta": -2.875606242014328e-08,
+        "boundary": [
+          {
+            "count": 136,
+            "maximum": 0.0,
+            "rms": 0.0,
+            "worst": [
+              12.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "count": 136,
+            "maximum": 1.1102230246251565e-16,
+            "rms": 1.3463431760359522e-17,
+            "worst": [
+              3.0,
+              3.0,
+              0.926
+            ]
+          }
+        ],
+        "passed": true
+      },
+      "repeat": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 10,
+        "edges": 24,
+        "volume": 871.2543180910783,
+        "tight": [
+          871.2543210023665,
+          2.9441248978358546e-16
+        ],
+        "file": "rect_0_third.step",
+        "sha256": "9b3c18337c6faf22182d6832e64d13e6e90ec091888ed6e6eb3f79cf14217bcb",
+        "delta": -2.875606242014328e-08,
+        "boundary": [
+          {
+            "count": 136,
+            "maximum": 0.0,
+            "rms": 0.0,
+            "worst": [
+              12.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "count": 136,
+            "maximum": 1.1102230246251565e-16,
+            "rms": 1.3463431760359522e-17,
+            "worst": [
+              3.0,
+              3.0,
+              0.926
+            ]
+          }
+        ],
+        "passed": true
+      },
+      "moved": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 10,
+        "edges": 24,
+        "volume": 871.2543180910783,
+        "tight": [
+          871.254321002366,
+          3.3226988274256797e-16
+        ],
+        "file": "rect_0_pose.step",
+        "sha256": "c9a9c54abe09c408aef28edd786434fa9dbb245eb9c45242eca9fac87c8ec1a6",
+        "delta": -2.8756403480656445e-08,
+        "boundary": [
+          {
+            "count": 136,
+            "maximum": 4.440892098500626e-15,
+            "rms": 1.632631937404121e-15,
+            "worst": [
+              11.310940342004368,
+              4.1323075160383675,
+              4.0
+            ]
+          },
+          {
+            "count": 136,
+            "maximum": 3.972054645195637e-15,
+            "rms": 1.5548660811110466e-15,
+            "worst": [
+              12.87386485596146,
+              0.4502881022286047,
+              4.0
+            ]
+          }
+        ],
+        "passed": true
+      }
+    },
+    {
+      "name": "metres",
+      "index": 0,
+      "source": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 10,
+        "edges": 24,
+        "volume": 871.2542879792547,
+        "tight": [
+          871.254321031226,
+          3.322698826977262e-16
+        ]
+      },
+      "exact": 871.2543209876544,
+      "sha256": "8857d41f705c35f725eb9e4a956f1ba79d9f7f0c91c654a5f842f8a375271be3",
+      "before": [
+        {
+          "part": 0,
+          "clean": true,
+          "faces": 10,
+          "edges": 92,
+          "unused": 72,
+          "points": 80
+        },
+        {
+          "display": 0,
+          "n": 24,
+          "v": 870.5572521650621,
+          "nodes": 603,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 24,
+          "v": 870.5572559527981,
+          "nodes": 603,
+          "bad": 0
+        },
+        {
+          "display": 0,
+          "n": 64,
+          "v": 870.8667104387338,
+          "nodes": 761,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 64,
+          "v": 870.8667120541654,
+          "nodes": 761,
+          "bad": 0
+        },
+        {
+          "display": 0,
+          "n": 128,
+          "v": 871.091024047125,
+          "nodes": 1216,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 128,
+          "v": 871.0910234140742,
+          "nodes": 1216,
+          "bad": 0
+        }
+      ],
+      "after": [
+        {
+          "part": 0,
+          "clean": true,
+          "faces": 10,
+          "edges": 164,
+          "unused": 0,
+          "points": 156
+        },
+        {
+          "display": 0,
+          "n": 24,
+          "v": 870.5148192509058,
+          "nodes": 711,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 24,
+          "v": 870.5148224194392,
+          "nodes": 711,
+          "bad": 0
+        },
+        {
+          "display": 0,
+          "n": 64,
+          "v": 870.891881704379,
+          "nodes": 926,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 64,
+          "v": 870.8918821958042,
+          "nodes": 926,
+          "bad": 0
+        },
+        {
+          "display": 0,
+          "n": 128,
+          "v": 871.1084377236842,
+          "nodes": 1867,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 128,
+          "v": 871.1084363527681,
+          "nodes": 1867,
+          "bad": 0
+        },
+        {
+          "repeat": 0,
+          "pass": 1,
+          "splines": 4,
+          "unused": 0,
+          "edges": 164
+        },
+        {
+          "repeat": 0,
+          "pass": 2,
+          "splines": 4,
+          "unused": 0,
+          "edges": 164
+        },
+        {
+          "repeat": 0,
+          "pass": 3,
+          "splines": 4,
+          "unused": 0,
+          "edges": 164
+        }
+      ],
+      "old": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 10,
+        "edges": 56,
+        "volume": 871.2739707761352,
+        "tight": [
+          871.2739707761768,
+          4.0902211137637794e-16
+        ],
+        "file": "metres_0_out.step",
+        "sha256": "3e63f810955dddb63da268476be0390b1c8022cd5b0ea42c6318c3abee9cde95",
+        "delta": 0.01964974495081151,
+        "boundary": [
+          {
+            "count": 136,
+            "maximum": 0.003659899643613906,
+            "rms": 0.0009652130570112955,
+            "worst": [
+              5.486598106435027,
+              3.0,
+              9.667699504975248
+            ]
+          },
+          {
+            "count": 328,
+            "maximum": 0.0036721438101062196,
+            "rms": 0.0018381953061987447,
+            "worst": [
+              6.047609061438193,
+              3.0,
+              9.676222044481563
+            ]
+          }
+        ],
+        "passed": false
+      },
+      "new": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 10,
+        "edges": 24,
+        "volume": 871.2543180911656,
+        "tight": [
+          871.2543210024535,
+          3.322698827424325e-16
+        ],
+        "file": "metres_0_out.step",
+        "sha256": "237a04f8ecb6b7a2c80330d02b57474cabdd822b442108fde01f2e2d5d78aa23",
+        "delta": -2.8772547011612915e-08,
+        "boundary": [
+          {
+            "count": 136,
+            "maximum": 1.7763568394002505e-15,
+            "rms": 1.8655478282543342e-16,
+            "worst": [
+              8.0,
+              3.3925727666475933,
+              9.594039275901771
+            ]
+          },
+          {
+            "count": 136,
+            "maximum": 1.7763568394002505e-15,
+            "rms": 1.8703997163657422e-16,
+            "worst": [
+              8.0,
+              3.3925727666475933,
+              9.594039275901771
+            ]
+          }
+        ],
+        "passed": true
+      },
+      "repeat": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 10,
+        "edges": 24,
+        "volume": 871.2543180911656,
+        "tight": [
+          871.2543210024535,
+          3.322698827424325e-16
+        ],
+        "file": "metres_0_third.step",
+        "sha256": "c8dd73fa11265f5099bc4762670ccf4c8fbb00080458244cb03bec95ac848b13",
+        "delta": -2.8772547011612915e-08,
+        "boundary": [
+          {
+            "count": 136,
+            "maximum": 1.7763568394002505e-15,
+            "rms": 1.8655478282543342e-16,
+            "worst": [
+              8.0,
+              3.3925727666475933,
+              9.594039275901771
+            ]
+          },
+          {
+            "count": 136,
+            "maximum": 1.7763568394002505e-15,
+            "rms": 1.8703997163657422e-16,
+            "worst": [
+              8.0,
+              3.3925727666475933,
+              9.594039275901771
+            ]
+          }
+        ],
+        "passed": true
+      },
+      "moved": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 10,
+        "edges": 24,
+        "volume": 871.2543180911654,
+        "tight": [
+          871.2543210024534,
+          1.853589745461131e-16
+        ],
+        "file": "metres_0_pose.step",
+        "sha256": "31d7723180b5232b87b60b504f2a7b83ce3160fd71486201ed5ee903322556f8",
+        "delta": -2.8772547011612915e-08,
+        "boundary": [
+          {
+            "count": 136,
+            "maximum": 4.440892098500626e-15,
+            "rms": 1.6879836295783539e-15,
+            "worst": [
+              11.310940342004368,
+              4.1323075160383675,
+              4.0
+            ]
+          },
+          {
+            "count": 136,
+            "maximum": 3.972054645195637e-15,
+            "rms": 1.6122986537664671e-15,
+            "worst": [
+              12.87386485596146,
+              0.4502881022286047,
+              4.0
+            ]
+          }
+        ],
+        "passed": true
+      }
+    },
+    {
+      "name": "notch",
+      "index": 0,
+      "source": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 10,
+        "edges": 24,
+        "volume": 737.7876839163421,
+        "tight": [
+          737.7876543600738,
+          2.3169871818264136e-16
+        ]
+      },
+      "exact": 737.7876543209877,
+      "sha256": "65b1ac2142b523005447b51128bcbdbd18d362526a8b975a2d026c66a847d22c",
+      "before": [
+        {
+          "part": 0,
+          "clean": true,
+          "faces": 10,
+          "edges": 75,
+          "unused": 54,
+          "points": 64
+        },
+        {
+          "display": 0,
+          "n": 24,
+          "v": 737.1952536167971,
+          "nodes": 464,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 24,
+          "v": 737.1952580758011,
+          "nodes": 464,
+          "bad": 0
+        },
+        {
+          "display": 0,
+          "n": 64,
+          "v": 737.4573881012275,
+          "nodes": 621,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 64,
+          "v": 737.4573896174329,
+          "nodes": 621,
+          "bad": 0
+        },
+        {
+          "display": 0,
+          "n": 128,
+          "v": 737.6580035285419,
+          "nodes": 1073,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 128,
+          "v": 737.6580027498766,
+          "nodes": 1073,
+          "bad": 0
+        }
+      ],
+      "after": [
+        {
+          "part": 0,
+          "clean": true,
+          "faces": 10,
+          "edges": 165,
+          "unused": 0,
+          "points": 157
+        },
+        {
+          "display": 0,
+          "n": 24,
+          "v": 737.1571478885387,
+          "nodes": 572,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 24,
+          "v": 737.157152813147,
+          "nodes": 572,
+          "bad": 0
+        },
+        {
+          "display": 0,
+          "n": 64,
+          "v": 737.5282564117758,
+          "nodes": 804,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 64,
+          "v": 737.528258350979,
+          "nodes": 804,
+          "bad": 0
+        },
+        {
+          "display": 0,
+          "n": 128,
+          "v": 737.6818682737487,
+          "nodes": 1762,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 128,
+          "v": 737.6818671824266,
+          "nodes": 1762,
+          "bad": 0
+        },
+        {
+          "repeat": 0,
+          "pass": 1,
+          "splines": 3,
+          "unused": 0,
+          "edges": 165
+        },
+        {
+          "repeat": 0,
+          "pass": 2,
+          "splines": 3,
+          "unused": 0,
+          "edges": 165
+        },
+        {
+          "repeat": 0,
+          "pass": 3,
+          "splines": 3,
+          "unused": 0,
+          "edges": 165
+        }
+      ],
+      "old": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 10,
+        "edges": 48,
+        "volume": 737.8499301738647,
+        "tight": [
+          737.849930174884,
+          2.2226192027245884e-16
+        ],
+        "file": "notch_0_out.step",
+        "sha256": "aa1bfd44a45a42e3b18642ee0b3d2a8951e990af46bb23dddc7b2065324806bc",
+        "delta": 0.062275814810163865,
+        "boundary": [
+          {
+            "count": 136,
+            "maximum": 0.011120343188846778,
+            "rms": 0.002034476681527963,
+            "worst": [
+              8.0,
+              3.3317960033807816,
+              9.579882306683993
+            ]
+          },
+          {
+            "count": 280,
+            "maximum": 0.012060298924809585,
+            "rms": 0.004128123213633626,
+            "worst": [
+              8.0,
+              4.966143441057113,
+              9.765635825786703
+            ]
+          }
+        ],
+        "passed": false
+      },
+      "new": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 10,
+        "edges": 24,
+        "volume": 737.7876483796566,
+        "tight": [
+          737.7876543293622,
+          2.0039346786105337e-15
+        ],
+        "file": "notch_0_out.step",
+        "sha256": "d8911fae1b3f387d9b4dac9a726c8a649fbe586371d7b0b8d0ef88fe5f495ffe",
+        "delta": -3.07115897157928e-08,
+        "boundary": [
+          {
+            "count": 136,
+            "maximum": 2.220446049250313e-16,
+            "rms": 2.1287554742493176e-17,
+            "worst": [
+              8.0,
+              1.9272991170469038,
+              9.106382882328328
+            ]
+          },
+          {
+            "count": 136,
+            "maximum": 2.220446049250313e-16,
+            "rms": 2.6926863520719043e-17,
+            "worst": [
+              8.0,
+              1.9272991170469038,
+              9.106382882328328
+            ]
+          }
+        ],
+        "passed": true
+      },
+      "repeat": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 10,
+        "edges": 24,
+        "volume": 737.7876483796566,
+        "tight": [
+          737.7876543293622,
+          2.0039346786105337e-15
+        ],
+        "file": "notch_0_third.step",
+        "sha256": "529f0949b352e7e04c7138b6677ee94e2b670d97c38e875df69d47aead446f10",
+        "delta": -3.07115897157928e-08,
+        "boundary": [
+          {
+            "count": 136,
+            "maximum": 2.220446049250313e-16,
+            "rms": 2.1287554742493176e-17,
+            "worst": [
+              8.0,
+              1.9272991170469038,
+              9.106382882328328
+            ]
+          },
+          {
+            "count": 136,
+            "maximum": 2.220446049250313e-16,
+            "rms": 2.6926863520719043e-17,
+            "worst": [
+              8.0,
+              1.9272991170469038,
+              9.106382882328328
+            ]
+          }
+        ],
+        "passed": true
+      },
+      "moved": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 10,
+        "edges": 24,
+        "volume": 737.7876483821572,
+        "tight": [
+          737.7876543318628,
+          2.0056562719503026e-15
+        ],
+        "file": "notch_0_pose.step",
+        "sha256": "d0d6dc6a34fb02b17320a80e6a00bbbcc2909d9741cff437237013946dd0db6e",
+        "delta": -2.8211161406943575e-08,
+        "boundary": [
+          {
+            "count": 136,
+            "maximum": 4.440892098500626e-15,
+            "rms": 1.925153050793652e-15,
+            "worst": [
+              11.310940342004368,
+              4.1323075160383675,
+              4.0
+            ]
+          },
+          {
+            "count": 136,
+            "maximum": 4.189529226675416e-15,
+            "rms": 1.8678055239400797e-15,
+            "worst": [
+              8.449456298022078,
+              0.6363228098311473,
+              4.0
+            ]
+          }
+        ],
+        "passed": true
+      }
+    },
+    {
+      "name": "slot",
+      "index": 0,
+      "source": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 6,
+        "edges": 12,
+        "volume": 347.65429705362556,
+        "tight": [
+          347.65432096466,
+          7.754287879712507e-15
+        ]
+      },
+      "exact": 347.65432098765433,
+      "sha256": "caff0a696aa455cbfe54bb1cc06532e6ddeb6c000c68fd0aa38a50817506b6ef",
+      "before": [
+        {
+          "part": 0,
+          "clean": true,
+          "faces": 6,
+          "edges": 29,
+          "unused": 18,
+          "points": 24
+        },
+        {
+          "display": 0,
+          "n": 24,
+          "v": 347.47884338010914,
+          "nodes": 336,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 24,
+          "v": 347.4788442189809,
+          "nodes": 336,
+          "bad": 0
+        },
+        {
+          "display": 0,
+          "n": 64,
+          "v": 347.5418899008229,
+          "nodes": 430,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 64,
+          "v": 347.5418909740444,
+          "nodes": 430,
+          "bad": 0
+        },
+        {
+          "display": 0,
+          "n": 128,
+          "v": 347.61932369482196,
+          "nodes": 1032,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 128,
+          "v": 347.61932377994634,
+          "nodes": 1032,
+          "bad": 0
+        }
+      ],
+      "after": [
+        {
+          "part": 0,
+          "clean": true,
+          "faces": 6,
+          "edges": 83,
+          "unused": 0,
+          "points": 79
+        },
+        {
+          "display": 0,
+          "n": 24,
+          "v": 347.49052485260614,
+          "nodes": 393,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 24,
+          "v": 347.490526107955,
+          "nodes": 393,
+          "bad": 0
+        },
+        {
+          "display": 0,
+          "n": 64,
+          "v": 347.55958116136304,
+          "nodes": 497,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 64,
+          "v": 347.55958199578123,
+          "nodes": 497,
+          "bad": 0
+        },
+        {
+          "display": 0,
+          "n": 128,
+          "v": 347.62077245971415,
+          "nodes": 1010,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 128,
+          "v": 347.62077271347874,
+          "nodes": 1010,
+          "bad": 0
+        },
+        {
+          "repeat": 0,
+          "pass": 1,
+          "splines": 1,
+          "unused": 0,
+          "edges": 83
+        },
+        {
+          "repeat": 0,
+          "pass": 2,
+          "splines": 1,
+          "unused": 0,
+          "edges": 83
+        },
+        {
+          "repeat": 0,
+          "pass": 3,
+          "splines": 1,
+          "unused": 0,
+          "edges": 83
+        }
+      ],
+      "old": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 6,
+        "edges": 20,
+        "volume": 347.5694144618273,
+        "tight": [
+          347.56941446181645,
+          1.4516187388114202e-17
+        ],
+        "file": "slot_0_out.step",
+        "sha256": "a3f01791bb7f911fefdc19da700d5d979c6cdff5cc0e8cac5c74b6f85ed00430",
+        "delta": -0.08490650284352341,
+        "boundary": [
+          {
+            "count": 68,
+            "maximum": 0.02545146219740957,
+            "rms": 0.004529292494575582,
+            "worst": [
+              8.0,
+              5.0,
+              9.777777777778
+            ]
+          },
+          {
+            "count": 116,
+            "maximum": 0.02545146219740957,
+            "rms": 0.009514268667868222,
+            "worst": [
+              8.0,
+              5.000000000000002,
+              9.752326315580591
+            ]
+          }
+        ],
+        "passed": false
+      },
+      "new": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 6,
+        "edges": 12,
+        "volume": 347.65432115298205,
+        "tight": [
+          347.65432095218466,
+          7.751277674790257e-15
+        ],
+        "file": "slot_0_out.step",
+        "sha256": "0974c67057331107cb6793be29afebadb1839ae2d9c321908f100c3927bb9a1d",
+        "delta": -1.2475311450543813e-08,
+        "boundary": [
+          {
+            "count": 68,
+            "maximum": 0.0,
+            "rms": 0.0,
+            "worst": [
+              12.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "count": 68,
+            "maximum": 0.0,
+            "rms": 0.0,
+            "worst": [
+              12.0,
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "passed": true
+      },
+      "repeat": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 6,
+        "edges": 12,
+        "volume": 347.65432115298205,
+        "tight": [
+          347.65432095218466,
+          7.751277674790257e-15
+        ],
+        "file": "slot_0_third.step",
+        "sha256": "8f3a273c053b91e6ad4e8a74d6d3e0c25a0a7e7dd81ec3dd20cd37caafdb088e",
+        "delta": -1.2475311450543813e-08,
+        "boundary": [
+          {
+            "count": 68,
+            "maximum": 0.0,
+            "rms": 0.0,
+            "worst": [
+              12.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "count": 68,
+            "maximum": 0.0,
+            "rms": 0.0,
+            "worst": [
+              12.0,
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "passed": true
+      },
+      "moved": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 6,
+        "edges": 12,
+        "volume": 347.6543211529819,
+        "tight": [
+          347.6543209521845,
+          7.754287879712506e-15
+        ],
+        "file": "slot_0_pose.step",
+        "sha256": "a50ee3967b5bafd8ce8f322ca45c73bf5711d169674f53a21f1b8dcf05ec2627",
+        "delta": -1.2475425137381535e-08,
+        "boundary": [
+          {
+            "count": 68,
+            "maximum": 4.440892098500626e-15,
+            "rms": 2.6433623418355405e-15,
+            "worst": [
+              11.310940342004368,
+              4.1323075160383675,
+              4.0
+            ]
+          },
+          {
+            "count": 68,
+            "maximum": 3.972054645195637e-15,
+            "rms": 2.6994096742783357e-15,
+            "worst": [
+              12.87386485596146,
+              0.4502881022286047,
+              4.0
+            ]
+          }
+        ],
+        "passed": true
+      }
+    },
+    {
+      "name": "slot",
+      "index": 1,
+      "source": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 6,
+        "edges": 12,
+        "volume": 256.6666515251152,
+        "tight": [
+          256.6666666634178,
+          1.9006297576325278e-15
+        ]
+      },
+      "exact": 256.6666666666667,
+      "sha256": "caff0a696aa455cbfe54bb1cc06532e6ddeb6c000c68fd0aa38a50817506b6ef",
+      "before": [
+        {
+          "part": 1,
+          "clean": true,
+          "faces": 6,
+          "edges": 29,
+          "unused": 18,
+          "points": 24
+        },
+        {
+          "display": 1,
+          "n": 24,
+          "v": 256.54388435443536,
+          "nodes": 272,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 1,
+          "n": 24,
+          "v": 256.54388504691025,
+          "nodes": 272,
+          "bad": 0
+        },
+        {
+          "display": 1,
+          "n": 64,
+          "v": 256.5907451168439,
+          "nodes": 361,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 1,
+          "n": 64,
+          "v": 256.5907448626439,
+          "nodes": 361,
+          "bad": 0
+        },
+        {
+          "display": 1,
+          "n": 128,
+          "v": 256.6436200314656,
+          "nodes": 840,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 1,
+          "n": 128,
+          "v": 256.6435986620988,
+          "nodes": 834,
+          "bad": 0
+        }
+      ],
+      "after": [
+        {
+          "part": 1,
+          "clean": true,
+          "faces": 6,
+          "edges": 83,
+          "unused": 0,
+          "points": 79
+        },
+        {
+          "display": 1,
+          "n": 24,
+          "v": 256.56460507931104,
+          "nodes": 334,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 1,
+          "n": 24,
+          "v": 256.56460615510997,
+          "nodes": 334,
+          "bad": 0
+        },
+        {
+          "display": 1,
+          "n": 64,
+          "v": 256.5985031255077,
+          "nodes": 432,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 1,
+          "n": 64,
+          "v": 256.5985038983965,
+          "nodes": 432,
+          "bad": 0
+        },
+        {
+          "display": 1,
+          "n": 128,
+          "v": 256.64198352855294,
+          "nodes": 867,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 1,
+          "n": 128,
+          "v": 256.64198424900223,
+          "nodes": 867,
+          "bad": 0
+        },
+        {
+          "repeat": 1,
+          "pass": 1,
+          "splines": 1,
+          "unused": 0,
+          "edges": 83
+        },
+        {
+          "repeat": 1,
+          "pass": 2,
+          "splines": 1,
+          "unused": 0,
+          "edges": 83
+        },
+        {
+          "repeat": 1,
+          "pass": 3,
+          "splines": 1,
+          "unused": 0,
+          "edges": 83
+        }
+      ],
+      "old": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 6,
+        "edges": 20,
+        "volume": 256.60016745462576,
+        "tight": [
+          256.6001674531609,
+          2.537652627714643e-16
+        ],
+        "file": "slot_1_out.step",
+        "sha256": "3ce3955c8047254daca452d66a6ae568506d18450740eed055d21fe94f91d0c4",
+        "delta": -0.0664992102568931,
+        "boundary": [
+          {
+            "count": 68,
+            "maximum": 0.020640710641702142,
+            "rms": 0.0037775472478019643,
+            "worst": [
+              3.0,
+              5.0,
+              9.5
+            ]
+          },
+          {
+            "count": 116,
+            "maximum": 0.020640710641700366,
+            "rms": 0.008096676645989377,
+            "worst": [
+              3.0,
+              4.99999999999998,
+              9.4793592893583
+            ]
+          }
+        ],
+        "passed": false
+      },
+      "new": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 6,
+        "edges": 12,
+        "volume": 256.66666395586134,
+        "tight": [
+          256.66666664369274,
+          1.2729526464076052e-15
+        ],
+        "file": "slot_1_out.step",
+        "sha256": "952f5d0670ab9e6f2e6badde9c544c582f62521e7cb72ccd40b8bfb98a4315d4",
+        "delta": -1.9725064248632407e-08,
+        "boundary": [
+          {
+            "count": 68,
+            "maximum": 1.1102230246251565e-16,
+            "rms": 1.3463431760359522e-17,
+            "worst": [
+              3.0,
+              0.9281989682304951,
+              8.505226181809594
+            ]
+          },
+          {
+            "count": 68,
+            "maximum": 1.1102230246251565e-16,
+            "rms": 1.3463431760359522e-17,
+            "worst": [
+              3.0,
+              0.9281989682304951,
+              8.505226181809594
+            ]
+          }
+        ],
+        "passed": true
+      },
+      "repeat": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 6,
+        "edges": 12,
+        "volume": 256.66666395586134,
+        "tight": [
+          256.66666664369274,
+          1.2729526464076052e-15
+        ],
+        "file": "slot_1_third.step",
+        "sha256": "dc69b77a58a895e5be51fb5701783561df9ef5b68218944d0fbc708fe239efb9",
+        "delta": -1.9725064248632407e-08,
+        "boundary": [
+          {
+            "count": 68,
+            "maximum": 1.1102230246251565e-16,
+            "rms": 1.3463431760359522e-17,
+            "worst": [
+              3.0,
+              0.9281989682304951,
+              8.505226181809594
+            ]
+          },
+          {
+            "count": 68,
+            "maximum": 1.1102230246251565e-16,
+            "rms": 1.3463431760359522e-17,
+            "worst": [
+              3.0,
+              0.9281989682304951,
+              8.505226181809594
+            ]
+          }
+        ],
+        "passed": true
+      },
+      "moved": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 6,
+        "edges": 12,
+        "volume": 256.66666395981576,
+        "tight": [
+          256.6666666476471,
+          1.2729526464076063e-15
+        ],
+        "file": "slot_1_pose.step",
+        "sha256": "84202411ff10ee929f076591c56117a30beeb458ce10f45472aa1071ce87c34a",
+        "delta": -1.5770694972161436e-08,
+        "boundary": [
+          {
+            "count": 68,
+            "maximum": 1.9860273225978185e-15,
+            "rms": 6.291904040659177e-16,
+            "worst": [
+              2.2449344039538572,
+              2.4567370665397847,
+              4.0
+            ]
+          },
+          {
+            "count": 68,
+            "maximum": 2.808666774861361e-15,
+            "rms": 6.980240811967915e-16,
+            "worst": [
+              2.2449344039538555,
+              2.456737066539784,
+              4.0
+            ]
+          }
+        ],
+        "passed": true
+      }
+    },
+    {
+      "name": "round",
+      "index": 0,
+      "source": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 7,
+        "edges": 16,
+        "volume": 942.8553341327746,
+        "tight": [
+          942.8553366795672,
+          5.822142230433131e-16
+        ]
+      },
+      "exact": 942.8553366358583,
+      "sha256": "030531cf6492607e4dcec746bed06400fb652e587489de4448212b97a2787df0",
+      "before": [
+        {
+          "part": 0,
+          "clean": true,
+          "faces": 7,
+          "edges": 177,
+          "unused": 164,
+          "points": 169
+        },
+        {
+          "display": 0,
+          "n": 24,
+          "v": 942.89347510209,
+          "nodes": 1508,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 24,
+          "v": 942.8934777475223,
+          "nodes": 1508,
+          "bad": 0
+        },
+        {
+          "display": 0,
+          "n": 64,
+          "v": 943.1753578316268,
+          "nodes": 2139,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 64,
+          "v": 943.1753584009015,
+          "nodes": 2139,
+          "bad": 0
+        },
+        {
+          "display": 0,
+          "n": 128,
+          "v": 943.4018561314665,
+          "nodes": 3361,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 128,
+          "v": 943.4018555079961,
+          "nodes": 3361,
+          "bad": 0
+        }
+      ],
+      "after": [
+        {
+          "part": 0,
+          "clean": true,
+          "faces": 7,
+          "edges": 293,
+          "unused": 0,
+          "points": 288
+        },
+        {
+          "display": 0,
+          "n": 24,
+          "v": 942.811087414548,
+          "nodes": 2120,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 24,
+          "v": 942.8110890962945,
+          "nodes": 2120,
+          "bad": 0
+        },
+        {
+          "display": 0,
+          "n": 64,
+          "v": 942.872459418969,
+          "nodes": 4457,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 64,
+          "v": 942.8724603718138,
+          "nodes": 4457,
+          "bad": 0
+        },
+        {
+          "display": 0,
+          "n": 128,
+          "v": 943.2004235397598,
+          "nodes": 7312,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 128,
+          "v": 943.2004226596003,
+          "nodes": 7312,
+          "bad": 0
+        },
+        {
+          "repeat": 0,
+          "pass": 1,
+          "splines": 2,
+          "unused": 0,
+          "edges": 293
+        },
+        {
+          "repeat": 0,
+          "pass": 2,
+          "splines": 2,
+          "unused": 0,
+          "edges": 293
+        },
+        {
+          "repeat": 0,
+          "pass": 3,
+          "splines": 2,
+          "unused": 0,
+          "edges": 293
+        }
+      ],
+      "old": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 7,
+        "edges": 32,
+        "volume": 943.1808067310687,
+        "tight": [
+          943.1808067308901,
+          4.313066924169463e-16
+        ],
+        "file": "round_0_out.step",
+        "sha256": "e4cf3109a46f6672dbfb3c7cb91f12f3553b1576800087d6d4a4918ff8bdb214",
+        "delta": 0.3254700513228954,
+        "boundary": [
+          {
+            "count": 91,
+            "maximum": 0.05319221654193247,
+            "rms": 0.009384426640141457,
+            "worst": [
+              4.536627615609011,
+              6.752687550757598,
+              9.649895588619101
+            ]
+          },
+          {
+            "count": 187,
+            "maximum": 0.053428797036742,
+            "rms": 0.019649125469717164,
+            "worst": [
+              5.422188546325427,
+              6.9454383036377845,
+              9.671523936876229
+            ]
+          }
+        ],
+        "passed": false
+      },
+      "new": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 7,
+        "edges": 16,
+        "volume": 942.8553302846766,
+        "tight": [
+          942.8553367145711,
+          1.723659234616413e-16
+        ],
+        "file": "round_0_out.step",
+        "sha256": "81b252be0f86719ae265e63e78415b9f04ea4c5ba1a716c7561b447842bbfae4",
+        "delta": 3.500383627397241e-08,
+        "boundary": [
+          {
+            "count": 91,
+            "maximum": 4.440892098500626e-16,
+            "rms": 4.655319848376386e-17,
+            "worst": [
+              6.46773501828843,
+              3.2497174852944055,
+              9.744256034448597
+            ]
+          },
+          {
+            "count": 91,
+            "maximum": 4.440892098500626e-16,
+            "rms": 6.583616466758547e-17,
+            "worst": [
+              6.46773501828843,
+              3.2497174852944055,
+              9.744256034448597
+            ]
+          }
+        ],
+        "passed": true
+      },
+      "repeat": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 7,
+        "edges": 16,
+        "volume": 942.8553302846766,
+        "tight": [
+          942.8553367145711,
+          1.723659234616413e-16
+        ],
+        "file": "round_0_third.step",
+        "sha256": "214dc8a4df51b9b11ee77323d4adb6413b098c1aba870cce1e092b6be18bebf6",
+        "delta": 3.500383627397241e-08,
+        "boundary": [
+          {
+            "count": 91,
+            "maximum": 4.440892098500626e-16,
+            "rms": 4.655319848376386e-17,
+            "worst": [
+              6.46773501828843,
+              3.2497174852944055,
+              9.744256034448597
+            ]
+          },
+          {
+            "count": 91,
+            "maximum": 4.440892098500626e-16,
+            "rms": 4.655319848376386e-17,
+            "worst": [
+              6.46773501828843,
+              3.2497174852944055,
+              9.744256034448597
+            ]
+          }
+        ],
+        "passed": true
+      },
+      "moved": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 7,
+        "edges": 16,
+        "volume": 942.8553302846768,
+        "tight": [
+          942.8553367145711,
+          4.316210749114938e-16
+        ],
+        "file": "round_0_pose.step",
+        "sha256": "25a86ba6c04b535e7b1d1c558df3ee4bf2b56c40d1de0776f4a16fcbf126d536",
+        "delta": 3.500383627397241e-08,
+        "boundary": [
+          {
+            "count": 91,
+            "maximum": 4.440892098500626e-15,
+            "rms": 1.971000245604687e-15,
+            "worst": [
+              11.310940342004368,
+              4.1323075160383675,
+              4.0
+            ]
+          },
+          {
+            "count": 91,
+            "maximum": 3.972054645195637e-15,
+            "rms": 1.895792915743787e-15,
+            "worst": [
+              12.87386485596146,
+              0.4502881022286047,
+              4.0
+            ]
+          }
+        ],
+        "passed": true
+      }
+    },
+    {
+      "name": "nurbcyl",
+      "index": 0,
+      "source": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 3,
+        "edges": 3,
+        "volume": 171.1075700909485,
+        "tight": [
+          169.64600503120855,
+          4.687608326194886e-16
+        ]
+      },
+      "exact": 169.64600329384882,
+      "sha256": "ee4facbc6f34de9c44af08a157fa01c56559354b161c12c12625a6c9957b9d39",
+      "before": [
+        {
+          "part": 0,
+          "clean": true,
+          "faces": 3,
+          "edges": 54,
+          "unused": 54,
+          "points": 50
+        },
+        {
+          "display": 0,
+          "n": 24,
+          "v": 168.87447070914,
+          "nodes": 1234,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 24,
+          "v": 168.87447160928332,
+          "nodes": 1234,
+          "bad": 0
+        },
+        {
+          "display": 0,
+          "n": 64,
+          "v": 169.03047320229038,
+          "nodes": 1446,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 64,
+          "v": 169.0304737491629,
+          "nodes": 1446,
+          "bad": 0
+        },
+        {
+          "display": 0,
+          "n": 128,
+          "v": 169.06802405281613,
+          "nodes": 1607,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 128,
+          "v": 169.06802454233716,
+          "nodes": 1607,
+          "bad": 0
+        }
+      ],
+      "after": [
+        {
+          "part": 0,
+          "clean": true,
+          "faces": 3,
+          "edges": 297,
+          "unused": 0,
+          "points": 296
+        },
+        {
+          "display": 0,
+          "n": 24,
+          "v": 169.1255947567126,
+          "nodes": 1479,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 24,
+          "v": 169.12559432291178,
+          "nodes": 1479,
+          "bad": 0
+        },
+        {
+          "display": 0,
+          "n": 64,
+          "v": 169.4457680039585,
+          "nodes": 3446,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 64,
+          "v": 169.44576893161877,
+          "nodes": 3446,
+          "bad": 0
+        },
+        {
+          "display": 0,
+          "n": 128,
+          "v": 169.24750302410195,
+          "nodes": 4118,
+          "open": 0,
+          "excess": 0
+        },
+        {
+          "frozen": 0,
+          "n": 128,
+          "v": 169.24750305950502,
+          "nodes": 4118,
+          "bad": 0
+        },
+        {
+          "repeat": 0,
+          "pass": 1,
+          "splines": 3,
+          "unused": 0,
+          "edges": 297
+        },
+        {
+          "repeat": 0,
+          "pass": 2,
+          "splines": 3,
+          "unused": 0,
+          "edges": 297
+        },
+        {
+          "repeat": 0,
+          "pass": 3,
+          "splines": 3,
+          "unused": 0,
+          "edges": 297
+        }
+      ],
+      "old": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 3,
+        "edges": 13,
+        "volume": 171.13088214125773,
+        "tight": [
+          169.64603063833246,
+          2.0114768852677584e-17
+        ],
+        "file": "nurbcyl_0_out.step",
+        "sha256": "c13829fd79d39469c0fc8f190a160d4cf11911fc8b09d45f799e03471c021a1f",
+        "delta": 2.560712391641573e-05,
+        "boundary": [
+          {
+            "count": 17,
+            "maximum": 3.6415325450968745e-13,
+            "rms": 1.2981805135365452e-13,
+            "worst": [
+              -3.0,
+              -1.296148373815716e-12,
+              0.0
+            ]
+          },
+          {
+            "count": 77,
+            "maximum": 1.7740759205981785e-12,
+            "rms": 2.702477100696749e-13,
+            "worst": [
+              -2.785714285713627,
+              -1.113461233438647,
+              0.0
+            ]
+          }
+        ],
+        "passed": false
+      },
+      "new": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 3,
+        "edges": 3,
+        "volume": 171.1075700909485,
+        "tight": [
+          169.64600503120855,
+          4.769847068759706e-16
+        ],
+        "file": "nurbcyl_0_out.step",
+        "sha256": "337e6563264c4e17cf9b053872d171d5aafda04788669b2bf8bb02f88613f046",
+        "delta": 0.0,
+        "boundary": [
+          {
+            "count": 17,
+            "maximum": 8.881784197001252e-16,
+            "rms": 3.731095656508669e-16,
+            "worst": [
+              -0.9270509831268727,
+              2.853169548884568,
+              6.000000000000001
+            ]
+          },
+          {
+            "count": 17,
+            "maximum": 8.881784197001252e-16,
+            "rms": 3.731095656508669e-16,
+            "worst": [
+              -0.9270509831268727,
+              2.853169548884568,
+              6.000000000000001
+            ]
+          }
+        ],
+        "passed": true
+      },
+      "repeat": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 3,
+        "edges": 3,
+        "volume": 171.1075700909485,
+        "tight": [
+          169.64600503120855,
+          4.769847068759706e-16
+        ],
+        "file": "nurbcyl_0_third.step",
+        "sha256": "337e6563264c4e17cf9b053872d171d5aafda04788669b2bf8bb02f88613f046",
+        "delta": 0.0,
+        "boundary": [
+          {
+            "count": 17,
+            "maximum": 8.881784197001252e-16,
+            "rms": 3.731095656508669e-16,
+            "worst": [
+              -0.9270509831268727,
+              2.853169548884568,
+              6.000000000000001
+            ]
+          },
+          {
+            "count": 17,
+            "maximum": 8.881784197001252e-16,
+            "rms": 3.731095656508669e-16,
+            "worst": [
+              -0.9270509831268727,
+              2.853169548884568,
+              6.000000000000001
+            ]
+          }
+        ],
+        "passed": true
+      },
+      "moved": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 3,
+        "edges": 3,
+        "volume": 171.10757009094849,
+        "tight": [
+          169.64600503120855,
+          4.769847068759707e-16
+        ],
+        "file": "nurbcyl_0_pose.step",
+        "sha256": "1f94044e24be2de1edf67949b2a55306dc12dff92999087f1afc746fc8d17e81",
+        "delta": 0.0,
+        "boundary": [
+          {
+            "count": 17,
+            "maximum": 2.175583928816829e-15,
+            "rms": 1.1408620049840557e-15,
+            "worst": [
+              1.031822913026958,
+              -4.735871259333299,
+              10.000000000000002
+            ]
+          },
+          {
+            "count": 17,
+            "maximum": 1.831026719408895e-15,
+            "rms": 1.204205945063742e-15,
+            "worst": [
+              1.0318229130269578,
+              -4.7358712593333,
+              4.0
+            ]
+          }
+        ],
+        "passed": true
+      }
+    }
+  ],
+  "native": {
+    "valid": true,
+    "solids": 1,
+    "shells": 1,
+    "faces": 2328,
+    "edges": 3492,
+    "volume": 871.0954454674321,
+    "tight": [
+      871.095445467432,
+      4.457409750590762e-13
+    ]
+  },
+  "native_log": [
+    "native Some(\"`difference`: fell back to the mesh boolean: the B-rep result's volume disagreed grossly with the operands\")",
+    "native faces 2328"
+  ]
+}

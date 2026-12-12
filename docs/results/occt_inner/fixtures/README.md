@@ -1,5 +1,7 @@
 # Replaying ignored Rust cases against OpenCASCADE
 
+[OCCT derivative accuracy](occt_accuracy.md) resolves the 181 reference misses and checks 36 shapes at four step pairs.
+
 [Transverse cuts](transverse.md) extend the section tests to tilted stock, two independent slopes and the zero-tilt derivative limit.
 
 [Parallel cuts through ruled spline walls](prism.md) cover bores, bosses, disconnected results, island winding and finite-difference accuracy.

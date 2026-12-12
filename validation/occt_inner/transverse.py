@@ -36,7 +36,8 @@ LOCAL = (1e-5,5e-6)
 DIRECT = (.01,.005)
 
 
-def make(key,x,native):
+def make(key,x,native,*,occt_scale=1.):
+    assert occt_scale>0 and (not native or occt_scale==1.)
     if native:
         m = dcad.Model()
         x = [m.param(k,v) for k,v in zip(KEYS,x)]
@@ -61,6 +62,8 @@ def make(key,x,native):
         polygon = cq.Wire.makePolygon([(u,D/2,v) for u,v in pts],close=True)
         stock = cq.Solid.extrudeLinear(polygon,[],(0,-D,0))
         assert stock.isValid() and p.isValid()
+    if occt_scale!=1.:
+        p,stock = p.scale(occt_scale),stock.scale(occt_scale)
     if key in CLIP:
         lhs,rhs = (stock,p) if key=="reverse" else (p,stock)
         result = (lhs & rhs) if native else lhs.intersect(rhs)

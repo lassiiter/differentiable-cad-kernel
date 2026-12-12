@@ -18,7 +18,8 @@ X = [6.,4.,22.,5.,10.,-8.,10.]
 CASES = dict(clip=X,hole=X,bosses=X,ring=[5.,-3.,21.,5.,9.,11.,-13.],pair=X)
 
 
-def make(key,x,native):
+def make(key,x,native,*,occt_scale=1.):
+    assert occt_scale>0 and (not native or occt_scale==1.)
     w,d = tr.W,tr.D
     if native:
         m = dcad.Model()
@@ -40,6 +41,8 @@ def make(key,x,native):
     p = cq.Solid.extrudeLinear(rim(r),[rim(.4*r)] if key=="ring" else [],(dx,3,h))
     box = (cq.Solid.makeBox(w,d,t,(-w/2,-d/2,z))
            .rotate((0,0,0),(0,1,0),pitch).rotate((0,0,0),(1,0,0),roll))
+    if occt_scale!=1.:
+        p,box = p.scale(occt_scale),box.scale(occt_scale)
     if key in ("ring","clip"):
         s = p.intersect(box)
     elif key=="pair":

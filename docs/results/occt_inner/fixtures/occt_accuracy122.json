@@ -1,0 +1,404 @@
+{
+  "sha256": "ca37f6dce700cd03b1d936a4c9248ff9a58f412de068ed4a33fb223f8d2f8925",
+  "limits": {
+    "frozen": 1e-06,
+    "fresh": 1e-06,
+    "occt": 0.002,
+    "formula": 0.002,
+    "occt_fd": 1e-07
+  },
+  "steps": [
+    0.08,
+    0.04,
+    0.02,
+    0.01,
+    0.005
+  ],
+  "screen_failures": [
+    [
+      "pose",
+      "clip",
+      1000000.0
+    ]
+  ],
+  "100": {
+    "cases": 36,
+    "max_tol_mm": 1.0050000508422993e-07,
+    "max_vol": {
+      "ordinary": 5.952167612122139e-06,
+      "adaptive": 1.2937562132719904e-09
+    },
+    "replay": {
+      "mesh": {
+        "total": 280,
+        "miss": 0,
+        "worst": 0.00032496019272271236
+      },
+      "adaptive": {
+        "total": 280,
+        "miss": 72,
+        "worst": 2.967564373679288e-06
+      },
+      "refined": {
+        "total": 280,
+        "miss": 0,
+        "worst": 9.311630435604456e-09
+      }
+    },
+    "0.08": {
+      "ordinary": {
+        "total": 220,
+        "miss": 164,
+        "worst": 0.0005344014650349896
+      },
+      "adaptive": {
+        "total": 220,
+        "miss": 163,
+        "worst": 0.0005343976753128303
+      },
+      "formula": {
+        "total": 220,
+        "miss": 163,
+        "worst": 0.0005343976753726856
+      }
+    },
+    "0.04": {
+      "ordinary": {
+        "total": 220,
+        "miss": 157,
+        "worst": 0.00013356962314984333
+      },
+      "adaptive": {
+        "total": 220,
+        "miss": 148,
+        "worst": 0.00013357376614014197
+      },
+      "formula": {
+        "total": 220,
+        "miss": 148,
+        "worst": 0.00013357376610442182
+      },
+      "ordinary_richardson": {
+        "total": 220,
+        "miss": 87,
+        "worst": 1.5952099313265578e-05
+      },
+      "adaptive_richardson": {
+        "total": 220,
+        "miss": 0,
+        "worst": 3.4203700620586454e-08
+      },
+      "formula_richardson": {
+        "total": 220,
+        "miss": 0,
+        "worst": 3.4203668399983456e-08
+      },
+      "native": {
+        "total": 220,
+        "miss": 0,
+        "worst": 0.00042555564010648365
+      }
+    },
+    "0.02": {
+      "ordinary": {
+        "total": 220,
+        "miss": 143,
+        "worst": 3.341342602168556e-05
+      },
+      "adaptive": {
+        "total": 220,
+        "miss": 123,
+        "worst": 3.3391838796924184e-05
+      },
+      "formula": {
+        "total": 220,
+        "miss": 123,
+        "worst": 3.339183860432464e-05
+      },
+      "ordinary_richardson": {
+        "total": 220,
+        "miss": 92,
+        "worst": 3.435984821931193e-05
+      },
+      "adaptive_richardson": {
+        "total": 220,
+        "miss": 0,
+        "worst": 7.98942387802981e-09
+      },
+      "formula_richardson": {
+        "total": 220,
+        "miss": 0,
+        "worst": 2.137354182529804e-09
+      },
+      "native": {
+        "total": 220,
+        "miss": 0,
+        "worst": 0.0004255556449941195
+      }
+    },
+    "0.01": {
+      "ordinary": {
+        "total": 220,
+        "miss": 144,
+        "worst": 4.104001484570574e-05
+      },
+      "adaptive": {
+        "total": 220,
+        "miss": 82,
+        "worst": 8.347859491104226e-06
+      },
+      "formula": {
+        "total": 220,
+        "miss": 82,
+        "worst": 8.3478595398575e-06
+      },
+      "ordinary_richardson": {
+        "total": 220,
+        "miss": 107,
+        "worst": 4.762463616798662e-05
+      },
+      "adaptive_richardson": {
+        "total": 220,
+        "miss": 0,
+        "worst": 4.9703091065111945e-09
+      },
+      "formula_richardson": {
+        "total": 220,
+        "miss": 0,
+        "worst": 1.335143348536798e-10
+      },
+      "native": {
+        "total": 220,
+        "miss": 0,
+        "worst": 0.000425555634556228
+      }
+    },
+    "0.005": {
+      "ordinary": {
+        "total": 220,
+        "miss": 120,
+        "worst": 8.069891785176254e-05
+      },
+      "adaptive": {
+        "total": 220,
+        "miss": 19,
+        "worst": 2.0869589013449783e-06
+      },
+      "formula": {
+        "total": 220,
+        "miss": 19,
+        "worst": 2.086958611238874e-06
+      },
+      "ordinary_richardson": {
+        "total": 220,
+        "miss": 127,
+        "worst": 9.391855218709999e-05
+      },
+      "adaptive_richardson": {
+        "total": 220,
+        "miss": 0,
+        "worst": 9.311630435604456e-09
+      },
+      "formula_richardson": {
+        "total": 220,
+        "miss": 0,
+        "worst": 8.648143534628616e-11
+      },
+      "native": {
+        "total": 220,
+        "miss": 0,
+        "worst": 0.00042555565278106617
+      }
+    }
+  },
+  "1": {
+    "cases": 36,
+    "max_tol_mm": 5.000001000000001e-06,
+    "max_vol": {
+      "ordinary": 1.043866177496966e-05,
+      "adaptive": 8.118713594740257e-07
+    },
+    "replay": {
+      "mesh": {
+        "total": 280,
+        "miss": 0,
+        "worst": 0.0003249458900091566
+      },
+      "adaptive": {
+        "total": 280,
+        "miss": 116,
+        "worst": 3.5873740799274857e-06
+      },
+      "refined": {
+        "total": 280,
+        "miss": 66,
+        "worst": 4.7824993822942474e-06
+      }
+    },
+    "0.08": {
+      "ordinary": {
+        "total": 220,
+        "miss": 177,
+        "worst": 0.0005344494754711959
+      },
+      "adaptive": {
+        "total": 220,
+        "miss": 163,
+        "worst": 0.0005344004142813026
+      },
+      "formula": {
+        "total": 220,
+        "miss": 163,
+        "worst": 0.0005343976753726856
+      }
+    },
+    "0.04": {
+      "ordinary": {
+        "total": 220,
+        "miss": 177,
+        "worst": 0.00013414771722004167
+      },
+      "adaptive": {
+        "total": 220,
+        "miss": 151,
+        "worst": 0.00013357983261596607
+      },
+      "formula": {
+        "total": 220,
+        "miss": 148,
+        "worst": 0.00013357376610442182
+      },
+      "ordinary_richardson": {
+        "total": 220,
+        "miss": 131,
+        "worst": 1.5191561148952814e-05
+      },
+      "adaptive_richardson": {
+        "total": 220,
+        "miss": 9,
+        "worst": 2.2421657037696717e-07
+      },
+      "formula_richardson": {
+        "total": 220,
+        "miss": 0,
+        "worst": 3.4203668399983456e-08
+      },
+      "native": {
+        "total": 220,
+        "miss": 0,
+        "worst": 0.00042555997249420577
+      }
+    },
+    "0.02": {
+      "ordinary": {
+        "total": 220,
+        "miss": 163,
+        "worst": 3.3631651652488146e-05
+      },
+      "adaptive": {
+        "total": 220,
+        "miss": 128,
+        "worst": 3.3388089573770025e-05
+      },
+      "formula": {
+        "total": 220,
+        "miss": 123,
+        "worst": 3.339183860432464e-05
+      },
+      "ordinary_richardson": {
+        "total": 220,
+        "miss": 132,
+        "worst": 3.69453952468272e-05
+      },
+      "adaptive_richardson": {
+        "total": 220,
+        "miss": 18,
+        "worst": 2.6044536601451307e-07
+      },
+      "formula_richardson": {
+        "total": 220,
+        "miss": 0,
+        "worst": 2.137354182529804e-09
+      },
+      "native": {
+        "total": 220,
+        "miss": 0,
+        "worst": 0.00042553947206083466
+      }
+    },
+    "0.01": {
+      "ordinary": {
+        "total": 220,
+        "miss": 167,
+        "worst": 8.838878193030903e-05
+      },
+      "adaptive": {
+        "total": 220,
+        "miss": 103,
+        "worst": 8.341315160809156e-06
+      },
+      "formula": {
+        "total": 220,
+        "miss": 82,
+        "worst": 8.3478595398575e-06
+      },
+      "ordinary_richardson": {
+        "total": 220,
+        "miss": 139,
+        "worst": 0.00012277178185625767
+      },
+      "adaptive_richardson": {
+        "total": 220,
+        "miss": 53,
+        "worst": 7.80924743271072e-07
+      },
+      "formula_richardson": {
+        "total": 220,
+        "miss": 0,
+        "worst": 1.335143348536798e-10
+      },
+      "native": {
+        "total": 220,
+        "miss": 0,
+        "worst": 0.0004254774921866645
+      }
+    },
+    "0.005": {
+      "ordinary": {
+        "total": 220,
+        "miss": 144,
+        "worst": 0.0001813060228807173
+      },
+      "adaptive": {
+        "total": 220,
+        "miss": 65,
+        "worst": 3.5873740799274857e-06
+      },
+      "formula": {
+        "total": 220,
+        "miss": 19,
+        "worst": 2.086958611238874e-06
+      },
+      "ordinary_richardson": {
+        "total": 220,
+        "miss": 142,
+        "worst": 0.0002289467631223785
+      },
+      "adaptive_richardson": {
+        "total": 220,
+        "miss": 65,
+        "worst": 4.7824993822942474e-06
+      },
+      "formula_richardson": {
+        "total": 220,
+        "miss": 0,
+        "worst": 8.648143534628616e-11
+      },
+      "native": {
+        "total": 220,
+        "miss": 0,
+        "worst": 0.0004256335022147184
+      }
+    }
+  }
+}

@@ -46,7 +46,8 @@ def size(key):
     return (70,60) if key in PLATE else (48,40)
 
 
-def make(key,x,native):
+def make(key,x,native,*,occt_scale=1.):
+    assert occt_scale>0 and (not native or occt_scale==1.)
     w,d = size(key)
     if native:
         m = dcad.Model()
@@ -70,6 +71,8 @@ def make(key,x,native):
         p,box = pose(p),pose(box)
     if key == "mirrored":
         p = p.mirror((0,0,0),(0,1,0)) if native else p.mirror("XZ")
+    if occt_scale!=1.:
+        p,box = p.scale(occt_scale),box.scale(occt_scale)
     if key in CLIP:
         a,b = (box,p) if key=="reverse" else (p,box)
         result = (a & b) if native else a.intersect(b)

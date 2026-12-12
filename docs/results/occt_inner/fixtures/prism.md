@@ -2,6 +2,8 @@
 
 [All 16 baseline cases](prism_cut_solid119.json) stopped at an uncertified spline–plane intersection. [All 16 new cases](prism_cut_cross121.json) build, export and pass independent OCCT geometry checks. The [command record](prism_commands121.json) includes the intermediate edits, raw failures and PowerShell commands from the CAD root. The [summary](prism_report121.json) verifies the binary hashes and complete probe counts.
 
+[OCCT derivative accuracy](occt_accuracy.md) adds four refined differences for every parameter in these 16 cases.
+
 ## Construction and limits
 
 The [kernel](../../../../crates/vcad-kernel-booleans/src/prism.rs) recognizes a translated profile from the two cap planes, the wall topology and the spline controls. Each ruled panel has a linear second parameter with the same displacement between every pair of control points. Moving a cut parallel to the caps changes only the depth interval. A control row at a new depth is the original row translated by that fraction of the displacement.

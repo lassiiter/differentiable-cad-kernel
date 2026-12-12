@@ -620,10 +620,10 @@ mod tests {
             assert!((p - surface.evaluate(uv)).norm() < 1e-12);
             assert!((v - velocity * weight).norm() < 1e-12);
             assert!((a - acceleration * weight).norm() < 1e-12);
-            assert!(matches!(
-                crate::implicit::constraint_row_2(surface, &[], &[], &p, &v),
-                Err(DiffError::UnsupportedConstraint(kind)) if kind == surface.surface_type()
-            ));
+            let row =
+                crate::constraint_row_2(surface, &[seed(velocity)], &[seed(acceleration)], &p, &v)
+                    .unwrap();
+            assert!((row.gradient.dot(a) - row.rhs).abs() < 1e-12);
         }
     }
 

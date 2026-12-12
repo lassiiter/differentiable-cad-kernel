@@ -687,6 +687,37 @@ impl vcad_kernel_geom::Surface for BSplineSurface {
         self.parameter_domain()
     }
 
+    fn has_linear_boundary(&self) -> bool {
+        // A single clamped Bezier span has affine parameterization along
+        // an edge exactly when its boundary control polygon is uniformly
+        // spaced on the chord. Higher degrees retain adaptive refinement.
+        let span = |knots: &[f64], n: usize, p: usize| {
+            (1..=3).contains(&p)
+                && n == p + 1
+                && knots[..n].iter().all(|&k| k == knots[0])
+                && knots[n..].iter().all(|&k| k == knots[n])
+                && knots[n] > knots[0]
+        };
+        if !span(&self.knots_u, self.n_u, self.degree_u)
+            || !span(&self.knots_v, self.n_v, self.degree_v)
+        {
+            return false;
+        }
+        let linear = |a: usize, step: usize, n: usize| {
+            let p = self.control_points[a];
+            let d = self.control_points[a + (n - 1) * step] - p;
+            d.norm() > 1e-8
+                && (1..n - 1).all(|i| {
+                    let expected = p + d * (i as f64 / (n - 1) as f64);
+                    (self.control_points[a + i * step] - expected).norm() <= 1e-10
+                })
+        };
+        linear(0, 1, self.n_u)
+            && linear((self.n_v - 1) * self.n_u, 1, self.n_u)
+            && linear(0, self.n_u, self.n_v)
+            && linear(self.n_u - 1, self.n_u, self.n_v)
+    }
+
     fn surface_type(&self) -> SurfaceKind {
         SurfaceKind::BSpline
     }

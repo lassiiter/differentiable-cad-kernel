@@ -39,11 +39,9 @@
 //!   non-constant curvature terms. The same row sources supply material
 //!   carries, rotating tangent contacts and moving meridian constraints.
 //!
-//! What this computes, exactly: the volume second derivative with the node
-//! accelerations of plane/cylinder/sphere nodes carried in full. It is not a
-//! generic Hessian over many parameters (that is [`crate::gauss_newton_hvp`]'s
-//! job for least-squares QoIs) — it is `d²V/dθ²` along one seeded direction,
-//! with every term stated.
+//! The result is a directional second derivative on a fixed branch.
+//! Polynomial patches include motion in parameter space at intersections.
+//! At a crossed knot the neighboring limits must agree.
 
 use std::collections::HashMap;
 
@@ -298,8 +296,8 @@ fn acceleration_row(
 /// [`crate::evaluate_with_sensitivity`] (the same signature and anchor checks
 /// hold). The first-order path is identical to that function; the addition is
 /// the per-node acceleration `ẍ` (see the module docs for the kinematics).
-/// Every surface kind with an implicit form is supported — plane, cylinder,
-/// sphere, cone, and torus.
+/// Supports analytic quadrics, tori, bilinear surfaces and polynomial
+/// B-spline patches with fixed knots on smooth branches.
 pub fn evaluate_with_second_derivative(
     brep: &BRepSolid,
     plan: &FrozenPlan,

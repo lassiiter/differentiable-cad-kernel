@@ -1,5 +1,7 @@
 # Replaying ignored Rust cases against OpenCASCADE
 
+[Moving spline intersections](patch.md) checks acceleration against OCCT and recovers two hidden control heights from volume and first moment.
+
 [Angular acceleration](angular.md) covers moving trims, rotating fillets, sweep and orientation recovery, and OCCT comparisons on eight solids.
 
 [Rim motion and inverse fits](rim_motion.md) check moving seam derivatives, OCCT edge integrals and recovery of height and fillet radius.

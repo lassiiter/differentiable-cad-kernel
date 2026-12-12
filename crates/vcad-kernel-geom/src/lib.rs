@@ -54,6 +54,12 @@ pub trait Surface: Send + Sync + std::fmt::Debug {
     /// Parameter domain as `((u_min, u_max), (v_min, v_max))`.
     fn domain(&self) -> ((f64, f64), (f64, f64));
 
+    /// Whether all four natural boundary curves are affine in their
+    /// parameters. A mesher must still verify the actual trimming loops.
+    fn has_linear_boundary(&self) -> bool {
+        false
+    }
+
     /// The kind of this surface.
     fn surface_type(&self) -> SurfaceKind;
 

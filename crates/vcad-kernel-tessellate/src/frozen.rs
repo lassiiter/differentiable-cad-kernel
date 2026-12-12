@@ -1554,6 +1554,14 @@ fn tessellate_face_for_capture(
         );
     }
 
+    if surface.surface_type() == SurfaceKind::BSpline {
+        if let Some(mesh) = crate::whole_spline_grid(
+            topo, &brep.geometry, face_id, params, reversed, Some((precise, patch_uv)),
+        ) {
+            return mesh;
+        }
+    }
+
     if surface.surface_type() == SurfaceKind::Plane && topo.loop_len(face.outer_loop) <= 1 {
         return crate::tessellate_degenerate_cap(brep, face_id, params, reversed, Some(precise));
     }
@@ -1865,7 +1873,8 @@ fn capture_plan_inner(
             && topo.loop_len(face.outer_loop) == 3;
         // A cut may add a wall bordering an ordinary f32 pocket floor.
         // Only the sector strips share exact station coordinates.
-        let exact_grid = corner_grid || !rims.is_empty();
+        let exact_grid = corner_grid || !rims.is_empty()
+            || (face.bezier_grid.is_none() && !coords.is_empty());
         let vertex_tol = if exact_grid { 1e-8 } else { VERTEX_MATCH_TOL };
         for (v, mapped) in local_map.iter_mut().enumerate() {
             if !used[v] {
@@ -1895,6 +1904,12 @@ fn capture_plan_inner(
                     let start = ci.vertex_position(rim.start).ok_or(FrozenError::RecipeOutOfRange)?;
                     (NodeRecipe::PartialRim { vertex, start, fraction: rim.fraction }, p)
                 }
+                // A whole inset patch keeps four real topological corners.
+                // Preserve their incidence equations at both orders.
+                (Some(_), Some(idx)) if face.bezier_grid.is_none() => (
+                    NodeRecipe::TopoVertex { vertex: idx },
+                    topo.vertices[ci.vertices[idx as usize]].point,
+                ),
                 // The grid includes its boundary. Treat even a shared
                 // corner as a material spline sample: tangent panels do
                 // not supply independent implicit vertex equations.

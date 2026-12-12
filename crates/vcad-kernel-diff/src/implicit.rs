@@ -181,10 +181,7 @@ fn implicit_terms(
             //   x_dot = S_u u_dot + S_v v_dot + ∂S/∂θ(u0, v0)
             // Dotting with unit normal n ⊥ {S_u, S_v} kills (u_dot, v_dot) exactly:
             //   n · x_dot = n · (∂S/∂θ(u0, v0)), i.e. g_theta = -n · (∂S/∂θ).
-            let dom = surface.domain();
-            let n_grid = if kind == SurfaceKind::Bilinear { 2 } else { 4 };
-            let grid = vcad_kernel_geom::surface_sample_grid(surface, dom, n_grid);
-            let (uv, _) = vcad_kernel_geom::invert_surface_point(surface, dom, x, None, &grid, 1e-12);
+            let uv = patch_uv(surface, x);
             let q = surface.evaluate(uv);
             let n_raw = surface.d_du(uv).cross(surface.d_dv(uv));
             let n_len = n_raw.norm();
@@ -341,6 +338,124 @@ pub(crate) fn tangency_rows_with_plane_seeds(
     }
 }
 
+// All constraint orders must refer to the same preimage. Keep the
+// first-order search tolerance even when only the curvature is requested.
+fn patch_uv(surface: &dyn Surface, x: &Point3) -> vcad_kernel_math::Point2 {
+    let dom = surface.domain();
+    let n = if surface.surface_type() == SurfaceKind::Bilinear {
+        2
+    } else {
+        4
+    };
+    let grid = vcad_kernel_geom::surface_sample_grid(surface, dom, n);
+    vcad_kernel_geom::invert_surface_point(surface, dom, x, None, &grid, 1e-12).0
+}
+
+// At a sliding intersection x = S(u(t),v(t),t), the normal projection
+// eliminates u'' and v''. It does not eliminate the parameter-space
+// curvature or the two mixed terms from moving control points.
+fn patch_row_2(
+    surface: &dyn Surface,
+    vel: &[SurfaceSeed],
+    acc: &[SurfaceSeed],
+    x: &Point3,
+    xdot: &Vec3,
+) -> Result<ConstraintRow, DiffError> {
+    use crate::DualSurface2;
+    use tang::Dual;
+    let kind = surface.surface_type();
+    let uv = patch_uv(surface, x);
+    let su = surface.d_du(uv);
+    let sv = surface.d_dv(uv);
+    let normal = su.cross(sv);
+    let len = normal.norm();
+    if !len.is_finite() || len < 1e-12 {
+        return Err(DiffError::UnsupportedConstraint(kind));
+    }
+    let gradient = normal / len;
+    let lifted = crate::lift_surface_second(surface, vel, acc)?;
+    let (_, st, stt) = lifted.evaluate_with_acceleration(uv);
+    let slide = *xdot - st;
+    let du = slide.cross(sv).dot(gradient) / len;
+    let dv = su.cross(slide).dot(gradient) / len;
+    let total = match lifted {
+        DualSurface2::Bilinear(patch) => {
+            // Set parameter accelerations to zero. Their contribution
+            // lies in the tangent plane.
+            let jet = |x, v| Dual::new(Dual::new(x, v), Dual::new(v, 0.));
+            let q = patch.evaluate(tang::Point2::new(jet(uv.x, du), jet(uv.y, dv)));
+            Vec3::new(q.x.dual.dual, q.y.dual.dual, q.z.dual.dual)
+        }
+        DualSurface2::BSpline(patch) => {
+            // Knot locations and parameter inputs are f64. Use the
+            // analytical basis derivatives in the active span.
+            let mixed = |q: tang::Vec3<Dual<Dual<f64>>>| {
+                Vec3::new(q.x.real.dual, q.y.real.dual, q.z.real.dual)
+            };
+            let primal = |q: tang::Vec3<Dual<Dual<f64>>>| {
+                Vec3::new(q.x.real.real, q.y.real.real, q.z.real.real)
+            };
+            // At an interior knot a span's one-sided result may not
+            // define a two-sided derivative. Compare the adjacent
+            // polynomial limits only when continuity is not guaranteed.
+            let limits = |knots: &[f64], degree: usize, x: f64, speed: f64| {
+                let n = knots.len() - degree - 1;
+                let scale = knots[n] - knots[degree];
+                let eps = 128. * f64::EPSILON * (scale + x.abs());
+                if speed.abs() <= 128. * f64::EPSILON * scale {
+                    return [x, x];
+                }
+                for &k in &knots[degree + 1..n] {
+                    if (x - k).abs() <= eps
+                        && knots.iter().filter(|&&q| q == k).count() + 2 > degree
+                    {
+                        let sides = [k.next_down(), k];
+                        return if speed > 0. {
+                            sides
+                        } else {
+                            [sides[1], sides[0]]
+                        };
+                    }
+                }
+                [x, x]
+            };
+            let us = limits(&patch.knots_u, patch.degree_u, uv.x, du);
+            let vs = limits(&patch.knots_v, patch.degree_v, uv.y, dv);
+            let at = |i: usize| {
+                let (_, u, v, uu, uv, vv) = patch.eval_derivs(us[i], vs[i]);
+                let a = stt
+                    + (mixed(u) * du + mixed(v) * dv) * 2.
+                    + primal(uu) * (du * du)
+                    + primal(uv) * (2. * du * dv)
+                    + primal(vv) * (dv * dv);
+                [primal(u), primal(v), a]
+            };
+            let left = at(0);
+            if us[0] != us[1] || vs[0] != vs[1] {
+                let right = at(1);
+                if left
+                    .iter()
+                    .zip(right)
+                    .any(|(a, b)| (*a - b).norm() > 1e-9 * (1. + a.norm().max(b.norm())))
+                {
+                    return Err(
+                        vcad_kernel_tessellate::frozen::FrozenError::UnsupportedFace {
+                            reason: "sliding spline intersection has unequal derivatives at a knot",
+                        }
+                        .into(),
+                    );
+                }
+            }
+            left[2]
+        }
+        _ => return Err(DiffError::UnsupportedConstraint(kind)),
+    };
+    Ok(ConstraintRow {
+        gradient,
+        rhs: gradient.dot(total),
+    })
+}
+
 /// Second-order (acceleration) constraint row of a surface at a topology
 /// vertex: `∇g · ẍ = rhs₂`.
 ///
@@ -366,7 +481,8 @@ pub(crate) fn tangency_rows_with_plane_seeds(
 ///
 /// `x` is the vertex position, `xdot` its already-solved velocity (from
 /// [`solve_vertex_velocity`] on the first-order rows). Implemented for
-/// plane/cylinder/sphere/cone/torus — every kind with an implicit form.
+/// planes, cylinders, spheres, cones, tori, bilinear patches and
+/// polynomial B-splines on a smooth span with fixed knots.
 pub fn constraint_row_2(
     surface: &dyn Surface,
     vel_seeds: &[SurfaceSeed],
@@ -374,6 +490,12 @@ pub fn constraint_row_2(
     x: &Point3,
     xdot: &Vec3,
 ) -> Result<ConstraintRow, DiffError> {
+    if matches!(
+        surface.surface_type(),
+        SurfaceKind::Bilinear | SurfaceKind::BSpline
+    ) {
+        return patch_row_2(surface, vel_seeds, acc_seeds, x, xdot);
+    }
     // Field-acceleration part: the first-order machinery, fed accelerations.
     let base = constraint_row(surface, acc_seeds, x)?;
     let w = crate::lift::angular(vel_seeds);
@@ -593,10 +715,7 @@ fn cylinder_field_velocity(
 pub fn surface_residual(surface: &dyn Surface, x: &Point3) -> Option<f64> {
     let kind = surface.surface_type();
     if matches!(kind, SurfaceKind::Bilinear | SurfaceKind::BSpline) {
-        let dom = surface.domain();
-        let n_grid = if kind == SurfaceKind::Bilinear { 2 } else { 4 };
-        let grid = vcad_kernel_geom::surface_sample_grid(surface, dom, n_grid);
-        let (uv, _) = vcad_kernel_geom::invert_surface_point(surface, dom, x, None, &grid, 1e-12);
+        let uv = patch_uv(surface, x);
         return Some((*x - surface.evaluate(uv)).norm());
     }
     let (g, grad, _) = implicit_terms(surface, &[], x).ok()??;

@@ -3152,7 +3152,7 @@ fn bilinear_face_grid(
     face_id: FaceId,
     params: &TessellationParams,
     reversed: bool,
-    mut precise: Option<&mut Vec<Point3>>,
+    precise: Option<&mut Vec<Point3>>,
 ) -> TriangleMesh {
     let face = &topo.faces[face_id];
     let surface = &geom.surfaces[face.surface_index];
@@ -3182,14 +3182,30 @@ fn bilinear_face_grid(
     // grid and center the fans on each side.
     n = n.saturating_add(n % 2);
 
+    inset_grid(patch, n, reversed, precise, None)
+}
+
+// An even interior lattice plus four boundary fans. Keeping edge
+// endpoints unsplit lets planar neighbors retain their own triangulation.
+fn inset_grid(
+    patch: &dyn vcad_kernel_geom::Surface,
+    n: u32,
+    reversed: bool,
+    mut precise: Option<&mut Vec<Point3>>,
+    mut coords: Option<&mut Vec<Point2>>,
+) -> TriangleMesh {
+    let ((u0, u1), (v0, v1)) = patch.domain();
     let mut mesh = TriangleMesh::new();
     let mut sample = |u, v| {
-        let uv = Point2::new(u, v);
+        let uv = Point2::new(u0 + (u1 - u0) * u, v0 + (v1 - v0) * v);
         let pt = patch.evaluate(uv);
         let normal = patch.normal(uv);
         let sign = if reversed { -1.0 } else { 1.0 };
         if let Some(points) = precise.as_mut() {
             points.push(pt);
+        }
+        if let Some(uvs) = coords.as_mut() {
+            uvs.push(uv);
         }
         mesh.vertices.extend([pt.x as f32, pt.y as f32, pt.z as f32]);
         mesh.normals.extend([
@@ -9078,7 +9094,8 @@ fn tessellate_trimmed_region(
         if split.is_empty() || tris.len() > max_tris {
             break;
         }
-        split.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+        // Equal lengths must not inherit the randomized hash iteration order.
+        split.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
         let mut touched = vec![false; tris.len()];
         for ((a, b), _) in split {
             let ts = &edges[&(a, b)];
@@ -9353,11 +9370,49 @@ fn perpendicular_unit(v: Vec3) -> Vec3 {
     (a - v * a.dot(v)).normalize()
 }
 
-/// Tessellate a B-spline or NURBS face.
-///
-/// Trimmed to its boundary loops via [`tessellate_trimmed_region`]; only
-/// when the loops cannot be mapped into parameter space does it fall back
-/// to sampling the whole (untrimmed) surface domain.
+// Only a whole patch with exactly the four straight natural edges
+// can use an inset grid. A trimmed loop, split edge, hole or adaptive
+// tolerance request must continue through the trimmed-region mesher.
+fn whole_spline_grid(
+    topo: &Topology,
+    geom: &GeometryStore,
+    face_id: FaceId,
+    params: &TessellationParams,
+    reversed: bool,
+    samples: Option<(&mut Vec<Point3>, &mut Vec<Point2>)>,
+) -> Option<TriangleMesh> {
+    let face = &topo.faces[face_id];
+    let surface = geom.surfaces[face.surface_index].as_ref();
+    if params.chord_tolerance.is_some()
+        || params.angular_tolerance.is_some()
+        || !face.inner_loops.is_empty()
+        || topo.loop_len(face.outer_loop) != 4
+        || !surface.has_linear_boundary()
+    {
+        return None;
+    }
+    let vertices = loop_points(topo, geom, face.outer_loop, params);
+    if vertices.len() != 4 {
+        return None;
+    }
+    let ((u0, u1), (v0, v1)) = surface.domain();
+    let corners = [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]
+        .map(|(u,v)| surface.evaluate(Point2::new(u, v)));
+    let matches = (0..4).any(|start| {
+        let stride = if reversed { 3 } else { 1 };
+        (0..4).all(|i| (vertices[(start + i * stride) % 4] - corners[i]).norm() < 1e-9)
+    });
+    if !matches {
+        return None;
+    }
+    let n = params.circle_segments.clamp(24, EXPLICIT_SEG_CEIL);
+    let (points, coords) = samples.unzip();
+    Some(inset_grid(surface, n + n % 2 + 2, reversed, points, coords))
+}
+
+/// Tessellate a B-spline or NURBS face. Prefer known grids, then
+/// triangulate the trimmed region, falling back to the full domain
+/// only if the trimming loops cannot be mapped.
 fn tessellate_bspline_face(
     topo: &Topology,
     geom: &GeometryStore,
@@ -9371,6 +9426,9 @@ fn tessellate_bspline_face(
         return spline_grid(surface.as_ref(), patch_steps(grid, params), reversed, None);
     }
 
+    if let Some(mesh) = whole_spline_grid(topo, geom, face_id, params, reversed, None) {
+        return mesh;
+    }
     let loops = face_loop_points(topo, geom, face_id, params);
     if let Some(mesh) =
         tessellate_trimmed_region(surface.as_ref(), surface.domain(), &loops, params, reversed)

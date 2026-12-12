@@ -1,0 +1,19 @@
+{
+  "source": "1b27035a6a9486520eba717534342eacd996c987",
+  "binary": "8d7e3af1f5ac7c455b94b48f2b16699574a39efc9212f57bf7c6a9b6a854e932",
+  "notes": "From the CAD root run the PowerShell blocks separately in sequence. The experiment reuses pkg98 built in window_commands98.json. On a clean checkout first create target/occt_inner then use b98. If absent, omit the initial target/layer/pkg assignment. No new kernel binaries were required. The verifier requires the exact recorded binary to compare with the prior window_fit98.json data. When using a different build, rerun wf98 from window_commands98.json in a disposable checkout before starting this comparison.",
+  "sequence": [
+    "b98",
+    "cc98",
+    "cx98",
+    "cf98",
+    "cr98"
+  ],
+  "commands": {
+    "b98": "$env:PYTHONPATH = (Resolve-Path .\\target\\layer\\pkg).Path\n$env:CUDA_VISIBLE_DEVICES = '-1'\n$env:OMP_NUM_THREADS = '1'\n$env:OPENBLAS_NUM_THREADS = '1'\n$env:MKL_NUM_THREADS = '1'\n$python = '..\\inverse-differentiable-renderer\\.venv\\Scripts\\python.exe'\n$env:PYO3_PYTHON=(Resolve-Path $python).Path\n$env:CARGO_TARGET_DIR=(Resolve-Path target/occt_inner).Path + '\\cargo'\n$env:CARGO_BUILD_JOBS='4'\ncargo build --locked --offline --release -p dcad-py --features extension-module\nif ($LASTEXITCODE -ne 0) {exit $LASTEXITCODE}\nNew-Item -ItemType Directory -Force target/occt_inner/pkg98/dcad | Out-Null\nCopy-Item python/dcad/*.py target/occt_inner/pkg98/dcad\nCopy-Item target/occt_inner/cargo/release/_dcad.dll target/occt_inner/pkg98/dcad/_dcad.pyd\n$env:PYTHONPATH = (Resolve-Path .\\target\\occt_inner\\pkg98).Path\n$env:CUDA_VISIBLE_DEVICES = '-1'\n$env:OMP_NUM_THREADS = '1'\n$env:OPENBLAS_NUM_THREADS = '1'\n$env:MKL_NUM_THREADS = '1'\n$python = '..\\inverse-differentiable-renderer\\.venv\\Scripts\\python.exe'\n",
+    "cc98": "$env:RAYON_NUM_THREADS = '2'\n$env:PYTHONPATH = (Resolve-Path .\\target\\occt_inner\\pkg98).Path\n$env:CUDA_VISIBLE_DEVICES = '-1'\n$env:OMP_NUM_THREADS = '1'\n$env:OPENBLAS_NUM_THREADS = '1'\n$env:MKL_NUM_THREADS = '1'\n$python = '..\\inverse-differentiable-renderer\\.venv\\Scripts\\python.exe'\n& $python -B -u validation/occt_inner/cylindrical_checks.py docs/results/occt_inner/fixtures/cylindrical_checks98.json",
+    "cx98": "$env:RAYON_NUM_THREADS = '2'\n$env:PYTHONPATH = (Resolve-Path .\\target\\occt_inner\\pkg98).Path\n$env:CUDA_VISIBLE_DEVICES = '-1'\n$env:OMP_NUM_THREADS = '1'\n$env:OPENBLAS_NUM_THREADS = '1'\n$env:MKL_NUM_THREADS = '1'\n$python = '..\\inverse-differentiable-renderer\\.venv\\Scripts\\python.exe'\n& $python -B -u validation/occt_inner/cylindrical_controls.py docs/results/occt_inner/fixtures/cylindrical_controls98.json",
+    "cf98": "$env:RAYON_NUM_THREADS = '2'\n$env:PYTHONPATH = (Resolve-Path .\\target\\occt_inner\\pkg98).Path\n$env:CUDA_VISIBLE_DEVICES = '-1'\n$env:OMP_NUM_THREADS = '1'\n$env:OPENBLAS_NUM_THREADS = '1'\n$env:MKL_NUM_THREADS = '1'\n$python = '..\\inverse-differentiable-renderer\\.venv\\Scripts\\python.exe'\n& $python -B -u validation/occt_inner/cylindrical_fit.py docs/results/occt_inner/fixtures/cylindrical_fit98.json",
+    "cr98": "$env:RAYON_NUM_THREADS = '2'\n$env:PYTHONPATH = (Resolve-Path .\\target\\occt_inner\\pkg98).Path\n$env:CUDA_VISIBLE_DEVICES = '-1'\n$env:OMP_NUM_THREADS = '1'\n$env:OPENBLAS_NUM_THREADS = '1'\n$env:MKL_NUM_THREADS = '1'\n$python = '..\\inverse-differentiable-renderer\\.venv\\Scripts\\python.exe'\n& $python -B -u validation/occt_inner/cylindrical_report.py docs/results/occt_inner/fixtures/cylindrical_report98.json"
+  }
+}

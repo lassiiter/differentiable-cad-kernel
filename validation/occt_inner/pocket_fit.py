@@ -34,7 +34,7 @@ def solve(start, observations, method):
     return row
 
 
-def solve_model(p, start, observations, reference_at, bounds, segments):
+def solve_model(p, start, observations, reference_at, bounds, segments, *, measurement=None):
     trace = []
 
     def fun(x):
@@ -43,10 +43,13 @@ def solve_model(p, start, observations, reference_at, bounds, segments):
             y = reference_at(x)
         else:
             t = torch.tensor(x, requires_grad=True)
-            v, f, _ = p(t, circle_segments=segments, height_segments=2, mesh_dtype=torch.float64)
-            a, b, c = v[f.long()].unbind(1)
-            area = .5*torch.linalg.vector_norm(torch.linalg.cross(b-a, c-a), dim=1).sum()
-            obs = torch.cat([moments(v, f), area[None]])
+            if measurement is None:
+                v, f, _ = p(t, circle_segments=segments, height_segments=2, mesh_dtype=torch.float64)
+                a, b, c = v[f.long()].unbind(1)
+                area = .5*torch.linalg.vector_norm(torch.linalg.cross(b-a, c-a), dim=1).sum()
+                obs = torch.cat([moments(v, f), area[None]])
+            else:
+                obs = measurement(p, t, segments)
             y = obs.detach().numpy()
             row["jac"] = torch.stack([torch.autograd.grad(q, t, retain_graph=True)[0]
                                        for q in obs]).numpy()

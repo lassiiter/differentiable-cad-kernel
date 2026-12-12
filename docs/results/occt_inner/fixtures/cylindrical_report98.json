@@ -1,0 +1,53 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "8d7e3af1f5ac7c455b94b48f2b16699574a39efc9212f57bf7c6a9b6a854e932",
+      "autograd.py": "8a68710fd4e325be3c68cb709f6fbc0c1a2ec412625bfc479cc6f08ad1f798c0",
+      "cad.py": "9f9aa2bb75855ff79b9ba21f5652b8760d53fd442700f59e3ca2f7ebd7058c66",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "cases": 10,
+  "stencils": 116,
+  "changed_index_arrays": {
+    "same_faces": 31,
+    "same_normal_indices": 7
+  },
+  "maxima": {
+    "value": 7.029874339821399e-13,
+    "analytic": 5.587018009692302e-09,
+    "fresh": 5.7055087997887055e-08,
+    "frozen": 5.996831321450347e-08,
+    "occt": 6.064829046956155e-09
+  },
+  "controls": 8,
+  "recovery": {
+    "arc": {
+      "length_mm": 2.575877289245909e-10,
+      "angle_deg": 4.04298816647497e-12,
+      "calls": [
+        24,
+        31
+      ]
+    },
+    "chord": {
+      "length_mm": 0.031040867877430323,
+      "angle_deg": 0.0031380457167600184,
+      "calls": [
+        24,
+        34
+      ]
+    }
+  }
+}

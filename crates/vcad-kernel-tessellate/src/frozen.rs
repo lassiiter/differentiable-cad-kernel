@@ -897,6 +897,11 @@ fn tessellate_face_for_capture(
             topo, &brep.geometry, face_id, params, reversed, Some(precise),
         );
     }
+    if surface.surface_type() == SurfaceKind::Sphere {
+        return crate::spherical_face_grid(
+            topo, &brep.geometry, face_id, params, reversed, Some(precise),
+        );
+    }
 
     crate::tessellate_face(topo, &brep.geometry, face_id, params)
 }

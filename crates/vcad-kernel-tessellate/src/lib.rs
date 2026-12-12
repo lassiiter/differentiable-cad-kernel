@@ -602,14 +602,16 @@ impl TessellationParams {
         n.clamp(ADAPTIVE_SEG_FLOOR, ADAPTIVE_SEG_CEIL)
     }
 
-    /// Number of latitude bands for a sphere of the given radius. The
-    /// returned count is roughly half of the longitude segment count, so
-    /// triangles stay reasonably square.
+    /// Number of latitude bands for a sphere of the given radius.
+    /// Balance the leading relative volume losses of the inscribed mesh:
+    /// longitude contributes (2π / lon)² / 6, latitude (π / lat)² / 4.
+    /// Use an even minimum so the default grid samples the equator.
     pub fn latitude_segments_for_radius(&self, radius: f64) -> u32 {
         let lon = self.circle_segments_for_radius(radius);
+        let balanced = 2 * (0.5 * lon as f64 * (3.0_f64 / 8.0).sqrt()).ceil() as u32;
         self.latitude_segments
             .max(ADAPTIVE_SEG_FLOOR)
-            .max(lon / 2)
+            .max(balanced)
             .clamp(ADAPTIVE_SEG_FLOOR, ADAPTIVE_SEG_CEIL)
     }
 }
@@ -5416,6 +5418,17 @@ fn tessellate_spherical_face(
     params: &TessellationParams,
     reversed: bool,
 ) -> TriangleMesh {
+    spherical_face_grid(topo, geom, face_id, params, reversed, None)
+}
+
+fn spherical_face_grid(
+    topo: &Topology,
+    geom: &GeometryStore,
+    face_id: FaceId,
+    params: &TessellationParams,
+    reversed: bool,
+    mut precise: Option<&mut Vec<Point3>>,
+) -> TriangleMesh {
     let face = &topo.faces[face_id];
     let surface = &geom.surfaces[face.surface_index];
 
@@ -5487,6 +5500,9 @@ fn tessellate_spherical_face(
     // South pole - single vertex (index 0)
     let south_uv = Point2::new(0.0, -PI / 2.0);
     let south = surface.evaluate(south_uv);
+    if let Some(points) = precise.as_mut() {
+        points.push(south);
+    }
     mesh.vertices.push(south.x as f32);
     mesh.vertices.push(south.y as f32);
     mesh.vertices.push(south.z as f32);
@@ -5499,6 +5515,9 @@ fn tessellate_spherical_face(
             let u = 2.0 * PI * (i as f64 / n_lon as f64);
             let uv = Point2::new(u, v);
             let pt = surface.evaluate(uv);
+            if let Some(points) = precise.as_mut() {
+                points.push(pt);
+            }
             mesh.vertices.push(pt.x as f32);
             mesh.vertices.push(pt.y as f32);
             mesh.vertices.push(pt.z as f32);
@@ -5509,6 +5528,9 @@ fn tessellate_spherical_face(
     // North pole - single vertex (last index)
     let north_uv = Point2::new(0.0, PI / 2.0);
     let north = surface.evaluate(north_uv);
+    if let Some(points) = precise.as_mut() {
+        points.push(north);
+    }
     mesh.vertices.push(north.x as f32);
     mesh.vertices.push(north.y as f32);
     mesh.vertices.push(north.z as f32);
@@ -10266,6 +10288,14 @@ mod tests {
             (vol - expected).abs() < expected * 0.05,
             "expected ~{expected}, got {vol}"
         );
+    }
+
+    #[test]
+    fn full_sphere_balances_longitude_and_latitude_volume_error() {
+        let brep = make_sphere(7.0, 128);
+        let mesh = tessellate_brep(&brep, 128);
+        let expected = (4.0 / 3.0) * PI * 7.0_f64.powi(3);
+        assert!((compute_mesh_volume(&mesh) / expected - 1.0).abs() < 0.001);
     }
 
     #[test]

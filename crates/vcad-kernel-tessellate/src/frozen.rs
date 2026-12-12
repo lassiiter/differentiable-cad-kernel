@@ -738,6 +738,9 @@ pub struct FrozenPlan {
     /// Capture-time parameterization frame of each face in the canonical
     /// traversal (indexed by the same slots recipes use).
     pub face_frames: Vec<FaceFrame>,
+    // A bounded periodic strip places its interior directly in the
+    // cylinder chart, including axial motion of its local origin.
+    material_strips: Vec<bool>,
     /// Node positions at the capture-time parameter value. Used to recover
     /// entity correspondence geometrically when a plan is evaluated against
     /// a rebuilt B-rep whose enumeration order differs (the boolean
@@ -1534,6 +1537,7 @@ fn tessellate_face_for_capture(
     rulings: &mut Vec<crate::Ruling>,
     patch_uv: &mut Vec<Point2>,
     rims: &mut Vec<Option<crate::RimSample>>,
+    material_strip: &mut bool,
 ) -> crate::TriangleMesh {
     let topo = &brep.topology;
     let face = &topo.faces[face_id];
@@ -1560,6 +1564,28 @@ fn tessellate_face_for_capture(
         ) {
             return mesh;
         }
+        if let Some(mesh) = crate::periodic::cap(
+            topo,
+            &brep.geometry,
+            face_id,
+            params,
+            reversed,
+            Some(precise),
+            Some(patch_uv),
+        ) {
+            return mesh;
+        }
+        if let Some(mesh) = crate::periodic::strip(
+            topo,
+            &brep.geometry,
+            face_id,
+            params,
+            reversed,
+            Some(precise),
+            Some(patch_uv),
+        ) {
+            return mesh;
+        }
     }
 
     if surface.surface_type() == SurfaceKind::Plane && topo.loop_len(face.outer_loop) <= 1 {
@@ -1567,7 +1593,14 @@ fn tessellate_face_for_capture(
     }
     if surface.surface_type() == SurfaceKind::Cylinder {
         return crate::cylindrical_face_grid(
-            topo, &brep.geometry, face_id, params, reversed, Some(precise), Some(rulings),
+            topo,
+            &brep.geometry,
+            face_id,
+            params,
+            reversed,
+            Some(precise),
+            Some(rulings),
+            Some(material_strip),
         );
     }
     if surface.surface_type() == SurfaceKind::Cone {
@@ -1793,6 +1826,7 @@ fn capture_plan_inner(
         }
     }
     let mut rulings = Vec::new();
+    let mut material_strips = vec![false; ci.faces.len()];
     let mut bands = Vec::new();
     let mut split_nodes = Vec::new();
     let mut fans = Vec::new();
@@ -1812,6 +1846,7 @@ fn capture_plan_inner(
             &mut local_rulings,
             &mut coords,
             &mut rims,
+            &mut material_strips[fi],
         );
         debug_assert!(precise.is_empty() || precise.len() == mesh.num_vertices());
         if mesh.indices.is_empty() {
@@ -2167,6 +2202,7 @@ fn capture_plan_inner(
         signature,
         nodes,
         disk_rims,
+        material_strips,
         face_frames,
         base_positions,
         triangles,
@@ -2310,7 +2346,13 @@ fn evaluate_plan_impl(
             let mut worst = 0.0_f64;
             let mut worst_node = samples[0].2;
             for &(uv, anchor, node) in samples {
-                let mut uv2 = transport_uv(frame, surface, uv, &anchor);
+                let mut uv2 = if plan.material_strips[slot as usize]
+                    && matches!(plan.nodes[node], NodeRecipe::SurfaceUv { .. })
+                {
+                    uv
+                } else {
+                    transport_uv(frame, surface, uv, &anchor)
+                };
                 // Match a trimmed cone at the anchor's axial station. A
                 // near-cylinder's apex may move many millimeters while its
                 // actual trim moves only microns. The trim solve below still
@@ -2471,7 +2513,12 @@ fn evaluate_plan_impl(
                     .face_frames
                     .get(face as usize)
                     .ok_or(FrozenError::RecipeOutOfRange)?;
-                let p = surface.evaluate(transport_uv(frame, surface, uv, &anchor));
+                let uv = if plan.material_strips[face as usize] {
+                    uv
+                } else {
+                    transport_uv(frame, surface, uv, &anchor)
+                };
+                let p = surface.evaluate(uv);
                 // Verify EVERY node against its anchor, not just the slot's
                 // first: a wrong face match that agrees near one sample but
                 // diverges elsewhere (tangent surfaces, duplicated boolean

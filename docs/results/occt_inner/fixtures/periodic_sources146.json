@@ -1,0 +1,134 @@
+{
+  "cases": [
+    {
+      "tag": "nurbcyl",
+      "rx": 3,
+      "ry": 3,
+      "height": 6,
+      "theta": 0,
+      "file": "nurbcyl.step",
+      "sha256": "ee4facbc6f34de9c44af08a157fa01c56559354b161c12c12625a6c9957b9d39",
+      "volume": 169.64600329384882,
+      "occt": [
+        169.64600503120855,
+        4.687608326194886e-16
+      ],
+      "faces": 3,
+      "edges": 3
+    },
+    {
+      "tag": "round",
+      "rx": -2,
+      "ry": 2,
+      "height": null,
+      "theta": 0,
+      "file": "round.step",
+      "sha256": "030531cf6492607e4dcec746bed06400fb652e587489de4448212b97a2787df0",
+      "volume": 942.8553366358583,
+      "occt": [
+        942.8553366795672,
+        5.822142230433131e-16
+      ],
+      "faces": 7,
+      "edges": 16
+    },
+    {
+      "tag": "tilted",
+      "rx": 3,
+      "ry": 3,
+      "height": 6,
+      "theta": 37,
+      "file": "tilted.step",
+      "sha256": "5a0ccb5cc8f9275d2175453b7cee70a4b8b02551b344f558eca34ed251f766e8",
+      "volume": 169.64600329384882,
+      "occt": [
+        169.64600503108454,
+        5.263279524154976e-16
+      ],
+      "faces": 3,
+      "edges": 3
+    },
+    {
+      "tag": "oval",
+      "rx": 6,
+      "ry": 2.2,
+      "height": 9,
+      "theta": 0,
+      "file": "oval.step",
+      "sha256": "2e203a0dba7783477d1d7402e7a2f9c4a821dc24315625bc60f7fc486fb3d404",
+      "volume": 373.22120724646743,
+      "occt": [
+        373.2212110687086,
+        4.635274580926079e-16
+      ],
+      "faces": 3,
+      "edges": 3
+    },
+    {
+      "tag": "oval_pose",
+      "rx": 6,
+      "ry": 2.2,
+      "height": 9,
+      "theta": -29,
+      "file": "oval_pose.step",
+      "sha256": "e9b87e90c857f1e119cf57126803666cd598fca82fab61461fa4255da708c70c",
+      "volume": 373.22120724646743,
+      "occt": [
+        373.2212110686537,
+        4.710037074165951e-16
+      ],
+      "faces": 3,
+      "edges": 3
+    },
+    {
+      "tag": "short",
+      "rx": 2.5,
+      "ry": 2.5,
+      "height": 0.4,
+      "theta": 52,
+      "file": "short.step",
+      "sha256": "1c139655cdfc3645ef6a8d182156c2178cf5c4509b29885d70e7739887232c4b",
+      "volume": 7.853981633974484,
+      "occt": [
+        7.853981714409041,
+        5.428146572978437e-16
+      ],
+      "faces": 3,
+      "edges": 3
+    },
+    {
+      "tag": "long",
+      "rx": 1.7,
+      "ry": 1.7,
+      "height": 42,
+      "theta": -53,
+      "file": "long.step",
+      "sha256": "f5f164aef77544dc3ccfd26a9fcf7813f35f8187705aa1af6036f3d8e0955aae",
+      "volume": 381.3265162927291,
+      "occt": [
+        381.3265201979365,
+        4.683095968101286e-16
+      ],
+      "faces": 3,
+      "edges": 3
+    },
+    {
+      "tag": "tilt_roof",
+      "rx": -2,
+      "ry": 2,
+      "height": null,
+      "theta": 24,
+      "file": "tilt_roof.step",
+      "sha256": "207911b79c7d3686ae98c87d64e904a3d1390b7d6db8f5effd24622628b5560a",
+      "volume": 942.8553366358583,
+      "occt": [
+        942.8553366789757,
+        5.822142230439912e-16
+      ],
+      "faces": 7,
+      "edges": 16
+    }
+  ],
+  "occt": "7.9.3.1",
+  "cq": "2.8.0"
+}

@@ -1,0 +1,279 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "732bc78a0b7b5dcef8fe971c37ff2eb4cf3445a4a898bba577056627e1ba1cb1",
+      "autograd.py": "8a68710fd4e325be3c68cb709f6fbc0c1a2ec412625bfc479cc6f08ad1f798c0",
+      "cad.py": "aee0bff8044aa5d8ade2d9a275b637068e12942a47a58fc54ce149de37167ea6",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "stub_sha256": "65afe5523ac4aa71cef8096df3ce25778971e95297f9495ce38a9c47ba309c15",
+  "live": {
+    "DcadError": {},
+    "TopologyChangedError": {},
+    "UnsupportedSurfaceError": {},
+    "CadBuildError": {},
+    "DiffError": {},
+    "TopologySignature": {
+      "as_tuple": [
+        [],
+        []
+      ],
+      "edges": "property",
+      "connectivity_hash": "property",
+      "vertices": "property",
+      "loops": "property",
+      "faces": "property"
+    },
+    "CaptureHandle": {
+      "validate_reuse": [
+        [
+          "program",
+          "theta",
+          "circle_segments",
+          "height_segments",
+          "retain_for_grad",
+          "expected_signature"
+        ],
+        [
+          null
+        ]
+      ],
+      "mass_properties": [
+        [
+          "density"
+        ],
+        [
+          1.0
+        ]
+      ],
+      "surface_census": [
+        [],
+        []
+      ],
+      "all_analytic": [
+        [],
+        []
+      ],
+      "vertices_f64_bytes": [
+        [],
+        []
+      ],
+      "triangles_u32_bytes": [
+        [],
+        []
+      ],
+      "corner_normals_f64_bytes": [
+        [],
+        []
+      ],
+      "attr_triangles_u32_bytes": [
+        [],
+        []
+      ],
+      "triangle_faces_u32_bytes": [
+        [],
+        []
+      ],
+      "backward_bytes": [
+        [
+          "grad_vertices_f64_bytes",
+          "probe_h"
+        ],
+        [
+          1e-06
+        ]
+      ],
+      "backward_with_normals_bytes": [
+        [
+          "grad_vertices_f64_bytes",
+          "grad_normals_f64_bytes",
+          "probe_h"
+        ],
+        [
+          null,
+          1e-06
+        ]
+      ],
+      "forward_velocities_bytes": [
+        [
+          "param_idx",
+          "probe_h"
+        ],
+        [
+          1e-06
+        ]
+      ],
+      "evaluate_frozen_f64_bytes": [
+        [
+          "theta"
+        ],
+        []
+      ],
+      "evaluate_frozen_normals_f64_bytes": [
+        [
+          "theta"
+        ],
+        []
+      ],
+      "export_step_bytes": [
+        [],
+        []
+      ],
+      "signature": "property",
+      "build_ms": "property",
+      "capture_ms": "property",
+      "num_triangles": "property",
+      "volume": "property",
+      "num_vertices": "property",
+      "num_corners": "property"
+    },
+    "Program": {
+      "from_json": [
+        [
+          "spec_json"
+        ],
+        []
+      ],
+      "capture": [
+        [
+          "theta",
+          "circle_segments",
+          "height_segments",
+          "expected_signature",
+          "retain_for_grad"
+        ],
+        [
+          24,
+          2,
+          null,
+          true
+        ]
+      ],
+      "export_step_bytes": [
+        [
+          "theta"
+        ],
+        []
+      ],
+      "num_params": "property",
+      "param_names": "property",
+      "used_params": "property"
+    }
+  },
+  "mismatch": {},
+  "members": 34,
+  "cone": {
+    "signature": [
+      2,
+      3,
+      3,
+      3,
+      6543920443559967726
+    ],
+    "radius": [
+      0.4948453608245913,
+      0.4948453608248897,
+      -1.4996684449819497e-15
+    ],
+    "expected": [
+      0.4948453608247423,
+      0.4948453608247423,
+      0.0
+    ],
+    "chain": [
+      -0.7115007172910559,
+      -1.3008478769344958,
+      4.667510252425693
+    ],
+    "position": [
+      -0.7115007172911589,
+      -1.300847876934398,
+      4.667510252425693
+    ],
+    "joint": [
+      -0.7144829014003022,
+      -1.2978656928252548,
+      4.667479508259619
+    ],
+    "autograd": [
+      -0.7144829014003022,
+      -1.2978656928252548,
+      4.667479508259619
+    ],
+    "rows": [
+      {
+        "h": 0.001,
+        "k": 0,
+        "error": [
+          1.8491874698156607e-12,
+          8.130940365447259e-12,
+          2.1426194152240896e-11,
+          1.9908408255275845e-11
+        ]
+      },
+      {
+        "h": 0.001,
+        "k": 1,
+        "error": [
+          1.2507328506217164e-11,
+          2.273736763105938e-10,
+          1.5276686582410548e-09,
+          1.5276049314394413e-09
+        ]
+      },
+      {
+        "h": 0.001,
+        "k": 2,
+        "error": [
+          3.552713678800501e-12,
+          1.018634621097192e-10,
+          6.449241141126549e-10,
+          6.437792521296615e-10
+        ]
+      },
+      {
+        "h": 0.0005,
+        "k": 0,
+        "error": [
+          5.401901148616162e-12,
+          1.660305226636183e-11,
+          2.0033752434756025e-11,
+          2.0954793455985055e-11
+        ]
+      },
+      {
+        "h": 0.0005,
+        "k": 1,
+        "error": [
+          1.2507328506217164e-11,
+          4.5474735175382586e-10,
+          2.98472579984832e-09,
+          2.9867144313300287e-09
+        ]
+      },
+      {
+        "h": 0.0005,
+        "k": 2,
+        "error": [
+          0.0,
+          5.566108129961833e-10,
+          3.5196041636709197e-09,
+          3.5198173264916477e-09
+        ]
+      }
+    ],
+    "ok": true
+  }
+}

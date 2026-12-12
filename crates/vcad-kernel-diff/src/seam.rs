@@ -941,25 +941,25 @@ fn carry_rows(
     if basis.len() >= 3 {
         return Ok(Vec::new());
     }
-    let rank = |kind: vcad_kernel_geom::SurfaceKind| -> u8 {
+    // A sampled spline extrusion has the same free direction as an
+    // analytic cylinder rim. Follow its material station. The planar
+    // cap can also be a degree-one spline, but supplies no rim phase.
+    let rank = |i: usize| -> u8 {
         use vcad_kernel_geom::SurfaceKind as K;
-        match kind {
-            K::Sphere | K::Torus => 2,
-            K::Cylinder | K::Cone => 1,
+        let s = brep.geometry.surfaces[i].as_ref();
+        match s.surface_type() {
+            K::Sphere | K::Torus => 3,
+            K::Cylinder | K::Cone => 2,
+            K::BSpline if s.is_extruded_in_v() && !s.has_linear_boundary() => 1,
             _ => 0,
         }
     };
     let carrier = incident
         .iter()
         .copied()
-        .filter(|&i| rank(brep.geometry.surfaces[i].surface_type()) > 0)
+        .filter(|&i| rank(i) > 0)
         .filter(|&i| invert_uv(brep.geometry.surfaces[i].as_ref(), x).is_ok())
-        .max_by_key(|&i| {
-            (
-                rank(brep.geometry.surfaces[i].surface_type()),
-                std::cmp::Reverse(i),
-            )
-        });
+        .max_by_key(|&i| (rank(i), std::cmp::Reverse(i)));
     let Some(carrier) = carrier else {
         return Ok(Vec::new());
     };
@@ -1321,5 +1321,81 @@ fn partial_turn_transports_material_angles_and_their_pullbacks() {
         assert!((pullback.contract_checked(&seed).unwrap() - expected).abs() < 1e-5);
         let dv = 0.5 * 10. * (64. - 25.) * (a / intervals as f64).cos();
         assert!((volume_with_derivative(&seam).1 - dv).abs() < 1e-5);
+    }
+}
+
+#[cfg(test)]
+mod periodic_tests {
+    use super::*;
+    use vcad_kernel::vcad_kernel_step::{read_step_from_buffer_with_report, write_step_to_buffer};
+    use vcad_kernel_geom::{Surface, SurfaceKind};
+    use vcad_kernel_nurbs::{NurbsSurface, WeightedPoint};
+    use vcad_kernel_primitives::make_cylinder;
+    use vcad_kernel_tessellate::{frozen::capture_plan, tessellate_brep_with, TessellationParams};
+
+    #[test]
+    fn translated_rational_wall_keeps_each_rim_sample() {
+        // Import two real closed circles. Change the lateral support to
+        // four rational quadratic quarters without altering the trims.
+        let bytes = write_step_to_buffer(&make_cylinder(3., 6., 64)).unwrap();
+        let mut read = read_step_from_buffer_with_report(&bytes).unwrap();
+        let b = read.solids.first_mut().unwrap();
+        let side = b
+            .geometry
+            .surfaces
+            .iter()
+            .position(|s| s.surface_type() == SurfaceKind::Cylinder)
+            .unwrap();
+        let mut poles = Vec::new();
+        for z in [0., 6.] {
+            for (x, y) in [
+                (3., 0.),
+                (3., 3.),
+                (0., 3.),
+                (-3., 3.),
+                (-3., 0.),
+                (-3., -3.),
+                (0., -3.),
+                (3., -3.),
+                (3., 0.),
+            ] {
+                let w = if x * y == 0. {
+                    1.
+                } else {
+                    std::f64::consts::FRAC_1_SQRT_2
+                };
+                poles.push(WeightedPoint::new(Point3::new(x, y, z), w));
+            }
+        }
+        let knots = vec![0., 0., 0., 1., 1., 2., 2., 3., 3., 4., 4., 4.];
+        let mut s = NurbsSurface::new(poles, 9, 2, knots, vec![0., 0., 1., 1.], 2, 1);
+        assert!(s.is_extruded_in_v());
+        s.control_points[12].weight += 0.01;
+        assert!(!s.is_extruded_in_v());
+        s.control_points[12].weight = s.control_points[3].weight;
+        b.geometry.surfaces[side] = Box::new(s);
+        let params = TessellationParams::from_segments(128);
+        let plan = capture_plan(b, &params).unwrap();
+        let mesh = tessellate_brep_with(b, params);
+        assert!(mesh.boundary_edges().is_empty());
+        let volume = mesh_volume(&plan.base_positions, &plan.triangles);
+        assert!(
+            (volume - 54. * std::f64::consts::PI).abs() < 0.02,
+            "{volume}"
+        );
+        let v = Vec3::new(0.25, -0.36, 0.47);
+        let mut seed = ParamSeeding::new();
+        for i in 0..b.geometry.surfaces.len() {
+            seed.seed(i, crate::SurfaceSeed::Translate { velocity: v });
+        }
+        let m = evaluate_with_sensitivity(b, &plan, &seed).unwrap();
+        let mut checked = 0;
+        for (recipe, velocity) in plan.nodes.iter().zip(&m.velocities) {
+            if matches!(recipe, NodeRecipe::TopoVertex { .. }) {
+                assert!((*velocity - v).norm() < 1e-9);
+                checked += 1;
+            }
+        }
+        assert!(checked >= 64);
     }
 }

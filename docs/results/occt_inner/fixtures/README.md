@@ -1,5 +1,7 @@
 # Replaying ignored Rust cases against OpenCASCADE
 
+[Periodic rims](periodic.md) checks eight STEP imports, mesh convergence and two orders of affine motion against OpenCASCADE.
+
 [Mesh stability and recovery](opening.md) tests fresh rebuilds across moving openings, locates grid changes and fits five dimensions from clean and noisy OCCT mass properties.
 
 [Rectangular through-cuts](roof.md) compares native spline intersections with OpenCASCADE and checks first and second derivatives for moving openings.

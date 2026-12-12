@@ -681,6 +681,18 @@ impl vcad_kernel_geom::Surface for BSplineSurface {
         self.parameter_domain()
     }
 
+    fn is_extruded_in_v(&self) -> bool {
+        if self.n_v != 2 || self.degree_v != 1 || self.n_u < 2 {
+            return false;
+        }
+        let (a, b) = self.control_points.split_at(self.n_u);
+        let d = b[0] - a[0];
+        d.norm() > 1e-9
+            && a.iter()
+                .zip(b)
+                .all(|(&x, &y)| (y - x - d).norm() < 1e-10 * d.norm())
+    }
+
     fn has_linear_boundary(&self) -> bool {
         // Straight edges do not need affine UV speed. The variation
         // diminishing property preserves the strictly ordered scalar
@@ -1342,6 +1354,16 @@ impl vcad_kernel_geom::Surface for NurbsSurface {
 
     fn domain(&self) -> ((f64, f64), (f64, f64)) {
         self.parameter_domain()
+    }
+
+    fn is_extruded_in_v(&self) -> bool {
+        self.n_v == 2
+            && self.n_u >= 2
+            && (self.control_points[..self.n_u]
+                .iter()
+                .zip(&self.control_points[self.n_u..])
+                .all(|(x, y)| x.weight.is_finite() && x.weight > 0. && x.weight == y.weight))
+            && vcad_kernel_geom::Surface::is_extruded_in_v(&self.pole_grid())
     }
 
     fn has_linear_boundary(&self) -> bool {

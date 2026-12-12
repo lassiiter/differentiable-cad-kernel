@@ -4705,7 +4705,7 @@ fn tessellate_cylindrical_face(
     params: &TessellationParams,
     reversed: bool,
 ) -> TriangleMesh {
-    cylindrical_face_grid(topo, geom, face_id, params, reversed, None, None)
+    cylindrical_face_grid(topo, geom, face_id, params, reversed, None, None, None)
 }
 
 /// Capture can retain the analytic grid points before display conversion.
@@ -4719,6 +4719,7 @@ fn cylindrical_face_grid(
     reversed: bool,
     mut precise: Option<&mut Vec<Point3>>,
     mut rulings: Option<&mut Vec<Ruling>>,
+    material_strip: Option<&mut bool>,
 ) -> TriangleMesh {
     let face = &topo.faces[face_id];
     let surface = &geom.surfaces[face.surface_index];
@@ -4832,6 +4833,20 @@ fn cylindrical_face_grid(
         if let Some(mesh) = tessellate_small_arc_fan(cyl, &verts, reversed) {
             return mesh;
         }
+    }
+    if let Some(mesh) = periodic::strip(
+        topo,
+        geom,
+        face_id,
+        params,
+        reversed,
+        precise.as_deref_mut(),
+        None,
+    ) {
+        if let Some(active) = material_strip {
+            *active = true;
+        }
+        return mesh;
     }
     if let Some(mesh) = tessellate_revolved_trimmed(topo, geom, face_id, params, reversed) {
         return mesh;
@@ -9531,6 +9546,8 @@ fn refine_patch_grid(
 }
 
 mod opening;
+mod periodic;
+mod trim_ring;
 
 // Keep the original tolerance for complete spline patches. Their four
 // straight seams need only the corners, so they do not depend on the
@@ -9576,10 +9593,7 @@ fn whole_spline_grid(
 ) -> Option<TriangleMesh> {
     let face = &topo.faces[face_id];
     let surface = geom.surfaces[face.surface_index].as_ref();
-    if (!face.inner_loops.is_empty() && topo.trim_stations.is_empty())
-        || topo.loop_len(face.outer_loop) != 4
-        || !surface.has_linear_boundary()
-    {
+    if topo.loop_len(face.outer_loop) != 4 || !surface.has_linear_boundary() {
         return None;
     }
     let vertices = loop_points(topo, geom, face.outer_loop, params);
@@ -9605,6 +9619,9 @@ fn whole_spline_grid(
     if !face.inner_loops.is_empty() {
         if chord.is_some() || angle.is_some() {
             return None;
+        }
+        if topo.trim_stations.is_empty() {
+            return trim_ring::rings(topo, geom, face_id, params, n as usize, reversed, samples);
         }
         return opening::opening_grid(topo, face_id, surface, n, reversed, samples);
     }
@@ -9671,6 +9688,12 @@ fn tessellate_bspline_face(
     }
 
     if let Some(mesh) = whole_spline_grid(topo, geom, face_id, params, reversed, None) {
+        return mesh;
+    }
+    if let Some(mesh) = periodic::cap(topo, geom, face_id, params, reversed, None, None) {
+        return mesh;
+    }
+    if let Some(mesh) = periodic::strip(topo, geom, face_id, params, reversed, None, None) {
         return mesh;
     }
     let loops = face_loop_points(topo, geom, face_id, params);

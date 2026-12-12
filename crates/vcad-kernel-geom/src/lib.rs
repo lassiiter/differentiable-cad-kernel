@@ -54,6 +54,12 @@ pub trait Surface: Send + Sync + std::fmt::Debug {
     /// Parameter domain as `((u_min, u_max), (v_min, v_max))`.
     fn domain(&self) -> ((f64, f64), (f64, f64));
 
+    /// True when translating a fixed u-profile linearly along v.
+    /// Callers must still verify closure and the face trims.
+    fn is_extruded_in_v(&self) -> bool {
+        false
+    }
+
     /// Whether all four natural boundaries trace straight segments without
     /// backtracking. Their speeds may vary. Check the actual trims separately.
     fn has_linear_boundary(&self) -> bool {

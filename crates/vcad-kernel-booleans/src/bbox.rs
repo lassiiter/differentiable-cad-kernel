@@ -176,6 +176,34 @@ pub(crate) fn cylinder_faces_are_separated(
     a_hi + tol < b_lo + shift || b_hi + shift + tol < a_lo
 }
 
+/// A disk on the end of a post can miss a rounded shoulder even when
+/// its infinite plane intersects the cylinder on both sides. Bound the
+/// cylinder along an axis perpendicular to both normals, and the disk
+/// by its radius. No claim is made for nearly parallel axes.
+pub(crate) fn disk_misses_cylinder(
+    disk: &BRepSolid,
+    cap: FaceId,
+    wall: &BRepSolid,
+    face: FaceId,
+) -> bool {
+    let Some(cyl) = cylinder_surface(wall, face) else {
+        return false;
+    };
+    let Some((center, radius, normal)) = crate::split::get_disk_circle_params(disk, cap) else {
+        return false;
+    };
+    let across = normal.cross(*cyl.axis.as_ref());
+    if across.norm() < 1e-9 {
+        return false;
+    }
+    let direction = across.normalize();
+    let (lo, hi) = cylinder_radial_range(wall, face, cyl, direction);
+    let delta = center - cyl.center;
+    let d = delta.dot(direction);
+    let tol = 1e-6_f64.max(1e-9 * delta.norm().max(radius).max(cyl.radius));
+    d + radius + tol < lo || d - radius - tol > hi
+}
+
 fn cylinder_surface(brep: &BRepSolid, face: FaceId) -> Option<&CylinderSurface> {
     let surface = brep.topology.faces.get(face)?.surface_index;
     brep.geometry.surfaces.get(surface)?.as_any().downcast_ref()

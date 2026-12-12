@@ -1,0 +1,245 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "f289d9cf0d39b838bb65a6e05b8b5a12724f6c118fdb4ce55d3ea507e6d25290",
+      "autograd.py": "8a68710fd4e325be3c68cb709f6fbc0c1a2ec412625bfc479cc6f08ad1f798c0",
+      "cad.py": "9f9aa2bb75855ff79b9ba21f5652b8760d53fd442700f59e3ca2f7ebd7058c66",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "parameters": [
+    "height",
+    "width",
+    "radius",
+    "rise",
+    "cx",
+    "cy"
+  ],
+  "cases": {
+    "base": {
+      "analytic": [
+        48278.61512977586,
+        8027.537311257636,
+        1.9400546914187635,
+        -0.05205770952865985,
+        17.109417111325286
+      ],
+      "occt": [
+        48278.61512977588,
+        8027.537311257638,
+        1.9400546914187677,
+        -0.05205770952866079,
+        17.109417111325286
+      ],
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('solid degraded out of exact B-rep representation: node 3 boolean Union degraded: DegradeEvent { op: \"union\", node: None, kind: BooleanFallback(WatertightnessSwap) }')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('solid degraded out of exact B-rep representation: node 3 boolean Union degraded: DegradeEvent { op: \"union\", node: None, kind: BooleanFallback(WatertightnessSwap) }')"
+      },
+      "gradient": {
+        "ok": false,
+        "exception": "CadBuildError('solid degraded out of exact B-rep representation: node 3 boolean Union degraded: DegradeEvent { op: \"union\", node: None, kind: BooleanFallback(WatertightnessSwap) }')"
+      },
+      "boundary": {
+        "ok": false
+      },
+      "ok": false,
+      "x": [
+        36.0,
+        32.0,
+        5.0,
+        4.0,
+        -0.5,
+        -8.0
+      ]
+    },
+    "reverse": {
+      "analytic": [
+        48278.61512977586,
+        8027.537311257636,
+        1.9400546914187635,
+        -0.05205770952865985,
+        17.109417111325286
+      ],
+      "occt": [
+        48278.61512977588,
+        8027.537311257638,
+        1.9400546914187677,
+        -0.05205770952866079,
+        17.109417111325286
+      ],
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('solid degraded out of exact B-rep representation: node 3 boolean Union degraded: DegradeEvent { op: \"union\", node: None, kind: BooleanFallback(WatertightnessSwap) }')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('solid degraded out of exact B-rep representation: node 3 boolean Union degraded: DegradeEvent { op: \"union\", node: None, kind: BooleanFallback(WatertightnessSwap) }')"
+      },
+      "gradient": {
+        "ok": false,
+        "exception": "CadBuildError('solid degraded out of exact B-rep representation: node 3 boolean Union degraded: DegradeEvent { op: \"union\", node: None, kind: BooleanFallback(WatertightnessSwap) }')"
+      },
+      "boundary": {
+        "ok": false
+      },
+      "ok": false,
+      "x": [
+        36.0,
+        32.0,
+        5.0,
+        4.0,
+        -0.5,
+        -8.0
+      ]
+    },
+    "near": {
+      "analytic": [
+        48278.61512977586,
+        8027.537311257636,
+        1.9241120178756115,
+        -0.05205770952865985,
+        17.109417111325286
+      ],
+      "occt": [
+        48278.61512977588,
+        8027.537311257638,
+        1.924112017875616,
+        -0.052057709528660484,
+        17.109417111325286
+      ],
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('solid degraded out of exact B-rep representation: node 3 boolean Union degraded: DegradeEvent { op: \"union\", node: None, kind: BooleanFallback(WatertightnessSwap) }')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('solid degraded out of exact B-rep representation: node 3 boolean Union degraded: DegradeEvent { op: \"union\", node: None, kind: BooleanFallback(WatertightnessSwap) }')"
+      },
+      "gradient": {
+        "ok": false,
+        "exception": "CadBuildError('solid degraded out of exact B-rep representation: node 3 boolean Union degraded: DegradeEvent { op: \"union\", node: None, kind: BooleanFallback(WatertightnessSwap) }')"
+      },
+      "boundary": {
+        "ok": false
+      },
+      "ok": false,
+      "x": [
+        36.0,
+        32.0,
+        5.0,
+        4.0,
+        -2.95,
+        -8.0
+      ]
+    },
+    "tall": {
+      "analytic": [
+        63101.08092399903,
+        9589.412643652635,
+        2.0123286247762726,
+        0.01672832091224458,
+        19.922337032077223
+      ],
+      "occt": [
+        63101.08092399904,
+        9589.412643652633,
+        2.0123286247762833,
+        0.01672832091224449,
+        19.922337032077216
+      ],
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('solid degraded out of exact B-rep representation: node 3 boolean Union degraded: DegradeEvent { op: \"union\", node: None, kind: BooleanFallback(WatertightnessSwap) }')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('solid degraded out of exact B-rep representation: node 3 boolean Union degraded: DegradeEvent { op: \"union\", node: None, kind: BooleanFallback(WatertightnessSwap) }')"
+      },
+      "gradient": {
+        "ok": false,
+        "exception": "CadBuildError('solid degraded out of exact B-rep representation: node 3 boolean Union degraded: DegradeEvent { op: \"union\", node: None, kind: BooleanFallback(WatertightnessSwap) }')"
+      },
+      "boundary": {
+        "ok": false
+      },
+      "ok": false,
+      "x": [
+        42.0,
+        36.0,
+        4.0,
+        7.0,
+        1.0,
+        3.0
+      ]
+    },
+    "rotated": {
+      "analytic": [
+        48278.61512977586,
+        8027.537311257636,
+        1.9400546914187635,
+        -8.85662341820753,
+        14.63882117940136
+      ],
+      "occt": [
+        48278.61512977588,
+        8027.537311257638,
+        1.9400546914187677,
+        -8.856623418207532,
+        14.638821179401361
+      ],
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('solid degraded out of exact B-rep representation: node 5 boolean Union degraded: DegradeEvent { op: \"union\", node: None, kind: BooleanFallback(WatertightnessSwap) }')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('solid degraded out of exact B-rep representation: node 5 boolean Union degraded: DegradeEvent { op: \"union\", node: None, kind: BooleanFallback(WatertightnessSwap) }')"
+      },
+      "gradient": {
+        "ok": false,
+        "exception": "CadBuildError('solid degraded out of exact B-rep representation: node 5 boolean Union degraded: DegradeEvent { op: \"union\", node: None, kind: BooleanFallback(WatertightnessSwap) }')"
+      },
+      "boundary": {
+        "ok": false
+      },
+      "ok": false,
+      "x": [
+        36.0,
+        32.0,
+        5.0,
+        4.0,
+        -0.5,
+        -8.0
+      ]
+    }
+  },
+  "limits": {
+    "frozen": 1e-06,
+    "fresh": 1e-06,
+    "occt": 0.002,
+    "formula": 0.002,
+    "occt_fd": 1e-07
+  },
+  "scale": [
+    100.0,
+    10.0,
+    0.1,
+    0.1,
+    0.1
+  ]
+}

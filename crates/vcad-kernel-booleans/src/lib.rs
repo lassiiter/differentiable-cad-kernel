@@ -26,6 +26,7 @@ mod no_crossing;
 mod pipeline;
 pub mod recut_log;
 mod repair;
+mod sector;
 pub mod sew;
 mod snap;
 pub mod split;

@@ -229,6 +229,9 @@ fn pocket(
         }
         let center = c.center + axis * (origin - c.center).dot(axis);
         let mut expected = HashSet::new();
+        // A completely sewn blind pocket winds its floor opposite
+        // the opening. Legacy and stepped cuts can retain cutter order.
+        let sewn = t.loop_half_edges(opening).all(|h| t.half_edges[h].twin.is_some());
         for (ring, level) in [(opening, if at_top { h } else { 0. }), (base, z)] {
             let mut angle = 0.;
             for he in t.loop_half_edges(ring) {
@@ -236,7 +239,8 @@ fn pocket(
                 let (u, v) = (e.origin, t.half_edge_dest(he));
                 let p = t.vertices[u].point - center - axis * level;
                 let q = t.vertices[v].point - center - axis * level;
-                let delta = turn(p, q, axis) * if at_top { -1. } else { 1. };
+                let clockwise = at_top ^ (sewn && ring == base);
+                let delta = turn(p, q, axis) * if clockwise { -1. } else { 1. };
                 if p.dot(axis).abs() > 1e-8
                     || (p.norm() - c.radius).abs() > 1e-8
                     || delta <= 0.

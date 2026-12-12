@@ -402,7 +402,13 @@ fn boolean_op_with_ssi_mode(
     ssi_mode: SsiMode,
 ) -> Result<(BooleanResult, BooleanReport), BooleanError> {
     crate::timing::timed(crate::timing::Kind::Boolean, || {
-        boolean_op_reported_untimed(solid_a, solid_b, op, segments, ssi_mode)
+        let (mut result, report) =
+            boolean_op_reported_untimed(solid_a, solid_b, op, segments, ssi_mode)?;
+        let BooleanResult::BRep(brep) = &mut result;
+        if op == BooleanOp::Difference && report.reason.is_none() && brep.topology.partial_turn.is_none() {
+            brep.topology.partial_turn = crate::sector::rebind(solid_a, brep);
+        }
+        Ok((result, report))
     })
 }
 

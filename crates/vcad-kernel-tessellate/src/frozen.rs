@@ -1258,6 +1258,7 @@ fn tessellate_face_for_capture(
     ) {
         return mesh;
     }
+    rims.clear();
     if let Some(grid) = face.bezier_grid {
         return crate::spline_grid(
             surface.as_ref(),
@@ -1571,7 +1572,9 @@ fn capture_plan_inner(
         let corner_grid = kind == SurfaceKind::Sphere
             && !precise.is_empty()
             && topo.loop_len(face.outer_loop) == 3;
-        let exact_grid = corner_grid || (topo.partial_turn.is_some() && !precise.is_empty());
+        // A cut may add a wall bordering an ordinary f32 pocket floor.
+        // Only the sector strips share exact station coordinates.
+        let exact_grid = corner_grid || !rims.is_empty();
         let vertex_tol = if exact_grid { 1e-8 } else { VERTEX_MATCH_TOL };
         for (v, mapped) in local_map.iter_mut().enumerate() {
             if !used[v] {
@@ -2100,7 +2103,10 @@ fn evaluate_plan_impl(
                 }
                 p
             }
-            NodeRecipe::PartialRim { .. } | NodeRecipe::TopoVertex { .. } if topo.partial_turn.is_some() => {
+            NodeRecipe::PartialRim { vertex, .. } | NodeRecipe::TopoVertex { vertex }
+                if topo.partial_turn.as_ref().is_some_and(|turn| {
+                    ci.vertices.get(vertex as usize).is_some_and(|v| turn.stations.contains_key(v))
+                }) => {
                 let (_, q, _) = recipe.vertex_sample(brep, &ci)?;
                 let distance = (q - anchor).norm();
                 if !distance.is_finite() || distance > MATCH_TOL {

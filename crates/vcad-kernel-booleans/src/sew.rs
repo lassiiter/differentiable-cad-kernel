@@ -54,8 +54,8 @@ use crate::repair;
 /// Pair complete through cuts. The cutter's surface
 /// orientation is reversed at copy time but its rims can still run in
 /// the same direction as the stock's. Change traversal only when the
-/// entire wall consists of paired sides and two unambiguous cap holes.
-/// Leave trimmed walls and pocket floors in their original frames.
+/// entire wall consists of paired sides and two unambiguous end rings.
+/// A blind bore also requires reversing its complete, paired disk floor.
 fn pair_cut_rims(t: &mut Topology, geom: &GeometryStore) {
     use std::collections::HashSet;
     use vcad_kernel_geom::CylinderSurface;
@@ -176,6 +176,7 @@ fn pair_cut_rims(t: &mut Topology, geom: &GeometryStore) {
             continue;
         };
         let mut caps = HashSet::new();
+        let mut disk = None;
         let mut reverse = Vec::new();
         let mut pairs = Vec::new();
         for h in t.loop_half_edges(f.outer_loop) {
@@ -206,13 +207,7 @@ fn pair_cut_rims(t: &mut Topology, geom: &GeometryStore) {
             };
             let cap = &t.faces[id];
             let surface = &geom.surfaces[cap.surface_index];
-            if e.twin.is_some()
-                || o.twin.is_some()
-                || o.origin != u
-                || t.half_edge_dest(other) != v
-                || cap.orientation != Orientation::Forward
-                || !cap.inner_loops.contains(&ring)
-                || surface.surface_type() != SurfaceKind::Plane
+            if surface.surface_type() != SurfaceKind::Plane
                 || surface
                     .normal(vcad_kernel_math::Point2::new(0., 0.))
                     .as_ref()
@@ -222,15 +217,46 @@ fn pair_cut_rims(t: &mut Topology, geom: &GeometryStore) {
             {
                 continue 'wall;
             }
+            if cap.orientation == Orientation::Reversed
+                && cap.outer_loop == ring
+                && cap.inner_loops.is_empty()
+                && e.twin == Some(other)
+                && o.twin == Some(h)
+                && o.origin == v
+                && t.half_edge_dest(other) == u
+            {
+                if disk.replace(ring).is_some_and(|previous| previous != ring) {
+                    continue 'wall;
+                }
+            } else if e.twin.is_none()
+                && o.twin.is_none()
+                && o.origin == u
+                && t.half_edge_dest(other) == v
+                && cap.orientation == Orientation::Forward
+                && cap.inner_loops.contains(&ring)
+            {
+                pairs.push((h, other));
+            } else {
+                continue 'wall;
+            }
             caps.insert(ring);
-            pairs.push((h, other));
         }
-        if caps.len() == 2
-            && reverse.len() == pairs.len() + 2
-            && caps.iter().map(|&ring| t.loop_len(ring)).sum::<usize>() == pairs.len()
-        {
-            edits.push((reverse, pairs));
+        let perimeter: usize = caps.iter().map(|&ring| t.loop_len(ring)).sum();
+        if caps.len() != 2 || reverse.len() != perimeter + 2 || pairs.is_empty() {
+            continue;
         }
+        if let Some(ring) = disk {
+            // Preserve the already sewn lower rim. Reverse both sides
+            // together only if the whole disk belongs to this wall.
+            for h in t.loop_half_edges(ring) {
+                let Some(twin) = t.half_edges[h].twin else { continue 'wall };
+                if t.half_edges[twin].loop_id != Some(f.outer_loop) {
+                    continue 'wall;
+                }
+                reverse.push((h, t.half_edge_dest(h)));
+            }
+        }
+        edits.push((reverse, pairs));
     }
     for (reverse, pairs) in edits {
         for (h, dest) in reverse {

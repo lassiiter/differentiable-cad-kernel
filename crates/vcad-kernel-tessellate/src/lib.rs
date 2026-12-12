@@ -2585,6 +2585,39 @@ fn partial_strip(
         Some(indices)
     };
     let (left, right) = (rail(a)?, rail(b)?);
+    if !face.inner_loops.is_empty() {
+        // A boolean may preserve the entire sector outline but pierce
+        // its planar cap. Reuse the sampled wall rails, including their
+        // material recipes. Only the inner loops use the boolean grid.
+        let plane = support.as_any().downcast_ref::<vcad_kernel_geom::Plane>()?;
+        let project = |ring: &[Point3]| -> Vec<(f64, f64)> {
+            ring.iter().map(|p| {
+                let uv = plane.project(p);
+                (uv.x, uv.y)
+            }).collect()
+        };
+        let mut order: Vec<_> = left.iter().chain(right.iter().rev()).copied().collect();
+        order.dedup();
+        let outer: Vec<_> = order.iter().map(|&i| points[i as usize]).collect();
+        let holes: Vec<_> = face.inner_loops.iter()
+            .map(|&l| loop_points(topo, geom, l, params))
+            .collect();
+        let uv: Vec<_> = holes.iter().map(|ring| project(ring)).collect();
+        if holes.iter().any(|ring| ring.len() < 3) {
+            return None;
+        }
+        let cap = earcut_polygon_with_holes(
+            &project(&outer), &uv, &outer, &holes, face.orientation == Orientation::Reversed,
+        )?;
+        for p in holes.into_iter().flatten() {
+            order.push(add(&mut points, p, None));
+        }
+        mesh.indices.extend(cap.indices.iter().map(|&i| order[i as usize]));
+        if let Some((buf, _)) = capture {
+            buf.extend(points);
+        }
+        return Some(mesh);
+    }
     let height = if matches!(support.surface_type(), SurfaceKind::Cylinder | SurfaceKind::Cone) {
         params.height_segments.max(1) as usize
     } else {
@@ -2688,11 +2721,8 @@ fn tessellate_planar_face_with_geom(
         // so their rims twin with both stock caps. Retain their cutter
         // frames and avoid flipping their triangles a second time.
         let outward = reversed
-            && outer_verts.len() == 4
             && topo.loop_half_edges(face.outer_loop).all(|h| topo.half_edges[h].twin.is_some())
-            && (outer_verts[1] - outer_verts[0])
-                .cross(outer_verts[2] - outer_verts[0])
-                .dot(*surface_normal.as_ref()) < 0.;
+            && newell_normal(&outer_verts).dot(*surface_normal.as_ref()) < 0.;
         tessellate_planar_face_core(&outer_verts, reversed && !outward)
     };
 

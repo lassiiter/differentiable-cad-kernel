@@ -1,0 +1,19 @@
+# Differentiating partial revolutions after drilling
+
+A Boolean difference can leave every outer loop of a sector intact while adding a hole to one or both planar caps. Sewing renumbers the faces and vertices. The [baseline](sector_bores64.json) lost the angular station data in that process. All 12 cases passed STEP and sampled boundary checks. None passed the complete derivative comparison. The four 180° cases failed the implicit-system consistency check. In the remaining eight, at least one fresh or frozen difference exceeded the tolerance.
+
+## Repair and controls
+
+1. Match each complete outer ring of the previous sector up to cyclic shift and reversal. Require a unique match with the same support kind, a one-to-one map of vertices, consistent shared endpoints and no new inner loops on curved walls. Restore the material coordinates on the new identifiers. The planar triangulation uses the actual wall rails and resamples each cut loop with its neighbors.
+2. The [first trial](sector_bores65.json) passed nine through-cut comparisons. On the blind cut, tightening the weld throughout the shape separated samples on the ordinary pocket floor from the curved wall. The 90° floor probe at 192 requested intervals reported 402 bad directed edges and 335 points at the base of the bore, up from 201. Only sector strips require the stricter matching policy.
+3. The blind wall had a complete paired lower disk and an unpaired opening. Reverse both the wall and that disk together once every edge, seam, transverse cap and neighbor checks out. Pair the opening edges and account for the new traversal in triangulation and pocket recognition. The same probe now has 201 samples each on the opening, middle row and floor with zero bad directed edges.
+
+The [summary](sector_bore_summary66.json) preserves these probes, Rust logs, native package fingerprints and measurements. All three targeted Rust tests passed, including a crossing cut that must discard the angular coordinates and blind cuts from both ends at four mesh resolutions. All 11 arc blend tests passed. The raw plate topology probe now has zero unpaired half-edges on both blind directions, through and paired holes. The counterbore still has 680 unpaired half-edges. Its annular floor falls outside the disk repair. The separate [20-case fillet and sharp-cut matrix](bore_scope66.json) passed, including the counterbore's geometry comparisons.
+
+## Accuracy
+
+[Final measurements](sector_bores66.json) cover 90°, 180° and 227.5° with an annular or solid section, a blind recess and a pair of through holes. The 227.5° profiles are reversed. CadQuery creates the partial solid and cuts it independently. All 12 cases passed. Maximum STEP relative volume error was 5.24e−16 and maximum sampled shell distance in either direction was 7.11e−15 mm. The 128-interval mesh had maximum relative volume error 1.59e−4.
+
+The analytic reference subtracts cylindrical volumes and first moments and accounts for the disk at a blind floor. The seven parameter columns are outer and inner radius, height, angle, bore radius and two location coordinates. The inner radius is inactive on the disk. For the pair, the second radius follows the first at a factor of 0.8. Autograd on the 192-interval mesh was compared with 168 central probes at steps 1e−4 and 5e−5. Using the [sector metric floors](sectors.md), maximum scaled errors were 7.24e−9 against fresh rebuilds, 7.50e−9 against frozen replay and 1.59e−4 against either OCCT or closed-form derivatives. The OCCT and closed-form derivatives agreed within 1.66e−9.
+
+[PowerShell commands, diagnostic sources and intermediate patch](sector_bore_commands66.json) reproduce the comparisons. The final CPU extension hash is `ee3c2c4334f15d9e027d63c011a25c3fce938dc4c764ed3842513a26f1a96507`. The crossing control tests chart rejection only. These results do not establish derivatives through an interrupted rim or a change in topology.

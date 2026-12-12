@@ -4293,6 +4293,20 @@ fn tessellate_cylindrical_face(
     params: &TessellationParams,
     reversed: bool,
 ) -> TriangleMesh {
+    cylindrical_face_grid(topo, geom, face_id, params, reversed, None)
+}
+
+/// Capture can retain the analytic grid points before display conversion.
+/// Ruled strips have their own precise points. Other fallbacks leave
+/// the optional output empty.
+fn cylindrical_face_grid(
+    topo: &Topology,
+    geom: &GeometryStore,
+    face_id: FaceId,
+    params: &TessellationParams,
+    reversed: bool,
+    mut precise: Option<&mut Vec<Point3>>,
+) -> TriangleMesh {
     let face = &topo.faces[face_id];
     let surface = &geom.surfaces[face.surface_index];
     // `n_circ` is the lower bound; once we extract the cylinder's actual
@@ -4341,8 +4355,12 @@ fn tessellate_cylindrical_face(
             reversed,
             target_segments,
             params.height_segments,
+            precise.as_deref_mut(),
         ) {
             return mesh;
+        }
+        if let Some(points) = precise.as_mut() {
+            points.clear();
         }
         // Narrow boolean leftovers (corner slivers a fraction of a degree
         // wide) can collapse to a single unique angle under the grid path's
@@ -4686,6 +4704,9 @@ fn tessellate_cylindrical_face(
         for &v in &columns[i] {
             let uv = Point2::new(u_eval, v);
             let pt = surface.evaluate(uv);
+            if let Some(points) = precise.as_mut() {
+                points.push(pt);
+            }
             let normal = *surface.normal(uv);
             mesh.vertices.push(pt.x as f32);
             mesh.vertices.push(pt.y as f32);
@@ -4907,6 +4928,7 @@ fn tessellate_ruled_two_chain(
     reversed: bool,
     target_segments: u32,
     height_rows: u32,
+    mut precise: Option<&mut Vec<Point3>>,
 ) -> Option<TriangleMesh> {
     let l = verts.len();
     if l < 4 {
@@ -5140,6 +5162,9 @@ fn tessellate_ruled_two_chain(
     // topology conforms to also welds in the mesh.
     let mut push_vert = |p: &Point3| -> u32 {
         let idx = (mesh.vertices.len() / 3) as u32;
+        if let Some(points) = precise.as_mut() {
+            points.push(*p);
+        }
         mesh.vertices
             .extend_from_slice(&[p.x as f32, p.y as f32, p.z as f32]);
         let n = radial_normal(p);

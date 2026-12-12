@@ -430,6 +430,47 @@ pub(crate) enum RowSource {
         /// Unit direction the implicit rows left unconstrained.
         direction: Vec3,
     },
+    /// Circular trim phase follows the axis line. Axial spin is gauge.
+    Rim {
+        surface: usize,
+        tangent: Vec3,
+        offset: Vec3,
+    },
+}
+
+/// The first variation of the projected rim center along its tangent
+/// is t·(origin' + ω × offset). Changes in height, radius and reference
+/// direction have no tangential component. Keep the same row for the
+/// forward, reverse and fixed-axis second-order solves.
+pub(crate) fn rim_row(
+    brep: &BRepSolid,
+    a: usize,
+    b: usize,
+    seeding: &ParamSeeding,
+    x: &Point3,
+) -> Option<(RowSource, ConstraintRow)> {
+    use vcad_kernel_tessellate::frozen::face_frame;
+    let fa = face_frame(brep.geometry.surfaces[a].as_ref());
+    let fb = face_frame(brep.geometry.surfaces[b].as_ref());
+    let (surface, (origin, axis)) = fa.rim_axis(&fb).map(|line| (a, line))
+        .or_else(|| fb.rim_axis(&fa).map(|line| (b, line)))?;
+    let offset = axis * (*x - origin).dot(axis);
+    let tangent = axis.cross(*x - origin).normalize();
+    let rhs = seeding.get(surface).iter()
+        .map(|&seed| rim_rhs(seed, tangent, offset))
+        .sum();
+    Some((
+        RowSource::Rim { surface, tangent, offset },
+        ConstraintRow { gradient: tangent, rhs },
+    ))
+}
+
+pub(crate) fn rim_rhs(seed: crate::SurfaceSeed, tangent: Vec3, offset: Vec3) -> f64 {
+    match seed {
+        crate::SurfaceSeed::Translate { velocity } => tangent.dot(velocity),
+        crate::SurfaceSeed::Rotate { angular_velocity } => tangent.dot(angular_velocity.cross(offset)),
+        _ => 0.0,
+    }
 }
 
 /// Velocity of `surface`'s point at the frozen `(u, v)` of `x`, under
@@ -702,10 +743,8 @@ pub fn evaluate_with_sensitivity(
             }
             NodeRecipe::Boundary { face_a, face_b, .. } => {
                 // A trim-boundary node: position from the two-surface
-                // Newton refinement; velocity from the same two-row
-                // implicit system used for rim topology vertices, with the
-                // tangential DOF frozen. This is what makes the node track
-                // the moving trim regardless of which surface carries θ.
+                // Newton refinement; the two surface equations constrain
+                // normal motion and circular rims also follow their axis.
                 let sidx = |slot: u32| -> Result<usize, DiffError> {
                     let face_id = *ci
                         .faces
@@ -720,10 +759,13 @@ pub fn evaluate_with_sensitivity(
                 let x = refine_boundary_point(sa, sb, &anchor)
                     .ok_or(FrozenError::BoundarySolveFailed { node: i })?;
                 anchor_check(i, &x, &anchor)?;
-                let rows = vec![
+                let mut rows = vec![
                     constraint_row(sa, seeding.get(sidx_a), &x)?,
                     constraint_row(sb, seeding.get(sidx_b), &x)?,
                 ];
+                if let Some((_, row)) = rim_row(brep, sidx_a, sidx_b, seeding, &x) {
+                    rows.push(row);
+                }
                 let v = solve_vertex_velocity(&rows)?;
                 positions.push(x);
                 velocities.push(v);

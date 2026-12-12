@@ -255,15 +255,21 @@ pub fn evaluate_with_second_derivative(
                 let x = refine_boundary_point(sa, sb, &anchor)
                     .ok_or(FrozenError::BoundarySolveFailed { node: i })?;
                 anchor_check(i, &x, &anchor)?;
-                let rows1 = vec![
+                let mut rows1 = vec![
                     constraint_row(sa, vel.get(sidx_a), &x)?,
                     constraint_row(sb, vel.get(sidx_b), &x)?,
                 ];
+                if let Some((_, row)) = crate::seam::rim_row(brep, sidx_a, sidx_b, vel, &x) {
+                    rows1.push(row);
+                }
                 let xdot = solve_vertex_velocity(&rows1)?;
-                let rows2 = vec![
+                let mut rows2 = vec![
                     constraint_row_2(sa, vel.get(sidx_a), acc.get(sidx_a), &x, &xdot)?,
                     constraint_row_2(sb, vel.get(sidx_b), acc.get(sidx_b), &x, &xdot)?,
                 ];
+                if let Some((_, row)) = crate::seam::rim_row(brep, sidx_a, sidx_b, acc, &x) {
+                    rows2.push(row);
+                }
                 let xddot = solve_vertex_velocity(&rows2)?;
                 positions.push(x);
                 velocities.push(xdot);

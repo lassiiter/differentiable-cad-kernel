@@ -173,10 +173,29 @@ fn m4_fillet_radius_derivative_matches_fd_and_continuum() {
             }
         }
     }
-    assert!(
-        tangent_nodes >= 1,
-        "expected tangent-line nodes on the top face"
-    );
+    // The conforming tessellator leaves a straight shared rail unsplit
+    // when neither incident face needs a vertex there. Its midpoint is
+    // then represented by the two endpoints, with opposite X velocities.
+    // Check both incident triangles and the actual midpoint derivative.
+    if tangent_nodes == 0 {
+        let mut uses = 0;
+        for triangle in &seam.triangles {
+            for j in 0..3 {
+                let a = triangle[j] as usize;
+                let b = triangle[(j + 1) % 3] as usize;
+                let (p, q) = (seam.positions[a], seam.positions[b]);
+                if [p, q].iter().all(|v| (v.z - L).abs() < 1e-9 && (v.y - R0).abs() < 1e-9)
+                    && (p.x.min(q.x) - R0).abs() < 1e-9
+                    && (p.x.max(q.x) - (L - R0)).abs() < 1e-9
+                {
+                    let midpoint_velocity = (seam.velocities[a] + seam.velocities[b]) * 0.5;
+                    assert!((midpoint_velocity - Vec3::y()).norm() < 1e-9);
+                    uses += 1;
+                }
+            }
+        }
+        assert_eq!(uses, 2, "expected one shared top tangent edge");
+    }
     assert!(
         corner_nodes >= 1,
         "expected a tangent-corner vertex on the top face"

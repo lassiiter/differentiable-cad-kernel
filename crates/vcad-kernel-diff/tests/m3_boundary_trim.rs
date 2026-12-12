@@ -32,6 +32,33 @@ fn build(h: f64) -> BRepSolid {
     make_cylinder(R, h, SEGMENTS)
 }
 
+#[test]
+fn translated_rim_keeps_the_full_tangential_velocity() {
+    let base = build(H0);
+    let params = TessellationParams {
+        circle_segments: SEGMENTS,
+        ..Default::default()
+    };
+    let plan = capture_plan(&base, &params).unwrap();
+    let velocity = Vec3::new(0.75, -0.25, 0.0);
+    let mut seeds = ParamSeeding::new();
+    seeds.seed_where(&base.geometry, |_| true, SurfaceSeed::Translate { velocity });
+    let seam = evaluate_with_sensitivity(&base, &plan, &seeds).unwrap();
+    let mut weights = vec![Vec3::zeros(); plan.nodes.len()];
+    let mut count = 0;
+    for (i, recipe) in plan.nodes.iter().enumerate() {
+        if matches!(recipe, NodeRecipe::Boundary { .. }) {
+            assert!((seam.velocities[i] - velocity).norm() < 1e-10);
+            weights[i] = velocity;
+            count += 1;
+        }
+    }
+    assert_eq!(count, 2 * (SEGMENTS - 1));
+    let pullback = vcad_kernel_diff::evaluate_with_pullback(&base, &plan, &weights).unwrap();
+    let derivative = pullback.contract_checked(&seeds).unwrap();
+    assert!((derivative - count as f64 * velocity.norm_squared()).abs() < 1e-9);
+}
+
 /// θ = height: the only moving surface is the top cap plane (z = h),
 /// translating at ẑ per unit θ. The cylinder wall is fixed.
 fn seeding(brep: &BRepSolid, h: f64) -> ParamSeeding {

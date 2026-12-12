@@ -125,7 +125,8 @@ pub enum NodeRecipe {
     /// boundary that is not carried by a topology vertex, e.g. a cap-rim
     /// ring). Its position is the Newton solution of
     /// `{g_a(x) = 0, g_b(x) = 0, t·(x − anchor) = 0}` where `t` is the
-    /// intersection tangent — the frozen-parameter branch choice — so the
+    /// intersection tangent. Circular cap rims transport the anchor with
+    /// the wall's axis line; other boundaries use the world anchor. The
     /// node tracks the moving trim no matter *which* of the two surfaces θ
     /// moves. The per-face `(u, v)` are the capture-time samples, kept for
     /// geometric face matching across rebuilds.
@@ -159,6 +160,8 @@ pub enum FaceFrame {
     Plane {
         /// Frame origin.
         origin: Point3,
+        /// Unit normal, used to identify circular cuts at capture time.
+        normal: Vec3,
     },
     /// Cylindrical frame: `u` is the angle from `ref_dir` about `axis`,
     /// `v` the height along `axis` from `center`.
@@ -214,7 +217,10 @@ pub enum FaceFrame {
 pub fn face_frame(surface: &dyn Surface) -> FaceFrame {
     match surface.surface_type() {
         SurfaceKind::Plane => match surface.as_any().downcast_ref::<Plane>() {
-            Some(p) => FaceFrame::Plane { origin: p.origin },
+            Some(p) => FaceFrame::Plane {
+                origin: p.origin,
+                normal: *p.normal_dir.as_ref(),
+            },
             None => FaceFrame::Other,
         },
         SurfaceKind::Cylinder => match surface.as_any().downcast_ref::<CylinderSurface>() {
@@ -250,6 +256,27 @@ pub fn face_frame(surface: &dyn Surface) -> FaceFrame {
             None => FaceFrame::Other,
         },
         _ => FaceFrame::Other,
+    }
+}
+
+impl FaceFrame {
+    fn axis_line(&self) -> Option<(Point3, Vec3)> {
+        match *self {
+            Self::Cylinder { center, axis, .. } => Some((center, axis)),
+            Self::Cone { apex, axis, .. } => Some((apex, axis)),
+            _ => None,
+        }
+    }
+
+    /// A cylinder or cone meeting a perpendicular plane has a circular
+    /// rim. Decide on the base frames so tilting a cap during a probe
+    /// cannot switch the tangential constraint.
+    pub fn rim_axis(&self, cap: &Self) -> Option<(Point3, Vec3)> {
+        let Self::Plane { normal, .. } = *cap else {
+            return None;
+        };
+        let (origin, axis) = self.axis_line()?;
+        (axis.cross(normal).norm() < 1e-10).then_some((origin, axis))
     }
 }
 
@@ -845,6 +872,7 @@ fn tessellate_face_for_capture(
     brep: &BRepSolid,
     face_id: FaceId,
     params: &TessellationParams,
+    precise: &mut Vec<Point3>,
 ) -> crate::TriangleMesh {
     let topo = &brep.topology;
     let face = &topo.faces[face_id];
@@ -853,6 +881,11 @@ fn tessellate_face_for_capture(
 
     if surface.surface_type() == SurfaceKind::Plane && topo.loop_len(face.outer_loop) <= 1 {
         return crate::tessellate_degenerate_cap(brep, face_id, params, reversed);
+    }
+    if surface.surface_type() == SurfaceKind::Cylinder {
+        return crate::cylindrical_face_grid(
+            topo, &brep.geometry, face_id, params, reversed, Some(precise),
+        );
     }
 
     crate::tessellate_face(topo, &brep.geometry, face_id, params)
@@ -1023,7 +1056,9 @@ fn capture_plan_inner(
         let face = &topo.faces[face_id];
         let surface = brep.geometry.surfaces[face.surface_index].as_ref();
         let kind = surface.surface_type();
-        let mesh = tessellate_face_for_capture(brep, face_id, params);
+        let mut precise = Vec::new();
+        let mesh = tessellate_face_for_capture(brep, face_id, params, &mut precise);
+        debug_assert!(precise.is_empty() || precise.len() == mesh.num_vertices());
         if mesh.indices.is_empty() {
             // A degenerate-cap loop that carries holes needs the CDT path
             // `tessellate_brep` has inline but the per-face tessellator does
@@ -1066,6 +1101,7 @@ fn capture_plan_inner(
                 mesh.vertices[3 * v + 1] as f64,
                 mesh.vertices[3 * v + 2] as f64,
             );
+            let p = precise.get(v).copied().unwrap_or(p);
 
             // Classify: coincident topology vertex, else frozen (u, v) sample.
             let mut best: Option<(u32, f64)> = None;
@@ -1132,7 +1168,16 @@ fn capture_plan_inner(
                                 .then(|| {
                                     let sa = brep.geometry.surfaces[sidx_a].as_ref();
                                     let sb = brep.geometry.surfaces[sidx_b].as_ref();
-                                    refine_boundary_point(sa, sb, &base_positions[e])
+                                    // Carry the wall's f64 azimuth across the
+                                    // weld, independent of cap traversal order.
+                                    // Rounding it through f32 introduces noise
+                                    // amplified by fresh finite differences.
+                                    let branch = if kind == SurfaceKind::Cylinder {
+                                        &position
+                                    } else {
+                                        &base_positions[e]
+                                    };
+                                    refine_boundary_point(sa, sb, branch)
                                 })
                                 .flatten();
                             match refined {
@@ -1458,7 +1503,24 @@ fn evaluate_plan_impl(
                 let fb = resolve_face(face_b)?;
                 let sa = brep.geometry.surfaces[topo.faces[fa].surface_index].as_ref();
                 let sb = brep.geometry.surfaces[topo.faces[fb].surface_index].as_ref();
-                let p = refine_boundary_point(sa, sb, &anchor)
+                // Move the branch anchor with the rim center, preserving
+                // azimuth independently of axis sign, reference direction
+                // and axial origin. The two implicit equations still set
+                // the height and radius (including a moving cap).
+                let a = &plan.face_frames[face_a as usize];
+                let b = &plan.face_frames[face_b as usize];
+                let rim = a.rim_axis(b).map(|line| (line, sa))
+                    .or_else(|| b.rim_axis(a).map(|line| (line, sb)));
+                let branch = if let Some(((origin, axis), wall)) = rim {
+                    let center = origin + axis * (anchor - origin).dot(axis);
+                    let (o, d) = face_frame(wall).axis_line()
+                        .ok_or(FrozenError::BoundarySolveFailed { node: i })?;
+                    let moved = o + d * (center - o).dot(d);
+                    anchor + (moved - center)
+                } else {
+                    anchor
+                };
+                let p = refine_boundary_point(sa, sb, &branch)
                     .ok_or(FrozenError::BoundarySolveFailed { node: i })?;
                 let d2 = (p - anchor).norm_squared();
                 if d2 > MATCH_TOL * MATCH_TOL {

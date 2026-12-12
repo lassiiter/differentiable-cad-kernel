@@ -309,6 +309,7 @@ fn row_rhs_column(
             let s = brep.geometry.surfaces[surface].as_ref();
             crate::seam::carry_rhs(s, &[seed], x, direction)
         }
+        RowSource::Rim { tangent, offset, .. } => Ok(crate::seam::rim_rhs(seed, tangent, offset)),
     }
 }
 
@@ -316,6 +317,7 @@ fn source_surface(source: &RowSource) -> usize {
     match *source {
         RowSource::Constraint { surface }
         | RowSource::Tangency { surface, .. }
+        | RowSource::Rim { surface, .. }
         | RowSource::Carry { surface, .. } => surface,
     }
 }
@@ -375,7 +377,7 @@ fn accumulate_row(
                 row.gradient * lambda
             }
             RowSource::Carry { direction, .. } => direction * lambda,
-            RowSource::Tangency { .. } => return Ok(()),
+            RowSource::Tangency { .. } | RowSource::Rim { .. } => return Ok(()),
         };
         let uv = vcad_kernel_tessellate::frozen::invert_uv(surf, x)?;
         let cot = cots.entry(sidx).or_default();
@@ -602,7 +604,7 @@ pub fn evaluate_with_pullback(
                 let x = refine_boundary_point(sa, sb, &anchor)
                     .ok_or(FrozenError::BoundarySolveFailed { node: i })?;
                 anchor_check(i, &x, &anchor)?;
-                let sourced = [
+                let mut sourced = vec![
                     (
                         RowSource::Constraint { surface: sidx_a },
                         crate::constraint_row(sa, &[], &x)?,
@@ -612,6 +614,9 @@ pub fn evaluate_with_pullback(
                         crate::constraint_row(sb, &[], &x)?,
                     ),
                 ];
+                if let Some(row) = crate::seam::rim_row(brep, sidx_a, sidx_b, &empty, &x) {
+                    sourced.push(row);
+                }
                 let rows: Vec<ConstraintRow> = sourced.iter().map(|(_, row)| *row).collect();
                 let (m, dep_alphas) = row_pullbacks_with_checks(&rows);
                 for ((source, _), mj) in sourced.iter().zip(&m) {

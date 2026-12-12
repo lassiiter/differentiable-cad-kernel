@@ -605,6 +605,10 @@ pub fn mesh_quality(mesh: &TriangleMesh) -> MeshQuality {
 /// Edges shared by exactly two triangles whose normals are within ~25° of
 /// opposite: a sheet doubled back on itself.
 fn folded_edges(mesh: &TriangleMesh) -> usize {
+    folded_edge_keys(mesh).count()
+}
+
+fn folded_edge_keys(mesh: &TriangleMesh) -> impl Iterator<Item = ([i64; 3], [i64; 3])> {
     let p = |i: u32| {
         let i = i as usize * 3;
         Vec3::new(
@@ -642,9 +646,9 @@ fn folded_edges(mesh: &TriangleMesh) -> usize {
             e.0 += 1;
         }
     }
-    adj.values()
-        .filter(|(n, ns)| *n == 2 && ns[0].dot(ns[1]) < -0.9)
-        .count()
+    adj.into_iter().filter_map(|(edge, (n, ns))| {
+        (n == 2 && ns[0].dot(ns[1]) < -0.9).then_some(edge)
+    })
 }
 
 /// [`merge_coplanar_faces`] on a copy of `brep`, kept only if the merged
@@ -840,23 +844,33 @@ mod tests {
             }
             None => sect.clone(),
         };
-        let slot = moved(
-            make_cube(10.0, 50.0, 4.0),
-            &Transform::translation(2.0, -5.0, 3.0),
-        );
-        let split = boolean_op(sect, &slot, BooleanOp::Difference, 32).unwrap();
-        let after = boolean_op(&base, &slot, BooleanOp::Difference, 32).unwrap();
-        let (q0, q1) = (
-            mesh_quality(&split.to_mesh(32)),
-            mesh_quality(&after.to_mesh(32)),
-        );
-        assert!(
-            (q0.volume - q1.volume).abs() < 1e-6 * q0.volume.abs(),
-            "{q0:?} vs {q1:?}"
-        );
-        assert_eq!(
-            (q1.open_edges, q1.overused_edges, q1.folded_edges),
-            (0, 0, 0)
-        );
+        // Removing the slot from the half plate subtracts width * 20 * 4.
+        // At width 10 the slot ends exactly tangent to the bore. OCCT
+        // confirms opposite normals along x=12, y=20, z in [3,7].
+        // The fold detector must find just this cusp, and none with
+        // a positive clearance. A flat triangle used to hide it.
+        for width in [9.9, 10.0] {
+            let slot = moved(
+                make_cube(width, 50.0, 4.0),
+                &Transform::translation(2.0, -5.0, 3.0),
+            );
+            let split = boolean_op(sect, &slot, BooleanOp::Difference, 32).unwrap();
+            let after = boolean_op(&base, &slot, BooleanOp::Difference, 32).unwrap();
+            let exact = 8000.0 - 320.0 * std::f64::consts::PI - width * 80.0;
+            let mesh = after.to_mesh(32);
+            let (q0, q1) = (mesh_quality(&split.to_mesh(32)), mesh_quality(&mesh));
+            assert!((q0.volume - q1.volume).abs() < 1e-6 * q0.volume.abs(), "{q0:?} vs {q1:?}");
+            assert!((q1.volume / exact - 1.0).abs() < 1e-4);
+            assert_eq!((q1.open_edges, q1.overused_edges), (0, 0));
+            if width < 10.0 {
+                assert_eq!(q1.folded_edges, 0);
+            } else {
+                assert_eq!(q1.folded_edges, 1);
+                assert_eq!(
+                    folded_edge_keys(&mesh).collect::<Vec<_>>(),
+                    [([1_200_000, 2_000_000, 300_000], [1_200_000, 2_000_000, 700_000])]
+                );
+            }
+        }
     }
 }

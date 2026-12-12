@@ -63,6 +63,11 @@ def corners(case, pos, normal, f, af, lookup, mode):
 def check(case, count, mode):
     x = np.array(case["x"])
     model = build(case["kind"], x, case["reverse"])
+    return check_model(case, count, mode, model, NAMES)
+
+
+def check_model(case, count, mode, model, names):
+    x = np.array(case["x"])
 
     def native(t):
         v, f, n, af, _, meta = model.forward_with_normals(
@@ -117,7 +122,7 @@ def check(case, count, mode):
 
     probes = []
     for h in (1e-4, 5e-5):
-        for k, name in enumerate(NAMES):
+        for k, name in enumerate(names):
             result = attempt(lambda: probe(h, k))
             probes.append(dict(h=h, parameter=name, **result))
     return dict(counts=list(map(len, base)), jac=jac, probes=probes,

@@ -808,6 +808,79 @@ fn coplanar_surfaces(solid: &BRepSolid, other: &BRepSolid) -> std::collections::
         .collect()
 }
 
+/// A polygon crossing a circular cap twice cuts out a single path.
+/// Splitting the disk along each infinite line instead imprints the
+/// extensions of the slot onto the opposite side of the cylinder.
+fn disk_section_path(
+    solid: &BRepSolid,
+    face: FaceId,
+    other: &BRepSolid,
+    cuts: &FaceSplits,
+) -> Option<Vec<Point3>> {
+    const TOL: f64 = 1e-6;
+    let f = &solid.topology.faces[face];
+    if !f.inner_loops.is_empty()
+        || solid.topology.loop_len(f.outer_loop) < 8
+        || cuts.len() < 2
+        || cuts
+            .iter()
+            .any(|(c, _, _)| !matches!(c, ssi::IntersectionCurve::Line(_)))
+    {
+        return None;
+    }
+    let (center, radius, normal) = split::get_disk_circle_params(solid, face)?;
+    let section = planar_wall_crossings(other, center, normal);
+    let [poly] = section.as_slice() else {
+        return None;
+    };
+    if !cuts
+        .iter()
+        .all(|(c, _, _)| matches!(c,ssi::IntersectionCurve::Line(l) if line_runs_along(l,&section)))
+    {
+        return None;
+    }
+    // Walk from a strictly exterior vertex. Any contact at a
+    // corner, tangency or additional crossing takes the general path.
+    let start = poly
+        .iter()
+        .position(|p| (*p - center).norm() > radius + TOL)?;
+    let mut path = Vec::new();
+    let mut hits = 0;
+    for i in start..start + poly.len() {
+        let (a, b) = (poly[i % poly.len()], poly[(i + 1) % poly.len()]);
+        let d = b - a;
+        if d.norm() < TOL {
+            return None;
+        }
+        let (ra, rb) = ((a - center).norm() - radius, (b - center).norm() - radius);
+        if ra.abs() < TOL || rb.abs() < TOL {
+            return None;
+        }
+        let t = (center - a).dot(d) / d.norm_squared();
+        let closest = a + d * t;
+        if ra > 0. && rb > 0. {
+            if (a + d * t.clamp(0., 1.) - center).norm() <= radius + TOL {
+                return None;
+            }
+            continue;
+        }
+        if ra * rb < 0. {
+            let span =
+                ((radius.powi(2) - (closest - center).norm_squared()) / d.norm_squared()).sqrt();
+            let u = if ra > 0. { t - span } else { t + span };
+            if !(0.0..=1.0).contains(&u) {
+                return None;
+            }
+            path.push(a + d * u);
+            hits += 1;
+        }
+        if rb < 0. {
+            path.push(b);
+        }
+    }
+    (hits == 2 && path.len() >= 3).then_some(path)
+}
+
 /// Apply splits from intersection curves to solid A.
 fn apply_splits_to_solid(
     solid: &mut BRepSolid,
@@ -825,6 +898,17 @@ fn apply_splits_to_solid(
     ordered.sort_by_key(|(fid, _)| *fid);
     split::hole_chords_cutting_a(solid_name == "A", coplanar_surfaces(solid, other));
     for (face_id, split_list) in ordered {
+        if solid.topology.faces.contains_key(face_id) {
+            if let Some(path) = disk_section_path(solid, face_id, other, &split_list) {
+                let (start, end) = (path[0], path[path.len() - 1]);
+                let curve = ssi::IntersectionCurve::Sampled(path);
+                if split::split_face_by_curve(solid, face_id, &curve, &start, &end)
+                    .sub_faces.len() == 2
+                {
+                    continue;
+                }
+            }
+        }
         let mut current_faces = vec![face_id];
         let split_list = if solid.topology.faces.contains_key(face_id)
             && split::is_cylindrical_face(solid, face_id)
@@ -1371,34 +1455,40 @@ pub(crate) fn brep_boolean(
     // moving generators on a distant cylinder. A polyhedral tool lies
     // in the convex hull of its vertices. If that entire hull fits
     // strictly inside the infinite cylinder, no face can reach its wall.
-    let unreachable =
-        |walls: &BRepSolid, tool: &BRepSolid| {
-            let mut ids = std::collections::HashSet::new();
-            if tool.topology.faces.values().all(|f| {
-                tool.geometry.surfaces[f.surface_index].surface_type() == SurfaceKind::Plane
-            }) && !tool.topology.vertices.is_empty()
-            {
-                for (id, face) in &walls.topology.faces {
-                    if let Some(cyl) = walls.geometry.surfaces[face.surface_index]
-                        .as_any()
-                        .downcast_ref::<vcad_kernel_geom::CylinderSurface>()
+    let planar_a = a
+        .topology
+        .faces
+        .values()
+        .all(|f| a.geometry.surfaces[f.surface_index].surface_type() == SurfaceKind::Plane);
+    let planar_b = b
+        .topology
+        .faces
+        .values()
+        .all(|f| b.geometry.surfaces[f.surface_index].surface_type() == SurfaceKind::Plane);
+    let unreachable = |walls: &BRepSolid, tool: &BRepSolid, planar: bool| {
+        let mut ids = std::collections::HashSet::new();
+        if planar && !tool.topology.vertices.is_empty() {
+            for (id, face) in &walls.topology.faces {
+                if let Some(cyl) = walls.geometry.surfaces[face.surface_index]
+                    .as_any()
+                    .downcast_ref::<vcad_kernel_geom::CylinderSurface>()
+                {
+                    let axis = *cyl.axis.as_ref();
+                    if tool
+                        .topology
+                        .vertices
+                        .values()
+                        .all(|v| (v.point - cyl.center).cross(axis).norm() < cyl.radius - 1e-6)
                     {
-                        let axis = *cyl.axis.as_ref();
-                        if tool
-                            .topology
-                            .vertices
-                            .values()
-                            .all(|v| (v.point - cyl.center).cross(axis).norm() < cyl.radius - 1e-6)
-                        {
-                            ids.insert(id);
-                        }
+                        ids.insert(id);
                     }
                 }
             }
-            ids
-        };
-    let clear_a = unreachable(&a, &b);
-    let clear_b = unreachable(&b, &a);
+        }
+        ids
+    };
+    let clear_a = unreachable(&a, &b, planar_b);
+    let clear_b = unreachable(&b, &a, planar_a);
     debug_bool!("\n--- Stage 1: AABB filtering ---");
     debug_bool!("Candidate face pairs: {}", pairs.len());
 
@@ -1923,6 +2013,33 @@ pub(crate) fn brep_boolean(
 
             let mut real_crossing = false;
             for single_curve in &curves_to_process {
+                // If a polyhedral tool reaches the cylinder, its individual
+                // faces may still miss one or both generators. Project the
+                // bounded face across the line in its own plane. A strict
+                // one-sided interval excludes this carrier intersection.
+                if let ssi::IntersectionCurve::Line(line) = single_curve {
+                    let misses = |solid: &BRepSolid, face: FaceId| {
+                        let face = &solid.topology.faces[face];
+                        let plane = &solid.geometry.surfaces[face.surface_index];
+                        let normal = *plane.normal(vcad_kernel_math::Point2::new(0., 0.)).as_ref();
+                        let dir = normal.cross(line.direction);
+                        let mut lo = f64::INFINITY;
+                        let mut hi = f64::NEG_INFINITY;
+                        for h in solid.topology.loop_half_edges(face.outer_loop) {
+                            let v = solid.topology.half_edges[h].origin;
+                            let p = solid.topology.vertices[v].point;
+                            let d = (p - line.origin).dot(dir);
+                            lo = lo.min(d);
+                            hi = hi.max(d);
+                        }
+                        lo <= hi && (lo > 1e-6 || hi < -1e-6)
+                    };
+                    if (planar_a && split::is_cylindrical_face(&b, face_b) && misses(&a, face_a))
+                        || (planar_b && split::is_cylindrical_face(&a, face_a) && misses(&b, face_b))
+                    {
+                        continue;
+                    }
+                }
                 // Trim curve to A's face boundary (for non-circle curves)
                 let segs_a = trim::trim_curve_to_face(single_curve, face_a, &a, 64);
                 // Trimmed to B up-front too: a conical face must only be

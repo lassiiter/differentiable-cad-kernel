@@ -58,3 +58,33 @@ fn ports_have_twins_and_leave_unreachable_walls_whole() {
         }
     }
 }
+
+#[test]
+fn partial_width_notch_has_no_remote_generators_or_flat_triangles() {
+    let stock = Solid::cylinder(16., 18., 32);
+    let tool = Solid::cube(12., 5., 22.).translate(10., -2.5, -2.);
+    let hollow = stock.shell(2.25).unwrap();
+    for s in [stock, hollow] {
+        let cut = s.difference(&tool);
+        let b = cut.as_brep().unwrap();
+        for n in [128, 192] {
+            let plan = capture_plan(b, &TessellationParams::from_segments(n)).unwrap();
+            assert_eq!(evaluate_plan(b, &plan).unwrap().open_edge_count(), 0);
+            let mut contacts = 0;
+            for p in &plan.base_positions {
+                if (p.x - 10.).abs() < 1e-8 {
+                    assert!(p.y.abs() <= 2.5 + 1e-8, "generator beyond the tool: {p:?}");
+                    contacts += 1;
+                }
+            }
+            assert!(contacts >= 4);
+            for tri in &plan.triangles {
+                let [a, b, c] = tri.map(|i| plan.base_positions[i as usize]);
+                assert!(
+                    (b - a).cross(c - a).norm() > 2e-12,
+                    "degenerate triangle: {a:?} {b:?} {c:?}"
+                );
+            }
+        }
+    }
+}

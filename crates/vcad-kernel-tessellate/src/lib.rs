@@ -3582,9 +3582,10 @@ fn earcut_polygon_with_holes(
         let (cx, cy) = (data[2 * t[2]], data[2 * t[2] + 1]);
         let det = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
         area2 += det;
-        if inner_2d.len() == 1 {
-            // A rotated cutter can split a straight stock edge. Roundoff
-            // can convince earcut to keep three points on it as a triangle.
+        if inner_2d.len() <= 1 {
+            // A slot that reaches the rim leaves no hole but its straight
+            // sides may still carry intermediate vertices from a cavity.
+            // Treat roundoff slivers on either type of cap identically.
             let scale = (bx - ax).abs().max((by - ay).abs())
                 .max((cx - ax).abs()).max((cy - ay).abs());
             collinear |= det.abs() <= 1e-12 * scale * scale;
@@ -4731,7 +4732,10 @@ fn cylindrical_face_grid(
                         .is_some_and(|f| {
                             let side = &topo.faces[f];
                             match geom.surfaces[side.surface_index].surface_type() {
-                                SurfaceKind::Torus => true,
+                                // A planar rim translates with height or
+                                // cavity depth. Its interior rows must
+                                // interpolate both moving endpoints too.
+                                SurfaceKind::Plane | SurfaceKind::Torus => true,
                                 SurfaceKind::Sphere => topo.loop_half_edges(side.outer_loop).any(|e| {
                                     topo.half_edges[e].twin
                                         .and_then(|t| topo.half_edges[t].loop_id)
@@ -5657,6 +5661,10 @@ fn tessellate_ruled_two_chain(
     let signed_area = |p: (f64, f64), q: (f64, f64), r: (f64, f64)| {
         radius * ((q.0 - p.0) * (r.1 - p.1) - (r.0 - p.0) * (q.1 - p.1))
     };
+    // On a cylinder split by a hollow stock, either end generator
+    // may carry the two cavity heights. Keep the opposite zipper
+    // vertex off that generator until all its subedges are connected.
+    let aligned_columns = aligned_columns || repeats_u(&chain_a) || repeats_u(&chain_b);
     let (mut most_positive, mut most_negative) = (0.0f64, 0.0f64);
     let (mut i, mut j) = (0usize, 0usize);
     while i + 1 < ia.len() || j + 1 < ib.len() {

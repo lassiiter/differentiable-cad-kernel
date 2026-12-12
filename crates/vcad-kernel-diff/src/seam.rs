@@ -370,6 +370,89 @@ pub(crate) fn incidence_context(
         }
         surface_aabbs.entry(sidx).or_default().push(aabb);
     }
+    // A slot through a hollow cylinder splits its planar tool wall
+    // at the cavity heights and the inner radius. A seam shared by
+    // two pieces of this same plane extends a real corner to the other
+    // rim. Its far end needs the defining support of the near corner,
+    // even though it lies beyond the trimmed face's bounding box.
+    let plane = |i: usize| {
+        brep.geometry.surfaces[i]
+            .as_any()
+            .downcast_ref::<vcad_kernel_geom::Plane>()
+    };
+    let cylinder = |i: usize| {
+        brep.geometry.surfaces[i]
+            .as_any()
+            .downcast_ref::<vcad_kernel_geom::CylinderSurface>()
+    };
+    let mut extensions = Vec::new();
+    for (_, e) in &topo.half_edges {
+        let Some(k) = e.twin else { continue };
+        let peer = &topo.half_edges[k];
+        let support = |l| topo.loops[l].face.map(|f| topo.faces[f].surface_index);
+        let Some(id) = e.loop_id.and_then(support) else {
+            continue;
+        };
+        if peer.loop_id.and_then(support) != Some(id) {
+            continue;
+        }
+        let Some(side) = plane(id) else { continue };
+        let (u, v) = (e.origin, peer.origin);
+        let (Some(end), Some(corner)) = (adjacent.get(&u), adjacent.get(&v)) else {
+            continue;
+        };
+        if end.len() != 2 || corner.len() != 3 {
+            continue;
+        }
+        let Some(&c) = corner.iter().find(|&&i| cylinder(i).is_some()) else {
+            continue;
+        };
+        let Some(&z) = corner.iter().find(|&&i| i != id && plane(i).is_some()) else {
+            continue;
+        };
+        let axis = *cylinder(c).unwrap().axis.as_ref();
+        let n = *side.normal_dir.as_ref();
+        if n.dot(axis).abs() > 1e-10
+            || plane(z).unwrap().normal_dir.as_ref().cross(axis).norm() > 1e-10
+        {
+            continue;
+        }
+        let p = topo.vertices[u].point;
+        let q = topo.vertices[v].point;
+        if (p - q).norm() < 1e-8 {
+            continue;
+        }
+        let Some(&support) = end.iter().find(|&&i| i != id) else {
+            continue;
+        };
+        if let Some(cap) = plane(support) {
+            // The inner generator reaches the outer cap. At tangency
+            // its normal supplies no independent constraint.
+            let radial = (p - cylinder(c).unwrap().center).cross(axis);
+            if cap.normal_dir.as_ref().cross(axis).norm() < 1e-10
+                && (p - q).cross(axis).norm() < 1e-8
+                && (radial.norm() - cylinder(c).unwrap().radius).abs() < 1e-8
+                && radial.dot(n).abs() > 1e-8
+            {
+                extensions.push((u, c));
+            }
+        } else if let Some(wall) = cylinder(support) {
+            // The inner cap's trace continues to the coaxial outer wall.
+            if (p - q).dot(axis).abs() < 1e-8
+                && wall.axis.as_ref().cross(axis).norm() < 1e-10
+                && (wall.center - cylinder(c).unwrap().center)
+                    .cross(axis)
+                    .norm()
+                    < 1e-8
+                && (wall.radius - cylinder(c).unwrap().radius).abs() > 1e-8
+            {
+                extensions.push((u, z));
+            }
+        }
+    }
+    for (v, i) in extensions {
+        adjacent.entry(v).or_default().insert(i);
+    }
     // A blind cut can stop partway down a sector. A ruling used to
     // split the stock wall continues from the intersection at the
     // floor to the opposite cap. Its two patches share one support,

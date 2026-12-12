@@ -1,5 +1,7 @@
 # Replaying ignored Rust cases against OpenCASCADE
 
+[Opening recovery from mass properties](bore_fit.md) compares mesh derivatives, direct surface integration, OCCT and a single STEP correction across clean and noisy fits.
+
 [STEP trim curves](bore_step.md) fixes the large opening volume miss and checks both parameter curves after OCCT readback.
 
 [Planar cap connectivity](bore_cap.md) checks eight corner transitions, normal motion and the earlier build's regression suite.

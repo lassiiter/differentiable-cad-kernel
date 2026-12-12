@@ -159,7 +159,6 @@ fn boolean_difference_reconstructs_arcs() {
 }
 
 #[test]
-#[ignore = "known remaining (#758 regression): STEP export reconstructs only 6 CIRCLE entities for a plate-with-through-hole, not the 4 full circles (8 arcs) the plate faces plus wall boundaries should yield — one circular edge now exports as a discretized curve instead. Plausibly the rim moving onto the sag-adaptive canonical grid (split.rs::arc_segments) defeating the circle fitter, but that is NOT measured. This is an export-fidelity regression, not a volume error. Quarantined, not fixed."]
 fn through_hole_reconstructs_full_circles() {
     // The annulus-style case from the field report: a plate with a round
     // through-hole. The plate faces carry the hole as full-circle inner
@@ -177,12 +176,48 @@ fn through_hole_reconstructs_full_circles() {
     let buf = write_step_to_buffer(result.as_brep().unwrap()).unwrap();
     let step = String::from_utf8_lossy(&buf);
     assert_conformant(&step, "plate with hole");
-    // Hole circles on both plate faces plus both wall boundaries: at least
-    // 4 full circles = 8 arcs.
-    assert!(
-        step.matches("CIRCLE(").count() >= 8,
-        "expected >= 8 arcs, got {}",
-        step.matches("CIRCLE(").count()
-    );
+    // Each cap must reuse the closed EDGE_CURVE anchored at the wall seam.
+    // Counting CIRCLE entities alone misses both disconnected duplicates
+    // and a cap replaced by chords.
+    assert_eq!(cylindrical_face_edge_stats(&step), vec![(2, 2)]);
+    let ent = parse_entities(&step);
+    let mut caps = HashMap::new();
+    let mut wall = Vec::new();
+    let mut seams = Vec::new();
+    for (&face, (kind, refs)) in &ent {
+        if kind != "ADVANCED_FACE" {
+            continue;
+        }
+        let (&support, bounds) = refs.split_last().unwrap();
+        let cylindrical = ent[&support].0 == "CYLINDRICAL_SURFACE";
+        for bound in bounds {
+            if !cylindrical && ent[bound].0 != "FACE_BOUND" {
+                continue;
+            }
+            let oriented = &ent[&ent[bound].1[0]].1;
+            for oe in oriented {
+                let edge = ent[oe].1[0];
+                let curve = &ent[&edge].1;
+                if cylindrical && ent[&curve[2]].0 == "LINE" {
+                    seams.push(edge);
+                    continue;
+                }
+                assert_eq!(ent[&curve[2]].0, "CIRCLE");
+                assert_eq!(curve[0], curve[1], "rim must be closed");
+                if cylindrical {
+                    wall.push(edge);
+                } else {
+                    assert_eq!(ent[&support].0, "PLANE");
+                    assert!(caps.insert(face, edge).is_none());
+                }
+            }
+        }
+    }
+    assert_eq!(seams[0], seams[1]);
+    assert_ne!(wall[0], wall[1]);
+    let mut rims: Vec<_> = caps.into_values().collect();
+    rims.sort_unstable();
+    wall.sort_unstable();
+    assert_eq!(rims, wall);
     assert_eq!(read_step_from_buffer(&buf).unwrap().len(), 1);
 }

@@ -1,0 +1,102 @@
+{
+  "tests": [
+    {
+      "case": "circle18",
+      "log": "\r\nrunning 1 test\r\n\r\nthread 'through_hole_reconstructs_full_circles' (7548) panicked at crates\\vcad-kernel-step\\tests\\circle_reconstruction.rs:182:5:\r\nexpected >= 8 arcs, got 2\r\ntest through_hole_reconstructs_full_circles ... FAILED\r\n\r\nfailures:\r\n\r\nfailures:\r\n    through_hole_reconstructs_full_circles\r\n\r\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.02s\r\n\r\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\r\n"
+    },
+    {
+      "case": "gear18",
+      "log": "\r\nrunning 1 test\r\ntest gear_teeth_are_manifold ... ok\r\n\r\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.84s\r\n\r\n"
+    },
+    {
+      "case": "hub18",
+      "log": "\r\nrunning 1 test\r\n=== Mesh Validation: simple-bore ===\r\n  Triangles: 1784\r\n  Degenerate triangles: 0\r\n  Max triangle area: 58.4\r\n  Vol sign split: +992 / -792\r\n  Rays cast: 352 | non-watertight: 0 | inverted normals: 0\r\nSimple bore: watertight=0 inverted=0\r\n=== Mesh Validation: flange-1bolt ===\r\n  Triangles: 2228\r\n  Degenerate triangles: 0\r\n  Max triangle area: 1551.6\r\n  Vol sign split: +1515 / -713\r\n  Rays cast: 168 | non-watertight: 0 | inverted normals: 0\r\nFlange+1bolt: watertight=0 inverted=0\r\n\r\nLarge triangles (area > 50):\r\n  tri 1691: area=57.2 max_edge=20.2 centroid=(-8.2,4.2,0.0)\r\n    v0=(-14.1,-5.2,0.0)\r\n    v1=(-6.6,13.5,0.0)\r\n    v2=(-4.1,4.4,0.0)\r\n  tri 1710: area=57.0 max_edge=20.2 centroid=(6.9,6.2,0.0)\r\n    v0=(5.5,2.3,0.0)\r\n    v1=(0.1,15.0,0.0)\r\n    v2=(14.9,1.4,0.0)\r\n  tri 1775: area=56.8 max_edge=20.2 centroid=(-5.0,-7.8,0.0)\r\n    v0=(3.8,-14.5,0.0)\r\n    v1=(-14.1,-5.2,0.0)\r\n    v2=(-4.7,-3.7,0.0)\r\n  tri 1792: area=58.4 max_edge=19.4 centroid=(7.2,-6.1,0.0)\r\n    v0=(3.0,-5.2,0.0)\r\n    v1=(14.9,1.4,0.0)\r\n    v2=(3.8,-14.5,0.0)\r\n  tri 2137: area=57.2 max_edge=20.2 centroid=(-8.2,-4.2,30.0)\r\n    v0=(-14.1,5.2,30.0)\r\n    v1=(-6.6,-13.5,30.0)\r\n    v2=(-4.1,-4.4,30.0)\r\n  tri 2156: area=57.0 max_edge=20.2 centroid=(6.9,-6.2,30.0)\r\n    v0=(5.5,-2.3,30.0)\r\n    v1=(0.1,-15.0,30.0)\r\n    v2=(14.9,-1.4,30.0)\r\n  tri 2221: area=56.8 max_edge=20.2 centroid=(-5.0,7.8,30.0)\r\n    v0=(3.8,14.5,30.0)\r\n    v1=(-14.1,5.2,30.0)\r\n    v2=(-4.7,3.7,30.0)\r\n  tri 2238: area=58.4 max_edge=19.4 centroid=(7.2,6.1,30.0)\r\n    v0=(3.0,5.2,30.0)\r\n    v1=(14.9,-1.4,30.0)\r\n    v2=(3.8,14.5,30.0)\r\n  tri 4473: area=82.9 max_edge=31.3 centroid=(19.1,21.8,-15.0)\r\n    v0=(12.4,32.7,-15.0)\r\n    v1=(19.9,28.8,-15.0)\r\n    v2=(24.9,4.0,-15.0)\r\n  tri 4477: area=65.2 max_edge=32.5 centroid=(22.2,-23.5,-15.0)\r\n    v0=(33.1,-11.4,-15.0)\r\n    v1=(24.0,-25.5,-15.0)\r\n    v2=(9.4,-33.7,-15.0)\r\n  tri 4478: area=65.2 max_edge=32.5 centroid=(-6.8,-31.6,-15.0)\r\n    v0=(9.4,-33.7,-15.0)\r\n    v1=(-7.3,-34.2,-15.0)\r\n    v2=(-22.4,-26.9,-15.0)\r\n  tri 4479: area=65.2 max_edge=32.5 centroid=(-29.9,-12.4,-15.0)\r\n    v0=(-22.4,-26.9,-15.0)\r\n    v1=(-32.3,-13.4,-15.0)\r\n    v2=(-34.9,3.2,-15.0)\r\n  tri 4480: area=73.3 max_edge=16.8 centroid=(-29.9,8.7,-15.0)\r\n    v0=(-34.9,3.2,-15.0)\r\n    v1=(-29.4,19.0,-15.0)\r\n    v2=(-25.3,4.0,-15.0)\r\n  tri 4486: area=81.9 max_edge=25.3 centroid=(1.7,31.1,-15.0)\r\n    v0=(-11.9,32.9,-15.0)\r\n    v1=(4.7,34.7,-15.0)\r\n    v2=(12.4,25.6,-15.0)\r\n  tri 4492: area=93.6 max_edge=36.7 centroid=(30.6,7.6,-15.0)\r\n    v0=(25.1,24.4,-15.0)\r\n    v1=(33.6,9.9,-15.0)\r\n    v2=(33.1,-11.4,-15.0)\r\n  tri 4744: area=90.7 max_edge=22.9 centroid=(-3.8,26.5,-15.0)\r\n    v0=(-8.7,22.9,-15.0)\r\n    v1=(-11.9,32.9,-15.0)\r\n    v2=(9.1,23.8,-15.0)\r\n  tri 4807: area=96.6 max_edge=24.5 centroid=(-20.7,15.9,-15.0)\r\n    v0=(-21.0,0.5,-15.0)\r\n    v1=(-24.7,24.7,-15.0)\r\n    v2=(-16.4,22.4,-15.0)\r\n  tri 4896: area=64.0 max_edge=32.5 centroid=(-28.7,-8.2,-15.0)\r\n    v0=(-22.4,-26.9,-15.0)\r\n    v1=(-34.9,3.2,-15.0)\r\n    v2=(-28.9,-1.0,-15.0)\r\n  tri 4942: area=110.4 max_edge=39.8 centroid=(-17.5,0.7,-15.0)\r\n    v0=(-21.1,-0.9,-15.0)\r\n    v1=(-16.5,21.4,-15.0)\r\n    v2=(-14.8,-18.4,-15.0)\r\n  tri 4979: area=372.0 max_edge=48.0 centroid=(-3.0,6.9,-15.0)\r\n    v0=(-8.5,-21.7,-15.0)\r\n    v1=(-9.4,19.2,-15.0)\r\n    v2=(8.8,23.1,-15.0)\r\n  tri 5087: area=373.5 max_edge=47.8 centroid=(2.8,-7.7,-15.0)\r\n    v0=(-8.8,-23.0,-15.0)\r\n    v1=(8.5,21.6,-15.0)\r\n    v2=(8.5,-21.7,-15.0)\r\n  tri 5103: area=103.1 max_edge=40.8 centroid=(17.7,-0.6,-15.0)\r\n    v0=(16.5,-21.7,-15.0)\r\n    v1=(15.6,19.2,-15.0)\r\n    v2=(21.1,0.8,-15.0)\r\n  tri 5131: area=87.6 max_edge=23.0 centroid=(-20.8,-16.6,-15.0)\r\n    v0=(-22.4,-26.9,-15.0)\r\n    v1=(-24.4,-4.0,-15.0)\r\n    v2=(-15.5,-19.0,-15.0)\r\n  tri 5214: area=129.6 max_edge=20.7 centroid=(24.0,-12.5,-15.0)\r\n    v0=(16.3,-22.9,-15.0)\r\n    v1=(22.6,-3.2,-15.0)\r\n    v2=(33.1,-11.4,-15.0)\r\n  tri 5269: area=52.6 max_edge=32.5 centroid=(-9.0,-28.7,-15.0)\r\n    v0=(9.4,-33.7,-15.0)\r\n    v1=(-22.4,-26.9,-15.0)\r\n    v2=(-13.9,-25.4,-15.0)\r\n  tri 5295: area=100.8 max_edge=25.0 centroid=(3.2,-28.3,-15.0)\r\n    v0=(9.4,-33.7,-15.0)\r\n    v1=(-12.5,-25.7,-15.0)\r\n    v2=(12.5,-25.7,-15.0)\r\n  tri 5745: area=82.9 max_edge=31.3 centroid=(19.1,-21.8,-9.0)\r\n    v0=(12.4,-32.7,-9.0)\r\n    v1=(19.9,-28.8,-9.0)\r\n    v2=(24.9,-4.0,-9.0)\r\n  tri 5749: area=65.2 max_edge=32.5 centroid=(22.2,23.5,-9.0)\r\n    v0=(33.1,11.4,-9.0)\r\n    v1=(24.0,25.5,-9.0)\r\n    v2=(9.4,33.7,-9.0)\r\n  tri 5750: area=65.2 max_edge=32.5 centroid=(-6.8,31.6,-9.0)\r\n    v0=(9.4,33.7,-9.0)\r\n    v1=(-7.3,34.2,-9.0)\r\n    v2=(-22.4,26.9,-9.0)\r\n  tri 5751: area=65.2 max_edge=32.5 centroid=(-29.9,12.4,-9.0)\r\n    v0=(-22.4,26.9,-9.0)\r\n    v1=(-32.3,13.4,-9.0)\r\n    v2=(-34.9,-3.2,-9.0)\r\n  tri 5752: area=73.3 max_edge=16.8 centroid=(-29.9,-8.7,-9.0)\r\n    v0=(-34.9,-3.2,-9.0)\r\n    v1=(-29.4,-19.0,-9.0)\r\n    v2=(-25.3,-4.0,-9.0)\r\n  tri 5758: area=81.9 max_edge=25.3 centroid=(1.7,-31.1,-9.0)\r\n    v0=(-11.9,-32.9,-9.0)\r\n    v1=(4.7,-34.7,-9.0)\r\n    v2=(12.4,-25.6,-9.0)\r\n  tri 5764: area=93.6 max_edge=36.7 centroid=(30.6,-7.6,-9.0)\r\n    v0=(25.1,-24.4,-9.0)\r\n    v1=(33.6,-9.9,-9.0)\r\n    v2=(33.1,11.4,-9.0)\r\n  tri 6016: area=90.7 max_edge=22.9 centroid=(-3.8,-26.5,-9.0)\r\n    v0=(-8.7,-22.9,-9.0)\r\n    v1=(-11.9,-32.9,-9.0)\r\n    v2=(9.1,-23.8,-9.0)\r\n  tri 6079: area=96.6 max_edge=24.5 centroid=(-20.7,-15.9,-9.0)\r\n    v0=(-21.0,-0.5,-9.0)\r\n    v1=(-24.7,-24.7,-9.0)\r\n    v2=(-16.4,-22.4,-9.0)\r\n  tri 6168: area=64.0 max_edge=32.5 centroid=(-28.7,8.2,-9.0)\r\n    v0=(-22.4,26.9,-9.0)\r\n    v1=(-34.9,-3.2,-9.0)\r\n    v2=(-28.9,1.0,-9.0)\r\n  tri 6214: area=110.4 max_edge=39.8 centroid=(-17.5,-0.7,-9.0)\r\n    v0=(-21.1,0.9,-9.0)\r\n    v1=(-16.5,-21.4,-9.0)\r\n    v2=(-14.8,18.4,-9.0)\r\n  tri 6251: area=372.0 max_edge=48.0 centroid=(-3.0,-6.9,-9.0)\r\n    v0=(-8.5,21.7,-9.0)\r\n    v1=(-9.4,-19.2,-9.0)\r\n    v2=(8.8,-23.1,-9.0)\r\n  tri 6358: area=372.0 max_edge=47.8 centroid=(2.8,7.7,-9.0)\r\n    v0=(-8.8,23.0,-9.0)\r\n    v1=(8.5,-21.6,-9.0)\r\n    v2=(8.5,21.6,-9.0)\r\n  tri 6374: area=103.1 max_edge=40.8 centroid=(17.7,0.6,-9.0)\r\n    v0=(16.5,21.7,-9.0)\r\n    v1=(15.6,-19.2,-9.0)\r\n    v2=(21.1,-0.8,-9.0)\r\n  tri 6402: area=87.6 max_edge=23.0 centroid=(-20.8,16.6,-9.0)\r\n    v0=(-22.4,26.9,-9.0)\r\n    v1=(-24.4,4.0,-9.0)\r\n    v2=(-15.5,19.0,-9.0)\r\n  tri 6485: area=129.6 max_edge=20.7 centroid=(24.0,12.5,-9.0)\r\n    v0=(16.3,22.9,-9.0)\r\n    v1=(22.6,3.2,-9.0)\r\n    v2=(33.1,11.4,-9.0)\r\n  tri 6540: area=52.6 max_edge=32.5 centroid=(-9.0,28.7,-9.0)\r\n    v0=(9.4,33.7,-9.0)\r\n    v1=(-22.4,26.9,-9.0)\r\n    v2=(-13.9,25.4,-9.0)\r\n  tri 6567: area=100.8 max_edge=25.0 centroid=(3.2,28.3,-9.0)\r\n    v0=(9.4,33.7,-9.0)\r\n    v1=(-12.5,25.7,-9.0)\r\n    v2=(12.5,25.7,-9.0)\r\n=== Mesh Validation: flanged-hub ===\r\n\r\nthread 'tests::test_flanged_hub_mesh_validation' (8360) panicked at crates\\vcad-kernel\\src\\lib.rs:4628:9:\r\nassertion `left == right` failed: should have no degenerate triangles\r\n  left: 1\r\n right: 0\r\n  Triangles: 6852\r\n  Degenerate triangles: 1\r\n  Max triangle area: 373.5\r\n  Vol sign split: +3857 / -2995\r\n  Rays cast: 196 | non-watertight: 0 | inverted normals: 0\r\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\r\ntest tests::test_flanged_hub_mesh_validation ... FAILED\r\n\r\nfailures:\r\n\r\nfailures:\r\n    tests::test_flanged_hub_mesh_validation\r\n\r\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 82 filtered out; finished in 1.39s\r\n\r\n"
+    },
+    {
+      "case": "target19",
+      "log": "   Compiling vcad-kernel-step v0.11.0 (C:\\Users\\Lassiter\\Documents\\GitHub\\differentiable-cad-kernel\\crates\\vcad-kernel-step)\r\n   Compiling vcad-kernel-booleans v0.11.0 (C:\\Users\\Lassiter\\Documents\\GitHub\\differentiable-cad-kernel\\crates\\vcad-kernel-booleans)\r\n    Finished `release` profile [optimized] target(s) in 2.35s\r\n     Running tests\\coplanar_boss_straddling_a_split.rs (target\\occt_inner\\cargo\\release\\deps\\coplanar_boss_straddling_a_split-0b5a87870264a2d9.exe)\r\n\r\nrunning 2 tests\r\ntest gear_teeth_are_manifold ... ok\r\ntest overhanging_teeth_have_no_doubled_surface ... ok\r\n\r\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.91s\r\n\r\n     Running tests\\circle_reconstruction.rs (target\\occt_inner\\cargo\\release\\deps\\circle_reconstruction-26f200d5132a48ca.exe)\r\n\r\nrunning 3 tests\r\ntest pristine_cylinder_exports_circles ... ok\r\ntest through_hole_reconstructs_full_circles ... ok\r\ntest boolean_difference_reconstructs_arcs ... ok\r\n\r\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s\r\n\r\n"
+    }
+  ],
+  "repeats": [
+    {
+      "run": 1,
+      "exit": 0,
+      "log": "\nrunning 1 test\ntest gear_teeth_are_manifold ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.83s\n"
+    },
+    {
+      "run": 2,
+      "exit": 0,
+      "log": "\nrunning 1 test\ntest gear_teeth_are_manifold ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.83s\n"
+    },
+    {
+      "run": 3,
+      "exit": 0,
+      "log": "\nrunning 1 test\ntest gear_teeth_are_manifold ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.83s\n"
+    },
+    {
+      "run": 4,
+      "exit": 0,
+      "log": "\nrunning 1 test\ntest gear_teeth_are_manifold ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.83s\n"
+    },
+    {
+      "run": 5,
+      "exit": 0,
+      "log": "\nrunning 1 test\ntest gear_teeth_are_manifold ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.84s\n"
+    },
+    {
+      "run": 6,
+      "exit": 0,
+      "log": "\nrunning 1 test\ntest gear_teeth_are_manifold ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.88s\n"
+    },
+    {
+      "run": 7,
+      "exit": 0,
+      "log": "\nrunning 1 test\ntest gear_teeth_are_manifold ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.83s\n"
+    },
+    {
+      "run": 8,
+      "exit": 0,
+      "log": "\nrunning 1 test\ntest gear_teeth_are_manifold ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.83s\n"
+    },
+    {
+      "run": 9,
+      "exit": 0,
+      "log": "\nrunning 1 test\ntest gear_teeth_are_manifold ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.83s\n"
+    },
+    {
+      "run": 10,
+      "exit": 0,
+      "log": "\nrunning 1 test\ntest gear_teeth_are_manifold ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.83s\n"
+    },
+    {
+      "run": 11,
+      "exit": 0,
+      "log": "\nrunning 1 test\ntest gear_teeth_are_manifold ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.83s\n"
+    },
+    {
+      "run": 12,
+      "exit": 0,
+      "log": "\nrunning 1 test\ntest gear_teeth_are_manifold ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.83s\n"
+    },
+    {
+      "run": 13,
+      "exit": 0,
+      "log": "\nrunning 1 test\ntest gear_teeth_are_manifold ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.86s\n"
+    },
+    {
+      "run": 14,
+      "exit": 0,
+      "log": "\nrunning 1 test\ntest gear_teeth_are_manifold ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.82s\n"
+    },
+    {
+      "run": 15,
+      "exit": 0,
+      "log": "\nrunning 1 test\ntest gear_teeth_are_manifold ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.84s\n"
+    },
+    {
+      "run": 16,
+      "exit": 0,
+      "log": "\nrunning 1 test\ntest gear_teeth_are_manifold ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.84s\n"
+    }
+  ]
+}

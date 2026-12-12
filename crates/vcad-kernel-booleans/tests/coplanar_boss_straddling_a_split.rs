@@ -1,33 +1,7 @@
-//! KNOWN OPEN DEFECT (2026-08-27), captured with its diagnosis.
-//!
-//! A boss whose top and bottom faces are FLUSH with the faces of the body
-//! it is unioned onto goes non-manifold when its footprint straddles a
-//! line an earlier boolean already split into that face. Gear teeth are
-//! the canonical case: `planet-72t` scores 2133 bad edges, all of them on
-//! the z = 0 and z = h caps at the tooth roots.
-//!
-//! Bisection (`gear_teeth_are_manifold` below):
-//!  - one tooth on a fresh blank: manifold at every angle;
-//!  - a second tooth is manifold everywhere EXCEPT a ~3° band around 180°
-//!    — the diameter opposite the first tooth. The first union splits the
-//!    cap with the tooth's side-plane LINES, which run the full diameter,
-//!    so the cap becomes two half-faces meeting on a chord that passes
-//!    through the 180° point. A coplanar footprint landing on that seam
-//!    contributes fragments to both half-faces and one of them is kept
-//!    twice: 14 over-used edges, zero net volume (a zero-thickness flap,
-//!    which is why the volume oracle passes it);
-//!  - with the teeth counts a real gear uses, every tooth at 180° from an
-//!    earlier one repeats it — the count grows linearly with tooth count.
-//!
-//! WORKAROUND until this is fixed: give the boss a small overhang past the
-//! body's faces (model the tooth taller and let the union trim it). The
-//! `overhang` test below is the same geometry with 0.5 mm of overhang and
-//! it is manifold, so nothing about the arrangement is intrinsically hard.
-//!
-//! The root fix is in the pipeline, not in the splitters this file's
-//! sibling test covers: either stop the line splitter from cutting a face
-//! clear across where the other solid's face does not reach, or classify
-//! coplanar contact per-fragment across sub-faces.
+//! Regression for flush bosses straddling an earlier coplanar split.
+//! The second tooth opposite the first used to add a zero-thickness flap
+//! on the cap, invisible to a volume comparison. Check mesh incidence
+//! directly for both flush and overhanging teeth. STEP has its own checks.
 
 use std::collections::HashMap;
 
@@ -112,7 +86,6 @@ fn overhanging_teeth_have_no_doubled_surface() {
 }
 
 #[test]
-#[ignore = "known open defect: coplanar boss footprint straddling an earlier line split"]
 fn gear_teeth_are_manifold() {
     let (open, over) = bad_edges(&tessellate_brep(&gear(16, 0.0), SEGMENTS));
     assert_eq!(

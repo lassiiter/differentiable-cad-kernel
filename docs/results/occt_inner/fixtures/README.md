@@ -1,0 +1,56 @@
+# Replaying ignored Rust cases against OpenCASCADE
+
+[Baseline measurements](before.json) and [Rust test logs](tests.json) use the production code at `0fee84aee81622b553854889b65d7464aeff9349`. The replay and restored tests are in the commit introducing this report. No production code changed in this first round.
+
+| Fixture | Bad directed mesh edges | Triangles below 1e-10 mm² | STEP loop gaps | STEP edges used other than twice | Imported / expected solids |
+|---|---:|---:|---:|---:|---:|
+| Plate | 0 | 0 | 0 | 0 | 1 / 1 |
+| Flush gear | 0 | 0 | 4 | 4 | 0 / 1 |
+| Overhanging gear | 0 | 0 | 64 | 62 | 0 / 1 |
+| Separated flange | 0 | 1 | 0 | 0 | 2 / 2 |
+| Joined flange | 0 | 0 | 0 | 0 | 1 / 1 |
+
+The plate test counted at least eight arcs. The writer now shares two closed edges between the cylindrical wall and the two planar holes. OCCT measured radius 8 mm on both rims, at (20,20,0) and (20,20,10) mm. All seven faces survived. Volume and area matched the independent cut at reported precision. The restored test checks closed edges, sharing, separate caps and the repeated seam.
+
+The ignored flush gear mesh test passed 16 consecutive process runs and now runs by default. Neither gear imported as a solid, even though OCCT considered each shell valid. Mesh incidence cannot diagnose this loss. The original hub has its flange at z = −15 to −9 mm and hub at 0 to 30 mm. One cap triangle collapses after f32 rounding. The largest triangle is 373.53 mm² against the existing 100 mm² limit. Moving the flange to 0 to 6 mm and extending cutters through it gives a connected control with a 127.90 mm² maximum.
+
+The replay uses ordinary Rust tessellation and STEP export. It bypasses Python dcad and exercises no gradients. CadQuery builds fresh CSG references independently. The STEP gate requires matching solid and shell counts, validity, no discontinuous loops or misused edges, relative volume and area errors below 1e-7, and box and sampled boundary errors below 1e-5 mm. Distance probes use vertices and edge midpoints, uniformly strided to at most 96 per direction, projected onto opposite shells. They cannot bound unsampled regions. Invalid counts skip the geometric gate. Mesh incidence uses actual indices and requires one traversal each way. Mesh errors include polygonal approximation.
+
+## PowerShell reproduction from the CAD root
+
+The original ignored binaries came from the release workspace test build with this environment. Use the original source for the ignored commands and the restored tests for the final command. Binary suffixes are local to this build. Use the verification scripts from this round for the baseline. Cargo uses an isolated scratch manifest copied from the workspace lock. Use a fresh round directory for each run.
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path .\target\layer\pkg).Path
+$env:CUDA_VISIBLE_DEVICES = '-1'
+$env:OMP_NUM_THREADS = '1'
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:MKL_NUM_THREADS = '1'
+$python = '..\inverse-differentiable-renderer\.venv\Scripts\python.exe'
+$env:PYO3_PYTHON=(Resolve-Path $python).Path
+$env:CARGO_TARGET_DIR=(Resolve-Path target/occt_inner).Path + '\cargo'
+$env:CARGO_BUILD_JOBS='4'
+cargo test --locked --offline --release --no-fail-fast
+& .\target\occt_inner\cargo\release\deps\circle_reconstruction-26f200d5132a48ca.exe --ignored through_hole_reconstructs_full_circles --nocapture *> target/occt_inner/circle18.log
+& .\target\occt_inner\cargo\release\deps\vcad_kernel-29f372cfa213fade.exe --ignored test_flanged_hub_mesh_validation --nocapture *> target/occt_inner/hub18.log
+& .\target\occt_inner\cargo\release\deps\coplanar_boss_straddling_a_split-0b5a87870264a2d9.exe --ignored gear_teeth_are_manifold --nocapture *> target/occt_inner/gear18.log
+$out = foreach ($i in 1..16) {
+  $log = & .\target\occt_inner\cargo\release\deps\coplanar_boss_straddling_a_split-0b5a87870264a2d9.exe --ignored gear_teeth_are_manifold --nocapture 2>&1
+  [PSCustomObject]@{run=$i; exit=$LASTEXITCODE; log=($log -join "`n")}
+}
+$out | ConvertTo-Json | Set-Content -Encoding utf8 target/occt_inner/gearrepeat18.json
+$out | Group-Object exit | Select-Object Count,Name
+powershell -NoProfile -ExecutionPolicy Bypass -File validation/occt_inner/fixtures.ps1 before *> target/occt_inner/fixture18.log; Get-Content target/occt_inner/fixture18.log -Tail 20
+$env:PYTHONPATH = (Resolve-Path .\target\occt_inner\pkg18).Path
+$env:CUDA_VISIBLE_DEVICES = '-1'
+$env:OMP_NUM_THREADS = '1'
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:MKL_NUM_THREADS = '1'
+$python = '..\inverse-differentiable-renderer\.venv\Scripts\python.exe'
+New-Item -ItemType Directory -Path docs/results/occt_inner/fixtures -Force | Out-Null
+& $python -B validation/occt_inner/fixtures.py before docs/results/occt_inner/fixtures/before.json
+cargo test --locked --offline --release -p vcad-kernel-step --test circle_reconstruction -p vcad-kernel-booleans --test coplanar_boss_straddling_a_split *> target/occt_inner/target19.log
+$files = 'circle18','gear18','hub18','target19'
+$runs = foreach ($name in $files) { [PSCustomObject]@{ case=$name; log=(Get-Content "target/occt_inner/$name.log" -Raw) } }
+[PSCustomObject]@{ tests=$runs; repeats=(Get-Content target/occt_inner/gearrepeat18.json -Raw | ConvertFrom-Json) } | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 docs/results/occt_inner/fixtures/tests.json
+```

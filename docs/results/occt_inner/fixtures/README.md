@@ -1,6 +1,6 @@
 # Replaying ignored Rust cases against OpenCASCADE
 
-The [oblique extrusion study](oblique.md) covers [ruled circular walls](oblique_fix.md), [stationary shear and moving sketch frames](stationary.md).
+The [oblique extrusion study](oblique.md) covers [ruled circular walls](oblique_fix.md), [stationary shear and moving sketch frames](stationary.md), and [copied panels in arrays and cavities](panel_array.md).
 
 The [boss array study](raised.md) covers hollow rings, the [trimmed sketch derivative fix](raised_fix.md) and [annular cap recovery](annulus_fix.md) from independent OCCT measurements.
 

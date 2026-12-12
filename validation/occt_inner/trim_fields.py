@@ -91,7 +91,7 @@ def check(case, count, mode):
     return check_model(case, count, mode, model, NAMES)
 
 
-def check_model(case, count, mode, model, names):
+def check_model(case, count, mode, model, names, *, steps=(1e-4, 5e-5), key_fn=None):
     x = np.array(case["x"])
 
     def native(t):
@@ -103,7 +103,10 @@ def check_model(case, count, mode, model, names):
         lookup[af.numpy()] = f.numpy()
         assert np.all(lookup >= 0) and np.array_equal(lookup[af.numpy()], f.numpy())
         assert max(abs(np.linalg.norm(normal, axis=1)-1)) < 1e-9
-        keys = corners(case, pos, normal, f.numpy(), af.numpy(), lookup, mode)
+        if key_fn is None:
+            keys = corners(case, pos, normal, f.numpy(), af.numpy(), lookup, mode)
+        else:
+            keys = key_fn(t.detach().numpy(), pos, normal, f.numpy(), af.numpy(), lookup)
         return (v, n), (pos, keys), meta.handle
 
     t = torch.tensor(x, requires_grad=True)
@@ -148,7 +151,7 @@ def check_model(case, count, mode, model, names):
                     ok=err.max() < LIMIT and all(q.max() < LIMIT for q in diff))
 
     probes = []
-    for h in (1e-4, 5e-5):
+    for h in steps:
         for k, name in enumerate(names):
             result = attempt(lambda: probe(h, k))
             probes.append(dict(h=h, parameter=name, **result))

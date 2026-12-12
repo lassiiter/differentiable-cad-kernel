@@ -762,6 +762,9 @@ fn copy_faces(
 
         let tgt_face = target_topo.add_face(tgt_outer_loop, tgt_surface_idx, orientation);
         target_topo.faces[tgt_face].sketch_arc_steps = src_face.sketch_arc_steps;
+        // The loop still follows the original patch sides, even on a cavity.
+        // Its grid also identifies the exact curves on adjacent cap edges.
+        target_topo.faces[tgt_face].bezier_grid = src_face.bezier_grid;
 
         // Copy inner loops
         for &inner_loop in &src_face.inner_loops {
@@ -1035,6 +1038,38 @@ mod tests {
                 "vertex {id:?} merged differently"
             );
         }
+    }
+
+    #[test]
+    fn copied_prism_panels_keep_their_boundary_controls() {
+        use vcad_kernel_math::Vec3;
+        use vcad_kernel_sketch::{extrude, SketchProfile};
+
+        let stock = make_cube(40., 40., 40.);
+        let circle = SketchProfile::circle(Point3::new(16., 16., 10.), Vec3::z(), 4., 2);
+        let tool = extrude(&circle, Vec3::new(3., 2., 8.)).unwrap();
+        let faces: Vec<_> = tool.topology.faces.keys().collect();
+        let panels = tool
+            .topology
+            .faces
+            .values()
+            .filter(|f| f.bezier_grid.is_some())
+            .count();
+        assert!(panels > 0);
+        let outer: Vec<_> = stock.topology.faces.keys().collect();
+        let result = sew_faces(&stock, &outer, &tool, &faces, true, 1e-6);
+        let topo = &result.topology;
+        let mut copied = 0;
+        for (id, face) in &topo.faces {
+            if face.bezier_grid.is_some() {
+                copied += 1;
+                assert_eq!(face.orientation, Orientation::Reversed);
+                for (side, he) in topo.loop_half_edges(face.outer_loop).enumerate() {
+                    assert_eq!(topo.bezier_side(he), Some((id, side, false)));
+                }
+            }
+        }
+        assert_eq!(copied, panels);
     }
 
     #[test]

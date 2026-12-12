@@ -6,6 +6,22 @@ The goal is to recover a valid CAD model from photographs within a fixed time bu
 
 The inverse renderer owns the cameras, images, loss and experiment runner. **dcad owns Layer 1** — the parametric solid, tessellation, surface normals, derivatives and export. During fitting, the renderer sends gradients back through dcad to update dimensions and pose. The final export comes from the accepted CAD program and parameters.
 
+## December 2026 decision
+
+**Retain CadAssembly as the default.** The equal-time comparison tested two ways to optimize the same dcad geometry. Autograd won four of eight pairs against direct finite differences. Its mean error was lower, driven largely by the housing, but its median paired error was worse. The required test failed. The results do not establish how the two CAD engines compare on real photographs.
+
+The evidence is in the inverse renderer at `fad31c4` under `docs/results/`. Each directory includes a readable report and the underlying measurements.
+
+| Milestone | Result | Evidence |
+| --- | --- | --- |
+| 1. Trace | Replayed 322 checkpoints from 43 fits. All 1,207 failed evaluations had reasons. | `layer1_m1/README.md` |
+| 2. Verify | Corrected trimmed cylinder bounds, cylinder mesh seams and STEP corner arcs in `89313c1d`. Eight OpenCASCADE comparisons passed on the tested parts and scales. Smooth derivative checks passed. Visibility-changing silhouette gradients remain unresolved. | `layer1_m2/README.md` |
+| 3. Improve | At 24 accepted updates on four development parts, increasing normalized Adam's learning rate from 0.025 to 0.065 reduced median error from 2.181 to 0.868 mm. Both runs completed all four parts. | `layer1_m3/README.md` |
+| 4. Compare | At 25 seconds, autograd averaged 3.314 mm versus DirectFD's 4.106 mm. The median paired difference was +0.112 mm with exact two-sided p = 0.9453125. Rebuilding all 54 supported fits preserved the decision. | `layer1_m4/README.md` |
+| 5. Decide | Blocked by milestone 4. Checked paired image and mask filenames only. No real-photo fitting, editing, export or simulation comparison ran. | `layer1_m4/decision.md` |
+
+Return to milestones 2 and 3 before repeating the decision test. The bracket and perforated plate had 122 and 74 topology rejections respectively. Preserve the distinction between a changed rim sampling count and a genuine opening. The mug still had 12 build failures. For the clamp, 0.322 mm average error concealed a 10.73 mm slot-center error. Include feature placement in the next development experiments and isolate contour behavior on the revolved parts, where more than 1,300 autograd steps per part still lost to DirectFD.
+
 ## Why start with diagnosis?
 
 In the [saved eight-shape experiment](https://github.com/lassiiter/inverse-differentiable-renderer/blob/e25b153c5512f2876a5d72a8fbe9ac59260e274d/docs/results/layer1_cad_kernel_comparison.md), dcad averaged 536 gradient steps versus 29 finite-difference steps in 25 seconds. Mean 3D surface error fell from 5.042 to 4.035 mm, but the median paired gain was only **0.016 mm**. The result missed the required significance threshold (p = 0.54688).

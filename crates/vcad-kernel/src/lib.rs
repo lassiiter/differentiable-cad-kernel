@@ -4543,8 +4543,9 @@ mod tests {
 
     /// Comprehensive mesh validation for the flanged hub.
     #[test]
-    #[ignore = "known remaining (#758 regression): the flanged-hub tessellation emits 1 degenerate triangle (expected 0). Same band-redesign fallout family as the quarantined torr catalogue and phantom-intersection cases; not diagnosed further than the count. Quarantined, not fixed."]
     fn test_flanged_hub_mesh_validation() {
+        // Preserve the original two-component fixture. The flange sits
+        // below the bored hub, leaving its middle free of a seventh hole.
         let hub = Solid::cylinder(15.0, 30.0, 64);
         let flange = Solid::cylinder(35.0, 6.0, 64).translate(0.0, 0.0, -15.0);
         let bore = Solid::cylinder(6.0, 40.0, 32);
@@ -4625,6 +4626,11 @@ mod tests {
 
         let v = validate_mesh(&mesh, "flanged-hub");
 
+        assert!(mesh.boundary_edges().is_empty());
+        assert!(mesh.non_manifold_edges().is_empty());
+        assert_eq!(mesh.normals.len(), mesh.vertices.len());
+        assert_eq!(mesh.face_ids.len(), mesh.num_triangles());
+        assert_eq!(mesh.face_kinds.len(), mesh.num_triangles());
         assert_eq!(
             v.degenerate_triangles, 0,
             "should have no degenerate triangles"

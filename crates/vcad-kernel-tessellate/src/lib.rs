@@ -3316,7 +3316,20 @@ fn earcut_polygon_with_holes(
         let (cx, cy) = (data[2 * t[2]], data[2 * t[2] + 1]);
         area2 += (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
     }
-    let flip = (area2 > 0.0) == reversed;
+    let mut flip = (area2 > 0.0) == reversed;
+    if inner_2d.len() > 1 {
+        // Earcut's bridges between holes can leave three nearly collinear
+        // vertices on a long diagonal. In f32 that sliver can collapse.
+        // Lawson flips use CCW coordinates and only touch interior edges
+        // (two incident triangles), preserving every sampled boundary.
+        if area2 < 0.0 {
+            for tri in &mut tris {
+                tri.swap(1, 2);
+            }
+        }
+        delaunay_flip(&mut tris, &uv, &std::collections::HashSet::new());
+        flip = reversed;
+    }
 
     for t in &tris {
         if flip {
@@ -9238,6 +9251,55 @@ pub fn tessellate_brep(brep: &BRepSolid, segments: u32) -> TriangleMesh {
     tessellate_brep_with(brep, TessellationParams::from_segments(segments))
 }
 
+/// Balance large empty regions between holes against the sampled rims.
+/// Split only triangle interiors, leaving every seam and boundary intact.
+/// This is a display refinement before tagging and welding. Frozen capture
+/// retains the original nodes so a face-local UV never replaces a moving
+/// material point when a parameter changes.
+fn refine_cap_interior(mesh: &mut TriangleMesh, segments: u32) {
+    let target = (mesh.num_triangles() / 4).min(2 * segments as usize);
+    if target < 2 {
+        return;
+    }
+    let points = |xyz: &[f32], tri: &[u32]| {
+        [0, 1, 2].map(|k| {
+            let j = 3 * tri[k] as usize;
+            Vec3::new(xyz[j] as f64, xyz[j + 1] as f64, xyz[j + 2] as f64)
+        })
+    };
+    let area = |[a, b, c]: [Vec3; 3]| (b - a).cross(c - a).norm() * 0.5;
+    let total: f64 = mesh
+        .indices
+        .chunks_exact(3)
+        .map(|t| area(points(&mesh.vertices, t)))
+        .sum();
+    let limit = total / target as f64;
+    for _ in 0..3 {
+        let start = mesh.indices.len();
+        for i in (0..start).step_by(3) {
+            let tri = &mesh.indices[i..i + 3];
+            let [a, b, c] = points(&mesh.vertices, tri);
+            let size = area([a, b, c]);
+            // Keep new centroids at least two weld cells from every edge.
+            let longest = (b - a).norm().max((c - b).norm()).max((a - c).norm());
+            if size <= limit || size <= 0.003 * longest {
+                continue;
+            }
+            let p = (a + b + c) / 3.0;
+            let m = mesh.num_vertices() as u32;
+            let (u, v, w) = (tri[0], tri[1], tri[2]);
+            mesh.vertices.extend([p.x as f32, p.y as f32, p.z as f32]);
+            let j = 3 * u as usize;
+            mesh.normals.extend_from_within(j..j + 3);
+            mesh.indices[i + 2] = m;
+            mesh.indices.extend([v, w, m, w, u, m]);
+        }
+        if mesh.indices.len() == start {
+            break;
+        }
+    }
+}
+
 /// [`tessellate_brep`] with explicit parameters — e.g. a chord tolerance, so
 /// a large cylinder isn't drawn as a visible 32-gon.
 pub fn tessellate_brep_with(brep: &BRepSolid, params: TessellationParams) -> TriangleMesh {
@@ -9304,13 +9366,16 @@ pub fn tessellate_brep_with(brep: &BRepSolid, params: TessellationParams) -> Tri
                     mesh.merge(&face_mesh);
                 } else {
                     // Use winding-aware tessellation to handle faces with mismatched loop winding
-                    let face_mesh = tessellate_planar_face_with_geom(
+                    let mut face_mesh = tessellate_planar_face_with_geom(
                         &brep.topology,
                         &brep.geometry,
                         face_id,
                         &params,
                         reversed,
                     );
+                    if face.inner_loops.len() > 1 {
+                        refine_cap_interior(&mut face_mesh, params.circle_segments);
+                    }
                     mesh.merge(&face_mesh);
                 }
             }

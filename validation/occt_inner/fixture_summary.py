@@ -25,7 +25,10 @@ def collect(n):
     pytest = text(f"pytest{n}.log").strip().splitlines()[-1]
     assert "passed" in pytest and "failed" not in pytest
     tests = re.findall(r"^test (.*(?:gear_teeth|overhanging_teeth|split_cylinder_rims|through_hole_reconstructs|flanged_hub_mesh_validation).*?) \.\.\. ok$", log, re.M)
-    return dict(cargo=cargo, restored=tests, pytest=pytest, survey=matrix)
+    data = dict(cargo=cargo, restored=tests, pytest=pytest, survey=matrix)
+    if (ROOT/f"hub{n}.log").is_file():
+        data["hub_test"] = text(f"hub{n}.log")
+    return data
 
 
 if __name__ == "__main__":

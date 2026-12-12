@@ -234,8 +234,27 @@ fn seed_point2(p: &mut tang::Point3<Dd>, v: Vec3, a: Vec3) {
     seed_scalar2(&mut p.z, v.z, a.z);
 }
 
-/// Sum the translation velocities of a seed slice (zero if none), erroring
-/// on any seed not in `allowed`.
+pub(crate) fn angular(seeds: &[SurfaceSeed]) -> Vec3 {
+    seeds.iter().fold(Vec3::zeros(), |sum, seed| match seed {
+        SurfaceSeed::Rotate { angular_velocity } => sum + *angular_velocity,
+        _ => sum,
+    })
+}
+
+// A unit axis transported by spatial angular velocity w has
+// d' = w x d and d'' = alpha x d + w x (w x d).
+fn seed_dir2(d: &mut tang::Dir3<Dd>, w: Vec3, alpha: Vec3) {
+    let r = Vec3::new(d.x.real.real, d.y.real.real, d.z.real.real);
+    let v = w.cross(r);
+    let a = alpha.cross(r) + w.cross(v);
+    let mut dir = *d.as_ref();
+    seed_scalar2(&mut dir.x, v.x, a.x);
+    seed_scalar2(&mut dir.y, v.y, a.y);
+    seed_scalar2(&mut dir.z, v.z, a.z);
+    *d = tang::Dir3::new_unchecked(dir);
+}
+
+/// Collect each applicable field, rejecting mismatched seeds.
 fn collect2(
     kind: SurfaceKind,
     seeds: &[SurfaceSeed],
@@ -261,6 +280,8 @@ pub fn lift_surface_second(
     acc_seeds: &[SurfaceSeed],
 ) -> Result<DualSurface2, DiffError> {
     let kind = surface.surface_type();
+    let w = angular(vel_seeds);
+    let alpha = angular(acc_seeds);
     // Each arm folds both seed slices into (velocity, acceleration) per
     // field, then writes them into the lifted struct via seed_scalar2 /
     // seed_point2.
@@ -274,6 +295,7 @@ pub fn lift_surface_second(
                     v += velocity;
                     true
                 }
+                SurfaceSeed::Rotate { .. } => true,
                 _ => false,
             })?;
             collect2(kind, acc_seeds, |seed| match *seed {
@@ -281,9 +303,13 @@ pub fn lift_surface_second(
                     a += velocity;
                     true
                 }
+                SurfaceSeed::Rotate { .. } => true,
                 _ => false,
             })?;
             seed_point2(&mut s.origin, v, a);
+            seed_dir2(&mut s.x_dir, w, alpha);
+            seed_dir2(&mut s.y_dir, w, alpha);
+            seed_dir2(&mut s.normal_dir, w, alpha);
             Ok(DualSurface2::Plane(Box::new(s)))
         }
         SurfaceKind::Cylinder => {
@@ -299,6 +325,7 @@ pub fn lift_surface_second(
                     rv += rate;
                     true
                 }
+                SurfaceSeed::Rotate { .. } => true,
                 _ => false,
             })?;
             collect2(kind, acc_seeds, |seed| match *seed {
@@ -310,10 +337,13 @@ pub fn lift_surface_second(
                     ra += rate;
                     true
                 }
+                SurfaceSeed::Rotate { .. } => true,
                 _ => false,
             })?;
             seed_point2(&mut s.center, v, a);
             seed_scalar2(&mut s.radius, rv, ra);
+            seed_dir2(&mut s.axis, w, alpha);
+            seed_dir2(&mut s.ref_dir, w, alpha);
             Ok(DualSurface2::Cylinder(Box::new(s)))
         }
         SurfaceKind::Cone => {
@@ -329,6 +359,7 @@ pub fn lift_surface_second(
                     av += rate;
                     true
                 }
+                SurfaceSeed::Rotate { .. } => true,
                 _ => false,
             })?;
             collect2(kind, acc_seeds, |seed| match *seed {
@@ -340,10 +371,13 @@ pub fn lift_surface_second(
                     aa += rate;
                     true
                 }
+                SurfaceSeed::Rotate { .. } => true,
                 _ => false,
             })?;
             seed_point2(&mut s.apex, v, a);
             seed_scalar2(&mut s.half_angle, av, aa);
+            seed_dir2(&mut s.axis, w, alpha);
+            seed_dir2(&mut s.ref_dir, w, alpha);
             Ok(DualSurface2::Cone(Box::new(s)))
         }
         SurfaceKind::Sphere => {
@@ -359,6 +393,7 @@ pub fn lift_surface_second(
                     rv += rate;
                     true
                 }
+                SurfaceSeed::Rotate { .. } => true,
                 _ => false,
             })?;
             collect2(kind, acc_seeds, |seed| match *seed {
@@ -370,10 +405,13 @@ pub fn lift_surface_second(
                     ra += rate;
                     true
                 }
+                SurfaceSeed::Rotate { .. } => true,
                 _ => false,
             })?;
             seed_point2(&mut s.center, v, a);
             seed_scalar2(&mut s.radius, rv, ra);
+            seed_dir2(&mut s.axis, w, alpha);
+            seed_dir2(&mut s.ref_dir, w, alpha);
             Ok(DualSurface2::Sphere(Box::new(s)))
         }
         SurfaceKind::Torus => {
@@ -394,6 +432,7 @@ pub fn lift_surface_second(
                     nv += rate;
                     true
                 }
+                SurfaceSeed::Rotate { .. } => true,
                 _ => false,
             })?;
             collect2(kind, acc_seeds, |seed| match *seed {
@@ -409,11 +448,14 @@ pub fn lift_surface_second(
                     na += rate;
                     true
                 }
+                SurfaceSeed::Rotate { .. } => true,
                 _ => false,
             })?;
             seed_point2(&mut s.center, v, a);
             seed_scalar2(&mut s.major_radius, mv, ma);
             seed_scalar2(&mut s.minor_radius, nv, na);
+            seed_dir2(&mut s.axis, w, alpha);
+            seed_dir2(&mut s.ref_dir, w, alpha);
             Ok(DualSurface2::Torus(Box::new(s)))
         }
         SurfaceKind::Bilinear => {
@@ -586,7 +628,7 @@ mod tests {
     }
 
     #[test]
-    fn rotating_plane_rejects_second_order_velocity_seed() {
+    fn rotating_plane_carries_angular_acceleration() {
         let plane = Plane::new(Point3::origin(), Vec3::x(), Vec3::y());
         let seeds = [SurfaceSeed::Rotate {
             angular_velocity: Vec3::x(),
@@ -596,14 +638,16 @@ mod tests {
             .unwrap()
             .evaluate_with_velocity(uv);
         assert!((v - Vec3::z()).norm() < 1e-12);
-        assert!(matches!(
-            lift_surface_second(&plane, &seeds, &[]),
-            Err(DiffError::UnsupportedSeed { .. })
-        ));
-        assert!(matches!(
-            crate::implicit::constraint_row_2(&plane, &seeds, &[], &p, &v),
-            Err(DiffError::UnsupportedSeed { .. })
-        ));
+        let acc = [SurfaceSeed::Rotate {
+            angular_velocity: Vec3::x() * 0.3,
+        }];
+        let (_, v2, a) = lift_surface_second(&plane, &seeds, &acc)
+            .unwrap()
+            .evaluate_with_acceleration(uv);
+        assert!((v2 - v).norm() < 1e-12);
+        assert!((a + Vec3::y() - Vec3::z() * 0.3).norm() < 1e-12);
+        let row = crate::implicit::constraint_row_2(&plane, &seeds, &acc, &p, &v).unwrap();
+        assert!((row.gradient.dot(a) - row.rhs).abs() < 1e-12);
     }
 
     #[test]

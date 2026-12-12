@@ -8,7 +8,7 @@ At each tube angle the two adjoining tori intersect in a horizontal section. Hol
 
 The [three six-arc cases](rim125.json) contain 153,648 vertices in total. We compared frozen and fresh central differences of all positions for height, radius and x rotation at steps 1e-5 and 5e-6 in mm or degrees. Maximum velocity error fell from 1.407 (rounded) to 9.73e-9. All three exported solids retained the validity and boundary checks from the geometry round.
 
-The [asymmetric five-arc regression](../../../../crates/vcad-kernel-diff/tests/rim_band.rs) also moves a single arc center. At steps 2e-4 and 1e-4, the largest errors against rebuilds over 13,910 vertices and 17,470 split normals were 7.79e-10 for position derivatives, 3.25e-11 for normal derivatives and 1.90e-11 for reverse contractions. Maximum position acceleration error was 6.99e-6 for height, radius and center motion. Rotation was checked at first order only.
+The [asymmetric five-arc regression](../../../../crates/vcad-kernel-diff/tests/rim_band.rs) also moves a single arc center. At steps 2e-4 and 1e-4, the largest errors against rebuilds over 13,910 vertices and 17,470 split normals were 7.79e-10 for position derivatives, 3.25e-11 for normal derivatives and 1.90e-11 for reverse contractions. Maximum position acceleration error was 6.99e-6 for height, radius and center motion. Rotation was checked at first order only in this build. The [angular follow-up](angular.md) checks acceleration during simultaneous rotation and shape changes.
 
 ## Recovery from independent observations
 

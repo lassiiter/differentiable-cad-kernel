@@ -356,12 +356,9 @@ pub(crate) fn tangency_rows_with_plane_seeds(
 /// zero — exactly the frozen-parameter convention the velocity solve uses.
 /// The right-hand side splits into two pieces this function sums:
 ///
-/// - the **field-acceleration** part, which is precisely the first-order rhs
-///   evaluated with the field *accelerations* seeded where velocities
-///   normally go (`constraint_row(surface, acc_seeds, x).rhs`) — the plane's
-///   whole contribution, and the field-second-derivative `∂²g/∂θ²` term of
-///   the quadrics;
-/// - the **velocity-curvature** part (plane: `0`), the collected `ẋ`- and
+/// - the **field-acceleration** part, obtained by evaluating the first-order
+///   row with the field accelerations, including angular acceleration;
+/// - the **velocity-curvature** part (zero for a fixed plane), the collected `ẋ`- and
 ///   field-velocity-quadratic terms. For sphere/cylinder it is the closed
 ///   form `−2‖ẋ⊥ − v_c⊥‖² + 2ṙ²` of their *constant* Hessian (`∇²g` = `2I` /
 ///   `2P`, `P = I − aaᵀ`); cone and torus carry their non-constant curvature
@@ -379,7 +376,40 @@ pub fn constraint_row_2(
 ) -> Result<ConstraintRow, DiffError> {
     // Field-acceleration part: the first-order machinery, fed accelerations.
     let base = constraint_row(surface, acc_seeds, x)?;
-    let curv = velocity_curvature(surface, vel_seeds, x, xdot)?;
+    let w = crate::lift::angular(vel_seeds);
+    let curv = if vel_seeds
+        .iter()
+        .any(|s| matches!(s, SurfaceSeed::Rotate { .. }))
+    {
+        // Differentiate in a frame translating and rotating with the
+        // surface. The existing fixed-axis curvature takes the local
+        // velocity. Restore centripetal and Coriolis terms in world
+        // coordinates. The base row already carries alpha x r.
+        let kind = surface.surface_type();
+        let origin = match kind {
+            SurfaceKind::Plane => downcast::<Plane>(surface, kind)?.origin,
+            SurfaceKind::Cylinder => downcast::<CylinderSurface>(surface, kind)?.center,
+            SurfaceKind::Sphere => downcast::<SphereSurface>(surface, kind)?.center,
+            SurfaceKind::Cone => downcast::<ConeSurface>(surface, kind)?.apex,
+            SurfaceKind::Torus => downcast::<TorusSurface>(surface, kind)?.center,
+            _ => return Err(DiffError::UnsupportedConstraint(kind)),
+        };
+        let mut vc = Vec3::zeros();
+        let mut fields = Vec::new();
+        for &seed in vel_seeds {
+            match seed {
+                SurfaceSeed::Translate { velocity } => vc += velocity,
+                SurfaceSeed::Rotate { .. } => (),
+                _ => fields.push(seed),
+            }
+        }
+        let spin = w.cross(*x - origin);
+        let local = *xdot - vc - spin;
+        velocity_curvature(surface, &fields, x, &local)?
+            + base.gradient.dot(w.cross(spin + local * 2.))
+    } else {
+        velocity_curvature(surface, vel_seeds, x, xdot)?
+    };
     Ok(ConstraintRow {
         gradient: base.gradient,
         rhs: base.rhs + curv,

@@ -91,6 +91,7 @@ impl CutAngle {
 pub(crate) struct Motion {
     cuts: [Option<CutAngle>; 2],
     axis: Vec3,
+    radius_vector: Vec3,
     tangent: Vec3,
     index: usize,
     neighbors: [(usize, Option<Vec3>, f64); 2],
@@ -110,13 +111,7 @@ fn translation(s: &ParamSeeding, i: usize) -> Vec3 {
 }
 
 fn rotation(s: &ParamSeeding, i: usize) -> Vec3 {
-    let mut omega = Vec3::zeros();
-    for seed in s.get(i) {
-        if let SurfaceSeed::Rotate { angular_velocity } = seed {
-            omega += *angular_velocity;
-        }
-    }
-    omega
+    crate::lift::angular(s.get(i))
 }
 
 impl Motion {
@@ -175,6 +170,7 @@ impl Motion {
         Ok(Self {
             cuts,
             axis,
+            radius_vector: p - center,
             tangent: axis.cross(p - center),
             index,
             neighbors: [end(first, 1. - band.fraction)?, end(last, band.fraction)?],
@@ -245,20 +241,41 @@ impl Motion {
         cots.entry(self.index).or_default().rotate -= self.axis * torque;
     }
 
-    // The second-order lift already rejects angular seeds. Here the
-    // axis is fixed and the centers and both radii may accelerate.
+    // The lifted point already moves with its own frame. Replace
+    // that frame's contribution by transport with the material frame:
+    // follow the neighboring torus tilt on spheres and interpolate
+    // the endpoint spins about the moving axis on both kinds.
     pub(crate) fn second(&self, vel: &ParamSeeding, acc: &ParamSeeding, v: Vec3) -> Vec3 {
         let dc = translation(vel, self.index);
-        let omega = self.rate(vel);
-        let mut alpha = self.rate(acc);
-        for ((i, d, w), cut) in self.neighbors.into_iter().zip(self.cuts) {
-            let Some(d) = d else { continue };
+        let own = rotation(vel, self.index);
+        let own_a = rotation(acc, self.index);
+        let carrier = self.tilt.map_or(self.index, |(i, _)| i);
+        let w = rotation(vel, carrier);
+        let a = rotation(acc, carrier);
+        let axis_v = w.cross(self.axis);
+        let spin = self.rate(vel) + self.axis.dot(own - w);
+        let mut spin_a = self.rate(acc) + self.axis.dot(own_a - a) - axis_v.dot(w);
+        for ((i, d, weight), cut) in self.neighbors.into_iter().zip(self.cuts) {
+            let Some(d) = d else {
+                spin_a += weight * axis_v.dot(rotation(vel, i));
+                continue;
+            };
             let dv = translation(vel, i) - dc;
             if let Some(c) = cut {
-                alpha += w * c.curvature(c.speeds(vel, self.index, i, d), dv);
+                spin_a += weight * c.curvature(c.speeds(vel, self.index, i, d), dv);
             }
-            alpha -= 2. * w * d.dot(dv) * self.axis.cross(d).dot(dv) / d.norm_squared().powi(2);
+            let n2 = d.norm_squared();
+            spin_a += weight
+                * (axis_v - self.axis * (2. * d.dot(dv) / n2))
+                    .cross(d)
+                    .dot(dv)
+                / n2;
         }
-        self.tangent * alpha + self.axis.cross((v - dc) * 2. + self.tangent * omega) * omega
+        let material = w + self.axis * spin;
+        let material_a = a + axis_v * spin + self.axis * spin_a;
+        let r = self.radius_vector;
+        let local_v = v - dc - own.cross(r);
+        (material_a - own_a).cross(r) + material.cross(material.cross(r)) - own.cross(own.cross(r))
+            + (material - own).cross(local_v * 2.)
     }
 }

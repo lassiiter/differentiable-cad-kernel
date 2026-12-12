@@ -194,3 +194,104 @@ fn trimmed_tori_follow_both_moving_junctions() {
         }
     }
 }
+
+// Independent rotating frame with a translating reference point.
+// Mix angular acceleration with changing radius or center to expose
+// missing cross terms hidden by pure rigid-motion tests.
+#[test]
+fn moving_rims_accelerate_in_a_rotating_frame() {
+    let b = build(X);
+    let params = TessellationParams::from_segments(24);
+    let plan = capture_plan(&b, &params).unwrap();
+    let w = Vec3::x() * 0.63;
+    let alpha = Vec3::x() * -0.47;
+    for k in 0..4 {
+        let mut s = seeds(&b, k);
+        for (i, surface) in b.geometry.surfaces.iter().enumerate() {
+            let center = if let Some(t) = surface.as_any().downcast_ref::<TorusSurface>() {
+                t.center
+            } else if let Some(c) = surface.as_any().downcast_ref::<CylinderSurface>() {
+                c.center
+            } else {
+                let p = surface
+                    .as_any()
+                    .downcast_ref::<vcad_kernel_geom::Plane>()
+                    .unwrap();
+                if k == 0 && p.origin.z > 0. {
+                    s.velocity.seed(
+                        i,
+                        SurfaceSeed::Translate {
+                            velocity: Vec3::z(),
+                        },
+                    );
+                }
+                p.origin
+            };
+            let d = center.coords();
+            let mut dv = Vec3::zeros();
+            for seed in s.velocity.get(i) {
+                if let SurfaceSeed::Translate { velocity } = seed {
+                    dv += *velocity;
+                }
+            }
+            s.velocity
+                .seed(
+                    i,
+                    SurfaceSeed::Rotate {
+                        angular_velocity: w,
+                    },
+                )
+                .seed(
+                    i,
+                    SurfaceSeed::Translate {
+                        velocity: w.cross(d),
+                    },
+                );
+            s.acceleration
+                .seed(
+                    i,
+                    SurfaceSeed::Rotate {
+                        angular_velocity: alpha,
+                    },
+                )
+                .seed(
+                    i,
+                    SurfaceSeed::Translate {
+                        velocity: alpha.cross(d) + w.cross(w.cross(d) + dv * 2.),
+                    },
+                );
+        }
+        let mesh = evaluate_with_second_derivative(&b, &plan, &s).unwrap();
+        let (_, dv, d2v) = vcad_kernel_diff::volume_with_second_derivative(&mesh);
+        for h in [0.001, 0.0005] {
+            let [left, right] = [-h, h].map(|t| {
+                let mut x = X;
+                if k < 3 {
+                    x[k] += t;
+                }
+                x[3] = (w.x * t + 0.5 * alpha.x * t * t).to_degrees();
+                let fresh = capture_plan(&build(x), &params).unwrap();
+                assert_eq!(fresh.base_positions.len(), plan.nodes.len());
+                fresh.base_positions
+            });
+            let mut peak = [0_f64; 2];
+            for (i, x) in plan.base_positions.iter().enumerate() {
+                let v = (right[i] - left[i]) / (2. * h);
+                let a = ((right[i] - *x) + (left[i] - *x)) / (h * h);
+                let ev = (v - mesh.velocities[i]).norm();
+                let ea = (a - mesh.accelerations[i]).norm();
+                assert!(ev.is_finite() && ea.is_finite());
+                peak[0] = peak[0].max(ev);
+                peak[1] = peak[1].max(ea);
+            }
+            println!(
+                "mixed={k} step={h} nodes={} peak={peak:?} dv={dv} d2v={d2v}",
+                plan.nodes.len()
+            );
+            assert!(peak[0] < 6e-6 && peak[1] < 6e-6);
+            if k == 3 {
+                assert!(dv.abs() < 1e-9 && d2v.abs() < 1e-9);
+            }
+        }
+    }
+}

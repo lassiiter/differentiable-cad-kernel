@@ -30,16 +30,14 @@
 //!   fields(θ))` is evaluated through the nested-dual lift
 //!   ([`crate::lift_surface_second`]) with every seeded field packed as
 //!   `((f, ḟ), (ḟ, f̈))`, so `ẍ = ∂x/∂field·field̈ + ∂²x/∂field²·fielḋ ²`
-//!   comes out exactly for **every** surface kind — the linear kinds
-//!   (plane/cylinder/sphere, where the second term vanishes) and the
-//!   nonlinear ones (cone's `tan α`, torus radii) alike.
+//!   includes the centripetal and mixed terms of rotating frames.
+//!   Tangent bands additionally follow their moving angular limits.
 //! - **Vertex / Boundary nodes** solve the second-order implicit system
 //!   ([`crate::constraint_row_2`]): the same row gradients as the velocity
 //!   solve, the frozen tangential completion reused verbatim, only the
 //!   right-hand side carries the curvature — including the cone/torus
-//!   non-constant `∇²g` terms. Tangency-completion rows are linear in `x`
-//!   and the surface center, so their second-order form is the first-order
-//!   [`crate::tangency_rows`] fed the acceleration seeds.
+//!   non-constant curvature terms. The same row sources supply material
+//!   carries, rotating tangent contacts and moving meridian constraints.
 //!
 //! What this computes, exactly: the volume second derivative with the node
 //! accelerations of plane/cylinder/sphere nodes carried in full. It is not a
@@ -47,7 +45,7 @@
 //! job for least-squares QoIs) — it is `d²V/dθ²` along one seeded direction,
 //! with every term stated.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::HashMap;
 
 use tang::Dual;
 use vcad_kernel_math::{Point2, Point3, Vec3};
@@ -55,23 +53,21 @@ use vcad_kernel_primitives::BRepSolid;
 use vcad_kernel_tessellate::frozen::{refine_boundary_point, FrozenError, FrozenPlan, NodeRecipe};
 
 use crate::seam::{
-    assemble_vertex_rows, checked_index, incidence_context, vertex_incident_surfaces,
+    assemble_vertex_rows, checked_index, incidence_context, vertex_incident_surfaces, RowSource,
 };
 use crate::{
     constraint_row, constraint_row_2, lift_surface_second, mesh_volume, solve_vertex_velocity,
-    tangency_rows, ConstraintRow, DiffError, DualSurface2, ParamSeeding,
+    ConstraintRow, DiffError, DualSurface2, ParamSeeding,
 };
 
 /// A parameter's first- **and** second-order seeding: how θ moves each
 /// surface's fields to first order (`velocity`) and to second order
 /// (`acceleration`).
 ///
-/// For the common case where θ enters the fields *linearly* (a radius equal
-/// to θ, a face translating at constant rate), the `acceleration` seeding is
-/// empty and every node acceleration is zero — yet `d²V/dθ²` is still
-/// generally nonzero (it is the position-curvature term). A genuinely
-/// nonlinear θ → field map (a radius `r(θ) = θ²`, a cone half-angle) fills in
-/// the `acceleration` seeds with the field's `d²/dθ²`.
+/// Use world-space derivatives for reference points. For Rotate seeds
+/// supply spatial angular velocity and its time derivative in radians.
+/// Constant angular velocity gives nonzero centripetal acceleration even
+/// with an empty acceleration seeding.
 #[derive(Debug, Clone, Default)]
 pub struct SecondOrderSeeding {
     /// First-order seeding (`d field/dθ`) — identical to the forward seam's
@@ -112,48 +108,187 @@ pub struct SeamMeshSecond {
     pub recipes: Vec<NodeRecipe>,
 }
 
-/// Second-order rows of a topology vertex: the same incident-surface and
-/// tangency-pair walk as the first-order [`assemble_vertex_rows`], but each
-/// row's rhs carries the acceleration curvature. Gradients are identical to
-/// first order, so [`solve_vertex_velocity`] recovers `ẍ`.
-fn assemble_vertex_rows_second(
+fn translation(s: &ParamSeeding, i: usize) -> Vec3 {
+    s.get(i).iter().fold(Vec3::zeros(), |v, seed| match seed {
+        crate::SurfaceSeed::Translate { velocity } => v + *velocity,
+        _ => v,
+    })
+}
+
+// The Newton branch is pinned by t(theta) . (x(theta)-B(theta)) = 0.
+// B is the moving anchor and t the intersection tangent evaluated at B,
+// not at the final intersection. Its derivative matters even when B is
+// fixed, e.g. when the cap tilts independently of the cylinder.
+fn boundary_row(
     brep: &BRepSolid,
-    incident: &BTreeSet<usize>,
+    indices: [usize; 2],
+    seeding: &SecondOrderSeeding,
+    x: Point3,
+    v: Vec3,
+) -> Result<ConstraintRow, DiffError> {
+    use crate::lift::angular;
+    use vcad_kernel_geom::ConeSurface;
+    use vcad_kernel_tessellate::frozen::face_frame;
+    let [a, b] = indices;
+    let vel = &seeding.velocity;
+    let mut db = Vec3::zeros();
+    let mut ddb = Vec3::zeros();
+    if let Some((RowSource::Rim { surface: i, .. }, _)) = crate::seam::rim_row(brep, a, b, vel, &x)
+    {
+        let (o, u) = face_frame(brep.geometry.surfaces[i].as_ref())
+            .axis_line()
+            .ok_or(FrozenError::RecipeOutOfRange)?;
+        let h = (x - o).dot(u);
+        let w = angular(vel.get(i));
+        let du = w.cross(u);
+        let ddu = angular(seeding.acceleration.get(i)).cross(u) + w.cross(du);
+        let dc = translation(vel, i);
+        let ddc = translation(&seeding.acceleration, i);
+        // B = anchor + (projection of the original rim center
+        // onto the current axis - original rim center).
+        db = dc + du * h - u * u.dot(dc);
+        ddb = ddc + ddu * h
+            - du * (2. * u.dot(dc))
+            - u * (u.dot(ddc) + 2. * du.dot(dc) + h * du.norm_squared());
+    }
+    let normal = |i: usize| -> Result<_, DiffError> {
+        let s = brep.geometry.surfaces[i].as_ref();
+        if let Some(c) = s.as_any().downcast_ref::<ConeSurface>() {
+            // At an off-surface anchor use the implicit gradient instead
+            // of the parameterized cone normal (which assumes rho=h*tan).
+            let axis = *c.axis.as_ref();
+            let du = angular(vel.get(i)).cross(axis);
+            let d = x - c.apex;
+            let dd = db - translation(vel, i);
+            let h = d.dot(axis);
+            let dh = dd.dot(axis) + d.dot(du);
+            let rate: f64 = vel
+                .get(i)
+                .iter()
+                .map(|seed| match seed {
+                    crate::SurfaceSeed::ConeAngle { rate } => *rate,
+                    _ => 0.,
+                })
+                .sum();
+            let t = c.half_angle.tan();
+            let k = 1. + t * t;
+            return Ok((
+                d - axis * (k * h),
+                dd - du * (k * h) - axis * (k * (dh + 2. * t * rate * h)),
+            ));
+        }
+        crate::normals::dual_surface_normal(s, false, vel.get(i), x, db)
+    };
+    let (na, dna) = normal(a)?;
+    let (nb, dnb) = normal(b)?;
+    let t = na.cross(nb);
+    let dt = dna.cross(nb) + na.cross(dnb);
+    Ok(ConstraintRow {
+        gradient: t,
+        rhs: t.dot(ddb) - 2. * dt.dot(v - db),
+    })
+}
+
+// Differentiate precisely the constraints chosen by the first-order
+// solve. This retains material carries and the meridian interpolation
+// of a partial turn even if two incidence rows are dependent.
+fn acceleration_row(
+    brep: &BRepSolid,
+    source: RowSource,
+    gradient: Vec3,
     seeding: &SecondOrderSeeding,
     x: &Point3,
-    xdot: &Vec3,
-) -> Result<Vec<ConstraintRow>, DiffError> {
-    let mut rows = Vec::new();
-    for &sidx in incident {
-        let surface = brep.geometry.surfaces[sidx].as_ref();
-        rows.push(constraint_row_2(
-            surface,
-            seeding.velocity.get(sidx),
-            seeding.acceleration.get(sidx),
-            x,
-            xdot,
-        )?);
-    }
-    for &pidx in incident {
-        let plane = brep.geometry.surfaces[pidx].as_ref();
-        let Some(p) = plane.as_any().downcast_ref::<vcad_kernel_geom::Plane>() else {
-            continue;
-        };
-        let n = *p.normal_dir.as_ref();
-        for &sidx in incident {
-            if sidx == pidx {
-                continue;
-            }
-            let surface = brep.geometry.surfaces[sidx].as_ref();
-            // A tangency constraint q·(x − center) = 0 is linear in x and the
-            // center (q constant), so its second total derivative is
-            // q·ẍ = q·center̈ — the first-order row fed the acceleration seeds.
-            for row in tangency_rows(n, surface, seeding.acceleration.get(sidx), x)? {
-                rows.push(row);
+    xdot: Vec3,
+) -> Result<ConstraintRow, DiffError> {
+    use crate::lift::angular;
+    use vcad_kernel_geom::{CylinderSurface, SphereSurface};
+    use vcad_kernel_tessellate::frozen::{face_frame, invert_uv};
+    let vel = &seeding.velocity;
+    let acc = &seeding.acceleration;
+    let omega = |i| angular(vel.get(i));
+    let alpha = |i| angular(acc.get(i));
+    let rhs = match source {
+        RowSource::Constraint { surface: i } => {
+            return constraint_row_2(
+                brep.geometry.surfaces[i].as_ref(),
+                vel.get(i),
+                acc.get(i),
+                x,
+                &xdot,
+            );
+        }
+        RowSource::Carry { surface: i, .. } => {
+            let s = brep.geometry.surfaces[i].as_ref();
+            let uv = invert_uv(s, x)?;
+            let (_, _, a) =
+                lift_surface_second(s, vel.get(i), acc.get(i))?.evaluate_with_acceleration(uv);
+            gradient.dot(a)
+        }
+        RowSource::Tangency {
+            plane,
+            plane_normal: n,
+            surface: i,
+            ..
+        } => {
+            let s = brep.geometry.surfaces[i].as_ref();
+            let v = xdot - translation(vel, i);
+            let a = translation(acc, i);
+            let wn = omega(plane);
+            if let Some(c) = s.as_any().downcast_ref::<CylinderSurface>() {
+                // q = axis x n, q . (x - center) = 0. Differentiate
+                // unnormalized, then scale to the first-order unit row.
+                let u = *c.axis.as_ref();
+                let du = omega(i).cross(u);
+                let dn = wn.cross(n);
+                let ddu = alpha(i).cross(u) + omega(i).cross(du);
+                let ddn = alpha(plane).cross(n) + wn.cross(dn);
+                let dq = du.cross(n) + u.cross(dn);
+                let ddq = ddu.cross(n) + du.cross(dn) * 2. + u.cross(ddn);
+                gradient.dot(a) - (ddq.dot(*x - c.center) + 2. * dq.dot(v)) / u.cross(n).norm()
+            } else {
+                // At a sphere contact the radius vector rides with
+                // the plane normal, even if the sphere frame spins.
+                let s = s
+                    .as_any()
+                    .downcast_ref::<SphereSurface>()
+                    .ok_or(DiffError::UnsupportedConstraint(s.surface_type()))?;
+                let d = *x - s.center;
+                gradient.dot(a + alpha(plane).cross(d) + wn.cross(v * 2. - wn.cross(d)))
             }
         }
-    }
-    Ok(rows)
+        RowSource::Rim {
+            surface: i, spin, ..
+        } => {
+            let s = brep.geometry.surfaces[i].as_ref();
+            let (origin, axis) = face_frame(s)
+                .axis_line()
+                .ok_or(FrozenError::RecipeOutOfRange)?;
+            let d = *x - origin;
+            let v = xdot - translation(vel, i);
+            let a = translation(acc, i);
+            let w = omega(i);
+            if let Some(spin) = spin {
+                // Only the component about the moving axis changes
+                // longitude. The plane may also spin arbitrarily about
+                // its own normal without changing the cut.
+                let du = w.cross(axis);
+                let ddu = alpha(i).cross(axis) + w.cross(du);
+                let mut spin_rate = 0.;
+                let mut spin_acc = 0.;
+                for (j, f) in spin.weights() {
+                    spin_rate += f * axis.dot(omega(j));
+                    spin_acc += f * (du.dot(omega(j)) + axis.dot(alpha(j)));
+                }
+                let rate = axis.cross(du) + axis * spin_rate;
+                let accel = axis.cross(ddu) + du * spin_rate + axis * spin_acc;
+                gradient.dot(a + accel.cross(d) + rate.cross(v * 2. - rate.cross(d)))
+            } else {
+                // An axial station can slide along its rotating line.
+                gradient.dot(a + alpha(i).cross(d) + w.cross(v * 2. - w.cross(d)))
+            }
+        }
+    };
+    Ok(ConstraintRow { gradient, rhs })
 }
 
 /// Evaluate a frozen plan against its capture-time B-rep with **first- and
@@ -207,20 +342,15 @@ pub fn evaluate_with_second_derivative(
                 let (vid, x, station) = recipe.vertex_sample(brep, &ci)?;
                 anchor_check(i, &x, &plan.base_positions[i])?;
                 let incident = vertex_incident_surfaces(brep, &ctx, vid, &x);
-                let rows1: Vec<ConstraintRow> = assemble_vertex_rows(brep, vid, station, &incident, vel, &x)?
-                    .into_iter()
-                    .map(|(_, row)| row)
-                    .collect();
+                let rows = assemble_vertex_rows(brep, vid, station, &incident, vel, &x)?;
+                let rows1: Vec<_> = rows.iter().map(|(_, row)| *row).collect();
                 let xdot = solve_vertex_velocity(&rows1)?;
-                let mut rows2 = assemble_vertex_rows_second(brep, &incident, seeding, &x, &xdot)?;
-                // The second-order implicit solve supports fixed axes.
-                // In this regime the material tangential constraint is
-                // linear in the projected acceleration of the carrier.
-                if topo.partial_turn.is_some() {
-                    let mut extra = Vec::new();
-                    crate::seam::partial_turn_rows(brep, vid, station, acc, &x, &mut extra);
-                    rows2.extend(extra.into_iter().map(|(_, row)| row));
-                }
+                let rows2 = rows
+                    .into_iter()
+                    .map(|(source, row)| {
+                        acceleration_row(brep, source, row.gradient, seeding, &x, xdot)
+                    })
+                    .collect::<Result<Vec<_>, _>>()?;
                 let xddot = solve_vertex_velocity(&rows2)?;
                 positions.push(x);
                 velocities.push(xdot);
@@ -282,9 +412,7 @@ pub fn evaluate_with_second_derivative(
                     constraint_row_2(sa, vel.get(sidx_a), acc.get(sidx_a), &x, &xdot)?,
                     constraint_row_2(sb, vel.get(sidx_b), acc.get(sidx_b), &x, &xdot)?,
                 ];
-                if let Some((_, row)) = crate::seam::rim_row(brep, sidx_a, sidx_b, acc, &x) {
-                    rows2.push(row);
-                }
+                rows2.push(boundary_row(brep, [sidx_a, sidx_b], seeding, x, xdot)?);
                 let xddot = solve_vertex_velocity(&rows2)?;
                 positions.push(x);
                 velocities.push(xdot);
@@ -297,8 +425,11 @@ pub fn evaluate_with_second_derivative(
         let s = sample?;
         let (idx, wall) = crate::rim::support(brep, &ci, s)?;
         let (x, v, a) = crate::rim::second(
-            s, wall, [vel.get(idx), acc.get(idx)],
-            s.ends.map(|i| (positions[i], velocities[i], accelerations[i])),
+            s,
+            wall,
+            [vel.get(idx), acc.get(idx)],
+            s.ends
+                .map(|i| (positions[i], velocities[i], accelerations[i])),
         )?;
         anchor_check(s.node, &x, &plan.base_positions[s.node])?;
         positions[s.node] = x;

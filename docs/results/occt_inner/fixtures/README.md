@@ -1,5 +1,7 @@
 # Replaying ignored Rust cases against OpenCASCADE
 
+[Angular acceleration](angular.md) covers moving trims, rotating fillets, sweep and orientation recovery, and OCCT comparisons on eight solids.
+
 [Rim motion and inverse fits](rim_motion.md) check moving seam derivatives, OCCT edge integrals and recovery of height and fillet radius.
 
 [Rim-only fillets](rim.md) preserve sharp vertical edges and compare three STEP solids with OCCT and independent section integrals.

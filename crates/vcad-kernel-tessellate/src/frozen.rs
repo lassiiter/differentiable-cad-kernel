@@ -1473,23 +1473,41 @@ pub fn refine_boundary_point(a: &dyn Surface, b: &dyn Surface, anchor: &Point3) 
     let t = t / t_norm;
 
     let mut x = *anchor;
+    let mut converged: Option<(Point3, f64)> = None;
     for _ in 0..30 {
-        let (ga, na) = vcad_kernel_geom::implicit_form(a, &x)?;
-        let (gb, nb) = vcad_kernel_geom::implicit_form(b, &x)?;
+        let (Some((ga, na)), Some((gb, nb))) = (
+            vcad_kernel_geom::implicit_form(a, &x),
+            vcad_kernel_geom::implicit_form(b, &x),
+        ) else {
+            return converged.map(|(p, _)| p);
+        };
         let gt = t.dot(x - *anchor);
         // Distance-like residuals (quadric g is not a signed distance).
         let ra = ga / na.norm().max(f64::MIN_POSITIVE);
         let rb = gb / nb.norm().max(f64::MIN_POSITIVE);
-        if ra.abs().max(rb.abs()).max(gt.abs()) < 1e-12 * (1.0 + x.coords_norm()) {
-            return Some(x);
+        let residual = ra.abs().max(rb.abs()).max(gt.abs());
+        if let Some((previous, error)) = converged {
+            return Some(if residual < error { x } else { previous });
         }
-        let delta = solve3(
+        let scale = 1.0 + x.coords_norm();
+        if residual < 1e-12 * scale {
+            // A sub-tolerance radial offset can dominate a second
+            // difference at small steps. Try one more Newton update
+            // and retain it only if it reduces the actual residual.
+            if residual <= 2.0 * f64::EPSILON * scale {
+                return Some(x);
+            }
+            converged = Some((x, residual));
+        }
+        let Some(delta) = solve3(
             [[na.x, na.y, na.z], [nb.x, nb.y, nb.z], [t.x, t.y, t.z]],
             [-ga, -gb, -gt],
-        )?;
+        ) else {
+            return converged.map(|(p, _)| p);
+        };
         x = Point3::new(x.x + delta[0], x.y + delta[1], x.z + delta[2]);
     }
-    None
+    converged.map(|(p, _)| p)
 }
 
 /// Small helper: Euclidean norm of a point's coordinates (for relative

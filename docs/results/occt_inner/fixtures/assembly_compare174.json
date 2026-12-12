@@ -1,0 +1,187 @@
+{
+  "172": {
+    "changes": [
+      "shift23.step",
+      "shift24.step",
+      "shift25.step",
+      "shift29.step"
+    ],
+    "summary": {
+      "fit": {
+        "count": 50,
+        "topology_changes": 0,
+        "mesh_changes": 0,
+        "byte_changes": 40,
+        "max_drift": [
+          2.0108645344407705e-06,
+          3.3328303175039764e-06,
+          3.2721039815442055e-06,
+          4.528197678155266e-06
+        ]
+      },
+      "cq": {
+        "count": 10,
+        "topology_changes": 0,
+        "mesh_changes": 0,
+        "byte_changes": 10,
+        "max_drift": [
+          1.985125607006921e-06,
+          2.942649359738425e-06,
+          2.942649359738425e-06,
+          2.942649359738425e-06
+        ]
+      },
+      "move": {
+        "count": 30,
+        "topology_changes": 0,
+        "mesh_changes": 0,
+        "byte_changes": 28,
+        "max_drift": [
+          1.2726932766327081e-05,
+          1.2726932766327081e-05,
+          1.2726932766327081e-05,
+          1.2726932766327081e-05
+        ]
+      },
+      "shift": {
+        "count": 10,
+        "topology_changes": 0,
+        "mesh_changes": 4,
+        "byte_changes": 8,
+        "max_drift": [
+          5.195719268158427e-07,
+          5.19571813129005e-07,
+          5.195720405026805e-07,
+          5.195720405026805e-07
+        ]
+      }
+    }
+  },
+  "173": {
+    "changes": [
+      "shift24.step"
+    ],
+    "summary": {
+      "fit": {
+        "count": 50,
+        "topology_changes": 0,
+        "mesh_changes": 0,
+        "byte_changes": 40,
+        "max_drift": [
+          4.431051820574794e-06,
+          4.431051820574794e-06,
+          4.431051820574794e-06,
+          4.431051820574794e-06
+        ]
+      },
+      "cq": {
+        "count": 10,
+        "topology_changes": 0,
+        "mesh_changes": 0,
+        "byte_changes": 10,
+        "max_drift": [
+          5.571662882175588e-07,
+          5.571662882175588e-07,
+          5.571662882175588e-07,
+          5.571662882175588e-07
+        ]
+      },
+      "move": {
+        "count": 30,
+        "topology_changes": 0,
+        "mesh_changes": 0,
+        "byte_changes": 26,
+        "max_drift": [
+          1.2726932766327081e-05,
+          1.2726932766327081e-05,
+          1.2726932766327081e-05,
+          1.2726932766327081e-05
+        ]
+      },
+      "shift": {
+        "count": 10,
+        "topology_changes": 0,
+        "mesh_changes": 1,
+        "byte_changes": 8,
+        "max_drift": [
+          3.6380940855451627e-06,
+          3.6380940855451627e-06,
+          3.6380940855451627e-06,
+          3.6380940855451627e-06
+        ]
+      }
+    }
+  },
+  "174": {
+    "changes": [
+      "fit24_1000000000.step",
+      "fit25_1000000000.step",
+      "move22_16.step",
+      "move22_17.step",
+      "move24_15.step",
+      "move24_16.step",
+      "move24_17.step",
+      "move25_15.step",
+      "move25_16.step",
+      "move25_17.step",
+      "move26_16.step",
+      "move26_17.step",
+      "move27_16.step",
+      "move27_17.step",
+      "move28_16.step",
+      "move28_17.step",
+      "move29_16.step",
+      "move29_17.step"
+    ],
+    "summary": {
+      "fit": {
+        "count": 50,
+        "topology_changes": 0,
+        "mesh_changes": 2,
+        "byte_changes": 40,
+        "max_drift": [
+          1.9674312170536723e-06,
+          3.32059215679692e-06,
+          3.1958329600456636e-06,
+          4.616055775841232e-06
+        ]
+      },
+      "cq": {
+        "count": 10,
+        "topology_changes": 0,
+        "mesh_changes": 0,
+        "byte_changes": 10,
+        "max_drift": [
+          1.985125607006921e-06,
+          2.942649359738425e-06,
+          2.942649359738425e-06,
+          2.942649359738425e-06
+        ]
+      },
+      "move": {
+        "count": 30,
+        "topology_changes": 0,
+        "mesh_changes": 16,
+        "byte_changes": 28,
+        "max_drift": [
+          1.2726932766327081e-05,
+          1.2726932766327081e-05,
+          1.2726932766327081e-05,
+          1.2726932766327081e-05
+        ]
+      },
+      "shift": {
+        "count": 10,
+        "topology_changes": 0,
+        "mesh_changes": 0,
+        "byte_changes": 8,
+        "max_drift": [
+          5.195719268158427e-07,
+          5.19571813129005e-07,
+          5.195720405026805e-07,
+          5.195720405026805e-07
+        ]
+      }
+    }
+  }
+}

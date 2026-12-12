@@ -2733,7 +2733,9 @@ fn tessellate_planar_face_with_geom(
     // preserves the orientation of the outer ring. Both paths project
     // relative to that ring, so determine the flip before dispatch.
     let flip = reversed && newell_normal(&outer_verts).dot(*surface_normal.as_ref()) >= 0.;
-    let mut mesh = if !face.inner_loops.is_empty() {
+    let mut mesh = if let Some(mesh) = opening::planar(topo, face_id, &outer_verts, flip) {
+        mesh
+    } else if !face.inner_loops.is_empty() {
         tessellate_planar_face_with_holes(topo, geom, face_id, params, flip)
     } else if topo.partial_turn.as_ref().is_some_and(|s| s.strips.is_empty())
         && (outer_verts[1] - outer_verts[0]).norm() > 1e-12
@@ -9528,6 +9530,8 @@ fn refine_patch_grid(
     false
 }
 
+mod opening;
+
 // Keep the original tolerance for complete spline patches. Their four
 // straight seams need only the corners, so they do not depend on the
 // common segment count used to synchronize circular boundaries.
@@ -9552,14 +9556,16 @@ fn solid_inset_grid(
         face.orientation == Orientation::Reversed,
         None,
     )?;
-    // inset_grid emits its four corners first, then strictly interior points.
-    interiors.push(start + 4..start + mesh.num_vertices());
+    // The outer corners come first. A rectangular opening adds all
+    // its shared rim samples at the end, after the private grid points.
+    let boundary: usize = face.inner_loops.iter().map(|&id| brep.topology.loop_len(id)).sum();
+    interiors.push(start + 4..start + mesh.num_vertices() - boundary);
     Some(mesh)
 }
 
 // Only a whole patch with exactly the four straight natural edges
-// can use an inset grid. A trimmed loop, split edge or hole must
-// continue through the trimmed-region mesher.
+// can use an inset grid. A native inner rectangle can reuse the grid
+// outside the hole. Other trims continue through the general mesher.
 fn whole_spline_grid(
     topo: &Topology,
     geom: &GeometryStore,
@@ -9570,7 +9576,7 @@ fn whole_spline_grid(
 ) -> Option<TriangleMesh> {
     let face = &topo.faces[face_id];
     let surface = geom.surfaces[face.surface_index].as_ref();
-    if !face.inner_loops.is_empty()
+    if (!face.inner_loops.is_empty() && topo.trim_stations.is_empty())
         || topo.loop_len(face.outer_loop) != 4
         || !surface.has_linear_boundary()
     {
@@ -9596,6 +9602,12 @@ fn whole_spline_grid(
     let angle = params
         .angular_tolerance
         .filter(|x| x.is_finite() && *x > 0.);
+    if !face.inner_loops.is_empty() {
+        if chord.is_some() || angle.is_some() {
+            return None;
+        }
+        return opening::opening_grid(topo, face_id, surface, n, reversed, samples);
+    }
     if chord.is_none() && angle.is_none() {
         let (points, coords) = samples.unzip();
         return Some(inset_grid(surface, n + 2, reversed, points, coords));

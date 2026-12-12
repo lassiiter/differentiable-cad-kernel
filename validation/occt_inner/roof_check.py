@@ -1,6 +1,6 @@
 """Independent through-cut geometry and derivatives on the frozen and rebuilt meshes."""
 import json
-from pathlib import Path
+import sys
 
 import cadquery as cq
 import numpy as np
@@ -13,6 +13,7 @@ from rational_reference import OUT
 from trim_check import compare
 from trim_roof import build, ROOT
 
+ROUND = int(sys.argv[1]) if __name__ == "__main__" and len(sys.argv)>1 else 142
 CASES = [[0, 2, 3, 3, 5, 4],
          [23, 2, 3, 3, 5, 4],
          [-31, 1.15, 1.2, 2.75, 6.8, 3.4],
@@ -55,7 +56,7 @@ def reference(angle, *p):
 
 
 def run(index, n, ref, numbers):
-    tag = f"cut142_{index}_{n}"
+    tag = f"cut{ROUND}_{index}_{n}"
     path = ROOT/(tag+".step")
     lines = text(f"trim/{tag}.log").splitlines()
     state, *rows = map(parse, lines)
@@ -81,14 +82,14 @@ def main():
     source = cq.importers.importStep(str(ROOT/"rect.step")).val().Solids()[0]
     native = compare(source, ROOT/"native.step")
     data = dict(ocp=OCP.__version__, cadquery=cq.__version__, native=native,
-                native_log=text("trim/test141.log").splitlines()[-2:], cases=[])
+                native_log=text(f"trim/test{141 if ROUND == 142 else ROUND}.log").splitlines()[-2:], cases=[])
     for i, params in enumerate(CASES):
         ref, numbers = reference(*params)
         case = dict(params=params, numbers=numbers, runs=[run(i, n, ref, numbers) for n in [24, 128]])
         if i == 0:
             data["control"] = run(i, "control", ref, numbers)
         data["cases"].append(case)
-    (OUT/"roof142.json").write_text(json.dumps(data, indent=2, allow_nan=False)+"\n")
+    (OUT/f"roof{ROUND}.json").write_text(json.dumps(data, indent=2, allow_nan=False)+"\n")
 
 
 if __name__ == "__main__":

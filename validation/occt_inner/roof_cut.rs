@@ -2,7 +2,7 @@
 use vcad_kernel::vcad_kernel_step::write_step_to_buffer;
 use vcad_kernel::vcad_kernel_tessellate::{
     frozen::{capture_plan, evaluate_plan, mesh_volume},
-    TessellationParams,
+    tessellate_brep_with, TessellationParams,
 };
 use vcad_kernel::{
     vcad_kernel_math::{Point3, Vec3},
@@ -15,7 +15,7 @@ use vcad_kernel_diff::{
 };
 use vcad_kernel_nurbs::BSplineSurface;
 
-fn build([z, x, y, w, d]: [f64; 5], angle: f64) -> BRepSolid {
+pub(crate) fn build([z, x, y, w, d]: [f64; 5], angle: f64) -> BRepSolid {
     let mut b = make_cube(12., 10., 8.);
     let mut net = Vec::new();
     for j in 0..4 {
@@ -42,6 +42,36 @@ fn build([z, x, y, w, d]: [f64; 5], angle: f64) -> BRepSolid {
         .values()
         .all(|e| e.twin.is_some() && e.loop_id.is_some()));
     b
+}
+
+pub(crate) fn seed(a: f64, k: usize) -> ParamSeeding {
+    let (s, c) = a.to_radians().sin_cos();
+    let dz = Vec3::new(0., -s, c);
+    let dy = Vec3::new(0., c, s);
+    let dx = Vec3::x();
+    let mut seed = ParamSeeding::new();
+    if k == 0 {
+        for index in [5, 6, 9, 10] {
+            seed.seed(
+                1,
+                SurfaceSeed::BSplineControlPoint {
+                    index,
+                    velocity: dz * (16. / 9.),
+                },
+            );
+        }
+    } else {
+        // New walls in winding order x min, y max, x max, y min.
+        for &face in [&[][..], &[6, 8], &[7, 9], &[8], &[7]][k] {
+            seed.seed(
+                face,
+                SurfaceSeed::Translate {
+                    velocity: if k % 2 == 1 { dx } else { dy },
+                },
+            );
+        }
+    }
+    seed
 }
 
 fn main() {
@@ -81,34 +111,20 @@ fn main() {
         .collect();
     let pull = evaluate_with_pullback(&b, &plan, &weights).unwrap();
     let volume = evaluate_with_pullback(&b, &plan, &gv).unwrap();
-    println!("nodes={count} stations={stations} bad={bad} volume={v}");
-    let (s, c) = a.to_radians().sin_cos();
-    let dz = Vec3::new(0., -s, c);
-    let dy = Vec3::new(0., c, s);
-    let dx = Vec3::x();
+    let display = tessellate_brep_with(&b, params);
+    let mut displayed = 0.;
+    for t in display.indices.chunks_exact(3) {
+        let [a, b, c] = [0, 1, 2].map(|i| {
+            let p = &display.vertices[3 * t[i] as usize..];
+            Vec3::new(p[0] as f64, p[1] as f64, p[2] as f64)
+        });
+        displayed += a.dot(b.cross(c)) / 6.;
+    }
+    let open = display.boundary_edges().len();
+    let excess = display.non_manifold_edges().len();
+    println!("nodes={count} stations={stations} bad={bad} volume={v} displayed={displayed} open={open} excess={excess}");
     for k in 0..5 {
-        let mut seed = ParamSeeding::new();
-        if k == 0 {
-            for index in [5, 6, 9, 10] {
-                seed.seed(
-                    1,
-                    SurfaceSeed::BSplineControlPoint {
-                        index,
-                        velocity: dz * (16. / 9.),
-                    },
-                );
-            }
-        } else {
-            // New walls in winding order x min, y max, x max, y min.
-            for &face in [&[][..], &[6, 8], &[7, 9], &[8], &[7]][k] {
-                seed.seed(
-                    face,
-                    SurfaceSeed::Translate {
-                        velocity: if k % 2 == 1 { dx } else { dy },
-                    },
-                );
-            }
-        }
+        let seed = seed(a, k);
         let m = evaluate_with_sensitivity(&b, &plan, &seed).unwrap();
         let dot = |x: &[Vec3]| weights.iter().zip(x).map(|(a, b)| a.dot(*b)).sum::<f64>();
         let rev = pull.contract_checked(&seed).unwrap();
@@ -126,7 +142,38 @@ fn main() {
                 let fresh = capture_plan(&moved, &params).unwrap();
                 let fv = mesh_volume(&fresh.base_positions, &fresh.triangles);
                 let vol = mesh_volume(&frozen.positions, &plan.triangles);
-                (frozen.positions, vol, fv, fresh.triangles == plan.triangles)
+                // Face slots follow the shell's order, with the base at
+                // zero, roof at one and the new walls at six to nine.
+                let changed = (0..10).fold(0u32, |mask, i| {
+                    let a = plan
+                        .triangles
+                        .iter()
+                        .zip(&plan.triangle_faces)
+                        .filter(|(_, f)| **f == i);
+                    let b = fresh
+                        .triangles
+                        .iter()
+                        .zip(&fresh.triangle_faces)
+                        .filter(|(_, f)| **f == i);
+                    if a.eq(b) {
+                        mask
+                    } else {
+                        mask | (1 << i)
+                    }
+                });
+                let same = fresh.triangles == plan.triangles;
+                let drift = if same {
+                    assert_eq!(fresh.base_positions.len(), frozen.positions.len());
+                    frozen
+                        .positions
+                        .iter()
+                        .zip(&fresh.base_positions)
+                        .map(|(a, b)| (*a - *b).norm())
+                        .fold(0., f64::max)
+                } else {
+                    -1.
+                };
+                (frozen.positions, vol, fv, same, drift, changed)
             });
             let vel: Vec<_> =
                 hi.0.iter()
@@ -145,7 +192,7 @@ fn main() {
                     .map(|(a, b)| (*a - *b).norm())
                     .fold(0., f64::max)
             };
-            println!("k={k} h={h} rev={rev} fwd={forward} fd={} velocity={} acceleration={} dv={dv} d1={d1} d2={d2} vol_fd={} acc_fd={} fresh_fd={} same={}",dot(&vel),err(&vel,&m.velocities),err(&acc,&second.accelerations),(hi.1-lo.1)/(2.*h),(hi.1+lo.1-2.*v)/(h*h),(hi.2-lo.2)/(2.*h),hi.3&&lo.3);
+            println!("k={k} h={h} rev={rev} fwd={forward} fd={} velocity={} acceleration={} dv={dv} d1={d1} d2={d2} vol_fd={} acc_fd={} fresh_fd={} same={} faces={} drift={}",dot(&vel),err(&vel,&m.velocities),err(&acc,&second.accelerations),(hi.1-lo.1)/(2.*h),(hi.1+lo.1-2.*v)/(h*h),(hi.2-lo.2)/(2.*h),hi.3&&lo.3,hi.5|lo.5,if hi.3&&lo.3 {hi.4.max(lo.4)} else {-1.});
         }
     }
 }

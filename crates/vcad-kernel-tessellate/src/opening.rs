@@ -1,0 +1,237 @@
+//! Stable parameter grids around native rectangular openings.
+use super::{inset_grid, TriangleMesh};
+use vcad_kernel_math::{Point2, Point3};
+use vcad_kernel_topo::{FaceId, Topology};
+
+// A rectangular trim at fixed material fractions can connect to a fixed
+// chart grid. Keep every sample of the opening and never place a grid
+// vertex inside it. Leave other trims to the general region triangulator.
+pub(super) fn opening_grid(
+    topo: &Topology,
+    face_id: FaceId,
+    surface: &dyn vcad_kernel_geom::Surface,
+    n: u32,
+    reversed: bool,
+    samples: Option<(&mut Vec<Point3>, &mut Vec<Point2>)>,
+) -> Option<TriangleMesh> {
+    let face = &topo.faces[face_id];
+    let &[hole] = face.inner_loops.as_slice() else {
+        return None;
+    };
+    let ids = topo.loop_vertices(hole);
+    let m = ids.len() / 4;
+    if m < 2 || ids.len() != 4 * m || topo.trim_stations.len() != 4 * (m - 1) {
+        return None;
+    }
+    let ((u0, u1), (v0, v1)) = surface.domain();
+    let uv = |x, y| Point2::new(u0 + (u1 - u0) * x, v0 + (v1 - v0) * y);
+    let origin = surface.evaluate(uv(0., 0.));
+    let dx = surface.evaluate(uv(1., 0.)) - origin;
+    let dy = surface.evaluate(uv(0., 1.)) - origin;
+    let xy = |p: Point3| {
+        let r = p - origin;
+        [r.dot(dx) / dx.norm_squared(), r.dot(dy) / dy.norm_squared()]
+    };
+    // Match natural parameter order, independently of the loop direction.
+    let mut ids = ids;
+    if !reversed {
+        ids.reverse();
+    }
+    let start = (0..ids.len()).min_by(|&a, &b| {
+        let key = |i: usize| xy(topo.vertices[ids[i]].point).iter().sum::<f64>();
+        key(a).total_cmp(&key(b))
+    })?;
+    ids.rotate_left(start);
+    let [x, y] = xy(topo.vertices[ids[0]].point);
+    let [r, s] = xy(topo.vertices[ids[2 * m]].point);
+    if !(0. < x && x < r && r < 1. && 0. < y && y < s && s < 1.) {
+        return None;
+    }
+    let mut trim = Vec::new();
+    for (i, &id) in ids.iter().enumerate() {
+        let f = (i % m) as f64 / m as f64;
+        let w = match i / m {
+            0 => uv(x + (r - x) * f, y),
+            1 => uv(r, y + (s - y) * f),
+            2 => uv(r - (r - x) * f, s),
+            _ => uv(x, s - (s - y) * f),
+        };
+        let p = topo.vertices[id].point;
+        let err = (surface.evaluate(w) - p).norm();
+        if !err.is_finite() || err > 1e-8 || topo.trim_stations.contains_key(&id) != (i % m != 0) {
+            return None;
+        }
+        trim.push((p, w));
+    }
+    // Reserve at least a quarter of a cell between the moving boundary
+    // and the fixed grid. A grid point on the rim would flip ownership
+    // on infinitesimal edits at simple fractions such as one quarter.
+    let inset = 1. / ((n + 2) as f64).powi(2);
+    let index = |t: f64| (t - inset) * n as f64 / (1. - 2. * inset);
+    let interval = |a, b| {
+        let lo = (index(a) - 0.25).floor();
+        let hi = (index(b) + 0.25).ceil();
+        (lo >= 0. && hi <= n as f64).then_some((lo as u32, hi as u32))
+    };
+    let (left, right) = interval(x, r)?;
+    let (bottom, top) = interval(y, s)?;
+    let mut points = Vec::new();
+    let mut coords = Vec::new();
+    let mut mesh = inset_grid(
+        surface,
+        n + 2,
+        reversed,
+        Some(&mut points),
+        Some(&mut coords),
+    );
+    let mut map = vec![0u32; points.len()];
+    let mut kept = 0;
+    for (i, out) in map.iter_mut().enumerate() {
+        if i >= 4 {
+            let j = i as u32 - 4;
+            let (u, v) = (j % (n + 1), j / (n + 1));
+            if left < u && u < right && bottom < v && v < top {
+                continue;
+            }
+        }
+        *out = kept as u32;
+        points[kept] = points[i];
+        coords[kept] = coords[i];
+        for d in 0..3 {
+            mesh.vertices[3 * kept + d] = mesh.vertices[3 * i + d];
+            mesh.normals[3 * kept + d] = mesh.normals[3 * i + d];
+        }
+        kept += 1;
+    }
+    points.truncate(kept);
+    coords.truncate(kept);
+    mesh.vertices.truncate(3 * kept);
+    mesh.normals.truncate(3 * kept);
+    // inset_grid emits two triangles per cell followed by the outside fan.
+    for (i, tri) in std::mem::take(&mut mesh.indices)
+        .chunks_exact(3)
+        .enumerate()
+    {
+        let j = i as u32 / 2;
+        if (left..right).contains(&(j % n)) && (bottom..top).contains(&(j / n)) {
+            continue;
+        }
+        mesh.indices.extend(tri.iter().map(|&id| map[id as usize]));
+    }
+    for (p, w) in trim {
+        let normal = *surface.normal(w) * if reversed { -1. } else { 1. };
+        mesh.vertices.extend([p.x as f32, p.y as f32, p.z as f32]);
+        mesh.normals
+            .extend([normal.x as f32, normal.y as f32, normal.z as f32]);
+        points.push(p);
+        coords.push(w);
+    }
+    // Merge each pair of ordered rails by fraction, with fixed tie
+    // breaking. No length or normal comparisons change the diagonals.
+    for side in 0..4 {
+        let count = if side % 2 == 0 {
+            right - left
+        } else {
+            top - bottom
+        };
+        let outer = |i| {
+            let (x, y) = match side {
+                0 => (left + i, bottom),
+                1 => (right, bottom + i),
+                2 => (right - i, top),
+                _ => (left, top - i),
+            };
+            map[(4 + x + y * (n + 1)) as usize]
+        };
+        let inner = |j: usize| (kept + (side * m + j) % (4 * m)) as u32;
+        let (mut i, mut j) = (0, 0);
+        while i < count || j < m {
+            let a = outer(i);
+            let c = inner(j);
+            let b = if j == m || (i < count && (i + 1) as usize * m <= (j + 1) * count as usize) {
+                i += 1;
+                outer(i)
+            } else {
+                j += 1;
+                inner(j)
+            };
+            mesh.indices
+                .extend(if reversed { [a, c, b] } else { [a, b, c] });
+        }
+    }
+    if let Some((p, w)) = samples {
+        p.extend(points);
+        w.extend(coords);
+    }
+    Some(mesh)
+}
+
+// The matching base and walls also need repeatable connectivity.
+// Keep triangles in the original loop order. Decline the candidate if a
+// steep profile would turn any of the fan triangles inside out.
+pub(super) fn planar(
+    topo: &Topology,
+    face_id: FaceId,
+    outer: &[Point3],
+    flip: bool,
+) -> Option<TriangleMesh> {
+    if topo.trim_stations.is_empty() {
+        return None;
+    }
+    let face = &topo.faces[face_id];
+    let mut points = outer.to_vec();
+    let mut tris = Vec::new();
+    if let &[hole] = face.inner_loops.as_slice() {
+        if outer.len() != 4 || topo.loop_len(hole) != 4 {
+            return None;
+        }
+        let u = outer[1] - outer[0];
+        let v = outer[3] - outer[0];
+        let mut inner = topo.loop_vertices(hole);
+        inner.reverse();
+        let key = |i: usize| {
+            let d = topo.vertices[inner[i]].point - outer[0];
+            d.dot(u) / u.norm_squared() + d.dot(v) / v.norm_squared()
+        };
+        let first = (0..4).min_by(|&i, &j| key(i).total_cmp(&key(j)))?;
+        inner.rotate_left(first);
+        points.extend(inner.iter().map(|&id| topo.vertices[id].point));
+        for a in 0..4 {
+            let b = (a + 1) % 4;
+            tris.extend([[a, b, 4 + b], [a, 4 + b, 4 + a]]);
+        }
+    } else {
+        let ids = topo.loop_vertices(face.outer_loop);
+        if !face.inner_loops.is_empty() || ids.len() != outer.len() || ids.len() < 5 {
+            return None;
+        }
+        let n = ids.len() - 3;
+        if !ids
+            .iter()
+            .enumerate()
+            .all(|(i, id)| topo.trim_stations.contains_key(id) == (i > 0 && i < n))
+        {
+            return None;
+        }
+        for i in 0..n {
+            tris.push([i, i + 1, if i < n / 2 { n + 2 } else { n + 1 }]);
+        }
+        tris.push([n / 2, n + 1, n + 2]);
+    }
+    let normal = super::newell_normal(outer);
+    let mut mesh = TriangleMesh::new();
+    for p in &points {
+        mesh.vertices.extend([p.x as f32, p.y as f32, p.z as f32]);
+    }
+    for [a, b, c] in tris {
+        let area = (points[b] - points[a])
+            .cross(points[c] - points[a])
+            .dot(normal);
+        if !area.is_finite() || area <= 1e-12 * normal.norm() {
+            return None;
+        }
+        let tri = if flip { [a, c, b] } else { [a, b, c] };
+        mesh.indices.extend(tri.map(|i| i as u32));
+    }
+    Some(mesh)
+}

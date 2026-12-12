@@ -393,4 +393,34 @@ mod tests {
         assert!(through_cut(&stock, &cut, BooleanOp::Union).is_none());
         assert!(through_cut(&stock, &cut, BooleanOp::Intersection).is_none());
     }
+
+    #[test]
+    fn opening_mesh_keeps_connectivity_under_small_edits() {
+        use vcad_kernel_tessellate::{
+            frozen::{capture_plan, mesh_volume},
+            tessellate_brep_with, TessellationParams,
+        };
+        let build = |x| {
+            let stock = patch(0.);
+            let tool = moved(make_cube(4., 2., 9.), Transform::translation(x, 2., -1.));
+            through_cut(&stock, &tool, BooleanOp::Difference).unwrap()
+        };
+        let params = TessellationParams::from_segments(48);
+        let plans = [0.9995, 1., 1.0005].map(|x| {
+            let b = build(x);
+            let plan = capture_plan(&b, &params).unwrap();
+            let mesh = tessellate_brep_with(&b, params);
+            assert!(mesh.boundary_edges().is_empty());
+            let v = mesh_volume(&plan.base_positions, &plan.triangles);
+            let u = |x: f64| 1.5 * x * x - 2. * x.powi(3) + 0.75 * x.powi(4);
+            let dv = |y: f64| y * y - 2. * y.powi(3) / 3.;
+            let exact = 9. * 6. * (3. + 3. / 12.)
+                - 24.
+                - 3. * 9. * 6. * (u((x + 4.) / 9.) - u(x / 9.)) * (dv(4. / 6.) - dv(2. / 6.));
+            assert!((v - exact).abs() < 0.03, "{v} {exact}");
+            plan.triangles
+        });
+        assert_eq!(plans[0], plans[1]);
+        assert_eq!(plans[2], plans[1]);
+    }
 }

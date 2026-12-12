@@ -1,5 +1,7 @@
 # Replaying ignored Rust cases against OpenCASCADE
 
+[Mesh stability and recovery](opening.md) tests fresh rebuilds across moving openings, locates grid changes and fits five dimensions from clean and noisy OCCT mass properties.
+
 [Rectangular through-cuts](roof.md) compares native spline intersections with OpenCASCADE and checks first and second derivatives for moving openings.
 
 [Shared spline trims](trim.md) checks STEP edge and volume preservation after cuts, repeated exports, pose changes and metre scaling.

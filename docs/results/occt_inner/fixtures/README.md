@@ -1,5 +1,7 @@
 # Replaying ignored Rust cases against OpenCASCADE
 
+[Repeated cuts](recut.md) verify trimmed tools, normal and position derivatives, and recovery of seven dimensions from OCCT measurements.
+
 [OCCT derivative accuracy](occt_accuracy.md) resolves the 181 reference misses and checks 36 shapes at four step pairs.
 
 [Transverse cuts](transverse.md) extend the section tests to tilted stock, two independent slopes and the zero-tilt derivative limit.

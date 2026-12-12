@@ -17,6 +17,18 @@ TOL = 1e-8
 def check(key,x):
     r,dx,h,z,t,a,b = x
     model = make(key,x,True)
+    stock = -1 if key in REMOVE else 1
+    tool = -1 if key in BORE else 1
+    planes = [
+        ("left",[-1,0,0],W/2,stock),("right",[1,0,0],W/2,stock),
+        ("front",[0,-1,0],D/2,stock),("back",[0,1,0],D/2,stock),
+        ("lower",[a,0,-1],-z,stock),("upper",[-b,0,1],z+t,stock),
+        ("base",[0,0,-1],0,tool),("end",[0,0,1],h,tool)]
+    return check_planes(model,x,planes,tool,key in ANNULAR)
+
+
+def check_planes(model,x,planes,tool,annular):
+    r,dx,h = x[:3]
     v,f,n,af,*_ = model.forward_with_normals(torch.tensor(x),circle_segments=N,
                                               height_segments=2,mesh_dtype=torch.float64)
     pts = v.numpy()[f.numpy()]
@@ -26,13 +38,6 @@ def check(key,x):
     tags = np.full(len(pts),"",dtype="U24")
     # Classify on all three positions alone. A cap triangle can have
     # all three vertices on a rim, so resolve supporting planes first.
-    stock = -1 if key in REMOVE else 1
-    tool = -1 if key in BORE else 1
-    planes = [
-        ("left",[-1,0,0],W/2,stock),("right",[1,0,0],W/2,stock),
-        ("front",[0,-1,0],D/2,stock),("back",[0,1,0],D/2,stock),
-        ("lower",[a,0,-1],-z,stock),("upper",[-b,0,1],z+t,stock),
-        ("base",[0,0,-1],0,tool),("end",[0,0,1],h,tool)]
     for label,normal,offset,sign in planes:
         plane = np.array(normal)
         mask = np.max(abs(pts@plane-offset),axis=1)<TOL
@@ -45,7 +50,7 @@ def check(key,x):
     radius = np.linalg.norm(uv,axis=2)
     gradient = np.concatenate([uv,(-uv@axis)[:,:,None]],axis=2)
     for factor,sign,label in [(1.,tool,"wall"),(.4,-tool,"inner")]:
-        if label=="inner" and key not in ANNULAR:
+        if label=="inner" and not annular:
             continue
         mask = (tags=="") & (np.max(abs(radius-factor*r),axis=1)<TOL)
         g = gradient[mask]

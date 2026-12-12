@@ -1,0 +1,572 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "ca37f6dce700cd03b1d936a4c9248ff9a58f412de068ed4a33fb223f8d2f8925",
+      "autograd.py": "8a68710fd4e325be3c68cb709f6fbc0c1a2ec412625bfc479cc6f08ad1f798c0",
+      "cad.py": "aee0bff8044aa5d8ade2d9a275b637068e12942a47a58fc54ce149de37167ea6",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "mode": "solid",
+  "occt_grad_units_per_mm": 100.0,
+  "eps": 1e-11,
+  "parameters": [
+    "radius",
+    "dx",
+    "height",
+    "base_z",
+    "depth",
+    "lower_slope",
+    "upper_slope"
+  ],
+  "segments": 320,
+  "limits": {
+    "mesh": {
+      "volume_rel": 0.001,
+      "area_rel": 0.001,
+      "center_mm": 0.005,
+      "covariance_mm2": 0.05
+    },
+    "step": {
+      "volume_rel": 1e-06,
+      "area_rel": 1e-06,
+      "center_mm": 1e-05,
+      "covariance_mm2": 0.0001
+    },
+    "rebuilt": {
+      "atol": 1e-07,
+      "rtol": 1e-05
+    },
+    "frozen": {
+      "atol": 1e-07,
+      "rtol": 1e-05
+    },
+    "occt": {
+      "atol": 1e-06,
+      "rtol": 0.002
+    }
+  },
+  "grad_limits": {
+    "frozen": 1e-06,
+    "fresh": 1e-06,
+    "occt": 0.002,
+    "formula": 0.002,
+    "occt_fd": 1e-07
+  },
+  "scale": [
+    100.0,
+    10.0,
+    0.1,
+    0.1,
+    0.1
+  ],
+  "field_limit": 1e-06,
+  "seed": 14073,
+  "cases": {
+    "again": {
+      "occt": [
+        639.7369230671549,
+        442.8327636149721,
+        1.7203666922898608,
+        1.492818350254209,
+        10.947334523888197
+      ],
+      "formula": [
+        639.7369235720045,
+        442.832764150422,
+        1.7203666925921683,
+        1.4928183442194791,
+        10.94733452427618
+      ],
+      "actual": null,
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+      },
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+      },
+      "shell": {
+        "ok": false
+      },
+      "ok": false,
+      "x": [
+        6.0,
+        4.0,
+        22.0,
+        8.0,
+        6.0,
+        0.08,
+        -0.09
+      ]
+    },
+    "level": {
+      "occt": [
+        678.5840158227483,
+        455.28255050073267,
+        1.9999999999608433,
+        1.500000000057548,
+        11.00000000009034
+      ],
+      "formula": [
+        678.5840131753953,
+        455.2825478533797,
+        2.0,
+        1.5,
+        11.000000000000002
+      ],
+      "actual": null,
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+      },
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+      },
+      "shell": {
+        "ok": false
+      },
+      "ok": false,
+      "x": [
+        6.0,
+        4.0,
+        22.0,
+        8.0,
+        6.0,
+        0.0,
+        0.0
+      ]
+    },
+    "reverse": {
+      "occt": [
+        639.7369230671549,
+        442.83276361497207,
+        1.720366692289861,
+        1.4928183502542085,
+        10.947334523888195
+      ],
+      "formula": [
+        639.7369235720045,
+        442.832764150422,
+        1.7203666925921683,
+        1.4928183442194791,
+        10.94733452427618
+      ],
+      "actual": null,
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Plane \u00d7 BSpline')"
+      },
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Plane \u00d7 BSpline')"
+      },
+      "shell": {
+        "ok": false
+      },
+      "ok": false,
+      "x": [
+        6.0,
+        4.0,
+        22.0,
+        8.0,
+        6.0,
+        0.08,
+        -0.09
+      ]
+    },
+    "split": {
+      "occt": [
+        898.8954787455075,
+        757.721898891354,
+        1.933899999683304,
+        1.4761871348744386,
+        10.825372180154657
+      ],
+      "formula": [
+        898.8954784361397,
+        757.7218995100242,
+        1.9339000002999474,
+        1.4761871159771227,
+        10.825372183832235
+      ],
+      "actual": null,
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+      },
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+      },
+      "shell": {
+        "ok": false
+      },
+      "ok": false,
+      "x": [
+        6.0,
+        4.0,
+        22.0,
+        8.0,
+        6.0,
+        0.08,
+        -0.09
+      ]
+    },
+    "lower": {
+      "occt": [
+        1081.2659727201085,
+        591.797152134425,
+        2.176533806644147,
+        1.7590588192884467,
+        12.89976459371286
+      ],
+      "formula": [
+        1081.2659733748255,
+        591.7971525466044,
+        2.1765338064710926,
+        1.7590588082270875,
+        12.899764593665308
+      ],
+      "actual": null,
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+      },
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+      },
+      "shell": {
+        "ok": false
+      },
+      "ok": false,
+      "x": [
+        6.0,
+        4.0,
+        22.0,
+        8.0,
+        6.0,
+        0.08,
+        -0.09
+      ]
+    },
+    "upper": {
+      "occt": [
+        1097.1033518610154,
+        597.8711842882842,
+        1.4457400096823423,
+        1.216794686238971,
+        8.923160964032734
+      ],
+      "formula": [
+        1097.103352205323,
+        597.8711844947748,
+        1.445740010420243,
+        1.2167946772366698,
+        8.923160966402246
+      ],
+      "actual": null,
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+      },
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+      },
+      "shell": {
+        "ok": false
+      },
+      "ok": false,
+      "x": [
+        6.0,
+        4.0,
+        22.0,
+        8.0,
+        6.0,
+        0.08,
+        -0.09
+      ]
+    },
+    "through": {
+      "occt": [
+        7040.263076951622,
+        3422.3766859056504,
+        -4.27738496395803,
+        -0.13564990660981605,
+        11.025390914276871
+      ],
+      "formula": [
+        7040.263076427996,
+        3422.3766853702004,
+        -4.277384964419089,
+        -0.13564990464353005,
+        11.02539091425194
+      ],
+      "actual": null,
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Plane \u00d7 BSpline')"
+      },
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Plane \u00d7 BSpline')"
+      },
+      "shell": {
+        "ok": false
+      },
+      "ok": false,
+      "x": [
+        6.0,
+        4.0,
+        22.0,
+        8.0,
+        6.0,
+        0.08,
+        -0.09
+      ]
+    },
+    "bosses": {
+      "occt": [
+        8578.89547876342,
+        3737.2658211820326,
+        -3.1793089722062993,
+        0.15467468209358087,
+        10.998612234990526
+      ],
+      "formula": [
+        8578.89547843614,
+        3737.2658207298027,
+        -3.179308972334985,
+        0.15467468128186246,
+        10.9986122353716
+      ],
+      "actual": null,
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 boolean Union: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+      },
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 boolean Union: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+      },
+      "shell": {
+        "ok": false
+      },
+      "ok": false,
+      "x": [
+        6.0,
+        4.0,
+        22.0,
+        8.0,
+        6.0,
+        0.08,
+        -0.09
+      ]
+    },
+    "core": {
+      "occt": [
+        7142.620984925838,
+        3545.063500891755,
+        -4.1881850055261145,
+        -0.11231464417447903,
+        11.02426034119604
+      ],
+      "formula": [
+        7142.620984199516,
+        3545.0635001380306,
+        -4.188185006163298,
+        -0.11231464227937238,
+        11.024260341101714
+      ],
+      "actual": null,
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Plane \u00d7 BSpline')"
+      },
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Plane \u00d7 BSpline')"
+      },
+      "shell": {
+        "ok": false
+      },
+      "ok": false,
+      "x": [
+        6.0,
+        4.0,
+        22.0,
+        8.0,
+        6.0,
+        0.08,
+        -0.09
+      ]
+    },
+    "ring": {
+      "occt": [
+        537.3790150717505,
+        492.9245236253493,
+        1.677186400258872,
+        1.4928400654517087,
+        10.947493752730738
+      ],
+      "formula": [
+        537.3790158004837,
+        492.92452439513386,
+        1.6771864008419761,
+        1.4928400573708915,
+        10.947493754053205
+      ],
+      "actual": null,
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+      },
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+      },
+      "shell": {
+        "ok": false
+      },
+      "ok": false,
+      "x": [
+        6.0,
+        4.0,
+        22.0,
+        8.0,
+        6.0,
+        0.08,
+        -0.09
+      ]
+    },
+    "unused": {
+      "occt": [
+        678.5840158227483,
+        455.28255050073267,
+        1.9999999999608433,
+        1.500000000057548,
+        11.00000000009034
+      ],
+      "formula": [
+        678.5840131753953,
+        455.2825478533797,
+        2.0,
+        1.5,
+        11.000000000000002
+      ],
+      "actual": null,
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+      },
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+      },
+      "shell": {
+        "ok": false
+      },
+      "ok": false,
+      "x": [
+        6.0,
+        4.0,
+        22.0,
+        8.0,
+        6.0,
+        0.08,
+        -0.09
+      ]
+    },
+    "triple": {
+      "occt": [
+        639.736923067155,
+        442.8327636149722,
+        1.7203666922898606,
+        1.4928183502542078,
+        10.947334523888198
+      ],
+      "formula": [
+        639.7369235720045,
+        442.832764150422,
+        1.7203666925921683,
+        1.4928183442194791,
+        10.94733452427618
+      ],
+      "actual": null,
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 5 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+      },
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 5 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+      },
+      "shell": {
+        "ok": false
+      },
+      "ok": false,
+      "x": [
+        6.0,
+        4.0,
+        22.0,
+        8.0,
+        6.0,
+        0.08,
+        -0.09
+      ]
+    },
+    "lean": {
+      "occt": [
+        500.8611152330375,
+        360.6385475340476,
+        -2.2745697970226386,
+        1.2536668521012204,
+        10.029334830926416
+      ],
+      "formula": [
+        500.86111604143946,
+        360.63854827946335,
+        -2.2745697960876994,
+        1.2536668532940616,
+        10.029334826352493
+      ],
+      "actual": null,
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+      },
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+      },
+      "shell": {
+        "ok": false
+      },
+      "ok": false,
+      "x": [
+        5.0,
+        -5.0,
+        24.0,
+        7.0,
+        6.0,
+        0.11,
+        -0.08
+      ]
+    }
+  }
+}

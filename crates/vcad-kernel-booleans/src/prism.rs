@@ -54,11 +54,9 @@ impl Cut {
 struct Prism<'a> {
     source: &'a BRepSolid,
     caps: [FaceId; 2],
-    base: Point3,
-    normal: Vec3,
-    delta: Vec3,
-    depth: f64,
-    hull: Vec<Point3>,
+    planes: [Cut; 2],
+    direction: Vec3,
+    hull: Vec<[Point3; 2]>,
 }
 
 impl<'a> Prism<'a> {
@@ -73,13 +71,35 @@ impl<'a> Prism<'a> {
             .as_any()
             .downcast_ref::<BSplineSurface>()?;
         let delta = *patch.control_points.get(patch.n_u)? - patch.control_points[0];
-        let depth = delta.dot(normal);
-        if depth <= CLEAR
-            || (bottom + normal).norm() > 1e-12
-            || ((end - base).dot(normal) - depth).abs() > EPS
-        {
+        if delta.norm() <= CLEAR {
             return None;
         }
+        let direction = delta.normalize();
+        let planes = [
+            Cut {
+                face: caps[0],
+                origin: base,
+                normal: bottom,
+            },
+            Cut {
+                face: caps[1],
+                origin: end,
+                normal,
+            },
+        ];
+        if direction.dot(bottom) >= -1e-12 || direction.dot(normal) <= 1e-12 {
+            return None;
+        }
+        // A previous transverse cut may have shortened every ruling
+        // differently. Verify support incidence and parallelism instead
+        // of assuming identical offsets between the two control rows.
+        let generator = |a: Point3, b: Point3| {
+            planes[0].distance(a).abs() <= EPS
+                && planes[1].distance(b).abs() <= EPS
+                && planes[1].distance(a) < -CLEAR
+                && planes[0].distance(b) < -CLEAR
+                && (b - a).cross(direction).norm() <= EPS
+        };
         let mut hull = Vec::new();
         let mut used = std::collections::HashSet::new();
         for (id, f) in &t.faces {
@@ -100,7 +120,7 @@ impl<'a> Prism<'a> {
                 return None;
             }
             let p = |i: usize| t.vertices[t.half_edges[hs[i]].origin].point;
-            if (p(3) - p(0) - delta).norm() > EPS || (p(2) - p(1) - delta).norm() > EPS {
+            if !generator(p(0), p(3)) || !generator(p(1), p(2)) {
                 return None;
             }
             if f.bezier_grid.is_some() {
@@ -118,30 +138,27 @@ impl<'a> Prism<'a> {
                 let (a, c) = b.control_points.split_at(b.n_u);
                 if (a[0] - p(0)).norm() > EPS
                     || (a[b.n_u - 1] - p(1)).norm() > EPS
-                    || a.iter().zip(c).any(|(&u, &v)| (v - u - delta).norm() > EPS)
+                    || (c[0] - p(3)).norm() > EPS
+                    || (c[b.n_u - 1] - p(2)).norm() > EPS
+                    || a.iter().zip(c).any(|(&u, &v)| !generator(u, v))
                 {
                     return None;
                 }
-                hull.extend_from_slice(a);
+                hull.extend(a.iter().zip(c).map(|(&u, &v)| [u, v]));
             } else {
                 let (origin, n) = plane(s, id)?;
                 if (0..4).any(|i| (p(i) - origin).dot(n).abs() > EPS) {
                     return None;
                 }
-                hull.push(p(0));
-                hull.push(p(1));
+                hull.push([p(0), p(3)]);
+                hull.push([p(1), p(2)]);
             }
-        }
-        if hull.iter().any(|&p| (p - base).dot(normal).abs() > EPS) {
-            return None;
         }
         Some(Self {
             source: s,
             caps,
-            base,
-            normal,
-            delta,
-            depth,
+            planes,
+            direction,
             hull,
         })
     }
@@ -154,8 +171,8 @@ impl<'a> Prism<'a> {
         let t = &stock.topology;
         let mut planes = Vec::new();
         let mut cuts = [None, None];
-        let mut range = [0., 1.];
-        let seed = *self.hull.first()?;
+        let [seed, end] = *self.hull.first()?;
+        let mut range = [0., (end - seed).dot(self.direction)];
         for (id, f) in &t.faces {
             let (origin, normal) = plane(stock, id)?;
             let cut = Cut {
@@ -168,8 +185,8 @@ impl<'a> Prism<'a> {
                 return None;
             }
             planes.push(cut);
-            let rate = self.delta.dot(normal);
-            if rate.abs() <= EPS {
+            let rate = self.direction.dot(normal);
+            if rate.abs() <= 1e-12 {
                 continue;
             }
             let at = -cut.distance(seed) / rate;
@@ -184,15 +201,14 @@ impl<'a> Prism<'a> {
         if cuts.iter().all(Option::is_none) || range[1] <= range[0] {
             return None;
         }
-        for &p in &self.hull {
-            let ends = [p, p + self.delta];
+        for &ends in &self.hull {
             let mut clipped = ends;
             for i in 0..2 {
                 if let Some(cut) = cuts[i] {
                     if cut.distance(ends[i]) < CLEAR {
                         return None;
                     }
-                    clipped[i] = cut.project(ends[i], self.delta);
+                    clipped[i] = cut.project(ends[i], self.direction);
                 }
                 if planes.iter().any(|q| {
                     cuts[i].map(|c| c.face) != Some(q.face) && q.distance(clipped[i]) >= -CLEAR
@@ -200,7 +216,7 @@ impl<'a> Prism<'a> {
                     return None;
                 }
             }
-            if (clipped[1] - clipped[0]).dot(self.normal) < CLEAR {
+            if (clipped[1] - clipped[0]).dot(self.direction) < CLEAR {
                 return None;
             }
         }
@@ -210,13 +226,16 @@ impl<'a> Prism<'a> {
     fn section(&self, cuts: [Option<Cut>; 2]) -> Option<BRepSolid> {
         let mut s = self.source.clone();
         for v in s.topology.vertices.values_mut() {
-            let height = (v.point - self.base).dot(self.normal);
-            let j = usize::from(height > self.depth * 0.5);
-            if (height - self.depth * j as f64).abs() > EPS {
-                return None;
-            }
+            let j = match self
+                .planes
+                .map(|plane| plane.distance(v.point).abs() <= EPS)
+            {
+                [true, false] => 0,
+                [false, true] => 1,
+                _ => return None,
+            };
             if let Some(cut) = cuts[j] {
-                v.point = cut.project(v.point, self.delta);
+                v.point = cut.project(v.point, self.direction);
             }
         }
         for (id, f) in &s.topology.faces {
@@ -227,9 +246,9 @@ impl<'a> Prism<'a> {
                     // keeps the original winding, even on a mirrored cut.
                     let cap = surface.as_any().downcast_ref::<Plane>()?;
                     *surface = Box::new(Plane::new(
-                        cut.project(cap.origin, self.delta),
-                        cut.tangent(*cap.x_dir.as_ref(), self.delta),
-                        cut.tangent(*cap.y_dir.as_ref(), self.delta),
+                        cut.project(cap.origin, self.direction),
+                        cut.tangent(*cap.x_dir.as_ref(), self.direction),
+                        cut.tangent(*cap.y_dir.as_ref(), self.direction),
                     ));
                 }
             } else if f.bezier_grid.is_some() {
@@ -237,7 +256,7 @@ impl<'a> Prism<'a> {
                 for (row, cut) in b.control_points.chunks_mut(b.n_u).zip(cuts) {
                     if let Some(c) = cut {
                         for p in row {
-                            *p = c.project(*p, self.delta);
+                            *p = c.project(*p, self.direction);
                         }
                     }
                 }
@@ -425,5 +444,49 @@ mod tests {
             panels += 1;
         }
         assert!(panels > 0);
+    }
+
+    #[test]
+    fn clip_again_after_cutting_the_rulings_to_unequal_lengths() {
+        use vcad_kernel_math::Transform;
+        let profile = SketchProfile::circle(Point3::new(12., 10., -6.), Vec3::z(), 4., 2);
+        let p = extrude(&profile, Vec3::new(4., 3., 22.)).unwrap();
+        let mut tilted = make_cube(30., 25., 9.);
+        let rotate = Transform::rotation_y(0.16);
+        for v in tilted.topology.vertices.values_mut() {
+            v.point = rotate.apply_point(&v.point);
+        }
+        for s in &mut tilted.geometry.surfaces {
+            *s = s.transform(&rotate);
+        }
+        // The second stock raises the lower rim to z=0 and retains the sloping top.
+        let first = transverse_cut(&p, &tilted, BooleanOp::Intersection).unwrap();
+        let upright = make_cube(30., 25., 12.);
+        let mut second = transverse_cut(&first, &upright, BooleanOp::Intersection).unwrap();
+        let prism = Prism::recognize(&second).unwrap();
+        assert!(prism
+            .hull
+            .iter()
+            .all(|[a, b]| a.z.abs() < EPS && b.z > 4. && b.z < 10.));
+        let stock = make_cube(30., 25., 3.);
+        // Flush lower contact is deliberately outside the strict section path.
+        assert!(transverse_cut(&second, &stock, BooleanOp::Intersection).is_none());
+        // Perturb just one interior control within the lower plane. The
+        // corners still match, but this wall is no longer prismatic.
+        let f = second
+            .topology
+            .faces
+            .values()
+            .find(|f| f.bezier_grid.is_some())
+            .unwrap();
+        let surface = &mut second.geometry.surfaces[f.surface_index];
+        let mut b = surface
+            .as_any()
+            .downcast_ref::<BSplineSurface>()
+            .unwrap()
+            .clone();
+        b.control_points[2].x += 1e-3;
+        *surface = Box::new(b);
+        assert!(Prism::recognize(&second).is_none());
     }
 }

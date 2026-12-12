@@ -171,6 +171,8 @@ enum SurfInfo {
         major: f64,
         /// Minor radius.
         minor: f64,
+        /// A pair of half-turn patches may have a physical split ray.
+        seam: Option<Vec3>,
     },
     /// Bilinear patch by its 4 ordered corner points `[p00, p10, p01, p11]`.
     Bilinear {
@@ -250,6 +252,7 @@ fn surf_info(s: &dyn Surface, ref_point: Option<Point3>) -> Result<SurfInfo, Dif
                 axis: *t.axis.as_ref(),
                 major: t.major_radius,
                 minor: t.minor_radius,
+                seam: None,
             })
         }
         SurfaceKind::Bilinear => {
@@ -277,6 +280,7 @@ fn surf_info(s: &dyn Surface, ref_point: Option<Point3>) -> Result<SurfInfo, Dif
 /// by booleans are ignored so they can never cause spurious mismatches.
 fn build_infos(brep: &BRepSolid) -> Result<Vec<(usize, SurfInfo)>, DiffError> {
     let topo = &brep.topology;
+    let split = vcad_kernel_tessellate::frozen::split_torus_frames(brep);
     let mut accum: BTreeMap<usize, (Vec3, usize)> = BTreeMap::new();
     for face in topo.faces.values() {
         let entry = accum
@@ -297,7 +301,10 @@ fn build_infos(brep: &BRepSolid) -> Result<Vec<(usize, SurfInfo)>, DiffError> {
             let inv = 1.0 / (count as f64);
             Point3::new(sum.x * inv, sum.y * inv, sum.z * inv)
         });
-        let info = surf_info(brep.geometry.surfaces[sidx].as_ref(), ref_point)?;
+        let mut info = surf_info(brep.geometry.surfaces[sidx].as_ref(), ref_point)?;
+        if let SurfInfo::Torus { seam, .. } = &mut info {
+            *seam = split.get(&sidx).copied();
+        }
         out.push((sidx, info));
     }
     Ok(out)
@@ -314,6 +321,15 @@ fn cone_point_residual(apex: Point3, axis: Vec3, half_angle: f64, p: Point3) -> 
     let h = d.dot(axis);
     let rho = (d - axis * h).norm();
     (rho * half_angle.cos() - h * half_angle.sin()).abs()
+}
+
+/// Distinguish the complementary patches on a split circular rim.
+fn same_seam(a: Option<Vec3>, b: Option<Vec3>, tol: f64) -> bool {
+    match (a, b) {
+        (None, None) => true,
+        (Some(u), Some(v)) => (u - v).norm() < tol,
+        _ => false,
+    }
 }
 
 /// Whether two surface identities are the same surface within `tols`.
@@ -406,15 +422,18 @@ fn same_surface(a: &SurfInfo, b: &SurfInfo, tols: &SynthTols) -> bool {
                 axis: aa,
                 major: ma,
                 minor: na,
+                seam: sa,
             },
             SurfInfo::Torus {
                 center: cb,
                 axis: ab,
                 major: mb,
                 minor: nb,
+                seam: sb,
             },
         ) => {
             aa.cross(*ab).norm() < tols.angle_tol
+                && same_seam(*sa, *sb, tols.angle_tol)
                 && (*ca - *cb).norm() < tols.match_tol
                 && (ma - mb).abs() < tols.match_tol
                 && (na - nb).abs() < tols.match_tol
@@ -587,15 +606,18 @@ fn close_enough(a: &SurfInfo, b: &SurfInfo, tols: &SynthTols) -> bool {
                 axis: aa,
                 major: ma,
                 minor: na,
+                seam: sa,
             },
             SurfInfo::Torus {
                 center: cb,
                 axis: ab,
                 major: mb,
                 minor: nb,
+                seam: sb,
             },
         ) => {
             aa.cross(*ab).norm() < aeps
+                && same_seam(*sa, *sb, aeps)
                 && (*ca - *cb).norm() < peps
                 && (ma - mb).abs() < peps
                 && (na - nb).abs() < peps
@@ -778,18 +800,20 @@ fn extract_seeds(
             push_translate(seeding, index, velocity, zero_tol);
         }
         (
-            SurfInfo::Torus { axis: a0, .. },
+            SurfInfo::Torus { axis: a0, seam: s0, .. },
             SurfInfo::Torus {
                 center: cp,
                 axis: ap,
                 major: mp,
                 minor: np,
+                seam: sp,
             },
             SurfInfo::Torus {
                 center: cm,
                 axis: am,
                 major: mm,
                 minor: nm,
+                seam: sm,
             },
         ) => {
             let major_rate = (mp - mm) / two_h;
@@ -800,7 +824,11 @@ fn extract_seeds(
             if minor_rate.abs() > zero_tol {
                 seeding.seed(index, SurfaceSeed::TorusMinorRadius { rate: minor_rate });
             }
-            let omega = extract_axis_omega(*a0, *ap, *am, two_h);
+            let mut omega = extract_axis_omega(*a0, *ap, *am, two_h);
+            if let (Some(x), Some(p), Some(m)) = (s0, sp, sm) {
+                let dx = (*p - *m) / two_h;
+                omega += *a0 * a0.cross(*x).dot(dx);
+            }
             push_rotate(seeding, index, omega, zero_tol);
             let velocity = (*cp - *cm) / two_h;
             push_translate(seeding, index, velocity, zero_tol);

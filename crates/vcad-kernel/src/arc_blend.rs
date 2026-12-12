@@ -9,7 +9,7 @@ use std::f64::consts::{PI, TAU};
 use vcad_kernel_geom::{CylinderSurface, GeometryStore, Plane, SphereSurface, TorusSurface};
 use vcad_kernel_math::{Dir3, Point3, Vec3};
 use vcad_kernel_primitives::BRepSolid;
-use vcad_kernel_topo::{HalfEdgeId, Orientation, ShellType, Topology, VertexId};
+use vcad_kernel_topo::{Face, FaceId, HalfEdgeId, Orientation, ShellType, Topology, VertexId};
 
 const EPS: f64 = 1e-6;
 
@@ -47,10 +47,148 @@ fn turn(a: Vec3, b: Vec3, axis: Vec3) -> f64 {
     a.cross(b).dot(axis).atan2(a.dot(b))
 }
 
-/// Require two hole-free planar caps and one planar or cylindrical
+/// Verify an entire circular boundary on both caps. Each inner wall must
+/// be a reversed axial cylinder with two rim chains and two axial sides.
+/// In particular a blind pocket or a faceted cut is not a through bore.
+fn through_bores(
+    b: &BRepSolid,
+    top: &Face,
+    bottom: &Face,
+    origin: Point3,
+    axis: Vec3,
+    h: f64,
+    seen: &mut HashSet<FaceId>,
+) -> Option<Vec<Arc>> {
+    if top.inner_loops.len() != bottom.inner_loops.len() {
+        return None;
+    }
+    let t = &b.topology;
+    let mut holes = Vec::new();
+    let mut unmatched: HashSet<_> = bottom.inner_loops.iter().copied().collect();
+    for &upper in &top.inner_loops {
+        let mut lower = None;
+        let mut circle: Option<Arc> = None;
+        let mut walls = HashSet::new();
+        let mut angle = 0.;
+        for he in t.loop_half_edges(upper) {
+            let e = &t.half_edges[he];
+            let wall = t.loops[t.half_edges[e.twin?].loop_id?].face?;
+            let f = &t.faces[wall];
+            let cyl = b.geometry.surfaces[f.surface_index]
+                .as_any()
+                .downcast_ref::<CylinderSurface>()?;
+            let center = cyl.center + axis * (origin - cyl.center).dot(axis);
+            if f.orientation != Orientation::Reversed
+                || cyl.radius <= EPS
+                || (*cyl.axis.as_ref() - axis).norm() > 1e-10
+            {
+                return None;
+            }
+            let a = t.vertices[e.origin].point - center;
+            let z = t.vertices[t.half_edge_dest(he)].point - center;
+            let delta = turn(a, z, axis);
+            if delta >= 0. || delta <= -PI {
+                return None;
+            }
+            angle += delta;
+            let arc = circle.get_or_insert_with(|| Arc {
+                center: center - axis * h,
+                radius: cyl.radius,
+                radial: a.normalize(),
+                sweep: -TAU,
+            });
+            if (arc.center + axis * h - center).norm() > 1e-8
+                || (arc.radius - cyl.radius).abs() > 1e-8
+            {
+                return None;
+            }
+            if !walls.insert(wall) {
+                continue;
+            }
+            if !seen.insert(wall) {
+                return None;
+            }
+            let mut counts = [0usize; 3];
+            for edge in t.loop_half_edges(f.outer_loop) {
+                let e = &t.half_edges[edge];
+                let other = t.half_edges[e.twin?].loop_id?;
+                let p = t.vertices[e.origin].point - center;
+                let q = t.vertices[t.half_edge_dest(edge)].point - center;
+                let height = p.dot(axis);
+                if ((p - axis * height).norm() - cyl.radius).abs() > 1e-8 {
+                    return None;
+                }
+                if other == upper && height.abs() < 1e-8 && q.dot(axis).abs() < 1e-8 {
+                    counts[0] += 1;
+                } else if unmatched.contains(&other)
+                    && (height + h).abs() < 1e-8
+                    && (q.dot(axis) + h).abs() < 1e-8
+                    && *lower.get_or_insert(other) == other
+                {
+                    counts[1] += 1;
+                } else if (q - p).cross(axis).norm() < 1e-8
+                    && ((q - p).dot(axis).abs() - h).abs() < 1e-8
+                {
+                    counts[2] += 1;
+                } else {
+                    return None;
+                }
+            }
+            if counts[0] < 2 || counts[0] != counts[1] || counts[2] != 2 {
+                return None;
+            }
+        }
+        let lower = lower?;
+        if !unmatched.remove(&lower)
+            || t.loop_len(lower) != t.loop_len(upper)
+            || (angle + TAU).abs() > 1e-8
+        {
+            return None;
+        }
+        holes.push(circle?);
+    }
+    Some(holes)
+}
+
+/// At each cap the bore expands by r and the convex stock shrinks by r.
+/// Check the supporting lines, including the continuous range of normals
+/// along each outer arc, and require disjoint expanded circles.
+fn have_clearance(profile: &[Piece], holes: &[Arc], axis: Vec3, r: f64) -> bool {
+    for (i, hole) in holes.iter().enumerate() {
+        let limit = hole.radius + 2. * r + EPS;
+        if holes[..i]
+            .iter()
+            .any(|other| (hole.center - other.center).norm() <= limit + other.radius)
+        {
+            return false;
+        }
+        for &piece in profile {
+            let distance = match piece {
+                Piece::Line { start, normal } => (start - hole.center).dot(normal),
+                Piece::Curve(a) => {
+                    let d = hole.center - a.center;
+                    let angle = turn(a.radial, d, axis).rem_euclid(TAU);
+                    let support = if angle <= a.sweep {
+                        d.norm()
+                    } else {
+                        let end = a.radial * a.sweep.cos() + axis.cross(a.radial) * a.sweep.sin();
+                        d.dot(a.radial).max(d.dot(end))
+                    };
+                    a.radius - support
+                }
+            };
+            if distance <= limit {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+/// Require two planar caps and one planar or cylindrical
 /// wall per segment, each spanning the full extrusion. Traverse the upper
 /// cap to recover the profile independently of face allocation order.
-fn profile(b: &BRepSolid) -> Option<(Vec<Piece>, Vec3, f64)> {
+fn profile(b: &BRepSolid) -> Option<(Vec<Piece>, Vec<Arc>, Vec3, f64)> {
     let t = &b.topology;
     let solid = &t.solids[b.solid_id];
     if !solid.void_shells.is_empty() {
@@ -63,13 +201,16 @@ fn profile(b: &BRepSolid) -> Option<(Vec<Piece>, Vec3, f64)> {
     let mut direction = None;
     for &id in faces {
         let f = &t.faces[id];
-        if !f.inner_loops.is_empty() || f.orientation != Orientation::Forward {
-            return None;
-        }
         let s = b.geometry.surfaces[f.surface_index].as_any();
         if let Some(p) = s.downcast_ref::<Plane>() {
+            if f.orientation != Orientation::Forward {
+                return None;
+            }
             planes.push((id, f, p));
         } else {
+            if !f.inner_loops.is_empty() {
+                return None;
+            }
             let cyl = s.downcast_ref::<CylinderSurface>()?;
             let axis = *cyl.axis.as_ref();
             if (axis - *direction.get_or_insert(axis)).norm() > 1e-10 {
@@ -82,6 +223,9 @@ fn profile(b: &BRepSolid) -> Option<(Vec<Piece>, Vec3, f64)> {
     for (id, f, p) in planes {
         let dot = p.normal_dir.as_ref().dot(axis).abs();
         if dot < 1e-10 {
+            if !f.inner_loops.is_empty() {
+                return None;
+            }
             walls.insert(id, None);
         } else {
             caps.push((f, p));
@@ -93,7 +237,7 @@ fn profile(b: &BRepSolid) -> Option<(Vec<Piece>, Vec3, f64)> {
     if caps[0].1.normal_dir.as_ref().dot(axis) < 0. {
         caps.swap(0, 1);
     }
-    let [(top, hi), (_, lo)] = [caps[0], caps[1]];
+    let [(top, hi), (bottom, lo)] = [caps[0], caps[1]];
     let h = (hi.origin - lo.origin).dot(axis);
     if h <= EPS
         || (*hi.normal_dir.as_ref() - axis).norm() > 1e-10
@@ -109,13 +253,14 @@ fn profile(b: &BRepSolid) -> Option<(Vec<Piece>, Vec3, f64)> {
         rim.push((wall, p));
     }
     let mut seen = HashSet::new();
+    let holes = through_bores(b, top, bottom, hi.origin, axis, h, &mut seen)?;
     let mut arcs = Vec::new();
     for i in 0..rim.len() {
         let (id, p) = rim[i];
         if rim[(i + rim.len() - 1) % rim.len()].0 == id {
             continue;
         }
-        if !seen.insert(id) {
+        if !seen.insert(id) || t.faces[id].orientation != Orientation::Forward {
             return None;
         }
         let n = rim
@@ -195,7 +340,7 @@ fn profile(b: &BRepSolid) -> Option<(Vec<Piece>, Vec3, f64)> {
             sweep: w,
         }));
     }
-    (seen.len() == walls.len()).then_some((arcs, axis, h))
+    (seen.len() == walls.len() && arcs.len() >= 2).then_some((arcs, holes, axis, h))
 }
 
 fn reentrant(arcs: &[Arc], axis: Vec3, r: f64) -> Option<Vec<Arc>> {
@@ -309,10 +454,12 @@ fn intersection(a: Piece, b: Piece, axis: Vec3, r: f64) -> Option<Point3> {
 fn coalesce(profile: &[Piece]) -> Vec<Piece> {
     let merge = |a: Piece, b: Piece| match (a, b) {
         (Piece::Curve(a), Piece::Curve(b))
-            if (a.center - b.center).norm() <= 1e-10
-                && (a.radius - b.radius).abs() <= 1e-10 =>
+            if (a.center - b.center).norm() <= 1e-10 && (a.radius - b.radius).abs() <= 1e-10 =>
         {
-            Some(Piece::Curve(Arc { sweep: a.sweep + b.sweep, ..a }))
+            Some(Piece::Curve(Arc {
+                sweep: a.sweep + b.sweep,
+                ..a
+            }))
         }
         _ => None,
     };
@@ -437,11 +584,14 @@ pub(super) fn outcomes(b: &BRepSolid) -> Vec<super::EdgeBlendOutcome> {
 }
 
 pub(super) fn build(b: &BRepSolid, r: f64) -> Option<BRepSolid> {
-    let (profile, axis, h) = profile(b)?;
+    let (profile, holes, axis, h) = profile(b)?;
     if h <= 2. * r + EPS || r <= EPS {
         return None;
     }
     let rounded = convex(&profile, axis, r).or_else(|| {
+        if !holes.is_empty() {
+            return None;
+        }
         let arcs = profile
             .iter()
             .map(|s| match s {
@@ -456,12 +606,52 @@ pub(super) fn build(b: &BRepSolid, r: f64) -> Option<BRepSolid> {
                 .collect(),
         )
     })?;
+    if !have_clearance(&profile, &holes, axis, r) {
+        return None;
+    }
     let mut t = Topology::new();
     let mut g = GeometryStore::new();
+    let mut faces = Vec::new();
+    let mut caps = [None; 2];
+    let mut ring =
+        |pieces: &[Piece]| append_ring(pieces, axis, h, r, &mut t, &mut g, &mut faces, &mut caps);
+    ring(&rounded)?;
+    for a in holes {
+        // Two half-turn patches give distinct seam vertices on all
+        // four rails. Their torus major radius is the bore radius + r.
+        ring(&[
+            Piece::Curve(Arc { sweep: -PI, ..a }),
+            Piece::Curve(Arc {
+                radial: -a.radial,
+                sweep: -PI,
+                ..a
+            }),
+        ])?;
+    }
+    let shell = t.add_shell(faces, ShellType::Outer);
+    let solid_id = t.add_solid(shell);
+    Some(BRepSolid {
+        topology: t,
+        geometry: g,
+        solid_id,
+    })
+}
+
+#[allow(clippy::too_many_arguments)]
+fn append_ring(
+    rounded: &[Piece],
+    axis: Vec3,
+    h: f64,
+    r: f64,
+    t: &mut Topology,
+    g: &mut GeometryStore,
+    faces: &mut Vec<FaceId>,
+    caps: &mut [Option<FaceId>; 2],
+) -> Option<()> {
     let mut rows = Vec::<[VertexId; 4]>::new();
     let mut spans = Vec::new();
     let mut poles = Vec::new();
-    for piece in &rounded {
+    for piece in rounded {
         let first = rows.len();
         // All four rails share a subdivision. The corner cylinder
         // ends in two spheres. Its cap rails collapse to their poles.
@@ -504,21 +694,30 @@ pub(super) fn build(b: &BRepSolid, r: f64) -> Option<BRepSolid> {
         rows[i][3] = next[3];
     }
     let mut pending = HashMap::<(VertexId, VertexId), HalfEdgeId>::new();
-    let mut faces = Vec::new();
-    let mut face = |ids: Vec<VertexId>, s, orient| -> Option<()> {
-        let hes: Vec<_> = ids.iter().map(|&id| t.add_half_edge(id)).collect();
-        let ring = t.add_loop(&hes);
-        faces.push(t.add_face(ring, s, orient));
-        for (i, &u) in ids.iter().enumerate() {
-            let v = ids[(i + 1) % ids.len()];
-            if let Some(other) = pending.remove(&(v, u)) {
-                t.add_edge(other, hes[i]);
-            } else if pending.insert((u, v), hes[i]).is_some() {
-                return None;
+    let outer = caps[0].is_none();
+    let mut face =
+        |ids: Vec<VertexId>, s: Option<usize>, orient, cap: Option<usize>| -> Option<()> {
+            let hes: Vec<_> = ids.iter().map(|&id| t.add_half_edge(id)).collect();
+            let ring = t.add_loop(&hes);
+            if let Some(id) = cap.and_then(|i| caps[i]) {
+                t.add_inner_loop(id, ring);
+            } else {
+                let id = t.add_face(ring, s?, orient);
+                if let Some(i) = cap {
+                    caps[i] = Some(id);
+                }
+                faces.push(id);
             }
-        }
-        Some(())
-    };
+            for (i, &u) in ids.iter().enumerate() {
+                let v = ids[(i + 1) % ids.len()];
+                if let Some(other) = pending.remove(&(v, u)) {
+                    t.add_edge(other, hes[i]);
+                } else if pending.insert((u, v), hes[i]).is_some() {
+                    return None;
+                }
+            }
+            Some(())
+        };
     for (piece, range) in rounded.iter().zip(spans) {
         for k in 0..3 {
             let mut ids: Vec<_> = range
@@ -564,7 +763,7 @@ pub(super) fn build(b: &BRepSolid, r: f64) -> Option<BRepSolid> {
                     minor_radius: r,
                 })),
             };
-            face(ids, s, orient)?;
+            face(ids, Some(s), orient, None)?;
         }
     }
     for k in [0, 3] {
@@ -579,23 +778,19 @@ pub(super) fn build(b: &BRepSolid, r: f64) -> Option<BRepSolid> {
         if k == 0 {
             ids.reverse();
         }
-        let p = profile[0].start() + axis * if k == 0 { 0. } else { h };
-        let s = g.add_surface(Box::new(Plane::from_normal(
-            p,
-            if k == 0 { -axis } else { axis },
-        )));
-        face(ids, s, Orientation::Forward)?;
+        let p = rounded[0].start() + axis * if k == 0 { 0. } else { h };
+        let s = outer.then(|| {
+            g.add_surface(Box::new(Plane::from_normal(
+                p,
+                if k == 0 { -axis } else { axis },
+            )))
+        });
+        face(ids, s, Orientation::Forward, Some(k / 3))?;
     }
     if !pending.is_empty() {
         return None;
     }
-    let shell = t.add_shell(faces, ShellType::Outer);
-    let solid_id = t.add_solid(shell);
-    Some(BRepSolid {
-        topology: t,
-        geometry: g,
-        solid_id,
-    })
+    Some(())
 }
 
 #[cfg(test)]
@@ -608,6 +803,86 @@ mod tests {
         manifold::check_manifold,
         tessellate_brep, TessellationParams,
     };
+
+    fn bored(xs: &[f64], direction: Vec3) -> crate::Solid {
+        let base = SketchProfile::rectangle(Point3::origin(), Vec3::x(), Vec3::y(), 48., 32.);
+        let holes = xs
+            .iter()
+            .map(|&x| {
+                let center = Point2::new(x, 16.);
+                let start = Point2::new(x + 4., 16.);
+                let end = Point2::new(x - 4., 16.);
+                vec![
+                    SketchSegment::Arc {
+                        start,
+                        end,
+                        center,
+                        ccw: false,
+                    },
+                    SketchSegment::Arc {
+                        start: end,
+                        end: start,
+                        center,
+                        ccw: false,
+                    },
+                ]
+            })
+            .collect::<Vec<_>>();
+        crate::Solid::from_brep(
+            vcad_kernel_sketch::extrude_with_holes(&base, &holes, direction).unwrap(),
+        )
+    }
+
+    #[test]
+    fn circular_bores_keep_both_cap_loops_and_their_rims() {
+        for sign in [-1., 1.] {
+            let plate = bored(&[14., 32.], Vec3::z() * (sign * 12.));
+            let (result, report) = plate.fillet_reported(1.65);
+            let body = result.unwrap();
+            assert_eq!(report.requested, report.applied);
+            assert!(report.requested > 12);
+            let crate::SolidRepr::BRep(b) = &body.repr else {
+                panic!()
+            };
+            let split = vcad_kernel_tessellate::frozen::split_torus_frames(b);
+            assert_eq!(split.len(), 8, "two half-turns per cap and bore");
+            assert_eq!(
+                b.topology
+                    .faces
+                    .values()
+                    .filter(|f| f.inner_loops.len() == 2)
+                    .count(),
+                2
+            );
+            assert!(b.topology.half_edges.values().all(|e| e.twin.is_some()));
+            assert!(body.volume() < plate.volume());
+            assert!(body.volume() > plate.volume() * 0.95);
+            for n in [32, 96] {
+                assert!(check_manifold(&tessellate_brep(b, n)).is_manifold());
+                let plan = capture_plan(b, &TessellationParams::from_segments(n)).unwrap();
+                assert_eq!(evaluate_plan(b, &plan).unwrap().open_edge_count(), 0);
+            }
+        }
+    }
+
+    #[test]
+    fn circular_bores_require_axial_stock_and_disjoint_offsets() {
+        let axis = Vec3::z() * 12.;
+        for plate in [
+            bored(&[6.9], axis),
+            bored(&[7.], axis),
+            bored(&[14., 24.9], axis),
+            bored(&[14., 25.], axis),
+            bored(&[14.], Vec3::new(1., 0., 12.)),
+        ] {
+            let (result, report) = plate.fillet_reported(1.5);
+            assert!(result.is_err() && report.declined());
+            assert_eq!(report.applied, 0);
+        }
+        for xs in [&[7.1][..], &[14., 25.1][..]] {
+            bored(xs, axis).fillet(1.5).unwrap();
+        }
+    }
 
     fn mixed(arch: bool) -> BRepSolid {
         segment(0., arch)
@@ -642,7 +917,7 @@ mod tests {
     fn mixed_arc_retains_major_segment() {
         for x in [-4.5, -9.5] {
             let base = segment(x, false);
-            let (pieces, axis, _) = profile(&base).unwrap();
+            let (pieces, _, axis, _) = profile(&base).unwrap();
             let rounded = convex(&pieces, axis, 2.5).unwrap();
             let expected = 2. * ((x + 2.5) / 9.5).acos();
             assert!(expected > PI);

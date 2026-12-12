@@ -1038,16 +1038,17 @@ impl Solid {
             return out;
         }
 
-        // Faces with inner loops (holes from booleans) can't survive
-        // the rebuild — refuse rather than fill the holes in.
+        // Only the axial builder can preserve proven through bores.
+        // Never pass unrecognized holes to an outer-loop-only rebuild.
         let holes = count_inner_loop_faces(brep);
-        if holes > 0 {
+        let is_planar = brep_is_all_planar(brep);
+        let axial = if is_planar { None } else { arc_blend::build(brep, radius) };
+        if holes > 0 && axial.is_none() {
             let e = BlendError::InnerLoops { faces: holes };
             report.declined = Some(e.clone());
             return (Err(e), report);
         }
 
-        let is_planar = brep_is_all_planar(brep);
         let filleted = if is_planar {
             // All-or-nothing rebuild: every edge or none.
             report.requested = brep.topology.edges.len();
@@ -1062,7 +1063,7 @@ impl Solid {
                     return (Err(e), report);
                 }
             }
-        } else if let Some(blend) = arc_blend::build(brep, radius) {
+        } else if let Some(blend) = axial {
             report.edges = arc_blend::outcomes(brep);
             report.requested = report.edges.len();
             report.applied = report.requested;

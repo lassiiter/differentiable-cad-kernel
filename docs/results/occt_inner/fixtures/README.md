@@ -1,5 +1,7 @@
 # Replaying ignored Rust cases against OpenCASCADE
 
+[Circular through-hole fillets](bores.md) cover clearance, material motion and recovery from five measurements.
+
 See [major circular segments and split seams](chord.md) for moving angular limits, STEP tolerances and a sampling transition.
 
 Later rounds cover [reentrant arc fillets](arc_blends.md), [dense cap and gradient fixes](probe_and_caps.md), and [convex profiles with mixed lines and arcs](mixed.md).

@@ -509,6 +509,7 @@ fn surfaces_identical(a: &dyn Surface, b: &dyn Surface) -> bool {
 /// Convert a node's `Vec<SurfDeriv>` into `ParamSeeding` for `vcad-kernel-diff`.
 fn derivs_to_seeding(brep: &BRepSolid, derivs: &[SurfDeriv]) -> ParamSeeding {
     let mut seeding = ParamSeeding::new();
+    let split = vcad_kernel_tessellate::frozen::split_torus_frames(brep);
     for (sidx, (surf, d0)) in brep.geometry.surfaces.iter().zip(derivs).enumerate() {
         let mut d = d0.clone();
         // Project out parameterization-gauge components so analytical seeds match
@@ -518,7 +519,8 @@ fn derivs_to_seeding(brep: &BRepSolid, derivs: &[SurfDeriv]) -> ParamSeeding {
         //   `ω · n` is gauge.
         // - Cylinder: axial center slide `v · axis` is absorbed by `transport_uv`
         //   and axial spin `ω · axis` is gauge.
-        // - Cone / Torus: axial spin `ω · axis` is absorbed by `transport_uv`.
+        // - Cone / Torus: axial spin is absorbed by transport_uv except
+        //   on a split circular rim whose meridians fix its frame.
         match surf.surface_type() {
             SurfaceKind::Plane => {
                 if let Some(p) = surf.as_any().downcast_ref::<Plane>() {
@@ -540,7 +542,7 @@ fn derivs_to_seeding(brep: &BRepSolid, derivs: &[SurfDeriv]) -> ParamSeeding {
                     d.omega -= a * d.omega.dot(a);
                 }
             }
-            SurfaceKind::Torus => {
+            SurfaceKind::Torus if !split.contains_key(&sidx) => {
                 if let Some(t) = surf.as_any().downcast_ref::<TorusSurface>() {
                     let a = *t.axis.as_ref();
                     d.omega -= a * d.omega.dot(a);

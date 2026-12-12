@@ -1,0 +1,194 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "e54bd95ab1573868a34313b29615e6096f75f8fe4e3dc02907570eae2ab86e1c",
+      "autograd.py": "8a68710fd4e325be3c68cb709f6fbc0c1a2ec412625bfc479cc6f08ad1f798c0",
+      "cad.py": "9f9aa2bb75855ff79b9ba21f5652b8760d53fd442700f59e3ca2f7ebd7058c66",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "parameters": [
+    "height",
+    "blend",
+    "bore",
+    "cx",
+    "cy"
+  ],
+  "segments": 128,
+  "limits": {
+    "mesh": {
+      "volume_rel": 0.001,
+      "area_rel": 0.001,
+      "center_mm": 0.005,
+      "covariance_mm2": 0.05
+    },
+    "step": {
+      "volume_rel": 1e-06,
+      "area_rel": 1e-06,
+      "center_mm": 1e-05,
+      "covariance_mm2": 0.0001
+    },
+    "rebuilt": {
+      "atol": 1e-07,
+      "rtol": 1e-05
+    },
+    "frozen": {
+      "atol": 1e-07,
+      "rtol": 1e-05
+    },
+    "occt": {
+      "atol": 1e-06,
+      "rtol": 0.002
+    }
+  },
+  "metrics": [
+    "volume",
+    "area",
+    "cx",
+    "cy",
+    "cz"
+  ],
+  "cases": [
+    {
+      "kind": "plate",
+      "x": [
+        12.0,
+        1.65,
+        4.0,
+        -7.0,
+        2.0
+      ],
+      "occt": [
+        17587.751219871076,
+        4896.190337416803,
+        0.2528359904319801,
+        -0.07223885440913606,
+        6.000000000000001
+      ],
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: 2 face(s) carry inner loops (holes from a boolean); the blend rebuild would fill them in')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: 2 face(s) carry inner loops (holes from a boolean); the blend rebuild would fill them in')"
+      },
+      "ok": false
+    },
+    {
+      "kind": "rounded",
+      "x": [
+        12.0,
+        1.65,
+        4.0,
+        -7.0,
+        2.0
+      ],
+      "occt": [
+        17253.68999267158,
+        4760.018980350631,
+        0.25773133173461066,
+        -0.073637523352746,
+        6.0
+      ],
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: 2 face(s) carry inner loops (holes from a boolean); the blend rebuild would fill them in')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: 2 face(s) carry inner loops (holes from a boolean); the blend rebuild would fill them in')"
+      },
+      "ok": false
+    },
+    {
+      "kind": "pair",
+      "x": [
+        12.0,
+        1.65,
+        4.0,
+        -7.0,
+        2.0
+      ],
+      "occt": [
+        17097.534362412236,
+        5054.389530509672,
+        -0.055304403129532165,
+        0.04037707516451292,
+        6.0
+      ],
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: 2 face(s) carry inner loops (holes from a boolean); the blend rebuild would fill them in')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: 2 face(s) carry inner loops (holes from a boolean); the blend rebuild would fill them in')"
+      },
+      "ok": false
+    },
+    {
+      "kind": "disk",
+      "x": [
+        12.0,
+        1.65,
+        4.0,
+        -7.0,
+        2.0
+      ],
+      "occt": [
+        14300.252243366718,
+        4008.7166423337135,
+        0.31096070359248773,
+        -0.08884591531213999,
+        6.0
+      ],
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: 2 face(s) carry inner loops (holes from a boolean); the blend rebuild would fill them in')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: 2 face(s) carry inner loops (holes from a boolean); the blend rebuild would fill them in')"
+      },
+      "ok": false
+    },
+    {
+      "kind": "half",
+      "x": [
+        12.0,
+        1.65,
+        4.0,
+        -7.0,
+        2.0
+      ],
+      "occt": [
+        6772.869383045963,
+        2491.145783216024,
+        -5.375144790727272,
+        -0.18758947322043412,
+        6.000000000000002
+      ],
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: 2 face(s) carry inner loops (holes from a boolean); the blend rebuild would fill them in')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: 2 face(s) carry inner loops (holes from a boolean); the blend rebuild would fill them in')"
+      },
+      "ok": false
+    }
+  ]
+}

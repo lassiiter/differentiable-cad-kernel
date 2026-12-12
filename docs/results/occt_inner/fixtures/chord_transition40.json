@@ -1,0 +1,316 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "a3afbd831ebcb2c54f611b26bc289093402327f79710fb27c62d04e70a5685de",
+      "autograd.py": "8a68710fd4e325be3c68cb709f6fbc0c1a2ec412625bfc479cc6f08ad1f798c0",
+      "cad.py": "9f9aa2bb75855ff79b9ba21f5652b8760d53fd442700f59e3ca2f7ebd7058c66",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "segments": 32,
+  "cases": [
+    {
+      "x": [
+        15.0,
+        2.5,
+        12.0,
+        -2.5
+      ],
+      "samples": [
+        {
+          "offset": -0.0001,
+          "reference": [
+            4088.9645783483093,
+            1391.2356144456644
+          ],
+          "analytic": [
+            4088.9645783483097,
+            1391.2356144456644
+          ],
+          "fresh": [
+            4084.277504952621,
+            1389.9658398942142
+          ],
+          "vertices": 3954,
+          "faces": 7904,
+          "frozen": {
+            "ok": false,
+            "exception": "TopologyChangedError('topology changed (expected TopoSig { vertices: 776, edges: 788, faces: 14, loops: 14, connectivity_hash: 10797563107905669695 }, actual TopoSig { vertices: 780, edges: 792, faces: 14, loops: 14, connectivity_hash: 17243211203359600095 }): evaluate_plan')"
+          },
+          "changed": true,
+          "fresh_max_mm": 1.5203165631859585e-14,
+          "ok": true
+        },
+        {
+          "offset": -1e-05,
+          "reference": [
+            4088.932661238726,
+            1391.228980747576
+          ],
+          "analytic": [
+            4088.9326612387254,
+            1391.2289807475759
+          ],
+          "fresh": [
+            4084.2455866751247,
+            1389.9592043513078
+          ],
+          "vertices": 3954,
+          "faces": 7904,
+          "frozen": {
+            "ok": false,
+            "exception": "TopologyChangedError('topology changed (expected TopoSig { vertices: 776, edges: 788, faces: 14, loops: 14, connectivity_hash: 10797563107905669695 }, actual TopoSig { vertices: 780, edges: 792, faces: 14, loops: 14, connectivity_hash: 17243211203359600095 }): evaluate_plan')"
+          },
+          "changed": true,
+          "fresh_max_mm": 1.507942823617516e-14,
+          "ok": true
+        },
+        {
+          "offset": 0.0,
+          "reference": [
+            4088.9291148895504,
+            1391.2282436681312
+          ],
+          "analytic": [
+            4088.929114889552,
+            1391.2282436681312
+          ],
+          "fresh": [
+            4084.240520893723,
+            1389.9582163557204
+          ],
+          "vertices": 3935,
+          "faces": 7866,
+          "frozen": {
+            "ok": true,
+            "values": [
+              4084.2405208937225,
+              1389.9582163557207
+            ],
+            "max_mm": 1.3880896084195435e-14
+          },
+          "changed": false,
+          "fresh_max_mm": 1.3873790429220374e-14,
+          "ok": true
+        },
+        {
+          "offset": 1e-05,
+          "reference": [
+            4088.9255685396442,
+            1391.2275065883105
+          ],
+          "analytic": [
+            4088.9255685396442,
+            1391.2275065883105
+          ],
+          "fresh": [
+            4084.4124708136183,
+            1390.01023870463
+          ],
+          "vertices": 3969,
+          "faces": 7934,
+          "frozen": {
+            "ok": true,
+            "values": [
+              4084.2369744170937,
+              1389.957479071421
+            ],
+            "max_mm": 1.751761662244535e-14
+          },
+          "changed": true,
+          "fresh_max_mm": 1.3873790429220374e-14,
+          "ok": true
+        },
+        {
+          "offset": 0.0001,
+          "reference": [
+            4088.8936513574927,
+            1391.2208728530104
+          ],
+          "analytic": [
+            4088.893651357493,
+            1391.2208728530109
+          ],
+          "fresh": [
+            4084.3805556589487,
+            1390.003604082237
+          ],
+          "vertices": 3969,
+          "faces": 7934,
+          "frozen": {
+            "ok": true,
+            "values": [
+              4084.2050560943926,
+              1389.950843495793
+            ],
+            "max_mm": 1.6764000044290903e-14
+          },
+          "changed": true,
+          "fresh_max_mm": 1.986523767380625e-14,
+          "ok": true
+        }
+      ],
+      "ok": true,
+      "kind": "chord"
+    },
+    {
+      "x": [
+        15.0,
+        2.5,
+        12.0,
+        -2.5
+      ],
+      "samples": [
+        {
+          "offset": -0.0001,
+          "reference": [
+            4088.9645783483093,
+            1391.2356144456644
+          ],
+          "analytic": [
+            4088.9645783483097,
+            1391.2356144456644
+          ],
+          "fresh": [
+            4084.277504952621,
+            1389.9658398942142
+          ],
+          "vertices": 3954,
+          "faces": 7904,
+          "frozen": {
+            "ok": false,
+            "exception": "TopologyChangedError('topology changed (expected TopoSig { vertices: 776, edges: 788, faces: 14, loops: 14, connectivity_hash: 10797563107905669695 }, actual TopoSig { vertices: 780, edges: 792, faces: 14, loops: 14, connectivity_hash: 17243211203359600095 }): evaluate_plan')"
+          },
+          "changed": true,
+          "fresh_max_mm": 1.5203165631859585e-14,
+          "ok": true
+        },
+        {
+          "offset": -1e-05,
+          "reference": [
+            4088.932661238726,
+            1391.228980747576
+          ],
+          "analytic": [
+            4088.9326612387254,
+            1391.2289807475759
+          ],
+          "fresh": [
+            4084.2455866751247,
+            1389.9592043513078
+          ],
+          "vertices": 3954,
+          "faces": 7904,
+          "frozen": {
+            "ok": false,
+            "exception": "TopologyChangedError('topology changed (expected TopoSig { vertices: 776, edges: 788, faces: 14, loops: 14, connectivity_hash: 10797563107905669695 }, actual TopoSig { vertices: 780, edges: 792, faces: 14, loops: 14, connectivity_hash: 17243211203359600095 }): evaluate_plan')"
+          },
+          "changed": true,
+          "fresh_max_mm": 1.507942823617516e-14,
+          "ok": true
+        },
+        {
+          "offset": 0.0,
+          "reference": [
+            4088.9291148895504,
+            1391.2282436681312
+          ],
+          "analytic": [
+            4088.929114889552,
+            1391.2282436681312
+          ],
+          "fresh": [
+            4084.240520893723,
+            1389.9582163557204
+          ],
+          "vertices": 3935,
+          "faces": 7866,
+          "frozen": {
+            "ok": true,
+            "values": [
+              4084.2405208937225,
+              1389.9582163557207
+            ],
+            "max_mm": 1.3880896084195435e-14
+          },
+          "changed": false,
+          "fresh_max_mm": 1.3873790429220374e-14,
+          "ok": true
+        },
+        {
+          "offset": 1e-05,
+          "reference": [
+            4088.9255685396442,
+            1391.2275065883105
+          ],
+          "analytic": [
+            4088.9255685396442,
+            1391.2275065883105
+          ],
+          "fresh": [
+            4084.4124708136183,
+            1390.01023870463
+          ],
+          "vertices": 3969,
+          "faces": 7934,
+          "frozen": {
+            "ok": true,
+            "values": [
+              4084.2369744170937,
+              1389.957479071421
+            ],
+            "max_mm": 1.751761662244535e-14
+          },
+          "changed": true,
+          "fresh_max_mm": 1.3873790429220374e-14,
+          "ok": true
+        },
+        {
+          "offset": 0.0001,
+          "reference": [
+            4088.8936513574927,
+            1391.2208728530104
+          ],
+          "analytic": [
+            4088.893651357493,
+            1391.2208728530109
+          ],
+          "fresh": [
+            4084.3805556589487,
+            1390.003604082237
+          ],
+          "vertices": 3969,
+          "faces": 7934,
+          "frozen": {
+            "ok": true,
+            "values": [
+              4084.2050560943926,
+              1389.950843495793
+            ],
+            "max_mm": 1.6764000044290903e-14
+          },
+          "changed": true,
+          "fresh_max_mm": 1.986523767380625e-14,
+          "ok": true
+        }
+      ],
+      "ok": true,
+      "kind": "split_chord"
+    }
+  ],
+  "metrics": [
+    "volume",
+    "area"
+  ]
+}

@@ -1,0 +1,804 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "a3afbd831ebcb2c54f611b26bc289093402327f79710fb27c62d04e70a5685de",
+      "autograd.py": "8a68710fd4e325be3c68cb709f6fbc0c1a2ec412625bfc479cc6f08ad1f798c0",
+      "cad.py": "9f9aa2bb75855ff79b9ba21f5652b8760d53fd442700f59e3ca2f7ebd7058c66",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "cases": [
+    {
+      "case": "flat",
+      "gap": 0.1,
+      "kind": "plate",
+      "x": [
+        12.0,
+        1.5,
+        4.0,
+        -16.9,
+        0.0
+      ],
+      "validation": {
+        "kind": "plate",
+        "x": [
+          12.0,
+          1.5,
+          4.0,
+          -16.9,
+          0.0
+        ],
+        "occt": [
+          17629.339907091173,
+          4923.233358878115,
+          0.6034471955109312,
+          1.4509640532300685e-16,
+          5.999999999999997
+        ],
+        "step": {
+          "ok": true,
+          "valid": true,
+          "solids": 1,
+          "shells": 1,
+          "zero_vectors": 0,
+          "moments": [
+            17629.339907091166,
+            0.6034471955109314,
+            6.327815454364468e-17,
+            6.0,
+            186.46292753751695,
+            -2.827260371660936e-15,
+            7.428935952537954e-15,
+            87.21817753081629,
+            1.3421417492378139e-15,
+            11.798288091996072
+          ],
+          "area_mm2": 4923.233358878114,
+          "error": {
+            "volume_rel": 4.1271866402988615e-16,
+            "area_rel": 2.220446049250313e-16,
+            "center_mm": 2.6750226503201826e-15,
+            "covariance_mm2": 1.1368683772161603e-13
+          }
+        },
+        "mesh": {
+          "moments": [
+            17629.077696137843,
+            0.603468095349266,
+            -2.627710767609623e-15,
+            5.999999999999994,
+            186.4604422835734,
+            -2.8716882572623484e-15,
+            2.1760371282653068e-14,
+            87.21686982261119,
+            1.6426624290001498e-14,
+            11.798025553916482
+          ],
+          "area_mm2": 4923.13484600055,
+          "error": {
+            "volume_rel": 1.4873554807574793e-05,
+            "area_rel": 2.0009792423669737e-05,
+            "center_mm": 2.089983833486464e-05,
+            "covariance_mm2": 0.002485253943433463
+          },
+          "ok": true,
+          "vertices": 34306,
+          "triangles": 68612,
+          "min_area": 0.0001329443376561077,
+          "bad_directed_edges": 0
+        },
+        "boundary": {
+          "to_ref": {
+            "samples": 218,
+            "max_mm": 3.66205343881779e-15,
+            "worst": [
+              -16.900000000000002,
+              -5.500000000000001,
+              12.0
+            ]
+          },
+          "from_ref": {
+            "samples": 193,
+            "max_mm": 3.116046393706389e-15,
+            "worst": [
+              -22.4,
+              3.116046393706389e-15,
+              0.0
+            ]
+          },
+          "imported": {
+            "valid": true,
+            "solids": 1,
+            "shells": 1,
+            "stats": {
+              "vertex": {
+                "n": 32,
+                "above": 0,
+                "max_mm": 1e-07,
+                "worst_kind": "Vertex",
+                "worst_center": [
+                  -22.5,
+                  -14.5,
+                  0.0
+                ]
+              },
+              "edge": {
+                "n": 62,
+                "above": 0,
+                "max_mm": 1e-07,
+                "worst_kind": "LINE",
+                "worst_center": [
+                  8.881784197001252e-16,
+                  -14.5,
+                  0.0
+                ]
+              },
+              "face": {
+                "n": 32,
+                "above": 0,
+                "max_mm": 1e-07,
+                "worst_kind": "CYLINDER",
+                "worst_center": [
+                  4.476336218356061e-16,
+                  -15.454929658551372,
+                  0.545070341448628
+                ]
+              }
+            },
+            "max_mm": 1e-07
+          },
+          "ok": true
+        },
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "case": "flat",
+      "gap": 0.0,
+      "kind": "plate",
+      "x": [
+        12.0,
+        1.5,
+        4.0,
+        -17.0,
+        0.0
+      ],
+      "occt": {
+        "ok": false,
+        "exception": "StdFail_NotDone('BRep_API: command not done')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: 2 face(s) carry inner loops (holes from a boolean); the blend rebuild would fill them in')"
+      },
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: 2 face(s) carry inner loops (holes from a boolean); the blend rebuild would fill them in')"
+      },
+      "ok": true
+    },
+    {
+      "case": "flat",
+      "gap": -0.1,
+      "kind": "plate",
+      "x": [
+        12.0,
+        1.5,
+        4.0,
+        -17.1,
+        0.0
+      ],
+      "occt": {
+        "ok": false,
+        "exception": "StdFail_NotDone('BRep_API: command not done')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: 2 face(s) carry inner loops (holes from a boolean); the blend rebuild would fill them in')"
+      },
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: 2 face(s) carry inner loops (holes from a boolean); the blend rebuild would fill them in')"
+      },
+      "ok": true
+    },
+    {
+      "case": "curved",
+      "gap": 0.1,
+      "kind": "disk",
+      "x": [
+        12.0,
+        1.5,
+        4.0,
+        -12.9,
+        0.0
+      ],
+      "validation": {
+        "kind": "disk",
+        "x": [
+          12.0,
+          1.5,
+          4.0,
+          -12.9,
+          0.0
+        ],
+        "occt": [
+          14330.8335722252,
+          4028.133359069255,
+          0.56663954215126,
+          -6.247440583091938e-17,
+          6.0
+        ],
+        "step": {
+          "ok": true,
+          "valid": true,
+          "solids": 1,
+          "shells": 1,
+          "zero_vectors": 0,
+          "moments": [
+            14330.833572225196,
+            0.5666395421512621,
+            -3.931804710577412e-16,
+            6.000000000000003,
+            95.79771754979011,
+            -7.688363198585401e-16,
+            -2.0308539841771853e-15,
+            103.42844801427081,
+            4.358204717020865e-15,
+            11.795031312096977
+          ],
+          "area_mm2": 4028.1333590692566,
+          "error": {
+            "volume_rel": 2.538567480221481e-16,
+            "area_rel": 4.440892098500626e-16,
+            "center_mm": 3.414496037789352e-15,
+            "covariance_mm2": 1.1226575225009583e-12
+          }
+        },
+        "mesh": {
+          "moments": [
+            14329.980116425522,
+            0.5666844871768704,
+            1.429214003108219e-14,
+            6.000000000000115,
+            95.79169147708129,
+            1.7694247649136985e-14,
+            -8.482103908136196e-14,
+            103.42305266966986,
+            -8.494045021190231e-14,
+            11.7947599180387
+          ],
+          "area_mm2": 4027.9395881367727,
+          "error": {
+            "volume_rel": 5.9553814185055114e-05,
+            "area_rel": 4.810439854141535e-05,
+            "center_mm": 4.494502561036562e-05,
+            "covariance_mm2": 0.006026072708408492
+          },
+          "ok": true,
+          "vertices": 51452,
+          "triangles": 102904,
+          "min_area": 0.00012088743630545018,
+          "bad_directed_edges": 0
+        },
+        "boundary": {
+          "to_ref": {
+            "samples": 100,
+            "max_mm": 8.012200006030282e-15,
+            "worst": [
+              3.7830795250723354e-15,
+              -18.500000000000004,
+              12.0
+            ]
+          },
+          "from_ref": {
+            "samples": 50,
+            "max_mm": 3.8400792784821464e-15,
+            "worst": [
+              1.1327982892113017e-15,
+              18.5,
+              0.0
+            ]
+          },
+          "imported": {
+            "valid": true,
+            "solids": 1,
+            "shells": 1,
+            "stats": {
+              "vertex": {
+                "n": 16,
+                "above": 0,
+                "max_mm": 1e-07,
+                "worst_kind": "Vertex",
+                "worst_center": [
+                  18.5,
+                  0.0,
+                  0.0
+                ]
+              },
+              "edge": {
+                "n": 28,
+                "above": 0,
+                "max_mm": 1e-07,
+                "worst_kind": "CIRCLE",
+                "worst_center": [
+                  2.8805786584868923e-16,
+                  11.777465788800251,
+                  0.0
+                ]
+              },
+              "face": {
+                "n": 14,
+                "above": 0,
+                "max_mm": 1e-07,
+                "worst_kind": "TORUS",
+                "worst_center": [
+                  -1.7336300307533357e-15,
+                  12.392366425202955,
+                  0.5551291497970557
+                ]
+              }
+            },
+            "max_mm": 1e-07
+          },
+          "ok": true
+        },
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "case": "curved",
+      "gap": 0.0,
+      "kind": "disk",
+      "x": [
+        12.0,
+        1.5,
+        4.0,
+        -13.0,
+        0.0
+      ],
+      "occt": {
+        "ok": false,
+        "exception": "StdFail_NotDone('BRep_API: command not done')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: 2 face(s) carry inner loops (holes from a boolean); the blend rebuild would fill them in')"
+      },
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: 2 face(s) carry inner loops (holes from a boolean); the blend rebuild would fill them in')"
+      },
+      "ok": true
+    },
+    {
+      "case": "curved",
+      "gap": -0.1,
+      "kind": "disk",
+      "x": [
+        12.0,
+        1.5,
+        4.0,
+        -13.1,
+        0.0
+      ],
+      "occt": {
+        "ok": false,
+        "exception": "StdFail_NotDone('BRep_API: command not done')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: 2 face(s) carry inner loops (holes from a boolean); the blend rebuild would fill them in')"
+      },
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: 2 face(s) carry inner loops (holes from a boolean); the blend rebuild would fill them in')"
+      },
+      "ok": true
+    },
+    {
+      "case": "other_bore",
+      "gap": 0.1,
+      "kind": "pair",
+      "x": [
+        12.0,
+        1.5,
+        4.0,
+        0.4,
+        -4.0
+      ],
+      "validation": {
+        "kind": "pair",
+        "x": [
+          12.0,
+          1.5,
+          4.0,
+          0.4,
+          -4.0
+        ],
+        "occt": [
+          17144.25575058476,
+          5083.843795508814,
+          -0.32592383583306317,
+          0.2600460143920262,
+          6.000000000000002
+        ],
+        "step": {
+          "ok": true,
+          "valid": true,
+          "solids": 1,
+          "shells": 1,
+          "zero_vectors": 0,
+          "moments": [
+            17144.255750584765,
+            -0.32592383583306384,
+            0.26004601439202596,
+            6.0,
+            198.9716727852427,
+            1.388450537836003,
+            1.6975849450764881e-15,
+            88.48550309143961,
+            1.909783063211049e-15,
+            11.765019107786683
+          ],
+          "area_mm2": 5083.843795508813,
+          "error": {
+            "volume_rel": 2.1219811813456106e-16,
+            "area_rel": 2.220446049250313e-16,
+            "center_mm": 1.9100999153570945e-15,
+            "covariance_mm2": 2.5579538487363607e-13
+          }
+        },
+        "mesh": {
+          "moments": [
+            17143.97911567423,
+            -0.32593863991837835,
+            0.26005647803779425,
+            6.000000000000016,
+            198.96958403655074,
+            1.3885170144271026,
+            2.4424906541753444e-14,
+            88.48421315980003,
+            9.992007221626409e-15,
+            11.76471075915488
+          ],
+          "area_mm2": 5083.740238945042,
+          "error": {
+            "volume_rel": 1.6135720007778117e-05,
+            "area_rel": 2.0369737532721643e-05,
+            "center_mm": 1.812867410426536e-05,
+            "covariance_mm2": 0.0020887486922163134
+          },
+          "ok": true,
+          "vertices": 60032,
+          "triangles": 120068,
+          "min_area": 0.0001329443376561077,
+          "bad_directed_edges": 0
+        },
+        "boundary": {
+          "to_ref": {
+            "samples": 268,
+            "max_mm": 3.972054645195637e-15,
+            "worst": [
+              14.535533905932741,
+              -7.53553390593274,
+              0.0
+            ]
+          },
+          "from_ref": {
+            "samples": 218,
+            "max_mm": 3.552713678800501e-15,
+            "worst": [
+              10.999999999999998,
+              -9.0,
+              0.0
+            ]
+          },
+          "imported": {
+            "valid": true,
+            "solids": 1,
+            "shells": 1,
+            "stats": {
+              "vertex": {
+                "n": 40,
+                "above": 0,
+                "max_mm": 1e-07,
+                "worst_kind": "Vertex",
+                "worst_center": [
+                  -22.5,
+                  -14.5,
+                  0.0
+                ]
+              },
+              "edge": {
+                "n": 76,
+                "above": 0,
+                "max_mm": 1e-07,
+                "worst_kind": "LINE",
+                "worst_center": [
+                  8.881784197001252e-16,
+                  -14.5,
+                  0.0
+                ]
+              },
+              "face": {
+                "n": 38,
+                "above": 0,
+                "max_mm": 1e-07,
+                "worst_kind": "CYLINDER",
+                "worst_center": [
+                  4.476336218356061e-16,
+                  -15.454929658551372,
+                  0.545070341448628
+                ]
+              }
+            },
+            "max_mm": 1e-07
+          },
+          "ok": true
+        },
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "case": "other_bore",
+      "gap": 0.0,
+      "kind": "pair",
+      "x": [
+        12.0,
+        1.5,
+        4.0,
+        0.5,
+        -4.0
+      ],
+      "occt": {
+        "ok": false,
+        "exception": "StdFail_NotDone('BRep_API: command not done')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: 2 face(s) carry inner loops (holes from a boolean); the blend rebuild would fill them in')"
+      },
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: 2 face(s) carry inner loops (holes from a boolean); the blend rebuild would fill them in')"
+      },
+      "ok": true
+    },
+    {
+      "case": "other_bore",
+      "gap": -0.1,
+      "kind": "pair",
+      "x": [
+        12.0,
+        1.5,
+        4.0,
+        0.6,
+        -4.0
+      ],
+      "occt": {
+        "ok": false,
+        "exception": "StdFail_NotDone('BRep_API: command not done')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: 2 face(s) carry inner loops (holes from a boolean); the blend rebuild would fill them in')"
+      },
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: 2 face(s) carry inner loops (holes from a boolean); the blend rebuild would fill them in')"
+      },
+      "ok": true
+    },
+    {
+      "case": "caps",
+      "gap": 0.1,
+      "kind": "plate",
+      "x": [
+        3.1,
+        1.5,
+        4.0,
+        -7.0,
+        0.0
+      ],
+      "validation": {
+        "kind": "plate",
+        "x": [
+          3.1,
+          1.5,
+          4.0,
+          -7.0,
+          0.0
+        ],
+        "occt": [
+          4423.492308074224,
+          3298.4714380916753,
+          0.28820853964858745,
+          1.0280279001647893e-16,
+          1.5499999999999992
+        ],
+        "step": {
+          "ok": true,
+          "valid": true,
+          "solids": 1,
+          "shells": 1,
+          "zero_vectors": 0,
+          "moments": [
+            4423.49230807422,
+            0.2882085396485892,
+            5.300768860224699e-17,
+            1.5499999999999996,
+            192.34477406593473,
+            3.3515141045174865e-15,
+            -8.224223201318321e-16,
+            85.24194244766112,
+            -4.837353158353539e-16,
+            0.7707679828476237
+          ],
+          "area_mm2": 3298.471438091675,
+          "error": {
+            "volume_rel": 8.224223201318314e-16,
+            "area_rel": 1.1102230246251565e-16,
+            "center_mm": 1.831703687640049e-15,
+            "covariance_mm2": 5.684341886080802e-14
+          }
+        },
+        "mesh": {
+          "moments": [
+            4423.235396773276,
+            0.2882765549779182,
+            -5.732369523735974e-15,
+            1.5499999999999876,
+            192.33858291363777,
+            6.728562077973856e-14,
+            8.326672684688674e-16,
+            85.23784043267855,
+            9.995507380915088e-15,
+            0.7707421587317924
+          ],
+          "area_mm2": 3298.3838417173215,
+          "error": {
+            "volume_rel": 5.807883976167609e-05,
+            "area_rel": 2.655665692363751e-05,
+            "center_mm": 6.801532933076171e-05,
+            "covariance_mm2": 0.006191152296906921
+          },
+          "ok": true,
+          "vertices": 34306,
+          "triangles": 68612,
+          "min_area": 0.00013294433765610774,
+          "bad_directed_edges": 0
+        },
+        "boundary": {
+          "to_ref": {
+            "samples": 218,
+            "max_mm": 3.66205343881779e-15,
+            "worst": [
+              -6.999999999999997,
+              -5.500000000000001,
+              0.0
+            ]
+          },
+          "from_ref": {
+            "samples": 193,
+            "max_mm": 3.116046393706389e-15,
+            "worst": [
+              -12.5,
+              3.116046393706389e-15,
+              0.0
+            ]
+          },
+          "imported": {
+            "valid": true,
+            "solids": 1,
+            "shells": 1,
+            "stats": {
+              "vertex": {
+                "n": 32,
+                "above": 0,
+                "max_mm": 1e-07,
+                "worst_kind": "Vertex",
+                "worst_center": [
+                  -22.5,
+                  -14.5,
+                  0.0
+                ]
+              },
+              "edge": {
+                "n": 62,
+                "above": 0,
+                "max_mm": 1e-07,
+                "worst_kind": "LINE",
+                "worst_center": [
+                  8.881784197001252e-16,
+                  -14.5,
+                  0.0
+                ]
+              },
+              "face": {
+                "n": 32,
+                "above": 0,
+                "max_mm": 1e-07,
+                "worst_kind": "CYLINDER",
+                "worst_center": [
+                  4.476336218356061e-16,
+                  -15.454929658551372,
+                  0.545070341448628
+                ]
+              }
+            },
+            "max_mm": 1e-07
+          },
+          "ok": true
+        },
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "case": "caps",
+      "gap": 0.0,
+      "kind": "plate",
+      "x": [
+        3.0,
+        1.5,
+        4.0,
+        -7.0,
+        0.0
+      ],
+      "occt": {
+        "ok": false,
+        "exception": "StdFail_NotDone('BRep_API: command not done')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: 2 face(s) carry inner loops (holes from a boolean); the blend rebuild would fill them in')"
+      },
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: 2 face(s) carry inner loops (holes from a boolean); the blend rebuild would fill them in')"
+      },
+      "ok": true
+    },
+    {
+      "case": "caps",
+      "gap": -0.1,
+      "kind": "plate",
+      "x": [
+        2.9,
+        1.5,
+        4.0,
+        -7.0,
+        0.0
+      ],
+      "occt": {
+        "ok": false,
+        "exception": "AssertionError()"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: 2 face(s) carry inner loops (holes from a boolean); the blend rebuild would fill them in')"
+      },
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 1 fillet: 2 face(s) carry inner loops (holes from a boolean); the blend rebuild would fill them in')"
+      },
+      "ok": true
+    }
+  ],
+  "segments": 128
+}

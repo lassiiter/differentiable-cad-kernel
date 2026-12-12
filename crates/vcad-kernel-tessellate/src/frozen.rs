@@ -102,6 +102,58 @@ impl CanonicalIndex {
     }
 }
 
+/// A pair of half-turn torus patches on a circular fillet has an
+/// observable seam direction. A generic torus does not. Require both
+/// opposite meridians, the same underlying torus, opposite reference
+/// rays, and alignment of the seam endpoints with those rays.
+pub fn split_torus_frames(b: &BRepSolid) -> HashMap<usize, Vec3> {
+    let t = &b.topology;
+    let mut frames = HashMap::new();
+    for (id, face) in &t.faces {
+        let surface = |f: FaceId| b.geometry.surfaces[t.faces[f].surface_index]
+            .as_any().downcast_ref::<TorusSurface>();
+        let Some(a) = surface(id) else { continue };
+        if !face.inner_loops.is_empty() || a.major_radius <= a.minor_radius {
+            continue;
+        }
+        let axis = *a.axis.as_ref();
+        let x = *a.ref_dir.as_ref();
+        let mut ends = [0usize; 2];
+        let mut peer = None;
+        for he in t.loop_half_edges(face.outer_loop) {
+            let Some(other) = t.half_edges[he].twin
+                .and_then(|e| t.half_edges[e].loop_id)
+                .and_then(|l| t.loops[l].face) else { continue };
+            let Some(c) = surface(other) else { continue };
+            if (a.center - c.center).norm() > 1e-8
+                || (a.major_radius - c.major_radius).abs() > 1e-8
+                || (a.minor_radius - c.minor_radius).abs() > 1e-8
+                || (axis - *c.axis.as_ref()).norm() > 1e-9
+                || (x + *c.ref_dir.as_ref()).norm() > 1e-9
+                || *peer.get_or_insert(other) != other
+            {
+                continue;
+            }
+            let p = t.vertices[t.half_edges[he].origin].point - a.center;
+            let q = t.vertices[t.half_edge_dest(he)].point - a.center;
+            let sign = p.dot(x).signum();
+            let center = x * (sign * a.major_radius);
+            let (u, v) = (p-center, q-center);
+            if p.dot(axis.cross(x)).abs() <= 1e-8 && q.dot(axis.cross(x)).abs() <= 1e-8
+                && (u.norm() - a.minor_radius).abs() <= 1e-8
+                && (v.norm() - a.minor_radius).abs() <= 1e-8
+                && u.dot(v).abs() <= 1e-8 * a.minor_radius
+            {
+                ends[usize::from(sign > 0.)] += 1;
+            }
+        }
+        if ends == [1, 1] {
+            frames.insert(face.surface_index, x);
+        }
+    }
+    frames
+}
+
 /// A rolling sector whose ends follow the neighboring contact circles.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TangentBand {
@@ -1282,7 +1334,8 @@ fn capture_plan_inner(
     let ci = canonical_index(brep);
     let signature = signature_with_index(brep, &ci);
 
-    let face_frames: Vec<FaceFrame> = ci
+    let split = split_torus_frames(brep);
+    let mut face_frames: Vec<FaceFrame> = ci
         .faces
         .iter()
         .map(|&fid| face_frame(brep.geometry.surfaces[topo.faces[fid].surface_index].as_ref()))
@@ -1363,6 +1416,7 @@ fn capture_plan_inner(
     }
     let mut rulings = Vec::new();
     let mut bands = Vec::new();
+    let mut split_nodes = Vec::new();
     let mut fans = Vec::new();
     for (fi, &face_id) in ci.faces.iter().enumerate() {
         let face = &topo.faces[face_id];
@@ -1588,7 +1642,20 @@ fn capture_plan_inner(
         let fi_u32 = fi as u32;
         // Defer until all welds: the same meridian belongs to two
         // tangent faces, and its endpoints also lie on the cap or wall.
-        if let Some((faces, u0, sweep)) = band_limits(brep, &ci, fi) {
+        if split.contains_key(&face.surface_index) {
+            // Both rims and the entire intervening patch follow the
+            // material frame. Keep the stored UV through all welds.
+            face_frames[fi] = FaceFrame::Other;
+            for &node in &local_map {
+                if node == u32::MAX { continue; }
+                let uv = invert_uv(surface, &base_positions[node as usize])?;
+                split_nodes.push((node, NodeRecipe::SurfaceUv {
+                    face: fi_u32,
+                    u: uv.x,
+                    v: uv.y,
+                }));
+            }
+        } else if let Some((faces, u0, sweep)) = band_limits(brep, &ci, fi) {
             for &node in &local_map {
                 if node == u32::MAX { continue; }
                 let uv = invert_uv(surface, &base_positions[node as usize])?;
@@ -1663,6 +1730,9 @@ fn capture_plan_inner(
     }
     for (i, band) in bands {
         nodes[i as usize] = NodeRecipe::TangentBand(band);
+    }
+    for (i, recipe) in split_nodes {
+        nodes[i as usize] = recipe;
     }
     let mut disk_rims = Vec::new();
     for (slot, i, rim) in fans {

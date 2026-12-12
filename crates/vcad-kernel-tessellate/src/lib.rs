@@ -5485,9 +5485,9 @@ fn sphere_boundary_with_neighbors(
     out
 }
 
-/// A spherical corner beside a torus has moving angular limits. A
-/// latitude grid preserves the material fraction between its meridians
-/// and shares the angular samples of both the wall and the torus.
+/// A latitude grid preserves the material fraction between the trimmed
+/// meridians. This also keeps fixed-angle corners stable under resizing
+/// instead of independently remeshing their interior at each radius.
 fn rolling_corner_grid(
     topo: &Topology,
     geom: &GeometryStore,
@@ -5506,7 +5506,6 @@ fn rolling_corner_grid(
     let axis = *s.axis.as_ref();
     let mut equator = Vec::new();
     let mut pole = None;
-    let mut torus = false;
     for he in topo.loop_half_edges(face.outer_loop) {
         let twin = topo.half_edges[he].twin?;
         let other = topo.loops[topo.half_edges[twin].loop_id?].face?;
@@ -5516,7 +5515,6 @@ fn rolling_corner_grid(
         if !s.contact_arc(surface, p, q) {
             return None;
         }
-        torus |= surface.surface_type() == SurfaceKind::Torus;
         let dir = (p - s.center).normalize();
         if dir.dot(axis).abs() < 1e-9 {
             equator.push(dir);
@@ -5529,9 +5527,6 @@ fn rolling_corner_grid(
     let &[x, end] = equator.as_slice() else {
         return None;
     };
-    if !torus {
-        return None;
-    }
     let z = pole?;
     let theta = x.cross(end).norm().atan2(x.dot(end));
     if theta < 1e-7 || theta > PI - 1e-7 {

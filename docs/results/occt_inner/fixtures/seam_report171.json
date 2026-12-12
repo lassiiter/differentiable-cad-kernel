@@ -1,0 +1,1519 @@
+{
+  "notes": {
+    "cq22.step": [
+      "restored cylindrical seam endpoints from paired pcurves (max shift 0.000337361 mm)"
+    ],
+    "cq23.step": [
+      "restored cylindrical seam endpoints from paired pcurves (max shift 0.000337361 mm)"
+    ],
+    "cq24.step": [
+      "restored cylindrical seam endpoints from paired pcurves (max shift 0.000359409 mm)"
+    ],
+    "cq25.step": [
+      "restored cylindrical seam endpoints from paired pcurves (max shift 0.000359409 mm)"
+    ],
+    "cq26.step": [
+      "restored cylindrical seam endpoints from paired pcurves (max shift 0.000383149 mm)"
+    ],
+    "cq27.step": [
+      "restored cylindrical seam endpoints from paired pcurves (max shift 0.000383149 mm)"
+    ],
+    "cq28.step": [
+      "restored cylindrical seam endpoints from paired pcurves (max shift 0.000838789 mm)"
+    ],
+    "cq29.step": [
+      "restored cylindrical seam endpoints from paired pcurves (max shift 0.000838789 mm)"
+    ]
+  },
+  "controls": {
+    "duplicate.step": {
+      "again": {
+        "bad_step_edges": 0,
+        "instances": [
+          [
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        ],
+        "missing": 0,
+        "notes": [
+          "124 curved edges approximated by chordal subdivision"
+        ],
+        "open": 0,
+        "solids": 1,
+        "topology": [
+          1132,
+          1139,
+          9
+        ],
+        "trials": [
+          {
+            "bad": 0,
+            "f": 3384,
+            "flat": 0,
+            "n": 96,
+            "open": 0,
+            "v": 1692,
+            "volume": 487.5107952386223
+          },
+          {
+            "bad": 0,
+            "f": 3384,
+            "flat": 0,
+            "n": 192,
+            "open": 0,
+            "v": 1692,
+            "volume": 487.5107952386223
+          },
+          {
+            "bad": 0,
+            "f": 3384,
+            "flat": 0,
+            "n": 384,
+            "open": 0,
+            "v": 1692,
+            "volume": 487.5107952386223
+          }
+        ]
+      },
+      "bad_step_edges": 0,
+      "corners": [
+        []
+      ],
+      "direct": {
+        "Open CASCADE STEP translator 7.9 3": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "instances": [
+        [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      ],
+      "missing": 0,
+      "names": [
+        "Open CASCADE STEP translator 7.9 3"
+      ],
+      "notes": [
+        "2 curved edges approximated by chordal subdivision"
+      ],
+      "open": 0,
+      "solids": 1,
+      "topology": [
+        140,
+        147,
+        9
+      ],
+      "trials": [
+        {
+          "bad": 0,
+          "f": 780,
+          "flat": 0,
+          "n": 96,
+          "open": 0,
+          "v": 390,
+          "volume": 487.51897675106693
+        },
+        {
+          "bad": 0,
+          "f": 1152,
+          "flat": 0,
+          "n": 192,
+          "open": 0,
+          "v": 576,
+          "volume": 487.5141956967321
+        },
+        {
+          "bad": 0,
+          "f": 2268,
+          "flat": 0,
+          "n": 384,
+          "open": 0,
+          "v": 1134,
+          "volume": 487.5113267005351
+        }
+      ]
+    },
+    "excess.step": {
+      "again": {
+        "bad_step_edges": 0,
+        "instances": [
+          [
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        ],
+        "missing": 0,
+        "notes": [
+          "124 curved edges approximated by chordal subdivision"
+        ],
+        "open": 0,
+        "solids": 1,
+        "topology": [
+          1132,
+          1139,
+          9
+        ],
+        "trials": [
+          {
+            "bad": 8,
+            "f": 3384,
+            "flat": 0,
+            "n": 96,
+            "open": 8,
+            "v": 1694,
+            "volume": 487.5102241342265
+          },
+          {
+            "bad": 8,
+            "f": 3384,
+            "flat": 0,
+            "n": 192,
+            "open": 8,
+            "v": 1694,
+            "volume": 487.5102241342265
+          },
+          {
+            "bad": 8,
+            "f": 3384,
+            "flat": 0,
+            "n": 384,
+            "open": 8,
+            "v": 1694,
+            "volume": 487.5102241342265
+          }
+        ]
+      },
+      "bad_step_edges": 0,
+      "corners": [
+        []
+      ],
+      "direct": {
+        "Open CASCADE STEP translator 7.9 3": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "instances": [
+        [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      ],
+      "missing": 0,
+      "names": [
+        "Open CASCADE STEP translator 7.9 3"
+      ],
+      "notes": [
+        "2 curved edges approximated by chordal subdivision"
+      ],
+      "open": 0,
+      "solids": 1,
+      "topology": [
+        140,
+        147,
+        9
+      ],
+      "trials": [
+        {
+          "bad": 8,
+          "f": 780,
+          "flat": 0,
+          "n": 96,
+          "open": 8,
+          "v": 392,
+          "volume": 487.518405511898
+        },
+        {
+          "bad": 8,
+          "f": 1152,
+          "flat": 0,
+          "n": 192,
+          "open": 8,
+          "v": 578,
+          "volume": 487.5136243120648
+        },
+        {
+          "bad": 8,
+          "f": 2268,
+          "flat": 0,
+          "n": 384,
+          "open": 8,
+          "v": 1136,
+          "volume": 487.5107553633064
+        }
+      ]
+    },
+    "oblique.step": {
+      "again": {
+        "bad_step_edges": 0,
+        "instances": [
+          [
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        ],
+        "missing": 0,
+        "notes": [
+          "124 curved edges approximated by chordal subdivision"
+        ],
+        "open": 0,
+        "solids": 1,
+        "topology": [
+          1132,
+          1139,
+          9
+        ],
+        "trials": [
+          {
+            "bad": 0,
+            "f": 3384,
+            "flat": 0,
+            "n": 96,
+            "open": 0,
+            "v": 1692,
+            "volume": 487.5107952386223
+          },
+          {
+            "bad": 0,
+            "f": 3384,
+            "flat": 0,
+            "n": 192,
+            "open": 0,
+            "v": 1692,
+            "volume": 487.5107952386223
+          },
+          {
+            "bad": 0,
+            "f": 3384,
+            "flat": 0,
+            "n": 384,
+            "open": 0,
+            "v": 1692,
+            "volume": 487.5107952386223
+          }
+        ]
+      },
+      "bad_step_edges": 0,
+      "corners": [
+        []
+      ],
+      "direct": {
+        "Open CASCADE STEP translator 7.9 3": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "instances": [
+        [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      ],
+      "missing": 0,
+      "names": [
+        "Open CASCADE STEP translator 7.9 3"
+      ],
+      "notes": [
+        "2 curved edges approximated by chordal subdivision"
+      ],
+      "open": 0,
+      "solids": 1,
+      "topology": [
+        140,
+        147,
+        9
+      ],
+      "trials": [
+        {
+          "bad": 0,
+          "f": 780,
+          "flat": 0,
+          "n": 96,
+          "open": 0,
+          "v": 390,
+          "volume": 487.51897675106693
+        },
+        {
+          "bad": 0,
+          "f": 1152,
+          "flat": 0,
+          "n": 192,
+          "open": 0,
+          "v": 576,
+          "volume": 487.5141956967321
+        },
+        {
+          "bad": 0,
+          "f": 2268,
+          "flat": 0,
+          "n": 384,
+          "open": 0,
+          "v": 1134,
+          "volume": 487.5113267005351
+        }
+      ]
+    },
+    "paired.step": {
+      "again": {
+        "bad_step_edges": 0,
+        "instances": [
+          [
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        ],
+        "missing": 0,
+        "notes": [
+          "2 curved edges approximated by chordal subdivision"
+        ],
+        "open": 0,
+        "solids": 1,
+        "topology": [
+          140,
+          147,
+          9
+        ],
+        "trials": [
+          {
+            "bad": 0,
+            "f": 536,
+            "flat": 0,
+            "n": 96,
+            "open": 0,
+            "v": 268,
+            "volume": 487.5179974761959
+          },
+          {
+            "bad": 0,
+            "f": 792,
+            "flat": 0,
+            "n": 192,
+            "open": 0,
+            "v": 396,
+            "volume": 487.51306231079616
+          },
+          {
+            "bad": 0,
+            "f": 1560,
+            "flat": 0,
+            "n": 384,
+            "open": 0,
+            "v": 780,
+            "volume": 487.51010073400613
+          }
+        ]
+      },
+      "bad_step_edges": 0,
+      "corners": [
+        []
+      ],
+      "direct": {
+        "Open CASCADE STEP translator 7.9 3": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "instances": [
+        [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      ],
+      "missing": 0,
+      "names": [
+        "Open CASCADE STEP translator 7.9 3"
+      ],
+      "notes": [
+        "restored cylindrical seam endpoints from paired pcurves (max shift 0.000337361 mm)",
+        "2 curved edges approximated by chordal subdivision"
+      ],
+      "open": 0,
+      "solids": 1,
+      "topology": [
+        140,
+        147,
+        9
+      ],
+      "trials": [
+        {
+          "bad": 0,
+          "f": 536,
+          "flat": 0,
+          "n": 96,
+          "open": 0,
+          "v": 268,
+          "volume": 487.517997738749
+        },
+        {
+          "bad": 0,
+          "f": 792,
+          "flat": 0,
+          "n": 192,
+          "open": 0,
+          "v": 396,
+          "volume": 487.51306249313
+        },
+        {
+          "bad": 0,
+          "f": 1560,
+          "flat": 0,
+          "n": 384,
+          "open": 0,
+          "v": 780,
+          "volume": 487.5101009139883
+        }
+      ]
+    },
+    "surface.step": {
+      "again": {
+        "bad_step_edges": 0,
+        "instances": [
+          [
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        ],
+        "missing": 0,
+        "notes": [
+          "124 curved edges approximated by chordal subdivision"
+        ],
+        "open": 0,
+        "solids": 1,
+        "topology": [
+          1132,
+          1139,
+          9
+        ],
+        "trials": [
+          {
+            "bad": 0,
+            "f": 3384,
+            "flat": 0,
+            "n": 96,
+            "open": 0,
+            "v": 1692,
+            "volume": 487.5107952386223
+          },
+          {
+            "bad": 0,
+            "f": 3384,
+            "flat": 0,
+            "n": 192,
+            "open": 0,
+            "v": 1692,
+            "volume": 487.5107952386223
+          },
+          {
+            "bad": 0,
+            "f": 3384,
+            "flat": 0,
+            "n": 384,
+            "open": 0,
+            "v": 1692,
+            "volume": 487.5107952386223
+          }
+        ]
+      },
+      "bad_step_edges": 0,
+      "corners": [
+        []
+      ],
+      "direct": {
+        "Open CASCADE STEP translator 7.9 3": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "instances": [
+        [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      ],
+      "missing": 0,
+      "names": [
+        "Open CASCADE STEP translator 7.9 3"
+      ],
+      "notes": [
+        "2 curved edges approximated by chordal subdivision"
+      ],
+      "open": 0,
+      "solids": 1,
+      "topology": [
+        140,
+        147,
+        9
+      ],
+      "trials": [
+        {
+          "bad": 0,
+          "f": 780,
+          "flat": 0,
+          "n": 96,
+          "open": 0,
+          "v": 390,
+          "volume": 487.51897675106693
+        },
+        {
+          "bad": 0,
+          "f": 1152,
+          "flat": 0,
+          "n": 192,
+          "open": 0,
+          "v": 576,
+          "volume": 487.5141956967321
+        },
+        {
+          "bad": 0,
+          "f": 2268,
+          "flat": 0,
+          "n": 384,
+          "open": 0,
+          "v": 1134,
+          "volume": 487.5113267005351
+        }
+      ]
+    },
+    "unrelated.step": {
+      "again": {
+        "bad_step_edges": 0,
+        "instances": [
+          [
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        ],
+        "missing": 0,
+        "notes": [
+          "124 curved edges approximated by chordal subdivision"
+        ],
+        "open": 0,
+        "solids": 1,
+        "topology": [
+          1132,
+          1139,
+          9
+        ],
+        "trials": [
+          {
+            "bad": 0,
+            "f": 3384,
+            "flat": 0,
+            "n": 96,
+            "open": 0,
+            "v": 1692,
+            "volume": 487.5107952386223
+          },
+          {
+            "bad": 0,
+            "f": 3384,
+            "flat": 0,
+            "n": 192,
+            "open": 0,
+            "v": 1692,
+            "volume": 487.5107952386223
+          },
+          {
+            "bad": 0,
+            "f": 3384,
+            "flat": 0,
+            "n": 384,
+            "open": 0,
+            "v": 1692,
+            "volume": 487.5107952386223
+          }
+        ]
+      },
+      "bad_step_edges": 0,
+      "corners": [
+        []
+      ],
+      "direct": {
+        "Open CASCADE STEP translator 7.9 3": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "instances": [
+        [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      ],
+      "missing": 0,
+      "names": [
+        "Open CASCADE STEP translator 7.9 3"
+      ],
+      "notes": [
+        "2 curved edges approximated by chordal subdivision"
+      ],
+      "open": 0,
+      "solids": 1,
+      "topology": [
+        140,
+        147,
+        9
+      ],
+      "trials": [
+        {
+          "bad": 0,
+          "f": 780,
+          "flat": 0,
+          "n": 96,
+          "open": 0,
+          "v": 390,
+          "volume": 487.51897675106693
+        },
+        {
+          "bad": 0,
+          "f": 1152,
+          "flat": 0,
+          "n": 192,
+          "open": 0,
+          "v": 576,
+          "volume": 487.5141956967321
+        },
+        {
+          "bad": 0,
+          "f": 2268,
+          "flat": 0,
+          "n": 384,
+          "open": 0,
+          "v": 1134,
+          "volume": 487.5113267005351
+        }
+      ]
+    },
+    "wrong_period.step": {
+      "again": {
+        "bad_step_edges": 0,
+        "instances": [
+          [
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        ],
+        "missing": 0,
+        "notes": [
+          "124 curved edges approximated by chordal subdivision"
+        ],
+        "open": 0,
+        "solids": 1,
+        "topology": [
+          1132,
+          1139,
+          9
+        ],
+        "trials": [
+          {
+            "bad": 0,
+            "f": 3384,
+            "flat": 0,
+            "n": 96,
+            "open": 0,
+            "v": 1692,
+            "volume": 487.5107952386223
+          },
+          {
+            "bad": 0,
+            "f": 3384,
+            "flat": 0,
+            "n": 192,
+            "open": 0,
+            "v": 1692,
+            "volume": 487.5107952386223
+          },
+          {
+            "bad": 0,
+            "f": 3384,
+            "flat": 0,
+            "n": 384,
+            "open": 0,
+            "v": 1692,
+            "volume": 487.5107952386223
+          }
+        ]
+      },
+      "bad_step_edges": 0,
+      "corners": [
+        []
+      ],
+      "direct": {
+        "Open CASCADE STEP translator 7.9 3": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "instances": [
+        [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      ],
+      "missing": 0,
+      "names": [
+        "Open CASCADE STEP translator 7.9 3"
+      ],
+      "notes": [
+        "2 curved edges approximated by chordal subdivision"
+      ],
+      "open": 0,
+      "solids": 1,
+      "topology": [
+        140,
+        147,
+        9
+      ],
+      "trials": [
+        {
+          "bad": 0,
+          "f": 780,
+          "flat": 0,
+          "n": 96,
+          "open": 0,
+          "v": 390,
+          "volume": 487.51897675106693
+        },
+        {
+          "bad": 0,
+          "f": 1152,
+          "flat": 0,
+          "n": 192,
+          "open": 0,
+          "v": 576,
+          "volume": 487.5141956967321
+        },
+        {
+          "bad": 0,
+          "f": 2268,
+          "flat": 0,
+          "n": 384,
+          "open": 0,
+          "v": 1134,
+          "volume": 487.5113267005351
+        }
+      ]
+    },
+    "wrong_radius.step": {
+      "again": {
+        "bad_step_edges": 0,
+        "instances": [
+          [
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        ],
+        "missing": 0,
+        "notes": [
+          "62 curved edges approximated by chordal subdivision"
+        ],
+        "open": 0,
+        "solids": 1,
+        "topology": [
+          636,
+          643,
+          9
+        ],
+        "trials": [
+          {
+            "bad": 930,
+            "f": 3198,
+            "flat": 0,
+            "n": 96,
+            "open": 930,
+            "v": 1878,
+            "volume": 487.51220617283724
+          },
+          {
+            "bad": 744,
+            "f": 3012,
+            "flat": 0,
+            "n": 192,
+            "open": 744,
+            "v": 1692,
+            "volume": 487.51100749545026
+          },
+          {
+            "bad": 1674,
+            "f": 3942,
+            "flat": 0,
+            "n": 384,
+            "open": 1674,
+            "v": 2250,
+            "volume": 487.51035198142176
+          }
+        ]
+      },
+      "bad_step_edges": 0,
+      "corners": [
+        []
+      ],
+      "direct": {
+        "Open CASCADE STEP translator 7.9 3": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "instances": [
+        [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      ],
+      "missing": 0,
+      "names": [
+        "Open CASCADE STEP translator 7.9 3"
+      ],
+      "notes": [
+        "2 curved edges approximated by chordal subdivision"
+      ],
+      "open": 0,
+      "solids": 1,
+      "topology": [
+        140,
+        147,
+        9
+      ],
+      "trials": [
+        {
+          "bad": 0,
+          "f": 780,
+          "flat": 0,
+          "n": 96,
+          "open": 0,
+          "v": 390,
+          "volume": 487.51725036625476
+        },
+        {
+          "bad": 0,
+          "f": 1152,
+          "flat": 0,
+          "n": 192,
+          "open": 0,
+          "v": 576,
+          "volume": 487.51302630691845
+        },
+        {
+          "bad": 0,
+          "f": 2268,
+          "flat": 0,
+          "n": 384,
+          "open": 0,
+          "v": 1134,
+          "volume": 487.51071496556006
+        }
+      ]
+    }
+  },
+  "cycle": {
+    "170": {
+      "fit": {
+        "drift": 0.0016982289406541895,
+        "topology_changes": 25,
+        "valid": 50,
+        "positive": 49
+      },
+      "move": {
+        "drift": 0.0011231653034542433,
+        "topology_changes": 14,
+        "valid": 30,
+        "positive": 12
+      },
+      "shift": {
+        "drift": 0.0014310098849250608,
+        "topology_changes": 3,
+        "valid": 10,
+        "positive": 10
+      },
+      "cq": {
+        "drift": 0.008181512444650707,
+        "topology_changes": 8,
+        "valid": 10,
+        "positive": 2
+      },
+      "circle_counts": [
+        124,
+        124,
+        124,
+        124,
+        124,
+        124,
+        124,
+        124
+      ]
+    },
+    "171": {
+      "fit": {
+        "drift": 0.0002826560034918657,
+        "topology_changes": 0,
+        "valid": 50,
+        "positive": 49
+      },
+      "move": {
+        "drift": 0.0002817678239352972,
+        "topology_changes": 0,
+        "valid": 30,
+        "positive": 12
+      },
+      "shift": {
+        "drift": 0.0014310098849250608,
+        "topology_changes": 3,
+        "valid": 10,
+        "positive": 10
+      },
+      "cq": {
+        "drift": 1.985125607006921e-06,
+        "topology_changes": 0,
+        "valid": 10,
+        "positive": 2
+      },
+      "circle_counts": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ]
+    }
+  },
+  "rust": {
+    "vcad_kernel_step-4efa373e9b46bf21": "\nrunning 80 tests\ntest assembly::tests::test_read_flat_step_as_assembly ... ok\ntest assembly::tests::child_first_relationship_uses_both_frames_and_scales_once ... ok\ntest assembly::tests::occurrences_place_each_instance_in_world ... ok\ntest assembly::tests::test_read_assembly_basic ... ok\ntest edge_use::tests::cube_is_watertight ... ok\ntest entities::curves::tests::test_parse_circle ... ok\ntest entities::curves::tests::test_parse_curve_dispatch ... ok\ntest entities::curves::tests::test_parse_line ... ok\ntest entities::curves::tests::test_parse_bspline_curve ... ok\ntest edge_use::tests::dropped_face_is_reported ... ok\ntest entities::curves::tests::test_parse_rational_complex_curve ... ok\ntest entities::curves::tests::test_parse_trimmed_curve_circle ... ok\ntest entities::geometry::tests::test_parse_axis2_placement_3d ... ok\ntest entities::geometry::tests::test_parse_cartesian_point ... ok\ntest entities::surfaces::tests::test_bspline_surface_control_grid_is_u_major ... ok\ntest entities::geometry::tests::test_parse_direction ... ok\ntest entities::geometry::tests::test_write_cartesian_point ... ok\ntest entities::surfaces::tests::test_compress_knots_uniform ... ok\ntest entities::surfaces::tests::test_compress_knots_roundtrip ... ok\ntest entities::surfaces::tests::test_compress_knots ... ok\ntest entities::surfaces::tests::test_extrusion_of_bspline_is_nurbs ... ok\ntest entities::surfaces::tests::test_extrusion_of_circle_against_normal_flips_sense ... ok\ntest entities::surfaces::tests::test_offset_degenerate_is_unsupported ... ok\ntest entities::surfaces::tests::test_extrusion_of_circle_is_cylinder ... ok\ntest entities::surfaces::tests::test_extrusion_of_tilted_circle_is_nurbs ... ok\ntest entities::surfaces::tests::test_extrusion_of_line_is_plane ... ok\ntest entities::surfaces::tests::test_offset_of_flipped_swept_base_negates_distance ... ok\ntest entities::surfaces::tests::test_offset_of_plane_shifts_origin ... ok\ntest entities::surfaces::tests::test_offset_of_sphere_and_torus ... ok\ntest entities::surfaces::tests::test_offset_of_cylinder_grows_radius ... ok\ntest entities::surfaces::tests::test_offset_surface_cycle_is_rejected ... ok\ntest entities::surfaces::tests::test_offset_of_bspline_fits_nurbs ... ok\ntest entities::surfaces::tests::test_parse_cylindrical_surface ... ok\ntest entities::surfaces::tests::test_parse_plane ... ok\ntest entities::surfaces::tests::test_parse_spherical_surface ... ok\ntest entities::surfaces::tests::test_parse_toroidal_surface ... ok\ntest entities::surfaces::tests::test_parse_surface_dispatches_new_types ... ok\ntest entities::surfaces::tests::test_revolution_of_antiparallel_line_flips_sense ... ok\ntest entities::surfaces::tests::test_revolution_of_bspline_profile_is_nurbs ... ok\ntest entities::surfaces::tests::test_revolution_of_intersecting_line_is_cone ... ok\ntest entities::surfaces::tests::test_revolution_of_centered_circle_is_sphere ... ok\ntest entities::surfaces::tests::test_revolution_of_offset_circle_is_torus ... ok\ntest entities::surfaces::tests::test_revolution_of_parallel_line_is_cylinder ... ok\ntest entities::surfaces::tests::test_write_bspline_surface ... ok\ntest entities::topology::tests::test_parse_advanced_face ... ok\ntest entities::surfaces::tests::test_revolution_of_perpendicular_line_is_plane ... ok\ntest entities::surfaces::tests::test_revolution_of_skew_line_is_nurbs_hyperboloid ... ok\ntest entities::surfaces::tests::test_write_bilinear_planar_placement ... ok\ntest entities::topology::tests::test_parse_edge_loop ... ok\ntest pmi::tests::test_pmi_dimensional_size ... ok\ntest entities::topology::tests::test_parse_vertex_point ... ok\ntest pmi::tests::test_pmi_datum ... ok\ntest pmi::tests::test_pmi_empty_file ... ok\ntest entities::topology::tests::test_write_functions ... ok\ntest reader::tests::same_sense_false_edge_keeps_vertex_order ... ok\ntest reader::tests::box_with_spherical_void_preserves_periodic_boundary ... ok\ntest reader::tests::test_anchored_read_finds_solids ... ok\ntest reader::tests::half_edge_used_by_two_loops_does_not_hang ... ok\ntest reader::tests::test_metre_length_unit_scales_to_mm ... ok\ntest reader::tests::test_no_solids ... ok\ntest reader::tests::colours_and_names_survive_a_round_trip ... ok\ntest reader::tests::reversed_face_bound_is_honoured ... ok\ntest reader::tests::test_broken_anchor_is_detected ... ok\ntest style::tests::solid_color_falls_back_to_face_majority ... ok\ntest reader::tests::test_read_brep_with_voids ... ok\ntest style::tests::rgb_chain_resolves_and_skips_curve_style ... ok\ntest spline_trace::tests::rational_subinterval_in_both_directions ... ok\ntest reader::tests::test_read_simple_box ... ok\ntest writer::tests::periodic_primitives_do_not_export_collapsed_lines ... ok\ntest writer::tests::test_anchor_graph_single_body ... ok\ntest writer::tests::test_anchor_graph_multi_body ... ok\ntest writer::tests::test_roundtrip_cube ... ok\ntest writer::tests::test_roundtrip_rational_surface ... ok\ntest writer::tests::test_write_bilinear_nonplanar ... ok\ntest writer::tests::test_roundtrip_bspline_surface ... ok\ntest writer::tests::test_write_bilinear_planar ... ok\ntest writer::tests::test_write_bspline_surface ... ok\ntest writer::tests::test_write_cube ... ok\ntest spline_trace::tests::shared_trim_survives_reexport_and_rejects_stale_samples ... ok\ntest writer::bore::tests::cylinder_trim_keeps_the_continuous_side_of_the_seam ... ok\n\ntest result: ok. 80 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n",
+    "boolean_roundtrip-ecd79a901da0a36d": "\nrunning 3 tests\ntest write_step_after_union_overlap ... ok\ntest write_step_after_difference ... ok\ntest write_step_after_difference_round_trips ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s\n\n",
+    "step_boolean_roundtrip-f314829a1d5e4828": "\nrunning 5 tests\ntest mesh_only_solid_is_refused ... ok\ntest filleted_boolean_roundtrips_or_refuses_cleanly ... ok\ntest multi_solid_step_file_has_named_bodies ... ok\ntest annulus_step_roundtrip_volume ... ok\ntest boolean_results_export_watertight ... ok\n\ntest result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s\n\n",
+    "void_roundtrip-7803f702867e5060": "\nrunning 2 tests\ntest occt_void_reference_files ... ignored, requires CadQuery STEP fixtures and DCAD_OCCT_VOID_REFERENCE\ntest roundtrip_preserves_internal_shells_and_signed_volume ... ok\n\ntest result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.57s\n\n"
+  }
+}

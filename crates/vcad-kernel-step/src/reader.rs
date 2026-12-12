@@ -26,8 +26,9 @@ const CURVE_SAMPLE_COUNT: usize = 8;
 const ARC_SEGMENTS_PER_TURN: f64 = 64.0;
 
 /// Intermediate sample count for a circular arc of the given sweep (radians).
-fn arc_sample_count(sweep: f64) -> usize {
-    let segments = (sweep.abs() * ARC_SEGMENTS_PER_TURN / std::f64::consts::TAU).ceil() as usize;
+fn arc_sample_count(sweep: f64, rounding: f64) -> usize {
+    let step = std::f64::consts::TAU / ARC_SEGMENTS_PER_TURN;
+    let segments = ((sweep.abs() - rounding.clamp(1e-12, 1e-5)) / step).ceil() as usize;
     segments.saturating_sub(1).clamp(CURVE_SAMPLE_COUNT, 128)
 }
 
@@ -857,6 +858,7 @@ impl<'a> StepReader<'a> {
         }
         solid_report.total_faces = step_shell.face_ids.len();
 
+        let mut seam_updates = Vec::new();
         // First pass: collect all vertices and surfaces
         for &face_id in &step_shell.face_ids {
             self.check_cancelled()?;
@@ -911,6 +913,65 @@ impl<'a> StepReader<'a> {
                         let vid = topo.add_vertex(v.point);
                         self.vertex_map.insert(edge.end_vertex_id, vid);
                     }
+                }
+                if loop_.edge_ids.len() == 4 && step_face.bounds.len() == 1 {
+                    let idx = self.surface_map[&step_face.surface_id].0;
+                    if let Some(cyl) = geom.surfaces[idx]
+                        .as_any()
+                        .downcast_ref::<vcad_kernel_geom::CylinderSurface>()
+                    {
+                        if let Some(pair) = crate::periodic_seam::recover(
+                            self.file,
+                            step_face.surface_id,
+                            cyl,
+                            &loop_.edge_ids,
+                            &self.vertex_map,
+                            &topo,
+                            self.length_scale,
+                        ) {
+                            seam_updates.push(pair);
+                        }
+                    }
+                }
+            }
+        }
+
+        // Do not move a junction shared with an unrelated feature. At
+        // either end of a simple seam the closed rim contributes four
+        // vertex uses (two per face) and the seam contributes two.
+        if skipped_faces.is_empty() && !seam_updates.is_empty() {
+            let mut uses: HashMap<_, usize> = seam_updates
+                .iter()
+                .flatten()
+                .map(|(v, _)| (*v, 0))
+                .collect();
+            for &face_id in &step_shell.face_ids {
+                self.check_cancelled()?;
+                for bound in parse_advanced_face(self.file, face_id)?.bounds {
+                    for oe in parse_edge_loop(self.file, bound.loop_id)?.edge_ids {
+                        let edge = parse_edge_curve(
+                            self.file,
+                            parse_oriented_edge(self.file, oe)?.edge_id,
+                        )?;
+                        for id in [edge.start_vertex_id, edge.end_vertex_id] {
+                            if let Some(count) =
+                                self.vertex_map.get(&id).and_then(|v| uses.get_mut(v))
+                            {
+                                *count += 1;
+                            }
+                        }
+                    }
+                }
+            }
+            for pair in seam_updates {
+                if pair.iter().all(|(v, _)| uses[v] == 6) {
+                    let mut max_shift = 0.0_f64;
+                    for (v, p) in pair {
+                        max_shift =
+                            max_shift.max((topo.vertices[v].point - p).norm() * self.length_scale);
+                        topo.vertices[v].point = p;
+                    }
+                    solid_report.notes.push(format!("restored cylindrical seam endpoints from paired pcurves (max shift {max_shift:.9} mm)"));
                 }
             }
         }
@@ -1465,7 +1526,14 @@ impl<'a> StepReader<'a> {
             -s
         };
 
-        let n = arc_sample_count(sweep);
+        // Keep an exact half turn at 32 segments when projecting rounded
+        // STEP endpoints back onto the circle. The sweep itself is retained.
+        let rounding = if matches!(curve, StepCurve::Trimmed(_)) {
+            0.
+        } else {
+            4e-15 * circle.center.coords().norm() / circle.radius.abs().max(1e-12)
+        };
+        let n = arc_sample_count(sweep, rounding);
         let mut mid_vids = Vec::with_capacity(n);
         for i in 1..=n {
             let frac = i as f64 / (n + 1) as f64;

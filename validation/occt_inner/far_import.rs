@@ -13,6 +13,12 @@ fn inspect(data: &[u8], path: Option<&Path>) -> Result<Value, String> {
     let shell = closed_shell_edge_use(data).map_err(|e| e.to_string())?;
     let read = read_step_from_buffer_with_report(data).map_err(|e| e.to_string())?;
     let mut out = json!({"solids":read.solids.len(),"open":read.report.open_shell_count(),"missing":read.report.total_skipped_faces(),"bad_step_edges":shell.bad_edges(),"instances":read.occurrences.iter().map(|o|o.transform).collect::<Vec<_>>()});
+    out["notes"] = json!(read
+        .report
+        .solids
+        .iter()
+        .flat_map(|s| &s.notes)
+        .collect::<Vec<_>>());
     if path.is_some() {
         out["names"] = json!(read
             .occurrences

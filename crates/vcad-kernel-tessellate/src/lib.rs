@@ -3602,7 +3602,11 @@ fn earcut_polygon_with_holes(
                 tri.swap(1, 2);
             }
         }
-        delaunay_flip(&mut tris, &uv, &std::collections::HashSet::new());
+        let holes = inner_2d.len() > 1;
+        delaunay_flip_core(&mut tris, &uv, &std::collections::HashSet::new(), None, holes);
+        if holes {
+            repair_flat_bridges(&mut tris, &uv);
+        }
         flip = reversed;
     }
 
@@ -6134,7 +6138,7 @@ fn delaunay_flip(
     uv: &[(f64, f64)],
     boundary: &std::collections::HashSet<(u32, u32)>,
 ) {
-    delaunay_flip_core(tris, uv, boundary, None);
+    delaunay_flip_core(tris, uv, boundary, None, false);
 }
 
 /// [`delaunay_flip`] for a stereographic chart of a sphere, with the
@@ -6157,7 +6161,7 @@ fn delaunay_flip_on_sphere(
     pts: &[Point3],
     pole: Point3,
 ) {
-    delaunay_flip_core(tris, uv, boundary, Some((pts, pole)));
+    delaunay_flip_core(tris, uv, boundary, Some((pts, pole)), false);
 }
 
 fn delaunay_flip_core(
@@ -6165,6 +6169,7 @@ fn delaunay_flip_core(
     uv: &[(f64, f64)],
     boundary: &std::collections::HashSet<(u32, u32)>,
     sphere: Option<(&[Point3], Point3)>,
+    breadth_first: bool,
 ) {
     use std::collections::HashMap;
     let key = |a: u32, b: u32| if a < b { (a, b) } else { (b, a) };
@@ -6196,9 +6201,12 @@ fn delaunay_flip_core(
     }
     let mut stack: Vec<(u32, u32)> = edges.keys().copied().collect();
     stack.sort_unstable(); // deterministic result regardless of hash order
-                           // Bound the work: a near-degenerate configuration must not spin.
+    // With several densely sampled holes, exhausting a depth-first
+    // budget near one ring can leave another ring's original earcut
+    // bridges untouched. Process the initial edges before revisits.
+    let mut work = std::collections::VecDeque::from(stack);
     let mut budget = 50 * tris.len() + 1000;
-    while let Some(e) = stack.pop() {
+    while let Some(e) = work.pop_back() {
         if budget == 0 {
             break;
         }
@@ -6286,7 +6294,31 @@ fn delaunay_flip_core(
                 }
             }
         }
-        stack.extend([key(a, c), key(b, c), key(a, d), key(b, d)]);
+        for edge in [key(a, c), key(b, c), key(a, d), key(b, d)] {
+            if breadth_first {
+                work.push_front(edge);
+            } else {
+                work.push_back(edge);
+            }
+        }
+    }
+}
+
+/// Dense hole arrays can exhaust the Lawson quality budget with
+/// collinear bridges still present. Repair those independently of that
+/// budget without changing boundary edges or adding vertices.
+fn repair_flat_bridges(tris: &mut [[u32; 3]], uv: &[(f64, f64)]) {
+    let flat = tris.iter().any(|tri| {
+        let [a, b, c] = tri.map(|i| uv[i as usize]);
+        let scale = (b.0 - a.0)
+            .abs()
+            .max((b.1 - a.1).abs())
+            .max((c.0 - a.0).abs())
+            .max((c.1 - a.1).abs());
+        ((b.0 - a.0) * (c.1 - a.1) - (b.1 - a.1) * (c.0 - a.0)).abs() <= 1e-12 * scale * scale
+    });
+    if flat {
+        flip_sliver_triangles(tris, uv, &std::collections::HashSet::new(), true);
     }
 }
 
@@ -6304,7 +6336,9 @@ fn flip_sliver_triangles(
     tris: &mut [[u32; 3]],
     uv: &[(f64, f64)],
     boundary: &std::collections::HashSet<(u32, u32)>,
+    flat_only: bool,
 ) {
+    let relative_height = if flat_only { 1e-12 } else { 1e-3 };
     use std::collections::HashMap;
     let key = |a: u32, b: u32| if a < b { (a, b) } else { (b, a) };
     let p = |v: u32| uv[v as usize];
@@ -6342,8 +6376,7 @@ fn flip_sliver_triangles(
                 .unwrap_or(0);
             let (a, b, c) = (tri[r], tri[(r + 1) % 3], tri[(r + 2) % 3]);
             let l2 = len2(a, b);
-            // Height under ~1/2000 of the base: a sliver, not a triangle.
-            if l2 == 0.0 || orient(a, b, c).abs() > 1e-3 * l2 {
+            if l2 == 0.0 || orient(a, b, c).abs() > relative_height * l2 {
                 continue;
             }
             let e = key(a, b);
@@ -6359,7 +6392,11 @@ fn flip_sliver_triangles(
             let Some(&d) = tris[o].iter().find(|&&v| v != a && v != b) else {
                 continue;
             };
-            let ok = |t: [u32; 3]| orient(t[0], t[1], t[2]) > 0.0;
+            if flat_only && edges.contains_key(&key(c, d)) {
+                continue;
+            }
+            let floor = if flat_only { 1e-12 * l2 } else { 0.0 };
+            let ok = |t: [u32; 3]| orient(t[0], t[1], t[2]) > floor;
             let (n0, n1) = if ok([a, c, d]) && ok([c, b, d]) {
                 ([a, c, d], [c, b, d])
             } else if ok([a, d, c]) && ok([c, d, b]) {
@@ -8893,7 +8930,7 @@ fn tessellate_trimmed_region(
         m
     };
     let lift = |w: (f64, f64)| surface.evaluate(unscale(w));
-    flip_sliver_triangles(&mut tris, &uv, &boundary);
+    flip_sliver_triangles(&mut tris, &uv, &boundary, false);
 
     // Target edge length (triangle quality only — a flat stretch needs no
     // density) and sag; curvature is the angular criterion's job below.
@@ -11541,6 +11578,30 @@ mod face_id_tests {
 #[cfg(test)]
 mod delaunay_flip_tests {
     use super::*;
+
+    #[test]
+    fn planar_bridge_chain_preserves_the_four_ring_stations() {
+        let uv = [(0., 0.), (1., 0.), (2., 0.), (3., 0.), (0., -1.)];
+        let mut tris = [[3, 2, 1], [3, 1, 0], [4, 3, 0]];
+        repair_flat_bridges(&mut tris, &uv);
+        let mut edges = std::collections::BTreeSet::new();
+        for tri in tris {
+            let [a, b, c] = tri.map(|i| uv[i as usize]);
+            assert_eq!((b.0 - a.0) * (c.1 - a.1) - (b.1 - a.1) * (c.0 - a.0), 1.0);
+            for i in 0..3 {
+                let (u, v) = (tri[i], tri[(i + 1) % 3]);
+                if !edges.remove(&(v, u)) {
+                    assert!(edges.insert((u, v)));
+                }
+            }
+        }
+        assert_eq!(
+            edges,
+            [(3, 2), (2, 1), (1, 0), (0, 4), (4, 3)]
+                .into_iter()
+                .collect()
+        );
+    }
 
     /// A regular grid split all one way is a field of co-circular quads.
     /// The flip tolerance used to depend on the current diagonal, so every

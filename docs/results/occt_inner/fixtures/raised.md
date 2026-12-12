@@ -1,5 +1,7 @@
 # OCCT comparisons for the renderer's hollow boss arrays
 
+See the [trim and cap fixes](raised_fix.md) for the follow-up and remaining radius-edit failure.
+
 The frozen programs contain two 2 × 2 shoulder arrays and two 4 × 2 bridge arrays. Each has a fitted version, a 10% height increase and a pitch change to 15.5 mm. All twelve [original programs on build 104](raised_native104.json) failed the union at node 3. All twelve [on build 110](raised_native110.json) exported one valid solid. These records use the renderer's actual program builder with no refit. The [standalone CAD reproducer](../../../../validation/occt_inner/raised.py) uses the saved dimensions, so testing the geometry needs no renderer source. Pose is external to the part.
 
 ## Geometry

@@ -1,0 +1,264 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "d5d19e9bae441d41c85d2d027e4d641506247a5a5910fdfa82aa2e7dc1db2985",
+      "autograd.py": "8a68710fd4e325be3c68cb709f6fbc0c1a2ec412625bfc479cc6f08ad1f798c0",
+      "cad.py": "9f9aa2bb75855ff79b9ba21f5652b8760d53fd442700f59e3ca2f7ebd7058c66",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "source_sha256": "0e1373ffa5dec84cf1e0b9a8add11a99864b8091c7f965ed873f26f90f4038f3",
+  "cases": {
+    "H01_fit": {
+      "solids": 1,
+      "volume": 47447.59845373308,
+      "step_sha256": "07d7681a14a55f9d242fd80feddb40dce4722d25299df1261610d00726c1f5d4",
+      "ok": true,
+      "family": "ring_shoulder",
+      "dimensions_mm": {
+        "width": 46.2675849859286,
+        "depth": 31.863612467776633,
+        "height": 39.442306590957365,
+        "inset": 15.363761150310863,
+        "drop": 35.15572394842663,
+        "pitch": 15.870690606567294,
+        "boss_radius": 3.735563801520777,
+        "bore_radius": 2.6682598582291264,
+        "rise": 3.8826650344059175
+      },
+      "source_report": "9c0bceaa2cc76d247c3e69154484b8f28cdd7ae4bc71252894b334157e86c345"
+    },
+    "H01_edit": {
+      "solids": 1,
+      "volume": 53262.3899604268,
+      "step_sha256": "ace10d0d4ef5ca72e7a75da37860494932aa91384442ef7e39d6f228d3911719",
+      "ok": true,
+      "family": "ring_shoulder",
+      "dimensions_mm": {
+        "width": 46.2675849859286,
+        "depth": 31.863612467776633,
+        "height": 43.3865372500531,
+        "inset": 15.363761150310863,
+        "drop": 35.15572394842663,
+        "pitch": 15.870690606567294,
+        "boss_radius": 3.735563801520777,
+        "bore_radius": 2.6682598582291264,
+        "rise": 3.8826650344059175
+      },
+      "source_report": "9c0bceaa2cc76d247c3e69154484b8f28cdd7ae4bc71252894b334157e86c345"
+    },
+    "H01_pitch": {
+      "solids": 1,
+      "volume": 47447.59845373308,
+      "step_sha256": "30615cc0628a91eebf5092b5cb3f73abe4a173516246a68ecd79df8ef5e76137",
+      "ok": true,
+      "family": "ring_shoulder",
+      "dimensions_mm": {
+        "width": 46.2675849859286,
+        "depth": 31.863612467776633,
+        "height": 39.442306590957365,
+        "inset": 15.363761150310863,
+        "drop": 35.15572394842663,
+        "pitch": 15.5,
+        "boss_radius": 3.735563801520777,
+        "bore_radius": 2.6682598582291264,
+        "rise": 3.8826650344059175
+      },
+      "source_report": "9c0bceaa2cc76d247c3e69154484b8f28cdd7ae4bc71252894b334157e86c345"
+    },
+    "H02_fit": {
+      "solids": 1,
+      "volume": 75755.66133692437,
+      "step_sha256": "70c59d0242d3340b529d18800136af47a4130dde494fea7fe3d8cfbe1596eaf0",
+      "ok": true,
+      "family": "ring_bridge",
+      "dimensions_mm": {
+        "width": 93.77013272200087,
+        "depth": 31.596474041802622,
+        "height": 40.433505988396455,
+        "gap_width": 34.22767333537339,
+        "gap_height": 18.793657497657357,
+        "inset": 15.66547995825991,
+        "drop": 34.57036228758853,
+        "pitch": 15.973502136842596,
+        "boss_radius": 4.109183424702758,
+        "bore_radius": 2.935131017644827,
+        "rise": 4.798535164669687
+      },
+      "source_report": "9c0bceaa2cc76d247c3e69154484b8f28cdd7ae4bc71252894b334157e86c345"
+    },
+    "H02_edit": {
+      "solids": 1,
+      "volume": 87735.32299017692,
+      "step_sha256": "a275f7e101a2d92b4bd26b4a7613a8b97371b163fc898adfc6fa841f42390c29",
+      "ok": true,
+      "family": "ring_bridge",
+      "dimensions_mm": {
+        "width": 93.77013272200087,
+        "depth": 31.596474041802622,
+        "height": 44.47685658723611,
+        "gap_width": 34.22767333537339,
+        "gap_height": 18.793657497657357,
+        "inset": 15.66547995825991,
+        "drop": 34.57036228758853,
+        "pitch": 15.973502136842596,
+        "boss_radius": 4.109183424702758,
+        "bore_radius": 2.935131017644827,
+        "rise": 4.798535164669687
+      },
+      "source_report": "9c0bceaa2cc76d247c3e69154484b8f28cdd7ae4bc71252894b334157e86c345"
+    },
+    "H02_pitch": {
+      "solids": 1,
+      "volume": 75755.66133692437,
+      "step_sha256": "f4b472ba2cec209d46984fc9513a6d1e71b3235c122b1c21a63998ac2d9fe361",
+      "ok": true,
+      "family": "ring_bridge",
+      "dimensions_mm": {
+        "width": 93.77013272200087,
+        "depth": 31.596474041802622,
+        "height": 40.433505988396455,
+        "gap_width": 34.22767333537339,
+        "gap_height": 18.793657497657357,
+        "inset": 15.66547995825991,
+        "drop": 34.57036228758853,
+        "pitch": 15.5,
+        "boss_radius": 4.109183424702758,
+        "bore_radius": 2.935131017644827,
+        "rise": 4.798535164669687
+      },
+      "source_report": "9c0bceaa2cc76d247c3e69154484b8f28cdd7ae4bc71252894b334157e86c345"
+    },
+    "I01_fit": {
+      "solids": 1,
+      "volume": 78240.55512340888,
+      "step_sha256": "f6e03dd2d08149748f2f84a59adc015af656b0baeed8d261010b8fbbbf08876c",
+      "ok": true,
+      "family": "ring_bridge",
+      "dimensions_mm": {
+        "width": 93.66737628079471,
+        "depth": 31.78157344679048,
+        "height": 40.04026854370076,
+        "gap_width": 32.858814076375936,
+        "gap_height": 18.511511841150018,
+        "inset": 15.988991552846908,
+        "drop": 33.36771624718918,
+        "pitch": 15.996866085030788,
+        "boss_radius": 4.605097824228238,
+        "bore_radius": 3.289355588734456,
+        "rise": 4.170363320259817
+      },
+      "source_report": "68aa2ce6d3d22fcef8187000fa2d3bec17e109a06ecbf05c79e1238c6448945e"
+    },
+    "I01_edit": {
+      "solids": 1,
+      "volume": 90160.12904783209,
+      "step_sha256": "5782c602e3dc99046ca4e0386d83b963dddb5fe8ec086ac6bd0e858b428b3a10",
+      "ok": true,
+      "family": "ring_bridge",
+      "dimensions_mm": {
+        "width": 93.66737628079471,
+        "depth": 31.78157344679048,
+        "height": 44.044295398070844,
+        "gap_width": 32.858814076375936,
+        "gap_height": 18.511511841150018,
+        "inset": 15.988991552846908,
+        "drop": 33.36771624718918,
+        "pitch": 15.996866085030788,
+        "boss_radius": 4.605097824228238,
+        "bore_radius": 3.289355588734456,
+        "rise": 4.170363320259817
+      },
+      "source_report": "68aa2ce6d3d22fcef8187000fa2d3bec17e109a06ecbf05c79e1238c6448945e"
+    },
+    "I01_pitch": {
+      "solids": 1,
+      "volume": 78240.55512340888,
+      "step_sha256": "8eb5f9108d66d7ba2c1bb7b83540a14bc5bbd657e1f98af6dcf67e63b7203ca5",
+      "ok": true,
+      "family": "ring_bridge",
+      "dimensions_mm": {
+        "width": 93.66737628079471,
+        "depth": 31.78157344679048,
+        "height": 40.04026854370076,
+        "gap_width": 32.858814076375936,
+        "gap_height": 18.511511841150018,
+        "inset": 15.988991552846908,
+        "drop": 33.36771624718918,
+        "pitch": 15.5,
+        "boss_radius": 4.605097824228238,
+        "bore_radius": 3.289355588734456,
+        "rise": 4.170363320259817
+      },
+      "source_report": "68aa2ce6d3d22fcef8187000fa2d3bec17e109a06ecbf05c79e1238c6448945e"
+    },
+    "I02_fit": {
+      "solids": 1,
+      "volume": 48548.77129305546,
+      "step_sha256": "218f334c6596982571c85ed8e2eef43adac7a5e0ac83664172014307efa16b20",
+      "ok": true,
+      "family": "ring_shoulder",
+      "dimensions_mm": {
+        "width": 45.80244976870581,
+        "depth": 32.90401593316443,
+        "height": 38.60878897909842,
+        "inset": 15.353718149014751,
+        "drop": 35.23577259450814,
+        "pitch": 15.944476080548474,
+        "boss_radius": 4.241230637425894,
+        "bore_radius": 3.02945045530421,
+        "rise": 2.967260171416939
+      },
+      "source_report": "68aa2ce6d3d22fcef8187000fa2d3bec17e109a06ecbf05c79e1238c6448945e"
+    },
+    "I02_edit": {
+      "solids": 1,
+      "volume": 54367.44217919934,
+      "step_sha256": "58c63427d9e3fc3ae68b8d94e91f67944e4e4edfd36d4d66c750ffc481e965e4",
+      "ok": true,
+      "family": "ring_shoulder",
+      "dimensions_mm": {
+        "width": 45.80244976870581,
+        "depth": 32.90401593316443,
+        "height": 42.46966787700826,
+        "inset": 15.353718149014751,
+        "drop": 35.23577259450814,
+        "pitch": 15.944476080548474,
+        "boss_radius": 4.241230637425894,
+        "bore_radius": 3.02945045530421,
+        "rise": 2.967260171416939
+      },
+      "source_report": "68aa2ce6d3d22fcef8187000fa2d3bec17e109a06ecbf05c79e1238c6448945e"
+    },
+    "I02_pitch": {
+      "solids": 1,
+      "volume": 48548.77129305546,
+      "step_sha256": "2235e83465768999a59b9ae16eae127f53415371f242b13af3286af6a325b3c8",
+      "ok": true,
+      "family": "ring_shoulder",
+      "dimensions_mm": {
+        "width": 45.80244976870581,
+        "depth": 32.90401593316443,
+        "height": 38.60878897909842,
+        "inset": 15.353718149014751,
+        "drop": 35.23577259450814,
+        "pitch": 15.5,
+        "boss_radius": 4.241230637425894,
+        "bore_radius": 3.02945045530421,
+        "rise": 2.967260171416939
+      },
+      "source_report": "68aa2ce6d3d22fcef8187000fa2d3bec17e109a06ecbf05c79e1238c6448945e"
+    }
+  }
+}

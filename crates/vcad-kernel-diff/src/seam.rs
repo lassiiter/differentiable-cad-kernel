@@ -282,6 +282,54 @@ pub(crate) fn solid_bbox_diag(brep: &BRepSolid) -> f64 {
     vert_diag.max(geom_scale).max(1e-6)
 }
 
+/// A sketch arc lies on one side of the chord through its endpoints.
+/// An infinite cylinder can pass within incidence tolerance of a vertex
+/// just past a tangency, even though the trim ends well before it.
+/// Only use this bound for a marked, intact pair of extrusion rails.
+fn sketch_chord(brep: &BRepSolid, face: &vcad_kernel_topo::Face) -> Option<(Point3, Vec3)> {
+    let n = face.sketch_arc_steps?;
+    let t = &brep.topology;
+    if n < 2 || !face.inner_loops.is_empty() || t.loop_len(face.outer_loop) != 2 * (n + 1) {
+        return None;
+    }
+    let c = brep.geometry.surfaces[face.surface_index]
+        .as_any()
+        .downcast_ref::<vcad_kernel_geom::CylinderSurface>()?;
+    let axis = *c.axis.as_ref();
+    let mut ring: Vec<_> = t
+        .loop_half_edges(face.outer_loop)
+        .map(|h| t.vertices[t.half_edges[h].origin].point)
+        .collect();
+    let start = (0..ring.len()).find(|&i| {
+        let d = ring[(i + 1) % ring.len()] - ring[i];
+        d.cross(axis).norm() < 1e-9 && d.norm() > 1e-9
+    })?;
+    ring.rotate_left((start + 1) % (2 * (n + 1)));
+    let a = ring[0];
+    let normal = (ring[n] - a).cross(axis);
+    if normal.norm() < 1e-9 {
+        return None;
+    }
+    let normal = normal.normalize();
+    let inside = if (ring[1] - a).dot(normal) > 0.0 {
+        normal
+    } else {
+        -normal
+    };
+    let lift = ring[2 * n + 1] - a;
+    for i in 0..=n {
+        let q = ring[i];
+        if (ring[2 * n + 1 - i] - q - lift).norm() > 1e-8
+            || (q - a).dot(axis).abs() > 1e-8
+            || ((q - c.center).cross(axis).norm() - c.radius).abs() > 1e-8
+            || (i > 0 && i < n && (q - a).dot(inside) <= 1e-9)
+        {
+            return None;
+        }
+    }
+    Some((a, inside))
+}
+
 /// Adjacency and referenced-surface context for implicit vertex
 /// differentiation, built once per evaluation.
 pub(crate) struct IncidenceContext {
@@ -294,6 +342,8 @@ pub(crate) struct IncidenceContext {
     slab_width: f64,
     /// Conservative trimmed-face AABBs per referenced surface index.
     pub surface_aabbs: HashMap<usize, Vec<FaceAabb>>,
+    /// Signed chord half-space for a single intact sketch wall.
+    sketch_chords: HashMap<usize, (Point3, Vec3)>,
     /// Scale-aware geometric incidence tolerance.
     pub incidence_tol: f64,
 }
@@ -552,7 +602,18 @@ pub(crate) fn incidence_context(
             false
         });
     }
+    let mut sketch_chords = HashMap::new();
+    for &id in faces {
+        let face = &topo.faces[id];
+        let idx = face.surface_index;
+        if surface_aabbs.get(&idx).is_some_and(|boxes| boxes.len() == 1) {
+            if let Some(chord) = sketch_chord(brep, face) {
+                sketch_chords.insert(idx, chord);
+            }
+        }
+    }
     IncidenceContext {
+        sketch_chords,
         adjacent,
         referenced,
         patch_slabs,
@@ -602,6 +663,11 @@ pub(crate) fn vertex_incident_surfaces(
             .unwrap_or(true);
         if !in_box {
             continue;
+        }
+        if let Some(&(anchor, inward)) = ctx.sketch_chords.get(&sidx) {
+            if (*x - anchor).dot(inward) < -tol {
+                continue;
+            }
         }
         let surface = brep.geometry.surfaces[sidx].as_ref();
         if let Some(res) = surface_residual(surface, x) {

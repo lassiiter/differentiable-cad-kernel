@@ -1554,7 +1554,12 @@ pub fn capture_plan(
     // canonical grid: the canonical grid's count and angles depend on the
     // radius, so a plan re-captured at θ ± h (every FD oracle does this)
     // would change discretization between the two sides of the stencil.
-    crate::edge_samples::with_uniform_arc_grid(|| capture_plan_inner(brep, params))
+    crate::edge_samples::with_uniform_arc_grid(
+        &brep.topology,
+        &brep.geometry,
+        params.circle_segments,
+        || capture_plan_inner(brep, params),
+    )
 }
 
 fn capture_plan_inner(

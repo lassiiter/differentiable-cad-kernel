@@ -22,14 +22,15 @@
 //! sampled at grid density gets nothing inserted, so dense (frozen)
 //! boundaries come through unchanged.
 
-use std::cell::Cell;
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::f64::consts::PI;
 
 use vcad_kernel_geom::{
     ConeSurface, CylinderSurface, GeometryStore, Plane, SphereSurface, Surface,
 };
 use vcad_kernel_math::{Point3, Vec3};
-use vcad_kernel_topo::{HalfEdgeId, LoopId, Topology};
+use vcad_kernel_topo::{FaceId, HalfEdgeId, LoopId, Topology};
 
 use crate::TessellationParams;
 
@@ -323,7 +324,12 @@ pub(crate) fn edge_interior_samples(
     let Some(circle) = shared_circle(c1, c2, a, b) else {
         return Vec::new();
     };
-    let mut pts = sample_arc(circle, a, b, params);
+    let floor = UNIFORM_ARC_GRID.with(|grid| {
+        let grid = grid.borrow();
+        let map = grid.as_ref()?;
+        Some(map.get(&f1).or_else(|| map.get(&f2)).copied().unwrap_or(0))
+    });
+    let mut pts = sample_arc_grid(circle, a, b, params, floor);
     if flip {
         pts.reverse();
     }
@@ -343,7 +349,18 @@ pub(crate) fn edge_interior_samples(
 /// polyline) or at least as finely as the caller asked for (a STEP import's
 /// 64-per-turn arcs at a 16-segment request), and threading more points
 /// into it would only add triangles, not close anything.
+#[cfg(test)]
 fn sample_arc(circle: Circle, a: Point3, b: Point3, params: &TessellationParams) -> Vec<Point3> {
+    sample_arc_grid(circle, a, b, params, None)
+}
+
+fn sample_arc_grid(
+    circle: Circle,
+    a: Point3,
+    b: Point3,
+    params: &TessellationParams,
+    floor: Option<u32>,
+) -> Vec<Point3> {
     let u = a - circle.center;
     let vb = b - circle.center;
     let theta = (vb.dot(u) / (circle.radius * circle.radius))
@@ -352,8 +369,10 @@ fn sample_arc(circle: Circle, a: Point3, b: Point3, params: &TessellationParams)
     if !(1e-9..=MAX_EDGE_ARC).contains(&theta) {
         return Vec::new();
     }
-    if UNIFORM_ARC_GRID.with(Cell::get) {
-        return sample_arc_uniform(circle, u, vb, theta, params);
+    if let Some(n) = floor {
+        let mut sampling = *params;
+        sampling.circle_segments = sampling.circle_segments.max(n);
+        return sample_arc_uniform(circle, u, vb, theta, &sampling);
     }
     // Travel the short way: counterclockwise about u × vb.
     let normal = u.cross(vb);
@@ -391,9 +410,109 @@ fn sample_arc(circle: Circle, a: Point3, b: Point3, params: &TessellationParams)
 /// Grid steps an edge must span before arc samples are threaded into it.
 const MIN_GRID_SPAN: f64 = 1.5;
 
+// A Boolean can freeze a full rim on a fine grid but leave sketch arcs
+// coarse. Match the angular density for sparse cylindrical rails. Use
+// only existing topology counts so changing the radius within a fixed
+// topology doesn't change the schedule of a frozen plan.
+fn rim_density(topo: &Topology, geom: &GeometryStore, requested: u32) -> HashMap<FaceId, u32> {
+    let mut seeds = Vec::new();
+    let adjacent = |e: HalfEdgeId| {
+        let t = topo.half_edges.get(topo.half_edges[e].twin?)?;
+        let id = topo.loops.get(t.loop_id?)?.face?;
+        topo.faces.get(id).map(|f| (id, f.surface_index))
+    };
+    let rings = |id: FaceId| {
+        let face = &topo.faces[id];
+        std::iter::once(face.outer_loop).chain(face.inner_loops.iter().copied())
+    };
+    for (id, face) in &topo.faces {
+        let Some(plane) = geom.surfaces[face.surface_index]
+            .as_any()
+            .downcast_ref::<Plane>()
+        else {
+            continue;
+        };
+        for ring in rings(id) {
+            let n = topo.loop_len(ring).min(crate::EXPLICIT_SEG_CEIL as usize) as u32;
+            if n <= requested {
+                continue;
+            }
+            let Some((_, wall)) = adjacent(topo.loops[ring].half_edge) else {
+                continue;
+            };
+            let Some(cyl) = geom.surfaces[wall]
+                .as_any()
+                .downcast_ref::<CylinderSurface>()
+            else {
+                continue;
+            };
+            if plane.normal_dir.as_ref().cross(*cyl.axis.as_ref()).norm() < 1e-9
+                && topo
+                    .loop_half_edges(ring)
+                    .all(|e| adjacent(e).is_some_and(|(_, s)| s == wall))
+            {
+                seeds.push((n, id));
+            }
+        }
+    }
+    // A disjoint union can share a shell ID. Walk actual twin links,
+    // starting at the densest ring, to keep independent components local.
+    seeds.sort_unstable_by_key(|s| std::cmp::Reverse(s.0));
+    let mut density = HashMap::new();
+    let mut pending = Vec::new();
+    for (n, seed) in seeds {
+        pending.push(seed);
+        while let Some(id) = pending.pop() {
+            let std::collections::hash_map::Entry::Vacant(slot) = density.entry(id) else {
+                continue;
+            };
+            slot.insert(n);
+            for ring in rings(id) {
+                pending.extend(
+                    topo.loop_half_edges(ring)
+                        .filter_map(|e| adjacent(e).map(|(other, _)| other)),
+                );
+            }
+        }
+    }
+    // Only propagate to cylindrical patches with two axial generators
+    // and transverse planar caps. Complete rings already have their own
+    // schedule. Resampling them independently edge by edge could insert
+    // points on just one rim when angular spans differ by roundoff.
+    density.retain(|&id, _| {
+        let face = &topo.faces[id];
+        let Some(cyl) = geom.surfaces[face.surface_index]
+            .as_any()
+            .downcast_ref::<CylinderSurface>()
+        else {
+            return false;
+        };
+        if !face.inner_loops.is_empty() {
+            return false;
+        }
+        let mut generators = 0;
+        for e in topo.loop_half_edges(face.outer_loop) {
+            let Some((_, side)) = adjacent(e) else {
+                return false;
+            };
+            let Some(plane) = geom.surfaces[side].as_any().downcast_ref::<Plane>() else {
+                return false;
+            };
+            let normal = plane.normal_dir.as_ref();
+            if normal.dot(*cyl.axis.as_ref()).abs() < 1e-9 {
+                generators += 1;
+            } else if normal.cross(*cyl.axis.as_ref()).norm() > 1e-9 {
+                return false;
+            }
+        }
+        generators == 2
+    });
+    density
+}
+
+type RimDensity = Option<HashMap<FaceId, u32>>;
 thread_local! {
-    /// Set for the duration of [`with_uniform_arc_grid`].
-    static UNIFORM_ARC_GRID: Cell<bool> = const { Cell::new(false) };
+    static UNIFORM_ARC_GRID: RefCell<RimDensity> = const { RefCell::new(None) };
 }
 
 /// Run `f` with arc edges sampled on a uniform per-edge subdivision at the
@@ -405,14 +524,20 @@ thread_local! {
 /// different discretizations. A uniform split of each edge into
 /// `ceil(arc / step)` spans keeps the count fixed while the geometry moves.
 /// Scoped to the calling thread and restored on exit (including unwind).
-pub(crate) fn with_uniform_arc_grid<R>(f: impl FnOnce() -> R) -> R {
-    struct Restore(bool);
+pub(crate) fn with_uniform_arc_grid<R>(
+    topo: &Topology,
+    geom: &GeometryStore,
+    requested: u32,
+    f: impl FnOnce() -> R,
+) -> R {
+    struct Restore(RimDensity);
     impl Drop for Restore {
         fn drop(&mut self) {
-            UNIFORM_ARC_GRID.with(|c| c.set(self.0));
+            UNIFORM_ARC_GRID.with(|c| c.replace(self.0.take()));
         }
     }
-    let _restore = Restore(UNIFORM_ARC_GRID.with(|c| c.replace(true)));
+    let grid = rim_density(topo, geom, requested);
+    let _restore = Restore(UNIFORM_ARC_GRID.with(|c| c.replace(Some(grid))));
     f()
 }
 
@@ -453,6 +578,18 @@ mod tests {
             center: Point3::origin(),
             radius: r,
         }
+    }
+
+    #[test]
+    fn sparse_rim_uses_existing_density_without_subdividing_dense_edges() {
+        let circle = circle_z(20.);
+        let p = TessellationParams::from_segments(64);
+        let point = |t: f64| Point3::new(20. * t.cos(), 20. * t.sin(), 0.);
+        let sample = |t, n| sample_arc_grid(circle, point(0.), point(t), &p, Some(n));
+        assert_eq!(sample(PI / 8., 0).len(), 3);
+        assert_eq!(sample(PI / 8., 400).len(), 24);
+        assert!(sample(2. * PI / 400., 400).is_empty());
+        assert_eq!(sample(3. * PI / 400., 400).len(), 1);
     }
 
     #[test]

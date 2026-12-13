@@ -624,10 +624,8 @@ fn stacked(
     }
     let mut mesh = TriangleMesh::new();
     let mut points = Vec::new();
-    let mut angles = Vec::new();
     let mut emit = |p: Point3, angle: f64| {
         points.push(p);
-        angles.push(angle);
         let radial = x * angle.cos() + y * angle.sin();
         let n = radial * c.half_angle.cos() - z * c.half_angle.sin();
         mesh.vertices.extend([p.x as f32, p.y as f32, p.z as f32]);
@@ -644,7 +642,11 @@ fn stacked(
         }
     }
     let mut holes = Vec::new();
-    let mut span = 0.0_f64;
+    // Bracket each side independently. A symmetric envelope leaves a
+    // wide fan on the narrow side of an offset opening, biasing the
+    // lateral moments even when both boundary curves are exact.
+    let mut left_span = 0.0_f64;
+    let mut right_span = 0.0_f64;
     let mut base = count * 2;
     for &hole in &face.inner_loops {
         let mut ids = t.loop_vertices(hole);
@@ -687,7 +689,8 @@ fn stacked(
                 return None;
             }
             let angle = w.atan2(u);
-            span = span.max(angle.abs());
+            left_span = left_span.max(-angle);
+            right_span = right_span.max(angle);
             emit(t.vertices[v].point, angle);
         }
         let idx = |i: usize| base + i % n;
@@ -702,11 +705,12 @@ fn stacked(
     if holes.windows(2).any(|w| w[0].1 >= w[1].0) {
         return None;
     }
-    let l = ((PI - span) / pitch - 1e-8).floor() as usize;
-    if l == 0 {
+    let margin = |span: f64| ((PI - span) / pitch - 1e-8_f64).floor() as usize;
+    let l = margin(left_span);
+    let r = count - margin(right_span);
+    if l == 0 || r >= count || l >= r {
         return None;
     }
-    let r = count - l;
     let mut tri = |i: usize, j: usize, k: usize| -> Option<()> {
         let [a, b, d] = [i, j, k].map(|s| points[s]);
         let mid = (a - c.apex) + (b - c.apex) + (d - c.apex);
@@ -725,12 +729,45 @@ fn stacked(
     let mut left = vec![l];
     let mut right = vec![r];
     {
+        // Use a common angular grid for connectivity alone. Locate each
+        // trim endpoint within a quarter of a cap interval and interpolate
+        // in transverse position between those two directions. Inside a
+        // cell, editing a station cannot flip an isolated diagonal. Keep
+        // actual vertices on the original analytic surfaces.
+        let midpoints = |row: &[usize]| {
+            let angle = |i: usize| {
+                let d = points[i] - c.apex;
+                d.dot(y).atan2(d.dot(x))
+            };
+            let snap = |i| {
+                let a = angle(i);
+                let step = pitch * 0.25;
+                (a / step).round() * step
+            };
+            let n = row.len() - 1;
+            let (first, last) = (snap(row[0]).sin(), snap(row[n]).sin());
+            (0..n)
+                .map(|k| {
+                    if row[0] < 2 * count {
+                        (angle(row[k]) + angle(row[k + 1])) * 0.5
+                    } else {
+                        let f = (k as f64 + 0.5) / n as f64;
+                        (first * (1. - f) + last * f).asin()
+                    }
+                })
+                .collect::<Vec<_>>()
+        };
         let mut band = |a: &[usize], b: &[usize]| -> Option<()> {
+            let bottom = midpoints(a);
+            let top = midpoints(b);
             let (mut i, mut j) = (0, 0);
-            while i + 1 < a.len() || j + 1 < b.len() {
-                if j + 1 == b.len()
-                    || (i + 1 < a.len()
-                        && angles[a[i]] + angles[a[i + 1]] <= angles[b[j]] + angles[b[j + 1]])
+            while i < bottom.len() || j < top.len() {
+                // Break equal-angle ties in opposite directions on the
+                // two sides to preserve mirror symmetry.
+                if j == top.len()
+                    || (i < bottom.len()
+                        && (bottom[i] < top[j] - 1e-12
+                            || ((bottom[i] - top[j]).abs() <= 1e-12 && bottom[i] < 0.)))
                 {
                     tri(a[i], a[i + 1], b[j])?;
                     i += 1;

@@ -1,0 +1,1936 @@
+{
+  "source": "50c95cf1",
+  "cadquery": "2.8.0",
+  "OCP": "7.9.3.1",
+  "settings": {
+    "fixed": [
+      null,
+      null
+    ],
+    "chord": [
+      0.01,
+      null
+    ],
+    "angle": [
+      null,
+      0.05
+    ],
+    "both": [
+      0.002,
+      0.03
+    ]
+  },
+  "relative_limit": 0.002,
+  "baseline": [
+    {
+      "name": "box",
+      "policy": "fixed",
+      "ordinary_nodes": 8,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 8,
+      "frozen_open": 0,
+      "volume": 51840.0,
+      "occt": 51840.0,
+      "relative": 0.0,
+      "raw": "box fixed 8 0 0 8 0 51840 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "box",
+      "policy": "chord",
+      "ordinary_nodes": 8,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 8,
+      "frozen_open": 0,
+      "volume": 51840.0,
+      "occt": 51840.0,
+      "relative": 0.0,
+      "raw": "box chord 8 0 0 8 0 51840 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "box",
+      "policy": "angle",
+      "ordinary_nodes": 8,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 8,
+      "frozen_open": 0,
+      "volume": 51840.0,
+      "occt": 51840.0,
+      "relative": 0.0,
+      "raw": "box angle 8 0 0 8 0 51840 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "box",
+      "policy": "both",
+      "ordinary_nodes": 8,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 8,
+      "frozen_open": 0,
+      "volume": 51840.0,
+      "occt": 51840.0,
+      "relative": 0.0,
+      "raw": "box both 8 0 0 8 0 51840 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "prism",
+      "policy": "fixed",
+      "ordinary_nodes": 14,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 14,
+      "frozen_open": 0,
+      "volume": 32836.92226365726,
+      "occt": 32836.92226365725,
+      "relative": 2.220446049250313e-16,
+      "raw": "prism fixed 14 0 0 14 0 32836.92226365726 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "prism",
+      "policy": "chord",
+      "ordinary_nodes": 14,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 14,
+      "frozen_open": 0,
+      "volume": 32836.92226365726,
+      "occt": 32836.92226365725,
+      "relative": 2.220446049250313e-16,
+      "raw": "prism chord 14 0 0 14 0 32836.92226365726 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "prism",
+      "policy": "angle",
+      "ordinary_nodes": 14,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 14,
+      "frozen_open": 0,
+      "volume": 32836.92226365726,
+      "occt": 32836.92226365725,
+      "relative": 2.220446049250313e-16,
+      "raw": "prism angle 14 0 0 14 0 32836.92226365726 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "prism",
+      "policy": "both",
+      "ordinary_nodes": 14,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 14,
+      "frozen_open": 0,
+      "volume": 32836.92226365726,
+      "occt": 32836.92226365725,
+      "relative": 2.220446049250313e-16,
+      "raw": "prism both 14 0 0 14 0 32836.92226365726 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "cylinder",
+      "policy": "fixed",
+      "ordinary_nodes": 258,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 258,
+      "frozen_open": 0,
+      "volume": 37683.97388345719,
+      "occt": 37699.11184307752,
+      "relative": 0.0004015468503166808,
+      "raw": "cylinder fixed 258 0 0 258 0 37683.97388345719 0.006024277543382084 0.0060236260759189975",
+      "sag": [
+        0.006024277543382084,
+        0.0060236260759189975
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "cylinder",
+      "policy": "chord",
+      "ordinary_nodes": 176,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 202,
+      "frozen_open": 0,
+      "volume": 37674.31171758803,
+      "occt": 37699.11184307752,
+      "relative": 0.0006578437601584275,
+      "raw": "cylinder chord 176 0 0 202 0 37674.31171758803 0.013038745642010241 0.009868792685370664",
+      "sag": [
+        0.013038745642010241,
+        0.009868792685370664
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true,
+        "sag": false
+      },
+      "ok": false
+    },
+    {
+      "name": "cylinder",
+      "policy": "angle",
+      "ordinary_nodes": 254,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 254,
+      "frozen_open": 0,
+      "volume": 37683.48955948713,
+      "occt": 37699.11184307752,
+      "relative": 0.00041439394263231843,
+      "raw": "cylinder angle 254 0 0 254 0 37683.48955948713 0.006216981249899334 0.006216359983678643",
+      "sag": [
+        0.006216981249899334,
+        0.006216359983678643
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "cylinder",
+      "policy": "both",
+      "ordinary_nodes": 422,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 448,
+      "frozen_open": 0,
+      "volume": 37694.1240016242,
+      "occt": 37699.11184307752,
+      "relative": 0.00013230660377561154,
+      "raw": "cylinder both 422 0 0 448 0 37694.1240016242 0.002238708351296026 0.001984645009748931",
+      "sag": [
+        0.002238708351296026,
+        0.001984645009748931
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true,
+        "sag": false
+      },
+      "ok": false
+    },
+    {
+      "name": "cone",
+      "policy": "fixed",
+      "ordinary_nodes": 258,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 258,
+      "frozen_open": 0,
+      "volume": 18496.550514463455,
+      "occt": 18503.980729643878,
+      "relative": 0.00040154685032278703,
+      "raw": "cone fixed 258 0 0 258 0 18496.550514463455 0.006024277543382084 0.0060236260759189975",
+      "sag": [
+        0.006024277543382084,
+        0.0060236260759189975
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "cone",
+      "policy": "chord",
+      "ordinary_nodes": 176,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 260,
+      "frozen_open": 159,
+      "volume": 18491.808001382782,
+      "occt": 18503.980729643878,
+      "relative": 0.0006578437601588716,
+      "raw": "cone chord 176 0 0 260 159 18491.808001382782 0.013038745642010241 0.009921130262666722",
+      "sag": [
+        0.013038745642010241,
+        0.009921130262666722
+      ],
+      "checks": {
+        "closure": false,
+        "volume": true,
+        "sag": false
+      },
+      "ok": false
+    },
+    {
+      "name": "cone",
+      "policy": "angle",
+      "ordinary_nodes": 254,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 254,
+      "frozen_open": 0,
+      "volume": 18496.312792114884,
+      "occt": 18503.980729643878,
+      "relative": 0.0004143939426346499,
+      "raw": "cone angle 254 0 0 254 0 18496.312792114884 0.006216981249899334 0.006216359983678643",
+      "sag": [
+        0.006216981249899334,
+        0.006216359983678643
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "cone",
+      "policy": "both",
+      "ordinary_nodes": 422,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 655,
+      "frozen_open": 433,
+      "volume": 18501.532530797213,
+      "occt": 18503.980729643878,
+      "relative": 0.0001323066037753895,
+      "raw": "cone both 422 0 0 655 433 18501.532530797213 0.002238708351296026 0.001984645009748931",
+      "sag": [
+        0.002238708351296026,
+        0.001984645009748931
+      ],
+      "checks": {
+        "closure": false,
+        "volume": true,
+        "sag": false
+      },
+      "ok": false
+    },
+    {
+      "name": "reverse",
+      "policy": "fixed",
+      "ordinary_nodes": 258,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 258,
+      "frozen_open": 0,
+      "volume": 18496.550514463455,
+      "occt": 18503.98072964388,
+      "relative": 0.0004015468503230091,
+      "raw": "reverse fixed 258 0 0 258 0 18496.550514463455 0.006024277543382084 0.0060236260759189975",
+      "sag": [
+        0.006024277543382084,
+        0.0060236260759189975
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "reverse",
+      "policy": "chord",
+      "ordinary_nodes": 176,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 260,
+      "frozen_open": 159,
+      "volume": 18491.808001382782,
+      "occt": 18503.98072964388,
+      "relative": 0.0006578437601589826,
+      "raw": "reverse chord 176 0 0 260 159 18491.808001382782 0.013038745642010241 0.009921130262666722",
+      "sag": [
+        0.013038745642010241,
+        0.009921130262666722
+      ],
+      "checks": {
+        "closure": false,
+        "volume": true,
+        "sag": false
+      },
+      "ok": false
+    },
+    {
+      "name": "reverse",
+      "policy": "angle",
+      "ordinary_nodes": 254,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 254,
+      "frozen_open": 0,
+      "volume": 18496.312792114884,
+      "occt": 18503.98072964388,
+      "relative": 0.00041439394263487195,
+      "raw": "reverse angle 254 0 0 254 0 18496.312792114884 0.006216981249899334 0.006216359983678643",
+      "sag": [
+        0.006216981249899334,
+        0.006216359983678643
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "reverse",
+      "policy": "both",
+      "ordinary_nodes": 422,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 655,
+      "frozen_open": 433,
+      "volume": 18501.532530797213,
+      "occt": 18503.98072964388,
+      "relative": 0.00013230660377561154,
+      "raw": "reverse both 422 0 0 655 433 18501.532530797213 0.002238708351296026 0.001984645009748931",
+      "sag": [
+        0.002238708351296026,
+        0.001984645009748931
+      ],
+      "checks": {
+        "closure": false,
+        "volume": true,
+        "sag": false
+      },
+      "ok": false
+    },
+    {
+      "name": "point",
+      "policy": "fixed",
+      "ordinary_nodes": 130,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 130,
+      "frozen_open": 0,
+      "volume": 12561.324627819,
+      "occt": 12566.370614359173,
+      "relative": 0.00040154685032189885,
+      "raw": "point fixed 130 0 0 130 0 12561.324627819 0.006024277543382084 0.00602362607592255",
+      "sag": [
+        0.006024277543382084,
+        0.00602362607592255
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "point",
+      "policy": "chord",
+      "ordinary_nodes": 89,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 102,
+      "frozen_open": 0,
+      "volume": 12558.103905862668,
+      "occt": 12566.370614359173,
+      "relative": 0.0006578437601593157,
+      "raw": "point chord 89 0 0 102 0 12558.103905862668 0.013038745642010241 0.00986879268537777",
+      "sag": [
+        0.013038745642010241,
+        0.00986879268537777
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true,
+        "sag": false
+      },
+      "ok": false
+    },
+    {
+      "name": "point",
+      "policy": "angle",
+      "ordinary_nodes": 128,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 128,
+      "frozen_open": 0,
+      "volume": 12561.16318649568,
+      "occt": 12566.370614359173,
+      "relative": 0.0004143939426347609,
+      "raw": "point angle 128 0 0 128 0 12561.16318649568 0.006216981249899334 0.006216359983682196",
+      "sag": [
+        0.006216981249899334,
+        0.006216359983682196
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "point",
+      "policy": "both",
+      "ordinary_nodes": 212,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 225,
+      "frozen_open": 0,
+      "volume": 12564.708000541394,
+      "occt": 12566.370614359173,
+      "relative": 0.00013230660377627768,
+      "raw": "point both 212 0 0 225 0 12564.708000541394 0.002238708351296026 0.0019846450097524837",
+      "sag": [
+        0.002238708351296026,
+        0.0019846450097524837
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true,
+        "sag": false
+      },
+      "ok": false
+    },
+    {
+      "name": "sphere",
+      "policy": "fixed",
+      "ordinary_nodes": 9602,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 9602,
+      "frozen_open": 0,
+      "volume": 33482.55846590647,
+      "occt": 33510.321638291134,
+      "relative": 0.0008284961476746622,
+      "raw": "sphere fixed 9602 0 0 9602 0 33482.55846590647 0.010291853946991836 0.010291430018764203",
+      "sag": [
+        0.010291853946991836,
+        0.010291430018764203
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "sphere",
+      "policy": "chord",
+      "ordinary_nodes": 5902,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 5902,
+      "frozen_open": 0,
+      "volume": 33465.32982236602,
+      "occt": 33510.321638291134,
+      "relative": 0.001342625606843062,
+      "raw": "sphere chord 5902 0 0 5902 0 33465.32982236602 0.01671254829604152 0.01671214497998008",
+      "sag": [
+        0.01671254829604152,
+        0.01671214497998008
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true,
+        "sag": false
+      },
+      "ok": false
+    },
+    {
+      "name": "sphere",
+      "policy": "angle",
+      "ordinary_nodes": 9452,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 9452,
+      "frozen_open": 0,
+      "volume": 33482.12813959137,
+      "occt": 33510.321638291134,
+      "relative": 0.0008413377527104471,
+      "raw": "sphere angle 9452 0 0 9452 0 33482.12813959137 0.010484917236066593 0.010484040398353045",
+      "sag": [
+        0.010484917236066593,
+        0.010484040398353045
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "sphere",
+      "policy": "both",
+      "ordinary_nodes": 30107,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 30107,
+      "frozen_open": 0,
+      "volume": 33501.41845187847,
+      "occt": 33510.321638291134,
+      "relative": 0.0002656848987833138,
+      "raw": "sphere both 30107 0 0 30107 0 33501.41845187847 0.003319172121557301 0.003318251790119575",
+      "sag": [
+        0.003319172121557301,
+        0.003318251790119575
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true,
+        "sag": false
+      },
+      "ok": false
+    },
+    {
+      "name": "torus",
+      "policy": "fixed",
+      "ordinary_nodes": 33856,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 33856,
+      "frozen_open": 0,
+      "volume": 9865.768785638158,
+      "occt": 9869.604401089357,
+      "relative": 0.0003886290975122497,
+      "raw": "torus fixed 33856 0 0 33856 0 9865.768785638158 0.004372720269314456 0.0043719070098529045",
+      "sag": [
+        0.004372720269314456,
+        0.0043719070098529045
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "torus",
+      "policy": "chord",
+      "ordinary_nodes": 576,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 20736,
+      "frozen_open": 0,
+      "volume": 9863.342546195605,
+      "occt": 9869.604401089357,
+      "relative": 0.0006344585496315114,
+      "raw": "torus chord 576 0 0 20736 0 9863.342546195605 0.25401812356818265 0.007137203975628559",
+      "sag": [
+        0.25401812356818265,
+        0.007137203975628559
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true,
+        "sag": false
+      },
+      "ok": false
+    },
+    {
+      "name": "torus",
+      "policy": "angle",
+      "ordinary_nodes": 576,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 32400,
+      "frozen_open": 0,
+      "volume": 9865.596447711769,
+      "occt": 9869.604401089357,
+      "relative": 0.00040609058020046884,
+      "raw": "torus angle 576 0 0 32400 0 9865.596447711769 0.25401812356818265 0.004568333018402093",
+      "sag": [
+        0.25401812356818265,
+        0.004568333018402093
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "torus",
+      "policy": "both",
+      "ordinary_nodes": 576,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 65536,
+      "frozen_open": 0,
+      "volume": 9867.622767227951,
+      "occt": 9869.604401089357,
+      "relative": 0.000200781488383317,
+      "raw": "torus both 576 0 0 65536 0 9867.622767227951 0.25401812356818265 0.0022587463335232982",
+      "sag": [
+        0.25401812356818265,
+        0.0022587463335232982
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true,
+        "sag": false
+      },
+      "ok": false
+    },
+    {
+      "name": "plate",
+      "policy": "fixed",
+      "ordinary_nodes": 290,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 290,
+      "frozen_open": 0,
+      "volume": 50332.53454662095,
+      "occt": 50332.03552627691,
+      "relative": 9.914567110635986e-06,
+      "raw": "plate fixed 290 0 0 290 0 50332.53454662095 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "plate",
+      "policy": "chord",
+      "ordinary_nodes": 290,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 290,
+      "frozen_open": 0,
+      "volume": 50332.53454662095,
+      "occt": 50332.03552627691,
+      "relative": 9.914567110635986e-06,
+      "raw": "plate chord 290 0 0 290 0 50332.53454662095 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "plate",
+      "policy": "angle",
+      "ordinary_nodes": 290,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 290,
+      "frozen_open": 0,
+      "volume": 50332.53454662095,
+      "occt": 50332.03552627691,
+      "relative": 9.914567110635986e-06,
+      "raw": "plate angle 290 0 0 290 0 50332.53454662095 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "plate",
+      "policy": "both",
+      "ordinary_nodes": 772,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 572,
+      "frozen_open": 0,
+      "volume": 50332.16029065314,
+      "occt": 50332.03552627691,
+      "relative": 2.4788263564001767e-06,
+      "raw": "plate both 772 0 0 572 0 50332.16029065314 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "tube",
+      "policy": "fixed",
+      "ordinary_nodes": 912,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 912,
+      "frozen_open": 0,
+      "volume": 36189.14656325418,
+      "occt": 36191.14736935442,
+      "relative": 5.528440642732502e-05,
+      "raw": "tube fixed 912 0 0 912 0 36189.14656325418 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "tube",
+      "policy": "chord",
+      "ordinary_nodes": 912,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 912,
+      "frozen_open": 0,
+      "volume": 36189.14656325418,
+      "occt": 36191.14736935442,
+      "relative": 5.528440642732502e-05,
+      "raw": "tube chord 912 0 0 912 0 36189.14656325418 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "tube",
+      "policy": "angle",
+      "ordinary_nodes": 912,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 912,
+      "frozen_open": 0,
+      "volume": 36189.14656325418,
+      "occt": 36191.14736935442,
+      "relative": 5.528440642732502e-05,
+      "raw": "tube angle 912 0 0 912 0 36189.14656325418 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "tube",
+      "policy": "both",
+      "ordinary_nodes": 1356,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 1194,
+      "frozen_open": 0,
+      "volume": 36188.772307286396,
+      "occt": 36191.14736935442,
+      "relative": 6.562549796451655e-05,
+      "raw": "tube both 1356 0 0 1194 0 36188.772307286396 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "offset",
+      "policy": "fixed",
+      "ordinary_nodes": 912,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 912,
+      "frozen_open": 0,
+      "volume": 36189.1465632542,
+      "occt": 36191.147369354425,
+      "relative": 5.528440642688093e-05,
+      "raw": "offset fixed 912 0 0 912 0 36189.1465632542 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "offset",
+      "policy": "chord",
+      "ordinary_nodes": 912,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 912,
+      "frozen_open": 0,
+      "volume": 36189.1465632542,
+      "occt": 36191.147369354425,
+      "relative": 5.528440642688093e-05,
+      "raw": "offset chord 912 0 0 912 0 36189.1465632542 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "offset",
+      "policy": "angle",
+      "ordinary_nodes": 912,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 912,
+      "frozen_open": 0,
+      "volume": 36189.1465632542,
+      "occt": 36191.147369354425,
+      "relative": 5.528440642688093e-05,
+      "raw": "offset angle 912 0 0 912 0 36189.1465632542 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "offset",
+      "policy": "both",
+      "ordinary_nodes": 1356,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 1194,
+      "frozen_open": 0,
+      "volume": 36188.77230728653,
+      "occt": 36191.147369354425,
+      "relative": 6.562549796107486e-05,
+      "raw": "offset both 1356 0 0 1194 0 36188.77230728653 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    }
+  ],
+  "corrected": [
+    {
+      "name": "box",
+      "policy": "fixed",
+      "ordinary_nodes": 8,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 8,
+      "frozen_open": 0,
+      "volume": 51840.0,
+      "occt": 51840.0,
+      "relative": 0.0,
+      "raw": "box fixed 8 0 0 8 0 51840 0 0 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "box",
+      "policy": "chord",
+      "ordinary_nodes": 8,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 8,
+      "frozen_open": 0,
+      "volume": 51840.0,
+      "occt": 51840.0,
+      "relative": 0.0,
+      "raw": "box chord 8 0 0 8 0 51840 0 0 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "box",
+      "policy": "angle",
+      "ordinary_nodes": 8,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 8,
+      "frozen_open": 0,
+      "volume": 51840.0,
+      "occt": 51840.0,
+      "relative": 0.0,
+      "raw": "box angle 8 0 0 8 0 51840 0 0 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "box",
+      "policy": "both",
+      "ordinary_nodes": 8,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 8,
+      "frozen_open": 0,
+      "volume": 51840.0,
+      "occt": 51840.0,
+      "relative": 0.0,
+      "raw": "box both 8 0 0 8 0 51840 0 0 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "prism",
+      "policy": "fixed",
+      "ordinary_nodes": 14,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 14,
+      "frozen_open": 0,
+      "volume": 32836.92226365726,
+      "occt": 32836.92226365725,
+      "relative": 2.220446049250313e-16,
+      "raw": "prism fixed 14 0 0 14 0 32836.92226365726 0 0 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "prism",
+      "policy": "chord",
+      "ordinary_nodes": 14,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 14,
+      "frozen_open": 0,
+      "volume": 32836.92226365726,
+      "occt": 32836.92226365725,
+      "relative": 2.220446049250313e-16,
+      "raw": "prism chord 14 0 0 14 0 32836.92226365726 0 0 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "prism",
+      "policy": "angle",
+      "ordinary_nodes": 14,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 14,
+      "frozen_open": 0,
+      "volume": 32836.92226365726,
+      "occt": 32836.92226365725,
+      "relative": 2.220446049250313e-16,
+      "raw": "prism angle 14 0 0 14 0 32836.92226365726 0 0 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "prism",
+      "policy": "both",
+      "ordinary_nodes": 14,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 14,
+      "frozen_open": 0,
+      "volume": 32836.92226365726,
+      "occt": 32836.92226365725,
+      "relative": 2.220446049250313e-16,
+      "raw": "prism both 14 0 0 14 0 32836.92226365726 0 0 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "cylinder",
+      "policy": "fixed",
+      "ordinary_nodes": 258,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 258,
+      "frozen_open": 0,
+      "volume": 37683.97388345719,
+      "occt": 37699.11184307752,
+      "relative": 0.0004015468503166808,
+      "raw": "cylinder fixed 258 0 0 258 0 37683.97388345719 0.006024277543382084 0.0060236260759189975 0.049087433438256944 0.04908738521234132",
+      "sag": [
+        0.006024277543382084,
+        0.0060236260759189975
+      ],
+      "angle": [
+        0.049087433438256944,
+        0.04908738521234132
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "cylinder",
+      "policy": "chord",
+      "ordinary_nodes": 202,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 202,
+      "frozen_open": 0,
+      "volume": 37674.31171758803,
+      "occt": 37699.11184307752,
+      "relative": 0.0006578437601584275,
+      "raw": "cylinder chord 202 0 0 202 0 37674.31171758803 0.009869205829204475 0.009868792685370664 0.0628318682275717 0.06283185307179728",
+      "sag": [
+        0.009869205829204475,
+        0.009868792685370664
+      ],
+      "angle": [
+        0.0628318682275717,
+        0.06283185307179728
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true,
+        "sag": true
+      },
+      "ok": true
+    },
+    {
+      "name": "cylinder",
+      "policy": "angle",
+      "ordinary_nodes": 254,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 254,
+      "frozen_open": 0,
+      "volume": 37683.48955948713,
+      "occt": 37699.11184307752,
+      "relative": 0.00041439394263231843,
+      "raw": "cylinder angle 254 0 0 254 0 37683.48955948713 0.006216981249899334 0.006216359983678643 0.049866590740650814 0.04986655005698195",
+      "sag": [
+        0.006216981249899334,
+        0.006216359983678643
+      ],
+      "angle": [
+        0.049866590740650814,
+        0.04986655005698195
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true,
+        "angle": true
+      },
+      "ok": true
+    },
+    {
+      "name": "cylinder",
+      "policy": "both",
+      "ordinary_nodes": 448,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 448,
+      "frozen_open": 0,
+      "volume": 37694.1240016242,
+      "occt": 37699.11184307752,
+      "relative": 0.00013230660377561154,
+      "raw": "cylinder both 448 0 0 448 0 37694.1240016242 0.0019855499267578125 0.001984645009748931 0.028175775585110887 0.02817571886627769",
+      "sag": [
+        0.0019855499267578125,
+        0.001984645009748931
+      ],
+      "angle": [
+        0.028175775585110887,
+        0.02817571886627769
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true,
+        "sag": true,
+        "angle": true
+      },
+      "ok": true
+    },
+    {
+      "name": "cone",
+      "policy": "fixed",
+      "ordinary_nodes": 258,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 258,
+      "frozen_open": 0,
+      "volume": 18496.550514463455,
+      "occt": 18503.980729643878,
+      "relative": 0.00040154685032278703,
+      "raw": "cone fixed 258 0 0 258 0 18496.550514463455 0.006024277543382084 0.0060236260759189975 0.04503973564850045 0.045039691400648826",
+      "sag": [
+        0.006024277543382084,
+        0.0060236260759189975
+      ],
+      "angle": [
+        0.04503973564850045,
+        0.045039691400648826
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "cone",
+      "policy": "chord",
+      "ordinary_nodes": 202,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 202,
+      "frozen_open": 0,
+      "volume": 18491.808001382782,
+      "occt": 18503.980729643878,
+      "relative": 0.0006578437601588716,
+      "raw": "cone chord 202 0 0 202 0 18491.808001382782 0.009869205829204475 0.009868792685370664 0.05765024127693458 0.05765022051273812",
+      "sag": [
+        0.009869205829204475,
+        0.009868792685370664
+      ],
+      "angle": [
+        0.05765024127693458,
+        0.05765022051273812
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true,
+        "sag": true
+      },
+      "ok": true
+    },
+    {
+      "name": "cone",
+      "policy": "angle",
+      "ordinary_nodes": 254,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 254,
+      "frozen_open": 0,
+      "volume": 18496.312792114884,
+      "occt": 18503.980729643878,
+      "relative": 0.0004143939426346499,
+      "raw": "cone angle 254 0 0 254 0 18496.312792114884 0.006216981249899334 0.006216359983678643 0.04575463056368043 0.04575458388964085",
+      "sag": [
+        0.006216981249899334,
+        0.006216359983678643
+      ],
+      "angle": [
+        0.04575463056368043,
+        0.04575458388964085
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true,
+        "angle": true
+      },
+      "ok": true
+    },
+    {
+      "name": "cone",
+      "policy": "both",
+      "ordinary_nodes": 448,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 448,
+      "frozen_open": 0,
+      "volume": 18501.53253079721,
+      "occt": 18503.980729643878,
+      "relative": 0.00013230660377561154,
+      "raw": "cone both 448 0 0 448 0 18501.53253079721 0.0019855499267578125 0.001984645009748931 0.025852706182645572 0.025852654140777753",
+      "sag": [
+        0.0019855499267578125,
+        0.001984645009748931
+      ],
+      "angle": [
+        0.025852706182645572,
+        0.025852654140777753
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true,
+        "sag": true,
+        "angle": true
+      },
+      "ok": true
+    },
+    {
+      "name": "reverse",
+      "policy": "fixed",
+      "ordinary_nodes": 258,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 258,
+      "frozen_open": 0,
+      "volume": 18496.550514463455,
+      "occt": 18503.98072964388,
+      "relative": 0.0004015468503230091,
+      "raw": "reverse fixed 258 0 0 258 0 18496.550514463455 0.006024277543382084 0.0060236260759189975 0.04503973564850045 0.045039691400648826",
+      "sag": [
+        0.006024277543382084,
+        0.0060236260759189975
+      ],
+      "angle": [
+        0.04503973564850045,
+        0.045039691400648826
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "reverse",
+      "policy": "chord",
+      "ordinary_nodes": 202,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 202,
+      "frozen_open": 0,
+      "volume": 18491.808001382782,
+      "occt": 18503.98072964388,
+      "relative": 0.0006578437601589826,
+      "raw": "reverse chord 202 0 0 202 0 18491.808001382782 0.009869205829204475 0.009868792685370664 0.05765024127693458 0.05765022051273812",
+      "sag": [
+        0.009869205829204475,
+        0.009868792685370664
+      ],
+      "angle": [
+        0.05765024127693458,
+        0.05765022051273812
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true,
+        "sag": true
+      },
+      "ok": true
+    },
+    {
+      "name": "reverse",
+      "policy": "angle",
+      "ordinary_nodes": 254,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 254,
+      "frozen_open": 0,
+      "volume": 18496.312792114884,
+      "occt": 18503.98072964388,
+      "relative": 0.00041439394263487195,
+      "raw": "reverse angle 254 0 0 254 0 18496.312792114884 0.006216981249899334 0.006216359983678643 0.04575463056368043 0.04575458388964085",
+      "sag": [
+        0.006216981249899334,
+        0.006216359983678643
+      ],
+      "angle": [
+        0.04575463056368043,
+        0.04575458388964085
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true,
+        "angle": true
+      },
+      "ok": true
+    },
+    {
+      "name": "reverse",
+      "policy": "both",
+      "ordinary_nodes": 448,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 448,
+      "frozen_open": 0,
+      "volume": 18501.53253079721,
+      "occt": 18503.98072964388,
+      "relative": 0.0001323066037758336,
+      "raw": "reverse both 448 0 0 448 0 18501.53253079721 0.0019855499267578125 0.001984645009748931 0.025852706182645572 0.025852654140777753",
+      "sag": [
+        0.0019855499267578125,
+        0.001984645009748931
+      ],
+      "angle": [
+        0.025852706182645572,
+        0.025852654140777753
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true,
+        "sag": true,
+        "angle": true
+      },
+      "ok": true
+    },
+    {
+      "name": "point",
+      "policy": "fixed",
+      "ordinary_nodes": 130,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 130,
+      "frozen_open": 0,
+      "volume": 12561.324627819,
+      "occt": 12566.370614359173,
+      "relative": 0.00040154685032189885,
+      "raw": "point fixed 130 0 0 130 0 12561.324627819 0.006024277543382084 0.00602362607592255 0.04084195151316813 0.04084191139050111",
+      "sag": [
+        0.006024277543382084,
+        0.00602362607592255
+      ],
+      "angle": [
+        0.04084195151316813,
+        0.04084191139050111
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "point",
+      "policy": "chord",
+      "ordinary_nodes": 102,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 102,
+      "frozen_open": 0,
+      "volume": 12558.103905862668,
+      "occt": 12566.370614359173,
+      "relative": 0.0006578437601593157,
+      "raw": "point chord 102 0 0 102 0 12558.103905862668 0.009869205829204475 0.00986879268537777 0.05227662773858887 0.05227661513013781",
+      "sag": [
+        0.009869205829204475,
+        0.00986879268537777
+      ],
+      "angle": [
+        0.05227662773858887,
+        0.05227661513013781
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true,
+        "sag": true
+      },
+      "ok": true
+    },
+    {
+      "name": "point",
+      "policy": "angle",
+      "ordinary_nodes": 128,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 128,
+      "frozen_open": 0,
+      "volume": 12561.16318649568,
+      "occt": 12566.370614359173,
+      "relative": 0.0004143939426347609,
+      "raw": "point angle 128 0 0 128 0 12561.16318649568 0.006216981249899334 0.006216359983682196 0.04149018851928488 0.041490154671664725",
+      "sag": [
+        0.006216981249899334,
+        0.006216359983682196
+      ],
+      "angle": [
+        0.04149018851928488,
+        0.041490154671664725
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true,
+        "angle": true
+      },
+      "ok": true
+    },
+    {
+      "name": "point",
+      "policy": "both",
+      "ordinary_nodes": 225,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 225,
+      "frozen_open": 0,
+      "volume": 12564.708000541394,
+      "occt": 12566.370614359173,
+      "relative": 0.00013230660377627768,
+      "raw": "point both 225 0 0 225 0 12564.708000541394 0.0019855499267578125 0.0019846450097524837 0.023443423749713407 0.0234433765582327",
+      "sag": [
+        0.0019855499267578125,
+        0.0019846450097524837
+      ],
+      "angle": [
+        0.023443423749713407,
+        0.0234433765582327
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true,
+        "sag": true,
+        "angle": true
+      },
+      "ok": true
+    },
+    {
+      "name": "sphere",
+      "policy": "fixed",
+      "ordinary_nodes": 9602,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 9602,
+      "frozen_open": 0,
+      "volume": 33482.55846590647,
+      "occt": 33510.321638291134,
+      "relative": 0.0008284961476746622,
+      "raw": "sphere fixed 9602 0 0 9602 0 33482.55846590647 0.010291853946991836 0.010291430018764203 0.06416329980331503 0.06416326909581963",
+      "sag": [
+        0.010291853946991836,
+        0.010291430018764203
+      ],
+      "angle": [
+        0.06416329980331503,
+        0.06416326909581963
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "sphere",
+      "policy": "chord",
+      "ordinary_nodes": 9942,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 9942,
+      "frozen_open": 0,
+      "volume": 33482.99376377219,
+      "occt": 33510.321638291134,
+      "relative": 0.0008155061838535094,
+      "raw": "sphere chord 9942 0 0 9942 0 33482.99376377219 0.00978851318359375 0.009787734800266179 0.0625732889147601 0.06257326341413359",
+      "sag": [
+        0.00978851318359375,
+        0.009787734800266179
+      ],
+      "angle": [
+        0.0625732889147601,
+        0.06257326341413359
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true,
+        "sag": true
+      },
+      "ok": true
+    },
+    {
+      "name": "sphere",
+      "policy": "angle",
+      "ordinary_nodes": 15933,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 15933,
+      "frozen_open": 0,
+      "volume": 33493.235899998086,
+      "occt": 33510.321638291134,
+      "relative": 0.0005098649448211923,
+      "raw": "sphere angle 15933 0 0 15933 0 33493.235899998086 0.006125857069452678 0.006124914995339736 0.049498436961765334 0.04949839448870574",
+      "sag": [
+        0.006125857069452678,
+        0.006124914995339736
+      ],
+      "angle": [
+        0.049498436961765334,
+        0.04949839448870574
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true,
+        "angle": true
+      },
+      "ok": true
+    },
+    {
+      "name": "sphere",
+      "policy": "both",
+      "ordinary_nodes": 49614,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 49614,
+      "frozen_open": 0,
+      "volume": 33504.80183327776,
+      "occt": 33510.321638291134,
+      "relative": 0.0001647195473967189,
+      "raw": "sphere both 49614 0 0 49614 0 33504.80183327776 0.0019775008651912174 0.001976604605896881 0.028118624472317232 0.02811858577379598",
+      "sag": [
+        0.0019775008651912174,
+        0.001976604605896881
+      ],
+      "angle": [
+        0.028118624472317232,
+        0.02811858577379598
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true,
+        "sag": true,
+        "angle": true
+      },
+      "ok": true
+    },
+    {
+      "name": "torus",
+      "policy": "fixed",
+      "ordinary_nodes": 33856,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 33856,
+      "frozen_open": 0,
+      "volume": 9865.768785638158,
+      "occt": 9869.604401089357,
+      "relative": 0.0003886290975122497,
+      "raw": "torus fixed 33856 0 0 33856 0 9865.768785638158 0.004372720269314456 0.0043719070098529045 0.04828754102787236 0.04828751222323079",
+      "sag": [
+        0.004372720269314456,
+        0.0043719070098529045
+      ],
+      "angle": [
+        0.04828754102787236,
+        0.04828751222323079
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "torus",
+      "policy": "chord",
+      "ordinary_nodes": 20736,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 20736,
+      "frozen_open": 0,
+      "volume": 9863.342546195605,
+      "occt": 9869.604401089357,
+      "relative": 0.0006344585496315114,
+      "raw": "torus chord 20736 0 0 20736 0 9863.342546195605 0.007137835436919815 0.007137203975628559 0.061696949978388795 0.06169691414021265",
+      "sag": [
+        0.007137835436919815,
+        0.007137203975628559
+      ],
+      "angle": [
+        0.061696949978388795,
+        0.06169691414021265
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true,
+        "sag": true
+      },
+      "ok": true
+    },
+    {
+      "name": "torus",
+      "policy": "angle",
+      "ordinary_nodes": 32400,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 32400,
+      "frozen_open": 0,
+      "volume": 9865.596447711769,
+      "occt": 9869.604401089357,
+      "relative": 0.00040609058020046884,
+      "raw": "torus angle 32400 0 0 32400 0 9865.596447711769 0.004569233104154691 0.004568333018402093 0.049360378991069764 0.049360352393796124",
+      "sag": [
+        0.004569233104154691,
+        0.004568333018402093
+      ],
+      "angle": [
+        0.049360378991069764,
+        0.049360352393796124
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true,
+        "angle": true
+      },
+      "ok": true
+    },
+    {
+      "name": "torus",
+      "policy": "both",
+      "ordinary_nodes": 99856,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 99856,
+      "frozen_open": 0,
+      "volume": 9868.30380881795,
+      "occt": 9869.604401089357,
+      "relative": 0.00013177754837512268,
+      "raw": "torus both 99856 0 0 99856 0 9868.30380881795 0.001483296395866418 0.001482477866438181 0.028118626047898356 0.02811858577379623",
+      "sag": [
+        0.001483296395866418,
+        0.001482477866438181
+      ],
+      "angle": [
+        0.028118626047898356,
+        0.02811858577379623
+      ],
+      "checks": {
+        "closure": true,
+        "volume": true,
+        "sag": true,
+        "angle": true
+      },
+      "ok": true
+    },
+    {
+      "name": "plate",
+      "policy": "fixed",
+      "ordinary_nodes": 290,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 290,
+      "frozen_open": 0,
+      "volume": 50332.53454662095,
+      "occt": 50332.03552627691,
+      "relative": 9.914567110635986e-06,
+      "raw": "plate fixed 290 0 0 290 0 50332.53454662095 0 0 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "plate",
+      "policy": "chord",
+      "ordinary_nodes": 290,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 290,
+      "frozen_open": 0,
+      "volume": 50332.53454662095,
+      "occt": 50332.03552627691,
+      "relative": 9.914567110635986e-06,
+      "raw": "plate chord 290 0 0 290 0 50332.53454662095 0 0 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "plate",
+      "policy": "angle",
+      "ordinary_nodes": 290,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 290,
+      "frozen_open": 0,
+      "volume": 50332.53454662095,
+      "occt": 50332.03552627691,
+      "relative": 9.914567110635986e-06,
+      "raw": "plate angle 290 0 0 290 0 50332.53454662095 0 0 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "plate",
+      "policy": "both",
+      "ordinary_nodes": 772,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 572,
+      "frozen_open": 0,
+      "volume": 50332.16029065314,
+      "occt": 50332.03552627691,
+      "relative": 2.4788263564001767e-06,
+      "raw": "plate both 772 0 0 572 0 50332.16029065314 0 0 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "tube",
+      "policy": "fixed",
+      "ordinary_nodes": 912,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 912,
+      "frozen_open": 0,
+      "volume": 36189.14656325418,
+      "occt": 36191.14736935442,
+      "relative": 5.528440642732502e-05,
+      "raw": "tube fixed 912 0 0 912 0 36189.14656325418 0 0 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "tube",
+      "policy": "chord",
+      "ordinary_nodes": 912,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 912,
+      "frozen_open": 0,
+      "volume": 36189.14656325418,
+      "occt": 36191.14736935442,
+      "relative": 5.528440642732502e-05,
+      "raw": "tube chord 912 0 0 912 0 36189.14656325418 0 0 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "tube",
+      "policy": "angle",
+      "ordinary_nodes": 912,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 912,
+      "frozen_open": 0,
+      "volume": 36189.14656325418,
+      "occt": 36191.14736935442,
+      "relative": 5.528440642732502e-05,
+      "raw": "tube angle 912 0 0 912 0 36189.14656325418 0 0 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "tube",
+      "policy": "both",
+      "ordinary_nodes": 1356,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 1194,
+      "frozen_open": 0,
+      "volume": 36188.772307286396,
+      "occt": 36191.14736935442,
+      "relative": 6.562549796451655e-05,
+      "raw": "tube both 1356 0 0 1194 0 36188.772307286396 0 0 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "offset",
+      "policy": "fixed",
+      "ordinary_nodes": 912,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 912,
+      "frozen_open": 0,
+      "volume": 36189.1465632542,
+      "occt": 36191.147369354425,
+      "relative": 5.528440642688093e-05,
+      "raw": "offset fixed 912 0 0 912 0 36189.1465632542 0 0 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "offset",
+      "policy": "chord",
+      "ordinary_nodes": 912,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 912,
+      "frozen_open": 0,
+      "volume": 36189.1465632542,
+      "occt": 36191.147369354425,
+      "relative": 5.528440642688093e-05,
+      "raw": "offset chord 912 0 0 912 0 36189.1465632542 0 0 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "offset",
+      "policy": "angle",
+      "ordinary_nodes": 912,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 912,
+      "frozen_open": 0,
+      "volume": 36189.1465632542,
+      "occt": 36191.147369354425,
+      "relative": 5.528440642688093e-05,
+      "raw": "offset angle 912 0 0 912 0 36189.1465632542 0 0 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    },
+    {
+      "name": "offset",
+      "policy": "both",
+      "ordinary_nodes": 1356,
+      "ordinary_open": 0,
+      "ordinary_multi": 0,
+      "frozen_nodes": 1194,
+      "frozen_open": 0,
+      "volume": 36188.77230728653,
+      "occt": 36191.147369354425,
+      "relative": 6.562549796107486e-05,
+      "raw": "offset both 1356 0 0 1194 0 36188.77230728653 0 0 0 0",
+      "checks": {
+        "closure": true,
+        "volume": true
+      },
+      "ok": true
+    }
+  ]
+}

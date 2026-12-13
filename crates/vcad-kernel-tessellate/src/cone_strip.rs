@@ -559,6 +559,16 @@ pub(super) fn register(
     }
 }
 
+pub(super) fn rim_radius(t: &Topology, ring: vcad_kernel_topo::LoopId, c: &ConeSurface) -> f64 {
+    let z = *c.axis.as_ref();
+    t.loop_half_edges(ring)
+        .map(|he| {
+            let d = t.vertices[t.half_edges[he].origin].point - c.apex;
+            (d.dot(z) * c.half_angle.tan()).abs()
+        })
+        .fold(0., f64::max)
+}
+
 // Keep the circular sag below 5e-5 of radius on both sides of a thin
 // tapered wall. Both cones and every adjacent cap need the same floor.
 pub(super) fn rim_params(
@@ -566,6 +576,21 @@ pub(super) fn rim_params(
     geom: &GeometryStore,
     mut params: super::TessellationParams,
 ) -> super::TessellationParams {
+    // On a plain frustum the two disk radii differ, but both disks
+    // have to match the larger ring used by the wall. Keep tolerance
+    // requests live for other surfaces and for interior refinement.
+    if params.chord_tolerance.is_some() && t.faces.len() == 3 {
+        for face in t.faces.values() {
+            let Some(c) = geom.surfaces[face.surface_index]
+                .as_any()
+                .downcast_ref::<ConeSurface>()
+            else {
+                continue;
+            };
+            let radius = rim_radius(t, face.outer_loop, c);
+            params.circle_segments = params.circle_segments_for_radius(radius);
+        }
+    }
     if !t.trim_stations.is_empty()
         && t.faces.values().any(|f| {
             f.inner_loops.len() >= 2 && geom.surfaces[f.surface_index].as_any().is::<ConeSurface>()

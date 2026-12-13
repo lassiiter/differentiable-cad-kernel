@@ -6174,6 +6174,19 @@ fn spherical_face_grid(
         )
     };
 
+    // On a closed sphere the longest edge spans both coordinates.
+    // Its central angle is at most hypot(du, dv). Budget half the
+    // squared angle to each direction after sizing the base circle.
+    let (n_lon, n_lat) = if is_sphere_seam(topo, face_id)
+        && (params.chord_tolerance.is_some() || params.angular_tolerance.is_some())
+    {
+        let n = (n_lon as f64 * std::f64::consts::SQRT_2).ceil() as usize;
+        let n = n.min(EXPLICIT_SEG_CEIL as usize);
+        (n, n_lat.max(n.div_ceil(2)))
+    } else {
+        (n_lon, n_lat)
+    };
+
     let mut mesh = TriangleMesh::new();
 
     // Helper to push a normal
@@ -8567,13 +8580,27 @@ fn toroidal_face_grid(
             .map(|he| topo.half_edges[he].origin)
             .all(|id| id == topo.half_edges[topo.loops[face.outer_loop].half_edge].origin)
     {
-        let limit = if params.circle_segments > ADAPTIVE_SEG_CEIL {
+        // Diagonal edges span both angles. Let the full grid apply
+        // the sqrt(2) factor after capping the base circle, as on the
+        // sphere. A closed torus has no shared boundary to resample.
+        let adaptive = params.chord_tolerance.is_some() || params.angular_tolerance.is_some();
+        let n_circ = if adaptive {
+            let t = surface
+                .as_any()
+                .downcast_ref::<vcad_kernel_geom::TorusSurface>()
+                .unwrap();
+            // The two radial sag bounds add: (R + r) + r.
+            let radius = t.major_radius.abs() * 0.5 + t.minor_radius.abs();
+            n_circ.max(params.circle_segments_for_radius(radius) as usize)
+        } else {
+            n_circ
+        };
+        let limit = if adaptive || params.circle_segments > ADAPTIVE_SEG_CEIL {
             EXPLICIT_SEG_CEIL
         } else {
             ADAPTIVE_SEG_CEIL
         };
-        (4 * (n_circ as f64 * std::f64::consts::SQRT_2 / 4.).ceil() as usize)
-            .min(limit as usize)
+        (4 * (n_circ as f64 * std::f64::consts::SQRT_2 / 4.).ceil() as usize).min(limit as usize)
     } else {
         n_circ
     };
@@ -10304,12 +10331,9 @@ fn refine_cap_interior(mesh: &mut TriangleMesh, segments: u32) {
 /// [`tessellate_brep`] with explicit parameters — e.g. a chord tolerance, so
 /// a large cylinder isn't drawn as a visible 32-gon.
 pub fn tessellate_brep_with(brep: &BRepSolid, params: TessellationParams) -> TriangleMesh {
-    // A tolerance is resolved to ONE count for the whole solid. Per-face
-    // counts left cracks: a cylinder's wall went dense while its disc caps
-    // kept the base count, and a cone's small cap disagreed with its rim
-    // (which samples at the larger radius). Half the largest bbox extent
-    // bounds every circle on the solid, so this count satisfies the
-    // tolerance everywhere; the fixed-count path is already watertight.
+    // Resolve shared boundaries to one count. A closed circle can
+    // contribute just one seam vertex, so the vertex bounds alone
+    // can underestimate its diameter or even collapse to a point.
     let requested = params;
     let mut interiors = Vec::new();
     let params = if params.chord_tolerance.is_some() || params.angular_tolerance.is_some() {
@@ -10321,11 +10345,27 @@ pub fn tessellate_brep_with(brep: &BRepSolid, params: TessellationParams) -> Tri
                 hi[k] = hi[k].max(p[k]);
             }
         }
-        let r = (0..3).map(|k| hi[k] - lo[k]).fold(0.0_f64, f64::max) * 0.5;
-        if r.is_finite() && r > 0.0 {
-            TessellationParams::from_segments(params.circle_segments_for_radius(r))
+        let mut r = (0..3).map(|k| hi[k] - lo[k]).fold(0.0_f64, f64::max) * 0.5;
+        let mut closed_grid = false;
+        for id in brep.topology.solid_faces(brep.solid_id) {
+            let f = &brep.topology.faces[id];
+            let s = brep.geometry.surfaces[f.surface_index].as_any();
+            if let Some(c) = s.downcast_ref::<vcad_kernel_geom::CylinderSurface>() {
+                r = r.max(c.radius.abs());
+            } else if let Some(c) = s.downcast_ref::<vcad_kernel_geom::ConeSurface>() {
+                r = r.max(cone_strip::rim_radius(&brep.topology, f.outer_loop, c));
+            } else if let Some(s) = s.downcast_ref::<vcad_kernel_geom::SphereSurface>() {
+                r = r.max(s.radius.abs());
+                closed_grid = is_sphere_seam(&brep.topology, id);
+            } else if let Some(t) = s.downcast_ref::<vcad_kernel_geom::TorusSurface>() {
+                r = r.max(t.major_radius.abs().max(t.minor_radius.abs()));
+                closed_grid = is_sphere_seam(&brep.topology, id);
+            }
+        }
+        if closed_grid && brep.topology.faces.len() == 1 {
+            params
         } else {
-            TessellationParams::from_segments(params.circle_segments)
+            TessellationParams::from_segments(params.circle_segments_for_radius(r))
         }
     } else {
         params
@@ -10883,6 +10923,35 @@ mod tests {
                 let p = precise[a as usize];
                 assert_eq!(precise[mid as usize], p + (precise[b as usize] - p) * t);
             }
+        }
+    }
+
+    #[test]
+    fn adaptive_primitive_seams() {
+        use crate::frozen::{capture_plan, evaluate_plan};
+        use vcad_kernel_primitives::make_torus;
+        let p = TessellationParams::from_tolerances(Some(0.01), None);
+        for (a, b) in [(7., 20.), (20., 7.)] {
+            let solid = make_cone(a, b, 30., 64);
+            let plan = capture_plan(&solid, &p).unwrap();
+            let m = evaluate_plan(&solid, &plan).unwrap();
+            assert_eq!(m.open_edge_count(), 0);
+            assert_eq!(
+                m.positions.len(),
+                2 * p.circle_segments_for_radius(20.) as usize + 2
+            );
+        }
+        for solid in [
+            make_cylinder(20., 30., 64),
+            make_sphere(20., 64),
+            make_torus(20., 5., 64),
+        ] {
+            let w = tessellate_brep_with(&solid, p);
+            let plan = capture_plan(&solid, &p).unwrap();
+            let m = evaluate_plan(&solid, &plan).unwrap();
+            assert!(w.boundary_edges().is_empty() && w.non_manifold_edges().is_empty());
+            assert_eq!(m.open_edge_count(), 0);
+            assert_eq!(w.num_vertices(), m.positions.len());
         }
     }
 

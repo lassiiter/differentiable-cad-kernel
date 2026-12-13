@@ -1,0 +1,58 @@
+{
+  "rust": {
+    "groups": 130,
+    "passed": 1109,
+    "failed": 0,
+    "ignored": 4,
+    "failed_tests": [],
+    "failures": [],
+    "errors": [],
+    "ignored_tests": [
+      "tests::diag_porkchop_boundary_edges",
+      "tests::diag_porkchop_fillet_trace",
+      "occt_void_reference_files",
+      "flywheel_hits_target_inertia_with_less_mass"
+    ]
+  },
+  "focused": {
+    "groups": 1,
+    "passed": 1,
+    "failed": 0,
+    "ignored": 0,
+    "failed_tests": [],
+    "failures": [],
+    "errors": [],
+    "ignored_tests": []
+  },
+  "repeated": {
+    "adaptive": {
+      "count": 48,
+      "sha256": "5f22f8380c794c9b56f53bdd95e2f4eb8b6bac59e1201acf289d9c51af5ff712"
+    },
+    "motion": {
+      "count": 48,
+      "sha256": "eb29915190b7d842810421262c690ae62872e624a6b6b9228d10ba7f50cd2d2d"
+    }
+  },
+  "tilt": {
+    "radial_failed": [
+      "cone 51.2 6.5 8 2.5 0.005 452 0 0 0.005001020628171204 452 0 0.004990770723736659 25100.07336563605",
+      "reverse 51.2 6.5 8 2.5 0.005 452 0 0 0.0050029233970008136 452 0 0.004990770723736659 25100.07336563617"
+    ],
+    "peak_occt": 0.004994274056991274
+  },
+  "scale": {
+    "fresh": [
+      8.342136115224719e-08,
+      1.8528810719065092e-06
+    ],
+    "geometric": [
+      2.6711965972481266e-13,
+      2.6711965972481266e-13
+    ],
+    "occt": [
+      0.0008155061838859279,
+      0.0008155061838859279
+    ]
+  }
+}

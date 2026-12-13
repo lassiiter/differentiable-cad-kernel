@@ -498,6 +498,18 @@ pub(crate) fn incidence_context(
             {
                 extensions.push((u, c));
             }
+            // A blind bore also splits a planar stock wall at its
+            // floor. The far end of the split lies on a transverse
+            // stock wall outside the floor's trimmed bounding box.
+            // Only extend the floor along its actual trace on the side.
+            let other = *cap.normal_dir.as_ref();
+            if other.dot(axis).abs() < 1e-10
+                && other.cross(n).norm() > 1e-8
+                && (p - q).dot(axis).abs() < 1e-8
+                && (p - q).dot(n).abs() < 1e-8
+            {
+                extensions.push((u, z));
+            }
         } else if let Some(wall) = cylinder(support) {
             // The inner cap's trace continues to the coaxial outer wall.
             if (p - q).dot(axis).abs() < 1e-8
@@ -896,6 +908,18 @@ pub(crate) fn carry_rhs(
         .unwrap_or(0.0))
 }
 
+/// The cylinder intersection grid and the u=0 seam can have different
+/// angular speeds. Use the support frame to select the material sample.
+pub(crate) fn cylinder_phase(
+    surface: &dyn vcad_kernel_geom::Surface,
+    x: &Point3,
+) -> Option<(usize, Vec3)> {
+    let c = surface.as_any().downcast_ref::<vcad_kernel_geom::CylinderSurface>()?;
+    let arm = c.axis.as_ref().cross(*x - c.center);
+    let seam = (arm - c.y_dir() * c.radius).norm() <= 1e-9 * c.radius;
+    Some((usize::from(seam), arm))
+}
+
 /// Carry completion for a topology vertex whose implicit and tangency rows
 /// leave directions unconstrained.
 ///
@@ -1018,6 +1042,12 @@ fn carry_rows(
     }
     free.into_iter()
         .map(|direction| {
+            let mut rhs = carry_rhs(surface, seeding.get(carrier), x, direction)?;
+            if let Some(rates) = seeding.cylinder_phase.get(&carrier) {
+                if let Some((slot, arm)) = cylinder_phase(surface, x) {
+                    rhs += rates[slot] * direction.dot(arm);
+                }
+            }
             Ok((
                 RowSource::Carry {
                     surface: carrier,
@@ -1025,7 +1055,7 @@ fn carry_rows(
                 },
                 ConstraintRow {
                     gradient: direction,
-                    rhs: carry_rhs(surface, seeding.get(carrier), x, direction)?,
+                    rhs,
                 },
             ))
         })

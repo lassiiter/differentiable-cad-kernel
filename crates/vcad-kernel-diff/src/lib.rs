@@ -311,6 +311,7 @@ pub enum SurfaceSeed {
 #[derive(Debug, Clone, Default)]
 pub struct ParamSeeding {
     seeds: BTreeMap<usize, Vec<SurfaceSeed>>,
+    cylinder_phase: BTreeMap<usize, [f64; 2]>,
 }
 
 impl ParamSeeding {
@@ -324,6 +325,15 @@ impl ParamSeeding {
     pub fn seed(&mut self, surface_index: usize, seed: SurfaceSeed) -> &mut Self {
         self.seeds.entry(surface_index).or_default().push(seed);
         self
+    }
+
+    /// Add angular rates (radians per unit parameter) for topological
+    /// samples of a cylindrical trim and its reference seam. These
+    /// supplement the support's rotation only in material carry rows.
+    pub fn seed_cylinder_phase(&mut self, surface: usize, trim: f64, seam: f64) {
+        let rates = self.cylinder_phase.entry(surface).or_default();
+        rates[0] += trim;
+        rates[1] += seam;
     }
 
     /// The seeds for a surface index (empty = θ-independent).

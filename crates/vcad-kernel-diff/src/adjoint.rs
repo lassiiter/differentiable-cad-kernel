@@ -65,6 +65,8 @@ pub struct SurfaceCotangent {
     /// ∂J/∂(angular velocity): contract with a
     /// [`SurfaceSeed::Rotate`]'s `angular_velocity`.
     pub rotate: Vec3,
+    /// Trim and reference seam phase derivatives on cylindrical supports.
+    pub cylinder_phase: [f64; 2],
     /// ∂J/∂(radius rate): contract with a [`SurfaceSeed::CylinderRadius`] /
     /// [`SurfaceSeed::SphereRadius`] rate. Zero for kinds without a radius.
     pub radius: f64,
@@ -130,6 +132,12 @@ fn contract_map(map: &BTreeMap<usize, SurfaceCotangent>, seeding: &ParamSeeding)
     let mut total = 0.0;
     let mut scale = 0.0_f64;
     for (&sidx, cot) in map {
+        if let Some(rates) = seeding.cylinder_phase.get(&sidx) {
+            for (weight, rate) in cot.cylinder_phase.iter().zip(rates) {
+                total += weight * rate;
+                scale = scale.max(rate.abs());
+            }
+        }
         for seed in seeding.get(sidx) {
             let term = match *seed {
                 SurfaceSeed::Translate { velocity } => {
@@ -521,6 +529,11 @@ fn accumulate_row(
     let cot = cots.entry(sidx).or_default();
     cot.translate += translate * lambda;
     cot.rotate += rotate * lambda;
+    if let RowSource::Carry { direction, .. } = *source {
+        if let Some((slot, arm)) = crate::seam::cylinder_phase(surf, x) {
+            cot.cylinder_phase[slot] += lambda * direction.dot(arm);
+        }
+    }
     for &(seed, slot) in scalar_bases(kind) {
         let col = row_rhs_column(brep, source, seed, x)?;
         cot.add_scalar(slot, col * lambda);

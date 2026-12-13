@@ -47,6 +47,8 @@ struct SurfDeriv {
     vel: Vec3,
     omega: Vec3,
     cyl_r: f64,
+    // Axial rotation already present when the Boolean sampled its trims.
+    tool_spin: f64,
     sph_r: f64,
     cone_a: f64,
     torus_maj: f64,
@@ -529,7 +531,7 @@ fn surfaces_identical(a: &dyn Surface, b: &dyn Surface) -> bool {
 }
 
 /// Convert a node's `Vec<SurfDeriv>` into `ParamSeeding` for `vcad-kernel-diff`.
-fn derivs_to_seeding(brep: &BRepSolid, derivs: &[SurfDeriv]) -> ParamSeeding {
+fn derivs_to_seeding(brep: &BRepSolid, derivs: &[SurfDeriv], boolean: bool) -> ParamSeeding {
     let mut seeding = ParamSeeding::new();
     let split = vcad_kernel_tessellate::frozen::split_torus_frames(brep);
     for (sidx, (surf, d0)) in brep.geometry.surfaces.iter().zip(derivs).enumerate() {
@@ -555,7 +557,14 @@ fn derivs_to_seeding(brep: &BRepSolid, derivs: &[SurfDeriv]) -> ParamSeeding {
                 if let Some(c) = surf.as_any().downcast_ref::<CylinderSurface>() {
                     let a = *c.axis.as_ref();
                     d.vel -= a * d.vel.dot(a);
-                    d.omega -= a * d.omega.dot(a);
+                    let spin = d.omega.dot(a);
+                    if boolean && (spin != 0. || d.tool_spin != 0.) {
+                        // Boolean stations are sampled before the output
+                        // transforms. Only the reference seam also tracks
+                        // the tool's own rotation about its axis.
+                        seeding.seed_cylinder_phase(sidx, spin - d.tool_spin, spin);
+                    }
+                    d.omega -= a * spin;
                 }
             }
             SurfaceKind::Cone => {
@@ -1140,6 +1149,7 @@ fn synthesize_param_analytical(
                                         vel: prev.vel * sx.real + c.center.coords() * sx.dual,
                                         omega: prev.omega,
                                         cyl_r: sx.real * prev.cyl_r + sx.dual * c.radius,
+                                        tool_spin: prev.tool_spin,
                                         ..SurfDeriv::default()
                                     });
                                 }
@@ -1259,6 +1269,7 @@ fn synthesize_param_analytical(
                             out.push(SurfDeriv {
                                 vel: pout_d.dual(),
                                 omega: omega_m - mat3_mul_vec(&m_mat, prev.omega),
+                                tool_spin: -prev.tool_spin,
                                 ..prev
                             });
                         }
@@ -1335,7 +1346,12 @@ fn synthesize_param_analytical(
                         break;
                     }
                     match chosen {
-                        Some(d) => out[sidx] = d,
+                        Some(mut d) => {
+                            if let Some(c) = c_surf.as_any().downcast_ref::<CylinderSurface>() {
+                                d.tool_spin = d.omega.dot(*c.axis.as_ref());
+                            }
+                            out[sidx] = d;
+                        }
                         None => {
                             ok = false;
                             break;
@@ -1638,8 +1654,22 @@ fn synthesize_param_analytical(
     let out_brep = base_solids[out_idx]
         .as_brep()
         .ok_or_else(|| CoreError::DegradedToMesh("output solid has no B-rep payload".into()))?;
+    // Check provenance even when k only enters after the Boolean
+    // and synthesis skipped both of its operands.
+    let mut source = out_idx;
+    let boolean = loop {
+        match &program.spec().nodes[source] {
+            NodeOp::Translate { target, .. }
+            | NodeOp::Rotate { target, .. }
+            | NodeOp::RotateAxis { target, .. }
+            | NodeOp::Scale { target, .. }
+            | NodeOp::Mirror { target, .. } => source = *target,
+            NodeOp::Union { .. } | NodeOp::Difference { .. } | NodeOp::Intersection { .. } => break true,
+            _ => break false,
+        }
+    };
     let seeding = match &node_derivs[out_idx] {
-        Some(d) => derivs_to_seeding(out_brep, d),
+        Some(d) => derivs_to_seeding(out_brep, d, boolean),
         None => ParamSeeding::new(),
     };
     Ok((seeding, stats))

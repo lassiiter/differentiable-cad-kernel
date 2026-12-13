@@ -227,8 +227,20 @@ fn acceleration_row(
         RowSource::Carry { surface: i, .. } => {
             let s = brep.geometry.surfaces[i].as_ref();
             let uv = invert_uv(s, x)?;
-            let (_, _, a) =
-                lift_surface_second(s, vel.get(i), acc.get(i))?.evaluate_with_acceleration(uv);
+            let mut v = std::borrow::Cow::Borrowed(vel.get(i));
+            let mut a = std::borrow::Cow::Borrowed(acc.get(i));
+            if let Some((slot, _)) = crate::seam::cylinder_phase(s, x) {
+                let rate = vel.cylinder_phase.get(&i).map_or(0., |r| r[slot]);
+                let drift = acc.cylinder_phase.get(&i).map_or(0., |r| r[slot]);
+                if rate != 0. || drift != 0. {
+                    let axis = *s.as_any().downcast_ref::<CylinderSurface>().unwrap().axis.as_ref();
+                    v.to_mut().push(crate::SurfaceSeed::Rotate { angular_velocity: axis * rate });
+                    a.to_mut().push(crate::SurfaceSeed::Rotate {
+                        angular_velocity: axis * drift + omega(i).cross(axis) * rate,
+                    });
+                }
+            }
+            let (_, _, a) = lift_surface_second(s, &v, &a)?.evaluate_with_acceleration(uv);
             gradient.dot(a)
         }
         RowSource::Tangency {

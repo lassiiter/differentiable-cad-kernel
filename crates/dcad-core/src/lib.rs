@@ -21,6 +21,86 @@ mod tests {
     use vcad_kernel_diff::volume_gradient;
     use vcad_kernel_math::Point3;
 
+    #[test]
+    fn bore_seam_and_trim_follow_distinct_rotations() {
+        let c = Expr::constant;
+        let p = Expr::param;
+        let program = Arc::new(Program::from_spec(ProgramSpec {
+            num_params: 4,
+            param_names: ["tool", "pose", "floor", "shift"].map(String::from).to_vec(),
+            nodes: vec![
+                NodeOp::Cube { sx: c(20.), sy: c(20.), sz: c(20.) },
+                NodeOp::Cylinder { radius: c(4.), height: c(24.), segments: 32 },
+                NodeOp::Rotate { target: 1, x_deg: c(0.), y_deg: c(0.), z_deg: p(0) },
+                NodeOp::Translate { target: 2, x: c(0.), y: c(0.), z: p(2) },
+                NodeOp::Difference { a: 0, b: 3 },
+                NodeOp::Rotate { target: 4, x_deg: c(11.), y_deg: c(23.), z_deg: p(1) },
+                NodeOp::Translate { target: 5, x: p(3), y: c(-5.), z: c(4.) },
+            ],
+            output: 6,
+        }).unwrap());
+        for floor in [-2., 7.5] {
+            let x = vec![12., -37., floor, 7.];
+            let cap = Capture::new(Arc::clone(&program), x.clone(), 96, 2, None).unwrap();
+            let weights: Vec<_> = (0..cap.positions().len()).map(|i| {
+                let (a, b) = (i as f64).sin_cos();
+                [a, b, a * b]
+            }).collect();
+            let (grad, _) = cap.backward(&weights, 1e-6).unwrap();
+            for k in 0..x.len() {
+                let delta = 1e-4;
+                let at = |step: f64| {
+                    let mut t = x.clone();
+                    t[k] += step;
+                    cap.evaluate_frozen_at(&t).unwrap()
+                };
+                let (lo, hi) = (at(-delta), at(delta));
+                let vel = cap.forward_velocities(k, 1e-6).unwrap();
+                let mut expected = 0.;
+                for i in 0..vel.len() {
+                    for j in 0..3 {
+                        let fd = (hi[i][j] - lo[i][j]) / (2. * delta);
+                        assert!((fd - vel[i][j]).abs() < 1e-7, "parameter {k} vertex {i} axis {j}");
+                        expected += weights[i][j] * fd;
+                    }
+                }
+                assert!((expected - grad[k]).abs() < 1e-7, "parameter {k}");
+            }
+        }
+    }
+
+    #[test]
+    fn sampled_bore_seam_has_centripetal_acceleration() {
+        use vcad_kernel::Solid;
+        use vcad_kernel_diff::{evaluate_with_second_derivative, ParamSeeding, SecondOrderSeeding};
+        use vcad_kernel_geom::SurfaceKind;
+        use vcad_kernel_tessellate::{frozen::capture_plan, TessellationParams};
+
+        let tool = Solid::cylinder(4., 24., 32).rotate(0., 0., 12.).translate(10., 10., -2.);
+        let part = Solid::cube(20., 20., 20.).difference(&tool);
+        let b = part.as_brep().unwrap();
+        let plan = capture_plan(b, &TessellationParams::from_segments(96)).unwrap();
+        let mut v = ParamSeeding::new();
+        for (i, s) in b.geometry.surfaces.iter().enumerate() {
+            if s.surface_type() == SurfaceKind::Cylinder {
+                v.seed_cylinder_phase(i, 0., 1.);
+            }
+        }
+        let result = evaluate_with_second_derivative(b, &plan, &SecondOrderSeeding::linear(v)).unwrap();
+        let (s, c) = 12_f64.to_radians().sin_cos();
+        let mut moving = 0;
+        for (i, p) in result.positions.iter().enumerate() {
+            let a = result.accelerations[i];
+            if (p.x - 10. - 4. * c).hypot(p.y - 10. - 4. * s) < 1e-8 {
+                moving += 1;
+                assert!((a.x + 4. * c).hypot(a.y + 4. * s) < 1e-8 && a.z.abs() < 1e-8);
+            } else {
+                assert!(a.norm() < 1e-8);
+            }
+        }
+        assert!(moving >= 2);
+    }
+
     fn filleted_drilled_box_program() -> Arc<Program> {
         // theta = [sx, sy, sz, r_fillet, r_hole, hole_x]
         let spec = ProgramSpec {

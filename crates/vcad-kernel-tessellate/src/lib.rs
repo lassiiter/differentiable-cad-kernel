@@ -7610,14 +7610,13 @@ fn conical_face_grid(
         .as_any()
         .downcast_ref::<vcad_kernel_geom::ConeSurface>()
     {
-        if face.inner_loops.len() >= 2
-            || (params.chord_tolerance.is_none() && params.angular_tolerance.is_none())
-        {
-            if let Some(mesh) = cone_strip::strip(
-                topo, geom, face_id, cone, params, reversed, precise.as_deref_mut(),
-            ) {
-                return mesh;
-            }
+        // Adaptive caps and their conical wall must share the same rays.
+        // The strip validates its trim stations and accounts for the
+        // requested resolution when building the shared grid.
+        if let Some(mesh) = cone_strip::strip(
+            topo, geom, face_id, cone, params, reversed, precise.as_deref_mut(),
+        ) {
+            return mesh;
         }
         if let Some(mesh) = tessellate_cone_sector_two_chain(cone, &verts, reversed) {
             return mesh;

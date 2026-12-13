@@ -1,0 +1,98 @@
+{
+  "baseline": {
+    "passed": 0,
+    "count": 36,
+    "open": [
+      320,
+      1200
+    ],
+    "failed": {
+      "volume": 36,
+      "velocity": 24,
+      "acceleration": 24,
+      "first": 20,
+      "second": 20
+    },
+    "peak": {
+      "volume": 0.006812916842032779,
+      "velocity": 20.000000000000007,
+      "acceleration": 20.000000000000007,
+      "first": 449.9059183541006,
+      "second": 15702.808269347472
+    }
+  },
+  "corrected": {
+    "passed": 48,
+    "count": 48,
+    "open": [
+      0,
+      0
+    ],
+    "failed": {
+      "volume": 0,
+      "velocity": 0,
+      "acceleration": 0,
+      "first": 0,
+      "second": 0
+    },
+    "peak": {
+      "volume": 2.37619873665329e-05,
+      "velocity": 1.1234667099445444e-14,
+      "acceleration": 2.6645352591003757e-14,
+      "first": 2.1425648292587117e-11,
+      "second": 9.135451654411023e-11
+    }
+  },
+  "motion": {
+    "exact_error": [
+      4.5883781132444454e-05,
+      0.00022418583731372208
+    ],
+    "fresh_error": [
+      1.8161138975106928e-07,
+      2.9031641217668047e-05
+    ],
+    "occt_error": [
+      4.583860182309745e-05,
+      0.00022458047797153233
+    ],
+    "occt_integral": [
+      1.8173228422200292e-07,
+      4.717537957913713e-06
+    ]
+  },
+  "mesh": {
+    "area": 1.2926584963546262e-05,
+    "boundary": 0.0006501703428333959,
+    "bad": 0
+  },
+  "samples": {
+    "candidate_to_occt": 168936,
+    "occt_to_candidate": 6859
+  },
+  "rust": {
+    "groups": 130,
+    "passed": 1108,
+    "failed": 0,
+    "ignored": 4,
+    "failed_tests": [],
+    "failures": [],
+    "errors": [],
+    "ignored_tests": [
+      "tests::diag_porkchop_boundary_edges",
+      "tests::diag_porkchop_fillet_trace",
+      "occt_void_reference_files",
+      "flywheel_hits_target_inertia_with_less_mass"
+    ]
+  },
+  "focused": {
+    "groups": 1,
+    "passed": 4,
+    "failed": 0,
+    "ignored": 0,
+    "failed_tests": [],
+    "failures": [],
+    "errors": [],
+    "ignored_tests": []
+  }
+}

@@ -183,7 +183,11 @@ fn build(
     // Match construction resolution while bounding the cost of
     // topology and downstream STEP reconstruction.
     // A complete cone wall extends these angular stations to the cap.
-    let minimum = if matches!(region, Region::Pocket | Region::Union) { 128 } else { 64 };
+    let minimum = if matches!(region, Region::Pocket | Region::Union) {
+        128
+    } else {
+        64
+    };
     let across = segments.clamp(minimum, 256) as usize;
     let along = across / 4;
     let mut back = Vec::new();
@@ -394,29 +398,35 @@ mod tests {
             frozen::{capture_plan, evaluate_plan},
             TessellationParams,
         };
-        let params = TessellationParams::from_segments(96);
-        for (a, b) in [(13., 19.), (19., 13.), (15., 17.)] {
-            for y in [-6., -2., 1.] {
-                let c = make_cone(a, b, 30., 64);
-                let t = tab(9., y, 10.);
-                let volume = |left, right, op| {
-                    let r = apply(left, right, op, 64).unwrap();
-                    let plan = capture_plan(&r, &params).unwrap();
-                    let mesh = evaluate_plan(&r, &plan).unwrap();
-                    assert_eq!(mesh.open_edge_count(), 0, "a={a} b={b} y={y} op={op:?}");
-                    let v = mesh.volume();
-                    assert!(v > 0.);
-                    v
-                };
-                let common = volume(&c, &t, BooleanOp::Intersection);
-                let outside = volume(&t, &c, BooleanOp::Difference);
-                let pocket = volume(&c, &t, BooleanOp::Difference);
-                let joined = volume(&t, &c, BooleanOp::Union);
-                let tool = 14. * 5. * 7.;
-                let stock = std::f64::consts::PI * (a * a + a * b + b * b) * 10.;
-                assert!((joined - pocket - tool).abs() < 1e-6);
-                assert!((common + outside - tool).abs() < 1e-6);
-                assert!(((pocket + common) / stock - 1.).abs() < 0.002);
+        for params in [
+            TessellationParams::from_segments(96),
+            TessellationParams::from_tolerances(Some(0.01), None),
+            TessellationParams::from_tolerances(None, Some(0.05)),
+            TessellationParams::from_tolerances(Some(0.002), Some(0.03)),
+        ] {
+            for (a, b) in [(13., 19.), (19., 13.), (15., 17.)] {
+                for y in [-6., -2., 1.] {
+                    let c = make_cone(a, b, 30., 64);
+                    let t = tab(9., y, 10.);
+                    let volume = |left, right, op| {
+                        let r = apply(left, right, op, 64).unwrap();
+                        let plan = capture_plan(&r, &params).unwrap();
+                        let mesh = evaluate_plan(&r, &plan).unwrap();
+                        assert_eq!(mesh.open_edge_count(), 0, "a={a} b={b} y={y} op={op:?}");
+                        let v = mesh.volume();
+                        assert!(v > 0.);
+                        v
+                    };
+                    let common = volume(&c, &t, BooleanOp::Intersection);
+                    let outside = volume(&t, &c, BooleanOp::Difference);
+                    let pocket = volume(&c, &t, BooleanOp::Difference);
+                    let joined = volume(&t, &c, BooleanOp::Union);
+                    let tool = 14. * 5. * 7.;
+                    let stock = std::f64::consts::PI * (a * a + a * b + b * b) * 10.;
+                    assert!((joined - pocket - tool).abs() < 1e-6);
+                    assert!((common + outside - tool).abs() < 1e-6);
+                    assert!(((pocket + common) / stock - 1.).abs() < 0.002);
+                }
             }
         }
     }

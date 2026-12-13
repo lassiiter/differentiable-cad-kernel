@@ -402,11 +402,7 @@ impl Grid {
         c: &ConeSurface,
         params: &super::TessellationParams,
     ) -> Option<Self> {
-        if t.trim_stations.is_empty()
-            || t.faces.len() != 8
-            || params.chord_tolerance.is_some()
-            || params.angular_tolerance.is_some()
-        {
+        if t.trim_stations.is_empty() || t.faces.len() != 8 {
             return None;
         }
         let face = &t.faces[wall];

@@ -7611,7 +7611,7 @@ fn conical_face_grid(
     {
         if params.chord_tolerance.is_none() && params.angular_tolerance.is_none() {
             if let Some(mesh) = cone_strip::strip(
-                topo, geom, face_id, cone, reversed, precise.as_deref_mut(),
+                topo, geom, face_id, cone, params, reversed, precise.as_deref_mut(),
             ) {
                 return mesh;
             }

@@ -102,6 +102,37 @@ impl CanonicalIndex {
     }
 }
 
+/// Meridian of a periodic conical wall trimmed by a rectangular opening.
+/// The seam is opposite the opening. Its direction is fixed relative to
+/// the transverse pair of station planes, independent of the cone chart.
+pub fn opening_meridian(b: &BRepSolid, wall: usize) -> Option<(usize, Vec3)> {
+    let t = &b.topology;
+    if t.trim_stations.is_empty() || t.faces.len() != 8 {
+        return None;
+    }
+    let c = b.geometry.surfaces[wall].as_any().downcast_ref::<ConeSurface>()?;
+    let face = t.faces.values().find(|f| f.surface_index == wall)?;
+    let &[hole] = face.inner_loops.as_slice() else { return None };
+    let seam = t.loop_vertices(face.outer_loop);
+    let &[a, b0, d, e] = seam.as_slice() else { return None };
+    if a != b0 || d != e || a == d {
+        return None;
+    }
+    let axis = *c.axis.as_ref();
+    let across = axis.cross(t.vertices[a].point - c.apex).normalize();
+    for he in t.loop_half_edges(hole) {
+        let id = t.half_edges[he].origin;
+        let Some(([_, plane], _)) = t.trim_stations.get(&id) else { continue };
+        let index = t.faces.get(*plane)?.surface_index;
+        let p = b.geometry.surfaces[index].as_any().downcast_ref::<vcad_kernel_geom::Plane>()?;
+        let normal = *p.normal_dir.as_ref();
+        if axis.dot(normal).abs() < 1e-10 && normal.cross(across).norm() < 1e-10 {
+            return Some((index, across));
+        }
+    }
+    None
+}
+
 /// A pair of half-turn torus patches on a circular fillet has an
 /// observable seam direction. A generic torus does not. Require both
 /// opposite meridians, the same underlying torus, opposite reference
@@ -788,6 +819,7 @@ pub struct FrozenPlan {
     // A bounded periodic strip places its interior directly in the
     // cylinder chart, including axial motion of its local origin.
     material_strips: Vec<bool>,
+    opening_directions: HashMap<u32, Vec3>,
     /// Node positions at the capture-time parameter value. Used to recover
     /// entity correspondence geometrically when a plan is evaluated against
     /// a rebuilt B-rep whose enumeration order differs (the boolean
@@ -2305,7 +2337,12 @@ fn capture_plan_inner(
             disk_rims.push(rim);
         }
     }
+    let opening_directions = ci.faces.iter().enumerate().filter_map(|(i, &id)| {
+        let (_, y) = opening_meridian(brep, topo.faces[id].surface_index)?;
+        Some((i as u32, y))
+    }).collect();
     Ok(FrozenPlan {
+        opening_directions,
         ring_rays,
         rim_samples: capture_rim_samples(brep, &ci, params, &nodes, &base_positions),
         signature,
@@ -2660,7 +2697,16 @@ fn evaluate_plan_impl(
                     let (o, d) = face_frame(wall).axis_line()
                         .ok_or(FrozenError::BoundarySolveFailed { node: i })?;
                     let moved = o + d * (center - o).dot(d);
-                    anchor + (moved - center)
+                    if let Some((&y, id)) = plan.opening_directions.get(&face_a).map(|y| (y, fa))
+                        .or_else(|| plan.opening_directions.get(&face_b).map(|y| (y, fb)))
+                    {
+                        let (_, new_y) = opening_meridian(brep, topo.faces[id].surface_index)
+                            .ok_or(FrozenError::BoundarySolveFailed { node: i })?;
+                        let r = anchor - center;
+                        moved + new_y * r.dot(y) + d.cross(new_y) * r.dot(axis.cross(y))
+                    } else {
+                        anchor + (moved - center)
+                    }
                 } else {
                     anchor
                 };

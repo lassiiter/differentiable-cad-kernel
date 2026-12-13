@@ -131,8 +131,12 @@ fn boundary_row(
     let vel = &seeding.velocity;
     let mut db = Vec3::zeros();
     let mut ddb = Vec3::zeros();
-    if let Some((RowSource::Rim { surface: i, .. }, _)) = crate::seam::rim_row(brep, a, b, vel, &x)
+    if let Some((source @ RowSource::Rim { surface: i, spin, .. }, row)) =
+        crate::seam::rim_row(brep, a, b, vel, &x)
     {
+        if spin.is_some() {
+            return acceleration_row(brep, source, row.gradient, seeding, &x, v);
+        }
         let (o, u) = face_frame(brep.geometry.surfaces[i].as_ref())
             .axis_line()
             .ok_or(FrozenError::RecipeOutOfRange)?;

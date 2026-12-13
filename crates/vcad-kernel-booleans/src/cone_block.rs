@@ -1,4 +1,4 @@
-//! Intersection of a frustum with a block entering one side of the wall.
+//! Boolean operations on a frustum and a block entering one side of the wall.
 //! In the block frame the retained region is a graph over a rectangle.
 //! Complete circular and hyperbolic trim chains survive STEP reconstruction.
 use crate::BooleanOp;
@@ -6,14 +6,20 @@ use std::collections::HashMap;
 use vcad_kernel_geom::{ConeSurface, GeometryStore, Plane};
 use vcad_kernel_math::Vec3;
 use vcad_kernel_primitives::BRepSolid;
-use vcad_kernel_topo::{Orientation, ShellType, Topology};
+use vcad_kernel_topo::{FaceId, LoopId, Orientation, ShellType, Topology};
 
 const CLEAR: f64 = 1e-5;
 const PARALLEL: f64 = 32. * f64::EPSILON;
 
 // Recognize the unsplit positive nappe with a periodic seam and two
 // full, outward-facing caps. Measure height from the apex in both tapers.
-fn frustum(s: &BRepSolid) -> Option<(&ConeSurface, [f64; 2])> {
+struct Band<'a> {
+    cone: &'a ConeSurface,
+    caps: [f64; 2],
+    planes: [&'a Plane; 2],
+}
+
+fn frustum(s: &BRepSolid) -> Option<Band<'_>> {
     let t = &s.topology;
     if t.solids.len() != 1
         || t.shells.len() != 1
@@ -39,6 +45,7 @@ fn frustum(s: &BRepSolid) -> Option<(&ConeSurface, [f64; 2])> {
         return None;
     }
     let mut caps = [0.; 2];
+    let mut planes = [None; 2];
     for f in t.faces.values().filter(|f| f.outer_loop != wall.outer_loop) {
         let p = s.geometry.surfaces[f.surface_index]
             .as_any()
@@ -59,25 +66,41 @@ fn frustum(s: &BRepSolid) -> Option<(&ConeSurface, [f64; 2])> {
             return None;
         }
         caps[usize::from(positive)] = h;
+        planes[usize::from(positive)] = Some(p);
     }
-    (caps[0] > 0. && caps[1] > caps[0] + CLEAR).then_some((c, caps))
+    (caps[0] > 0. && caps[1] > caps[0] + CLEAR).then_some(Band {
+        cone: c,
+        caps,
+        planes: [planes[0]?, planes[1]?],
+    })
 }
 
-pub(super) fn intersection(
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Region {
+    Common,
+    Union,
+    Pocket,
+    Outside,
+}
+
+pub(super) fn apply(
     a: &BRepSolid,
     b: &BRepSolid,
     op: BooleanOp,
     segments: u32,
 ) -> Option<BRepSolid> {
-    if op != BooleanOp::Intersection {
-        return None;
-    }
-    let (stock, block) = match (a.topology.faces.len(), b.topology.faces.len()) {
-        (3, 6) => (a, b),
-        (6, 3) => (b, a),
+    let (stock, block, cut) = match (a.topology.faces.len(), b.topology.faces.len()) {
+        (3, 6) => (a, b, Region::Pocket),
+        (6, 3) => (b, a, Region::Outside),
         _ => return None,
     };
-    let (cone, caps) = frustum(stock)?;
+    let region = match op {
+        BooleanOp::Union => Region::Union,
+        BooleanOp::Difference => cut,
+        BooleanOp::Intersection => Region::Common,
+    };
+    let band = frustum(stock)?;
+    let (cone, caps) = (band.cone, band.caps);
     let z = *cone.axis.as_ref();
     let planes = block
         .topology
@@ -122,20 +145,29 @@ pub(super) fn intersection(
                 .copied()
                 .find(|p| (*p.normal_dir.as_ref() - n).norm() <= PARALLEL)
         };
-        let sides = [find(-z)?, find(z)?, find(-y)?, find(y)?, find(-x)?];
-        return build(cone, axes, low, high, sides, segments);
+        let mut low = low;
+        let radial = if matches!(region, Region::Union | Region::Outside) {
+            low[0] = end;
+            x
+        } else {
+            -x
+        };
+        let sides = [find(-z)?, find(z)?, find(-y)?, find(y)?, find(radial)?];
+        return build(&band, axes, low, high, sides, segments, region);
     }
     None
 }
 
 fn build(
-    cone: &ConeSurface,
+    band: &Band,
     axes: [Vec3; 3],
     low: [f64; 3],
     high: [f64; 3],
     planes: [&Plane; 5],
     segments: u32,
+    region: Region,
 ) -> Option<BRepSolid> {
+    let cone = band.cone;
     let mut t = Topology::new();
     let mut geometry = GeometryStore::new();
     let [x, y, z] = axes;
@@ -194,7 +226,12 @@ fn build(
     supports.push(geometry.add_surface(Box::new(cone.clone())));
     let mut edges = HashMap::new();
     let mut faces = Vec::new();
-    for (vs, s) in loops.iter().zip(supports) {
+    for (idx, (vs, s)) in loops.iter_mut().zip(supports).enumerate() {
+        // The retained patch and the boundary of its complement run in
+        // opposite directions. Keep the station arrays in material order.
+        if region != Region::Common {
+            vs.reverse();
+        }
         let mut path = Vec::new();
         for (&a, &b) in vs.iter().zip(vs.iter().cycle().skip(1)) {
             let e = t.add_half_edge(a);
@@ -206,7 +243,24 @@ fn build(
             }
         }
         let l = t.add_loop(&path);
-        faces.push(t.add_face(l, s, Orientation::Forward));
+        if region != Region::Common {
+            vs.reverse();
+        }
+        if idx == 5 && matches!(region, Region::Union | Region::Pocket) {
+            exterior(&mut t, &mut geometry, &mut faces, band, x, s, l)?;
+        } else {
+            let reverse = if idx == 5 {
+                region == Region::Outside
+            } else {
+                region == Region::Pocket
+            };
+            let orientation = if reverse {
+                Orientation::Reversed
+            } else {
+                Orientation::Forward
+            };
+            faces.push(t.add_face(l, s, orientation));
+        }
     }
     if !edges.is_empty() {
         return None;
@@ -233,6 +287,47 @@ fn build(
     })
 }
 
+// Both circular meshes start opposite the opening. An axial spin of
+// the uncut stock cannot change this material direction.
+fn exterior(
+    t: &mut Topology,
+    geometry: &mut GeometryStore,
+    faces: &mut Vec<FaceId>,
+    band: &Band,
+    x: Vec3,
+    surface: usize,
+    opening: LoopId,
+) -> Option<()> {
+    let c = band.cone;
+    let radial = -x;
+    let mut outer = Vec::new();
+    for p in band.planes {
+        let axis = *c.axis.as_ref();
+        let d = p.origin - c.apex;
+        let h = d.dot(axis);
+        if (d - axis * h).norm() > 1e-8 {
+            return None;
+        }
+        let v = t.add_vertex(p.origin + radial * (h * c.half_angle.tan()));
+        let cap = t.add_half_edge(v);
+        let circle = t.add_half_edge(v);
+        outer.extend([circle, t.add_half_edge(v)]);
+        t.add_edge(cap, circle);
+        let l = t.add_loop(&[cap]);
+        faces.push(t.add_face(
+            l,
+            geometry.add_surface(Box::new(p.clone())),
+            Orientation::Forward,
+        ));
+    }
+    t.add_edge(outer[1], outer[3]);
+    let l = t.add_loop(&outer);
+    let wall = t.add_face(l, surface, Orientation::Forward);
+    t.add_inner_loop(wall, opening);
+    faces.push(wall);
+    Some(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -257,7 +352,7 @@ mod tests {
             let c = make_cone(a, b, 30., 48);
             let t = tab(9., 1., 10.);
             for (left, right) in [(&c, &t), (&t, &c)] {
-                let r = intersection(left, right, BooleanOp::Intersection, 64).unwrap();
+                let r = apply(left, right, BooleanOp::Intersection, 64).unwrap();
                 let topo = &r.topology;
                 assert_eq!(topo.faces.len(), 6);
                 assert_eq!(topo.vertices.len() + topo.faces.len(), topo.edges.len() + 2);
@@ -281,12 +376,45 @@ mod tests {
         for (a, b) in [(10., 20.), (20., 10.)] {
             for y in [-6., -2., 1.] {
                 let c = make_cone(a, b, 30., 64);
-                let r = intersection(&c, &tab(9., y, 10.), BooleanOp::Intersection, 64).unwrap();
+                let r = apply(&c, &tab(9., y, 10.), BooleanOp::Intersection, 64).unwrap();
                 let plan = capture_plan(&r, &params).unwrap();
                 let mesh = evaluate_plan(&r, &plan).unwrap();
                 assert_eq!(mesh.positions.len(), r.topology.vertices.len());
                 assert_eq!(mesh.open_edge_count(), 0);
                 assert!(mesh.volume() > 0.);
+            }
+        }
+    }
+
+    #[test]
+    fn closed_complements() {
+        use vcad_kernel_tessellate::{
+            frozen::{capture_plan, evaluate_plan},
+            TessellationParams,
+        };
+        let params = TessellationParams::from_segments(96);
+        for (a, b) in [(13., 19.), (19., 13.), (15., 17.)] {
+            for y in [-6., -2., 1.] {
+                let c = make_cone(a, b, 30., 64);
+                let t = tab(9., y, 10.);
+                let volume = |left, right, op| {
+                    let r = apply(left, right, op, 64).unwrap();
+                    let plan = capture_plan(&r, &params).unwrap();
+                    let mesh = evaluate_plan(&r, &plan).unwrap();
+                    assert_eq!(mesh.open_edge_count(), 0, "a={a} b={b} y={y} op={op:?}");
+                    let v = mesh.volume();
+                    assert!(v > 0.);
+                    v
+                };
+                let common = volume(&c, &t, BooleanOp::Intersection);
+                let outside = volume(&t, &c, BooleanOp::Difference);
+                let pocket = volume(&c, &t, BooleanOp::Difference);
+                let joined = volume(&t, &c, BooleanOp::Union);
+                let tool = 14. * 5. * 7.;
+                let stock = std::f64::consts::PI * (a * a + a * b + b * b) * 10.;
+                assert!((joined - pocket - tool).abs() < 1e-6);
+                assert!((common + outside - tool).abs() < 1e-6);
+                assert!(((pocket + common) / stock - 1.).abs() < 0.002);
             }
         }
     }
@@ -301,10 +429,10 @@ mod tests {
             tab(-1., 1., 10.),
             tab(9., 0., 10.),
         ] {
-            assert!(intersection(&c, &t, BooleanOp::Intersection, 64).is_none());
+            assert!(apply(&c, &t, BooleanOp::Intersection, 64).is_none());
         }
         for op in [BooleanOp::Difference, BooleanOp::Union] {
-            assert!(intersection(&c, &tab(9., 1., 10.), op, 64).is_none());
+            assert!(apply(&c, &tab(9., 1., 0.), op, 64).is_none());
         }
     }
 }

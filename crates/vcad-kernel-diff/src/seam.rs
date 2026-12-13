@@ -863,11 +863,17 @@ pub(crate) fn rim_row(
         .or_else(|| fb.rim_axis(&fa).map(|line| (b, line)))?;
     let offset = axis * (*x - origin).dot(axis);
     let tangent = axis.cross(*x - origin).normalize();
-    let rhs = seeding.get(surface).iter()
+    let mut rhs = seeding.get(surface).iter()
         .map(|&seed| rim_rhs(seed, tangent, offset))
-        .sum();
+        .sum::<f64>();
+    let spin = vcad_kernel_tessellate::frozen::opening_meridian(brep, surface)
+        .map(|(plane, _)| {
+            let arm = axis * axis.cross(*x - origin).norm();
+            rhs += arm.dot(crate::lift::angular(seeding.get(plane)));
+            MeridianSpin { planes: [plane; 2], fraction: 0., arm }
+        });
     Some((
-        RowSource::Rim { surface, tangent, offset, spin: None },
+        RowSource::Rim { surface, tangent, offset, spin },
         ConstraintRow { gradient: tangent, rhs },
     ))
 }

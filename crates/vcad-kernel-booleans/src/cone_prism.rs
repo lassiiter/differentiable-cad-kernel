@@ -542,6 +542,31 @@ mod tests {
     }
 
     #[test]
+    fn sliding_inside_one_pair_of_cap_intervals_preserves_wall_diagonals() {
+        use vcad_kernel_tessellate::tessellate_brep_by_face;
+
+        let c = vessel();
+        let params = TessellationParams::from_segments(320);
+        let wall = |dy| {
+            let b = bracket(0., dy, 0.);
+            let r = apply(&c, &b, BooleanOp::Union, 64).unwrap();
+            let (_, _, mesh) = tessellate_brep_by_face(&r, &params)
+                .into_iter()
+                .find(|(id, _, _)| r.topology.faces[*id].inner_loops.len() == 2)
+                .unwrap();
+            assert!(!mesh.indices.is_empty());
+            mesh.indices
+        };
+        // The upper cut lies at radius 24. Straddle its old quarter-grid
+        // rounding boundaries without crossing either outer cap interval.
+        let step = std::f64::consts::TAU / (4. * 320.);
+        for i in 13..=18 {
+            let dy = 2. - 24. * ((i as f64 + 0.5) * step).sin();
+            assert!(wall(dy - 1e-5) == wall(dy + 1e-5), "dy={dy}");
+        }
+    }
+
+    #[test]
     fn refuse_cavity_breach_and_unsupported_contacts() {
         let c = vessel();
         for b in [

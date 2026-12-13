@@ -750,30 +750,34 @@ fn stacked(
     let mut left = vec![l];
     let mut right = vec![r];
     {
-        // Use a common angular grid for connectivity alone. Locate each
-        // trim endpoint within a quarter of a cap interval and interpolate
-        // in transverse position between those two directions. Inside a
-        // cell, editing a station cannot flip an isolated diagonal. Keep
-        // actual vertices on the original analytic surfaces.
+        // A prism cuts every row at the same two transverse positions.
+        // Estimate those positions once on the smallest trim ring,
+        // using the center of each half interval. Project that one pair
+        // onto all other rows. Rounding each row independently can flip
+        // many diagonals as the tool slides within the same two intervals.
+        // These estimates affect connectivity only.
+        let first_height = holes.first()?.0;
+        let bound = |angle: f64| {
+            let step = pitch * 0.5;
+            let center = ((angle / step).floor() + 0.5) * step;
+            center.min(PI * 0.5).sin() * first_height
+        };
+        let span = (-bound(left_span), bound(right_span));
         let midpoints = |row: &[usize]| {
             let angle = |i: usize| {
                 let d = points[i] - c.apex;
                 d.dot(y).atan2(d.dot(x))
             };
-            let snap = |i| {
-                let a = angle(i);
-                let step = pitch * 0.25;
-                (a / step).round() * step
-            };
             let n = row.len() - 1;
-            let (first, last) = (snap(row[0]).sin(), snap(row[n]).sin());
+            let h = (points[row[0]] - c.apex).dot(z);
+            let (first, last) = (span.0 / h, span.1 / h);
             (0..n)
                 .map(|k| {
                     if row[0] < 2 * count {
                         (angle(row[k]) + angle(row[k + 1])) * 0.5
                     } else {
                         let f = (k as f64 + 0.5) / n as f64;
-                        (first * (1. - f) + last * f).asin()
+                        (first * (1. - f) + last * f).clamp(-1., 1.).asin()
                     }
                 })
                 .collect::<Vec<_>>()

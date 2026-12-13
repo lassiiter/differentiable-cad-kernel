@@ -1315,6 +1315,21 @@ pub fn evaluate_with_sensitivity(
         let patch = lifted.get(&ray.face).ok_or(FrozenError::RecipeOutOfRange)?;
         crate::slide::first(ray, plan, surface, patch, &mut velocities)?;
     }
+    for ray in plan.cone_rays() {
+        let s = ray?;
+        let q = s.point(s.inputs.map(|i| {
+            let (p, v) = (positions[i], velocities[i]);
+            tang::Point3::new(
+                tang::Dual::new(p.x, v.x),
+                tang::Dual::new(p.y, v.y),
+                tang::Dual::new(p.z, v.z),
+            )
+        }));
+        let x = Point3::new(q.x.real, q.y.real, q.z.real);
+        anchor_check(s.node, &x, &plan.base_positions[s.node])?;
+        positions[s.node] = x;
+        velocities[s.node] = Vec3::new(q.x.dual, q.y.dual, q.z.dual);
+    }
     for sample in plan.rulings() {
         let (i, a, b, t) = sample?;
         positions[i] = positions[a] + (positions[b] - positions[a]) * t;

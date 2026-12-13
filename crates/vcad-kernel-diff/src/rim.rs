@@ -10,6 +10,35 @@ use vcad_kernel_math::{Point3, Vec3};
 use vcad_kernel_primitives::BRepSolid;
 use vcad_kernel_tessellate::frozen::{CanonicalIndex, FrozenError, RimSample};
 
+// Transpose ConeRay::point. All dependence on cap scale, translation
+// and orientation enters through the three cap anchors.
+pub(crate) fn scatter_cone(
+    s: vcad_kernel_tessellate::frozen::ConeRay,
+    positions: &[Point3],
+    weights: &mut [Vec3],
+) {
+    let [l, r, b, p] = s.inputs.map(|i| positions[i]);
+    let y = (r - l) * 0.5;
+    let center = l + y;
+    let x = center - b;
+    let v = p - center;
+    let (a, d) = (v.dot(x), v.dot(y));
+    let (sin, cos) = (s.weight * d.atan2(a) + s.offset).sin_cos();
+    let w = weights[s.node];
+    let m = s.weight * w.dot(y * cos - x * sin) / (a * a + d * d);
+    let (da, dd) = (-m * d, m * a);
+    let dx = w * cos + v * da;
+    let dy = w * sin + v * dd;
+    let dv = x * da + y * dd;
+    let dc = w + dx - dv;
+    let [left, right, back, station] = s.inputs;
+    weights[s.node] = Vec3::zeros();
+    weights[left] += (dc - dy) * 0.5;
+    weights[right] += (dc + dy) * 0.5;
+    weights[back] -= dx;
+    weights[station] += dv;
+}
+
 pub(crate) fn support<'a>(
     brep: &'a BRepSolid,
     ci: &CanonicalIndex,

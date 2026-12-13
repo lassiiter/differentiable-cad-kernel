@@ -126,10 +126,9 @@ pub(super) fn strip(
             y,
             outer,
             points,
-            angles,
             mesh,
         }
-        .complete(start, end, [b, d, e], params, precise);
+        .complete(start, end, Grid::new(topo, face_id, c, params)?, precise);
     }
     let next = |i: usize| (i + 1) % n;
     let prev = |i: usize| (i + n - 1) % n;
@@ -176,7 +175,6 @@ struct Opening<'a> {
     y: Vec3,
     outer: [Point3; 2],
     points: Vec<Point3>,
-    angles: Vec<f64>,
     mesh: TriangleMesh,
 }
 
@@ -185,8 +183,7 @@ impl Opening<'_> {
         mut self,
         start: usize,
         end: usize,
-        [b, d, e]: [usize; 3],
-        params: &super::TessellationParams,
+        grid: Grid,
         precise: Option<&mut Vec<Point3>>,
     ) -> Option<TriangleMesh> {
         let c = self.cone;
@@ -214,30 +211,20 @@ impl Opening<'_> {
         if (axis - last.normalize()).norm() > 1e-9 {
             return None;
         }
-        let phase = axis.dot(y).atan2(axis.dot(x));
-        let count = params.circle_segments_for_radius(first.norm()) as usize;
-        if count < 3 || count != params.circle_segments_for_radius(last.norm()) as usize {
+        if (axis + x).norm() > 1e-8 {
             return None;
         }
-        let step = std::f64::consts::TAU / count as f64;
-        let left = ((self.angles[start] - phase) / step - 1e-8).floor();
-        let right = ((self.angles[end] - phase) / step + 1e-8).ceil();
-        let width = (right - left) as usize;
-        if width == 0 || width >= count {
-            return None;
-        }
-        for (h, radial) in rims {
+        let [bottom, top] = grid.rims;
+        for ((h, radial), ring) in rims.into_iter().zip([&bottom, &top]) {
             let r = radial.norm();
             if (r - h * c.half_angle.tan()).abs() > 1e-8 {
                 return None;
             }
-            for j in 0..count {
-                let a = phase + (left + j as f64) * step;
+            for &a in &ring.angles {
                 let v = x * a.cos() + y * a.sin();
                 let p = c.apex + z * h + v * r;
                 let normal = v * c.half_angle.cos() - z * c.half_angle.sin();
                 self.points.push(p);
-                self.angles.push(a);
                 self.mesh
                     .vertices
                     .extend([p.x as f32, p.y as f32, p.z as f32]);
@@ -246,33 +233,58 @@ impl Opening<'_> {
                     .extend([normal.x as f32, normal.y as f32, normal.z as f32]);
             }
         }
-        let lower = |i: usize| n + i % count;
-        let upper = |i: usize| n + count + i % count;
-        for k in width..count {
-            self.triangle(lower(k), lower(k + 1), upper(k))?;
-            self.triangle(lower(k + 1), upper(k + 1), upper(k))?;
+        let len = bottom.angles.len();
+        let lower = |i: usize| n + i % len;
+        let upper = |i: usize| n + len + i % top.angles.len();
+        let left = bottom.knots.first()?.1;
+        let right = bottom.knots.last()?.1;
+        let far = top.knots.last()?.1;
+        if left != top.knots.first()?.1 || len - right != top.angles.len() - far {
+            return None;
         }
-        self.triangle(lower(0), start, upper(0))?;
-        self.triangle(lower(width), upper(width), end)?;
-        // Along a nearly axial hyperbola, the closest angle on a
-        // cap can be inside the cutout. Use the bracketing rim vertex
-        // on the outside for the whole side to avoid inverted triangles.
-        let left_corner = if start == 0 { upper(0) } else { lower(0) };
-        let right_corner = if end == b { upper(width) } else { lower(width) };
-        for i in e..n {
-            self.triangle(i, left_corner, (i + 1) % n)?;
+        // At each extreme the complete generator is split by the opening
+        // vertex. Split the adjacent quadrilateral into three triangles,
+        // avoiding a zero-area triangle along the generator itself.
+        for i in 0..left - 1 {
+            self.triangle(lower(i), lower(i + 1), upper(i))?;
+            self.triangle(lower(i + 1), upper(i + 1), upper(i))?;
         }
-        for i in b..d {
-            self.triangle(i, right_corner, i + 1)?;
+        self.triangle(lower(left - 1), lower(left), start)?;
+        self.triangle(lower(left - 1), start, upper(left - 1))?;
+        self.triangle(upper(left - 1), start, upper(left))?;
+        self.triangle(lower(right), lower(right + 1), end)?;
+        self.triangle(lower(right + 1), upper(far + 1), end)?;
+        self.triangle(upper(far + 1), upper(far), end)?;
+        for i in 1..len - right {
+            self.triangle(lower(right + i), lower(right + i + 1), upper(far + i))?;
+            self.triangle(lower(right + i + 1), upper(far + i + 1), upper(far + i))?;
         }
-        self.join(
-            &(0..=width).map(lower).collect::<Vec<_>>(),
-            &(0..=b).collect::<Vec<_>>(),
-        )?;
-        self.join(
-            &(d..=e).rev().collect::<Vec<_>>(),
-            &(0..=width).map(upper).collect::<Vec<_>>(),
-        )?;
+        for (ring, base, reverse) in [(&bottom, n, false), (&top, n + len, true)] {
+            for pair in ring.knots.windows(2) {
+                let (i, l) = pair[0];
+                let (j, r) = pair[1];
+                let mut add = |a, b, c| {
+                    if reverse {
+                        self.triangle(a, c, b)
+                    } else {
+                        self.triangle(a, b, c)
+                    }
+                };
+                // Keep any tightly spaced trim vertices omitted on
+                // the smaller cap. Fan from the outermost ray.
+                if i + j < ring.chain.len() {
+                    add(base + l, base + r, ring.chain[j])?;
+                    for k in i..j {
+                        add(base + l, ring.chain[k + 1], ring.chain[k])?;
+                    }
+                } else {
+                    add(base + l, base + r, ring.chain[i])?;
+                    for k in i..j {
+                        add(base + r, ring.chain[k + 1], ring.chain[k])?;
+                    }
+                }
+            }
+        }
         if let Some(out) = precise {
             out.extend(self.points);
         }
@@ -290,25 +302,260 @@ impl Opening<'_> {
         self.mesh.indices.extend([i as u32, j as u32, k as u32]);
         Some(())
     }
+}
 
-    fn join(&mut self, lower: &[usize], upper: &[usize]) -> Option<()> {
-        let (mut i, mut j) = (0, 0);
-        while i + 1 < lower.len() || j + 1 < upper.len() {
-            let a = lower[i];
-            let c = upper[j];
-            let take = j + 1 == upper.len()
-                || (i + 1 < lower.len()
-                    && self.angles[a] + self.angles[lower[i + 1]]
-                        <= self.angles[c] + self.angles[upper[j + 1]]);
-            let b = if take {
-                i += 1;
-                lower[i]
-            } else {
-                j += 1;
-                upper[j]
-            };
-            self.triangle(a, b, c)?;
+// Direction of a cap node projected from a trim node. Intermediate
+// stations turn from the nearest transverse diameter towards the trim.
+#[derive(Clone, Copy)]
+struct Direction {
+    station: usize,
+    weight: f64,
+    offset: f64,
+}
+struct Rim {
+    angles: Vec<f64>,
+    rays: Vec<(usize, Direction)>,
+    diameter: [usize; 2],
+    // Local indices into the aperture and into this rim, respectively.
+    chain: Vec<usize>,
+    knots: Vec<(usize, usize)>,
+}
+
+impl Rim {
+    fn new(
+        chain: Vec<usize>,
+        angles: &[f64],
+        radius: f64,
+        quarter: usize,
+        bridge: [usize; 2],
+    ) -> Self {
+        use std::f64::consts::{FRAC_PI_2 as HALF, PI};
+        let [nl, nr] = bridge;
+        let mut rim = Self {
+            angles: Vec::new(),
+            rays: Vec::new(),
+            diameter: [quarter, 0],
+            chain,
+            knots: Vec::new(),
+        };
+        for j in 0..=quarter {
+            rim.angles.push(-PI + HALF * j as f64 / quarter as f64);
         }
-        Some(())
+        let last = rim.chain.len() - 1;
+        for j in 1..nl {
+            rim.project(0, j as f64 / nl as f64, -HALF, angles);
+        }
+        // Adjacent stations of an almost axial trace can project to
+        // indistinguishable points. Keep both extreme directions, then
+        // group intervals shorter than the point-welding tolerance.
+        let start = angles[rim.chain[0]];
+        let end = angles[rim.chain[last]];
+        let gap = (0.003 / radius).min((end - start) / 2.);
+        let mut prev = start;
+        for i in 0..=last {
+            let angle = angles[rim.chain[i]];
+            if i != 0 && i != last && (angle - prev < gap || end - angle < gap) {
+                continue;
+            }
+            rim.knots.push((i, rim.angles.len()));
+            rim.project(i, 1., 0., angles);
+            prev = angle;
+        }
+        for j in 1..nr {
+            rim.project(last, 1. - j as f64 / nr as f64, HALF, angles);
+        }
+        rim.diameter[1] = rim.angles.len();
+        for j in 0..quarter {
+            rim.angles.push(HALF + HALF * j as f64 / quarter as f64);
+        }
+        rim
+    }
+
+    fn project(&mut self, i: usize, weight: f64, limit: f64, angles: &[f64]) {
+        let station = self.chain[i];
+        let offset = (1. - weight) * limit;
+        self.rays.push((
+            self.angles.len(),
+            Direction {
+                station,
+                weight,
+                offset,
+            },
+        ));
+        self.angles.push(angles[station] * weight + offset);
+    }
+}
+
+struct Grid {
+    n: usize,
+    rims: [Rim; 2],
+    heights: [f64; 2],
+}
+
+impl Grid {
+    fn new(
+        t: &Topology,
+        wall: FaceId,
+        c: &ConeSurface,
+        params: &super::TessellationParams,
+    ) -> Option<Self> {
+        if t.trim_stations.is_empty()
+            || t.faces.len() != 8
+            || params.chord_tolerance.is_some()
+            || params.angular_tolerance.is_some()
+        {
+            return None;
+        }
+        let face = &t.faces[wall];
+        let &[hole] = face.inner_loops.as_slice() else {
+            return None;
+        };
+        let seam = t.loop_vertices(face.outer_loop);
+        let &[a, b, d, e] = seam.as_slice() else {
+            return None;
+        };
+        if a != b || d != e || a == d {
+            return None;
+        }
+        let axis = *c.axis.as_ref();
+        let delta = |v: vcad_kernel_topo::VertexId| t.vertices[v].point - c.apex;
+        let height = |v| delta(v).dot(axis);
+        let mut heights = [height(a), height(d)];
+        heights.sort_by(f64::total_cmp);
+        let x = (axis * height(a) - delta(a)).normalize();
+        let y = axis.cross(x);
+        let mut ids = t.loop_vertices(hole);
+        ids.reverse();
+        let n = ids.len();
+        let low = ids
+            .iter()
+            .map(|&id| height(id))
+            .fold(f64::INFINITY, f64::min);
+        let first = (0..n).find(|&i| {
+            !t.trim_stations.contains_key(&ids[i])
+                && (height(ids[i]) - low).abs() < 1e-8
+                && (height(ids[(i + 1) % n]) - low).abs() < 1e-8
+        })?;
+        ids.rotate_left(first);
+        let mut angles = Vec::new();
+        for id in &ids {
+            let v = delta(*id);
+            if v.dot(x) <= 0. {
+                return None;
+            }
+            angles.push(v.dot(y).atan2(v.dot(x)));
+        }
+        let corners: Vec<_> = (0..n)
+            .filter(|&i| !t.trim_stations.contains_key(&ids[i]))
+            .collect();
+        let &[0, b, d, e] = corners.as_slice() else {
+            return None;
+        };
+        let mut bottom: Vec<_> = (0..=b).collect();
+        let mut top: Vec<_> = (d..=e).rev().collect();
+        if angles[0] < 0. {
+            top.splice(..0, std::iter::once(0).chain((e + 1..n).rev()));
+        } else {
+            bottom.splice(..0, e..n);
+        }
+        if angles[b] > 0. {
+            top.extend((b..d).rev());
+        } else {
+            bottom.extend(b + 1..=d);
+        }
+        for chain in [&bottom, &top] {
+            if chain.windows(2).any(|w| angles[w[1]] <= angles[w[0]]) {
+                return None;
+            }
+        }
+        let radii = heights.map(|h| h * c.half_angle.tan());
+        let quarter = (params.circle_segments_for_radius(radii[1]) as usize)
+            .div_ceil(4)
+            .max(96);
+        // Only the front semicircle has variable angular coverage.
+        // Bound the normal change between its rays and choose counts
+        // in groups so small edits ordinarily preserve correspondence.
+        use std::f64::consts::{FRAC_PI_2 as HALF, PI};
+        let count = |span: f64| {
+            let target = (span * 768. / PI / 16.).ceil() as usize * 16;
+            target.min((span * radii[0] / 0.003) as usize).max(1)
+        };
+        let bridge = [
+            count(HALF + angles[bottom[0]]),
+            count(HALF - angles[*bottom.last()?]),
+        ];
+        let rims = [
+            Rim::new(bottom, &angles, radii[0], quarter, bridge),
+            Rim::new(top, &angles, radii[1], quarter, bridge),
+        ];
+        Some(Self { n, rims, heights })
+    }
+}
+
+pub(super) fn cap_angles(
+    t: &Topology,
+    geom: &GeometryStore,
+    id: FaceId,
+    params: &super::TessellationParams,
+) -> Option<Vec<f64>> {
+    if t.trim_stations.is_empty() {
+        return None;
+    }
+    let first = t.loops[t.faces[id].outer_loop].half_edge;
+    let twin = t.half_edges[first].twin?;
+    let wall = t.loops[t.half_edges[twin].loop_id?].face?;
+    let c = geom.surfaces[t.faces[wall].surface_index]
+        .as_any()
+        .downcast_ref::<ConeSurface>()?;
+    let grid = Grid::new(t, wall, c, params)?;
+    let h = (t.vertices[t.half_edges[first].origin].point - c.apex).dot(*c.axis.as_ref());
+    let [a, b] = grid.rims;
+    use std::f64::consts::PI;
+    if (h - grid.heights[0]).abs() < 1e-8 {
+        Some(
+            std::iter::once(0.)
+                .chain(a.angles[1..].iter().rev().map(|v| PI - v))
+                .collect(),
+        )
+    } else {
+        Some(b.angles.iter().map(|v| v + PI).collect())
+    }
+}
+
+pub(super) fn register(
+    brep: &vcad_kernel_primitives::BRepSolid,
+    wall: FaceId,
+    params: &super::TessellationParams,
+    local: &[u32],
+    out: &mut Vec<super::frozen::ConeRay>,
+) {
+    let t = &brep.topology;
+    if t.trim_stations.is_empty() {
+        return;
+    }
+    let Some(c) = brep.geometry.surfaces[t.faces[wall].surface_index]
+        .as_any()
+        .downcast_ref::<ConeSurface>()
+    else {
+        return;
+    };
+    let Some(grid) = Grid::new(t, wall, c, params) else {
+        return;
+    };
+    if grid.n + grid.rims.iter().map(|r| r.angles.len()).sum::<usize>() != local.len() {
+        return;
+    }
+    let mut base = grid.n;
+    for rim in grid.rims {
+        let [l, r] = rim.diameter;
+        for (i, d) in rim.rays {
+            out.push(super::frozen::ConeRay {
+                node: local[base + i] as usize,
+                inputs: [base + l, base + r, base, d.station].map(|j| local[j] as usize),
+                weight: d.weight,
+                offset: d.offset,
+            });
+        }
+        base += rim.angles.len();
     }
 }

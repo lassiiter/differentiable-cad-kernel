@@ -478,6 +478,24 @@ pub fn evaluate_with_second_derivative(
             &mut accelerations,
         )?;
     }
+    for ray in plan.cone_rays() {
+        use tang::Dual;
+        let s = ray?;
+        let pack = |x, v, a| Dual::new(Dual::new(x, v), Dual::new(v, a));
+        let q = s.point(s.inputs.map(|i| {
+            let (p, v, a) = (positions[i], velocities[i], accelerations[i]);
+            tang::Point3::new(
+                pack(p.x, v.x, a.x),
+                pack(p.y, v.y, a.y),
+                pack(p.z, v.z, a.z),
+            )
+        }));
+        let x = Point3::new(q.x.real.real, q.y.real.real, q.z.real.real);
+        anchor_check(s.node, &x, &plan.base_positions[s.node])?;
+        positions[s.node] = x;
+        velocities[s.node] = Vec3::new(q.x.real.dual, q.y.real.dual, q.z.real.dual);
+        accelerations[s.node] = Vec3::new(q.x.dual.dual, q.y.dual.dual, q.z.dual.dual);
+    }
     for sample in plan.rulings() {
         let (i, a, b, t) = sample?;
         positions[i] = positions[a] + (positions[b] - positions[a]) * t;

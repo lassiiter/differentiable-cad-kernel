@@ -813,6 +813,7 @@ pub struct FrozenPlan {
     disk_rims: Vec<Vec<usize>>,
     rim_samples: Vec<RimSample>,
     ring_rays: Vec<RingRay>,
+    cone_rays: Vec<ConeRay>,
     /// Capture-time parameterization frame of each face in the canonical
     /// traversal (indexed by the same slots recipes use).
     pub face_frames: Vec<FaceFrame>,
@@ -841,6 +842,31 @@ pub struct FrozenPlan {
     pub attr_triangles: Vec<[u32; 3]>,
     /// Canonical B-rep face slot owning each triangle (parallel to `triangles`).
     pub triangle_faces: Vec<u32>,
+}
+
+/// A cap node whose generator follows a moving conical trim.
+#[derive(Clone, Copy, Debug)]
+pub struct ConeRay {
+    /// Cap node to replace after primary nodes have moved.
+    pub node: usize,
+    /// Negative and positive diameter endpoints, back seam and trim station.
+    pub inputs: [usize; 4],
+    /// Coefficient of the trim angle in the interpolated angle.
+    pub weight: f64,
+    /// Contribution from the fixed end of the angular interval.
+    pub offset: f64,
+}
+
+impl ConeRay {
+    /// The diameter and seam carry the orientation and scale of the cap.
+    pub fn point<S: tang::Scalar>(&self, [l, r, b, p]: [tang::Point3<S>; 4]) -> tang::Point3<S> {
+        let y = (r - l) * S::from_f64(0.5);
+        let center = l + y;
+        let x = center - b;
+        let v = p - center;
+        let angle = v.dot(y).atan2(v.dot(x)) * S::from_f64(self.weight) + S::from_f64(self.offset);
+        center + x * angle.cos() + y * angle.sin()
+    }
 }
 
 /// A uniform angular sample of a short circular edge between two mesh nodes.
@@ -885,6 +911,20 @@ impl RimSample {
 }
 
 impl FrozenPlan {
+    /// Moving generators, evaluated after their four anchor nodes.
+    pub fn cone_rays(&self) -> impl Iterator<Item = Result<ConeRay, FrozenError>> + '_ {
+        self.cone_rays.iter().copied().map(|s| {
+            let [l, r, b, p] = s.inputs;
+            if [l, r, b, s.node].iter().all(|&i| {
+                matches!(self.nodes.get(i), Some(NodeRecipe::Boundary { .. }))
+            }) && matches!(self.nodes.get(p), Some(NodeRecipe::TopoVertex { .. })) {
+                Ok(s)
+            } else {
+                Err(FrozenError::RecipeOutOfRange)
+            }
+        })
+    }
+
     /// Rays with topological rim anchors and moving spline samples.
     pub fn ring_rays(&self) -> impl Iterator<Item = Result<&RingRay, FrozenError>> {
         self.ring_rays.iter().map(|ray| {
@@ -1116,7 +1156,7 @@ impl FrozenPlan {
                     return None;
                 };
                 let rim = self.disk_rims.get(ring as usize).filter(|rim| {
-                    rim.len() >= 3
+                    rim.len() >= 2
                         && rim.iter().all(|&j| {
                             matches!(self.nodes.get(j), Some(NodeRecipe::Boundary { .. }))
                         })
@@ -1941,6 +1981,7 @@ fn capture_plan_inner(
     let mut bands = Vec::new();
     let mut split_nodes = Vec::new();
     let mut ring_rays = Vec::new();
+    let mut cone_rays = Vec::new();
     let mut fans = Vec::new();
     for (fi, &face_id) in ci.faces.iter().enumerate() {
         let face = &topo.faces[face_id];
@@ -2214,6 +2255,7 @@ fn capture_plan_inner(
             *mapped = idx;
         }
 
+        crate::cone_strip::register(brep, face_id, params, &local_map, &mut cone_rays);
         let fi_u32 = fi as u32;
         // Defer until all welds: the same meridian belongs to two
         // tangent faces, and its endpoints also lie on the cap or wall.
@@ -2334,7 +2376,10 @@ fn capture_plan_inner(
             nodes[i] = NodeRecipe::DiskCenter {
                 ring: disk_rims.len() as u32,
             };
-            disk_rims.push(rim);
+            // Nonuniform angular sampling biases the rim mean. The midpoint
+            // of a fixed diameter still gives the exact disk center.
+            let diameter = cone_rays.iter().find(|r| rim.contains(&r.node));
+            disk_rims.push(diameter.map_or(rim, |r| r.inputs[..2].to_vec()));
         }
     }
     let opening_directions = ci.faces.iter().enumerate().filter_map(|(i, &id)| {
@@ -2344,6 +2389,7 @@ fn capture_plan_inner(
     Ok(FrozenPlan {
         opening_directions,
         ring_rays,
+        cone_rays,
         rim_samples: capture_rim_samples(brep, &ci, params, &nodes, &base_positions),
         signature,
         nodes,
@@ -2764,6 +2810,15 @@ fn evaluate_plan_impl(
             }
             positions[node] = p;
         }
+    }
+    for ray in plan.cone_rays() {
+        let s = ray?;
+        let p = s.point(s.inputs.map(|i| positions[i]));
+        let distance = (p - plan.base_positions[s.node]).norm();
+        if !distance.is_finite() || distance > MATCH_TOL {
+            return Err(FrozenError::CorrespondenceLost { node: s.node, distance });
+        }
+        positions[s.node] = p;
     }
     for sample in plan.rulings() {
         let (i, a, b, t) = sample?;

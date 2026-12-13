@@ -182,7 +182,9 @@ fn build(
     // sample has two incident faces plus an interpolated support plane.
     // Match construction resolution while bounding the cost of
     // topology and downstream STEP reconstruction.
-    let across = segments.clamp(64, 256) as usize;
+    // A complete cone wall extends these angular stations to the cap.
+    let minimum = if matches!(region, Region::Pocket | Region::Union) { 128 } else { 64 };
+    let across = segments.clamp(minimum, 256) as usize;
     let along = across / 4;
     let mut back = Vec::new();
     let mut arcs = Vec::new();

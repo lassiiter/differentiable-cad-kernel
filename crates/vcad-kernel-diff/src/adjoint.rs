@@ -644,6 +644,9 @@ pub fn evaluate_with_pullback(
         weights.to_mut()[a] += w * (1.0 - t);
         weights.to_mut()[b] += w * t;
     }
+    for ray in plan.cone_rays() {
+        crate::rim::scatter_cone(ray?, &plan.base_positions, weights.to_mut());
+    }
     for ray in plan.ring_rays() {
         let ray = ray?;
         let id = *ci

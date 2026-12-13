@@ -9858,6 +9858,7 @@ fn spline_grid(
 /// Tessellate a planar disk with arbitrary orientation.
 /// `x_dir` and `y_dir` define the disk plane.
 fn tessellate_disk_general(
+    angles: Option<Vec<f64>>,
     center: Point3,
     radius: f64,
     x_dir: vcad_kernel_math::Vec3,
@@ -9867,7 +9868,7 @@ fn tessellate_disk_general(
     mut precise: Option<&mut Vec<Point3>>,
 ) -> TriangleMesh {
     let mut mesh = TriangleMesh::new();
-    let n = segments as usize;
+    let n = angles.as_ref().map_or(segments as usize, Vec::len);
 
     // Center vertex
     if let Some(points) = precise.as_mut() {
@@ -9879,7 +9880,10 @@ fn tessellate_disk_general(
 
     // Rim vertices
     for i in 0..=n {
-        let u = 2.0 * PI * (i as f64 / n as f64);
+        let u = angles.as_ref().map_or_else(
+            || 2.0 * PI * (i as f64 / n as f64),
+            |a| a[i % n],
+        );
         let pt = center + radius * (u.cos() * x_dir + u.sin() * y_dir);
         if let Some(points) = precise.as_mut() {
             points.push(pt);
@@ -9983,6 +9987,7 @@ fn tessellate_degenerate_cap(
 
     if face.inner_loops.is_empty() {
         return tessellate_disk_general(
+            cone_strip::cap_angles(&brep.topology, &brep.geometry, face_id, params),
             center,
             r,
             x_dir,

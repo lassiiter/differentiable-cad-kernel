@@ -1096,6 +1096,30 @@ fn synthesize_param_analytical(
                         let is_uniform_dual = (sx.dual - sy.dual).abs() <= 1e-12
                             && (sy.dual - sz.dual).abs() <= 1e-12;
                         let is_uniform = is_uniform_val && is_uniform_dual;
+                        // Equal factors at the evaluation point can have
+                        // distinct rates. Check the transverse rates too.
+                        let circular = |axis: Vec3, omega: Vec3| {
+                            if is_uniform {
+                                return Some((sx, sx));
+                            }
+                            let scale = [sx, sy, sz];
+                            let (k, i, j) = crate::program::circular_axes(
+                                axis, [sx.real, sy.real, sz.real],
+                            )?;
+                            if (scale[i].dual - scale[j].dual).abs() > 1e-12
+                                || (!is_uniform_val && omega.cross(axis).norm() > 1e-12)
+                            {
+                                return None;
+                            }
+                            Some((scale[k], scale[i]))
+                        };
+                        let velocity = |p: Point3, v: Vec3| {
+                            Vec3::new(
+                                sx.real * v.x + sx.dual * p.x,
+                                sy.real * v.y + sy.dual * p.y,
+                                sz.real * v.z + sz.dual * p.z,
+                            )
+                        };
 
                         let mut out = Vec::with_capacity(n_s);
                         let mut ok = true;
@@ -1143,17 +1167,22 @@ fn synthesize_param_analytical(
                                         ..SurfDeriv::default()
                                     });
                                 }
-                                SurfaceKind::Cylinder if is_uniform => {
+                                SurfaceKind::Cylinder => {
                                     let Some(c) =
                                         in_surf.as_any().downcast_ref::<CylinderSurface>()
                                     else {
                                         ok = false;
                                         break;
                                     };
+                                    let Some((_, radial)) = circular(*c.axis.as_ref(), prev.omega)
+                                    else {
+                                        ok = false;
+                                        break;
+                                    };
                                     out.push(SurfDeriv {
-                                        vel: prev.vel * sx.real + c.center.coords() * sx.dual,
+                                        vel: velocity(c.center, prev.vel),
                                         omega: prev.omega,
-                                        cyl_r: sx.real * prev.cyl_r + sx.dual * c.radius,
+                                        cyl_r: radial.real * prev.cyl_r + radial.dual * c.radius,
                                         tool_spin: prev.tool_spin,
                                         ..SurfDeriv::default()
                                     });
@@ -1171,16 +1200,31 @@ fn synthesize_param_analytical(
                                         ..SurfDeriv::default()
                                     });
                                 }
-                                SurfaceKind::Cone if is_uniform => {
+                                SurfaceKind::Cone => {
                                     let Some(c) = in_surf.as_any().downcast_ref::<ConeSurface>()
                                     else {
                                         ok = false;
                                         break;
                                     };
+                                    let Some((axial, radial)) = circular(*c.axis.as_ref(), prev.omega)
+                                    else {
+                                        ok = false;
+                                        break;
+                                    };
+                                    // Derivative of atan2(radial sin(a), axial cos(a)).
+                                    let (s, co) = c.half_angle.sin_cos();
+                                    let a = radial * Dual::new(s, co * prev.cone_a);
+                                    let b = axial * Dual::new(co, -s * prev.cone_a);
+                                    let rate = if is_uniform {
+                                        prev.cone_a
+                                    } else {
+                                        (b.real * a.dual - a.real * b.dual)
+                                            / (a.real * a.real + b.real * b.real)
+                                    };
                                     out.push(SurfDeriv {
-                                        vel: prev.vel * sx.real + c.apex.coords() * sx.dual,
+                                        vel: velocity(c.apex, prev.vel),
                                         omega: prev.omega,
-                                        cone_a: prev.cone_a,
+                                        cone_a: rate,
                                         ..SurfDeriv::default()
                                     });
                                 }

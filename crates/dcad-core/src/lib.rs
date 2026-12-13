@@ -22,6 +22,58 @@ mod tests {
     use vcad_kernel_math::Point3;
 
     #[test]
+    fn axial_scale_preserves_circular_sections_and_exact_velocities() {
+        let p = Expr::param;
+        let c = Expr::constant;
+        for (kind, body) in [
+            ("cylinder", NodeOp::Cylinder { radius: c(5.), height: c(12.), segments: 64 }),
+            ("taper", NodeOp::Cone {
+                radius_bottom: c(5.), radius_top: c(2.), height: c(12.), segments: 64,
+            }),
+            ("tip", NodeOp::Cone {
+                radius_bottom: c(0.), radius_top: c(5.), height: c(12.), segments: 64,
+            }),
+        ] {
+            let program = Arc::new(Program::from_spec(ProgramSpec {
+                num_params: 2,
+                param_names: vec!["radial".into(), "axial".into()],
+                nodes: vec![
+                    body,
+                    NodeOp::Rotate { target: 0, x_deg: c(0.), y_deg: c(90.), z_deg: c(0.) },
+                    NodeOp::Translate { target: 1, x: c(4.), y: c(2.), z: c(-3.) },
+                    NodeOp::Scale { target: 2, x: p(1), y: p(0), z: p(0) },
+                ],
+                output: 3,
+            }).unwrap());
+            for theta in [vec![1.3, 0.7], vec![0.8, 1.6], vec![1., 1.]] {
+                let cap = Capture::new(Arc::clone(&program), theta.clone(), 64, 2, None).unwrap();
+                let stats = cap.analytical_seeding_stats(1e-6).unwrap();
+                assert_eq!(stats.local_probe_steps, 0);
+                assert_eq!(stats.full_fallback_params, 0);
+                let points = cap.positions();
+                let weights: Vec<_> = points.iter().map(|v| [v[0], v[1], v[2]]).collect();
+                let (grad, _) = cap.backward(&weights, 1e-6).unwrap();
+                for k in 0..2 {
+                    let velocity = cap.forward_velocities(k, 1e-6).unwrap();
+                    let mut dot = 0.;
+                    for (v, d) in points.iter().zip(&velocity) {
+                        for axis in 0..3 {
+                            let expected = if (axis == 0) == (k == 1) {
+                                v[axis] / theta[k]
+                            } else {
+                                0.
+                            };
+                            assert!((d[axis] - expected).abs() < 1e-9, "{kind} {v:?} {d:?}");
+                            dot += v[axis] * expected;
+                        }
+                    }
+                    assert!((grad[k] - dot).abs() < 1e-7, "{kind} {k}");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn bore_seam_and_trim_follow_distinct_rotations() {
         let c = Expr::constant;
         let p = Expr::param;

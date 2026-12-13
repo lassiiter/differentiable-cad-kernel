@@ -702,11 +702,29 @@ impl Surface for ConeSurface {
         let new_apex = t.apply_point(&self.apex);
         let new_axis = t.apply_vec(self.axis.as_ref());
         let new_ref = t.apply_vec(self.ref_dir.as_ref());
+        // Stretch the radial and axial components of a generator
+        // separately. Keep the original angle for rigid maps and
+        // similarities so that transforms do not accumulate roundoff.
+        let radial = new_ref.norm();
+        let axial = new_axis.norm();
+        let mut half_angle = self.half_angle;
+        if (radial - axial).abs() > 1e-12 * radial.max(axial) {
+            let other = t.apply_vec(&self.y_dir());
+            let eps = 1e-12 * radial;
+            if (other.norm() - radial).abs() <= eps
+                && new_ref.dot(other).abs() <= eps * radial
+                && new_axis.dot(new_ref).abs() <= eps * axial
+                && new_axis.dot(other).abs() <= eps * axial
+            {
+                let (s, c) = self.half_angle.sin_cos();
+                half_angle = (radial * s).atan2(axial * c);
+            }
+        }
         Box::new(ConeSurface {
             apex: new_apex,
             axis: Dir3::new_normalize(new_axis),
             ref_dir: Dir3::new_normalize(new_ref),
-            half_angle: self.half_angle,
+            half_angle,
         })
     }
 

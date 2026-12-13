@@ -1,0 +1,1229 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "3cad2a8e2116c9cff2cc63578bb20379ea335adb4efdc4a8c57a6889e474163e",
+      "_extrusion.py": "9e2b94790e4ebca31e7e2980f44eee440c7c9610eccb643aeb1c5902d191564c",
+      "autograd.py": "57155de2beb0f097a0416663ada2798c92108f333a405cb698ef50ae658bf662",
+      "cad.py": "3c8d811e9f7e28824e369e23027a07b9bf0fa0bc101c489993b7291b377b61b5",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "names": [
+    "radius",
+    "height",
+    "radial",
+    "axial",
+    "shift",
+    "yaw"
+  ],
+  "segments": 128,
+  "steps": [
+    0.0001,
+    5e-05
+  ],
+  "limits": {
+    "mesh": {
+      "volume_rel": 0.001,
+      "area_rel": 0.001,
+      "center_mm": 0.005,
+      "covariance_mm2": 0.05
+    },
+    "step": {
+      "volume_rel": 1e-06,
+      "area_rel": 1e-06,
+      "center_mm": 1e-05,
+      "covariance_mm2": 0.0001
+    },
+    "rebuilt": {
+      "atol": 1e-07,
+      "rtol": 1e-05
+    },
+    "frozen": {
+      "atol": 1e-07,
+      "rtol": 1e-05
+    },
+    "occt": {
+      "atol": 1e-06,
+      "rtol": 0.002
+    }
+  },
+  "controls": [
+    {
+      "label": "ellipse",
+      "error": "CadBuildError('CAD build failed: node 1 non-uniform scale (1, 1.7, 1) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')",
+      "ok": true
+    },
+    {
+      "label": "tilted",
+      "error": "CadBuildError('CAD build failed: node 2 non-uniform scale (1, 1, 1.7) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')",
+      "ok": true
+    },
+    {
+      "label": "skew_cone",
+      "error": "CadBuildError('CAD build failed: node 3 non-uniform scale (1, 1, 1.7) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')",
+      "ok": true
+    },
+    {
+      "label": "sphere",
+      "error": "CadBuildError('CAD build failed: node 2 non-uniform scale (1, 1, 1.7) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')",
+      "ok": true
+    },
+    {
+      "label": "torus",
+      "error": "CadBuildError('CAD build failed: node 2 non-uniform scale (1, 1, 1.7) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')",
+      "ok": true
+    },
+    {
+      "label": "crossed",
+      "error": "CadBuildError('CAD build failed: node 5 non-uniform scale (1, 1, 1.7) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')",
+      "ok": true
+    }
+  ],
+  "rows": [
+    {
+      "kind": "cylinder",
+      "axis": 2,
+      "x": [
+        6.0,
+        14.0,
+        1.3,
+        0.7,
+        2.25,
+        19.0
+      ],
+      "reference": [
+        1873.1180710351493,
+        2.9249999999999976,
+        -2.5999999999999996,
+        7.6999999999999975,
+        15.209999999999937,
+        -9.808133966515131e-14,
+        -3.884409491689161e-15,
+        15.210000000000216,
+        -3.884409491689161e-15,
+        8.003333333333352
+      ],
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 3 non-uniform scale (1.3, 1.3, 0.7) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 3 non-uniform scale (1.3, 1.3, 0.7) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "moments": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 3 non-uniform scale (1.3, 1.3, 0.7) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "fields": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 3 non-uniform scale (1.3, 1.3, 0.7) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "ok": false
+    },
+    {
+      "kind": "cylinder",
+      "axis": 1,
+      "x": [
+        6.0,
+        14.0,
+        0.75,
+        1.55,
+        2.25,
+        19.0
+      ],
+      "reference": [
+        1380.494351803695,
+        1.6874999999999998,
+        17.049999999999997,
+        1.5000000000000016,
+        5.062499999999982,
+        -1.0541090015583142e-14,
+        3.1623270046749424e-14,
+        39.24083333333331,
+        1.0541090015583142e-14,
+        5.062500000000067
+      ],
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 non-uniform scale (0.75, 1.55, 0.75) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 non-uniform scale (0.75, 1.55, 0.75) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "moments": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 non-uniform scale (0.75, 1.55, 0.75) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "fields": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 non-uniform scale (0.75, 1.55, 0.75) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "ok": false
+    },
+    {
+      "kind": "cylinder",
+      "axis": 0,
+      "x": [
+        6.0,
+        14.0,
+        1.1,
+        1.1,
+        2.25,
+        19.0
+      ],
+      "reference": [
+        2107.4557502517205,
+        12.100000000000003,
+        -2.2000000000000006,
+        -2.474999999999999,
+        19.763333333333296,
+        3.4524841687966e-15,
+        3.4524841687966e-15,
+        10.890000000000146,
+        6.9049683375932e-14,
+        10.889999999999981
+      ],
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          2107.45575025172,
+          12.100000000000003,
+          -2.2,
+          -2.4749999999999996,
+          19.763333333333293,
+          0.0,
+          6.904968337593201e-15,
+          10.889999999999997,
+          2.5893631265974506e-15,
+          10.890000000000024
+        ],
+        "area_mm2": 912.3185066024762,
+        "error": {
+          "volume_rel": 2.157802605497875e-16,
+          "area_rel": 2.220446049250313e-16,
+          "center_mm": 6.280369834735101e-16,
+          "covariance_mm2": 1.4921397450962104e-13
+        },
+        "boundary": [
+          {
+            "count": 174,
+            "max_mm": 6.466036496704424e-15,
+            "rms_mm": 2.779414491945747e-15,
+            "worst_point_mm": [
+              17.875,
+              -5.093249568807913,
+              -8.407040705574499
+            ]
+          },
+          {
+            "count": 198,
+            "max_mm": 6.466036496704424e-15,
+            "rms_mm": 2.6146365825022526e-15,
+            "worst_point_mm": [
+              19.8,
+              -5.093249568807912,
+              -8.407040705574504
+            ]
+          }
+        ]
+      },
+      "mesh": {
+        "moments": [
+          2106.609508033015,
+          12.1,
+          -2.2000000000000024,
+          -2.474999999999999,
+          19.76333333333335,
+          2.4868995751603507e-14,
+          0.0,
+          10.885627506024766,
+          -5.329070518200751e-15,
+          10.885627506024775
+        ],
+        "area_mm2": 912.1444899635121,
+        "error": {
+          "volume_rel": 0.00040154685032142603,
+          "area_rel": 0.00019074110379724285,
+          "center_mm": 3.972054645195637e-15,
+          "covariance_mm2": 0.004372493975379754
+        },
+        "ok": true,
+        "vertices": 386,
+        "triangles": 768,
+        "min_area": 1.0686939468511332,
+        "bad_directed_edges": 0
+      },
+      "moments": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 non-uniform scale (1.1, 1.100001, 1.100001) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "fields": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 non-uniform scale (1.1, 1.100001, 1.100001) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "ok": false
+    },
+    {
+      "kind": "frustum",
+      "axis": 2,
+      "x": [
+        6.0,
+        14.0,
+        1.3,
+        0.7,
+        2.25,
+        19.0
+      ],
+      "reference": [
+        1092.652208103837,
+        2.9249999999999994,
+        -2.600000000000001,
+        6.65,
+        10.103785714285673,
+        -9.322582780053987e-14,
+        -3.329493850019281e-15,
+        10.103785714285898,
+        0.0,
+        7.129499999999991
+      ],
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 3 non-uniform scale (1.3, 1.3, 0.7) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 3 non-uniform scale (1.3, 1.3, 0.7) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "moments": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 3 non-uniform scale (1.3, 1.3, 0.7) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "fields": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 3 non-uniform scale (1.3, 1.3, 0.7) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "ok": false
+    },
+    {
+      "kind": "frustum",
+      "axis": 1,
+      "x": [
+        6.0,
+        14.0,
+        0.75,
+        1.55,
+        2.25,
+        19.0
+      ],
+      "reference": [
+        805.2883718854887,
+        1.6875000000000002,
+        14.725,
+        1.5000000000000013,
+        3.362946428571434,
+        -4.51761000667849e-15,
+        2.936446504341019e-14,
+        34.95637499999999,
+        4.51761000667849e-15,
+        3.3629464285714703
+      ],
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 non-uniform scale (0.75, 1.55, 0.75) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 non-uniform scale (0.75, 1.55, 0.75) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "moments": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 non-uniform scale (0.75, 1.55, 0.75) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "fields": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 non-uniform scale (0.75, 1.55, 0.75) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "ok": false
+    },
+    {
+      "kind": "frustum",
+      "axis": 0,
+      "x": [
+        6.0,
+        14.0,
+        1.1,
+        1.1,
+        2.25,
+        19.0
+      ],
+      "reference": [
+        1229.349187646837,
+        10.450000000000003,
+        -2.2,
+        -2.4749999999999983,
+        17.60549999999999,
+        2.9592721446828e-15,
+        2.9592721446828e-15,
+        7.23407142857156,
+        6.436416914685089e-14,
+        7.2340714285713945
+      ],
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          1229.3491876468368,
+          10.45,
+          -2.2000000000000006,
+          -2.4749999999999996,
+          17.60549999999997,
+          2.9592721446828003e-15,
+          2.9592721446828003e-15,
+          7.2340714285714425,
+          -1.4796360723414001e-15,
+          7.234071428571419
+        ],
+        "area_mm2": 660.9002123723302,
+        "error": {
+          "volume_rel": 1.84954509042675e-16,
+          "area_rel": 0.0,
+          "center_mm": 3.820199830714189e-15,
+          "covariance_mm2": 1.1723955140041653e-13
+        },
+        "boundary": [
+          {
+            "count": 174,
+            "max_mm": 5.687116766346677e-15,
+            "rms_mm": 2.7353113011471375e-15,
+            "worst_point_mm": [
+              8.250000000000002,
+              2.9905356173776907,
+              -5.006593372706922
+            ]
+          },
+          {
+            "count": 198,
+            "max_mm": 4.5288390936029406e-15,
+            "rms_mm": 2.741922308575008e-15,
+            "worst_point_mm": [
+              8.249999999999993,
+              -4.731593372706922,
+              -7.6655356173776905
+            ]
+          }
+        ]
+      },
+      "mesh": {
+        "moments": [
+          1228.855546352592,
+          10.45,
+          -2.200000000000001,
+          -2.4750000000000014,
+          17.60550000000002,
+          0.0,
+          1.0658141036401503e-14,
+          7.231166843287885,
+          -4.440892098500626e-15,
+          7.231166843287878
+        ],
+        "area_mm2": 660.7758705812109,
+        "error": {
+          "volume_rel": 0.00040154685032158015,
+          "area_rel": 0.00018814003807465784,
+          "center_mm": 4.803559250984066e-15,
+          "covariance_mm2": 0.0029045852836748765
+        },
+        "ok": true,
+        "vertices": 386,
+        "triangles": 768,
+        "min_area": 0.26717348671278746,
+        "bad_directed_edges": 0
+      },
+      "moments": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 non-uniform scale (1.100001, 1.1, 1.1) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "fields": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 non-uniform scale (1.1, 1.100001, 1.100001) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "ok": false
+    },
+    {
+      "kind": "expanding",
+      "axis": 2,
+      "x": [
+        6.0,
+        14.0,
+        1.3,
+        0.7,
+        2.25,
+        19.0
+      ],
+      "reference": [
+        1092.652208103837,
+        2.924999999999998,
+        -2.6,
+        8.749999999999998,
+        10.103785714285666,
+        -9.322582780053987e-14,
+        -9.988481550057843e-15,
+        10.103785714285905,
+        -3.329493850019281e-15,
+        7.129499999999984
+      ],
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 3 non-uniform scale (1.3, 1.3, 0.7) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 3 non-uniform scale (1.3, 1.3, 0.7) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "moments": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 3 non-uniform scale (1.3, 1.3, 0.7) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "fields": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 3 non-uniform scale (1.3, 1.3, 0.7) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "ok": false
+    },
+    {
+      "kind": "expanding",
+      "axis": 1,
+      "x": [
+        6.0,
+        14.0,
+        0.75,
+        1.55,
+        2.25,
+        19.0
+      ],
+      "reference": [
+        805.2883718854887,
+        1.6875,
+        19.374999999999996,
+        1.500000000000002,
+        3.362946428571416,
+        9.03522001335698e-15,
+        3.02115169196624e-14,
+        34.956374999999966,
+        1.355283002003547e-14,
+        3.362946428571488
+      ],
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 non-uniform scale (0.75, 1.55, 0.75) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 non-uniform scale (0.75, 1.55, 0.75) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "moments": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 non-uniform scale (0.75, 1.55, 0.75) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "fields": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 non-uniform scale (0.75, 1.55, 0.75) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "ok": false
+    },
+    {
+      "kind": "expanding",
+      "axis": 0,
+      "x": [
+        6.0,
+        14.0,
+        1.1,
+        1.1,
+        2.25,
+        19.0
+      ],
+      "reference": [
+        1229.349187646837,
+        13.75,
+        -2.2,
+        -2.4749999999999974,
+        17.605500000000045,
+        -5.9185442893656e-15,
+        -5.9185442893656e-15,
+        7.234071428571554,
+        6.73234412915337e-14,
+        7.234071428571412
+      ],
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          1229.3491876468365,
+          13.750000000000005,
+          -2.2000000000000006,
+          -2.4749999999999996,
+          17.605499999999967,
+          5.918544289365602e-15,
+          1.1837088578731204e-14,
+          7.234071428571433,
+          7.398180361707003e-16,
+          7.234071428571433
+        ],
+        "area_mm2": 660.9002123723302,
+        "error": {
+          "volume_rel": 3.6990901808535e-16,
+          "area_rel": 2.220446049250313e-16,
+          "center_mm": 5.7902148899581444e-15,
+          "covariance_mm2": 1.2168044349891716e-13
+        },
+        "boundary": [
+          {
+            "count": 174,
+            "max_mm": 5.043883840194739e-15,
+            "rms_mm": 2.7139519771294526e-15,
+            "worst_point_mm": [
+              17.875000000000004,
+              0.5124214707574168,
+              3.086288161476098
+            ]
+          },
+          {
+            "count": 198,
+            "max_mm": 6.466036496704424e-15,
+            "rms_mm": 2.7918825383339043e-15,
+            "worst_point_mm": [
+              19.8,
+              -5.093249568807912,
+              -8.407040705574504
+            ]
+          }
+        ]
+      },
+      "mesh": {
+        "moments": [
+          1228.8555463525918,
+          13.750000000000002,
+          -2.2,
+          -2.4749999999999988,
+          17.60549999999995,
+          1.0658141036401503e-14,
+          0.0,
+          7.231166843287883,
+          -8.881784197001252e-16,
+          7.231166843287882
+        ],
+        "area_mm2": 660.7758705812109,
+        "error": {
+          "volume_rel": 0.0004015468503217651,
+          "area_rel": 0.0001881400380744358,
+          "center_mm": 2.220446049250313e-15,
+          "covariance_mm2": 0.0029045852836713237
+        },
+        "ok": true,
+        "vertices": 386,
+        "triangles": 768,
+        "min_area": 0.2671734867127853,
+        "bad_directed_edges": 0
+      },
+      "moments": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 non-uniform scale (1.1, 1.100001, 1.100001) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "fields": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 non-uniform scale (1.1, 1.100001, 1.100001) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "ok": false
+    },
+    {
+      "kind": "point",
+      "axis": 2,
+      "x": [
+        6.0,
+        14.0,
+        1.3,
+        0.7,
+        2.25,
+        19.0
+      ],
+      "reference": [
+        624.3726903450499,
+        2.9249999999999994,
+        -2.6000000000000005,
+        5.249999999999999,
+        9.125999999999951,
+        -1.209022454288251e-13,
+        5.8266142375337394e-15,
+        9.126000000000255,
+        -2.9133071187668697e-15,
+        3.6015000000000046
+      ],
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 3 non-uniform scale (1.3, 1.3, 0.7) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 3 non-uniform scale (1.3, 1.3, 0.7) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "moments": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 3 non-uniform scale (1.3, 1.3, 0.7) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "fields": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 3 non-uniform scale (1.3, 1.3, 0.7) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "ok": false
+    },
+    {
+      "kind": "point",
+      "axis": 1,
+      "x": [
+        6.0,
+        14.0,
+        0.75,
+        1.55,
+        2.25,
+        19.0
+      ],
+      "reference": [
+        460.164783934565,
+        1.6874999999999998,
+        11.625,
+        1.5000000000000013,
+        3.0374999999999854,
+        3.952908755843679e-15,
+        4.002320115291725e-14,
+        17.658374999999992,
+        1.9764543779218394e-15,
+        3.0375000000000805
+      ],
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 non-uniform scale (0.75, 1.55, 0.75) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 non-uniform scale (0.75, 1.55, 0.75) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "moments": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 non-uniform scale (0.75, 1.55, 0.75) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "fields": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 non-uniform scale (0.75, 1.55, 0.75) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "ok": false
+    },
+    {
+      "kind": "point",
+      "axis": 0,
+      "x": [
+        6.0,
+        14.0,
+        1.1,
+        1.1,
+        2.25,
+        19.0
+      ],
+      "reference": [
+        702.4852500839067,
+        8.25,
+        -2.2000000000000006,
+        -2.4749999999999988,
+        8.893500000000019,
+        0.0,
+        -2.5893631265974502e-15,
+        6.534000000000185,
+        8.739100552266394e-14,
+        6.533999999999957
+      ],
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          702.4852500839039,
+          8.24999999999999,
+          -2.199999999999998,
+          -2.475000000000006,
+          8.893499999999971,
+          2.5893631265974605e-15,
+          5.178726253194921e-15,
+          6.534000000000004,
+          -1.1004793288039208e-14,
+          6.534000000000035
+        ],
+        "area_mm2": 484.2483133186237,
+        "error": {
+          "volume_rel": 4.045879885308516e-15,
+          "area_rel": 1.887379141862766e-15,
+          "center_mm": 1.30836851243432e-14,
+          "covariance_mm2": 1.8118839761882555e-13
+        },
+        "boundary": [
+          {
+            "count": 118,
+            "max_mm": 3.607797795906347e-15,
+            "rms_mm": 1.3327575743411892e-15,
+            "worst_point_mm": [
+              19.800000000000004,
+              -2.1999999999999997,
+              -2.4749999999999988
+            ]
+          },
+          {
+            "count": 130,
+            "max_mm": 4.446439748506845e-15,
+            "rms_mm": 2.2480566480491354e-15,
+            "worst_point_mm": [
+              14.025000000000002,
+              -4.424515264590438,
+              -1.3900314116970338
+            ]
+          }
+        ]
+      },
+      "mesh": {
+        "moments": [
+          702.2031693443381,
+          8.249999999999993,
+          -2.2,
+          -2.474999999999999,
+          8.893500000000117,
+          -2.1316282072803006e-14,
+          -2.4868995751603507e-14,
+          6.5313765036148625,
+          3.552713678800501e-15,
+          6.531376503614865
+        ],
+        "area_mm2": 484.1422528969036,
+        "error": {
+          "volume_rel": 0.0004015468503216958,
+          "area_rel": 0.00021902073544488587,
+          "center_mm": 7.133128933837889e-15,
+          "covariance_mm2": 0.0026234963853228876
+        },
+        "ok": true,
+        "vertices": 258,
+        "triangles": 512,
+        "min_area": 0.6784168509764579,
+        "bad_directed_edges": 0
+      },
+      "moments": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 non-uniform scale (1.1, 1.100001, 1.100001) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "fields": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 non-uniform scale (1.1, 1.100001, 1.100001) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "ok": false
+    },
+    {
+      "kind": "revolved",
+      "axis": 2,
+      "x": [
+        6.0,
+        14.0,
+        1.3,
+        0.7,
+        2.25,
+        19.0
+      ],
+      "reference": [
+        1092.652208103837,
+        2.9249999999999994,
+        -2.600000000000001,
+        6.65,
+        10.103785714285673,
+        -9.322582780053987e-14,
+        -3.329493850019281e-15,
+        10.103785714285898,
+        0.0,
+        7.129499999999991
+      ],
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 3 non-uniform scale (1.3, 1.3, 0.7) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 3 non-uniform scale (1.3, 1.3, 0.7) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "moments": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 3 non-uniform scale (1.3, 1.3, 0.7) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "fields": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 3 non-uniform scale (1.3, 1.3, 0.7) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "ok": false
+    },
+    {
+      "kind": "revolved",
+      "axis": 1,
+      "x": [
+        6.0,
+        14.0,
+        0.75,
+        1.55,
+        2.25,
+        19.0
+      ],
+      "reference": [
+        805.2883718854887,
+        1.6875000000000002,
+        14.725,
+        1.5000000000000013,
+        3.362946428571434,
+        -4.51761000667849e-15,
+        2.936446504341019e-14,
+        34.95637499999999,
+        4.51761000667849e-15,
+        3.3629464285714703
+      ],
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 non-uniform scale (0.75, 1.55, 0.75) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 non-uniform scale (0.75, 1.55, 0.75) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "moments": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 non-uniform scale (0.75, 1.55, 0.75) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "fields": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 non-uniform scale (0.75, 1.55, 0.75) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "ok": false
+    },
+    {
+      "kind": "revolved",
+      "axis": 0,
+      "x": [
+        6.0,
+        14.0,
+        1.1,
+        1.1,
+        2.25,
+        19.0
+      ],
+      "reference": [
+        1229.349187646837,
+        10.450000000000003,
+        -2.2,
+        -2.4749999999999983,
+        17.60549999999999,
+        2.9592721446828e-15,
+        2.9592721446828e-15,
+        7.23407142857156,
+        6.436416914685089e-14,
+        7.2340714285713945
+      ],
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          1229.3491876468368,
+          10.45,
+          -2.2000000000000006,
+          -2.475,
+          17.60549999999999,
+          5.9185442893656006e-15,
+          2.9592721446828003e-15,
+          7.234071428571419,
+          -6.732344129153371e-14,
+          7.2340714285715375
+        ],
+        "area_mm2": 660.9002123723302,
+        "error": {
+          "volume_rel": 1.84954509042675e-16,
+          "area_rel": 0.0,
+          "center_mm": 3.9968028886505635e-15,
+          "covariance_mm2": 1.4299672557172016e-13
+        },
+        "boundary": [
+          {
+            "count": 174,
+            "max_mm": 5.687116766346677e-15,
+            "rms_mm": 2.773988289856355e-15,
+            "worst_point_mm": [
+              8.250000000000002,
+              2.9905356173776907,
+              -5.006593372706922
+            ]
+          },
+          {
+            "count": 174,
+            "max_mm": 4.5288390936029406e-15,
+            "rms_mm": 2.6178250023348704e-15,
+            "worst_point_mm": [
+              8.249999999999993,
+              -4.731593372706922,
+              -7.6655356173776905
+            ]
+          }
+        ]
+      },
+      "mesh": {
+        "moments": [
+          1228.855546352592,
+          10.450000000000003,
+          -2.1999999999999993,
+          -2.475000000000001,
+          17.60549999999995,
+          -1.0658141036401503e-14,
+          1.4210854715202004e-14,
+          7.231166843287888,
+          8.881784197001252e-16,
+          7.23116684328788
+        ],
+        "area_mm2": 660.7758705812108,
+        "error": {
+          "volume_rel": 0.00040154685032158015,
+          "area_rel": 0.00018814003807476887,
+          "center_mm": 2.808666774861361e-15,
+          "covariance_mm2": 0.0029045852836713237
+        },
+        "ok": true,
+        "vertices": 386,
+        "triangles": 768,
+        "min_area": 0.26717348671278746,
+        "bad_directed_edges": 0
+      },
+      "moments": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 non-uniform scale (1.100001, 1.1, 1.1) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "fields": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 4 non-uniform scale (1.100001, 1.1, 1.1) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "ok": false
+    },
+    {
+      "kind": "bore",
+      "axis": 2,
+      "x": [
+        6.0,
+        14.0,
+        1.3,
+        0.7,
+        2.25,
+        19.0
+      ],
+      "reference": [
+        5745.401928964851,
+        12.890500197623975,
+        15.028713407251914,
+        7.699999999999999,
+        91.26156332114482,
+        7.296603703754975,
+        0.0,
+        71.3964131172621,
+        -6.078703801732598e-14,
+        8.003333333333357
+      ],
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 6 non-uniform scale (1.3, 1.3, 0.7) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 6 non-uniform scale (1.3, 1.3, 0.7) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "moments": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 6 non-uniform scale (1.3, 1.3, 0.7) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "fields": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 6 non-uniform scale (1.3, 1.3, 0.7) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "ok": false
+    },
+    {
+      "kind": "bore",
+      "axis": 1,
+      "x": [
+        6.0,
+        14.0,
+        0.75,
+        1.55,
+        2.25,
+        19.0
+      ],
+      "reference": [
+        4234.380648196305,
+        7.4368270370907545,
+        17.05,
+        -8.67041158110687,
+        30.375520336179882,
+        -2.749288065930577e-14,
+        -2.4286033037646044,
+        39.2408333333332,
+        2.749288065930577e-14,
+        23.763599040508826
+      ],
+      "step": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 7 non-uniform scale (0.75, 1.55, 0.75) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "mesh": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 7 non-uniform scale (0.75, 1.55, 0.75) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "moments": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 7 non-uniform scale (0.75, 1.55, 0.75) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "fields": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 7 non-uniform scale (0.75, 1.55, 0.75) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "ok": false
+    },
+    {
+      "kind": "bore",
+      "axis": 0,
+      "x": [
+        6.0,
+        14.0,
+        1.1,
+        1.1,
+        2.25,
+        19.0
+      ],
+      "reference": [
+        6464.184249748285,
+        12.100000000000001,
+        12.716603652290077,
+        -10.907346321066443,
+        19.763333333333406,
+        5.4027848215249136e-14,
+        1.8009282738416378e-14,
+        51.118141936028174,
+        -5.224195551209203,
+        65.34111930093796
+      ],
+      "step": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "zero_vectors": 0,
+        "moments": [
+          6464.184249748281,
+          12.100000000000003,
+          12.716603652290088,
+          -10.907346321066447,
+          19.763333333333417,
+          -1.0805569643049834e-13,
+          3.6018565476832774e-14,
+          51.118141936027875,
+          -5.224195551209097,
+          65.34111930093792
+        ],
+        "area_mm2": 2934.9674026409907,
+        "error": {
+          "volume_rel": 5.627900855755118e-16,
+          "area_rel": 1.1102230246251565e-16,
+          "center_mm": 1.1374233532693354e-14,
+          "covariance_mm2": 2.984279490192421e-13
+        },
+        "boundary": [
+          {
+            "count": 490,
+            "max_mm": 9.729507111180988e-15,
+            "rms_mm": 3.6207204350679644e-15,
+            "worst_point_mm": [
+              19.800000000000004,
+              8.951258747947604,
+              -4.4522274366703884
+            ]
+          },
+          {
+            "count": 490,
+            "max_mm": 9.230220894641107e-15,
+            "rms_mm": 3.5098170157522405e-15,
+            "worst_point_mm": [
+              14.025,
+              5.167967861790325,
+              -7.799400466817966
+            ]
+          }
+        ]
+      },
+      "mesh": {
+        "moments": [
+          6464.647532467947,
+          12.099999999999998,
+          12.716487800565186,
+          -10.907330935064564,
+          19.763333333333406,
+          -8.526512829121202e-14,
+          -8.526512829121202e-14,
+          51.11622651247092,
+          -5.2238460354348035,
+          65.33800063262312
+        ],
+        "area_mm2": 2934.992470316097,
+        "error": {
+          "volume_rel": 7.166916996216306e-05,
+          "area_rel": 8.541040382059606e-06,
+          "center_mm": 0.00011686894888705479,
+          "covariance_mm2": 0.0031186683148405336
+        },
+        "ok": true,
+        "vertices": 527,
+        "triangles": 1054,
+        "min_area": 0.40874027752543896,
+        "bad_directed_edges": 0
+      },
+      "moments": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 7 non-uniform scale (1.1, 1.100001, 1.100001) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "fields": {
+        "ok": false,
+        "exception": "CadBuildError('CAD build failed: node 7 non-uniform scale (1.100001, 1.1, 1.1) is unsupported on curved analytic B-rep surfaces; use uniform scale or parameterize dimensions directly')"
+      },
+      "ok": false
+    }
+  ]
+}

@@ -15,6 +15,23 @@ use vcad_kernel_sweep::{helical_tube, LoftMode, LoftOptions};
 use crate::error::CoreError;
 use crate::expr::{collect_vec3, eval_vec3, Expr};
 
+/// For a nonuniform diagonal map, a right circular cone or cylinder
+/// stays circular only when its axis is principal and the transverse
+/// scales agree. Return (axial, radial, other radial) component indices.
+pub(crate) fn circular_axes(axis: Vec3, scale: [f64; 3]) -> Option<(usize, usize, usize)> {
+    let axes = if axis.x.hypot(axis.y) <= 1e-12 {
+        (2, 0, 1)
+    } else if axis.y.hypot(axis.z) <= 1e-12 {
+        (0, 1, 2)
+    } else if axis.x.hypot(axis.z) <= 1e-12 {
+        (1, 2, 0)
+    } else {
+        return None;
+    };
+    let (_, i, j) = axes;
+    ((scale[i] - scale[j]).abs() <= 1e-12 * scale[i].max(scale[j])).then_some(axes)
+}
+
 /// One 2D segment in a sketch profile (`line` or circular `arc`).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -1237,14 +1254,26 @@ impl Program {
                         && (sy - sz).abs() <= 1e-12 * sy.max(sz).max(1.0);
                     if !is_uniform {
                         if let Some(brep) = solids[*target].as_brep() {
-                            use vcad_kernel_geom::{BilinearSurface, SurfaceKind};
+                            use vcad_kernel_geom::{
+                                BilinearSurface, ConeSurface, CylinderSurface, SurfaceKind,
+                            };
                             // Polynomials are closed under affine maps. Restrict
                             // spline support to complete control-net patches with
-                            // known trims. Circular quadrics require other forms.
+                            // known trims. Keep circular quadrics only if the
+                            // stretch preserves their circular cross sections.
+                            let loses_circle = |axis| circular_axes(axis, [sx, sy, sz]).is_none();
                             let unsupported = brep.topology.faces.values().any(|f| {
                                 let s = &brep.geometry.surfaces[f.surface_index];
                                 match s.surface_type() {
                                     SurfaceKind::Plane => false,
+                                    SurfaceKind::Cylinder => s
+                                        .as_any()
+                                        .downcast_ref::<CylinderSurface>()
+                                        .is_none_or(|c| loses_circle(*c.axis.as_ref())),
+                                    SurfaceKind::Cone => s
+                                        .as_any()
+                                        .downcast_ref::<ConeSurface>()
+                                        .is_none_or(|c| loses_circle(*c.axis.as_ref())),
                                     SurfaceKind::Bilinear => s
                                         .as_any()
                                         .downcast_ref::<BilinearSurface>()

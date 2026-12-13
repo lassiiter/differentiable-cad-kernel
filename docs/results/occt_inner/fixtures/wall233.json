@@ -1,0 +1,1068 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "61a2d53dced8808fdb67beb1169bc4f295337ffb7463501dd65252fe05e8b2e0",
+      "_extrusion.py": "9e2b94790e4ebca31e7e2980f44eee440c7c9610eccb643aeb1c5902d191564c",
+      "autograd.py": "57155de2beb0f097a0416663ada2798c92108f333a405cb698ef50ae658bf662",
+      "cad.py": "3c8d811e9f7e28824e369e23027a07b9bf0fa0bc101c489993b7291b377b61b5",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "rows": [
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "LINE": 8,
+        "CIRCLE": 2,
+        "BSPLINE": 2
+      },
+      "volume": 167.15562203081592,
+      "expected": 167.15562203081467,
+      "integral": 167.1556220306631,
+      "ok": true,
+      "gaps": [
+        2.5121479338940402e-14,
+        8.564868496010315e-15
+      ],
+      "rel": 9.141576384763539e-13,
+      "occt_rel": 9.068301665138279e-13,
+      "area_rel": -1.574296248918472e-13,
+      "index": 0,
+      "a": 12.0,
+      "b": 26.0,
+      "w": 2.0,
+      "count": 2,
+      "flip": false,
+      "sha": "08fa346754bdf5f431fe2cfc310caeffa56e69dc7a40b8aaae2119fb7fab4cf6"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "CIRCLE": 2,
+        "BSPLINE": 2,
+        "LINE": 8
+      },
+      "volume": 167.1556220308159,
+      "expected": 167.15562203081467,
+      "integral": 167.1556220306631,
+      "ok": true,
+      "gaps": [
+        2.5121479338940402e-14,
+        8.564868496010315e-15
+      ],
+      "rel": 9.141576384763539e-13,
+      "occt_rel": 9.068301665138279e-13,
+      "area_rel": -1.5754064719430971e-13,
+      "index": 1,
+      "a": 12.0,
+      "b": 26.0,
+      "w": 2.0,
+      "count": 2,
+      "flip": true,
+      "sha": "47e0e90c395a5ddcddf3c5927ffcf9c59e002030a80565c6783c9389fe6436ba"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "LINE": 8,
+        "CIRCLE": 2,
+        "BSPLINE": 2
+      },
+      "volume": 167.15562203081592,
+      "expected": 167.15562203081467,
+      "integral": 167.1556220306631,
+      "ok": true,
+      "gaps": [
+        2.5121479338940402e-14,
+        8.564868496010315e-15
+      ],
+      "rel": 9.141576384763539e-13,
+      "occt_rel": 9.068301665138279e-13,
+      "area_rel": -1.574296248918472e-13,
+      "index": 2,
+      "a": 12.0,
+      "b": 26.0,
+      "w": 2.0,
+      "count": 8,
+      "flip": false,
+      "sha": "48ea0ab97e0a1042ca96f8cf51b4702febe253179682b05e8aa98c761b6c3c83"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "CIRCLE": 2,
+        "BSPLINE": 2,
+        "LINE": 8
+      },
+      "volume": 167.1556220308159,
+      "expected": 167.15562203081467,
+      "integral": 167.1556220306631,
+      "ok": true,
+      "gaps": [
+        2.5121479338940402e-14,
+        8.564868496010315e-15
+      ],
+      "rel": 9.141576384763539e-13,
+      "occt_rel": 9.068301665138279e-13,
+      "area_rel": -1.5754064719430971e-13,
+      "index": 3,
+      "a": 12.0,
+      "b": 26.0,
+      "w": 2.0,
+      "count": 8,
+      "flip": true,
+      "sha": "7122ae037e430aab3033717630bde90879e5ef60b3ffb82c65a462a604200ee7"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "LINE": 8,
+        "CIRCLE": 2,
+        "BSPLINE": 2
+      },
+      "volume": 167.15562203081592,
+      "expected": 167.15562203081467,
+      "integral": 167.1556220306631,
+      "ok": true,
+      "gaps": [
+        2.5121479338940402e-14,
+        8.564868496010315e-15
+      ],
+      "rel": 9.141576384763539e-13,
+      "occt_rel": 9.068301665138279e-13,
+      "area_rel": -1.574296248918472e-13,
+      "index": 4,
+      "a": 12.0,
+      "b": 26.0,
+      "w": 2.0,
+      "count": 32,
+      "flip": false,
+      "sha": "54df00c5877111d5a6246ea58132de47f7272fd65be74045c7e947037139759c"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "CIRCLE": 2,
+        "BSPLINE": 2,
+        "LINE": 8
+      },
+      "volume": 167.1556220308159,
+      "expected": 167.15562203081467,
+      "integral": 167.1556220306631,
+      "ok": true,
+      "gaps": [
+        2.5121479338940402e-14,
+        8.564868496010315e-15
+      ],
+      "rel": 9.141576384763539e-13,
+      "occt_rel": 9.068301665138279e-13,
+      "area_rel": -1.5754064719430971e-13,
+      "index": 5,
+      "a": 12.0,
+      "b": 26.0,
+      "w": 2.0,
+      "count": 32,
+      "flip": true,
+      "sha": "23f7b2f17c053ba2dcc56b324531c517277ef3508cf30b3d6523e8873451e0c3"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "LINE": 8,
+        "CIRCLE": 2,
+        "BSPLINE": 2
+      },
+      "volume": 329.2104884621587,
+      "expected": 329.2104884623037,
+      "integral": 329.2104884618108,
+      "ok": true,
+      "gaps": [
+        1.7763568394002505e-14,
+        8.564868496010315e-15
+      ],
+      "rel": 1.056710274838224e-12,
+      "occt_rel": 1.4972467710094861e-12,
+      "area_rel": -6.571410082756302e-13,
+      "index": 6,
+      "a": 12.0,
+      "b": 26.0,
+      "w": 4.0,
+      "count": 2,
+      "flip": false,
+      "sha": "a17b8ec4066b7cc62b60e6d608006948bb648c3708e25de134245cd30085a205"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "CIRCLE": 2,
+        "BSPLINE": 2,
+        "LINE": 8
+      },
+      "volume": 329.21048846215865,
+      "expected": 329.2104884623037,
+      "integral": 329.2104884618108,
+      "ok": true,
+      "gaps": [
+        1.7763568394002505e-14,
+        8.564868496010315e-15
+      ],
+      "rel": 1.056488230233299e-12,
+      "occt_rel": 1.4972467710094861e-12,
+      "area_rel": -6.571410082756302e-13,
+      "index": 7,
+      "a": 12.0,
+      "b": 26.0,
+      "w": 4.0,
+      "count": 2,
+      "flip": true,
+      "sha": "946e5bb5a1278a38531015878446c58e3019ca10cfefc3c4af9caf98a4969aa7"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "LINE": 8,
+        "CIRCLE": 2,
+        "BSPLINE": 2
+      },
+      "volume": 329.2104884621587,
+      "expected": 329.2104884623037,
+      "integral": 329.2104884618108,
+      "ok": true,
+      "gaps": [
+        1.7763568394002505e-14,
+        8.564868496010315e-15
+      ],
+      "rel": 1.056710274838224e-12,
+      "occt_rel": 1.4972467710094861e-12,
+      "area_rel": -6.571410082756302e-13,
+      "index": 8,
+      "a": 12.0,
+      "b": 26.0,
+      "w": 4.0,
+      "count": 8,
+      "flip": false,
+      "sha": "25c75b70fd22f8ee24329b126e11ddf314a909fc928ad8aba5675e9a1957efda"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "CIRCLE": 2,
+        "BSPLINE": 2,
+        "LINE": 8
+      },
+      "volume": 329.21048846215865,
+      "expected": 329.2104884623037,
+      "integral": 329.2104884618108,
+      "ok": true,
+      "gaps": [
+        1.7763568394002505e-14,
+        8.564868496010315e-15
+      ],
+      "rel": 1.056488230233299e-12,
+      "occt_rel": 1.4972467710094861e-12,
+      "area_rel": -6.571410082756302e-13,
+      "index": 9,
+      "a": 12.0,
+      "b": 26.0,
+      "w": 4.0,
+      "count": 8,
+      "flip": true,
+      "sha": "3ec6a317193faf87d821653084d64d464a86e847ae17077a85242f1fd0e9f92f"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "LINE": 8,
+        "CIRCLE": 2,
+        "BSPLINE": 2
+      },
+      "volume": 329.2104884621587,
+      "expected": 329.2104884623037,
+      "integral": 329.2104884618108,
+      "ok": true,
+      "gaps": [
+        1.7763568394002505e-14,
+        8.564868496010315e-15
+      ],
+      "rel": 1.056710274838224e-12,
+      "occt_rel": 1.4972467710094861e-12,
+      "area_rel": -6.571410082756302e-13,
+      "index": 10,
+      "a": 12.0,
+      "b": 26.0,
+      "w": 4.0,
+      "count": 32,
+      "flip": false,
+      "sha": "be6316d44738870c2ced2076d6882c21e6657f5d84b63ef2ac3f102b0ba232c4"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "CIRCLE": 2,
+        "BSPLINE": 2,
+        "LINE": 8
+      },
+      "volume": 329.21048846215865,
+      "expected": 329.2104884623037,
+      "integral": 329.2104884618108,
+      "ok": true,
+      "gaps": [
+        1.7763568394002505e-14,
+        8.564868496010315e-15
+      ],
+      "rel": 1.056488230233299e-12,
+      "occt_rel": 1.4972467710094861e-12,
+      "area_rel": -6.571410082756302e-13,
+      "index": 11,
+      "a": 12.0,
+      "b": 26.0,
+      "w": 4.0,
+      "count": 32,
+      "flip": true,
+      "sha": "6d5260a068024247e1987d7de7eda45736dbf169583024805d87d6b343dfba15"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "LINE": 8,
+        "CIRCLE": 2,
+        "BSPLINE": 2
+      },
+      "volume": 167.15562203081606,
+      "expected": 167.15562203081478,
+      "integral": 167.1556220306631,
+      "ok": true,
+      "gaps": [
+        1.9205253890469642e-14,
+        8.493740589150459e-15
+      ],
+      "rel": 9.15045816896054e-13,
+      "occt_rel": 9.07496300328603e-13,
+      "area_rel": -1.574296248918472e-13,
+      "index": 12,
+      "a": 26.0,
+      "b": 12.0,
+      "w": 2.0,
+      "count": 2,
+      "flip": false,
+      "sha": "c8541761d972ef9a270472ef42648667e86a81078495c298dc896004b853ad09"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "CIRCLE": 2,
+        "BSPLINE": 2,
+        "LINE": 8
+      },
+      "volume": 167.15562203081603,
+      "expected": 167.15562203081478,
+      "integral": 167.1556220306631,
+      "ok": true,
+      "gaps": [
+        1.7985612998927536e-14,
+        8.493740589150459e-15
+      ],
+      "rel": 9.15045816896054e-13,
+      "occt_rel": 9.07496300328603e-13,
+      "area_rel": -1.574296248918472e-13,
+      "index": 13,
+      "a": 26.0,
+      "b": 12.0,
+      "w": 2.0,
+      "count": 2,
+      "flip": true,
+      "sha": "0501a6b5f89ee2e4e606fbd26269fb40c066d17fe89e4c6854432f3893d5056a"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "LINE": 8,
+        "CIRCLE": 2,
+        "BSPLINE": 2
+      },
+      "volume": 167.15562203081606,
+      "expected": 167.15562203081478,
+      "integral": 167.1556220306631,
+      "ok": true,
+      "gaps": [
+        1.9205253890469642e-14,
+        8.493740589150459e-15
+      ],
+      "rel": 9.15045816896054e-13,
+      "occt_rel": 9.07496300328603e-13,
+      "area_rel": -1.574296248918472e-13,
+      "index": 14,
+      "a": 26.0,
+      "b": 12.0,
+      "w": 2.0,
+      "count": 8,
+      "flip": false,
+      "sha": "cfb6f889c2fb244f3266a71935be747a0e01106ccfb77dbcb85cbb8f974b4da9"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "CIRCLE": 2,
+        "BSPLINE": 2,
+        "LINE": 8
+      },
+      "volume": 167.15562203081603,
+      "expected": 167.15562203081478,
+      "integral": 167.1556220306631,
+      "ok": true,
+      "gaps": [
+        1.7985612998927536e-14,
+        8.493740589150459e-15
+      ],
+      "rel": 9.15045816896054e-13,
+      "occt_rel": 9.07496300328603e-13,
+      "area_rel": -1.574296248918472e-13,
+      "index": 15,
+      "a": 26.0,
+      "b": 12.0,
+      "w": 2.0,
+      "count": 8,
+      "flip": true,
+      "sha": "886d2376c20aeba50ac8617bfc074e37aa003892cf8c6979e92fc8a6ce2e0d56"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "LINE": 8,
+        "CIRCLE": 2,
+        "BSPLINE": 2
+      },
+      "volume": 167.15562203081606,
+      "expected": 167.15562203081478,
+      "integral": 167.1556220306631,
+      "ok": true,
+      "gaps": [
+        1.9205253890469642e-14,
+        8.493740589150459e-15
+      ],
+      "rel": 9.15045816896054e-13,
+      "occt_rel": 9.07496300328603e-13,
+      "area_rel": -1.574296248918472e-13,
+      "index": 16,
+      "a": 26.0,
+      "b": 12.0,
+      "w": 2.0,
+      "count": 32,
+      "flip": false,
+      "sha": "cd9a3276fc722497c3bed7b84d8bb0592febf39878e2e72f019bd94172a9a76c"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "CIRCLE": 2,
+        "BSPLINE": 2,
+        "LINE": 8
+      },
+      "volume": 167.15562203081603,
+      "expected": 167.15562203081478,
+      "integral": 167.1556220306631,
+      "ok": true,
+      "gaps": [
+        1.7985612998927536e-14,
+        8.493740589150459e-15
+      ],
+      "rel": 9.15045816896054e-13,
+      "occt_rel": 9.07496300328603e-13,
+      "area_rel": -1.574296248918472e-13,
+      "index": 17,
+      "a": 26.0,
+      "b": 12.0,
+      "w": 2.0,
+      "count": 32,
+      "flip": true,
+      "sha": "7c315170aa8f3df16d7991a92571334a14b22d532cdffe30e5ac0f8deb8b7bce"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "LINE": 8,
+        "CIRCLE": 2,
+        "BSPLINE": 2
+      },
+      "volume": 329.2104884621589,
+      "expected": 329.2104884623039,
+      "integral": 329.2104884618108,
+      "ok": true,
+      "gaps": [
+        2.2469334198890888e-14,
+        8.493740589150459e-15
+      ],
+      "rel": 1.057154364048074e-12,
+      "occt_rel": 1.4976908602193362e-12,
+      "area_rel": -6.575850974854802e-13,
+      "index": 18,
+      "a": 26.0,
+      "b": 12.0,
+      "w": 4.0,
+      "count": 2,
+      "flip": false,
+      "sha": "c9795beb6a35c7db7f69eff988f723e992c8f91590502f99a34484b1cd131d3a"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "CIRCLE": 2,
+        "BSPLINE": 2,
+        "LINE": 8
+      },
+      "volume": 329.2104884621589,
+      "expected": 329.2104884623039,
+      "integral": 329.2104884618108,
+      "ok": true,
+      "gaps": [
+        2.2469334198890888e-14,
+        8.493740589150459e-15
+      ],
+      "rel": 1.057154364048074e-12,
+      "occt_rel": 1.4976908602193362e-12,
+      "area_rel": -6.575850974854802e-13,
+      "index": 19,
+      "a": 26.0,
+      "b": 12.0,
+      "w": 4.0,
+      "count": 2,
+      "flip": true,
+      "sha": "e113386d564e68bf2d3e8d696de91ce96b9a318156a33896ffdf285a027910b8"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "LINE": 8,
+        "CIRCLE": 2,
+        "BSPLINE": 2
+      },
+      "volume": 329.2104884621589,
+      "expected": 329.2104884623039,
+      "integral": 329.2104884618108,
+      "ok": true,
+      "gaps": [
+        2.2469334198890888e-14,
+        8.493740589150459e-15
+      ],
+      "rel": 1.057154364048074e-12,
+      "occt_rel": 1.4976908602193362e-12,
+      "area_rel": -6.575850974854802e-13,
+      "index": 20,
+      "a": 26.0,
+      "b": 12.0,
+      "w": 4.0,
+      "count": 8,
+      "flip": false,
+      "sha": "dbac1561e8591720be1415b7d065722e5d703a19047270f352be6067a0e3d673"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "CIRCLE": 2,
+        "BSPLINE": 2,
+        "LINE": 8
+      },
+      "volume": 329.2104884621589,
+      "expected": 329.2104884623039,
+      "integral": 329.2104884618108,
+      "ok": true,
+      "gaps": [
+        2.2469334198890888e-14,
+        8.493740589150459e-15
+      ],
+      "rel": 1.057154364048074e-12,
+      "occt_rel": 1.4976908602193362e-12,
+      "area_rel": -6.575850974854802e-13,
+      "index": 21,
+      "a": 26.0,
+      "b": 12.0,
+      "w": 4.0,
+      "count": 8,
+      "flip": true,
+      "sha": "c06480312c7479391f711056ed2dbcabd86c4c01d710b13dd0720ecd417ff25e"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "LINE": 8,
+        "CIRCLE": 2,
+        "BSPLINE": 2
+      },
+      "volume": 329.2104884621589,
+      "expected": 329.2104884623039,
+      "integral": 329.2104884618108,
+      "ok": true,
+      "gaps": [
+        2.2469334198890888e-14,
+        8.493740589150459e-15
+      ],
+      "rel": 1.057154364048074e-12,
+      "occt_rel": 1.4976908602193362e-12,
+      "area_rel": -6.575850974854802e-13,
+      "index": 22,
+      "a": 26.0,
+      "b": 12.0,
+      "w": 4.0,
+      "count": 32,
+      "flip": false,
+      "sha": "290317c30945e8754ef673713a2cfa683ed9e163fcbe5675ed2e8f4ca135ca56"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "CIRCLE": 2,
+        "BSPLINE": 2,
+        "LINE": 8
+      },
+      "volume": 329.2104884621589,
+      "expected": 329.2104884623039,
+      "integral": 329.2104884618108,
+      "ok": true,
+      "gaps": [
+        2.2469334198890888e-14,
+        8.493740589150459e-15
+      ],
+      "rel": 1.057154364048074e-12,
+      "occt_rel": 1.4976908602193362e-12,
+      "area_rel": -6.575850974854802e-13,
+      "index": 23,
+      "a": 26.0,
+      "b": 12.0,
+      "w": 4.0,
+      "count": 32,
+      "flip": true,
+      "sha": "7d23067c34b387793b6eab664bcb08c033bfa322936304e0798c16693d9a3eed"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "LINE": 8,
+        "CIRCLE": 2,
+        "BSPLINE": 2
+      },
+      "volume": 167.15647187507255,
+      "expected": 167.15647187507162,
+      "integral": 167.15647187507238,
+      "ok": true,
+      "gaps": [
+        9.243885181758805e-14,
+        1.1066168802284484e-14
+      ],
+      "rel": 1.1102230246251565e-15,
+      "occt_rel": -4.551914400963142e-15,
+      "area_rel": 5.10702591327572e-15,
+      "index": 24,
+      "a": 18.0,
+      "b": 20.0,
+      "w": 2.0,
+      "count": 2,
+      "flip": false,
+      "sha": "52dc02fb4f36c9825dfc3867bdc55edefba8628adaf140a871814eba5cc6926d"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "CIRCLE": 2,
+        "BSPLINE": 2,
+        "LINE": 8
+      },
+      "volume": 167.15647187507247,
+      "expected": 167.15647187507162,
+      "integral": 167.15647187507238,
+      "ok": true,
+      "gaps": [
+        9.243885181758805e-14,
+        1.1066168802284484e-14
+      ],
+      "rel": 4.440892098500626e-16,
+      "occt_rel": -4.551914400963142e-15,
+      "area_rel": 4.6629367034256575e-15,
+      "index": 25,
+      "a": 18.0,
+      "b": 20.0,
+      "w": 2.0,
+      "count": 2,
+      "flip": true,
+      "sha": "c9119b2a2905b6078a5b14b830f5691cd7d2edb7b3094a1575d224584ca2625d"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "LINE": 8,
+        "CIRCLE": 2,
+        "BSPLINE": 2
+      },
+      "volume": 167.15647187507255,
+      "expected": 167.15647187507162,
+      "integral": 167.15647187507238,
+      "ok": true,
+      "gaps": [
+        9.243885181758805e-14,
+        1.1066168802284484e-14
+      ],
+      "rel": 1.1102230246251565e-15,
+      "occt_rel": -4.551914400963142e-15,
+      "area_rel": 5.10702591327572e-15,
+      "index": 26,
+      "a": 18.0,
+      "b": 20.0,
+      "w": 2.0,
+      "count": 8,
+      "flip": false,
+      "sha": "35470067d1fc4da0f5957efeb04eb71e3223b8cd6c7bda9f017d69d09cb5815c"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "CIRCLE": 2,
+        "BSPLINE": 2,
+        "LINE": 8
+      },
+      "volume": 167.15647187507247,
+      "expected": 167.15647187507162,
+      "integral": 167.15647187507238,
+      "ok": true,
+      "gaps": [
+        9.243885181758805e-14,
+        1.1066168802284484e-14
+      ],
+      "rel": 4.440892098500626e-16,
+      "occt_rel": -4.551914400963142e-15,
+      "area_rel": 4.6629367034256575e-15,
+      "index": 27,
+      "a": 18.0,
+      "b": 20.0,
+      "w": 2.0,
+      "count": 8,
+      "flip": true,
+      "sha": "87208c1d00a4cb693de3468fd8130dffcd09fa25f640a702e2a4049e608e67d5"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "LINE": 8,
+        "CIRCLE": 2,
+        "BSPLINE": 2
+      },
+      "volume": 167.15647187507255,
+      "expected": 167.15647187507162,
+      "integral": 167.15647187507238,
+      "ok": true,
+      "gaps": [
+        9.243885181758805e-14,
+        1.1066168802284484e-14
+      ],
+      "rel": 1.1102230246251565e-15,
+      "occt_rel": -4.551914400963142e-15,
+      "area_rel": 5.10702591327572e-15,
+      "index": 28,
+      "a": 18.0,
+      "b": 20.0,
+      "w": 2.0,
+      "count": 32,
+      "flip": false,
+      "sha": "a26267dce9c8d837ea3fa23e4bfb1978dcb5cad1dad31cab9ade48dc54f78906"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "CIRCLE": 2,
+        "BSPLINE": 2,
+        "LINE": 8
+      },
+      "volume": 167.15647187507247,
+      "expected": 167.15647187507162,
+      "integral": 167.15647187507238,
+      "ok": true,
+      "gaps": [
+        9.243885181758805e-14,
+        1.1066168802284484e-14
+      ],
+      "rel": 4.440892098500626e-16,
+      "occt_rel": -4.551914400963142e-15,
+      "area_rel": 4.6629367034256575e-15,
+      "index": 29,
+      "a": 18.0,
+      "b": 20.0,
+      "w": 2.0,
+      "count": 32,
+      "flip": true,
+      "sha": "1044645267a767737897e3d0f511b9f7fc930e5c9c129967a1341cee0cfc4007"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "LINE": 8,
+        "CIRCLE": 2,
+        "BSPLINE": 2
+      },
+      "volume": 329.21749962110806,
+      "expected": 329.21749962110783,
+      "integral": 329.2174996211078,
+      "ok": true,
+      "gaps": [
+        1.1019141097727089e-13,
+        1.1066168802284484e-14
+      ],
+      "rel": 8.881784197001252e-16,
+      "occt_rel": 2.220446049250313e-16,
+      "area_rel": 4.440892098500626e-16,
+      "index": 30,
+      "a": 18.0,
+      "b": 20.0,
+      "w": 4.0,
+      "count": 2,
+      "flip": false,
+      "sha": "4ab08ee7ab7c402377503225d07622f09d6e55d15d3b65763ec7622c418ed241"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "CIRCLE": 2,
+        "BSPLINE": 2,
+        "LINE": 8
+      },
+      "volume": 329.2174996211081,
+      "expected": 329.21749962110783,
+      "integral": 329.2174996211078,
+      "ok": true,
+      "gaps": [
+        1.1019141097727089e-13,
+        1.1066168802284484e-14
+      ],
+      "rel": 1.1102230246251565e-15,
+      "occt_rel": 2.220446049250313e-16,
+      "area_rel": 8.881784197001252e-16,
+      "index": 31,
+      "a": 18.0,
+      "b": 20.0,
+      "w": 4.0,
+      "count": 2,
+      "flip": true,
+      "sha": "bb07c253b7b86d5036197f31d483d54d8d0d73df80b60a2bb0553d4b665f61ab"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "LINE": 8,
+        "CIRCLE": 2,
+        "BSPLINE": 2
+      },
+      "volume": 329.21749962110806,
+      "expected": 329.21749962110783,
+      "integral": 329.2174996211078,
+      "ok": true,
+      "gaps": [
+        1.1019141097727089e-13,
+        1.1066168802284484e-14
+      ],
+      "rel": 8.881784197001252e-16,
+      "occt_rel": 2.220446049250313e-16,
+      "area_rel": 4.440892098500626e-16,
+      "index": 32,
+      "a": 18.0,
+      "b": 20.0,
+      "w": 4.0,
+      "count": 8,
+      "flip": false,
+      "sha": "4d1201cad2112c6eb4b79c6e2b7145f9bc9be4860374f8d3c4cb7557aae65f50"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "CIRCLE": 2,
+        "BSPLINE": 2,
+        "LINE": 8
+      },
+      "volume": 329.2174996211081,
+      "expected": 329.21749962110783,
+      "integral": 329.2174996211078,
+      "ok": true,
+      "gaps": [
+        1.1019141097727089e-13,
+        1.1066168802284484e-14
+      ],
+      "rel": 1.1102230246251565e-15,
+      "occt_rel": 2.220446049250313e-16,
+      "area_rel": 8.881784197001252e-16,
+      "index": 33,
+      "a": 18.0,
+      "b": 20.0,
+      "w": 4.0,
+      "count": 8,
+      "flip": true,
+      "sha": "177c3d989dc19ed61d87ef681e7b7cf9e6dd3b34db0c4bb8ca728db9bbf36c08"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "LINE": 8,
+        "CIRCLE": 2,
+        "BSPLINE": 2
+      },
+      "volume": 329.21749962110806,
+      "expected": 329.21749962110783,
+      "integral": 329.2174996211078,
+      "ok": true,
+      "gaps": [
+        1.1019141097727089e-13,
+        1.1066168802284484e-14
+      ],
+      "rel": 8.881784197001252e-16,
+      "occt_rel": 2.220446049250313e-16,
+      "area_rel": 4.440892098500626e-16,
+      "index": 34,
+      "a": 18.0,
+      "b": 20.0,
+      "w": 4.0,
+      "count": 32,
+      "flip": false,
+      "sha": "e2b572d54bea7c8c83035e683532ff514b2d3de945c6fe900015c242b7c3b085"
+    },
+    {
+      "valid": true,
+      "solids": 1,
+      "shells": 1,
+      "faces": 6,
+      "edges": {
+        "CIRCLE": 2,
+        "BSPLINE": 2,
+        "LINE": 8
+      },
+      "volume": 329.2174996211081,
+      "expected": 329.21749962110783,
+      "integral": 329.2174996211078,
+      "ok": true,
+      "gaps": [
+        1.1019141097727089e-13,
+        1.1066168802284484e-14
+      ],
+      "rel": 1.1102230246251565e-15,
+      "occt_rel": 2.220446049250313e-16,
+      "area_rel": 8.881784197001252e-16,
+      "index": 35,
+      "a": 18.0,
+      "b": 20.0,
+      "w": 4.0,
+      "count": 32,
+      "flip": true,
+      "sha": "ec67b54af67a14f7b7c744e98474839347f1dea6a3bf4ea3e1e345b52ce7b359"
+    }
+  ]
+}

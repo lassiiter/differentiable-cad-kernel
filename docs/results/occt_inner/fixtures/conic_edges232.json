@@ -1,0 +1,476 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "9b4a301d2789378cdbcb0041533d55a04774ee8a71b37957ca61a28e42ace96d",
+      "_extrusion.py": "9e2b94790e4ebca31e7e2980f44eee440c7c9610eccb643aeb1c5902d191564c",
+      "autograd.py": "57155de2beb0f097a0416663ada2798c92108f333a405cb698ef50ae658bf662",
+      "cad.py": "3c8d811e9f7e28824e369e23027a07b9bf0fa0bc101c489993b7291b377b61b5",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "rows": [
+    {
+      "index": 0,
+      "curves": [
+        "LINE",
+        "LINE",
+        "LINE",
+        "LINE"
+      ],
+      "samples": 132,
+      "plane": 2.220446049250313e-16,
+      "radial": 8.852686386973119e-05,
+      "reverse": 8.39965211572402e-05,
+      "ok": false
+    },
+    {
+      "index": 1,
+      "curves": [
+        "LINE",
+        "LINE",
+        "LINE",
+        "LINE"
+      ],
+      "samples": 132,
+      "plane": 2.220446049250313e-16,
+      "radial": 8.852686386973119e-05,
+      "reverse": 8.39965211572402e-05,
+      "ok": false
+    },
+    {
+      "index": 2,
+      "curves": [
+        "CIRCLE",
+        "CIRCLE"
+      ],
+      "samples": 66,
+      "plane": 4.440892098500626e-16,
+      "radial": 2.3071239965588575e-05,
+      "reverse": 1.7568487448024983e-05,
+      "ok": false
+    },
+    {
+      "index": 3,
+      "curves": [
+        "CIRCLE",
+        "CIRCLE"
+      ],
+      "samples": 66,
+      "plane": 4.440892098500626e-16,
+      "radial": 2.3071239965588575e-05,
+      "reverse": 1.7568487448024983e-05,
+      "ok": false
+    },
+    {
+      "index": 4,
+      "curves": [
+        "CIRCLE",
+        "CIRCLE"
+      ],
+      "samples": 66,
+      "plane": 4.440892098500626e-16,
+      "radial": 2.9961217304474985e-05,
+      "reverse": 2.3525754207795913e-05,
+      "ok": false
+    },
+    {
+      "index": 5,
+      "curves": [
+        "CIRCLE",
+        "CIRCLE"
+      ],
+      "samples": 66,
+      "plane": 4.440892098500626e-16,
+      "radial": 2.9961217304474985e-05,
+      "reverse": 2.3525754207795913e-05,
+      "ok": false
+    },
+    {
+      "index": 6,
+      "curves": [
+        "LINE",
+        "LINE",
+        "LINE",
+        "LINE"
+      ],
+      "samples": 132,
+      "plane": 4.440892098500626e-16,
+      "radial": 0.0003671947136609788,
+      "reverse": 0.0003540529944302082,
+      "ok": false
+    },
+    {
+      "index": 7,
+      "curves": [
+        "LINE",
+        "LINE",
+        "LINE",
+        "LINE"
+      ],
+      "samples": 132,
+      "plane": 4.440892098500626e-16,
+      "radial": 0.0003671947136609788,
+      "reverse": 0.0003540529944302082,
+      "ok": false
+    },
+    {
+      "index": 8,
+      "curves": [
+        "CIRCLE",
+        "CIRCLE"
+      ],
+      "samples": 66,
+      "plane": 4.440892098500626e-16,
+      "radial": 9.836414495723034e-05,
+      "reverse": 7.61830959573577e-05,
+      "ok": false
+    },
+    {
+      "index": 9,
+      "curves": [
+        "CIRCLE",
+        "CIRCLE"
+      ],
+      "samples": 66,
+      "plane": 4.440892098500626e-16,
+      "radial": 9.836414495723034e-05,
+      "reverse": 7.61830959573577e-05,
+      "ok": false
+    },
+    {
+      "index": 10,
+      "curves": [
+        "CIRCLE",
+        "CIRCLE"
+      ],
+      "samples": 66,
+      "plane": 8.881784197001252e-16,
+      "radial": 0.00012768490461922966,
+      "reverse": 0.00010197145879644042,
+      "ok": false
+    },
+    {
+      "index": 11,
+      "curves": [
+        "CIRCLE",
+        "CIRCLE"
+      ],
+      "samples": 66,
+      "plane": 8.881784197001252e-16,
+      "radial": 0.00012768490461922966,
+      "reverse": 0.00010197145879644042,
+      "ok": false
+    },
+    {
+      "index": 12,
+      "curves": [
+        "LINE",
+        "LINE",
+        "LINE",
+        "LINE"
+      ],
+      "samples": 132,
+      "plane": 2.220446049250313e-16,
+      "radial": 8.852686386973119e-05,
+      "reverse": 8.39965211605913e-05,
+      "ok": false
+    },
+    {
+      "index": 13,
+      "curves": [
+        "LINE",
+        "LINE",
+        "LINE",
+        "LINE"
+      ],
+      "samples": 132,
+      "plane": 2.220446049250313e-16,
+      "radial": 8.852686386973119e-05,
+      "reverse": 8.39965211605913e-05,
+      "ok": false
+    },
+    {
+      "index": 14,
+      "curves": [
+        "CIRCLE",
+        "CIRCLE"
+      ],
+      "samples": 66,
+      "plane": 4.440892098500626e-16,
+      "radial": 2.3071239965588575e-05,
+      "reverse": 1.7568487445664848e-05,
+      "ok": false
+    },
+    {
+      "index": 15,
+      "curves": [
+        "CIRCLE",
+        "CIRCLE"
+      ],
+      "samples": 66,
+      "plane": 4.440892098500626e-16,
+      "radial": 2.3071239965588575e-05,
+      "reverse": 1.7568487445664848e-05,
+      "ok": false
+    },
+    {
+      "index": 16,
+      "curves": [
+        "CIRCLE",
+        "CIRCLE"
+      ],
+      "samples": 66,
+      "plane": 4.440892098500626e-16,
+      "radial": 2.9961217304474985e-05,
+      "reverse": 2.3525754205435795e-05,
+      "ok": false
+    },
+    {
+      "index": 17,
+      "curves": [
+        "CIRCLE",
+        "CIRCLE"
+      ],
+      "samples": 66,
+      "plane": 4.440892098500626e-16,
+      "radial": 2.9961217304474985e-05,
+      "reverse": 2.3525754205435795e-05,
+      "ok": false
+    },
+    {
+      "index": 18,
+      "curves": [
+        "LINE",
+        "LINE",
+        "LINE",
+        "LINE"
+      ],
+      "samples": 132,
+      "plane": 4.440892098500626e-16,
+      "radial": 0.0003671947136609788,
+      "reverse": 0.00035405299443355253,
+      "ok": false
+    },
+    {
+      "index": 19,
+      "curves": [
+        "LINE",
+        "LINE",
+        "LINE",
+        "LINE"
+      ],
+      "samples": 132,
+      "plane": 4.440892098500626e-16,
+      "radial": 0.0003671947136609788,
+      "reverse": 0.00035405299443355253,
+      "ok": false
+    },
+    {
+      "index": 20,
+      "curves": [
+        "CIRCLE",
+        "CIRCLE"
+      ],
+      "samples": 66,
+      "plane": 4.440892098500626e-16,
+      "radial": 9.836414495723034e-05,
+      "reverse": 7.618309595546985e-05,
+      "ok": false
+    },
+    {
+      "index": 21,
+      "curves": [
+        "CIRCLE",
+        "CIRCLE"
+      ],
+      "samples": 66,
+      "plane": 4.440892098500626e-16,
+      "radial": 9.836414495723034e-05,
+      "reverse": 7.618309595546985e-05,
+      "ok": false
+    },
+    {
+      "index": 22,
+      "curves": [
+        "CIRCLE",
+        "CIRCLE"
+      ],
+      "samples": 66,
+      "plane": 8.881784197001252e-16,
+      "radial": 0.00012768490461922966,
+      "reverse": 0.00010197145879455239,
+      "ok": false
+    },
+    {
+      "index": 23,
+      "curves": [
+        "CIRCLE",
+        "CIRCLE"
+      ],
+      "samples": 66,
+      "plane": 8.881784197001252e-16,
+      "radial": 0.00012768490461922966,
+      "reverse": 0.00010197145879455239,
+      "ok": false
+    },
+    {
+      "index": 24,
+      "curves": [
+        "LINE",
+        "LINE"
+      ],
+      "samples": 66,
+      "plane": 0.0,
+      "radial": 6.634656632087399e-06,
+      "reverse": 6.663304914085322e-06,
+      "ok": false
+    },
+    {
+      "index": 25,
+      "curves": [
+        "LINE",
+        "LINE"
+      ],
+      "samples": 66,
+      "plane": 0.0,
+      "radial": 6.634656632087399e-06,
+      "reverse": 6.663304914085322e-06,
+      "ok": false
+    },
+    {
+      "index": 26,
+      "curves": [
+        "LINE",
+        "LINE"
+      ],
+      "samples": 66,
+      "plane": 0.0,
+      "radial": 6.634656632087399e-06,
+      "reverse": 6.663304914085322e-06,
+      "ok": false
+    },
+    {
+      "index": 27,
+      "curves": [
+        "LINE",
+        "LINE"
+      ],
+      "samples": 66,
+      "plane": 0.0,
+      "radial": 6.634656632087399e-06,
+      "reverse": 6.663304914085322e-06,
+      "ok": false
+    },
+    {
+      "index": 28,
+      "curves": [
+        "LINE",
+        "LINE"
+      ],
+      "samples": 66,
+      "plane": 0.0,
+      "radial": 6.634656632087399e-06,
+      "reverse": 6.663304914085322e-06,
+      "ok": false
+    },
+    {
+      "index": 29,
+      "curves": [
+        "LINE",
+        "LINE"
+      ],
+      "samples": 66,
+      "plane": 0.0,
+      "radial": 6.634656632087399e-06,
+      "reverse": 6.663304914085322e-06,
+      "ok": false
+    },
+    {
+      "index": 30,
+      "curves": [
+        "LINE",
+        "LINE",
+        "LINE",
+        "LINE"
+      ],
+      "samples": 132,
+      "plane": 0.0,
+      "radial": 6.949610988016275e-06,
+      "reverse": 7.1009594706528625e-06,
+      "ok": false
+    },
+    {
+      "index": 31,
+      "curves": [
+        "LINE",
+        "LINE",
+        "LINE",
+        "LINE"
+      ],
+      "samples": 132,
+      "plane": 0.0,
+      "radial": 6.949610988016275e-06,
+      "reverse": 7.1009594706528625e-06,
+      "ok": false
+    },
+    {
+      "index": 32,
+      "curves": [
+        "CIRCLE",
+        "CIRCLE"
+      ],
+      "samples": 66,
+      "plane": 0.0,
+      "radial": 2.841045727564051e-07,
+      "reverse": 2.336660931230929e-07,
+      "ok": false
+    },
+    {
+      "index": 33,
+      "curves": [
+        "CIRCLE",
+        "CIRCLE"
+      ],
+      "samples": 66,
+      "plane": 0.0,
+      "radial": 2.841045727564051e-07,
+      "reverse": 2.336660931230929e-07,
+      "ok": false
+    },
+    {
+      "index": 34,
+      "curves": [
+        "CIRCLE",
+        "CIRCLE"
+      ],
+      "samples": 66,
+      "plane": 0.0,
+      "radial": 3.7218897475099766e-07,
+      "reverse": 3.1569649077321416e-07,
+      "ok": false
+    },
+    {
+      "index": 35,
+      "curves": [
+        "CIRCLE",
+        "CIRCLE"
+      ],
+      "samples": 66,
+      "plane": 0.0,
+      "radial": 3.7218897475099766e-07,
+      "reverse": 3.1569649077321416e-07,
+      "ok": false
+    }
+  ]
+}

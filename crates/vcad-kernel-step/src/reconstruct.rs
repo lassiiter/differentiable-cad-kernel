@@ -100,6 +100,101 @@ pub(crate) fn fit_tol(scale: f64) -> f64 {
     1e-6 * (1.0 + scale.abs())
 }
 
+/// Recover the axial plane/cone hyperbola before a nearly straight
+/// stretch can be mistaken for a line or a large-radius circle.
+fn axial_hyperbola(
+    solid: &BRepSolid,
+    pair: (vcad_kernel_topo::FaceId, vcad_kernel_topo::FaceId),
+    points: &[Point3],
+) -> Option<ChainGeom> {
+    use vcad_kernel_nurbs::{NurbsCurve, WeightedPoint};
+    let surface = |id: vcad_kernel_topo::FaceId| {
+        solid.geometry.surfaces[solid.topology.faces[id].surface_index].as_ref()
+    };
+    let (a, b) = (surface(pair.0), surface(pair.1));
+    let (a, b) = if a.surface_type() == SurfaceKind::Plane { (a, b) } else { (b, a) };
+    let plane = a.as_any().downcast_ref::<Plane>()?;
+    let cone = b.as_any().downcast_ref::<ConeSurface>()?;
+    let n = *plane.normal_dir.as_ref();
+    let axis = *cone.axis.as_ref();
+    let d = (plane.origin - cone.apex).dot(n);
+    if d.abs() < 1e-8 || n.dot(axis).abs() > 16. * f64::EPSILON {
+        return None;
+    }
+    let center = cone.apex + n * d;
+    let side = axis.cross(n);
+    let major = d.abs() / cone.half_angle.tan();
+    let delta = |u: f64| axis * (major * u.cosh()) + side * (d.abs() * u.sinh());
+    let parameter = |p: Point3| ((p - center).dot(side) / d.abs()).asinh();
+    let (first, last) = (*points.first()?, *points.last()?);
+    let (start, end) = (parameter(first), parameter(last));
+    if (end - start).abs() < 1e-12 {
+        return None;
+    }
+    let mut prev = start;
+    for (i, &p) in points.iter().enumerate() {
+        let u = parameter(p);
+        let error = ((p - center) - delta(u)).norm();
+        if !error.is_finite() || error > 1e-7 || (i > 0 && (u - prev) * (end - start) <= 0.) {
+            return None;
+        }
+        prev = u;
+    }
+    // The two end tangents meet at the middle control point. The
+    // rational weight recovers the entire branch between these ends.
+    let weight = ((end - start) * 0.5).cosh();
+    let pole = center + delta((start + end) * 0.5) / weight;
+    let curve = NurbsCurve::new(
+        vec![
+            WeightedPoint::unweighted(first),
+            WeightedPoint::new(pole, weight),
+            WeightedPoint::unweighted(last),
+        ],
+        vec![0., 0., 0., 1., 1., 1.],
+        2,
+    );
+    Some(ChainGeom::Spline(Box::new(curve), true))
+}
+
+#[cfg(test)]
+mod axial_tests {
+    use super::*;
+
+    #[test]
+    fn axial_cut_recovers_exact_rational_quadratic_in_both_directions() {
+        let mut solid = vcad_kernel_primitives::make_cube(1., 1., 1.);
+        let mut faces = solid.topology.faces.keys();
+        let (a, b) = (faces.next().unwrap(), faces.next().unwrap());
+        let plane = Plane::new(Point3::new(0., 5., 0.), Vec3::x(), Vec3::z());
+        let cone = ConeSurface::new(0.25_f64.atan());
+        solid.geometry.surfaces[solid.topology.faces[a].surface_index] = Box::new(plane);
+        solid.geometry.surfaces[solid.topology.faces[b].surface_index] = Box::new(cone);
+        let p = |t: f64| Point3::new(5. * t.sinh(), 5., 20. * t.cosh());
+        for (lo, hi) in [(-2., 1.3), (2.4, 2.25)] {
+            let points = [p(lo), p(0.5 * (lo + hi)), p(hi)];
+            for pair in [(a, b), (b, a)] {
+                let Some(ChainGeom::Spline(curve, true)) = axial_hyperbola(&solid, pair, &points)
+                else {
+                    panic!("axial section was not reconstructed");
+                };
+                assert!((curve.eval(0.) - points[0]).norm() < 1e-10);
+                assert!((curve.eval(1.) - points[2]).norm() < 1e-10);
+                for i in 0..=100 {
+                    let q = curve.eval(i as f64 / 100.);
+                    assert!((q.y - 5.).abs() < 1e-10);
+                    assert!((q.x.hypot(q.y) - 0.25 * q.z).abs() < 1e-10);
+                }
+                let mut off = points;
+                off[1].y += 1e-4;
+                assert!(axial_hyperbola(&solid, pair, &off).is_none());
+                off = points;
+                off.swap(1, 2);
+                assert!(axial_hyperbola(&solid, pair, &off).is_none());
+            }
+        }
+    }
+}
+
 /// Build the edge merge plan for a solid.
 pub(crate) fn plan_edge_merges(solid: &BRepSolid) -> EdgeMergePlan {
     let topo = &solid.topology;
@@ -258,7 +353,10 @@ pub(crate) fn plan_edge_merges(solid: &BRepSolid) -> EdgeMergePlan {
 
     for (edges, vertices, closed) in raw_chains {
         let points: Vec<Point3> = vertices.iter().map(|v| topo.vertices[*v].point).collect();
-        let geom = classify_chain(&points, closed);
+        let geom = info[&edges[0]].faces
+            .filter(|_| !closed)
+            .and_then(|pair| axial_hyperbola(solid, pair, &points))
+            .or_else(|| classify_chain(&points, closed));
         let Some(geom) = geom else { continue };
         // At a through-hole seam, the paired cap and wall must share
         // the same closed edge based at the seam endpoint. The chain

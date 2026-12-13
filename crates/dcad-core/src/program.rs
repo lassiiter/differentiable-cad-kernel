@@ -928,7 +928,9 @@ impl Program {
     /// without paying for tessellation or frozen-plan capture.
     pub fn export_step_bytes(&self, theta: &[f64]) -> Result<Vec<u8>, CoreError> {
         let brep = self.build_brep(theta)?;
-        let res = catch_unwind(AssertUnwindSafe(|| Solid::from_brep(brep).to_step_buffer()));
+        let res = catch_unwind(AssertUnwindSafe(|| {
+            vcad_kernel::vcad_kernel_step::write_step_to_buffer_checked(&brep)
+        }));
         match res {
             Ok(Ok(bytes)) => Ok(bytes),
             Ok(Err(e)) => Err(CoreError::StepExport(e.to_string())),

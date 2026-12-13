@@ -602,8 +602,9 @@ impl Capture {
 
     /// Export the exact captured B-rep solid to an ISO 10303-21 STEP buffer.
     pub fn export_step_bytes(&self) -> Result<Vec<u8>, CoreError> {
-        let solid = Solid::from_brep(self.canonical.clone());
-        match catch_unwind(AssertUnwindSafe(|| solid.to_step_buffer())) {
+        match catch_unwind(AssertUnwindSafe(|| {
+            vcad_kernel::vcad_kernel_step::write_step_to_buffer_checked(&self.canonical)
+        })) {
             Ok(Ok(bytes)) => Ok(bytes),
             Ok(Err(e)) => Err(CoreError::StepExport(e.to_string())),
             Err(payload) => Err(CoreError::KernelPanic(panic_message(payload))),

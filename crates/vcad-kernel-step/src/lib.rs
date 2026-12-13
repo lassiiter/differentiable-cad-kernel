@@ -73,7 +73,7 @@ pub use reader::{
 };
 pub use writer::{
     write_step, write_step_solids, write_step_solids_styled_to_buffer, write_step_solids_to_buffer,
-    write_step_to_buffer,
+    write_step_to_buffer, write_step_to_buffer_checked,
 };
 
 // Re-export stepperoni types for downstream consumers

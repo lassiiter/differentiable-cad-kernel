@@ -42,6 +42,20 @@ fn write_step_after_difference_round_trips() {
 }
 
 #[test]
+fn checked_export_orients_the_cut_wall_of_a_corner_bore() {
+    let cube = make_cube(20., 20., 20.);
+    let tool = make_cylinder(5., 30., 32);
+    let result = boolean_op(&cube, &tool, BooleanOp::Difference, 32).unwrap();
+    let bytes = vcad_kernel_step::write_step_to_buffer_checked(result.as_brep().unwrap()).unwrap();
+    let text = std::str::from_utf8(&bytes).unwrap();
+    let flipped = text.lines().filter(|line| {
+        line.contains("FACE_OUTER_BOUND(") && line.ends_with(".F.);")
+    });
+    assert_eq!(flipped.count(), 1);
+    assert_eq!(read_step_from_buffer(&bytes).unwrap().len(), 1);
+}
+
+#[test]
 fn write_step_after_union_overlap() {
     let a = make_cube(20.0, 20.0, 20.0);
     let mut b = make_cube(20.0, 20.0, 20.0);

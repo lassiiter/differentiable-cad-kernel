@@ -80,6 +80,13 @@ pub fn write_step_to_buffer(solid: &BRepSolid) -> Result<Vec<u8>, StepError> {
     write_step_solids_to_buffer(&[(solid, "Solid")])
 }
 
+/// Write a solid only when every emitted shell edge is traversed exactly
+/// once in each direction. This checks incidence after reconstruction. It
+/// cannot prove that the surfaces meet or that the shell is connected.
+pub fn write_step_to_buffer_checked(solid: &BRepSolid) -> Result<Vec<u8>, StepError> {
+    write_bodies(&[(solid, "Solid", None)], true)
+}
+
 /// Write several BRepSolids into a single STEP file.
 ///
 /// Each entry is `(solid, name)`; the name lands on the
@@ -108,6 +115,13 @@ pub fn write_step_solids_to_buffer(solids: &[(&BRepSolid, &str)]) -> Result<Vec<
 pub fn write_step_solids_styled_to_buffer(
     solids: &[(&BRepSolid, &str, Option<[f64; 3]>)],
 ) -> Result<Vec<u8>, StepError> {
+    write_bodies(solids, false)
+}
+
+fn write_bodies(
+    solids: &[(&BRepSolid, &str, Option<[f64; 3]>)],
+    check_incidence: bool,
+) -> Result<Vec<u8>, StepError> {
     if solids.is_empty() {
         return Err(StepError::InvalidGeometry(
             "no solids to write to STEP".into(),
@@ -118,6 +132,7 @@ pub fn write_step_solids_styled_to_buffer(
     let mut solid_ids: Vec<u64> = Vec::new();
     for (solid, name, _) in solids {
         let mut writer = StepWriter::with_start_id(solid, next_id);
+        writer.check_incidence = check_incidence;
         solid_ids.push(writer.write_entities(name)?);
         next_id = writer.next_id;
         entities.extend(writer.output);
@@ -365,6 +380,9 @@ struct StepWriter<'a> {
     seam_vertices: HashMap<u64, Option<usize>>,
     /// Maps vcad LoopId to STEP edge loop ID.
     loop_map: HashMap<LoopId, u64>,
+    check_incidence: bool,
+    /// Final EDGE_CURVE uses per loop, after analytic reconstruction.
+    loop_uses: HashMap<LoopId, Vec<(u64, bool)>>,
     /// Maps vcad FaceId to STEP face bound ID.
     face_bound_map: HashMap<FaceId, u64>,
     /// Maps vcad FaceId to STEP face ID.
@@ -418,6 +436,8 @@ impl<'a> StepWriter<'a> {
             seams: HashMap::new(),
             seam_vertices: HashMap::new(),
             loop_map: HashMap::new(),
+            check_incidence: false,
+            loop_uses: HashMap::new(),
             face_bound_map: HashMap::new(),
             face_map: HashMap::new(),
             plan: EdgeMergePlan::default(),
@@ -436,6 +456,15 @@ impl<'a> StepWriter<'a> {
 
     fn emit(&mut self, id: u64, entity: &str) {
         self.output.push(format!("#{} = {};", id, entity));
+    }
+
+    fn oriented_edge(&mut self, lid: LoopId, edge: u64, forward: bool) -> u64 {
+        let id = self.alloc_id();
+        self.emit(id, &write_oriented_edge("", edge, forward));
+        if self.check_incidence {
+            self.loop_uses.entry(lid).or_default().push((edge, forward));
+        }
+        id
     }
 
     fn write_entities(&mut self, name: &str) -> Result<u64, StepError> {
@@ -514,9 +543,7 @@ impl<'a> StepWriter<'a> {
             );
             let mut edges = Vec::new();
             for (edge, forward) in [(u, true), (v, true), (u, false), (v, false)] {
-                let id = self.alloc_id();
-                self.emit(id, &write_oriented_edge("", edge, forward));
-                edges.push(id);
+                edges.push(self.oriented_edge(lid, edge, forward));
             }
             write_edge_loop("", &edges)
         } else {
@@ -1505,9 +1532,7 @@ impl<'a> StepWriter<'a> {
                 if let Some(cycle) = self.take_circle_cycle(center, radius, normal) {
                     let mut oes = Vec::with_capacity(cycle.len());
                     for (sid, sense) in cycle {
-                        let oe_id = self.alloc_id();
-                        self.emit(oe_id, &write_oriented_edge("", sid, sense));
-                        oes.push(oe_id);
+                        oes.push(self.oriented_edge(loop_id, sid, sense));
                     }
                     let el_id = self.alloc_id();
                     self.emit(el_id, &write_edge_loop("", &oes));
@@ -1526,6 +1551,8 @@ impl<'a> StepWriter<'a> {
                     self.loop_map.insert(loop_id, el_id);
                     continue;
                 }
+                // An abandoned slit reconstruction can leave unused entities.
+                self.loop_uses.remove(&loop_id);
             }
 
             // Rotate so the walk never starts in the middle of a chain run
@@ -1561,15 +1588,11 @@ impl<'a> StepWriter<'a> {
                     let seg_ids = self.chain_step[ci].clone();
                     if forward {
                         for (sid, sense) in seg_ids {
-                            let oe_id = self.alloc_id();
-                            self.emit(oe_id, &write_oriented_edge("", sid, sense));
-                            oriented_edge_ids.push(oe_id);
+                            oriented_edge_ids.push(self.oriented_edge(loop_id, sid, sense));
                         }
                     } else {
                         for (sid, sense) in seg_ids.into_iter().rev() {
-                            let oe_id = self.alloc_id();
-                            self.emit(oe_id, &write_oriented_edge("", sid, !sense));
-                            oriented_edge_ids.push(oe_id);
+                            oriented_edge_ids.push(self.oriented_edge(loop_id, sid, !sense));
                         }
                     }
                     i += run_len;
@@ -1593,9 +1616,7 @@ impl<'a> StepWriter<'a> {
                     let run = &rotated[i..i + run_len];
                     let edge_ids = self.write_orphan_run(run, run_len == n);
                     for (sid, sense) in edge_ids {
-                        let oe_id = self.alloc_id();
-                        self.emit(oe_id, &write_oriented_edge("", sid, sense));
-                        oriented_edge_ids.push(oe_id);
+                        oriented_edge_ids.push(self.oriented_edge(loop_id, sid, sense));
                     }
                     i += run_len;
                     continue;
@@ -1606,9 +1627,7 @@ impl<'a> StepWriter<'a> {
                 let (step_edge_id, sense) = self.edge_map[&edge_id];
                 let orientation = (self.solid.topology.edges[edge_id].half_edge == he_id) == sense;
 
-                let oe_id = self.alloc_id();
-                let entity = write_oriented_edge("", step_edge_id, orientation);
-                self.emit(oe_id, &entity);
+                let oe_id = self.oriented_edge(loop_id, step_edge_id, orientation);
                 self.oriented_edge_map.insert(he_id, oe_id);
 
                 oriented_edge_ids.push(oe_id);
@@ -1960,9 +1979,7 @@ impl<'a> StepWriter<'a> {
             } else {
                 !canonical_is_a
             };
-            let oe_id = self.alloc_id();
-            self.emit(oe_id, &write_oriented_edge("", step_line_id, orientation));
-            oriented.push(oe_id);
+            oriented.push(self.oriented_edge(loop_id, step_line_id, orientation));
 
             let v_end = self.solid.topology.half_edge_dest(this_he);
             let p_end = self.solid.topology.vertices[v_end].point;
@@ -1988,9 +2005,7 @@ impl<'a> StepWriter<'a> {
             let arc2 =
                 self.write_arc_edge_curve(anti_vertex_id, sv, antipode, center, radius, normal);
             for (arc, sense) in [arc1, arc2] {
-                let oe_id = self.alloc_id();
-                self.emit(oe_id, &write_oriented_edge("", arc, sense));
-                oriented.push(oe_id);
+                oriented.push(self.oriented_edge(loop_id, arc, sense));
             }
         }
 
@@ -2059,14 +2074,22 @@ impl<'a> StepWriter<'a> {
 
     fn write_faces(&mut self) -> Result<(), StepError> {
         let topo = &self.solid.topology;
+        let mut reversed = HashMap::new();
+        if self.check_incidence {
+            let solid = &topo.solids[self.solid.solid_id];
+            for &shell in std::iter::once(&solid.outer_shell).chain(&solid.void_shells) {
+                self.orient_shell(shell, &mut reversed)?;
+            }
+        }
 
         for (face_id, face) in &topo.faces {
             let surface_id = self.surface_map[&face.surface_index];
 
             // Write outer bound
+            let direct = !reversed.get(&face_id).copied().unwrap_or(false);
             let outer_loop_id = self.loop_map[&face.outer_loop];
             let outer_bound_id = self.alloc_id();
-            let entity = write_face_bound("", outer_loop_id, true, true);
+            let entity = write_face_bound("", outer_loop_id, direct, true);
             self.emit(outer_bound_id, &entity);
 
             let mut bound_ids = vec![outer_bound_id];
@@ -2075,7 +2098,7 @@ impl<'a> StepWriter<'a> {
             for inner_loop in &face.inner_loops {
                 let inner_loop_id = self.loop_map[inner_loop];
                 let inner_bound_id = self.alloc_id();
-                let entity = write_face_bound("", inner_loop_id, true, false);
+                let entity = write_face_bound("", inner_loop_id, direct, false);
                 self.emit(inner_bound_id, &entity);
                 bound_ids.push(inner_bound_id);
             }
@@ -2098,9 +2121,70 @@ impl<'a> StepWriter<'a> {
         Ok(())
     }
 
+    // Some Boolean walls retain the positive surface loop even when the
+    // face is reversed. Orient all bounds of a face together. A paired edge
+    // constrains the relative polarity of its two incident faces, including
+    // the case where both sides of a seam belong to the same face.
+    fn orient_shell(
+        &self,
+        id: vcad_kernel_topo::ShellId,
+        reversed: &mut HashMap<FaceId, bool>,
+    ) -> Result<(), StepError> {
+        let topo = &self.solid.topology;
+        let shell = &topo.shells[id];
+        let mut incidence = HashMap::<u64, Vec<(FaceId, bool)>>::new();
+        for &fid in &shell.faces {
+            let face = &topo.faces[fid];
+            for lid in std::iter::once(&face.outer_loop).chain(&face.inner_loops) {
+                for &(edge, forward) in self.loop_uses.get(lid).into_iter().flatten() {
+                    incidence.entry(edge).or_default().push((fid, forward));
+                }
+            }
+        }
+        let bad = incidence.values().filter(|uses| uses.len() != 2).count();
+        if bad != 0 {
+            return Err(StepError::InvalidGeometry(format!(
+                "cannot write CLOSED_SHELL: {bad} of {} edges do not have exactly two uses",
+                incidence.len()
+            )));
+        }
+        let mut neighbors = HashMap::<FaceId, Vec<(FaceId, bool)>>::new();
+        for uses in incidence.values() {
+            let (a, u) = uses[0];
+            let (b, v) = uses[1];
+            neighbors.entry(a).or_default().push((b, u == v));
+            neighbors.entry(b).or_default().push((a, u == v));
+        }
+        // Prefer an unreversed support as the anchor of each component.
+        // Already consistent shells keep every original bound orientation.
+        for orientation in [Orientation::Forward, Orientation::Reversed] {
+            for &root in &shell.faces {
+                if topo.faces[root].orientation != orientation || reversed.contains_key(&root) {
+                    continue;
+                }
+                reversed.insert(root, false);
+                let mut stack = vec![root];
+                while let Some(face) = stack.pop() {
+                    for &(other, flip) in neighbors.get(&face).into_iter().flatten() {
+                        let needed = reversed[&face] ^ flip;
+                        match reversed.insert(other, needed) {
+                            Some(prev) if prev != needed => {
+                                return Err(StepError::InvalidGeometry(
+                                    "cannot write CLOSED_SHELL: inconsistent edge orientations".into(),
+                                ));
+                            }
+                            None => stack.push(other),
+                            _ => {}
+                        }
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
     fn write_shell(&mut self, id: vcad_kernel_topo::ShellId) -> u64 {
         let shell = &self.solid.topology.shells[id];
-
         let face_ids: Vec<u64> = shell.faces.iter().map(|fid| self.face_map[fid]).collect();
 
         let shell_id = self.alloc_id();
@@ -2195,6 +2279,15 @@ mod tests {
     use vcad_kernel_nurbs::BSplineSurface;
     use vcad_kernel_primitives::make_cube;
     use vcad_kernel_topo::{Orientation, ShellType, Topology};
+
+    #[test]
+    fn missing_shell_face_rejects_unpaired_step_edges() {
+        let mut solid = make_cube(3., 4., 5.);
+        let outer = solid.topology.solids[solid.solid_id].outer_shell;
+        solid.topology.shells[outer].faces.pop().unwrap();
+        let err = write_step_to_buffer_checked(&solid).unwrap_err();
+        assert!(err.to_string().contains("4 of 12 edges"), "{err}");
+    }
 
     #[test]
     fn circular_extrusion_only_for_distant_radial_offsets() {

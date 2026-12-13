@@ -1,0 +1,25 @@
+{
+  "results": {
+    "controls": {
+      "valid to valid": 14
+    },
+    "taper": {
+      "bad to incidence": 18,
+      "fallback to fallback": 14
+    }
+  },
+  "versions": {
+    "221": {
+      "hash": "992e142bfc44adf96c5b7cbb7480456f4164cb13ee71e9baf0946ce80e6c1b94",
+      "quarter_passes": 4
+    },
+    "223": {
+      "hash": "d16703776736aae4cb53803ed474b332f3d84e755ef5598fe5402b66c39f55cf",
+      "quarter_passes": 16,
+      "max_symmetric": 0.0,
+      "max_relative": 2.220446049250313e-16,
+      "flipped_cases": 12,
+      "paired": 276
+    }
+  }
+}

@@ -1,0 +1,292 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "d16703776736aae4cb53803ed474b332f3d84e755ef5598fe5402b66c39f55cf",
+      "_extrusion.py": "9e2b94790e4ebca31e7e2980f44eee440c7c9610eccb643aeb1c5902d191564c",
+      "autograd.py": "57155de2beb0f097a0416663ada2798c92108f333a405cb698ef50ae658bf662",
+      "cad.py": "3c8d811e9f7e28824e369e23027a07b9bf0fa0bc101c489993b7291b377b61b5",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "rows": [
+    {
+      "n": 32,
+      "x": 0,
+      "y": 0,
+      "z": -2,
+      "flipped": [
+        [
+          339,
+          "CYLINDRICAL_SURFACE"
+        ]
+      ],
+      "paired": 15,
+      "symmetric_difference": 0.0,
+      "hash": "00f3748d7d0f6cd4f15890ad924c4b7de7aaf5e5b312c5816df5fb82fe3b4212",
+      "volume": 7607.3009183012755,
+      "reference": 7607.3009183012755
+    },
+    {
+      "n": 32,
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "flipped": [
+        [
+          339,
+          "CYLINDRICAL_SURFACE"
+        ]
+      ],
+      "paired": 15,
+      "symmetric_difference": 0.0,
+      "hash": "13589f111e85cfb103903c54af638ef79a162a8046f4539869eb6dfe300eda2a",
+      "volume": 7607.3009183012755,
+      "reference": 7607.300918301276
+    },
+    {
+      "n": 32,
+      "x": 0,
+      "y": 10,
+      "z": -2,
+      "flipped": [
+        [
+          551,
+          "CYLINDRICAL_SURFACE"
+        ],
+        [
+          553,
+          "CYLINDRICAL_SURFACE"
+        ]
+      ],
+      "paired": 21,
+      "symmetric_difference": 0.0,
+      "hash": "3c0708978fd9c55a48e9141602980fa5630b2eb00acf12f1e60c6bb870763d22",
+      "volume": 7214.601836602551,
+      "reference": 7214.601836602551
+    },
+    {
+      "n": 32,
+      "x": 0,
+      "y": 10,
+      "z": 0,
+      "flipped": [
+        [
+          551,
+          "CYLINDRICAL_SURFACE"
+        ],
+        [
+          553,
+          "CYLINDRICAL_SURFACE"
+        ]
+      ],
+      "paired": 21,
+      "symmetric_difference": 0.0,
+      "hash": "dec6f0d542920722660e7cdb516a83858149253544b2796aaec75f2f86d996b6",
+      "volume": 7214.601836602551,
+      "reference": 7214.601836602551
+    },
+    {
+      "n": 32,
+      "x": 10,
+      "y": 0,
+      "z": -2,
+      "flipped": [
+        [
+          523,
+          "CYLINDRICAL_SURFACE"
+        ]
+      ],
+      "paired": 18,
+      "symmetric_difference": 0.0,
+      "hash": "72264a06d587abcd5c356789934d2524a417bb166ba574b905e2abdc7e86e914",
+      "volume": 7214.601836602552,
+      "reference": 7214.601836602551
+    },
+    {
+      "n": 32,
+      "x": 10,
+      "y": 0,
+      "z": 0,
+      "flipped": [
+        [
+          523,
+          "CYLINDRICAL_SURFACE"
+        ]
+      ],
+      "paired": 18,
+      "symmetric_difference": 0.0,
+      "hash": "e4d5a9e43d6817e3d35b934c5353e43b0b358798120973a9dd2b2b1030c7d6be",
+      "volume": 7214.601836602552,
+      "reference": 7214.60183660255
+    },
+    {
+      "n": 32,
+      "x": 10,
+      "y": 10,
+      "z": -2,
+      "flipped": [],
+      "paired": 15,
+      "symmetric_difference": 0.0,
+      "hash": "0f3d3ba48b3f5df96968f2c896cba83f5abd774859b89ee934519f22a674733c",
+      "volume": 6429.203673205102,
+      "reference": 6429.203673205102
+    },
+    {
+      "n": 32,
+      "x": 10,
+      "y": 10,
+      "z": 0,
+      "flipped": [],
+      "paired": 15,
+      "symmetric_difference": 0.0,
+      "hash": "737fc69a3e2d826f7fac5beb3c037c5e9cede79dceaf9022a543dc3f7ecb8e2d",
+      "volume": 6429.203673205102,
+      "reference": 6429.203673205102
+    },
+    {
+      "n": 96,
+      "x": 0,
+      "y": 0,
+      "z": -2,
+      "flipped": [
+        [
+          339,
+          "CYLINDRICAL_SURFACE"
+        ]
+      ],
+      "paired": 15,
+      "symmetric_difference": 0.0,
+      "hash": "00f3748d7d0f6cd4f15890ad924c4b7de7aaf5e5b312c5816df5fb82fe3b4212",
+      "volume": 7607.3009183012755,
+      "reference": 7607.3009183012755
+    },
+    {
+      "n": 96,
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "flipped": [
+        [
+          339,
+          "CYLINDRICAL_SURFACE"
+        ]
+      ],
+      "paired": 15,
+      "symmetric_difference": 0.0,
+      "hash": "13589f111e85cfb103903c54af638ef79a162a8046f4539869eb6dfe300eda2a",
+      "volume": 7607.3009183012755,
+      "reference": 7607.300918301276
+    },
+    {
+      "n": 96,
+      "x": 0,
+      "y": 10,
+      "z": -2,
+      "flipped": [
+        [
+          551,
+          "CYLINDRICAL_SURFACE"
+        ],
+        [
+          553,
+          "CYLINDRICAL_SURFACE"
+        ]
+      ],
+      "paired": 21,
+      "symmetric_difference": 0.0,
+      "hash": "3c0708978fd9c55a48e9141602980fa5630b2eb00acf12f1e60c6bb870763d22",
+      "volume": 7214.601836602551,
+      "reference": 7214.601836602551
+    },
+    {
+      "n": 96,
+      "x": 0,
+      "y": 10,
+      "z": 0,
+      "flipped": [
+        [
+          551,
+          "CYLINDRICAL_SURFACE"
+        ],
+        [
+          553,
+          "CYLINDRICAL_SURFACE"
+        ]
+      ],
+      "paired": 21,
+      "symmetric_difference": 0.0,
+      "hash": "dec6f0d542920722660e7cdb516a83858149253544b2796aaec75f2f86d996b6",
+      "volume": 7214.601836602551,
+      "reference": 7214.601836602551
+    },
+    {
+      "n": 96,
+      "x": 10,
+      "y": 0,
+      "z": -2,
+      "flipped": [
+        [
+          523,
+          "CYLINDRICAL_SURFACE"
+        ]
+      ],
+      "paired": 18,
+      "symmetric_difference": 0.0,
+      "hash": "72264a06d587abcd5c356789934d2524a417bb166ba574b905e2abdc7e86e914",
+      "volume": 7214.601836602552,
+      "reference": 7214.601836602551
+    },
+    {
+      "n": 96,
+      "x": 10,
+      "y": 0,
+      "z": 0,
+      "flipped": [
+        [
+          523,
+          "CYLINDRICAL_SURFACE"
+        ]
+      ],
+      "paired": 18,
+      "symmetric_difference": 0.0,
+      "hash": "e4d5a9e43d6817e3d35b934c5353e43b0b358798120973a9dd2b2b1030c7d6be",
+      "volume": 7214.601836602552,
+      "reference": 7214.60183660255
+    },
+    {
+      "n": 96,
+      "x": 10,
+      "y": 10,
+      "z": -2,
+      "flipped": [],
+      "paired": 15,
+      "symmetric_difference": 0.0,
+      "hash": "0f3d3ba48b3f5df96968f2c896cba83f5abd774859b89ee934519f22a674733c",
+      "volume": 6429.203673205102,
+      "reference": 6429.203673205102
+    },
+    {
+      "n": 96,
+      "x": 10,
+      "y": 10,
+      "z": 0,
+      "flipped": [],
+      "paired": 15,
+      "symmetric_difference": 0.0,
+      "hash": "737fc69a3e2d826f7fac5beb3c037c5e9cede79dceaf9022a543dc3f7ecb8e2d",
+      "volume": 6429.203673205102,
+      "reference": 6429.203673205102
+    }
+  ]
+}

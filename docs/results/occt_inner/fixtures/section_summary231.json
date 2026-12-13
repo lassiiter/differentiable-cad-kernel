@@ -1,0 +1,70 @@
+{
+  "230": {
+    "incorrect": 96,
+    "discontinuous": 108,
+    "failed": 0,
+    "source_rulings": 168,
+    "visible_original": 0,
+    "native": "8dee45dea7334f5848a0b0f3467233386f55a0942cac0ab3ca65ecd9d1fe46d3"
+  },
+  "231": {
+    "incorrect": 0,
+    "discontinuous": 0,
+    "failed": 0,
+    "source_rulings": 72,
+    "visible_original": 0,
+    "native": "9b4a301d2789378cdbcb0041533d55a04774ee8a71b37957ca61a28e42ace96d"
+  },
+  "bounded": {
+    "branches": {
+      "2": 27,
+      "1": 9,
+      "0": 9
+    },
+    "worst": {
+      "end": 1.229653591095214e-06,
+      "occt_to_chain": 9.628992803493696e-05,
+      "chain_to_occt": 1.7899605201412793e-06,
+      "plane": 2.2888183593729183e-07,
+      "radial": 1.2184864495168313e-06
+    },
+    "local": {
+      "end": 5.978999890879187e-13,
+      "occt_to_chain": 9.628370195046433e-05,
+      "chain_to_occt": 1.2455824417775065e-12
+    },
+    "integrated": 1.7621459846850485e-12,
+    "default": 0.36204684759468364,
+    "length": 7.489788929060381e-07
+  },
+  "tab229": {
+    "refused": 36
+  },
+  "join229": {
+    "valid": 14,
+    "CLOSED_SHELL": 18,
+    "WatertightnessSwap": 14
+  },
+  "tab231": {
+    "refused": 36
+  },
+  "join231": {
+    "valid": 14,
+    "VolumeDisagreement": 8,
+    "WatertightnessSwap": 24
+  },
+  "directions": {
+    "cone_derivatives": {
+      "position": 3.019806626980426e-14,
+      "err": 6.929370051529823e-13,
+      "err2": 2.960706251060632e-11,
+      "reverse": 1.0854733723150603e-15,
+      "fd_err": 1.5030368033449818e-07,
+      "fd_err2": 0.002664535259100375
+    },
+    "cone_five": {
+      "err": 3.8605058191573916e-09,
+      "err2": 1.4832579608992457e-05
+    }
+  }
+}

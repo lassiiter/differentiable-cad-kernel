@@ -568,17 +568,16 @@ fn plane_cone(plane: &Plane, cone: &ConeSurface) -> IntersectionCurve {
     // 0, 1, or 2 straight rulings through the apex (e.g. a box side plane
     // containing the cone axis). The marching fallback yields v=0 for every
     // sample here (numer=0) and returns Empty, silently dropping the cut.
-    // Relative tolerance: at large coordinates the dot product's rounding
-    // error scales with the operand magnitudes, so an absolute 1e-9 would
-    // miss a genuinely apex-containing plane far from the origin.
-    let apex_scale = cone
-        .apex
-        .to_vec()
-        .norm()
-        .max(plane.origin.to_vec().norm())
-        .max(1.0);
-    let apex_dist = (plane.origin - cone.apex).dot(n.as_ref());
-    if apex_dist.abs() < 1e-9 * apex_scale {
+    // Include coordinate rounding along the normal. A proportional
+    // geometric tolerance on the world position can swallow millimetres
+    // of real separation under a common translation.
+    let a = cone.apex;
+    let p = plane.origin;
+    let scale = n.x.abs() * (a.x.abs() + p.x.abs())
+        + n.y.abs() * (a.y.abs() + p.y.abs())
+        + n.z.abs() * (a.z.abs() + p.z.abs());
+    let apex_dist = (p - a).dot(n.as_ref());
+    if apex_dist.abs() < 1e-9 + 4. * f64::EPSILON * scale {
         return plane_through_apex_cone(plane, cone);
     }
 
@@ -686,6 +685,73 @@ fn plane_through_apex_cone(plane: &Plane, cone: &ConeSurface) -> IntersectionCur
     }
 }
 
+/// Intersect an axial plane with the physical cone between two heights
+/// measured from its apex along its axis. Returns one connected polyline
+/// through the minimum-radius station or two disjoint open polylines.
+/// An empty vector denotes separation. Unsupported or ill-conditioned
+/// configurations return None so callers can retain the general path.
+pub fn axial_cone_section(
+    plane: &Plane,
+    cone: &ConeSurface,
+    low: f64,
+    high: f64,
+) -> Option<Vec<Vec<Point3>>> {
+    let axis = *cone.axis.as_ref();
+    let n = *plane.normal_dir.as_ref();
+    let slope = cone.half_angle.tan();
+    let offset = (plane.origin - cone.apex).dot(n);
+    let d = offset.abs();
+    if !(low >= 0. && low < high && high.is_finite() && slope > 0. && d > 1e-9)
+        || n.dot(axis).abs() > 16. * f64::EPSILON
+    {
+        return None;
+    }
+    let end = high * slope / d;
+    if end < 1. {
+        return Some(Vec::new());
+    }
+    if end == 1. || !end.is_finite() {
+        return None;
+    }
+    // In plane coordinates x^2 + d^2 = (slope * height)^2.
+    // The two signs of x meet smoothly at t = 0.
+    let side = axis.cross(n) * offset;
+    let point = |t: f64| side * t.sinh() + axis * (d * t.cosh() / slope);
+    let origin = cone.apex + n * offset;
+    let segment = |a: f64, b: f64| {
+        let mut points = vec![origin + point(a)];
+        let mut stack = vec![(a, b)];
+        while let Some((u, v)) = stack.pop() {
+            // The tangent at the parameter midpoint is parallel to
+            // this hyperbola's chord. Evaluate in the apex frame to
+            // keep the sag test independent of the world translation.
+            let m = (u + v) * 0.5;
+            let delta = point(v) - point(u);
+            let sag = (point(m) - point(u)).cross(delta).norm() / delta.norm();
+            if !sag.is_finite() || points.len() + stack.len() > 4096 {
+                return None;
+            }
+            if sag > 1e-4 {
+                stack.push((m, v));
+                stack.push((u, m));
+            } else {
+                points.push(origin + point(v));
+            }
+        }
+        Some(points)
+    };
+    let b = end.acosh();
+    let start = low * slope / d;
+    if start <= 1. {
+        let mut chain = segment(-b, 0.)?;
+        chain.extend(segment(0., b)?.into_iter().skip(1));
+        Some(vec![chain])
+    } else {
+        let a = start.acosh();
+        Some(vec![segment(-b, -a)?, segment(a, b)?])
+    }
+}
+
 /// Sample-based SSI for plane-cone using parameter sweep.
 fn marching_ssi_cone_plane(
     plane: &Plane,
@@ -694,7 +760,9 @@ fn marching_ssi_cone_plane(
 ) -> IntersectionCurve {
     let mut points = Vec::new();
 
-    // Sweep through U parameter (around the cone axis)
+    // A physical branch may straddle u=0. Start it after the
+    // excluded angular interval so no chord bridges its asymptotes.
+    let mut gap = 0;
     for i in 0..n_samples {
         let u = 2.0 * std::f64::consts::PI * i as f64 / n_samples as f64;
 
@@ -711,6 +779,7 @@ fn marching_ssi_cone_plane(
 
         let denom = plane.normal_dir.as_ref().dot(dir_u);
         if denom.abs() < 1e-15 {
+            gap = points.len();
             continue;
         }
 
@@ -721,8 +790,11 @@ fn marching_ssi_cone_plane(
         if v > 1e-12 {
             let pt = cone.apex + v * dir_u;
             points.push(pt);
+        } else {
+            gap = points.len();
         }
     }
+    points.rotate_left(gap);
 
     if points.is_empty() {
         IntersectionCurve::Empty
@@ -1286,6 +1358,58 @@ fn refine_intersection_point(
 mod tests {
     use super::*;
     use vcad_kernel_math::Vec3;
+
+    #[test]
+    fn displaced_cone_sections_stay_ordered_and_on_the_band() {
+        for t in [0., 1e8, 1e10] {
+            let mut cone = ConeSurface::new(0.25_f64.atan());
+            cone.apex = Point3::new(t, -t, t);
+            cone.ref_dir = Dir3::new_normalize(Vec3::y());
+            let axial = |d| Plane::new(Point3::new(t, -t + d, t), Vec3::x(), Vec3::z());
+            assert!(matches!(plane_cone(&axial(0.), &cone), IntersectionCurve::TwoLines(..)));
+            for d in [0.01, 5., -5.] {
+                let plane = axial(d);
+                let IntersectionCurve::Sampled(pts) = plane_cone(&plane, &cone) else {
+                    panic!("displaced plane collapsed to rulings at {t}");
+                };
+                assert!(pts.windows(2).all(|p| p[0].x > p[1].x)
+                    || pts.windows(2).all(|p| p[0].x < p[1].x));
+                let spans = axial_cone_section(&plane, &cone, 48., 104.).unwrap();
+                assert_eq!(spans.len(), 2);
+                for span in spans {
+                    let mut ends = [span.first().unwrap().z-t, span.last().unwrap().z-t];
+                    ends.sort_by(f64::total_cmp);
+                    assert!((ends[0]-48.).abs() < 1e-5 && (ends[1]-104.).abs() < 1e-5);
+                    for p in span {
+                        assert!((p.y + t - d).abs() < 1e-5);
+                        assert!(((p.x - t).hypot(d) - (p.z - t) * 0.25).abs() < 1e-5);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn axial_hyperbola_turns_in_a_tilted_band() {
+        let mut cone = ConeSurface::new(0.25_f64.atan());
+        cone.axis = Dir3::new_normalize(Vec3::new(2., -3., 7.));
+        let axis = *cone.axis.as_ref();
+        let n = axis.cross(Vec3::y()).normalize();
+        cone.ref_dir = Dir3::new_normalize(n);
+        let axial = |d| Plane::new(Point3::origin() + n*d, axis, n.cross(axis));
+        let spans = axial_cone_section(&axial(19.), &cone, 48., 104.).unwrap();
+        assert_eq!(spans.len(), 1);
+        let points = &spans[0];
+        assert!(points.iter().any(|p| (*p - (Point3::origin() + n*19. + axis*76.)).norm() < 1e-9));
+        for p in points {
+            let v = *p - cone.apex;
+            assert!((v.dot(n)-19.).abs() < 1e-9);
+            assert!((v.cross(axis).norm() - v.dot(axis)*0.25).abs() < 1e-9);
+        }
+        assert!(axial_cone_section(&axial(30.), &cone, 48., 104.).unwrap().is_empty());
+        assert!(axial_cone_section(&axial(0.), &cone, 48., 104.).is_none());
+        assert!(axial_cone_section(&Plane::xy(), &cone, 48., 104.).is_none());
+    }
 
     #[test]
     fn test_plane_plane_perpendicular() {

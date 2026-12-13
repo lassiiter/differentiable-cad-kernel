@@ -98,6 +98,34 @@ pub(super) fn snap_point(p: Point3) -> Point3 {
     )
 }
 
+/// A conical band bounded by end circles or straight rulings has
+/// reliable axial limits. Do not use the bounds of a sparse infinite
+/// carrier sample to decide whether it reaches this band.
+fn axial_sections(
+    solid: &BRepSolid,
+    face: FaceId,
+    plane: &dyn vcad_kernel_geom::Surface,
+) -> Option<Vec<ssi::IntersectionCurve>> {
+    let t = &solid.topology;
+    let f = &t.faces[face];
+    let cone = solid.geometry.surfaces[f.surface_index]
+        .as_any().downcast_ref::<vcad_kernel_geom::ConeSurface>()?;
+    let plane = plane.as_any().downcast_ref::<vcad_kernel_geom::Plane>()?;
+    if !f.inner_loops.is_empty() {
+        return None;
+    }
+    let heights = || t.loop_half_edges(f.outer_loop).map(|h| {
+        (t.vertices[t.half_edges[h].origin].point - cone.apex).dot(*cone.axis.as_ref())
+    });
+    let lo = heights().fold(f64::INFINITY, f64::min);
+    let hi = heights().fold(f64::NEG_INFINITY, f64::max);
+    if heights().any(|z| (z-lo).abs().min((z-hi).abs()) > 1e-8) {
+        return None;
+    }
+    Some(ssi::axial_cone_section(plane, cone, lo, hi)?
+        .into_iter().map(ssi::IntersectionCurve::Sampled).collect())
+}
+
 /// Evaluate a point on an intersection curve at parameter t.
 fn evaluate_curve(curve: &ssi::IntersectionCurve, t: f64) -> Point3 {
     let p = match curve {
@@ -1981,8 +2009,12 @@ pub(crate) fn brep_boolean(
                 return Ok(Some((face_a, results_a, face_b, results_b, true)));
             }
 
-            // Expand TwoLines into individual Line curves for processing
+            // Unlike the closed TwoSampled rings above, a truncated
+            // hyperbola has open ends. Trim each span independently.
             let curves_to_process: Vec<ssi::IntersectionCurve> = match &curve {
+                ssi::IntersectionCurve::Sampled(_) => axial_sections(&a, face_a, surf_b.as_ref())
+                    .or_else(|| axial_sections(&b, face_b, surf_a.as_ref()))
+                    .unwrap_or_else(|| vec![curve.clone()]),
                 ssi::IntersectionCurve::TwoLines(line1, line2) => {
                     debug_bool!(
                         "  TwoLines: {:?}({:?}) x {:?}({:?})",

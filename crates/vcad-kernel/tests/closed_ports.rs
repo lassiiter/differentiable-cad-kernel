@@ -7,6 +7,38 @@ use vcad_kernel_tessellate::{
 };
 
 #[test]
+fn exposed_bores_pair_the_cut_rims_before_tessellation() {
+    let stock = Solid::cube(26.3, 19.7, 17.2);
+    for (x, y) in [(0., 0.), (0., 9.85), (13.15, 0.), (-2.7, 9.85)] {
+        for z in [-2., 8.6] {
+            let cutter = Solid::cylinder(5.4, 21.2, 32).translate(x, y, z);
+            let part = stock.difference(&cutter);
+            assert!(part.degradations().is_empty());
+            let b = part.as_brep().unwrap();
+            let t = &b.topology;
+            assert_eq!(2 * t.edges.len(), t.half_edges.len());
+            for (id, edge) in &t.half_edges {
+                let twin = &t.half_edges[edge.twin.expect("unpaired bore trim")];
+                assert_eq!(twin.twin, Some(id));
+                assert_eq!(twin.origin, t.half_edge_dest(id));
+                assert_eq!(twin.edge, edge.edge);
+                assert!(edge.edge.is_some());
+            }
+            let mut counts = Vec::new();
+            for n in [96, 384] {
+                let mut params = TessellationParams::from_segments(n);
+                params.height_segments = 2;
+                let plan = capture_plan(b, &params).unwrap();
+                let mesh = evaluate_plan(b, &plan).unwrap();
+                assert_eq!(mesh.open_edge_count(), 0);
+                counts.push(plan.base_positions.len());
+            }
+            assert!(counts[1] > counts[0], "no refinement at {x}, {y}, {z}");
+        }
+    }
+}
+
+#[test]
 fn ports_have_twins_and_leave_unreachable_walls_whole() {
     let stock = [
         Solid::cube(32., 24., 18.).translate(-16., -12., 0.),

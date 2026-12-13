@@ -380,7 +380,8 @@ fn pair_cut_rims(t: &mut Topology, geom: &GeometryStore) {
     }
 }
 
-/// A slot reaching a cylindrical side can leave only *part* of each
+/// A slot reaching a cylindrical side or a bore crossing a planar
+/// side can leave only *part* of each
 /// cutter loop unpaired. Follow existing twins through all the cut
 /// patches (including the cavity of a hollow blank). Reverse traversal
 /// together, keeping the surface normals and paired edge IDs intact.
@@ -405,10 +406,13 @@ fn pair_side_opening(
         if t.faces[id].orientation != Orientation::Reversed {
             continue;
         }
-        if e.next.is_none()
-            || geom.surfaces[t.faces[id].surface_index].surface_type() != SurfaceKind::Plane
-        {
+        if e.next.is_none() {
             return;
+        }
+        match geom.surfaces[t.faces[id].surface_index].surface_type() {
+            SurfaceKind::Plane => {}
+            SurfaceKind::Cylinder => side = true,
+            _ => return,
         }
         let (u, v) = (e.origin, t.half_edge_dest(h));
         let Some(&[a, b]) = uses.get(&(u.min(v), u.max(v))).map(Vec::as_slice) else {

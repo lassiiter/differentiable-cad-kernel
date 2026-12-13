@@ -1,0 +1,1590 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "6c1bd9e894cdfe2cb6a369979077d85711163bcde00ba3ab68644eebb730f9a1",
+      "_extrusion.py": "9e2b94790e4ebca31e7e2980f44eee440c7c9610eccb643aeb1c5902d191564c",
+      "autograd.py": "57155de2beb0f097a0416663ada2798c92108f333a405cb698ef50ae658bf662",
+      "cad.py": "3c8d811e9f7e28824e369e23027a07b9bf0fa0bc101c489993b7291b377b61b5",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "rows": [
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 289860.89518083737,
+        "area": 183201.35366566307,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 3
+        },
+        "edges": {
+          "CIRCLE": 4,
+          "LINE": 2
+        }
+      },
+      "refused": false,
+      "digest": "4dc0f7d10632c8c898caea7432df9b0b6c64086a7433780a6390de05a8c6063e",
+      "roots": 1,
+      "ok": true,
+      "whole": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 289860.89518083783,
+        "area": 183201.35366566305,
+        "faces": {
+          "PLANE": 3,
+          "CONE": 2
+        },
+        "edges": {
+          "CIRCLE": 4,
+          "LINE": 2
+        }
+      },
+      "children": [
+        "Shell"
+      ],
+      "solid": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 289860.89518083783,
+        "area": 183201.35366566305,
+        "faces": {
+          "PLANE": 3,
+          "CONE": 2
+        },
+        "edges": {
+          "CIRCLE": 4,
+          "LINE": 2
+        }
+      },
+      "relative": 1.5543122344752192e-15,
+      "index": 0,
+      "kind": "cup",
+      "capture": false
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 289860.89518083737,
+        "area": 183201.35366566307,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 3
+        },
+        "edges": {
+          "CIRCLE": 4,
+          "LINE": 2
+        }
+      },
+      "mesh": 289809.16161630955,
+      "refused": false,
+      "digest": "4dc0f7d10632c8c898caea7432df9b0b6c64086a7433780a6390de05a8c6063e",
+      "roots": 1,
+      "ok": true,
+      "whole": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 289860.89518083783,
+        "area": 183201.35366566305,
+        "faces": {
+          "PLANE": 3,
+          "CONE": 2
+        },
+        "edges": {
+          "CIRCLE": 4,
+          "LINE": 2
+        }
+      },
+      "children": [
+        "Shell"
+      ],
+      "solid": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 289860.89518083783,
+        "area": 183201.35366566305,
+        "faces": {
+          "PLANE": 3,
+          "CONE": 2
+        },
+        "edges": {
+          "CIRCLE": 4,
+          "LINE": 2
+        }
+      },
+      "relative": 1.5543122344752192e-15,
+      "index": 0,
+      "kind": "cup",
+      "capture": true
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 10132.41728065298,
+        "area": 5592.636140456307,
+        "faces": {
+          "PLANE": 40
+        },
+        "edges": {
+          "LINE": 114
+        }
+      },
+      "refused": false,
+      "digest": "15781edc64307dd4f46ebe871b89f2f965b53d3e9107ee7152a2b85a526ee53d",
+      "roots": 1,
+      "ok": true,
+      "whole": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 10132.417280652991,
+        "area": 5592.636140456304,
+        "faces": {
+          "PLANE": 40
+        },
+        "edges": {
+          "LINE": 114
+        }
+      },
+      "children": [
+        "Shell"
+      ],
+      "solid": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 10132.417280652991,
+        "area": 5592.636140456304,
+        "faces": {
+          "PLANE": 40
+        },
+        "edges": {
+          "LINE": 114
+        }
+      },
+      "relative": 1.1102230246251565e-15,
+      "index": 0,
+      "kind": "handle",
+      "capture": false
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 10132.41728065298,
+        "area": 5592.636140456307,
+        "faces": {
+          "PLANE": 40
+        },
+        "edges": {
+          "LINE": 114
+        }
+      },
+      "mesh": 10132.417280652991,
+      "refused": false,
+      "digest": "15781edc64307dd4f46ebe871b89f2f965b53d3e9107ee7152a2b85a526ee53d",
+      "roots": 1,
+      "ok": true,
+      "whole": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 10132.417280652991,
+        "area": 5592.636140456304,
+        "faces": {
+          "PLANE": 40
+        },
+        "edges": {
+          "LINE": 114
+        }
+      },
+      "children": [
+        "Shell"
+      ],
+      "solid": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 10132.417280652991,
+        "area": 5592.636140456304,
+        "faces": {
+          "PLANE": 40
+        },
+        "edges": {
+          "LINE": 114
+        }
+      },
+      "relative": 1.1102230246251565e-15,
+      "index": 0,
+      "kind": "handle",
+      "capture": true
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 299816.3233681857,
+        "area": 188462.378315841,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "refused": true,
+      "error": "STEP export failed: Invalid geometry: cannot write CLOSED_SHELL: 72 of 248 edges do not have exactly two uses",
+      "unchanged": true,
+      "index": 0,
+      "kind": "join0",
+      "capture": false
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 299816.3233681857,
+        "area": 188462.378315841,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "mesh": 299860.1060140025,
+      "refused": true,
+      "error": "STEP export failed: Invalid geometry: cannot write CLOSED_SHELL: 72 of 248 edges do not have exactly two uses",
+      "unchanged": true,
+      "index": 0,
+      "kind": "join0",
+      "capture": true
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 299816.3233681857,
+        "area": 188462.378315841,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "refused": true,
+      "error": "solid degraded out of exact B-rep representation: node 3 boolean Union degraded: DegradeEvent { op: \"union\", node: None, kind: BooleanFallback(WatertightnessSwap) }",
+      "unchanged": true,
+      "index": 0,
+      "kind": "reverse0",
+      "capture": false
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 299816.3233681857,
+        "area": 188462.378315841,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "refused": true,
+      "error": "solid degraded out of exact B-rep representation: node 3 boolean Union degraded: DegradeEvent { op: \"union\", node: None, kind: BooleanFallback(WatertightnessSwap) }",
+      "unchanged": true,
+      "index": 0,
+      "kind": "reverse0",
+      "capture": true
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 299816.3233681857,
+        "area": 188462.378315841,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "refused": true,
+      "error": "STEP export failed: Invalid geometry: cannot write CLOSED_SHELL: 72 of 252 edges do not have exactly two uses",
+      "unchanged": true,
+      "index": 0,
+      "kind": "join90",
+      "capture": false
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 299816.3233681857,
+        "area": 188462.378315841,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "mesh": 299860.1091978524,
+      "refused": true,
+      "error": "STEP export failed: Invalid geometry: cannot write CLOSED_SHELL: 72 of 252 edges do not have exactly two uses",
+      "unchanged": true,
+      "index": 0,
+      "kind": "join90",
+      "capture": true
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 299816.3233681857,
+        "area": 188462.378315841,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "refused": true,
+      "error": "solid degraded out of exact B-rep representation: node 6 boolean Union degraded: DegradeEvent { op: \"union\", node: None, kind: BooleanFallback(WatertightnessSwap) }",
+      "unchanged": true,
+      "index": 0,
+      "kind": "reverse90",
+      "capture": false
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 299816.3233681857,
+        "area": 188462.378315841,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "refused": true,
+      "error": "solid degraded out of exact B-rep representation: node 6 boolean Union degraded: DegradeEvent { op: \"union\", node: None, kind: BooleanFallback(WatertightnessSwap) }",
+      "unchanged": true,
+      "index": 0,
+      "kind": "reverse90",
+      "capture": true
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 299816.3233681857,
+        "area": 188462.378315841,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "refused": true,
+      "error": "STEP export failed: Invalid geometry: cannot write CLOSED_SHELL: 72 of 252 edges do not have exactly two uses",
+      "unchanged": true,
+      "index": 0,
+      "kind": "join180",
+      "capture": false
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 299816.3233681857,
+        "area": 188462.378315841,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "mesh": 299860.1126331136,
+      "refused": true,
+      "error": "STEP export failed: Invalid geometry: cannot write CLOSED_SHELL: 72 of 252 edges do not have exactly two uses",
+      "unchanged": true,
+      "index": 0,
+      "kind": "join180",
+      "capture": true
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 299816.3233681857,
+        "area": 188462.378315841,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "refused": true,
+      "error": "solid degraded out of exact B-rep representation: node 9 boolean Union degraded: DegradeEvent { op: \"union\", node: None, kind: BooleanFallback(WatertightnessSwap) }",
+      "unchanged": true,
+      "index": 0,
+      "kind": "reverse180",
+      "capture": false
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 299816.3233681857,
+        "area": 188462.378315841,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "refused": true,
+      "error": "solid degraded out of exact B-rep representation: node 9 boolean Union degraded: DegradeEvent { op: \"union\", node: None, kind: BooleanFallback(WatertightnessSwap) }",
+      "unchanged": true,
+      "index": 0,
+      "kind": "reverse180",
+      "capture": true
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 299816.3233681857,
+        "area": 188462.378315841,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "refused": true,
+      "error": "solid degraded out of exact B-rep representation: node 11 boolean Union degraded: DegradeEvent { op: \"union\", node: None, kind: BooleanFallback(WatertightnessSwap) }",
+      "unchanged": true,
+      "index": 0,
+      "kind": "join-45",
+      "capture": false
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 299816.3233681857,
+        "area": 188462.378315841,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "refused": true,
+      "error": "solid degraded out of exact B-rep representation: node 11 boolean Union degraded: DegradeEvent { op: \"union\", node: None, kind: BooleanFallback(WatertightnessSwap) }",
+      "unchanged": true,
+      "index": 0,
+      "kind": "join-45",
+      "capture": true
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 299816.3233681857,
+        "area": 188462.378315841,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "refused": true,
+      "error": "solid degraded out of exact B-rep representation: node 12 boolean Union degraded: DegradeEvent { op: \"union\", node: None, kind: BooleanFallback(WatertightnessSwap) }",
+      "unchanged": true,
+      "index": 0,
+      "kind": "reverse-45",
+      "capture": false
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 299816.3233681857,
+        "area": 188462.378315841,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "refused": true,
+      "error": "solid degraded out of exact B-rep representation: node 12 boolean Union degraded: DegradeEvent { op: \"union\", node: None, kind: BooleanFallback(WatertightnessSwap) }",
+      "unchanged": true,
+      "index": 0,
+      "kind": "reverse-45",
+      "capture": true
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 314851.3266359949,
+        "area": 199837.07745388497,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 3
+        },
+        "edges": {
+          "CIRCLE": 4,
+          "LINE": 2
+        }
+      },
+      "refused": false,
+      "digest": "cff0d147a93fc92323ea7088d89d6f787f03bef0c99bf0d40ac0b6c3123683ba",
+      "roots": 1,
+      "ok": true,
+      "whole": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 314851.32663599635,
+        "area": 199837.07745388502,
+        "faces": {
+          "PLANE": 3,
+          "CONE": 2
+        },
+        "edges": {
+          "CIRCLE": 4,
+          "LINE": 2
+        }
+      },
+      "children": [
+        "Shell"
+      ],
+      "solid": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 314851.32663599635,
+        "area": 199837.07745388502,
+        "faces": {
+          "PLANE": 3,
+          "CONE": 2
+        },
+        "edges": {
+          "CIRCLE": 4,
+          "LINE": 2
+        }
+      },
+      "relative": 4.6629367034256575e-15,
+      "index": 1,
+      "kind": "cup",
+      "capture": false
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 314851.3266359949,
+        "area": 199837.07745388497,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 3
+        },
+        "edges": {
+          "CIRCLE": 4,
+          "LINE": 2
+        }
+      },
+      "mesh": 314795.13284888846,
+      "refused": false,
+      "digest": "cff0d147a93fc92323ea7088d89d6f787f03bef0c99bf0d40ac0b6c3123683ba",
+      "roots": 1,
+      "ok": true,
+      "whole": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 314851.32663599635,
+        "area": 199837.07745388502,
+        "faces": {
+          "PLANE": 3,
+          "CONE": 2
+        },
+        "edges": {
+          "CIRCLE": 4,
+          "LINE": 2
+        }
+      },
+      "children": [
+        "Shell"
+      ],
+      "solid": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 314851.32663599635,
+        "area": 199837.07745388502,
+        "faces": {
+          "PLANE": 3,
+          "CONE": 2
+        },
+        "edges": {
+          "CIRCLE": 4,
+          "LINE": 2
+        }
+      },
+      "relative": 4.6629367034256575e-15,
+      "index": 1,
+      "kind": "cup",
+      "capture": true
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 10131.499584256882,
+        "area": 5591.595912865564,
+        "faces": {
+          "PLANE": 40
+        },
+        "edges": {
+          "LINE": 114
+        }
+      },
+      "refused": false,
+      "digest": "7fd6255ae82fece46f00cccecbf50b60e3ba63290c8e3d1d38bcc8c4dce6f7df",
+      "roots": 1,
+      "ok": true,
+      "whole": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 10131.499584256884,
+        "area": 5591.5959128655595,
+        "faces": {
+          "PLANE": 40
+        },
+        "edges": {
+          "LINE": 114
+        }
+      },
+      "children": [
+        "Shell"
+      ],
+      "solid": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 10131.499584256884,
+        "area": 5591.5959128655595,
+        "faces": {
+          "PLANE": 40
+        },
+        "edges": {
+          "LINE": 114
+        }
+      },
+      "relative": 2.220446049250313e-16,
+      "index": 1,
+      "kind": "handle",
+      "capture": false
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 10131.499584256882,
+        "area": 5591.595912865564,
+        "faces": {
+          "PLANE": 40
+        },
+        "edges": {
+          "LINE": 114
+        }
+      },
+      "mesh": 10131.49958425687,
+      "refused": false,
+      "digest": "7fd6255ae82fece46f00cccecbf50b60e3ba63290c8e3d1d38bcc8c4dce6f7df",
+      "roots": 1,
+      "ok": true,
+      "whole": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 10131.499584256884,
+        "area": 5591.5959128655595,
+        "faces": {
+          "PLANE": 40
+        },
+        "edges": {
+          "LINE": 114
+        }
+      },
+      "children": [
+        "Shell"
+      ],
+      "solid": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 10131.499584256884,
+        "area": 5591.5959128655595,
+        "faces": {
+          "PLANE": 40
+        },
+        "edges": {
+          "LINE": 114
+        }
+      },
+      "relative": 2.220446049250313e-16,
+      "index": 1,
+      "kind": "handle",
+      "capture": true
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 324806.6888577674,
+        "area": 205097.55932422812,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "refused": true,
+      "error": "solid degraded out of exact B-rep representation: node 2 boolean Union degraded: DegradeEvent { op: \"union\", node: None, kind: BooleanFallback(WatertightnessSwap) }",
+      "unchanged": true,
+      "index": 1,
+      "kind": "join0",
+      "capture": false
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 324806.6888577674,
+        "area": 205097.55932422812,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "refused": true,
+      "error": "solid degraded out of exact B-rep representation: node 2 boolean Union degraded: DegradeEvent { op: \"union\", node: None, kind: BooleanFallback(WatertightnessSwap) }",
+      "unchanged": true,
+      "index": 1,
+      "kind": "join0",
+      "capture": true
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 324806.6888577674,
+        "area": 205097.55932422812,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "refused": true,
+      "error": "STEP export failed: Invalid geometry: cannot write CLOSED_SHELL: 72 of 248 edges do not have exactly two uses",
+      "unchanged": true,
+      "index": 1,
+      "kind": "reverse0",
+      "capture": false
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 324806.6888577674,
+        "area": 205097.55932422812,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "mesh": 324729.76899650256,
+      "refused": true,
+      "error": "STEP export failed: Invalid geometry: cannot write CLOSED_SHELL: 72 of 248 edges do not have exactly two uses",
+      "unchanged": true,
+      "index": 1,
+      "kind": "reverse0",
+      "capture": true
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 324806.6888577674,
+        "area": 205097.55932422812,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "refused": true,
+      "error": "STEP export failed: Invalid geometry: cannot write CLOSED_SHELL: 72 of 252 edges do not have exactly two uses",
+      "unchanged": true,
+      "index": 1,
+      "kind": "join90",
+      "capture": false
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 324806.6888577674,
+        "area": 205097.55932422812,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "mesh": 324849.70932828245,
+      "refused": true,
+      "error": "STEP export failed: Invalid geometry: cannot write CLOSED_SHELL: 72 of 252 edges do not have exactly two uses",
+      "unchanged": true,
+      "index": 1,
+      "kind": "join90",
+      "capture": true
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 324806.6888577674,
+        "area": 205097.55932422812,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "refused": true,
+      "error": "STEP export failed: Invalid geometry: cannot write CLOSED_SHELL: 72 of 252 edges do not have exactly two uses",
+      "unchanged": true,
+      "index": 1,
+      "kind": "reverse90",
+      "capture": false
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 324806.6888577674,
+        "area": 205097.55932422812,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "mesh": 324729.7722992724,
+      "refused": true,
+      "error": "STEP export failed: Invalid geometry: cannot write CLOSED_SHELL: 72 of 252 edges do not have exactly two uses",
+      "unchanged": true,
+      "index": 1,
+      "kind": "reverse90",
+      "capture": true
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 324806.6888577674,
+        "area": 205097.55932422812,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "refused": true,
+      "error": "STEP export failed: Invalid geometry: cannot write CLOSED_SHELL: 72 of 252 edges do not have exactly two uses",
+      "unchanged": true,
+      "index": 1,
+      "kind": "join180",
+      "capture": false
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 324806.6888577674,
+        "area": 205097.55932422812,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "mesh": 324849.7130372285,
+      "refused": true,
+      "error": "STEP export failed: Invalid geometry: cannot write CLOSED_SHELL: 72 of 252 edges do not have exactly two uses",
+      "unchanged": true,
+      "index": 1,
+      "kind": "join180",
+      "capture": true
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 324806.6888577674,
+        "area": 205097.55932422812,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "refused": true,
+      "error": "STEP export failed: Invalid geometry: cannot write CLOSED_SHELL: 72 of 252 edges do not have exactly two uses",
+      "unchanged": true,
+      "index": 1,
+      "kind": "reverse180",
+      "capture": false
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 324806.6888577674,
+        "area": 205097.55932422812,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "mesh": 324729.7760082136,
+      "refused": true,
+      "error": "STEP export failed: Invalid geometry: cannot write CLOSED_SHELL: 72 of 252 edges do not have exactly two uses",
+      "unchanged": true,
+      "index": 1,
+      "kind": "reverse180",
+      "capture": true
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 324806.6888577674,
+        "area": 205097.55932422812,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "refused": true,
+      "error": "solid degraded out of exact B-rep representation: node 11 boolean Union degraded: DegradeEvent { op: \"union\", node: None, kind: BooleanFallback(WatertightnessSwap) }",
+      "unchanged": true,
+      "index": 1,
+      "kind": "join-45",
+      "capture": false
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 324806.6888577674,
+        "area": 205097.55932422812,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "refused": true,
+      "error": "solid degraded out of exact B-rep representation: node 11 boolean Union degraded: DegradeEvent { op: \"union\", node: None, kind: BooleanFallback(WatertightnessSwap) }",
+      "unchanged": true,
+      "index": 1,
+      "kind": "join-45",
+      "capture": true
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 324806.6888577674,
+        "area": 205097.55932422812,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "refused": true,
+      "error": "STEP export failed: Invalid geometry: cannot write CLOSED_SHELL: 72 of 252 edges do not have exactly two uses",
+      "unchanged": true,
+      "index": 1,
+      "kind": "reverse-45",
+      "capture": false
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 324806.6888577674,
+        "area": 205097.55932422812,
+        "faces": {
+          "CONE": 2,
+          "PLANE": 41
+        },
+        "edges": {
+          "LINE": 110,
+          "CIRCLE": 12,
+          "HYPERBOLA": 4
+        }
+      },
+      "mesh": 324729.76459311094,
+      "refused": true,
+      "error": "STEP export failed: Invalid geometry: cannot write CLOSED_SHELL: 72 of 252 edges do not have exactly two uses",
+      "unchanged": true,
+      "index": 1,
+      "kind": "reverse-45",
+      "capture": true
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 136551.39973664825,
+        "area": 54058.70896814797,
+        "faces": {
+          "CYLINDER": 4,
+          "PLANE": 9
+        },
+        "edges": {
+          "LINE": 20,
+          "CIRCLE": 16
+        }
+      },
+      "refused": false,
+      "digest": "aba02414d87a29d741ac2ed4a380a85291070b5fc13f83b5c85b05d8f4568eeb",
+      "roots": 1,
+      "ok": true,
+      "whole": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 136551.399736648,
+        "area": 54058.70896814797,
+        "faces": {
+          "CYLINDER": 30,
+          "PLANE": 9
+        },
+        "edges": {
+          "CIRCLE": 44,
+          "LINE": 42
+        }
+      },
+      "children": [
+        "Shell"
+      ],
+      "solid": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 136551.399736648,
+        "area": 54058.70896814797,
+        "faces": {
+          "CYLINDER": 30,
+          "PLANE": 9
+        },
+        "edges": {
+          "CIRCLE": 44,
+          "LINE": 42
+        }
+      },
+      "relative": -1.887379141862766e-15,
+      "kind": "base",
+      "capture": false
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 136551.39973664825,
+        "area": 54058.70896814797,
+        "faces": {
+          "CYLINDER": 4,
+          "PLANE": 9
+        },
+        "edges": {
+          "LINE": 20,
+          "CIRCLE": 16
+        }
+      },
+      "mesh": 136548.5929317073,
+      "refused": false,
+      "digest": "aba02414d87a29d741ac2ed4a380a85291070b5fc13f83b5c85b05d8f4568eeb",
+      "roots": 1,
+      "ok": true,
+      "whole": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 136551.399736648,
+        "area": 54058.70896814797,
+        "faces": {
+          "CYLINDER": 30,
+          "PLANE": 9
+        },
+        "edges": {
+          "CIRCLE": 44,
+          "LINE": 42
+        }
+      },
+      "children": [
+        "Shell"
+      ],
+      "solid": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 136551.399736648,
+        "area": 54058.70896814797,
+        "faces": {
+          "CYLINDER": 30,
+          "PLANE": 9
+        },
+        "edges": {
+          "CIRCLE": 44,
+          "LINE": 42
+        }
+      },
+      "relative": -1.887379141862766e-15,
+      "kind": "base",
+      "capture": true
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 61282.073006627135,
+        "area": 37326.210040066246,
+        "faces": {
+          "CYLINDER": 4,
+          "PLANE": 9
+        },
+        "edges": {
+          "LINE": 20,
+          "CIRCLE": 16
+        }
+      },
+      "refused": false,
+      "digest": "d6c5a1442871a8635d5c341efb87494c3af19a3677eb3662a19f7d17909a9757",
+      "roots": 1,
+      "ok": true,
+      "whole": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 61282.073006627026,
+        "area": 37326.210040066246,
+        "faces": {
+          "CYLINDER": 30,
+          "PLANE": 9
+        },
+        "edges": {
+          "CIRCLE": 44,
+          "LINE": 42
+        }
+      },
+      "children": [
+        "Shell"
+      ],
+      "solid": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 61282.073006627026,
+        "area": 37326.210040066246,
+        "faces": {
+          "CYLINDER": 30,
+          "PLANE": 9
+        },
+        "edges": {
+          "CIRCLE": 44,
+          "LINE": 42
+        }
+      },
+      "relative": -1.7763568394002505e-15,
+      "kind": "narrow",
+      "capture": false
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 61282.073006627135,
+        "area": 37326.210040066246,
+        "faces": {
+          "CYLINDER": 4,
+          "PLANE": 9
+        },
+        "edges": {
+          "LINE": 20,
+          "CIRCLE": 16
+        }
+      },
+      "mesh": 61280.530746763085,
+      "refused": false,
+      "digest": "d6c5a1442871a8635d5c341efb87494c3af19a3677eb3662a19f7d17909a9757",
+      "roots": 1,
+      "ok": true,
+      "whole": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 61282.073006627026,
+        "area": 37326.210040066246,
+        "faces": {
+          "CYLINDER": 30,
+          "PLANE": 9
+        },
+        "edges": {
+          "CIRCLE": 44,
+          "LINE": 42
+        }
+      },
+      "children": [
+        "Shell"
+      ],
+      "solid": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 61282.073006627026,
+        "area": 37326.210040066246,
+        "faces": {
+          "CYLINDER": 30,
+          "PLANE": 9
+        },
+        "edges": {
+          "CIRCLE": 44,
+          "LINE": 42
+        }
+      },
+      "relative": -1.7763568394002505e-15,
+      "kind": "narrow",
+      "capture": true
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 177944.90608609334,
+        "area": 78690.75883604278,
+        "faces": {
+          "CYLINDER": 4,
+          "PLANE": 9
+        },
+        "edges": {
+          "LINE": 20,
+          "CIRCLE": 16
+        }
+      },
+      "refused": false,
+      "digest": "20efa9237333c37a1d287c86afafa249488fa031a8d2ea6d41f3e45727656723",
+      "roots": 1,
+      "ok": true,
+      "whole": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 177944.90608609372,
+        "area": 78690.75883604279,
+        "faces": {
+          "CYLINDER": 30,
+          "PLANE": 9
+        },
+        "edges": {
+          "CIRCLE": 44,
+          "LINE": 42
+        }
+      },
+      "children": [
+        "Shell"
+      ],
+      "solid": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 177944.90608609372,
+        "area": 78690.75883604279,
+        "faces": {
+          "CYLINDER": 30,
+          "PLANE": 9
+        },
+        "edges": {
+          "CIRCLE": 44,
+          "LINE": 42
+        }
+      },
+      "relative": 2.220446049250313e-15,
+      "kind": "wide",
+      "capture": false
+    },
+    {
+      "reference": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 177944.90608609334,
+        "area": 78690.75883604278,
+        "faces": {
+          "CYLINDER": 4,
+          "PLANE": 9
+        },
+        "edges": {
+          "LINE": 20,
+          "CIRCLE": 16
+        }
+      },
+      "mesh": 177941.62634745325,
+      "refused": false,
+      "digest": "20efa9237333c37a1d287c86afafa249488fa031a8d2ea6d41f3e45727656723",
+      "roots": 1,
+      "ok": true,
+      "whole": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 177944.90608609372,
+        "area": 78690.75883604279,
+        "faces": {
+          "CYLINDER": 30,
+          "PLANE": 9
+        },
+        "edges": {
+          "CIRCLE": 44,
+          "LINE": 42
+        }
+      },
+      "children": [
+        "Shell"
+      ],
+      "solid": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "volume": 177944.90608609372,
+        "area": 78690.75883604279,
+        "faces": {
+          "CYLINDER": 30,
+          "PLANE": 9
+        },
+        "edges": {
+          "CIRCLE": 44,
+          "LINE": 42
+        }
+      },
+      "relative": 2.220446049250313e-15,
+      "kind": "wide",
+      "capture": true
+    }
+  ]
+}

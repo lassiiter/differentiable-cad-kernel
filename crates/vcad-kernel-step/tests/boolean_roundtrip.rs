@@ -46,7 +46,35 @@ fn checked_export_orients_the_cut_wall_of_a_corner_bore() {
     let cube = make_cube(20., 20., 20.);
     let tool = make_cylinder(5., 30., 32);
     let result = boolean_op(&cube, &tool, BooleanOp::Difference, 32).unwrap();
-    let bytes = vcad_kernel_step::write_step_to_buffer_checked(result.as_brep().unwrap()).unwrap();
+    let mut cut = result.as_brep().unwrap().clone();
+    let checked = vcad_kernel_step::write_step_to_buffer_checked(&cut).unwrap();
+    let original = std::str::from_utf8(&checked).unwrap();
+    assert!(!original.lines().any(|line| {
+        line.contains("FACE_OUTER_BOUND(") && line.ends_with(".F.);")
+    }));
+
+    // Recreate an unsewn wall with the original surface traversal.
+    // The current Boolean already repairs it. The writer still needs
+    // to handle older solids whose trims have not been paired.
+    let t = &mut cut.topology;
+    let wall = t.faces.values().find(|f| {
+        cut.geometry.surfaces[f.surface_index].surface_type()
+            == vcad_kernel_geom::SurfaceKind::Cylinder
+    }).unwrap();
+    let ring = wall.outer_loop;
+    let uses: Vec<_> = t.loop_half_edges(ring).map(|id| (id, t.half_edge_dest(id))).collect();
+    for (id, dest) in uses {
+        let e = &mut t.half_edges[id];
+        let peer = e.twin.take().unwrap();
+        let edge = e.edge.take().unwrap();
+        t.edges.remove(edge);
+        e.origin = dest;
+        std::mem::swap(&mut e.next, &mut e.prev);
+        t.vertices[dest].half_edge = Some(id);
+        t.half_edges[peer].twin = None;
+        t.half_edges[peer].edge = None;
+    }
+    let bytes = vcad_kernel_step::write_step_to_buffer_checked(&cut).unwrap();
     let text = std::str::from_utf8(&bytes).unwrap();
     let flipped = text.lines().filter(|line| {
         line.contains("FACE_OUTER_BOUND(") && line.ends_with(".F.);")

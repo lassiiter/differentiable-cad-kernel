@@ -7,6 +7,8 @@
 //!
 //! - **Primitives (`Cube`, `Cylinder`, `Sphere`, `Cone`, `Torus`, `Wedge`)**:
 //!   exact closed-form dual derivatives — zero extra B-rep builds.
+//! - **Revolve**: dual meridian coordinates on stable line profiles, including
+//!   moving frames, generator dimensions and partial sweep angles.
 //! - **Affine transforms (`Translate`, `Rotate`, `Scale`, `Mirror`)**:
 //!   exact analytical Lie-algebra / chain-rule propagation — zero extra builds.
 //! - **Exact Booleans (`Union`, `Difference`, `Intersection`)**:
@@ -14,7 +16,7 @@
 //!   rebuilds during backward! (Ambiguous coplanar ties with differing velocities
 //!   fail closed to a local node probe.)
 //! - **Derived feature / generator ops (`Fillet`, `Chamfer`, `Shell`, `ShellOpen`,
-//!   `Prism`, `Extrude`, `Revolve`, `Loft`)**:
+//!   `Prism`, `Extrude`, `Loft`, ambiguous revolutions)**:
 //!   isolated **local-node** incremental `±h` probe on only that node's ancestor
 //!   subgraph (never rebuilding downstream Booleans), whose resulting surface
 //!   seeds then propagate analytically through all downstream transforms & Booleans.
@@ -38,6 +40,8 @@ use vcad_kernel_primitives::BRepSolid;
 use crate::error::CoreError;
 use crate::expr::eval_vec3_dual;
 use crate::program::{panic_message, NodeOp, Program};
+
+mod revolve;
 
 type D = Dual<f64>;
 
@@ -1681,11 +1685,17 @@ fn synthesize_param_analytical(
                     None
                 }
             }
+            NodeOp::Revolve { .. } => {
+                let result = revolve::derivatives(node, brep, theta, k);
+                if result.is_some() {
+                    stats.analytical_steps += 1;
+                }
+                result
+            }
             // Derived blend/shell/sketch/sweep ops use an isolated local-node probe so
             // downstream Booleans and transforms never rebuild.
             NodeOp::Prism { .. }
             | NodeOp::Extrude { .. }
-            | NodeOp::Revolve { .. }
             | NodeOp::Loft { .. }
             | NodeOp::Fillet { .. }
             | NodeOp::Chamfer { .. }

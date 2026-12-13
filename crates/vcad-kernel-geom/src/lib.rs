@@ -554,6 +554,27 @@ pub struct ConeSurface<S = f64> {
 }
 
 impl ConeSurface {
+    /// Vector from the cone axis to a query point. A shallow taper
+    /// can put the apex many orders of magnitude beyond the part.
+    /// Form the axis moment separately so nearby point updates survive
+    /// subtraction, then cross again to enforce orthogonality. An axial
+    /// error here multiplies the apex velocity in the implicit derivative.
+    pub fn radial_at(&self, point: &Point3) -> Vec3 {
+        let axis = *self.axis.as_ref();
+        let moment = |v: Vec3| {
+            let det = |x: f64, y: f64, u: f64, w: f64| {
+                let p = u * w;
+                x.mul_add(y, -p) + (-u).mul_add(w, p)
+            };
+            Vec3::new(
+                det(v.y, axis.z, v.z, axis.y),
+                det(v.z, axis.x, v.x, axis.z),
+                det(v.x, axis.y, v.y, axis.x),
+            )
+        };
+        axis.cross(moment(point.coords()) - moment(self.apex.coords()))
+    }
+
     /// Create a cone with apex at origin, axis along Z, with the given half-angle.
     pub fn new(half_angle: f64) -> Self {
         Self {
@@ -1694,7 +1715,7 @@ pub fn implicit_form(surface: &dyn Surface, p: &Point3) -> Option<(f64, Vec3)> {
             let d = *cone.axis.as_ref();
             let rel = *p - cone.apex;
             let axial = rel.dot(d);
-            let radial = rel - d * axial;
+            let radial = cone.radial_at(p);
             let t = cone.half_angle.tan();
             let tan2 = t * t;
             // g = |radial|² − tan²α·axial²; ∇g = 2 radial − 2 tan²α·axial·d

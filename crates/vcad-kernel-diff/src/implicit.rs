@@ -117,7 +117,7 @@ fn implicit_terms(
             let axis = *cone.axis.as_ref();
             let rel = *x - cone.apex;
             let axial = rel.dot(axis);
-            let radial = rel - axis * axial;
+            let radial = cone.radial_at(x);
             let t = cone.half_angle.tan();
             let tan2 = t * t;
             let g = radial.norm_squared() - tan2 * axial * axial;

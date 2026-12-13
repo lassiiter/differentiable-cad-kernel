@@ -1,0 +1,9 @@
+# Shared projection trial for the two attachments
+
+The [previous second bracket set](renderer255.md) had one fresh derivative discrepancy. For trial 256 use the two cap intervals that contain the extreme ends of the lowest cut on the taper. Estimate the transverse coordinates at the centers of those intervals, then project that single pair onto every higher row for connectivity. The actual cut coordinates are unchanged.
+
+[Ten paired edits](bracket_flip256.json) of the depth and lateral position now preserve the triangles with scaled derivative errors below 5.14e-10. Across the [earlier 60 comparisons](bracket_prior256.json), the [32 recent comparisons](bracket_jac256_test.json) and [48 additional comparisons](bracket_jac256_new.json), **140/140 match fresh differences and 139/140 match OCCT**. The earlier case (55.896898, 22.832153, 8.061149, −1.625009) mm at 320 segments misses the 0.001 OCCT limit with error 0.00105698. All limits follow the [original protocol](attachment_moments.md).
+
+The [16 recent shapes](bracket_fit256_test.json) and [24 new shapes](bracket_fit256_new.json) at both resolutions pass 80/80 fits, worst dimension error 0.003287 mm and sampled boundary error 0.003446 mm. Both sets use the same (58, 30, 8, 0) mm start. Their seeds are 731995 and 951727. They are now development cases. The [handle checks](grip_grad256.json) and [rotated checks](grip_pose256.json) also pass.
+
+This is a diagnostic build. The [source substitution and PowerShell commands](bracket_commands256.json) start at 3d7cbda0. Replace the specified text once, normalizing line endings, in a separate source copy. Follow the [build environment instructions](attachment_moments.md). prior256 exits 1 and retains the failed comparison. The [collector](bracket_collector256.json) computes [the summary](bracket_summary256.json).

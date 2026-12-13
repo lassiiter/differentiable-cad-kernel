@@ -463,7 +463,16 @@ fn build_full_cylinder_face<F>(
 where
     F: Fn(Point3) -> [i64; 3],
 {
-    let cyl_surface = CylinderSurface::with_axis(*axis_origin, *axis, radius);
+    // The end disks and neighboring conical walls use the profile
+    // meridian as their first sample. An arbitrary perpendicular here
+    // would rotate just the cylindrical grid, leaving both rims open.
+    let offset = topo.vertices[*v_bot].point - axis_origin;
+    let cyl_surface = CylinderSurface {
+        center: *axis_origin,
+        axis: Dir3::new_normalize(*axis),
+        ref_dir: Dir3::new_normalize(offset - *axis * offset.dot(axis)),
+        radius,
+    };
     let surf_idx = geom.add_surface(Box::new(cyl_surface));
 
     // Full revolution: degenerate quad with seam
@@ -730,6 +739,35 @@ fn rotate_point(point: &Point3, axis_origin: &Point3, axis: &Vec3, angle: f64) -
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn full_cylinder_grid_matches_rotated_profile_seam() {
+        use vcad_kernel_tessellate::{frozen::capture_plan, TessellationParams};
+        let origin = Point3::new(3.5, -2., 1.);
+        let (s, c) = 0.27_f64.sin_cos();
+        let (u, v) = (-0.42_f64).sin_cos();
+        let axis = Vec3::new(0., -u, v);
+        let radial = Vec3::new(c, s * v, s * u);
+        let profile = SketchProfile::rectangle(origin, radial, axis, 8., 18.);
+        let solid = revolve(&profile, origin, axis, 2. * PI).unwrap();
+        for n in [31, 128] {
+            let mut params = TessellationParams::from_segments(n);
+            params.height_segments = 2;
+            let mesh = capture_plan(&solid, &params).unwrap();
+            let mut edges = std::collections::HashSet::new();
+            for &[a, b, c] in &mesh.triangles {
+                for edge in [(a, b), (b, c), (c, a)] {
+                    assert!(edges.insert(edge), "duplicate directed edge {edge:?}");
+                }
+            }
+            assert!(edges.iter().all(|&(a, b)| edges.contains(&(b, a))));
+            assert_eq!(mesh.nodes.len(), 3 * n as usize + 2);
+            for height in [0., 9., 18.] {
+                let seam = origin + axis * height + radial * 8.;
+                assert!(mesh.base_positions.iter().any(|&p| (p - seam).norm() < 1e-9));
+            }
+        }
+    }
 
     #[test]
     fn test_revolve_rectangle_full() {

@@ -1,4 +1,8 @@
-# Recovering extrusion dimensions from OCCT measurements
+# OpenCASCADE validation and inverse recovery
+
+The [CPU renderer check on c315c31b](fixtures/renderer255.md) includes package identification, STEP imports, gradient comparisons and one remaining sensitivity to remeshing. Other reports cover [all 27 public operations from two starts](fixtures/operation_repeat253.md), [four-parameter attachment recovery](fixtures/attachment_moments.md), [conical cuts under adaptive tolerances](fixtures/adaptive_cone.md) and [adaptive primitives](fixtures/adaptive_primitives.md).
+
+## Recovering extrusion dimensions from OCCT measurements
 
 [Composed pose checks](pose/README.md) cover moving seams, cap centers, transformed lofts and helices, and 400 mass-property derivatives against OCCT.
 

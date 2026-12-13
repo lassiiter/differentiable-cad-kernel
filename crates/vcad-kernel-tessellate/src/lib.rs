@@ -10028,6 +10028,42 @@ fn tessellate_degenerate_cap(
         );
     }
 
+    // A complete revolved annulus has matching angular samples on
+    // both walls. Join them directly so every vertex has an exact
+    // moving source. Interior CDT points would otherwise be fixed to
+    // a plane with no observable radial or tangential motion.
+    if brep.topology.material_rims && face.inner_loops.len() == 1 && segments >= 3 {
+        let t = &brep.topology;
+        let first = t.loops[face.inner_loops[0]].half_edge;
+        let inner = t.vertices[t.half_edges[first].origin].point - center;
+        let ri = inner.norm();
+        if ri > 1e-12 && ri < r && (inner - x_dir * ri).norm() < 1e-8
+            && params.circle_segments_for_radius(ri) == segments
+        {
+            let mut mesh = TriangleMesh::new();
+            let mut precise = precise;
+            let n = if reversed { -normal } else { normal };
+            for i in 0..segments {
+                let theta = std::f64::consts::TAU * i as f64 / segments as f64;
+                let ray = theta.cos() * x_dir + theta.sin() * y_dir;
+                for radius in [r, ri] {
+                    let p = center + ray * radius;
+                    if let Some(buf) = precise.as_mut() {
+                        buf.push(p);
+                    }
+                    mesh.vertices.extend([p.x as f32, p.y as f32, p.z as f32]);
+                    mesh.normals.extend([n.x as f32, n.y as f32, n.z as f32]);
+                }
+                let a = i * 2;
+                let b = (i + 1) % segments * 2;
+                for [x, y, z] in [[a, b, a + 1], [a + 1, b, b + 1]] {
+                    mesh.indices.extend(if reversed { [x, z, y] } else { [x, y, z] });
+                }
+            }
+            return mesh;
+        }
+    }
+
     // Degenerate outer loop WITH inner loops (holes) —
     // e.g. a cylinder cap after boolean subtraction.
     // Sample the outer circle into a polygon and use

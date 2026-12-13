@@ -1057,7 +1057,7 @@ pub fn synthesize_from_builds(
             prepared.tols.zero_tol,
         );
     }
-    if let Some((index, axis, tangent)) = prepared.capped {
+    if let Some((_, axis, tangent)) = prepared.capped {
         // Axis tilt leaves one free component. The shared seam vertex
         // supplies it even when the surface reference frame is arbitrary.
         let direction = |b| {
@@ -1066,7 +1066,11 @@ pub fn synthesize_from_builds(
                 .ok_or(FrozenError::UnsupportedFace { reason: "lost capped meridian" })
         };
         let rate = tangent.cross((direction(plus)? - direction(minus)?) / (2. * h));
-        push_rotate(&mut seeding, index, axis * axis.dot(rate), prepared.tols.zero_tol);
+        for &(index, ref info) in &prepared.base_infos {
+            if matches!(info, SurfInfo::Cylinder { .. } | SurfInfo::Cone { .. }) {
+                push_rotate(&mut seeding, index, axis * axis.dot(rate), prepared.tols.zero_tol);
+            }
+        }
     }
     Ok(seeding)
 }

@@ -560,7 +560,7 @@ fn derivs_to_seeding(brep: &BRepSolid, derivs: &[SurfDeriv], boolean: bool) -> P
                     d.vel -= a * d.vel.dot(a);
                     let spin = d.omega.dot(a);
                     // The discrete rim rotates with the seam vertex.
-                    if capped.map(|c| c.0) != Some(sidx) {
+                    if capped.is_none() {
                         d.omega -= a * spin;
                     }
                     if capped.is_none() && boolean && (spin != 0. || d.tool_spin != 0.) {

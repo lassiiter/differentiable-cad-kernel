@@ -160,6 +160,55 @@ mod tests {
     }
 
     #[test]
+    fn multi_wall_material_motion_matches_rigid_velocity() {
+        let c = Expr::constant;
+        for points in [
+            vec![(8., 0.), (8., 18.), (4., 18.), (4., 0.)],
+            vec![(0., 0.), (8., 0.), (8., 5.), (4., 18.), (0., 18.)],
+            vec![(0., 0.), (8., 0.), (4., 5.), (8., 18.), (0., 18.)],
+            vec![(0., 0.), (8., 0.), (10., 18.), (7., 18.), (5., 3.), (0., 3.)],
+        ] {
+            let profile = ProfileSpec {
+                origin: [c(0.), c(0.), c(0.)],
+                x_dir: [c(1.), c(0.), c(0.)],
+                y_dir: [c(0.), c(0.), c(1.)],
+                points: points.into_iter().map(|(r, z)| [c(r), c(z)]).collect(),
+                segments: vec![],
+            };
+            let program = Arc::new(Program::from_spec(ProgramSpec {
+                num_params: 2,
+                param_names: vec!["yaw".into(), "shift".into()],
+                nodes: vec![
+                    NodeOp::Revolve {
+                        profile,
+                        axis_origin: [c(0.), c(0.), c(0.)],
+                        axis_dir: [c(0.), c(0.), c(1.)],
+                        angle_deg: c(360.),
+                    },
+                    NodeOp::Rotate {
+                        target: 0, x_deg: c(0.), y_deg: c(0.), z_deg: Expr::param(0),
+                    },
+                    NodeOp::Translate { target: 1, x: Expr::param(1), y: c(0.), z: c(0.) },
+                ],
+                output: 2,
+            }).unwrap());
+            for n in [31, 64] {
+                let cap = Capture::new(Arc::clone(&program), vec![19., 2.], n, 2, None).unwrap();
+                let shift = cap.forward_velocities(1, 1e-6).unwrap();
+                let yaw = cap.forward_velocities(0, 1e-6).unwrap();
+                let rad = std::f64::consts::PI / 180.;
+                for (i, p) in cap.positions().iter().enumerate() {
+                    let v = shift[i];
+                    let w = yaw[i];
+                    assert!((v[0] - 1.).abs() + v[1].abs() + v[2].abs() < 1e-8, "{i} {p:?}");
+                    assert!((w[0] + rad * p[1]).hypot(w[1] - rad * (p[0] - 2.)) < 1e-8);
+                    assert!(w[2].abs() < 1e-8);
+                }
+            }
+        }
+    }
+
+    #[test]
     fn bore_seam_and_trim_follow_distinct_rotations() {
         let c = Expr::constant;
         let p = Expr::param;

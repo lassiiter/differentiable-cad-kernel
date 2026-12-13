@@ -409,7 +409,26 @@ impl Solid {
     /// By default an axisymmetric support absorbs spin about its own axis.
     pub fn track_material_rims(&mut self) {
         if let SolidRepr::BRep(b) = &mut self.repr {
-            b.topology.material_rims = true;
+            use vcad_kernel_geom::SurfaceKind;
+            // A partial turn has its own angular stations. Only intact
+            // circular walls and their disks or annuli share a meridian.
+            let t = &b.topology;
+            let complete = t.partial_turn.is_none() && t.trim_stations.is_empty()
+                && t.faces.values().all(|f| {
+                    let vertices = t.loop_vertices(f.outer_loop);
+                    match b.geometry.surfaces[f.surface_index].surface_type() {
+                        SurfaceKind::Plane => vertices.len() == 1 && f.inner_loops.len() <= 1,
+                        SurfaceKind::Cone | SurfaceKind::Cylinder if f.inner_loops.is_empty() => {
+                            match vertices.as_slice() {
+                                [a, b, c] => a == b && a != c,
+                                [a, b, c, d] => a == b && c == d && a != c,
+                                _ => false,
+                            }
+                        }
+                        _ => false,
+                    }
+                });
+            b.topology.material_rims = complete;
         }
     }
 

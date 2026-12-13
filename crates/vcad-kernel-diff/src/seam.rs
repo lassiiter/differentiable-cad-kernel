@@ -859,7 +859,9 @@ pub(crate) fn rim_row(
     use vcad_kernel_tessellate::frozen::face_frame;
     let fa = face_frame(brep.geometry.surfaces[a].as_ref());
     let fb = face_frame(brep.geometry.surfaces[b].as_ref());
-    let (surface, (origin, axis)) = fa.rim_axis(&fb).map(|line| (a, line))
+    let (surface, (origin, axis)) = fa.rim_axis(&fb)
+        .or_else(|| fa.joint_axis(&fb, brep.topology.material_rims))
+        .map(|line| (a, line))
         .or_else(|| fb.rim_axis(&fa).map(|line| (b, line)))?;
     let offset = axis * (*x - origin).dot(axis);
     let tangent = axis.cross(*x - origin).normalize();

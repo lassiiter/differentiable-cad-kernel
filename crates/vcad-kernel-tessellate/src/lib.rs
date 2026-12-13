@@ -7609,6 +7609,13 @@ fn conical_face_grid(
         .as_any()
         .downcast_ref::<vcad_kernel_geom::ConeSurface>()
     {
+        if params.chord_tolerance.is_none() && params.angular_tolerance.is_none() {
+            if let Some(mesh) = cone_strip::strip(
+                topo, geom, face_id, cone, reversed, precise.as_deref_mut(),
+            ) {
+                return mesh;
+            }
+        }
         if let Some(mesh) = tessellate_cone_sector_two_chain(cone, &verts, reversed) {
             return mesh;
         }
@@ -9615,6 +9622,7 @@ fn refine_patch_grid(
     false
 }
 
+mod cone_strip;
 mod opening;
 mod periodic;
 mod trim_ring;

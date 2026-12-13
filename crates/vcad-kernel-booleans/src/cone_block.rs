@@ -63,7 +63,12 @@ fn frustum(s: &BRepSolid) -> Option<(&ConeSurface, [f64; 2])> {
     (caps[0] > 0. && caps[1] > caps[0] + CLEAR).then_some((c, caps))
 }
 
-pub(super) fn intersection(a: &BRepSolid, b: &BRepSolid, op: BooleanOp) -> Option<BRepSolid> {
+pub(super) fn intersection(
+    a: &BRepSolid,
+    b: &BRepSolid,
+    op: BooleanOp,
+    segments: u32,
+) -> Option<BRepSolid> {
     if op != BooleanOp::Intersection {
         return None;
     }
@@ -118,7 +123,7 @@ pub(super) fn intersection(a: &BRepSolid, b: &BRepSolid, op: BooleanOp) -> Optio
                 .find(|p| (*p.normal_dir.as_ref() - n).norm() <= PARALLEL)
         };
         let sides = [find(-z)?, find(z)?, find(-y)?, find(y)?, find(-x)?];
-        return build(cone, axes, low, high, sides);
+        return build(cone, axes, low, high, sides, segments);
     }
     None
 }
@@ -129,6 +134,7 @@ fn build(
     low: [f64; 3],
     high: [f64; 3],
     planes: [&Plane; 5],
+    segments: u32,
 ) -> Option<BRepSolid> {
     let mut t = Topology::new();
     let mut geometry = GeometryStore::new();
@@ -142,8 +148,10 @@ fn build(
     };
     // Keep material coordinates constant under edits. Each interior
     // sample has two incident faces plus an interpolated support plane.
-    const ACROSS: usize = 32;
-    const ALONG: usize = 12;
+    // Match construction resolution while bounding the cost of
+    // topology and downstream STEP reconstruction.
+    let across = segments.clamp(64, 256) as usize;
+    let along = across / 4;
     let mut back = Vec::new();
     let mut arcs = Vec::new();
     let mut loops = Vec::new();
@@ -151,8 +159,8 @@ fn build(
         let a = t.add_vertex(world(u, v0, h));
         let b = t.add_vertex(world(u, v1, h));
         back.extend([a, b]);
-        let arc: Vec<_> = (0..=ACROSS)
-            .map(|j| t.add_vertex(wall(v0 + (v1 - v0) * (j as f64 / ACROSS as f64), h)))
+        let arc: Vec<_> = (0..=across)
+            .map(|j| t.add_vertex(wall(v0 + (v1 - v0) * (j as f64 / across as f64), h)))
             .collect();
         let mut ring = vec![a];
         ring.extend(&arc);
@@ -162,17 +170,17 @@ fn build(
     }
     loops[0].reverse();
     for (i, v) in [v0, v1].into_iter().enumerate() {
-        let mut side = vec![back[i], arcs[0][ACROSS * i]];
-        for j in 1..ALONG {
-            side.push(t.add_vertex(wall(v, h0 + (h1 - h0) * (j as f64 / ALONG as f64))));
+        let mut side = vec![back[i], arcs[0][across * i]];
+        for j in 1..along {
+            side.push(t.add_vertex(wall(v, h0 + (h1 - h0) * (j as f64 / along as f64))));
         }
-        side.extend([arcs[1][ACROSS * i], back[i + 2]]);
+        side.extend([arcs[1][across * i], back[i + 2]]);
         loops.push(side);
     }
     let mut patch = arcs[0].clone();
-    patch.extend_from_slice(&loops[3][2..ALONG + 1]);
+    patch.extend_from_slice(&loops[3][2..along + 1]);
     patch.extend(arcs[1].iter().rev().copied());
-    patch.extend(loops[2][2..ALONG + 1].iter().rev().copied());
+    patch.extend(loops[2][2..along + 1].iter().rev().copied());
     loops[3].reverse();
     loops.push(vec![back[0], back[2], back[3], back[1]]);
     loops.push(patch);
@@ -204,16 +212,16 @@ fn build(
         return None;
     }
     for arc in &arcs {
-        for (j, &v) in arc.iter().enumerate().take(ACROSS).skip(1) {
+        for (j, &v) in arc.iter().enumerate().take(across).skip(1) {
             t.trim_stations
-                .insert(v, ([faces[2], faces[3]], j as f64 / ACROSS as f64));
+                .insert(v, ([faces[2], faces[3]], j as f64 / across as f64));
         }
     }
     loops[3].reverse();
     for side in &loops[2..4] {
-        for j in 1..ALONG {
+        for j in 1..along {
             t.trim_stations
-                .insert(side[j + 1], ([faces[0], faces[1]], j as f64 / ALONG as f64));
+                .insert(side[j + 1], ([faces[0], faces[1]], j as f64 / along as f64));
         }
     }
     let shell = t.add_shell(faces, ShellType::Outer);
@@ -249,7 +257,7 @@ mod tests {
             let c = make_cone(a, b, 30., 48);
             let t = tab(9., 1., 10.);
             for (left, right) in [(&c, &t), (&t, &c)] {
-                let r = intersection(left, right, BooleanOp::Intersection).unwrap();
+                let r = intersection(left, right, BooleanOp::Intersection, 64).unwrap();
                 let topo = &r.topology;
                 assert_eq!(topo.faces.len(), 6);
                 assert_eq!(topo.vertices.len() + topo.faces.len(), topo.edges.len() + 2);
@@ -264,6 +272,26 @@ mod tests {
     }
 
     #[test]
+    fn strip_uses_material_nodes_only() {
+        use vcad_kernel_tessellate::{
+            frozen::{capture_plan, evaluate_plan},
+            TessellationParams,
+        };
+        let params = TessellationParams::from_segments(128);
+        for (a, b) in [(10., 20.), (20., 10.)] {
+            for y in [-6., -2., 1.] {
+                let c = make_cone(a, b, 30., 64);
+                let r = intersection(&c, &tab(9., y, 10.), BooleanOp::Intersection, 64).unwrap();
+                let plan = capture_plan(&r, &params).unwrap();
+                let mesh = evaluate_plan(&r, &plan).unwrap();
+                assert_eq!(mesh.positions.len(), r.topology.vertices.len());
+                assert_eq!(mesh.open_edge_count(), 0);
+                assert!(mesh.volume() > 0.);
+            }
+        }
+    }
+
+    #[test]
     fn respects_domain() {
         let c = make_cone(10., 20., 30., 48);
         for t in [
@@ -273,10 +301,10 @@ mod tests {
             tab(-1., 1., 10.),
             tab(9., 0., 10.),
         ] {
-            assert!(intersection(&c, &t, BooleanOp::Intersection).is_none());
+            assert!(intersection(&c, &t, BooleanOp::Intersection, 64).is_none());
         }
         for op in [BooleanOp::Difference, BooleanOp::Union] {
-            assert!(intersection(&c, &tab(9., 1., 10.), op).is_none());
+            assert!(intersection(&c, &tab(9., 1., 10.), op, 64).is_none());
         }
     }
 }

@@ -1,0 +1,744 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "cc3969523b9b60be75b9a9da57a938cb658079774b5cb14ccd1973f8fa800a07",
+      "_extrusion.py": "9e2b94790e4ebca31e7e2980f44eee440c7c9610eccb643aeb1c5902d191564c",
+      "autograd.py": "57155de2beb0f097a0416663ada2798c92108f333a405cb698ef50ae658bf662",
+      "cad.py": "3c8d811e9f7e28824e369e23027a07b9bf0fa0bc101c489993b7291b377b61b5",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "rows": [
+    {
+      "a": 12.0,
+      "b": 26.0,
+      "angle": 0.0,
+      "op": "union",
+      "origin": [
+        17.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 48191.89462973528,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 48191.89462972,
+      "gaps": [
+        2.08981546156582e-14,
+        1.542706639664405e-14
+      ]
+    },
+    {
+      "a": 12.0,
+      "b": 26.0,
+      "angle": 0.0,
+      "op": "difference",
+      "origin": [
+        17.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 47327.89462973425,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 47327.894629719434,
+      "gaps": [
+        2.08981546156582e-14,
+        1.542706639664405e-14
+      ]
+    },
+    {
+      "a": 12.0,
+      "b": 26.0,
+      "angle": 0.0,
+      "op": "intersection",
+      "origin": [
+        17.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 89.21048846200998,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 89.21048846193504,
+      "gaps": [
+        1.8207657603852567e-14,
+        8.564868496010315e-15
+      ]
+    },
+    {
+      "a": 12.0,
+      "b": 26.0,
+      "angle": 0.0,
+      "op": "union",
+      "origin": [
+        12.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 47951.894629735005,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 47951.89462971984,
+      "gaps": [
+        2.08981546156582e-14,
+        1.542706639664405e-14
+      ]
+    },
+    {
+      "a": 12.0,
+      "b": 26.0,
+      "angle": 0.0,
+      "op": "difference",
+      "origin": [
+        12.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 47087.89462973396,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 47087.894629719274,
+      "gaps": [
+        2.08981546156582e-14,
+        1.542706639664405e-14
+      ]
+    },
+    {
+      "a": 12.0,
+      "b": 26.0,
+      "angle": 0.0,
+      "op": "intersection",
+      "origin": [
+        12.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 329.2104884623037,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 329.2104884621587,
+      "gaps": [
+        1.8207657603852567e-14,
+        8.564868496010315e-15
+      ]
+    },
+    {
+      "a": 12.0,
+      "b": 26.0,
+      "angle": 37.0,
+      "op": "union",
+      "origin": [
+        17.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 48191.89462973528,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 48191.89462972,
+      "gaps": [
+        2.08981546156582e-14,
+        2.2225565232245848e-14
+      ]
+    },
+    {
+      "a": 12.0,
+      "b": 26.0,
+      "angle": 37.0,
+      "op": "difference",
+      "origin": [
+        17.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 47327.89462973425,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 47327.89462971942,
+      "gaps": [
+        2.08981546156582e-14,
+        2.2225565232245848e-14
+      ]
+    },
+    {
+      "a": 12.0,
+      "b": 26.0,
+      "angle": 37.0,
+      "op": "intersection",
+      "origin": [
+        17.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 89.21048846200998,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 89.210488461935,
+      "gaps": [
+        1.8207657603852567e-14,
+        1.5833174948945727e-14
+      ]
+    },
+    {
+      "a": 12.0,
+      "b": 26.0,
+      "angle": 37.0,
+      "op": "union",
+      "origin": [
+        12.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 47951.894629735005,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 47951.894629719834,
+      "gaps": [
+        2.08981546156582e-14,
+        2.2225565232245848e-14
+      ]
+    },
+    {
+      "a": 12.0,
+      "b": 26.0,
+      "angle": 37.0,
+      "op": "difference",
+      "origin": [
+        12.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 47087.89462973396,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 47087.894629719274,
+      "gaps": [
+        2.08981546156582e-14,
+        2.2225565232245848e-14
+      ]
+    },
+    {
+      "a": 12.0,
+      "b": 26.0,
+      "angle": 37.0,
+      "op": "intersection",
+      "origin": [
+        12.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 329.2104884623037,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 329.21048846215865,
+      "gaps": [
+        1.8207657603852567e-14,
+        1.5833174948945727e-14
+      ]
+    },
+    {
+      "a": 26.0,
+      "b": 12.0,
+      "angle": 0.0,
+      "op": "union",
+      "origin": [
+        17.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 48191.894629735274,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 48191.894629720024,
+      "gaps": [
+        2.2469334198890888e-14,
+        1.515835640778598e-14
+      ]
+    },
+    {
+      "a": 26.0,
+      "b": 12.0,
+      "angle": 0.0,
+      "op": "difference",
+      "origin": [
+        17.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 47327.89462973424,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 47327.894629719456,
+      "gaps": [
+        2.2469334198890888e-14,
+        1.515835640778598e-14
+      ]
+    },
+    {
+      "a": 26.0,
+      "b": 12.0,
+      "angle": 0.0,
+      "op": "intersection",
+      "origin": [
+        17.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 89.21048846201,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 89.21048846193521,
+      "gaps": [
+        2.2469334198890888e-14,
+        8.493740589150459e-15
+      ]
+    },
+    {
+      "a": 26.0,
+      "b": 12.0,
+      "angle": 0.0,
+      "op": "union",
+      "origin": [
+        12.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 47951.894629735,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 47951.89462971987,
+      "gaps": [
+        2.2469334198890888e-14,
+        1.515835640778598e-14
+      ]
+    },
+    {
+      "a": 26.0,
+      "b": 12.0,
+      "angle": 0.0,
+      "op": "difference",
+      "origin": [
+        12.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 47087.89462973395,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 47087.894629719296,
+      "gaps": [
+        2.2469334198890888e-14,
+        1.515835640778598e-14
+      ]
+    },
+    {
+      "a": 26.0,
+      "b": 12.0,
+      "angle": 0.0,
+      "op": "intersection",
+      "origin": [
+        12.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 329.2104884623039,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 329.2104884621589,
+      "gaps": [
+        2.2469334198890888e-14,
+        8.493740589150459e-15
+      ]
+    },
+    {
+      "a": 26.0,
+      "b": 12.0,
+      "angle": 37.0,
+      "op": "union",
+      "origin": [
+        17.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 48191.894629735274,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 48191.894629720024,
+      "gaps": [
+        2.2469334198890888e-14,
+        1.421095694963034e-14
+      ]
+    },
+    {
+      "a": 26.0,
+      "b": 12.0,
+      "angle": 37.0,
+      "op": "difference",
+      "origin": [
+        17.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 47327.89462973424,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 47327.89462971945,
+      "gaps": [
+        2.2469334198890888e-14,
+        1.421095694963034e-14
+      ]
+    },
+    {
+      "a": 26.0,
+      "b": 12.0,
+      "angle": 37.0,
+      "op": "intersection",
+      "origin": [
+        17.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 89.21048846201,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 89.2104884619352,
+      "gaps": [
+        2.2469334198890888e-14,
+        7.190213903152657e-15
+      ]
+    },
+    {
+      "a": 26.0,
+      "b": 12.0,
+      "angle": 37.0,
+      "op": "union",
+      "origin": [
+        12.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 47951.894629735,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 47951.89462971987,
+      "gaps": [
+        2.2469334198890888e-14,
+        1.421095694963034e-14
+      ]
+    },
+    {
+      "a": 26.0,
+      "b": 12.0,
+      "angle": 37.0,
+      "op": "difference",
+      "origin": [
+        12.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 47087.89462973395,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 47087.894629719296,
+      "gaps": [
+        2.2469334198890888e-14,
+        1.421095694963034e-14
+      ]
+    },
+    {
+      "a": 26.0,
+      "b": 12.0,
+      "angle": 37.0,
+      "op": "intersection",
+      "origin": [
+        12.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 329.2104884623039,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 329.2104884621588,
+      "gaps": [
+        2.2469334198890888e-14,
+        7.190213903152657e-15
+      ]
+    },
+    {
+      "a": 18.0,
+      "b": 20.0,
+      "angle": 0.0,
+      "op": "union",
+      "origin": [
+        17.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 46181.26832026346,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 46181.26832026338,
+      "gaps": [
+        1.1019141097727089e-13,
+        9.27879453660282e-15
+      ]
+    },
+    {
+      "a": 18.0,
+      "b": 20.0,
+      "angle": 0.0,
+      "op": "difference",
+      "origin": [
+        17.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 45317.26832026346,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 45317.26832026337,
+      "gaps": [
+        1.1019141097727089e-13,
+        9.27879453660282e-15
+      ]
+    },
+    {
+      "a": 18.0,
+      "b": 20.0,
+      "angle": 0.0,
+      "op": "intersection",
+      "origin": [
+        17.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 89.21749962110775,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 89.21749962110788,
+      "gaps": [
+        1.1019141097727089e-13,
+        1.1066168802284484e-14
+      ]
+    },
+    {
+      "a": 18.0,
+      "b": 20.0,
+      "angle": 0.0,
+      "op": "union",
+      "origin": [
+        12.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 45941.26832026347,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 45941.26832026338,
+      "gaps": [
+        1.1019141097727089e-13,
+        9.27879453660282e-15
+      ]
+    },
+    {
+      "a": 18.0,
+      "b": 20.0,
+      "angle": 0.0,
+      "op": "difference",
+      "origin": [
+        12.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 45077.26832026347,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 45077.26832026337,
+      "gaps": [
+        1.1019141097727089e-13,
+        9.27879453660282e-15
+      ]
+    },
+    {
+      "a": 18.0,
+      "b": 20.0,
+      "angle": 0.0,
+      "op": "intersection",
+      "origin": [
+        12.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 329.21749962110783,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 329.217499621108,
+      "gaps": [
+        1.1019141097727089e-13,
+        1.1066168802284484e-14
+      ]
+    },
+    {
+      "a": 18.0,
+      "b": 20.0,
+      "angle": 37.0,
+      "op": "union",
+      "origin": [
+        17.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 46181.26832026346,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 46181.26832026338,
+      "gaps": [
+        1.1019141097727089e-13,
+        1.5253148327436812e-14
+      ]
+    },
+    {
+      "a": 18.0,
+      "b": 20.0,
+      "angle": 37.0,
+      "op": "difference",
+      "origin": [
+        17.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 45317.26832026346,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 45317.26832026338,
+      "gaps": [
+        1.1019141097727089e-13,
+        1.5253148327436812e-14
+      ]
+    },
+    {
+      "a": 18.0,
+      "b": 20.0,
+      "angle": 37.0,
+      "op": "intersection",
+      "origin": [
+        17.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 89.21749962110775,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 89.21749962110789,
+      "gaps": [
+        1.1019141097727089e-13,
+        1.6532572045304134e-14
+      ]
+    },
+    {
+      "a": 18.0,
+      "b": 20.0,
+      "angle": 37.0,
+      "op": "union",
+      "origin": [
+        12.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 45941.26832026347,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 45941.26832026337,
+      "gaps": [
+        1.1019141097727089e-13,
+        1.5253148327436812e-14
+      ]
+    },
+    {
+      "a": 18.0,
+      "b": 20.0,
+      "angle": 37.0,
+      "op": "difference",
+      "origin": [
+        12.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 45077.26832026347,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 45077.26832026338,
+      "gaps": [
+        1.1019141097727089e-13,
+        1.5253148327436812e-14
+      ]
+    },
+    {
+      "a": 18.0,
+      "b": 20.0,
+      "angle": 37.0,
+      "op": "intersection",
+      "origin": [
+        12.0,
+        -4.0,
+        17.0
+      ],
+      "expected": 329.21749962110783,
+      "hyperbolas": 2,
+      "status": "accepted",
+      "valid": true,
+      "volume": 329.217499621108,
+      "gaps": [
+        1.1019141097727089e-13,
+        1.6532572045304134e-14
+      ]
+    }
+  ]
+}

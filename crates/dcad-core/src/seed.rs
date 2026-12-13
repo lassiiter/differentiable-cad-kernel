@@ -569,8 +569,13 @@ fn derivs_to_seeding(brep: &BRepSolid, derivs: &[SurfDeriv], boolean: bool) -> P
             }
             SurfaceKind::Cone => {
                 if let Some(c) = surf.as_any().downcast_ref::<ConeSurface>() {
-                    let a = *c.axis.as_ref();
-                    d.omega -= a * d.omega.dot(a);
+                    // A retained inner wall on a trimmed cup carries its own
+                    // seam. Its rim constraint needs the stock's axial spin.
+                    let meridian = vcad_kernel_tessellate::frozen::opening_meridian(brep, sidx);
+                    if !matches!(meridian, Some((carrier, _)) if carrier == sidx) {
+                        let a = *c.axis.as_ref();
+                        d.omega -= a * d.omega.dot(a);
+                    }
                 }
             }
             SurfaceKind::Torus if !split.contains_key(&sidx) => {

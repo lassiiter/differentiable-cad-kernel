@@ -141,9 +141,6 @@ fn part(a: f64, b: f64, h: f64, profile: &[Point2]) -> BRepSolid {
         t.shells.values_mut().next().unwrap().faces.push(f);
         faces.insert(i, f);
     }
-    for (v, pair, s) in tracks {
-        t.trim_stations.insert(v, (pair.map(|i| faces[&i]), s));
-    }
     let mut next: HashMap<VertexId, _> =
         edges.into_iter().map(|((a, b), he)| (b, (a, he))).collect();
     while let Some(&start) = next.keys().min() {
@@ -160,6 +157,10 @@ fn part(a: f64, b: f64, h: f64, profile: &[Point2]) -> BRepSolid {
         }
         let l = t.add_loop(&path);
         t.add_inner_loop(wall, l);
+    }
+    // Adding a loop invalidates existing trim station metadata.
+    for (v, pair, s) in tracks {
+        t.trim_stations.insert(v, (pair.map(|i| faces[&i]), s));
     }
     assert_eq!(t.faces[wall].inner_loops.len(), 2);
     body

@@ -20,6 +20,9 @@ pub(super) fn strip(
     if topo.trim_stations.is_empty() {
         return None;
     }
+    if !reversed && face.inner_loops.len() > 1 {
+        return stacked(topo, face_id, c, params, precise);
+    }
     let z = *c.axis.as_ref();
     let (ids, outer) = match face.inner_loops.as_slice() {
         [] => {
@@ -558,4 +561,203 @@ pub(super) fn register(
         }
         base += rim.angles.len();
     }
+}
+
+// Keep the circular sag below 5e-5 of radius on both sides of a thin
+// tapered wall. Both cones and every adjacent cap need the same floor.
+pub(super) fn rim_params(
+    t: &Topology,
+    geom: &GeometryStore,
+    mut params: super::TessellationParams,
+) -> super::TessellationParams {
+    if !t.trim_stations.is_empty()
+        && t.faces.values().any(|f| {
+            f.inner_loops.len() >= 2 && geom.surfaces[f.surface_index].as_any().is::<ConeSurface>()
+        })
+    {
+        params.circle_segments = params.circle_segments.max(320);
+    }
+    params
+}
+
+// Several disjoint openings stacked along the axis. The trim edges
+// already have material coordinates on the adjacent planar faces.
+// Share those vertices, including the stations on the hyperbolas,
+// and use the cap circles for the rest of the wall.
+fn stacked(
+    t: &Topology,
+    id: FaceId,
+    c: &ConeSurface,
+    params: &super::TessellationParams,
+    precise: Option<&mut Vec<Point3>>,
+) -> Option<TriangleMesh> {
+    use std::f64::consts::{PI, TAU};
+    let face = &t.faces[id];
+    let seam = t.loop_vertices(face.outer_loop);
+    let &[a, b, d, e] = seam.as_slice() else {
+        return None;
+    };
+    if a != b || d != e || a == d {
+        return None;
+    }
+    let z = *c.axis.as_ref();
+    let delta = |v: vcad_kernel_topo::VertexId| t.vertices[v].point - c.apex;
+    let height = |v| delta(v).dot(z);
+    let mut heights = [height(a), height(d)];
+    heights.sort_by(f64::total_cmp);
+    let [low, high] = heights;
+    if low <= 0. || high <= low {
+        return None;
+    }
+    let x = (z * height(a) - delta(a)).normalize();
+    let y = z.cross(x);
+    let slope = c.half_angle.tan();
+    if [a, d]
+        .into_iter()
+        .any(|v| (delta(v) - z * height(v) + x * (height(v) * slope)).norm() > 1e-8)
+    {
+        return None;
+    }
+    let count = params.circle_segments_for_radius(high * slope) as usize;
+    if count < 8 || count != params.circle_segments_for_radius(low * slope) as usize {
+        return None;
+    }
+    let mut mesh = TriangleMesh::new();
+    let mut points = Vec::new();
+    let mut angles = Vec::new();
+    let mut emit = |p: Point3, angle: f64| {
+        points.push(p);
+        angles.push(angle);
+        let radial = x * angle.cos() + y * angle.sin();
+        let n = radial * c.half_angle.cos() - z * c.half_angle.sin();
+        mesh.vertices.extend([p.x as f32, p.y as f32, p.z as f32]);
+        mesh.normals.extend([n.x as f32, n.y as f32, n.z as f32]);
+    };
+    let pitch = TAU / count as f64;
+    for h in heights {
+        for j in 0..count {
+            let angle = j as f64 * pitch - PI;
+            emit(
+                c.apex + z * h + (x * angle.cos() + y * angle.sin()) * (h * slope),
+                angle,
+            );
+        }
+    }
+    let mut holes = Vec::new();
+    let mut span = 0.0_f64;
+    let mut base = count * 2;
+    for &hole in &face.inner_loops {
+        let mut ids = t.loop_vertices(hole);
+        ids.reverse();
+        let n = ids.len();
+        let bottom = ids.iter().map(|&v| height(v)).fold(f64::INFINITY, f64::min);
+        let first = (0..n).find(|&i| {
+            !t.trim_stations.contains_key(&ids[i])
+                && (height(ids[i]) - bottom).abs() < 1e-8
+                && (height(ids[(i + 1) % n]) - bottom).abs() < 1e-8
+        })?;
+        ids.rotate_left(first);
+        let corners: Vec<_> = (0..n)
+            .filter(|&i| !t.trim_stations.contains_key(&ids[i]))
+            .collect();
+        let &[0, b, d, e] = corners.as_slice() else {
+            return None;
+        };
+        let top = height(ids[d]);
+        let left = delta(ids[0]).dot(y);
+        let right = delta(ids[b]).dot(y);
+        if !(bottom > low && top > bottom && high > top && left < 0. && right > 0.) {
+            return None;
+        }
+        for (i, &v) in ids.iter().enumerate() {
+            let r = delta(v);
+            let h = height(v);
+            let u = r.dot(x);
+            let w = r.dot(y);
+            let err = if i <= b {
+                h - bottom
+            } else if i <= d {
+                w - right
+            } else if i <= e {
+                h - top
+            } else {
+                w - left
+            };
+            if u <= 0. || err.abs() > 1e-8 || (u.hypot(w) - h * slope).abs() > 1e-8 {
+                return None;
+            }
+            let angle = w.atan2(u);
+            span = span.max(angle.abs());
+            emit(t.vertices[v].point, angle);
+        }
+        let idx = |i: usize| base + i % n;
+        let lower: Vec<_> = (0..=b).map(idx).collect();
+        let upper: Vec<_> = (d..=e).rev().map(idx).collect();
+        let left: Vec<_> = (e..=n).rev().map(idx).collect();
+        let right: Vec<_> = (b..=d).map(idx).collect();
+        holes.push((bottom, top, lower, upper, left, right));
+        base += n;
+    }
+    holes.sort_by(|a, b| a.0.total_cmp(&b.0));
+    if holes.windows(2).any(|w| w[0].1 >= w[1].0) {
+        return None;
+    }
+    let l = ((PI - span) / pitch - 1e-8).floor() as usize;
+    if l == 0 {
+        return None;
+    }
+    let r = count - l;
+    let mut tri = |i: usize, j: usize, k: usize| -> Option<()> {
+        let [a, b, d] = [i, j, k].map(|s| points[s]);
+        let mid = (a - c.apex) + (b - c.apex) + (d - c.apex);
+        if (b - a).cross(d - a).dot(mid - z * mid.dot(z)) <= 0. {
+            return None;
+        }
+        mesh.indices.extend([i as u32, j as u32, k as u32]);
+        Some(())
+    };
+    for i in (0..l).chain(r..count) {
+        let j = (i + 1) % count;
+        tri(i, j, i + count)?;
+        tri(j, j + count, i + count)?;
+    }
+    let mut lower: Vec<_> = (l..=r).collect();
+    let mut left = vec![l];
+    let mut right = vec![r];
+    {
+        let mut band = |a: &[usize], b: &[usize]| -> Option<()> {
+            let (mut i, mut j) = (0, 0);
+            while i + 1 < a.len() || j + 1 < b.len() {
+                if j + 1 == b.len()
+                    || (i + 1 < a.len()
+                        && angles[a[i]] + angles[a[i + 1]] <= angles[b[j]] + angles[b[j + 1]])
+                {
+                    tri(a[i], a[i + 1], b[j])?;
+                    i += 1;
+                } else {
+                    tri(a[i], b[j + 1], b[j])?;
+                    j += 1;
+                }
+            }
+            Some(())
+        };
+        for (_, _, bottom, top, a, b) in holes {
+            band(&lower, &bottom)?;
+            lower = top;
+            left.extend(a);
+            right.extend(b);
+        }
+        let upper: Vec<_> = (l + count..=r + count).collect();
+        band(&lower, &upper)?;
+    }
+    for w in left.windows(2) {
+        tri(w[0], w[1], l + count)?;
+    }
+    for w in right.windows(2) {
+        tri(w[1], w[0], r + count)?;
+    }
+    if let Some(out) = precise {
+        out.extend(points);
+    }
+    Some(mesh)
 }

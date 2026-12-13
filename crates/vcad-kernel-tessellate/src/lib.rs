@@ -7571,6 +7571,7 @@ fn conical_face_grid(
 ) -> TriangleMesh {
     let face = &topo.faces[face_id];
     let surface = &geom.surfaces[face.surface_index];
+    let params = &cone_strip::rim_params(topo, geom, *params);
     let mut n_circ = params.circle_segments as usize;
     let n_height = params.height_segments.max(1) as usize;
 
@@ -7609,7 +7610,9 @@ fn conical_face_grid(
         .as_any()
         .downcast_ref::<vcad_kernel_geom::ConeSurface>()
     {
-        if params.chord_tolerance.is_none() && params.angular_tolerance.is_none() {
+        if face.inner_loops.len() >= 2
+            || (params.chord_tolerance.is_none() && params.angular_tolerance.is_none())
+        {
             if let Some(mesh) = cone_strip::strip(
                 topo, geom, face_id, cone, params, reversed, precise.as_deref_mut(),
             ) {
@@ -9963,6 +9966,7 @@ fn tessellate_degenerate_cap(
     precise: Option<&mut Vec<Point3>>,
 ) -> TriangleMesh {
     let face = &brep.topology.faces[face_id];
+    let params = &cone_strip::rim_params(&brep.topology, &brep.geometry, *params);
     // Degenerate cap face with ≤1 vertex — single degenerate edge
     // forming a full circle. Sample the circle into a proper polygon.
     let verts: Vec<_> = brep

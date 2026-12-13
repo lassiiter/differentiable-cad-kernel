@@ -102,17 +102,16 @@ impl CanonicalIndex {
     }
 }
 
-/// Meridian of a periodic conical wall trimmed by a rectangular opening.
-/// The seam is opposite the opening. Its direction is fixed relative to
-/// the transverse pair of station planes, independent of the cone chart.
+/// Motion of the periodic seams on a conical stock with openings.
+/// The outer seam follows the transverse station planes. A concentric
+/// cavity on the same stock retains its own material meridian.
 pub fn opening_meridian(b: &BRepSolid, wall: usize) -> Option<(usize, Vec3)> {
     let t = &b.topology;
-    if t.trim_stations.is_empty() || t.faces.len() != 8 {
+    if t.trim_stations.is_empty() {
         return None;
     }
     let c = b.geometry.surfaces[wall].as_any().downcast_ref::<ConeSurface>()?;
     let face = t.faces.values().find(|f| f.surface_index == wall)?;
-    let &[hole] = face.inner_loops.as_slice() else { return None };
     let seam = t.loop_vertices(face.outer_loop);
     let &[a, b0, d, e] = seam.as_slice() else { return None };
     if a != b0 || d != e || a == d {
@@ -120,6 +119,15 @@ pub fn opening_meridian(b: &BRepSolid, wall: usize) -> Option<(usize, Vec3)> {
     }
     let axis = *c.axis.as_ref();
     let across = axis.cross(t.vertices[a].point - c.apex).normalize();
+    let Some(&hole) = face.inner_loops.first() else {
+        if face.orientation == vcad_kernel_topo::Orientation::Reversed
+            && t.faces.values().any(|f| f.inner_loops.len() >= 2
+                && b.geometry.surfaces[f.surface_index].as_any().is::<ConeSurface>())
+        {
+            return Some((wall, across));
+        }
+        return None;
+    };
     for he in t.loop_half_edges(hole) {
         let id = t.half_edges[he].origin;
         let Some(([_, plane], _)) = t.trim_stations.get(&id) else { continue };

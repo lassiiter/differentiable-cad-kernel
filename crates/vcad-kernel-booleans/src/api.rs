@@ -440,6 +440,7 @@ fn boolean_op_reported_untimed(
     if let Some(s) = crate::prism::transverse_cut(solid_a, solid_b, op)
         .or_else(|| crate::roof::through_cut(solid_a, solid_b, op))
         .or_else(|| crate::cone_block::apply(solid_a, solid_b, op, segments))
+        .or_else(|| crate::cone_prism::apply(solid_a, solid_b, op, segments))
     {
         let result = BooleanResult::BRep(Box::new(s));
         let report = BooleanReport::analytic(op).with_result(&result);

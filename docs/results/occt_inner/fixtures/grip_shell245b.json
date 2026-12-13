@@ -1,0 +1,248 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.4",
+    "torch": "2.15.0+cu132",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "87b93ddec41d1afd7b9d12c850429e53892b9abc59f3940e95a2e25bbbfc9f62",
+      "_dcad.pyd": "e04024d2c8c02379c68d5b3ba771f94b3504bdc06b30039ef94b823e6b40d0d6",
+      "_extrusion.py": "9e2b94790e4ebca31e7e2980f44eee440c7c9610eccb643aeb1c5902d191564c",
+      "autograd.py": "57155de2beb0f097a0416663ada2798c92108f333a405cb698ef50ae658bf662",
+      "cad.py": "3c8d811e9f7e28824e369e23027a07b9bf0fa0bc101c489993b7291b377b61b5",
+      "export.py": "e093911ce0be9693ececa0d83d8b8820927067b9064ea8dc9ffb10e6a09fb5ee",
+      "expr.py": "2ac6feb9418e0a6da8afbf0493bb84225037370b70b18c77a4f9559d3e667706",
+      "optim.py": "89b509023346b328b3b3201e82fd721031fe225a475486461bcea2e5349be019",
+      "sim.py": "9a7b6008950cd5140a886b5905c361708d42163fbf18d9171623f480343b38ce",
+      "transforms.py": "add3838dcdb66fd358f5dd6dce5388b84e2aa064456166059af37437f39fd634"
+    }
+  },
+  "rows": [
+    {
+      "step": {
+        "sha256": "24899896d23ab79fcfe4cc0a1a5c2e1f51926080b87434ba5522d9c5e22b9a34",
+        "reference": 299816.3233681858,
+        "volume": 299816.32336268947,
+        "valid": true,
+        "relative": 6.661338147750939e-16,
+        "area_relative": -1.4634959910608814e-12,
+        "solids": 1,
+        "shells": 1,
+        "faces": {
+          "PLANE": 41,
+          "CONE": 2
+        },
+        "edges": {
+          "CIRCLE": 8,
+          "LINE": 108,
+          "BSPLINE": 4
+        },
+        "gaps": [
+          {
+            "samples": 462,
+            "max_mm": 2.843105116375099e-13,
+            "worst": [
+              59.508452991648554,
+              0.0,
+              173.13879507028736
+            ]
+          },
+          {
+            "samples": 440,
+            "max_mm": 2.8563602560335966e-13,
+            "worst": [
+              64.32793349159495,
+              5.0,
+              207.7454245941189
+            ]
+          }
+        ],
+        "difference": [
+          0,
+          0
+        ],
+        "ok": true
+      },
+      "mesh": {
+        "raw": "0 written mesh 1158 2316 0 299776.1491806086",
+        "ok": true,
+        "vertices": 1158,
+        "triangles": 2316,
+        "open": 0,
+        "volume": 299776.1491806086,
+        "relative": -0.00013399598003893676
+      },
+      "ok": true
+    },
+    {
+      "step": {
+        "sha256": "1068a97216d4345f15a4c9cc5152ca9ec5e3e1392f4b0fee9521e90a44cf42dd",
+        "reference": 324806.6888577688,
+        "volume": 324806.68885476526,
+        "valid": true,
+        "relative": 5.10702591327572e-15,
+        "area_relative": -7.297495940861154e-13,
+        "solids": 1,
+        "shells": 1,
+        "faces": {
+          "PLANE": 41,
+          "CONE": 2
+        },
+        "edges": {
+          "CIRCLE": 8,
+          "LINE": 108,
+          "BSPLINE": 4
+        },
+        "gaps": [
+          {
+            "samples": 462,
+            "max_mm": 1.7465218745458632e-13,
+            "worst": [
+              56.263717563834426,
+              0.0,
+              128.23511638487741
+            ]
+          },
+          {
+            "samples": 440,
+            "max_mm": 3.5641084978705277e-13,
+            "worst": [
+              57.845893994158544,
+              -5.0,
+              102.85084273762926
+            ]
+          }
+        ],
+        "difference": [
+          0,
+          0
+        ],
+        "ok": true
+      },
+      "mesh": {
+        "raw": "1 written mesh 1158 2316 0 324762.9481863998",
+        "ok": true,
+        "vertices": 1158,
+        "triangles": 2316,
+        "open": 0,
+        "volume": 324762.9481863998,
+        "relative": -0.00013466677215923095
+      },
+      "ok": true
+    },
+    {
+      "step": {
+        "sha256": "7ea3f19fcc354251e4c71167839850249f91cbd339f5460cbd28c4247aa18a71",
+        "reference": 177633.3800200435,
+        "volume": 177633.3800193865,
+        "valid": true,
+        "relative": -9.992007221626409e-16,
+        "area_relative": -3.4705571749782393e-13,
+        "solids": 1,
+        "shells": 1,
+        "faces": {
+          "PLANE": 43,
+          "CONE": 2
+        },
+        "edges": {
+          "CIRCLE": 8,
+          "LINE": 114,
+          "BSPLINE": 4
+        },
+        "gaps": [
+          {
+            "samples": 484,
+            "max_mm": 1.5660966832599028e-13,
+            "worst": [
+              51.86660924047338,
+              0.0,
+              117.93363951649421
+            ]
+          },
+          {
+            "samples": 462,
+            "max_mm": 2.0013992651244608e-13,
+            "worst": [
+              52.747546061558694,
+              -5.000000000000001,
+              139.17157125122046
+            ]
+          }
+        ],
+        "difference": [
+          0,
+          0
+        ],
+        "ok": true
+      },
+      "mesh": {
+        "raw": "2 written mesh 1162 2324 0 177608.95338569712",
+        "ok": true,
+        "vertices": 1162,
+        "triangles": 2324,
+        "open": 0,
+        "volume": 177608.95338569712,
+        "relative": -0.00013751150649099486
+      },
+      "ok": true
+    },
+    {
+      "step": {
+        "sha256": "c606a43dc846eaf41a7e9f9706d659fc75e00720e1df78efcb29f35cceb1b81c",
+        "reference": 191862.65765471864,
+        "volume": 191862.6576543554,
+        "valid": true,
+        "relative": -4.440892098500626e-16,
+        "area_relative": -1.7608137170554983e-13,
+        "solids": 1,
+        "shells": 1,
+        "faces": {
+          "PLANE": 43,
+          "CONE": 2
+        },
+        "edges": {
+          "CIRCLE": 8,
+          "LINE": 114,
+          "BSPLINE": 4
+        },
+        "gaps": [
+          {
+            "samples": 484,
+            "max_mm": 1.896994221862614e-13,
+            "worst": [
+              53.54934149800983,
+              0.0,
+              164.90873412263025
+            ]
+          },
+          {
+            "samples": 462,
+            "max_mm": 3.127813339743825e-13,
+            "worst": [
+              49.0357654580149,
+              -5.0,
+              75.85700194564598
+            ]
+          }
+        ],
+        "difference": [
+          0,
+          0
+        ],
+        "ok": true
+      },
+      "mesh": {
+        "raw": "3 written mesh 1162 2324 0 191836.0700461586",
+        "ok": true,
+        "vertices": 1162,
+        "triangles": 2324,
+        "open": 0,
+        "volume": 191836.0700461586,
+        "relative": -0.00013857625304447563
+      },
+      "ok": true
+    }
+  ]
+}

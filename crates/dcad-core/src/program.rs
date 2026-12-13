@@ -1497,6 +1497,11 @@ impl Program {
             // Scope leaf/sketch face names by node index so face names remain unique
             // across Booleans and multi-part DAGs (enables `EdgeQuerySpec::Named`).
             let mut solid = solid;
+            // A fresh DAG capture rotates the discrete rim even when the
+            // infinite support is invariant under the rotation.
+            if matches!(node, NodeOp::Cylinder { .. } | NodeOp::Cone { .. } | NodeOp::Revolve { .. }) {
+                solid.track_material_rims();
+            }
             if matches!(
                 node,
                 NodeOp::Cube { .. }

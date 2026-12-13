@@ -161,6 +161,8 @@ pub struct Topology {
     pub trim_stations: std::collections::BTreeMap<VertexId, ([FaceId; 2], f64)>,
     /// Present only for intact partial revolutions.
     pub partial_turn: Option<Box<PartialTurn>>,
+    /// Opt in to following the sampled seam under axial rotation.
+    pub material_rims: bool,
 }
 
 impl Topology {
@@ -175,6 +177,7 @@ impl Topology {
             shells: SlotMap::with_key(),
             solids: SlotMap::with_key(),
             partial_turn: None,
+            material_rims: false,
             trim_stations: Default::default(),
         }
     }
@@ -195,6 +198,7 @@ impl Topology {
     pub fn add_half_edge(&mut self, origin: VertexId) -> HalfEdgeId {
         // Splitting a contour invalidates its original angular rails.
         self.partial_turn = None;
+        self.material_rims = false;
         self.trim_stations.clear();
         let he_id = self.half_edges.insert(HalfEdge {
             origin,
@@ -265,6 +269,7 @@ impl Topology {
     /// Add an inner loop (hole) to a face.
     pub fn add_inner_loop(&mut self, face_id: FaceId, inner_loop: LoopId) {
         self.partial_turn = None;
+        self.material_rims = false;
         self.trim_stations.clear();
         self.faces[face_id].bezier_grid = None;
         self.faces[face_id].inner_loops.push(inner_loop);

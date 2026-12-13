@@ -405,6 +405,14 @@ impl Solid {
         }
     }
 
+    /// Follow the actual circular seam when replaying this solid's sampled mesh.
+    /// By default an axisymmetric support absorbs spin about its own axis.
+    pub fn track_material_rims(&mut self) {
+        if let SolidRepr::BRep(b) = &mut self.repr {
+            b.topology.material_rims = true;
+        }
+    }
+
     /// Create a solid from a triangle mesh.
     pub fn from_mesh(mesh: TriangleMesh) -> Self {
         Self {

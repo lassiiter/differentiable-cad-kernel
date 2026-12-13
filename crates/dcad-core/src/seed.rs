@@ -534,6 +534,7 @@ fn surfaces_identical(a: &dyn Surface, b: &dyn Surface) -> bool {
 fn derivs_to_seeding(brep: &BRepSolid, derivs: &[SurfDeriv], boolean: bool) -> ParamSeeding {
     let mut seeding = ParamSeeding::new();
     let split = vcad_kernel_tessellate::frozen::split_torus_frames(brep);
+    let capped = vcad_kernel_tessellate::frozen::capped_meridian(brep);
     for (sidx, (surf, d0)) in brep.geometry.surfaces.iter().zip(derivs).enumerate() {
         let mut d = d0.clone();
         // Project out parameterization-gauge components so analytical seeds match
@@ -542,7 +543,7 @@ fn derivs_to_seeding(brep: &BRepSolid, derivs: &[SurfDeriv], boolean: bool) -> P
         //   (only the normal velocity `v · n` is observable) and in-plane spin
         //   `ω · n` is gauge.
         // - Cylinder: axial center slide `v · axis` is absorbed by `transport_uv`
-        //   and axial spin `ω · axis` is gauge.
+        //   and axial spin is gauge except on a capped material seam.
         // - Cone / Torus: axial spin is absorbed by transport_uv except
         //   on a split circular rim whose meridians fix its frame.
         match surf.surface_type() {
@@ -558,13 +559,16 @@ fn derivs_to_seeding(brep: &BRepSolid, derivs: &[SurfDeriv], boolean: bool) -> P
                     let a = *c.axis.as_ref();
                     d.vel -= a * d.vel.dot(a);
                     let spin = d.omega.dot(a);
-                    if boolean && (spin != 0. || d.tool_spin != 0.) {
+                    // The discrete rim rotates with the seam vertex.
+                    if capped.map(|c| c.0) != Some(sidx) {
+                        d.omega -= a * spin;
+                    }
+                    if capped.is_none() && boolean && (spin != 0. || d.tool_spin != 0.) {
                         // Boolean stations are sampled before the output
                         // transforms. Only the reference seam also tracks
                         // the tool's own rotation about its axis.
                         seeding.seed_cylinder_phase(sidx, spin - d.tool_spin, spin);
                     }
-                    d.omega -= a * spin;
                 }
             }
             SurfaceKind::Cone => {

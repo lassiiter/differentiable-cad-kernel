@@ -955,6 +955,7 @@ fn push_rotate(seeding: &mut ParamSeeding, index: usize, angular_velocity: Vec3,
 pub struct PreparedSynthesis {
     base_sig: TopologySignature,
     base_infos: Vec<(usize, SurfInfo)>,
+    capped: Option<(usize, Vec3, Vec3)>,
     tols: SynthTols,
 }
 
@@ -967,6 +968,7 @@ pub fn prepare_synthesis(base: &BRepSolid) -> Result<PreparedSynthesis, DiffErro
     Ok(PreparedSynthesis {
         base_sig,
         base_infos,
+        capped: vcad_kernel_tessellate::frozen::capped_meridian(base),
         tols,
     })
 }
@@ -1054,6 +1056,17 @@ pub fn synthesize_from_builds(
             h,
             prepared.tols.zero_tol,
         );
+    }
+    if let Some((index, axis, tangent)) = prepared.capped {
+        // Axis tilt leaves one free component. The shared seam vertex
+        // supplies it even when the surface reference frame is arbitrary.
+        let direction = |b| {
+            vcad_kernel_tessellate::frozen::capped_meridian(b)
+                .map(|(_, _, t)| align_dir(t, tangent))
+                .ok_or(FrozenError::UnsupportedFace { reason: "lost capped meridian" })
+        };
+        let rate = tangent.cross((direction(plus)? - direction(minus)?) / (2. * h));
+        push_rotate(&mut seeding, index, axis * axis.dot(rate), prepared.tols.zero_tol);
     }
     Ok(seeding)
 }

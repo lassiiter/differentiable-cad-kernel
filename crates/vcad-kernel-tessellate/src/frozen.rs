@@ -102,13 +102,54 @@ impl CanonicalIndex {
     }
 }
 
-/// Motion of the periodic seams on a conical stock with openings.
+/// A complete cylinder or cone bounded only by disks has a material
+/// meridian. Read it from the shared rim vertex, independently of the
+/// arbitrary choice of reference direction on the support surface.
+/// Returns the wall index, axis and unit tangent at the seam.
+pub fn capped_meridian(b: &BRepSolid) -> Option<(usize, Vec3, Vec3)> {
+    let t = &b.topology;
+    if !t.material_rims || !(2..=3).contains(&t.faces.len()) || !t.trim_stations.is_empty() {
+        return None;
+    }
+    let frame = |i: usize| face_frame(b.geometry.surfaces[i].as_ref());
+    let wall = t.faces.values().find(|f| frame(f.surface_index).axis_line().is_some())?;
+    let support = frame(wall.surface_index);
+    let (origin, axis) = support.axis_line()?;
+    let seam = t.loop_vertices(wall.outer_loop);
+    let rims = match seam.as_slice() {
+        [a, b, c, d] if a == b && c == d && a != c => [Some(*a), Some(*c)],
+        [a, b, c] if a == b && a != c => [Some(*a), None],
+        _ => return None,
+    };
+    let mut remaining = rims;
+    for face in t.faces.values() {
+        if !face.inner_loops.is_empty() {
+            return None;
+        }
+        if face.outer_loop == wall.outer_loop {
+            continue;
+        }
+        support.rim_axis(&frame(face.surface_index))?;
+        let cap = t.loop_vertices(face.outer_loop);
+        let &[v] = cap.as_slice() else { return None };
+        let i = remaining.iter().position(|&id| id == Some(v))?;
+        remaining[i] = None;
+    }
+    if remaining != [None, None] {
+        return None;
+    }
+    let tangent = axis.cross(t.vertices[rims[0]?].point - origin);
+    (tangent.norm() > 1e-12).then(|| (wall.surface_index, axis, tangent.normalize()))
+}
+
+/// Motion of the periodic seams on capped stock or a cone with openings.
 /// The outer seam follows the transverse station planes. A concentric
 /// cavity on the same stock retains its own material meridian.
 pub fn opening_meridian(b: &BRepSolid, wall: usize) -> Option<(usize, Vec3)> {
     let t = &b.topology;
     if t.trim_stations.is_empty() {
-        return None;
+        let (index, _, tangent) = capped_meridian(b)?;
+        return (wall == index).then_some((wall, tangent));
     }
     let c = b.geometry.surfaces[wall].as_any().downcast_ref::<ConeSurface>()?;
     let face = t.faces.values().find(|f| f.surface_index == wall)?;
@@ -1959,6 +2000,7 @@ fn capture_plan_inner(
     // as the other samples on the rim. A genuine split rim retains its
     // topology vertices and their adjacent constraints.
     let mut rim_seams = std::collections::HashSet::new();
+    let capped = capped_meridian(brep).is_some();
     for (fi, &id) in ci.faces.iter().enumerate() {
         if !matches!(face_frames[fi], FaceFrame::Plane { .. }) {
             continue;
@@ -1967,6 +2009,12 @@ fn capture_plan_inner(
         for ring in std::iter::once(f.outer_loop).chain(f.inner_loops.iter().copied()) {
             let first = &topo.half_edges[topo.loops[ring].half_edge];
             if first.next != Some(topo.loops[ring].half_edge) {
+                continue;
+            }
+            // Revolve stores the disk and wall circles without a twin.
+            // For a complete stock the shared vertex was checked above.
+            if capped {
+                rim_seams.insert(first.origin);
                 continue;
             }
             let other = first

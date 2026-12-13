@@ -27,6 +27,16 @@ struct Block {
     bottom: FaceId,
 }
 
+/// Validate all six planar supports and all eight corners in a supplied frame.
+pub(super) fn block_bounds(
+    s: &BRepSolid,
+    origin: Point3,
+    axes: [Vec3; 3],
+) -> Option<([f64; 3], [f64; 3])> {
+    let b = Frame { origin, axes }.block(s, None)?;
+    Some((b.low, b.high))
+}
+
 impl Frame {
     fn local(&self, p: Point3) -> [f64; 3] {
         self.axes.map(|a| (p - self.origin).dot(a))

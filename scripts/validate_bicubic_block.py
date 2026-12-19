@@ -19,9 +19,9 @@ from validate_loft_motion import motion_errors
 from validate_spline_exchange import compare
 
 
-def cases(reserved):
+def cases(reserved, seed=317293):
     if reserved:
-        rng = random.Random(317293)
+        rng = random.Random(seed)
         for _ in range(16):
             x, y, h = (rng.uniform(3, 30) for _ in range(3))
             yield [x, y, h, *(h*rng.uniform(-.7, 1.) for _ in range(4)), rng.uniform(-65, 65)]
@@ -144,14 +144,18 @@ def check(row, path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
-    parser.add_argument("--reserved", action="store_true")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--reserved", action="store_true")
+    group.add_argument("--confirmation", action="store_true")
     args = parser.parse_args()
+    seed = 940271 if args.confirmation else 317293
+    reserved = args.reserved or args.confirmation
     rows = []
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
-                  occt=importlib.metadata.version("cadquery-ocp"), reserved=args.reserved, rows=rows)
+                  occt=importlib.metadata.version("cadquery-ocp"), reserved=reserved, seed=seed if reserved else None, rows=rows)
     with tempfile.TemporaryDirectory(dir=args.output.parent) as tmp:
-        for i, x in enumerate(cases(args.reserved)):
+        for i, x in enumerate(cases(reserved, seed)):
             row = dict(id=i, x=x, ok=False)
             try:
                 row["ok"] = check(row, Path(tmp)/"block.step")

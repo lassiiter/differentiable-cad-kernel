@@ -1,0 +1,99 @@
+{
+  "revision": "e03aa7c6c3ab1c3f479481593c2e5069707f56ed",
+  "sha256": "f0b2bb9cc921d56fb5645e707a93e1d7acfdcea6d4de413eea92db8fcddfbd26",
+  "occt": "7.9.3.1.1",
+  "reserved": false,
+  "rows": [
+    {
+      "id": 0,
+      "x": [
+        3.0,
+        2.5,
+        2.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ok": false,
+      "error": "AttributeError(\"'Model' object has no attribute 'bicubic_block'\")"
+    },
+    {
+      "id": 1,
+      "x": [
+        3.0,
+        2.5,
+        2.0,
+        0.5,
+        -0.25,
+        1.0,
+        -0.75,
+        32.0
+      ],
+      "ok": false,
+      "error": "AttributeError(\"'Model' object has no attribute 'bicubic_block'\")"
+    },
+    {
+      "id": 2,
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ok": false,
+      "error": "AttributeError(\"'Model' object has no attribute 'bicubic_block'\")"
+    },
+    {
+      "id": 3,
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        2.0,
+        -1.0,
+        4.0,
+        -3.0,
+        32.0
+      ],
+      "ok": false,
+      "error": "AttributeError(\"'Model' object has no attribute 'bicubic_block'\")"
+    },
+    {
+      "id": 4,
+      "x": [
+        120.0,
+        100.0,
+        80.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ok": false,
+      "error": "AttributeError(\"'Model' object has no attribute 'bicubic_block'\")"
+    },
+    {
+      "id": 5,
+      "x": [
+        120.0,
+        100.0,
+        80.0,
+        20.0,
+        -10.0,
+        40.0,
+        -30.0,
+        32.0
+      ],
+      "ok": false,
+      "error": "AttributeError(\"'Model' object has no attribute 'bicubic_block'\")"
+    }
+  ],
+  "peak_rss_kib": 674024
+}

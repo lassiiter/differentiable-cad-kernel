@@ -88,3 +88,9 @@ STEP through OCCT with the bicubic volume and centroid gates. Reject
 nonpositive control heights. Measure first and five warm calls in three
 processes at both resolutions for construction with STEP, capture, replay,
 one velocity and the combined pullback.
+
+The first reserved draw exposed corner normal discrepancies near the
+boundary. Move those 16 cases into the regression set. Keep all gates
+and the same distribution for 16 new cases with seed 940271, selected
+by `--confirmation`. On the original draw, also require zero triangle
+and split normal disagreements at 96 segments. Retain the original run.

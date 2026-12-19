@@ -1,0 +1,501 @@
+{
+  "revision": "8f99f766da5cf7192d19a4f494cb250310f98697",
+  "sha256": "08e0fce199a89c73e240c37c566193b3bf07b21489d2d75b8429b8609d362914",
+  "occt": "7.9.3.1.1",
+  "reserved": false,
+  "rows": [
+    {
+      "id": 0,
+      "x": [
+        3.0,
+        2.5,
+        2.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 2.220446049250313e-16
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 9.155133597044475e-16
+      },
+      "24": {
+        "vertices": 633,
+        "triangles": 1262,
+        "closed": true,
+        "oriented": true,
+        "volume_rel": 1.1102230246251565e-15,
+        "dimension_grad_rel": 4.440892098500626e-16,
+        "offset_grad_rel": [
+          0.0034430445346234073,
+          0.0034430445346235183,
+          0.003443044534622408,
+          0.00344304453462263
+        ],
+        "pose_grad_abs": 1.5265566588595902e-16,
+        "roof_mm": 1.3322676295501878e-15,
+        "roof_normal": 9.742207041085751e-16
+      },
+      "48": {
+        "vertices": 2409,
+        "triangles": 4814,
+        "closed": true,
+        "oriented": true,
+        "volume_rel": 4.6629367034256575e-15,
+        "dimension_grad_rel": 3.1086244689504383e-15,
+        "offset_grad_rel": [
+          0.000866028951029052,
+          0.0008660289510287189,
+          0.0008660289510271646,
+          0.0008660289510263874
+        ],
+        "pose_grad_abs": 1.1934897514720433e-15,
+        "roof_mm": 1.3322676295501878e-15,
+        "roof_normal": 8.251882166707323e-16
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 9.099732078965417e-11,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 7.526540155011752e-13,
+          "reverse_normal": 1.1275527709368993e-12,
+          "reverse_frozen_position": 7.526540155011752e-13,
+          "reverse_frozen_normal": 1.1275527709368993e-12
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 2.1725062027133646e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 9.628131625305514e-13,
+          "reverse_normal": 5.298486259117108e-13,
+          "reverse_frozen_position": 9.628131625305514e-13,
+          "reverse_frozen_normal": 5.298486259117108e-13
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "x": [
+        3.0,
+        2.5,
+        2.0,
+        0.5,
+        -0.25,
+        1.0,
+        -0.75,
+        32.0
+      ],
+      "ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 2.5476231888929306e-16
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 3.72961513072553e-16
+      },
+      "24": {
+        "vertices": 633,
+        "triangles": 1262,
+        "closed": true,
+        "oriented": true,
+        "volume_rel": 5.296991591741129e-05,
+        "dimension_grad_rel": 5.2969915917522314e-05,
+        "offset_grad_rel": [
+          0.0034430445346235183,
+          0.0034430445346231853,
+          0.003443044534622852,
+          0.00344304453462263
+        ],
+        "pose_grad_abs": 1.3877787807814457e-17,
+        "roof_mm": 1.3322676295501878e-15,
+        "roof_normal": 8.057790545912269e-16
+      },
+      "48": {
+        "vertices": 2409,
+        "triangles": 4814,
+        "closed": true,
+        "oriented": true,
+        "volume_rel": 1.3323522323194226e-05,
+        "dimension_grad_rel": 1.3323522323749337e-05,
+        "offset_grad_rel": [
+          0.0008660289510261654,
+          0.0008660289510267205,
+          0.0008660289510257213,
+          0.0008660289510269426
+        ],
+        "pose_grad_abs": 2.7755575615628914e-17,
+        "roof_mm": 1.3322676295501878e-15,
+        "roof_normal": 1.3114509478384662e-15
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 8.802258921747352e-11,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 1.0947215356438278e-12,
+          "reverse_normal": 7.989810248881804e-13,
+          "reverse_frozen_position": 1.0947215356438278e-12,
+          "reverse_frozen_normal": 7.989810248881804e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 1.933524972075329e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 3.3656612653115703e-12,
+          "reverse_normal": 5.573656228392843e-13,
+          "reverse_frozen_position": 3.3656612653115703e-12,
+          "reverse_frozen_normal": 5.573656228392843e-13
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 8.881784197001252e-16
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 3.2023728339893768e-15
+      },
+      "24": {
+        "vertices": 633,
+        "triangles": 1262,
+        "closed": true,
+        "oriented": true,
+        "volume_rel": 1.1102230246251565e-15,
+        "dimension_grad_rel": 4.440892098500626e-16,
+        "offset_grad_rel": [
+          0.0034430445346234073,
+          0.0034430445346235183,
+          0.003443044534622408,
+          0.00344304453462263
+        ],
+        "pose_grad_abs": 9.769962616701378e-15,
+        "roof_mm": 5.329070518200751e-15,
+        "roof_normal": 9.742207041085751e-16
+      },
+      "48": {
+        "vertices": 2409,
+        "triangles": 4814,
+        "closed": true,
+        "oriented": true,
+        "volume_rel": 4.6629367034256575e-15,
+        "dimension_grad_rel": 3.1086244689504383e-15,
+        "offset_grad_rel": [
+          0.000866028951029052,
+          0.0008660289510287189,
+          0.0008660289510271646,
+          0.0008660289510263874
+        ],
+        "pose_grad_abs": 7.638334409421077e-14,
+        "roof_mm": 5.329070518200751e-15,
+        "roof_normal": 8.251882166707323e-16
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 3.360954292652707e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 3.956730776355499e-12,
+          "reverse_normal": 6.521083586313869e-13,
+          "reverse_frozen_position": 3.956730776355499e-12,
+          "reverse_frozen_normal": 6.521083586313869e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 8.690024810853458e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 5.822750268058563e-12,
+          "reverse_normal": 5.527155339316026e-13,
+          "reverse_frozen_position": 5.822750268058563e-12,
+          "reverse_frozen_normal": 5.527155339316026e-13
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        2.0,
+        -1.0,
+        4.0,
+        -3.0,
+        32.0
+      ],
+      "ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 9.930136612989092e-16
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 8.989550626504553e-16
+      },
+      "24": {
+        "vertices": 633,
+        "triangles": 1262,
+        "closed": true,
+        "oriented": true,
+        "volume_rel": 5.296991591741129e-05,
+        "dimension_grad_rel": 5.2969915917522314e-05,
+        "offset_grad_rel": [
+          0.0034430445346235183,
+          0.0034430445346231853,
+          0.003443044534622852,
+          0.00344304453462263
+        ],
+        "pose_grad_abs": 8.881784197001252e-16,
+        "roof_mm": 5.329070518200751e-15,
+        "roof_normal": 8.057790545912269e-16
+      },
+      "48": {
+        "vertices": 2409,
+        "triangles": 4814,
+        "closed": true,
+        "oriented": true,
+        "volume_rel": 1.3323522323194226e-05,
+        "dimension_grad_rel": 1.3323522323749337e-05,
+        "offset_grad_rel": [
+          0.0008660289510261654,
+          0.0008660289510267205,
+          0.0008660289510257213,
+          0.0008660289510269426
+        ],
+        "pose_grad_abs": 1.7763568394002505e-15,
+        "roof_mm": 5.329070518200751e-15,
+        "roof_normal": 1.3114509478384662e-15
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 3.8571557059441375e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 3.956730776355499e-12,
+          "reverse_normal": 4.749086323849183e-13,
+          "reverse_frozen_position": 3.956730776355499e-12,
+          "reverse_frozen_normal": 4.749086323849183e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 7.734099888301316e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 1.3462645061246281e-11,
+          "reverse_normal": 1.6459871551858924e-12,
+          "reverse_frozen_position": 1.3462645061246281e-11,
+          "reverse_frozen_normal": 1.6459871551858924e-12
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "x": [
+        120.0,
+        100.0,
+        80.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 7.105427357601002e-15
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 1.0048591735576161e-14
+      },
+      "24": {
+        "vertices": 633,
+        "triangles": 1262,
+        "closed": true,
+        "oriented": true,
+        "volume_rel": 3.3306690738754696e-16,
+        "dimension_grad_rel": 5.551115123125783e-16,
+        "offset_grad_rel": [
+          0.0034430445346246286,
+          0.0034430445346239624,
+          0.003443044534622186,
+          0.0034430445346231853
+        ],
+        "pose_grad_abs": 0.0,
+        "roof_mm": 5.684341886080802e-14,
+        "roof_normal": 7.815970093361103e-16
+      },
+      "48": {
+        "vertices": 2409,
+        "triangles": 4814,
+        "closed": true,
+        "oriented": true,
+        "volume_rel": 0.0,
+        "dimension_grad_rel": 1.1102230246251565e-15,
+        "offset_grad_rel": [
+          0.0008660289510269426,
+          0.0008660289510274977,
+          0.0008660289510281638,
+          0.0008660289510280528
+        ],
+        "pose_grad_abs": 5.4569682106375694e-12,
+        "roof_mm": 8.526512829121202e-14,
+        "roof_normal": 9.28820107851874e-16
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 3.1813820466908282e-09,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 4.994474278596783e-11,
+          "reverse_normal": 4.3177376414906335e-13,
+          "reverse_frozen_position": 4.994474278596783e-11,
+          "reverse_frozen_normal": 4.3177376414906335e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 7.268938784221746e-09,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 2.1913500181103274e-10,
+          "reverse_normal": 1.8395027742815565e-12,
+          "reverse_frozen_position": 2.1913500181103274e-10,
+          "reverse_frozen_normal": 1.8395027742815565e-12
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "x": [
+        120.0,
+        100.0,
+        80.0,
+        20.0,
+        -10.0,
+        40.0,
+        -30.0,
+        32.0
+      ],
+      "ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 1.3322676295501878e-15
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 4.884981308350689e-15
+      },
+      "24": {
+        "vertices": 633,
+        "triangles": 1262,
+        "closed": true,
+        "oriented": true,
+        "volume_rel": 5.2969915917078225e-05,
+        "dimension_grad_rel": 5.2969915918077426e-05,
+        "offset_grad_rel": [
+          0.0034430445346238514,
+          0.0034430445346234073,
+          0.003443044534620965,
+          0.003443044534621298
+        ],
+        "pose_grad_abs": 1.9099388737231493e-11,
+        "roof_mm": 4.263256414560601e-14,
+        "roof_normal": 9.71445146547012e-16
+      },
+      "48": {
+        "vertices": 2409,
+        "triangles": 4814,
+        "closed": true,
+        "oriented": true,
+        "volume_rel": 1.3323522323638315e-05,
+        "dimension_grad_rel": 1.3323522323638315e-05,
+        "offset_grad_rel": [
+          0.0008660289510279418,
+          0.0008660289510259433,
+          0.0008660289510277197,
+          0.0008660289510308283
+        ],
+        "pose_grad_abs": 2.546585164964199e-11,
+        "roof_mm": 4.263256414560601e-14,
+        "roof_normal": 1.4988010832439613e-15
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 5.120990409501758e-09,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 5.0955839374366985e-11,
+          "reverse_normal": 7.338514561652798e-13,
+          "reverse_frozen_position": 5.0955839374366985e-11,
+          "reverse_frozen_normal": 7.338514561652798e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 1.1159027424323398e-08,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 7.759696357689805e-11,
+          "reverse_normal": 2.473139499521216e-12,
+          "reverse_frozen_position": 7.759696357689805e-11,
+          "reverse_frozen_normal": 2.473139499521216e-12
+        }
+      ]
+    }
+  ],
+  "peak_rss_kib": 699360
+}

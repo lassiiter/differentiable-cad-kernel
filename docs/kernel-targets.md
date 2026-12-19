@@ -1,4 +1,4 @@
-# Kernel development targets v1.19
+# Kernel development targets v1.20
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -29,6 +29,8 @@ lift and defines the next two-bore evaluation. Version 1.18 records
 two circular cuts and defines a diagonal separation study.
 Version 1.19 records diagonal and unequal bores and adds a check
 for correspondence when neighboring features are close.
+Version 1.20 records the partial narrow-gap result, adds a confirmation
+protocol and defines the single-bore wall subdivision checks.
 
 ## What counts as success
 
@@ -58,7 +60,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Lateral clearance | Retain stable indices, accurate shape and pose derivatives and valid edited STEP for accepted through cuts near a stock side. Preserve conservative refusals inside the certification margin. | [Clearance study](results/roof-clearance.md) passed 22 development, 32 regression and 32 independent cuts and retained both required refusals. |
 | Replay near contact | Catch invalid reuse when the moving rim crosses a material band. Preserve derivatives inside each smooth regime. | [Replay study](results/opening-replay.md) eliminated four inversions and passed 256 independent replay directions. Some wider stocks require recapture or differ from a fresh grid. |
 | Rotated f32 grids | Require positive projected roof triangles as well as closure and correct winding after storing coordinates in single precision. | [Rotated mesh study](results/rotated-mesh.md) passed 56/56 published and 64/64 independent meshes. High aspect ratios remain a limitation. |
-| Repeated Boolean features | Add a second separated through cut while preserving the first trim, adjoints and STEP output. | [Two squares](results/paired-squares.md) passed all 38 ordered evaluations. [Mixed openings](results/mixed-openings.md) passed both orders and both spatial assignments on the development stocks. [Two circular openings](results/two-bores.md) passed both orders on all development stocks. [Diagonal bores](results/diagonal-bores.md) passed all 42 angle cases and 32 independent orders. Reuse at a 0.001 mm gap remains limited. |
+| Repeated Boolean features | Add a second separated through cut while preserving the first trim, adjoints and STEP output. | [Two squares](results/paired-squares.md) passed all 38 ordered evaluations. [Mixed openings](results/mixed-openings.md) passed both orders and both spatial assignments on the development stocks. [Two circular openings](results/two-bores.md) passed both orders on all development stocks. [Diagonal bores](results/diagonal-bores.md) passed all 42 angle cases and 32 independent orders. [Rim correspondence](results/bore-correspondence.md) passed 312/312 local edits at 0.001 mm. Two independent orders still require recapture at smaller gaps. |
 | Modeling breadth | Record supported domains for extrusions, revolutions, curved Booleans, fillets, chamfers, offset shells, sweeps, lofts and freeform NURBS. Separate exact, sampled and unsupported paths. | Audit the Rust operation, Python entry point, derivative path and export for each family. The historical [fidelity matrix](boolean-fidelity-matrix.md) describes representation and cannot certify correctness. |
 | Robustness | Require zero silent invalid successes across deterministic stress cases and held-out edits. Include tangencies, coincident geometry, near-degeneracy, small features, thin walls, scale and pose changes. | Record first divergence, topology events and reproducible minimized examples. |
 | Cost | On fixed hardware and thread counts, measure build, tessellation, capture, replay and reverse time and peak memory. Use warm-ups and at least five repeated trials. Investigate median regressions above 10% on unchanged workloads before accepting them. | No performance parity claim. Establish budgets for parameter counts 1, 8, 32 and 128 and increasing feature depth. Compare only matched outputs. |
@@ -406,3 +408,55 @@ Retain the diagonal, square, mixed and axis-separated studies, the
 120 rotated checks, 49 historical reports and both full suites.
 Track the single-bore wall row change at zero lift, thin axial gaps
 and deeper Boolean histories independently.
+
+### Stability near a change of diagonal
+
+The [reserved study](results/bore-correspondence.md) fell short on
+stock 10 in both orders. The [four affected edits](results/bore-correspondence/failures.json)
+compressed the web enough to invert the frozen triangles. Preserve
+the orientation guard. Test whether a common diagonal with greater
+projected area exists at both endpoints. Require the full
+[correspondence protocol](#correspondence-at-small-feature-separations)
+on the six original and 32 published ordered inputs, including
+1,976 signed edits. Keep these as regression cases.
+
+Include the [cost ties](results/bore-correspondence/transitions.json).
+Require all 12 pure rotation cases to keep the layout and meet the
+replay limits in both directions. Retain valid, oriented meshes
+for all 12 radius transitions and measure layout and volume changes
+separately. Explicitly report any fresh connectivity changes.
+
+Freeze the confirmation protocol before touching the kernel.
+Reserve seed 934817 until the next candidate commit. Use the same
+generator, 16 new stocks, both orders and unchanged acceptance
+criteria. Retain the prior mesh, derivative, STEP, regression and
+cost checks. Close the gate only if all confirmation cases and the
+published motion failures pass.
+
+### Single-bore wall rows through flat stock
+
+Make the [single-bore transition](results/mixed-openings.md#edits-on-a-flat-roof)
+pass all six existing cases. Preserve every requested wall row through
+zero lift. Check at one, two and four height segments, with 24 and 48
+circle segments. For each intermediate ring verify alignment with
+both endpoints and linear interpolation along the cylinder generator
+in positions and velocities. Require a closed oriented mesh, both
+directions of replay, matching signatures and indices and errors below
+1e-7 in position coordinates (mm) and split normal components.
+
+Freeze the executable generator before kernel work. Reserve seed
+842639 for 12 new stocks until the candidate commit. Use a 12 by 10 mm
+block, zero initial lifts, height uniform in [6, 10] mm, center
+coordinates uniform in [4, 8] and [3.5, 6.5] mm, radius uniform in
+[0.9, 2.1] mm and both rotations uniform in [−55°, 55°]. Vary one
+control by ±1e-5 mm, cycling through the four controls. At 24 segments
+check all ten parameter directions at both step sizes with two height
+segments. Use the [single-cut](results/roof-cuts.md) volume, gradient,
+motion and STEP limits, including the edited tool. Measure row count,
+triangle count, capture, replay, derivative and memory costs. Quantify
+changes to historical meshes, keeping the previous evidence intact.
+
+Retain the narrow-gap and earlier paired studies, rotated meshes, 49
+historical reports and both full suites. Account explicitly for any
+subdivision changes in the comparisons. General curve intersections,
+deeper feature histories and multi-parameter recovery remain open.

@@ -1,7 +1,8 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
-The [diagonal study](diagonal-bores.md) resolves all eight disjoint bore refusals. At 0.001 mm clearance, four of six extra motion checks still fail.
+The [rim correspondence study](bore-correspondence.md) fixes all six local motion cases at 0.001 mm clearance. At smaller clearances, 30/32 independent cases passed and four signed edits required recapture.
+The [diagonal study](diagonal-bores.md) resolves all eight disjoint bore refusals and records the earlier motion failures.
 The [two-bore study](two-bores.md) supports independent radii and centers when a stock axis separates the holes.
 The [mixed opening study](mixed-openings.md) adds a disk and a square in either order. Consistent single-bore subdivision through zero lift remains open.
 The [paired square study](paired-squares.md) verifies two ordered through cuts, native motion and 76 STEP imports.

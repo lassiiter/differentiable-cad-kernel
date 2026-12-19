@@ -3,51 +3,57 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.19 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.20 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 19](diagonal-bores.md), kernel `2bac525d`, first candidate
-`78a190f7`, protocols `d1b2de55` and `d4bb3199`. Distance between
-parallel bore axes now certifies circular clearance. All 42 angle
-cases passed, up from 34. All 38 ordered development and independent
-cases passed, including 76 STEP imports, fresh and frozen motion and
-zero local probes or fallback parameters. Worst scaled gradient
-error was below 0.169%. On a separate unequal-radius stress set,
-joint mesh and solid checks improved from 23/40 to 40/40. All
-32 additional independent orders passed those static checks.
+[Round 20](bore-correspondence.md), kernel `1aaa96c9`, protocol
+`30f9fac9`. On the six published unequal-radius motion cases,
+2/6 improved to 6/6. All 312 signed edits matched. Frozen replay
+tracks intact paired rims by wall, cap and angular station. Strip
+triangulation uses stock-plane costs with visibility checked on
+the actual geometry. The [reports](bore-correspondence/) include
+76 successful STEP imports and zero fallback or probe seeds.
 
-The additional [0.001 mm motion study](diagonal-bores.md#motion-at-a-0001-mm-gap)
-passed only 2/6. Of 312 signed edits, all fresh meshes were valid.
-Two edits changed indices, and 96 frozen evaluations refused a
-vertex match. See [raw data](diagonal-bores/), [reproduction
-commands](diagonal-bores.md#reproduce) and the [49 rechecks](diagonal-bores/regressions.json).
-Published inputs are regression cases. Rust passed 1,148 with four
-ignored. Python passed 168 with five GPU skips.
+**The independent motion gate is open.** Seed 516293 passed
+30/32 ordered cases and 1,660/1,664 signed edits. On stock 10,
+increasing either radius by 1e-5 mm makes the old diagonals invert
+on both caps. Both APIs request recapture in both orders. On a
+separate exact cost tie six fresh index changes appeared, including
+two after a pose change alone. Treat all these inputs as seen.
+The [reproduction commands](bore-correspondence.md#reproduce)
+include the deliberately failing gate, extra controls, timing and
+the [49 earlier reports](bore-correspondence/regressions.json).
+Rust passed 1,148 tests with four ignored. Python passed 175 with
+five skipped because CUDA and nvdiffrast were unavailable.
 
 ## Next milestone
 
-1. Stabilize [correspondence between nearby features](../kernel-targets.md#correspondence-at-small-feature-separations).
-   Freeze the executable generator before changing code. Reserve
-   seed 516293 until after the candidate commit. Reproduce with
-   `python scripts/probe_unequal_motion.py target/unequal-motion.json`
-   followed by `python scripts/probe_unequal_replay.py target/unequal-replay.json`.
-2. Investigate the second-neighbor ambiguity check for
-   `NodeRecipe::TopoVertex` in `vcad-kernel-tessellate/src/frozen.rs`.
-   Use validated feature ownership and material coordinates to
-   distinguish close rims. Keep rejection for ambiguous or invalid
-   reuse. At 30° inspect how a +5e-6 degree Z rotation changes the
-   chosen strip in `opening.rs`. Check both cutter orders, all
-   312 edits and fresh derivatives.
-3. Recheck the [diagonal study](../../scripts/recheck_diagonal_bores.sh),
-   stress tests, all prior paired and rotated cases, the 49 historical
-   reports and both suites. Keep the single-bore subdivision change
-   through zero lift, thin axial webs and general curved intersections
-   open. Deeper feature histories and multi-parameter recovery are
-   priorities. GPU behavior and external kernel parity remain unverified.
+1. Follow the [diagonal stability protocol](../kernel-targets.md#stability-near-a-change-of-diagonal).
+   Freeze a separate generator for confirmation seed 934817 before
+   kernel changes. Reserve it until the next candidate commit.
+   Reproduce with `bash scripts/recheck_bore_correspondence.sh target/review-web`.
+   Inspect [stock 10](bore-correspondence/failures.json) in both orders.
+   In `vcad-kernel-tessellate/src/opening.rs` investigate how
+   `unequal_strip` trades off diagonal length against projected area.
+   Verify if one path can keep a margin in both directions through
+   these four edits. Retain recapture when reuse would be unsafe.
+2. Test [exact ties](bore-correspondence/transitions.json) including
+   the effect of a rigid pose on the projected diameter. Keep
+   placement, positions and motion independent of the rounded
+   cost inputs. Recheck all prior paired and rotated studies, the
+   49 historical reports, full suites and timing controls.
+3. [Single-bore rows](../kernel-targets.md#single-bore-wall-rows-through-flat-stock)
+   pass 8/24 development checks in [the expanded baseline](bore-correspondence/flat-baseline.json).
+   Run `python scripts/validate_bore_rows.py target/rows.json`.
+   Inspect the multi-opening guard on `tessellate_ruled_two_chain`.
+   Preserve seed 842639 until a candidate for this separate issue.
+   Thin axial webs, deeper Boolean histories, multi-parameter
+   recovery, general curved intersections and parity remain open.
+   GPU checks still require CUDA and nvdiffrast.
 
 ## Earlier results
 
@@ -181,3 +187,9 @@ ignored. Python passed 168 with five GPU skips.
   in both orders with 76 STEP imports and native seeding. The angle
   study refused 8/42. Rust passed 1,147 with four ignored. Python
   passed 156 with five GPU skips. See [commands](two-bores.md#reproduce).
+- [Round 19](diagonal-bores.md), kernel `2bac525d`, earlier candidate
+  `78a190f7`. Passed all 42 angle cases, 38 ordered motion tests
+  and 76 STEP imports. Static stress improved from 23/40 to 40/40,
+  with 32/32 additional independent orders. Only 2/6 extra narrow
+  motion checks passed. Rust passed 1,148 with four ignored. Python
+  passed 168 with five GPU skips. See [commands](diagonal-bores.md#reproduce).

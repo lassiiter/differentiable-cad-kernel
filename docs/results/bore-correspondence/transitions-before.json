@@ -1,0 +1,1447 @@
+{
+  "revision": "1aaa96c9caa18144ab5c67fabacbe430983a985c",
+  "sha256": "1b5dc4bbc3580d4aec312f200f6a729a8d92786063a9d754908cd7dcb92f8564",
+  "rows": [
+    {
+      "case": "control",
+      "angle": 45,
+      "reverse": false,
+      "edit": "radius",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.080584407762191,
+        4.080584407762192,
+        2.0,
+        6.919415592237809,
+        5.919415592237808,
+        0.6,
+        24.0,
+        -37.0
+      ],
+      "start": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 896.570362322961,
+        "closed": true,
+        "min_cos": 0.7011842787619422,
+        "min_area_mm2": 1.6883365245484142e-06,
+        "disagree": 0
+      },
+      "end": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 896.5700214216696,
+        "closed": true,
+        "min_cos": 0.7011842787619422,
+        "min_area_mm2": 1.6365991009398553e-06,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 148's capture-time position (nearest at 4.950e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 148's capture-time position (nearest at 4.950e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "backward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 148's capture-time position (nearest at 5.050e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 148's capture-time position (nearest at 5.050e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "valid": false,
+      "same_layout": true,
+      "aligned": false
+    },
+    {
+      "case": "control",
+      "angle": 45,
+      "reverse": false,
+      "edit": "pose",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.080584407762191,
+        4.080584407762192,
+        2.0,
+        6.919415592237809,
+        5.919415592237808,
+        0.6,
+        24.0,
+        -37.0
+      ],
+      "start": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 896.5701918730241,
+        "closed": true,
+        "min_cos": 0.7011842787619422,
+        "min_area_mm2": 1.6624680284320618e-06,
+        "disagree": 0
+      },
+      "end": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 896.5701918730243,
+        "closed": true,
+        "min_cos": 0.7011842787619487,
+        "min_area_mm2": 1.6624680284112714e-06,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 148's capture-time position (nearest at 5.001e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 148's capture-time position (nearest at 5.001e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "backward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 148's capture-time position (nearest at 4.999e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 148's capture-time position (nearest at 4.999e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "valid": false,
+      "same_layout": true,
+      "aligned": false
+    },
+    {
+      "case": "control",
+      "angle": 45,
+      "reverse": true,
+      "edit": "radius",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.080584407762191,
+        4.080584407762192,
+        2.0,
+        6.919415592237809,
+        5.919415592237808,
+        0.6,
+        24.0,
+        -37.0
+      ],
+      "start": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 896.570362322961,
+        "closed": true,
+        "min_cos": 0.7011842787619422,
+        "min_area_mm2": 1.688336524548415e-06,
+        "disagree": 0
+      },
+      "end": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 896.5700214216696,
+        "closed": true,
+        "min_cos": 0.7011842787619422,
+        "min_area_mm2": 1.6365991009398543e-06,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 340's capture-time position (nearest at 5.050e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 340's capture-time position (nearest at 5.050e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "backward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 340's capture-time position (nearest at 4.950e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 340's capture-time position (nearest at 4.950e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "valid": false,
+      "same_layout": true,
+      "aligned": false
+    },
+    {
+      "case": "control",
+      "angle": 45,
+      "reverse": true,
+      "edit": "pose",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.080584407762191,
+        4.080584407762192,
+        2.0,
+        6.919415592237809,
+        5.919415592237808,
+        0.6,
+        24.0,
+        -37.0
+      ],
+      "start": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 896.5701918730242,
+        "closed": true,
+        "min_cos": 0.7011842787619422,
+        "min_area_mm2": 1.6624680284320626e-06,
+        "disagree": 0
+      },
+      "end": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 896.5701918730242,
+        "closed": true,
+        "min_cos": 0.7011842787619487,
+        "min_area_mm2": 1.6624680284112705e-06,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 340's capture-time position (nearest at 4.999e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 340's capture-time position (nearest at 4.999e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "backward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 340's capture-time position (nearest at 5.001e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 340's capture-time position (nearest at 5.001e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "valid": false,
+      "same_layout": true,
+      "aligned": false
+    },
+    {
+      "case": "control",
+      "angle": -45,
+      "reverse": false,
+      "edit": "radius",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.080584407762191,
+        5.919415592237808,
+        2.0,
+        6.919415592237809,
+        4.080584407762192,
+        0.6,
+        24.0,
+        -37.0
+      ],
+      "start": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 896.570362322961,
+        "closed": true,
+        "min_cos": 0.7011842787619644,
+        "min_area_mm2": 1.6883365245569239e-06,
+        "disagree": 0
+      },
+      "end": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 896.5700214216696,
+        "closed": true,
+        "min_cos": 0.7011842787619644,
+        "min_area_mm2": 1.6365991009279981e-06,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 244's capture-time position (nearest at 4.950e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 244's capture-time position (nearest at 4.950e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "backward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 244's capture-time position (nearest at 5.050e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 244's capture-time position (nearest at 5.050e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "valid": false,
+      "same_layout": true,
+      "aligned": false
+    },
+    {
+      "case": "control",
+      "angle": -45,
+      "reverse": false,
+      "edit": "pose",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.080584407762191,
+        5.919415592237808,
+        2.0,
+        6.919415592237809,
+        4.080584407762192,
+        0.6,
+        24.0,
+        -37.0
+      ],
+      "start": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 896.5701918730241,
+        "closed": true,
+        "min_cos": 0.7011842787619644,
+        "min_area_mm2": 1.6624680284279886e-06,
+        "disagree": 0
+      },
+      "end": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 896.5701918730241,
+        "closed": true,
+        "min_cos": 0.7011842787619637,
+        "min_area_mm2": 1.6624680284251993e-06,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 244's capture-time position (nearest at 4.988e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 244's capture-time position (nearest at 4.988e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "backward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 244's capture-time position (nearest at 5.012e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 244's capture-time position (nearest at 5.012e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "valid": false,
+      "same_layout": true,
+      "aligned": false
+    },
+    {
+      "case": "control",
+      "angle": -45,
+      "reverse": true,
+      "edit": "radius",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.080584407762191,
+        5.919415592237808,
+        2.0,
+        6.919415592237809,
+        4.080584407762192,
+        0.6,
+        24.0,
+        -37.0
+      ],
+      "start": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 896.570362322961,
+        "closed": true,
+        "min_cos": 0.7011842787619644,
+        "min_area_mm2": 1.6883365245569237e-06,
+        "disagree": 0
+      },
+      "end": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 896.5700214216695,
+        "closed": true,
+        "min_cos": 0.7011842787619644,
+        "min_area_mm2": 1.6365991009279992e-06,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 52's capture-time position (nearest at 5.050e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 52's capture-time position (nearest at 5.050e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "backward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 52's capture-time position (nearest at 4.950e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 52's capture-time position (nearest at 4.950e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "valid": false,
+      "same_layout": true,
+      "aligned": false
+    },
+    {
+      "case": "control",
+      "angle": -45,
+      "reverse": true,
+      "edit": "pose",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.080584407762191,
+        5.919415592237808,
+        2.0,
+        6.919415592237809,
+        4.080584407762192,
+        0.6,
+        24.0,
+        -37.0
+      ],
+      "start": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 896.5701918730241,
+        "closed": true,
+        "min_cos": 0.7011842787619644,
+        "min_area_mm2": 1.6624680284279888e-06,
+        "disagree": 0
+      },
+      "end": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 896.5701918730241,
+        "closed": true,
+        "min_cos": 0.7011842787619637,
+        "min_area_mm2": 1.6624680284251996e-06,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 52's capture-time position (nearest at 5.012e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 52's capture-time position (nearest at 5.012e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "backward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 52's capture-time position (nearest at 4.988e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 52's capture-time position (nearest at 4.988e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "valid": false,
+      "same_layout": true,
+      "aligned": false
+    },
+    {
+      "case": "rounding",
+      "angle": 45,
+      "reverse": false,
+      "edit": "radius",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.080031980589389,
+        4.080031980589389,
+        2.0,
+        6.919968019410611,
+        5.919968019410611,
+        0.6015625,
+        24.0,
+        -37.0
+      ],
+      "start": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 896.5180642860006,
+        "closed": true,
+        "min_cos": 0.7026806146110515,
+        "min_area_mm2": 1.6903181175372075e-06,
+        "disagree": 0
+      },
+      "end": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 896.5177225015374,
+        "closed": true,
+        "min_cos": 0.7026806146110515,
+        "min_area_mm2": 1.6384458487501054e-06,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 148's capture-time position (nearest at 4.950e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 148's capture-time position (nearest at 4.950e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "backward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 148's capture-time position (nearest at 5.050e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 148's capture-time position (nearest at 5.050e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "valid": false,
+      "same_layout": true,
+      "aligned": false
+    },
+    {
+      "case": "rounding",
+      "angle": 45,
+      "reverse": false,
+      "edit": "pose",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.080031980589389,
+        4.080031980589389,
+        2.0,
+        6.919968019410611,
+        5.919968019410611,
+        0.6015625,
+        24.0,
+        -37.0
+      ],
+      "start": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 896.5178933944777,
+        "closed": true,
+        "min_cos": 0.7026806146110515,
+        "min_area_mm2": 1.664382198822009e-06,
+        "disagree": 0
+      },
+      "end": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 896.5178933944779,
+        "closed": true,
+        "min_cos": 0.7026806146110592,
+        "min_area_mm2": 1.6643821988214902e-06,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 148's capture-time position (nearest at 5.001e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 148's capture-time position (nearest at 5.001e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "backward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 148's capture-time position (nearest at 4.999e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 148's capture-time position (nearest at 4.999e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "valid": false,
+      "same_layout": true,
+      "aligned": false
+    },
+    {
+      "case": "rounding",
+      "angle": 45,
+      "reverse": true,
+      "edit": "radius",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.080031980589389,
+        4.080031980589389,
+        2.0,
+        6.919968019410611,
+        5.919968019410611,
+        0.6015625,
+        24.0,
+        -37.0
+      ],
+      "start": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 896.5180642860006,
+        "closed": true,
+        "min_cos": 0.7026806146110515,
+        "min_area_mm2": 1.6903181175372068e-06,
+        "disagree": 0
+      },
+      "end": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 896.5177225015374,
+        "closed": true,
+        "min_cos": 0.7026806146110515,
+        "min_area_mm2": 1.6384458487501044e-06,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 340's capture-time position (nearest at 5.050e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 340's capture-time position (nearest at 5.050e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "backward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 340's capture-time position (nearest at 4.950e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 340's capture-time position (nearest at 4.950e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "valid": false,
+      "same_layout": true,
+      "aligned": false
+    },
+    {
+      "case": "rounding",
+      "angle": 45,
+      "reverse": true,
+      "edit": "pose",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.080031980589389,
+        4.080031980589389,
+        2.0,
+        6.919968019410611,
+        5.919968019410611,
+        0.6015625,
+        24.0,
+        -37.0
+      ],
+      "start": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 896.5178933944779,
+        "closed": true,
+        "min_cos": 0.7026806146110515,
+        "min_area_mm2": 1.6643821988220117e-06,
+        "disagree": 0
+      },
+      "end": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 896.517893394478,
+        "closed": true,
+        "min_cos": 0.7026806146110592,
+        "min_area_mm2": 1.664382198821491e-06,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 340's capture-time position (nearest at 4.999e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 340's capture-time position (nearest at 4.999e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "backward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 340's capture-time position (nearest at 5.001e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 340's capture-time position (nearest at 5.001e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "valid": false,
+      "same_layout": true,
+      "aligned": false
+    },
+    {
+      "case": "rounding",
+      "angle": -45,
+      "reverse": false,
+      "edit": "radius",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.080031980589389,
+        5.919968019410611,
+        2.0,
+        6.919968019410611,
+        4.080031980589389,
+        0.6015625,
+        24.0,
+        -37.0
+      ],
+      "start": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 896.5180642860006,
+        "closed": true,
+        "min_cos": 0.7026806146110733,
+        "min_area_mm2": 1.6903181175376437e-06,
+        "disagree": 0
+      },
+      "end": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 896.5177225015376,
+        "closed": true,
+        "min_cos": 0.7026806146110733,
+        "min_area_mm2": 1.6384458487363975e-06,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 244's capture-time position (nearest at 4.950e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 244's capture-time position (nearest at 4.950e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "backward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 244's capture-time position (nearest at 5.050e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 244's capture-time position (nearest at 5.050e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "valid": false,
+      "same_layout": true,
+      "aligned": false
+    },
+    {
+      "case": "rounding",
+      "angle": -45,
+      "reverse": false,
+      "edit": "pose",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.080031980589389,
+        5.919968019410611,
+        2.0,
+        6.919968019410611,
+        4.080031980589389,
+        0.6015625,
+        24.0,
+        -37.0
+      ],
+      "start": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 896.5178933944779,
+        "closed": true,
+        "min_cos": 0.7026806146110733,
+        "min_area_mm2": 1.6643821988264514e-06,
+        "disagree": 0
+      },
+      "end": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 896.5178933944777,
+        "closed": true,
+        "min_cos": 0.7026806146110729,
+        "min_area_mm2": 1.664382198823732e-06,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 244's capture-time position (nearest at 4.988e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 244's capture-time position (nearest at 4.988e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "backward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 244's capture-time position (nearest at 5.012e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 244's capture-time position (nearest at 5.012e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "valid": false,
+      "same_layout": true,
+      "aligned": false
+    },
+    {
+      "case": "rounding",
+      "angle": -45,
+      "reverse": true,
+      "edit": "radius",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.080031980589389,
+        5.919968019410611,
+        2.0,
+        6.919968019410611,
+        4.080031980589389,
+        0.6015625,
+        24.0,
+        -37.0
+      ],
+      "start": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 896.5180642860005,
+        "closed": true,
+        "min_cos": 0.7026806146110733,
+        "min_area_mm2": 1.6903181175376433e-06,
+        "disagree": 0
+      },
+      "end": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 896.5177225015376,
+        "closed": true,
+        "min_cos": 0.7026806146110733,
+        "min_area_mm2": 1.6384458487363977e-06,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 52's capture-time position (nearest at 5.050e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 52's capture-time position (nearest at 5.050e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "backward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 52's capture-time position (nearest at 4.950e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 52's capture-time position (nearest at 4.950e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "valid": false,
+      "same_layout": true,
+      "aligned": false
+    },
+    {
+      "case": "rounding",
+      "angle": -45,
+      "reverse": true,
+      "edit": "pose",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.080031980589389,
+        5.919968019410611,
+        2.0,
+        6.919968019410611,
+        4.080031980589389,
+        0.6015625,
+        24.0,
+        -37.0
+      ],
+      "start": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 896.5178933944779,
+        "closed": true,
+        "min_cos": 0.7026806146110733,
+        "min_area_mm2": 1.6643821988264516e-06,
+        "disagree": 0
+      },
+      "end": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 896.5178933944779,
+        "closed": true,
+        "min_cos": 0.7026806146110729,
+        "min_area_mm2": 1.6643821988237314e-06,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 52's capture-time position (nearest at 5.012e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 52's capture-time position (nearest at 5.012e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "backward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 52's capture-time position (nearest at 4.988e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 52's capture-time position (nearest at 4.988e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "valid": false,
+      "same_layout": true,
+      "aligned": false
+    },
+    {
+      "case": "grid",
+      "angle": 45,
+      "reverse": false,
+      "edit": "radius",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.115939746821519,
+        4.115939746821519,
+        2.0,
+        6.884060253178481,
+        5.884060253178481,
+        0.5,
+        24.0,
+        -37.0
+      ],
+      "start": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 899.6320643189869,
+        "closed": true,
+        "min_cos": 0.587336406468639,
+        "min_area_mm2": 1.535418153951646e-06,
+        "disagree": 0
+      },
+      "end": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 899.6317800120914,
+        "closed": true,
+        "min_cos": 0.587336406468639,
+        "min_area_mm2": 1.4923108217175386e-06,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 148's capture-time position (nearest at 4.950e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 148's capture-time position (nearest at 4.950e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "backward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 148's capture-time position (nearest at 5.050e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 148's capture-time position (nearest at 5.050e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "valid": false,
+      "same_layout": true,
+      "aligned": false
+    },
+    {
+      "case": "grid",
+      "angle": 45,
+      "reverse": false,
+      "edit": "pose",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.115939746821519,
+        4.115939746821519,
+        2.0,
+        6.884060253178481,
+        5.884060253178481,
+        0.5,
+        24.0,
+        -37.0
+      ],
+      "start": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 899.6319221662492,
+        "closed": true,
+        "min_cos": 0.587336406468639,
+        "min_area_mm2": 1.5138647035339516e-06,
+        "disagree": 0
+      },
+      "end": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 899.6319221662494,
+        "closed": true,
+        "min_cos": 0.5873364064686492,
+        "min_area_mm2": 1.5138647035315369e-06,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 148's capture-time position (nearest at 5.001e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 148's capture-time position (nearest at 5.001e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "backward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 148's capture-time position (nearest at 4.999e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 148's capture-time position (nearest at 4.999e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "valid": false,
+      "same_layout": true,
+      "aligned": false
+    },
+    {
+      "case": "grid",
+      "angle": 45,
+      "reverse": true,
+      "edit": "radius",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.115939746821519,
+        4.115939746821519,
+        2.0,
+        6.884060253178481,
+        5.884060253178481,
+        0.5,
+        24.0,
+        -37.0
+      ],
+      "start": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 899.6320643189869,
+        "closed": true,
+        "min_cos": 0.587336406468639,
+        "min_area_mm2": 1.535418153951645e-06,
+        "disagree": 0
+      },
+      "end": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 899.6317800120914,
+        "closed": true,
+        "min_cos": 0.587336406468639,
+        "min_area_mm2": 1.492310821717538e-06,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 340's capture-time position (nearest at 5.050e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 340's capture-time position (nearest at 5.050e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "backward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 340's capture-time position (nearest at 4.950e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 340's capture-time position (nearest at 4.950e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "valid": false,
+      "same_layout": true,
+      "aligned": false
+    },
+    {
+      "case": "grid",
+      "angle": 45,
+      "reverse": true,
+      "edit": "pose",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.115939746821519,
+        4.115939746821519,
+        2.0,
+        6.884060253178481,
+        5.884060253178481,
+        0.5,
+        24.0,
+        -37.0
+      ],
+      "start": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 899.6319221662492,
+        "closed": true,
+        "min_cos": 0.587336406468639,
+        "min_area_mm2": 1.513864703533952e-06,
+        "disagree": 0
+      },
+      "end": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 899.6319221662494,
+        "closed": true,
+        "min_cos": 0.5873364064686492,
+        "min_area_mm2": 1.5138647035315365e-06,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 340's capture-time position (nearest at 4.999e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 340's capture-time position (nearest at 4.999e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "backward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 340's capture-time position (nearest at 5.001e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 340's capture-time position (nearest at 5.001e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "valid": false,
+      "same_layout": true,
+      "aligned": false
+    },
+    {
+      "case": "grid",
+      "angle": -45,
+      "reverse": false,
+      "edit": "radius",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.115939746821519,
+        5.884060253178481,
+        2.0,
+        6.884060253178481,
+        4.115939746821519,
+        0.5,
+        24.0,
+        -37.0
+      ],
+      "start": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 899.6320643189869,
+        "closed": true,
+        "min_cos": 0.5873364064686785,
+        "min_area_mm2": 1.5354181539469333e-06,
+        "disagree": 0
+      },
+      "end": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 899.6317800120914,
+        "closed": true,
+        "min_cos": 0.5873364064686785,
+        "min_area_mm2": 1.4923108217228605e-06,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 244's capture-time position (nearest at 4.950e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 244's capture-time position (nearest at 4.950e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "backward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 244's capture-time position (nearest at 5.050e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 244's capture-time position (nearest at 5.050e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "valid": false,
+      "same_layout": true,
+      "aligned": false
+    },
+    {
+      "case": "grid",
+      "angle": -45,
+      "reverse": false,
+      "edit": "pose",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.115939746821519,
+        5.884060253178481,
+        2.0,
+        6.884060253178481,
+        4.115939746821519,
+        0.5,
+        24.0,
+        -37.0
+      ],
+      "start": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 899.6319221662493,
+        "closed": true,
+        "min_cos": 0.5873364064686785,
+        "min_area_mm2": 1.5138647035195296e-06,
+        "disagree": 0
+      },
+      "end": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 899.6319221662494,
+        "closed": true,
+        "min_cos": 0.5873364064686765,
+        "min_area_mm2": 1.5138647035206796e-06,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 244's capture-time position (nearest at 4.988e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 244's capture-time position (nearest at 4.988e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "backward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 244's capture-time position (nearest at 5.012e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 244's capture-time position (nearest at 5.012e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "valid": false,
+      "same_layout": true,
+      "aligned": false
+    },
+    {
+      "case": "grid",
+      "angle": -45,
+      "reverse": true,
+      "edit": "radius",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.115939746821519,
+        5.884060253178481,
+        2.0,
+        6.884060253178481,
+        4.115939746821519,
+        0.5,
+        24.0,
+        -37.0
+      ],
+      "start": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 899.6320643189869,
+        "closed": true,
+        "min_cos": 0.5873364064686785,
+        "min_area_mm2": 1.5354181539469335e-06,
+        "disagree": 0
+      },
+      "end": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 899.6317800120914,
+        "closed": true,
+        "min_cos": 0.5873364064686785,
+        "min_area_mm2": 1.4923108217228595e-06,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 52's capture-time position (nearest at 5.050e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 52's capture-time position (nearest at 5.050e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "backward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 52's capture-time position (nearest at 4.950e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 52's capture-time position (nearest at 4.950e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "valid": false,
+      "same_layout": true,
+      "aligned": false
+    },
+    {
+      "case": "grid",
+      "angle": -45,
+      "reverse": true,
+      "edit": "pose",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.115939746821519,
+        5.884060253178481,
+        2.0,
+        6.884060253178481,
+        4.115939746821519,
+        0.5,
+        24.0,
+        -37.0
+      ],
+      "start": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 899.6319221662493,
+        "closed": true,
+        "min_cos": 0.5873364064686785,
+        "min_area_mm2": 1.5138647035195308e-06,
+        "disagree": 0
+      },
+      "end": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 899.6319221662494,
+        "closed": true,
+        "min_cos": 0.5873364064686765,
+        "min_area_mm2": 1.5138647035206802e-06,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 52's capture-time position (nearest at 5.012e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 52's capture-time position (nearest at 5.012e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "backward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "errors": {
+          "positions": "DiffError(\"differentiation failed: evaluate_plan: no entity within matching tolerance of node 52's capture-time position (nearest at 4.988e-4 mm); node correspondence across the perturbation is lost\")",
+          "normals": "DiffError(\"differentiation failed: evaluate_frozen_normals_at: no entity within matching tolerance of node 52's capture-time position (nearest at 4.988e-4 mm); node correspondence across the perturbation is lost\")"
+        }
+      },
+      "valid": false,
+      "same_layout": true,
+      "aligned": false
+    }
+  ],
+  "kernel_revision": "2bac525d6b5f6e32bceddf7cdc91a987319978ee"
+}

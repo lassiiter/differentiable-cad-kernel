@@ -1,0 +1,290 @@
+{
+  "revision": "4f62dfe5fcc7f7c41d551f08f214a9ed1fad76e3",
+  "sha256": "2fb60cc1b7206a18c5625263d913d58ea451eea502d44b10c7a600dc6982b9cc",
+  "dimensions_mm": [
+    12.0,
+    10.0,
+    8.0
+  ],
+  "rows": [
+    {
+      "scope": "one",
+      "size_mm": 0.25,
+      "trials": [
+        {
+          "delta_mm": 0.0,
+          "ok": true,
+          "triangles": 16
+        },
+        {
+          "delta_mm": 1e-06,
+          "ok": true,
+          "triangles": 16
+        },
+        {
+          "delta_mm": -1e-06,
+          "ok": true,
+          "triangles": 16
+        },
+        {
+          "delta_mm": 5e-06,
+          "ok": true,
+          "triangles": 16
+        },
+        {
+          "delta_mm": -5e-06,
+          "ok": true,
+          "triangles": 16
+        }
+      ]
+    },
+    {
+      "scope": "one",
+      "size_mm": 1.25,
+      "trials": [
+        {
+          "delta_mm": 0.0,
+          "ok": true,
+          "triangles": 16
+        },
+        {
+          "delta_mm": 1e-06,
+          "ok": true,
+          "triangles": 16
+        },
+        {
+          "delta_mm": -1e-06,
+          "ok": true,
+          "triangles": 16
+        },
+        {
+          "delta_mm": 5e-06,
+          "ok": true,
+          "triangles": 16
+        },
+        {
+          "delta_mm": -5e-06,
+          "ok": true,
+          "triangles": 16
+        }
+      ]
+    },
+    {
+      "scope": "one",
+      "size_mm": 3.9,
+      "trials": [
+        {
+          "delta_mm": 0.0,
+          "ok": true,
+          "triangles": 16
+        },
+        {
+          "delta_mm": 1e-06,
+          "ok": true,
+          "triangles": 16
+        },
+        {
+          "delta_mm": -1e-06,
+          "ok": true,
+          "triangles": 16
+        },
+        {
+          "delta_mm": 5e-06,
+          "ok": true,
+          "triangles": 16
+        },
+        {
+          "delta_mm": -5e-06,
+          "ok": true,
+          "triangles": 16
+        }
+      ]
+    },
+    {
+      "scope": "vertical",
+      "size_mm": 0.25,
+      "trials": [
+        {
+          "delta_mm": 0.0,
+          "ok": true,
+          "triangles": 28
+        },
+        {
+          "delta_mm": 1e-06,
+          "ok": true,
+          "triangles": 28
+        },
+        {
+          "delta_mm": -1e-06,
+          "ok": true,
+          "triangles": 28
+        },
+        {
+          "delta_mm": 5e-06,
+          "ok": true,
+          "triangles": 28
+        },
+        {
+          "delta_mm": -5e-06,
+          "ok": true,
+          "triangles": 28
+        }
+      ]
+    },
+    {
+      "scope": "vertical",
+      "size_mm": 1.25,
+      "trials": [
+        {
+          "delta_mm": 0.0,
+          "ok": true,
+          "triangles": 28
+        },
+        {
+          "delta_mm": 1e-06,
+          "ok": true,
+          "triangles": 28
+        },
+        {
+          "delta_mm": -1e-06,
+          "ok": true,
+          "triangles": 28
+        },
+        {
+          "delta_mm": 5e-06,
+          "ok": true,
+          "triangles": 28
+        },
+        {
+          "delta_mm": -5e-06,
+          "ok": true,
+          "triangles": 28
+        }
+      ]
+    },
+    {
+      "scope": "vertical",
+      "size_mm": 3.9,
+      "trials": [
+        {
+          "delta_mm": 0.0,
+          "ok": true,
+          "triangles": 28
+        },
+        {
+          "delta_mm": 1e-06,
+          "ok": true,
+          "triangles": 28
+        },
+        {
+          "delta_mm": -1e-06,
+          "ok": true,
+          "triangles": 28
+        },
+        {
+          "delta_mm": 5e-06,
+          "ok": true,
+          "triangles": 28
+        },
+        {
+          "delta_mm": -5e-06,
+          "ok": true,
+          "triangles": 28
+        }
+      ]
+    },
+    {
+      "scope": "all",
+      "size_mm": 0.25,
+      "trials": [
+        {
+          "delta_mm": 0.0,
+          "ok": true,
+          "triangles": 44
+        },
+        {
+          "delta_mm": 1e-06,
+          "ok": true,
+          "triangles": 44
+        },
+        {
+          "delta_mm": -1e-06,
+          "ok": true,
+          "triangles": 44
+        },
+        {
+          "delta_mm": 5e-06,
+          "ok": true,
+          "triangles": 44
+        },
+        {
+          "delta_mm": -5e-06,
+          "ok": true,
+          "triangles": 44
+        }
+      ]
+    },
+    {
+      "scope": "all",
+      "size_mm": 1.25,
+      "trials": [
+        {
+          "delta_mm": 0.0,
+          "ok": true,
+          "triangles": 44
+        },
+        {
+          "delta_mm": 1e-06,
+          "ok": true,
+          "triangles": 44
+        },
+        {
+          "delta_mm": -1e-06,
+          "ok": true,
+          "triangles": 44
+        },
+        {
+          "delta_mm": 5e-06,
+          "ok": true,
+          "triangles": 44
+        },
+        {
+          "delta_mm": -5e-06,
+          "ok": true,
+          "triangles": 44
+        }
+      ]
+    },
+    {
+      "scope": "all",
+      "size_mm": 3.9,
+      "trials": [
+        {
+          "delta_mm": 0.0,
+          "ok": false,
+          "error": "CadBuildError('CAD build failed: node 1 chamfer: blend produced invalid geometry (cracked shell or volume gain)')"
+        },
+        {
+          "delta_mm": 1e-06,
+          "ok": false,
+          "error": "CadBuildError('CAD build failed: node 1 chamfer: blend produced invalid geometry (cracked shell or volume gain)')"
+        },
+        {
+          "delta_mm": -1e-06,
+          "ok": false,
+          "error": "CadBuildError('CAD build failed: node 1 chamfer: blend produced invalid geometry (cracked shell or volume gain)')"
+        },
+        {
+          "delta_mm": 5e-06,
+          "ok": false,
+          "error": "CadBuildError('CAD build failed: node 1 chamfer: blend produced invalid geometry (cracked shell or volume gain)')"
+        },
+        {
+          "delta_mm": -5e-06,
+          "ok": false,
+          "error": "CadBuildError('CAD build failed: node 1 chamfer: blend produced invalid geometry (cracked shell or volume gain)')"
+        }
+      ]
+    }
+  ]
+}

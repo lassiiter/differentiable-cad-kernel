@@ -140,13 +140,36 @@ def motion(data, reserved=False, before=False):
     print("Motion", dict(total), "maxima", dict(maxima))
 
 
+def discrepancy(a, b):
+    """Allow floating-point roundoff only, keeping all discrete outcomes exact."""
+    require(type(a) is type(b), (a, b))
+    if isinstance(a, float):
+        return abs(a-b)
+    if isinstance(a, dict):
+        require(a.keys() == b.keys(), (a.keys(), b.keys()))
+        return max((discrepancy(v, b[k]) for k, v in a.items()), default=0.)
+    if isinstance(a, list):
+        return max((discrepancy(x, y) for x, y in zip(a, b, strict=True)), default=0.)
+    require(a == b, (a, b))
+    return 0.
+
+
 def comparisons(folder, build):
+    baseline, repeat, candidate, again, original = [
+        json.loads((folder/(k+".json")).read_bytes())
+        for k in ("before", "baseline-repeat", "after", "candidate-repeat", "selection-before")]
+    require(repeat["sha256"] == original["sha256"] and again["sha256"] == build, "repeat builds")
+    for a, b in ((baseline, repeat), (candidate, again), (repeat, candidate)):
+        gap = max(discrepancy(x, y) for x, y in zip(a["rows"], b["rows"], strict=True)
+                  if x["kind"] == "fillet" or x["scope"] == "all")
+        print("Maximum control difference", gap)
+        require(gap < 1e-12, gap)
     for name in ("", "steps-"):
         old, new = [json.loads((folder/(name+k+".json")).read_bytes()) for k in ("before", "after")]
         require(new["sha256"] == build, name)
         for a, b in zip(old["rows"], new["rows"], strict=True):
             if a["scope"] == "all" or a.get("kind") == "fillet":
-                require(a == b, (name, a["scope"], a["size_mm"]))
+                require(discrepancy(a, b) < 1e-12, (name, a["scope"], a["size_mm"]))
             elif name:
                 require(len(b["trials"]) == 5 and all(q["ok"] for q in b["trials"]), b)
             else:
@@ -174,6 +197,9 @@ if __name__ == "__main__":
         held = json.loads((args.folder/"selection-reserved.json").read_bytes())
         require(held["sha256"] == data["sha256"] and geometry(held, True)["passed"] == 30, "reserved")
         require(data["revision"] == held["revision"], "reserved build")
+        intermediate = geometry(json.loads((args.folder/"planes.json").read_bytes()))
+        require(intermediate["compact"] == intermediate["accurate"] == 90
+                and intermediate["local_probes"] == 810 and intermediate["native"] == 0, intermediate)
         motion(json.loads((args.folder/"motion-fan.json").read_bytes()), before=True)
         for reserved, suffix in ((False, ""), (True, "-reserved")):
             report = json.loads((args.folder/("motion"+suffix+".json")).read_bytes())

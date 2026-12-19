@@ -1,6 +1,7 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
+The [selective chamfer repair](box-blends.md#selective-chamfers-with-native-derivatives) uses one plane per bevel. All 150 STEP imports, 150 native gradient calls, 5,400 signed edits and 25 refusal cases passed. A [separate all-edge screen](box-blends.md#all-edge-chamfer-baseline) found four valid cuts refused and two unsafe rotated cuts accepted.
 The [planar base repair](array-base.md) restores correspondence in all 42 previously failing edits and passes 13,696 signed edits with rounded orientation checks. In the [selective chamfer baseline](box-blends.md#three-axis-selective-chamfer-baseline), five limit cases exported invalid solids and two extended beyond the stock.
 The [shared roof divider study](array-dividers.md) recovers all 66 missing captures. All 144 STEP imports passed. Two additional six-bore histories changed a diagonal on the base at both resolutions.
 The [box edge screen](box-blends.md) found excess planar faces on selective chamfers, three failing numerical probe builds and one large-cut rejection.

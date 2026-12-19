@@ -1,4 +1,4 @@
-# Kernel development targets v1.38
+# Kernel development targets v1.39
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -66,6 +66,8 @@ the multiple-divider results and three base layout failures.
 It also adds a first box edge treatment screen. Version 1.38
 adds orientation after rounding edited meshes, records the
 base diagonal study and sets the selective chamfer protocol.
+Version 1.39 records the planar bevel results and adds a
+triangular corner protocol for chamfering every box edge.
 
 ## What counts as success
 
@@ -101,7 +103,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Thin web triangulation | Retain all 960 earlier edits, pass a 1,872-edit sweep and 384 fresh confirmations. Check layout, normals, independent volume and timing. | [Narrow webs](results/narrow-web.md) passed 960/960 and 1,872/1,872. [Fixed base strips](results/three-bore-base.md) resolve all ten base switches and retain 3,984/3,984 edits. The roof volume slope discretization cost remains. |
 | Staggered three-bore roofs | Handle a middle bore sharing grid cells with two others. Preserve the moving roof, base connectivity and material derivatives. | [Staggered roof study](results/staggered-roofs.md) restores all 20 refused captures. All 128 captures, 1,152 edits and 1,344 motion checks passed across three samples. |
 | Bore arrays | Support well-spaced four- to twelve-tool histories with measured geometry, edits and cost. | [Bore arrays](results/bore-arrays.md) pass 32 well-spaced histories up to 43 parameters. The [spacing repair](results/array-spacing.md) passes all 80 ordinary meshes. [Independent dividers](results/array-dividers.md) increase frozen coverage from 46/112 to 112/112. The [base study](results/array-base.md) restores three further six-bore histories and passes all 13,696 signed edits over four groups. |
-| Edge treatments | Require compact planar bevels, valid STEP, native size derivatives and agreement with reference mass properties. | [Box screen](results/box-blends.md) passes 17/18 STEP and 14/18 fine mesh and slope checks. The [three-axis screen](results/box-blends.md#three-axis-selective-chamfer-baseline) passes 90/90 STEP mass checks but none of 90 native derivative checks. Seven unsafe limit queries were accepted. |
+| Edge treatments | Require compact planar bevels, valid STEP, native size derivatives and agreement with reference mass properties. | [Selective box chamfers](results/box-blends.md#selective-chamfers-with-native-derivatives) pass 150 STEP imports, 150 native gradient checks and 5,400 signed edits. The [all-edge screen](results/box-blends.md#all-edge-chamfer-baseline) passes 28/36 STEP imports with no native seeding and accepts two rotated limit cases. The 0.25 mm all-edge fillet slope still misses the 1% gate. |
 | Polygon extrusion | Preserve every cap and hole through edits, keep mesh layout stable and propagate plane motion analytically. | [Planar extrusion derivatives](results/prism-motion.md) pass 72/72 programs at all three probe sizes, 144 STEP imports and 3,096 signed edits. [Sliding vertices](results/prism-stations.md) pass all 147 cases after preserving material motion and avoiding cap slivers. |
 | Indexed loss | Reject incompatible trial meshes before evaluating an indexed loss and preserve full steps for stable controls. | [Layout guard](results/bore-switches.md) protected 115 known and 384 independent proposals. Continuous fresh indexing and multi-step recovery remain open. |
 | Open shells | Select a unique planar face, retain the cavity and outward normals during edits, verify volume, centroid and derivatives. | [Open box shells](results/open-shell.md) completed 36/36 checks on each cohort with four local probe steps per capture. [Verified planar offsets](results/shell-planes.md) eliminate those probes and pass 24 moving poses. The independent finite-difference control misses nine corner velocities at 1e-8 mm. |
@@ -703,6 +705,39 @@ three side lengths uniformly in [6, 20] mm, a setback fraction
 in [0.05, 0.4] of the smaller transverse length, Rx and Rz in
 [−45, 45] degrees and three translations in [−10, 10] mm.
 Use the same gates and keep all results.
+
+### All-edge box chamfers
+
+Use [this screen](results/box-blends.md#all-edge-chamfer-baseline)
+for the triangular corner convention. Chamfer all 12 edges at
+one distance d. A box of side lengths x, y, z must have
+0 < 2d < min(x,y,z), independent of rigid placement. Preserve
+the original six support planes, twelve bisectors and eight
+triangular corners. At each corner, each of the three new
+vertices stays on one wall and retreats d from the other two.
+Require 24 vertices, 48 straight edges and 26 planar faces.
+The volume is xyz − 2d²(x+y+z) + 16d³/3. The center stays fixed.
+Check oriented closure, support planes and position in addition
+to volume. Preserve validation of general solids.
+
+Use the [18 valid and 12 invalid inputs](../scripts/probe_all_chamfers.py).
+Require all 36 nominal and edited STEP imports to pass against
+independent OCCT builds and the analytic construction. Refuse
+all collapses and overcuts on capture and export. Repeat through
+both whole-body chamfer and all-edge blend entry points. Keep
+the selective chamfer and fillet controls. Reuse the selective
+study's distance, mass, mesh orientation and native derivative
+thresholds, all nine parameters, both resolutions and both
+signed edit scales. Include edits through zero pose. Record
+capture, replay and reverse time on successful controls.
+
+After committing a candidate, use Python random.Random(429743)
+for 32 additional programs. Draw three sides in [6, 20] mm,
+a setback fraction of the shortest side in [0.04, 0.495], Rx
+and Rz in [−55, 55] degrees, then three translations in
+[−10, 10] mm, all uniform and in order. Include a collapse
+and an overcut by 0.001 mm on each stock. Keep failures.
+
 
 ### Polygon extrusion and cap closure
 

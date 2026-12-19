@@ -1,0 +1,135 @@
+{
+  "revision": "4f62dfe5fcc7f7c41d551f08f214a9ed1fad76e3",
+  "sha256": "0e3a788827baa3689433b866b868e3f363520cc30b0273cf8727e8542c47db19",
+  "rows": [
+    {
+      "scope": "one",
+      "size_mm": 0.25,
+      "trials": [
+        {
+          "position_ms": 4.389769,
+          "normal_ms": 8.172715
+        },
+        {
+          "position_ms": 10.634091,
+          "normal_ms": 5.847373
+        },
+        {
+          "position_ms": 5.18008,
+          "normal_ms": 4.845785
+        },
+        {
+          "position_ms": 4.51695,
+          "normal_ms": 4.986909
+        }
+      ]
+    },
+    {
+      "scope": "one",
+      "size_mm": 1.25,
+      "trials": [
+        {
+          "position_ms": 4.610943,
+          "normal_ms": 4.691103
+        },
+        {
+          "position_ms": 4.434156,
+          "normal_ms": 5.281982
+        },
+        {
+          "position_ms": 4.45701,
+          "normal_ms": 4.899547
+        },
+        {
+          "position_ms": 4.554768,
+          "normal_ms": 4.548538
+        }
+      ]
+    },
+    {
+      "scope": "one",
+      "size_mm": 3.9,
+      "trials": [
+        {
+          "position_ms": 4.267204,
+          "normal_ms": 4.560486
+        },
+        {
+          "position_ms": 4.677282,
+          "normal_ms": 5.19354
+        },
+        {
+          "position_ms": 4.781719,
+          "normal_ms": 5.20034
+        },
+        {
+          "position_ms": 3.980002,
+          "normal_ms": 4.714428
+        }
+      ]
+    },
+    {
+      "scope": "vertical",
+      "size_mm": 0.25,
+      "trials": [
+        {
+          "position_ms": 36.188745,
+          "normal_ms": 34.21252
+        },
+        {
+          "position_ms": 27.92915,
+          "normal_ms": 28.964609
+        },
+        {
+          "position_ms": 27.719954,
+          "normal_ms": 28.429093
+        },
+        {
+          "position_ms": 27.562327,
+          "normal_ms": 28.805449
+        }
+      ]
+    },
+    {
+      "scope": "vertical",
+      "size_mm": 1.25,
+      "trials": [
+        {
+          "position_ms": 25.69131,
+          "normal_ms": 28.54682
+        },
+        {
+          "position_ms": 26.017122,
+          "normal_ms": 29.694168
+        },
+        {
+          "position_ms": 25.696679,
+          "normal_ms": 27.965425
+        },
+        {
+          "position_ms": 25.866805,
+          "normal_ms": 27.797071
+        }
+      ]
+    },
+    {
+      "scope": "vertical",
+      "size_mm": 3.9,
+      "trials": [
+        {
+          "error": "CadBuildError('CAD build failed: node 1 edge_blend: blend produced invalid geometry (cracked shell or volume gain)')"
+        },
+        {
+          "error": "CadBuildError('CAD build failed: node 1 edge_blend: blend produced invalid geometry (cracked shell or volume gain)')"
+        },
+        {
+          "error": "CadBuildError('CAD build failed: node 1 edge_blend: blend produced invalid geometry (cracked shell or volume gain)')"
+        },
+        {
+          "error": "CadBuildError('CAD build failed: node 1 edge_blend: blend produced invalid geometry (cracked shell or volume gain)')"
+        }
+      ]
+    }
+  ],
+  "peak_rss_kib": 689980
+}

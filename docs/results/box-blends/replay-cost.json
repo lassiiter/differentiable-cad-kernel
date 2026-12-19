@@ -1,0 +1,139 @@
+{
+  "revision": "4f62dfe5fcc7f7c41d551f08f214a9ed1fad76e3",
+  "sha256": "2fb60cc1b7206a18c5625263d913d58ea451eea502d44b10c7a600dc6982b9cc",
+  "rows": [
+    {
+      "scope": "one",
+      "size_mm": 0.25,
+      "trials": [
+        {
+          "position_ms": 0.089535,
+          "normal_ms": 0.068764
+        },
+        {
+          "position_ms": 0.059249,
+          "normal_ms": 0.058899
+        },
+        {
+          "position_ms": 0.056064,
+          "normal_ms": 0.055884
+        },
+        {
+          "position_ms": 0.053241,
+          "normal_ms": 0.055644
+        }
+      ]
+    },
+    {
+      "scope": "one",
+      "size_mm": 1.25,
+      "trials": [
+        {
+          "position_ms": 0.062364,
+          "normal_ms": 0.061953
+        },
+        {
+          "position_ms": 0.055303,
+          "normal_ms": 0.055854
+        },
+        {
+          "position_ms": 0.057746,
+          "normal_ms": 0.055293
+        },
+        {
+          "position_ms": 0.05369,
+          "normal_ms": 0.055193
+        }
+      ]
+    },
+    {
+      "scope": "one",
+      "size_mm": 3.9,
+      "trials": [
+        {
+          "position_ms": 0.060641,
+          "normal_ms": 0.05952
+        },
+        {
+          "position_ms": 0.080101,
+          "normal_ms": 0.058858
+        },
+        {
+          "position_ms": 0.053891,
+          "normal_ms": 0.057417
+        },
+        {
+          "position_ms": 0.054091,
+          "normal_ms": 0.054523
+        }
+      ]
+    },
+    {
+      "scope": "vertical",
+      "size_mm": 0.25,
+      "trials": [
+        {
+          "position_ms": 0.087842,
+          "normal_ms": 0.106931
+        },
+        {
+          "position_ms": 0.074813,
+          "normal_ms": 0.076926
+        },
+        {
+          "position_ms": 0.075384,
+          "normal_ms": 0.077827
+        },
+        {
+          "position_ms": 0.095454,
+          "normal_ms": 0.078629
+        }
+      ]
+    },
+    {
+      "scope": "vertical",
+      "size_mm": 1.25,
+      "trials": [
+        {
+          "position_ms": 0.083235,
+          "normal_ms": 0.079369
+        },
+        {
+          "position_ms": 0.073501,
+          "normal_ms": 0.075073
+        },
+        {
+          "position_ms": 0.07335,
+          "normal_ms": 0.09979
+        },
+        {
+          "position_ms": 0.07351,
+          "normal_ms": 0.076155
+        }
+      ]
+    },
+    {
+      "scope": "vertical",
+      "size_mm": 3.9,
+      "trials": [
+        {
+          "position_ms": 0.082464,
+          "normal_ms": 0.103616
+        },
+        {
+          "position_ms": 0.074482,
+          "normal_ms": 0.076094
+        },
+        {
+          "position_ms": 0.074102,
+          "normal_ms": 0.078468
+        },
+        {
+          "position_ms": 0.073671,
+          "normal_ms": 0.075334
+        }
+      ]
+    }
+  ],
+  "peak_rss_kib": 673284
+}

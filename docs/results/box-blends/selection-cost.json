@@ -1,0 +1,211 @@
+{
+  "revision": "4f62dfe5fcc7f7c41d551f08f214a9ed1fad76e3",
+  "sha256": "2fb60cc1b7206a18c5625263d913d58ea451eea502d44b10c7a600dc6982b9cc",
+  "rows": [
+    {
+      "scope": "one",
+      "size_mm": 0.25,
+      "trials": [
+        {
+          "step_ms": 0.422175,
+          "bytes": 11630,
+          "capture_ms": 0.31181,
+          "vertices": 10,
+          "reverse_ms": 0.647985
+        },
+        {
+          "step_ms": 0.25898,
+          "bytes": 11630,
+          "capture_ms": 0.122865,
+          "vertices": 10,
+          "reverse_ms": 0.043406
+        },
+        {
+          "step_ms": 0.165859,
+          "bytes": 11630,
+          "capture_ms": 0.100101,
+          "vertices": 10,
+          "reverse_ms": 0.037516
+        },
+        {
+          "step_ms": 0.163516,
+          "bytes": 11630,
+          "capture_ms": 0.127001,
+          "vertices": 10,
+          "reverse_ms": 0.038518
+        }
+      ]
+    },
+    {
+      "scope": "one",
+      "size_mm": 1.25,
+      "trials": [
+        {
+          "step_ms": 0.262836,
+          "bytes": 11617,
+          "capture_ms": 0.372682,
+          "vertices": 10,
+          "reverse_ms": 0.041022
+        },
+        {
+          "step_ms": 0.174773,
+          "bytes": 11617,
+          "capture_ms": 0.229115,
+          "vertices": 10,
+          "reverse_ms": 0.040882
+        },
+        {
+          "step_ms": 0.241664,
+          "bytes": 11617,
+          "capture_ms": 0.167131,
+          "vertices": 10,
+          "reverse_ms": 0.04005
+        },
+        {
+          "step_ms": 0.162294,
+          "bytes": 11617,
+          "capture_ms": 0.097006,
+          "vertices": 10,
+          "reverse_ms": 0.035803
+        }
+      ]
+    },
+    {
+      "scope": "one",
+      "size_mm": 3.9,
+      "trials": [
+        {
+          "step_ms": 0.277417,
+          "bytes": 11617,
+          "capture_ms": 0.183566,
+          "vertices": 10,
+          "reverse_ms": 0.03982
+        },
+        {
+          "step_ms": 0.167052,
+          "bytes": 11617,
+          "capture_ms": 0.09954,
+          "vertices": 10,
+          "reverse_ms": 0.038438
+        },
+        {
+          "step_ms": 0.154222,
+          "bytes": 11617,
+          "capture_ms": 0.14611,
+          "vertices": 10,
+          "reverse_ms": 0.038718
+        },
+        {
+          "step_ms": 0.228113,
+          "bytes": 11617,
+          "capture_ms": 0.109765,
+          "vertices": 10,
+          "reverse_ms": 0.038929
+        }
+      ]
+    },
+    {
+      "scope": "vertical",
+      "size_mm": 0.25,
+      "trials": [
+        {
+          "step_ms": 0.286371,
+          "bytes": 17371,
+          "capture_ms": 0.141093,
+          "vertices": 16,
+          "reverse_ms": 0.058688
+        },
+        {
+          "step_ms": 0.236156,
+          "bytes": 17371,
+          "capture_ms": 0.138799,
+          "vertices": 16,
+          "reverse_ms": 0.055424
+        },
+        {
+          "step_ms": 0.225469,
+          "bytes": 17371,
+          "capture_ms": 0.13301,
+          "vertices": 16,
+          "reverse_ms": 0.050656
+        },
+        {
+          "step_ms": 0.220282,
+          "bytes": 17371,
+          "capture_ms": 0.227783,
+          "vertices": 16,
+          "reverse_ms": 0.060351
+        }
+      ]
+    },
+    {
+      "scope": "vertical",
+      "size_mm": 1.25,
+      "trials": [
+        {
+          "step_ms": 0.264959,
+          "bytes": 17341,
+          "capture_ms": 0.137847,
+          "vertices": 16,
+          "reverse_ms": 0.055603
+        },
+        {
+          "step_ms": 0.27228,
+          "bytes": 17341,
+          "capture_ms": 0.142464,
+          "vertices": 16,
+          "reverse_ms": 0.05316
+        },
+        {
+          "step_ms": 0.21945,
+          "bytes": 17341,
+          "capture_ms": 0.133321,
+          "vertices": 16,
+          "reverse_ms": 0.051258
+        },
+        {
+          "step_ms": 0.243136,
+          "bytes": 17341,
+          "capture_ms": 0.137367,
+          "vertices": 16,
+          "reverse_ms": 0.050897
+        }
+      ]
+    },
+    {
+      "scope": "vertical",
+      "size_mm": 3.9,
+      "trials": [
+        {
+          "step_ms": 0.406412,
+          "bytes": 17341,
+          "capture_ms": 0.145339,
+          "vertices": 16,
+          "reverse_ms": 0.14573
+        },
+        {
+          "step_ms": 0.233721,
+          "bytes": 17341,
+          "capture_ms": 0.139109,
+          "vertices": 16,
+          "reverse_ms": 0.147091
+        },
+        {
+          "step_ms": 0.267052,
+          "bytes": 17341,
+          "capture_ms": 0.141904,
+          "vertices": 16,
+          "reverse_ms": 0.05324
+        },
+        {
+          "step_ms": 0.299311,
+          "bytes": 17341,
+          "capture_ms": 0.13995,
+          "vertices": 16,
+          "reverse_ms": 0.05303
+        }
+      ]
+    }
+  ],
+  "peak_rss_kib": 672384
+}

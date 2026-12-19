@@ -1,0 +1,606 @@
+{
+  "revision": "4f62dfe5fcc7f7c41d551f08f214a9ed1fad76e3",
+  "sha256": "2fb60cc1b7206a18c5625263d913d58ea451eea502d44b10c7a600dc6982b9cc",
+  "rows": [
+    {
+      "axis": 0,
+      "count": 1,
+      "query": {
+        "near": [
+          6.0,
+          0.0,
+          0.0
+        ]
+      },
+      "reason": "negative",
+      "size_mm": -0.5,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got -0.5",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got -0.5",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 0,
+      "count": 1,
+      "query": {
+        "near": [
+          6.0,
+          0.0,
+          0.0
+        ]
+      },
+      "reason": "zero",
+      "size_mm": 0.0,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got 0",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got 0",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 0,
+      "count": 1,
+      "query": {
+        "near": [
+          6.0,
+          0.0,
+          0.0
+        ]
+      },
+      "reason": "collapse",
+      "size_mm": 8.0,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: chamfer setbacks consume a transverse box edge",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: chamfer setbacks consume a transverse box edge",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 0,
+      "count": 1,
+      "query": {
+        "near": [
+          6.0,
+          0.0,
+          0.0
+        ]
+      },
+      "reason": "overcut",
+      "size_mm": 8.001,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: chamfer setbacks consume a transverse box edge",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: chamfer setbacks consume a transverse box edge",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 0,
+      "count": 4,
+      "query": {
+        "direction": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "reason": "negative",
+      "size_mm": -0.5,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got -0.5",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got -0.5",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 0,
+      "count": 4,
+      "query": {
+        "direction": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "reason": "zero",
+      "size_mm": 0.0,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got 0",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got 0",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 0,
+      "count": 4,
+      "query": {
+        "direction": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "reason": "collapse",
+      "size_mm": 4.0,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: chamfer setbacks consume a transverse box edge",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: chamfer setbacks consume a transverse box edge",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 0,
+      "count": 4,
+      "query": {
+        "direction": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "reason": "overcut",
+      "size_mm": 4.001,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: chamfer setbacks consume a transverse box edge",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: chamfer setbacks consume a transverse box edge",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "count": 1,
+      "query": {
+        "near": [
+          0.0,
+          5.0,
+          0.0
+        ]
+      },
+      "reason": "negative",
+      "size_mm": -0.5,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got -0.5",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got -0.5",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "count": 1,
+      "query": {
+        "near": [
+          0.0,
+          5.0,
+          0.0
+        ]
+      },
+      "reason": "zero",
+      "size_mm": 0.0,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got 0",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got 0",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "count": 1,
+      "query": {
+        "near": [
+          0.0,
+          5.0,
+          0.0
+        ]
+      },
+      "reason": "collapse",
+      "size_mm": 8.0,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: chamfer setbacks consume a transverse box edge",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: chamfer setbacks consume a transverse box edge",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "count": 1,
+      "query": {
+        "near": [
+          0.0,
+          5.0,
+          0.0
+        ]
+      },
+      "reason": "overcut",
+      "size_mm": 8.001,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: chamfer setbacks consume a transverse box edge",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: chamfer setbacks consume a transverse box edge",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "count": 4,
+      "query": {
+        "direction": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      },
+      "reason": "negative",
+      "size_mm": -0.5,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got -0.5",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got -0.5",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "count": 4,
+      "query": {
+        "direction": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      },
+      "reason": "zero",
+      "size_mm": 0.0,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got 0",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got 0",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "count": 4,
+      "query": {
+        "direction": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      },
+      "reason": "collapse",
+      "size_mm": 4.0,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: chamfer setbacks consume a transverse box edge",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: chamfer setbacks consume a transverse box edge",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "count": 4,
+      "query": {
+        "direction": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      },
+      "reason": "overcut",
+      "size_mm": 4.001,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: chamfer setbacks consume a transverse box edge",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: chamfer setbacks consume a transverse box edge",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 2,
+      "count": 1,
+      "query": {
+        "near": [
+          0.0,
+          0.0,
+          4.0
+        ]
+      },
+      "reason": "negative",
+      "size_mm": -0.5,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got -0.5",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got -0.5",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 2,
+      "count": 1,
+      "query": {
+        "near": [
+          0.0,
+          0.0,
+          4.0
+        ]
+      },
+      "reason": "zero",
+      "size_mm": 0.0,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got 0",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got 0",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 2,
+      "count": 1,
+      "query": {
+        "near": [
+          0.0,
+          0.0,
+          4.0
+        ]
+      },
+      "reason": "collapse",
+      "size_mm": 10.0,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: chamfer setbacks consume a transverse box edge",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: chamfer setbacks consume a transverse box edge",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 2,
+      "count": 1,
+      "query": {
+        "near": [
+          0.0,
+          0.0,
+          4.0
+        ]
+      },
+      "reason": "overcut",
+      "size_mm": 10.001,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: chamfer setbacks consume a transverse box edge",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: chamfer setbacks consume a transverse box edge",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 2,
+      "count": 4,
+      "query": {
+        "direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "reason": "negative",
+      "size_mm": -0.5,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got -0.5",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got -0.5",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 2,
+      "count": 4,
+      "query": {
+        "direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "reason": "zero",
+      "size_mm": 0.0,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got 0",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got 0",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 2,
+      "count": 4,
+      "query": {
+        "direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "reason": "collapse",
+      "size_mm": 5.0,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: chamfer setbacks consume a transverse box edge",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: chamfer setbacks consume a transverse box edge",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 2,
+      "count": 4,
+      "query": {
+        "direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "reason": "overcut",
+      "size_mm": 5.001,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: chamfer setbacks consume a transverse box edge",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: chamfer setbacks consume a transverse box edge",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": null,
+      "count": 0,
+      "query": {
+        "direction": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "reason": "no edges",
+      "size_mm": 1.0,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: no edges were eligible for blending",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: no edges were eligible for blending",
+        "ok": true
+      },
+      "ok": true
+    }
+  ]
+}

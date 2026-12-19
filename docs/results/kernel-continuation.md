@@ -3,54 +3,42 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.38 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.39 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 38](array-base.md), kernel `471177a2`, protocol
-`4315043b`, earlier candidate `237a559a`, first protocol
-`6565c5fb`. After the first repair passed the previous 32
-failures, seed 681229 exposed ten more, including two reversed
-triangles after rounding. The final candidate passed all 42
-reproducers and 13,696 signed edits, 208 STEP imports and
-272 overlap controls. Both 681229 and 827403 are now regression
-data. See [reproduction](array-base.md#reproduction) and the
-[raw data](array-base/). Run
-`python scripts/check_array_base.py docs/results/array-base`.
-The 32 well-spaced programs passed 3,072 signed edits. The
-release suites passed 1,157 Rust tests with four ignored and
-276 Python tests with five CUDA and nvdiffrast skips.
-The six-bore 24-segment run measured 7.5% higher capture
-time and 12.2% higher reverse time. Larger well-spaced arrays
-were faster in the alternating sample. See [cost and regression
-suites](array-base.md#cost-and-regression-suites).
+[Round 39](box-blends.md#selective-chamfers-with-native-derivatives),
+kernel `4f62dfe5`, geometry `99f23480`, first analytical build
+`b84fce6a`, protocol `0ebd1e8c`. A single bevel now uses one
+plane. All 150 STEP imports and 150 native volume gradients
+passed. Fixing the fan origin on convex equiangular octagons
+resolved the 130 index changes. All 5,400 signed edits and 25
+refusal controls passed. Seed 593821 is regression data. See
+[commands](box-blends.md#round-39-reproduction), [measurements](box-blends/)
+and [suite metadata](box-blends/suites.json). The release
+suites passed 1,157 Rust tests with four ignored and 288 Python
+tests with five CUDA and nvdiffrast skips. Run
+`python scripts/check_selective_chamfers.py docs/results/box-blends`.
 
 ## Next milestone
 
-1. Implement [selective planar chamfers](../kernel-targets.md#selective-planar-chamfers).
-   The [baseline](box-blends.md#three-axis-selective-chamfer-baseline)
-   has 1,536 facets per bevel, 70 errors in 90 derivative calls
-   and no native coverage. Five edge collapses exported invalid
-   solids and two overcuts extended beyond the original stock.
-   Preserve and repeat both baseline reports with
-   `scripts/check_selective_chamfers.py docs/results/box-blends --baseline`.
-   Start in `vcad-kernel-fillet/src/blend_loft.rs`, which samples
-   even straight sections and processes selected edges in turn.
-   Check the entire set first. Construct planar faces on verified
-   disjoint regular selections and decline overcuts before the
-   general loft path. Preserve the curved and variable-section
-   behavior. Check the new construction's provenance before
-   replacing the local node probes in `dcad-core/src/seed.rs`.
-   Keep seed 593821 unseen until a candidate commit. The
-   [validator](../../scripts/validate_selective_chamfers.py)
-   has static, reference and motion modes.
-2. Investigate the separate all-edge size and volume checks
-   with actual validity and orientation data. Preserve the
-   fillet controls. Keep convergence under refinement distinct
-   from analytic differentiation of a discrete mesh.
+1. Fix [all-edge box chamfers](../kernel-targets.md#all-edge-box-chamfers).
+   Run `python scripts/check_all_chamfers.py docs/results/box-blends/all-before.json`.
+   [Cases 28 and 29](box-blends.md#all-edge-chamfer-baseline)
+   accept a rotated stock at or beyond collapse. The first STEP
+   import is invalid. The second mesh fails directed incidence.
+   Cases 2, 7, 12 and 17 reject valid large cuts. Check the true
+   local lengths before building. Inspect the raw output of
+   `chamfer_all_edges_checked` for shape and incidence. Limit
+   changes to the generic volume guard to proven cases. Add
+   native propagation for wall, edge and triangular corner planes
+   to both entry points. Keep seed 429743 unseen until committing
+   a candidate. Repeat the selective and all fillet controls.
+2. Investigate the all-edge fillet slope discrepancy under
+   refinement. Separate discretization from native derivatives.
 3. Track explicit material correspondence for more general
    surfaces and Boolean features. The line prism flag relies
    on intact plane order and origin motion. Do not infer it
@@ -71,6 +59,13 @@ suites](array-base.md#cost-and-regression-suites).
    checks.
 
 ## Earlier results
+
+- [Round 38](array-base.md), kernel `471177a2`, protocol
+  `4315043b`. All 42 reproducers, 13,696 signed edits,
+  208 STEP imports, 272 overlap controls and 3,072 well-spaced
+  edits passed. Seeds 681229 and 827403 are regression data.
+  The six-bore 24-segment capture and reverse timings increased
+  by 7.5% and 12.2%. See the [archive](array-base/).
 
 - [Round 37](array-dividers.md), kernel `56b7eb2b`, protocol
   `1b6cd7ff`, baseline `adc8d927`. Independent pairs on a shared

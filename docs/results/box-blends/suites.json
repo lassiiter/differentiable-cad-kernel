@@ -1,0 +1,43 @@
+{
+  "revision": "4f62dfe5fcc7f7c41d551f08f214a9ed1fad76e3",
+  "extension": "python/dcad/_dcad.abi3.so",
+  "sha256": "2fb60cc1b7206a18c5625263d913d58ea451eea502d44b10c7a600dc6982b9cc",
+  "protocol": "0ebd1e8ce7ecb1ce9e9132ac4b9e6ffc4b3611db",
+  "baseline": "471177a2aec01f6479fb70b3fbf5f09d7be69b98",
+  "red": "9 failed, 1 passed in 4.43s",
+  "preseed": "6 failed, 4 passed in 4.96s",
+  "build": "10 passed in 3.81s",
+  "capred": "2 failed, 10 deselected in 1.84s",
+  "cap": "12 passed in 4.21s",
+  "planes": {
+    "revision": "99f23480d2795099ea02b1114b409bd547d11174",
+    "working_tree_parent": "f21bb84b8be2469aa53f1c97a18ba6480bf492c7",
+    "sha256": "41d6e03a9f428e36078ece6aacfbd033545db67f4ec250535773cc6c8c957471"
+  },
+  "motion-fan": {
+    "revision": "b84fce6a91964d810db63a859d6ded71e51e2e7b",
+    "working_tree_parent": "99f23480d2795099ea02b1114b409bd547d11174",
+    "sha256": "7b111318db196268c4e819a1f40ef979744338a403fa414f09b1f6c82257b99f"
+  },
+  "python": {
+    "summary": "288 passed, 5 skipped in 43.60s",
+    "skipped": [
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required"
+    ]
+  },
+  "rust": {
+    "passed": 1157,
+    "failed": 0,
+    "ignored": 4
+  },
+  "ignored": [
+    "tests::diag_porkchop_boundary_edges",
+    "tests::diag_porkchop_fillet_trace",
+    "occt_void_reference_files",
+    "flywheel_hits_target_inertia_with_less_mass"
+  ]
+}

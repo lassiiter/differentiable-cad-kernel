@@ -1,0 +1,13 @@
+diff --git a/crates/vcad-kernel-tessellate/src/opening.rs b/crates/vcad-kernel-tessellate/src/opening.rs
+index 15ab71cf..fcf26cff 100644
+--- a/crates/vcad-kernel-tessellate/src/opening.rs
++++ b/crates/vcad-kernel-tessellate/src/opening.rs
+@@ -699,7 +699,7 @@ fn unequal_strip(
+         if area == 0. {
+             return f64::INFINITY;
+         }
+-        (ax * ax + ay * ay + bx * bx + by * by - ax * bx - ay * by) / area
++        ((ax * ax + ay * ay + bx * bx + by * by - ax * bx - ay * by) / area).powi(4)
+     };
+     // Resolve indistinguishable accumulated costs in traversal order.
+     let better = |cost: f64, best: f64| cost * (1. + 64. * f64::EPSILON * m as f64) < best;

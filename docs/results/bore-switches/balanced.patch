@@ -1,0 +1,81 @@
+diff --git a/crates/vcad-kernel-tessellate/src/opening.rs b/crates/vcad-kernel-tessellate/src/opening.rs
+index 15ab71cf..8495097c 100644
+--- a/crates/vcad-kernel-tessellate/src/opening.rs
++++ b/crates/vcad-kernel-tessellate/src/opening.rs
+@@ -685,6 +685,49 @@ fn unequal_strip(
+     if !radius.is_finite() || radius <= 0. {
+         return None;
+     }
++    let [(x0, y0, r0), (x1, y1, r1)] = circles;
++    let dx = x1 - x0;
++    let dy = y1 - y0;
++    let gap = (dx.hypot(dy) - r0 - r1).max(0.);
++    let pitch = std::f64::consts::FRAC_PI_2 / quarter as f64;
++    // Regularize the near-contact cost in the material frame. A gap
++    // smaller than the normal displacement over a station interval
++    // has a disproportionate effect on near-tied diagonal costs.
++    // Keep lengths homogeneous and use the actual gap for visibility.
++    let nominal = gap.max((r0 + r1) * pitch * pitch);
++    // Interpolate between the two radial spokes bounding the center
++    // direction. A cubic with zero slope at each spoke damps motion
++    // through an aligned station without a discrete angular snap.
++    let spoke = |i| {
++        let q = project(first + i % (4 * quarter));
++        (q.x - x0, q.y - y0)
++    };
++    let cross = |(x, y): (f64, f64)| x * dy - y * dx;
++    let mut shift = (0., 0.);
++    for i in 0..4 * quarter {
++        let a = spoke(i);
++        let b = spoke(i + 1);
++        let (s, t) = (cross(a), -cross(b));
++        if s >= 0. && t >= 0. && s + t > 0. {
++            let w = s / (s + t);
++            let f = w * w * (3. - 2. * w);
++            let x = a.0 + f * (b.0 - a.0);
++            let y = a.1 + f * (b.1 - a.1);
++            let scale = (r0 + r1 + nominal) / x.hypot(y);
++            let weight = (radius * pitch / gap).min(1.);
++            shift = ((x * scale - dx) * weight, (y * scale - dy) * weight);
++            break;
++        }
++    }
++    let side = |i: usize| {
++        if i < first {
++            0.
++        } else if i < first + 4 * quarter {
++            -0.5
++        } else {
++            0.5
++        }
++    };
+     // Minimize the sum of inverse mean ratios in the stock plane.
+     // Up to a fixed factor this is the sum of squared edge lengths
+     // divided by area. It penalizes slivers at either rim even if the
+@@ -692,14 +735,15 @@ fn unequal_strip(
+     let quality_cost = |i: usize, j: usize, k: usize| {
+         let edge = |y: usize| {
+             let e = p[y] - p[i];
+-            (e.dot(u), e.dot(v))
++            let a = side(y) - side(i);
++            (e.dot(u) + a * shift.0, e.dot(v) + a * shift.1)
+         };
+         let ((ax, ay), (bx, by)) = (edge(j), edge(k));
+         let area = (ax * by - ay * bx).abs();
+         if area == 0. {
+             return f64::INFINITY;
+         }
+-        (ax * ax + ay * ay + bx * bx + by * by - ax * bx - ay * by) / area
++        ((ax * ax + ay * ay + bx * bx + by * by - ax * bx - ay * by) / area).powi(3)
+     };
+     // Resolve indistinguishable accumulated costs in traversal order.
+     let better = |cost: f64, best: f64| cost * (1. + 64. * f64::EPSILON * m as f64) < best;
+@@ -737,8 +781,6 @@ fn unequal_strip(
+     // of the gap instead introduces a new switch as the gap changes.
+     // If no complete strip meets this preference, fall back to the
+     // original visibility test. Neither path relaxes orientation.
+-    let [(x0, y0, r0), (x1, y1, r1)] = circles;
+-    let gap = ((x1 - x0).hypot(y1 - y0) - r0 - r1).max(0.);
+     let normal = u.cross(v);
+     let search = |margin: f64| {
+         let visible = |i: usize, j: usize, k: usize| {

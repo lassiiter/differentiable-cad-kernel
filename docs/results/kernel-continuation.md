@@ -3,51 +3,66 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.23 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.24 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 23](bore-costs.md), protocol `1db3299d`, kernel `07587a11`.
-The cost of bridging unequal circular openings now accounts for
-projected triangle shape. All 180 radius cases passed, up from 72.
-The worst fresh volume derivative error fell from 11.33% to 0.13%.
-All 3,640 published edits aligned. Of 1,664 new edits, all were
-valid but 40 changed indices on stock 7 of seed 627841. The previous
-kernel aligned all 1,664. The strict motion target remains open.
-All 204 STEP checks and 71 earlier reports passed. Rust passed
-1,149 tests with four ignored. Python passed 188 with five CUDA
-skips. See [commands](bore-costs.md#reproduce) and [data](bore-costs/).
+[Round 24](bore-switches.md), evaluation `e01dd3ae` and `f5021f1d`,
+implementation `b870a830`. With `require_same_mesh_layout=True`,
+TrustRegionAdam checks both index arrays and face ownership before
+evaluating a trial loss. All 115 previously unsafe proposals took
+shorter steps with the original layout. On 384 independent proposals,
+12 needed bisection and 372 advanced at full length. The guard is
+optional and each step records the number of layout rejections.
+Equal indices alone cannot certify material correspondence.
+Rust passed 1,149 tests with four ignored. The isolated Python
+suite passed 194 with five GPU skips. A concurrent timing failure
+did not recur in isolation. See [commands](bore-switches.md#reproduce) and [data](bore-switches/).
 
 ## Next milestone
 
-1. Reproduce the two failing orders with
-   `python scripts/check_bore_correspondence.py docs/results/bore-costs --audit`.
-   Study the [24 affected stencils](bore-costs/audit-summary.json).
-   In `unequal_strip` distinguish path-cost crossings from changes
-   in visibility and clearance. Compare nearby feasible paths on
-   a wider sample before changing the cost again. Prioritize a
-   general reduction in fresh switches. Retain the strict guards,
-   radius accuracy and [regression sets](../kernel-targets.md#fresh-tessellation-and-local-motion).
-   Reserve seed 375219 until after a candidate commit.
-2. Broaden the work to [open box shells](../kernel-targets.md#open-box-shells).
-   Run `python scripts/validate_shell_faces.py target/shell.json`
-   and `python scripts/probe_shell_replay.py target/motion.json`.
-   The two baseline commands fail with 14/36 complete cases and
-   172/192 aligned edits. Inspect `resolve_face` in
-   `crates/vcad-kernel/src/lib.rs`, node scoping in
-   `dcad-core/src/program.rs`, and shell probes in `dcad-core/src/seed.rs`.
-   Check ambiguity and update the public name example. Preserve
-   seed 683971 until after the shell candidate commit.
-3. The [feature screen](bore-costs.md#development-screen-for-the-next-modeling-task)
-   also retains a third bore refusal. Longer feature histories,
-   thin axial gaps, multi-parameter recovery and external parity
-   remain open. GPU validation needs CUDA and nvdiffrast.
+1. Prioritize [open shells](../kernel-targets.md#open-box-shells).
+   The public normal selector fails on all 12 development boxes.
+   Run `python scripts/validate_shell_faces.py target/shell.json` and
+   `python scripts/probe_shell_replay.py target/motion.json`. Expect
+   14/36 complete cases and 172/192 stable layouts. Diagnose
+   `resolve_face` in `crates/vcad-kernel/src/lib.rs` and scoping in
+   `crates/dcad-core/src/program.rs`. Support a unique oriented planar
+   face. Handle invalid and ambiguous references explicitly. Fix the
+   misleading public name example. Compare fresh and frozen motion,
+   STEP, derivative sources and cost. Keep selector changes distinct
+   from triangulation stability and local probes in `seed.rs`. Run
+   seed 683971 only after a candidate commit.
+2. [Fresh mesh stability](../kernel-targets.md#fresh-tessellation-and-local-motion)
+   remains open. All nine cost alternatives moved switches to
+   earlier stocks. The solver guard protects the loss and leaves
+   geometry unchanged. Retain the two strict failures on stock 7,
+   the wider screens and the 180 passing radius cases. Prefer an
+   explicit material correspondence strategy over more cost tuning.
+   Keep seed 375219 for a new tessellation candidate. The [layout
+   tests](../../tests/test_mesh_layout.py) currently use the actual
+   stock 7 flip to exercise rollback. Preserve that coverage when
+   changing the tessellator.
+3. Deeper histories including a third bore, general curved Boolean
+   operations, multi-step recovery, thin axial gaps and external
+   parity remain open. CUDA and nvdiffrast are needed for the GPU
+   checks.
 
 ## Earlier results
 
+- [Round 23](bore-costs.md), protocol `1db3299d`, kernel `07587a11`.
+  The cost of bridging unequal circular openings now accounts for
+  projected triangle shape. All 180 radius cases passed, up from 72.
+  The worst fresh volume derivative error fell from 11.33% to 0.13%.
+  All 3,640 published edits aligned. Of 1,664 new edits, all were
+  valid but 40 changed indices on stock 7 of seed 627841. The previous
+  kernel aligned all 1,664. The strict motion target remains open.
+  All 204 STEP checks and 71 earlier reports passed. Rust passed
+  1,149 tests with four ignored. Python passed 188 with five CUDA
+  skips. See [commands](bore-costs.md#reproduce) and [data](bore-costs/).
 - [Round 22](bore-rows.md), kernel `a7707845`, protocol `ccf53215`.
   The single-bore wall retains the requested number of rows through
   zero lift. Development improved from 8/24 to 24/24. Seed 842639

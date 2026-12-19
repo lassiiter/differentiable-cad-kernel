@@ -58,7 +58,9 @@ def check(row):
             r = vectors(meta.handle.evaluate_frozen_normals_f64_bytes(u.tolist()))
             edit.update(frozen=valid(measure(q, f, r, a)), frozen_mm=float((q[idx]-ref).abs().max()),
                         position_mm=float((z-q).abs().max()), normal=float((h-r).abs().max()))
-            edit["ok"] = (all(edit[k] for k in ("signature", "faces", "corners", "fresh", "frozen"))
+            edit["same_mesh_layout"] = meta.handle.same_mesh_layout(other.handle)
+            edit["ok"] = (edit["same_mesh_layout"]
+                          and all(edit[k] for k in ("signature", "faces", "corners", "fresh", "frozen"))
                           and max(edit[k] for k in ("fresh_mm", "frozen_mm", "position_mm", "normal")) < 1e-7)
         except Exception as exc:
             edit["error"] = repr(exc)[:400]

@@ -1,0 +1,33 @@
+diff --git a/tests/test_bicubic_cuts.py b/tests/test_bicubic_cuts.py
+index c4f6acb7..6b18fc17 100644
+--- a/tests/test_bicubic_cuts.py
++++ b/tests/test_bicubic_cuts.py
+@@ -468,3 +468,28 @@ def test_bore_radius_edit_keeps_volume_derivative(large, small, gap, index, reve
+             volumes.append(value)
+         derivative = (volumes[0]-volumes[1])/(2*h)
+         torch.testing.assert_close(derivative, native, atol=1e-6, rtol=1e-7)
++
++
++@pytest.mark.parametrize("reverse", [False, True])
++def test_unequal_rim_diagonal_under_center_and_radius_edits(reverse):
++    # The competing diagonals have nearly equal summed inverse mean
++    # ratios even though one leaves a thinner triangle on the small rim.
++    m = dc.Model()
++    d = 0.939516803951933
++    values = [6.-d, 5.+d, 2.0496826943815183, 6.+d, 5.-d, 0.6072318674522408]
++    params = [m.param(k, v) for k, v in zip("x y r u v s".split(), values, strict=True)]
++    stock = m.bicubic_block(12., 10., 8., [2.]*4)
++    for i in ((3, 0) if reverse else (0, 3)):
++        x, y, radius = params[i:i+3]
++        stock = stock.difference(m.cylinder(radius, 30.).translate(x, y, -5.))
++    p = m.compile(stock)
++    base = p.capture(values, circle_segments=24)
++    for i in range(len(values)):
++        for step in (-1e-5, 1e-5):
++            edit = values.copy()
++            edit[i] += step
++            other = p.capture(edit, circle_segments=24)
++            assert base.triangles_u32_bytes() == other.triangles_u32_bytes()
++            assert base.attr_triangles_u32_bytes() == other.attr_triangles_u32_bytes()
++            torch.testing.assert_close(vectors(base.evaluate_frozen_f64_bytes(edit)),
++                                       vectors(other.vertices_f64_bytes()), atol=1e-7, rtol=0.)

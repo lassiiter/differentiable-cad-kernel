@@ -1,4 +1,4 @@
-# Kernel development targets v1.23
+# Kernel development targets v1.24
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -36,7 +36,8 @@ discretization boundary exposed by the independent confirmation.
 Version 1.22 records the single-bore results and specifies further
 checks at the two-bore cost boundary. Version 1.23 records the
 radius results, an independent index regression and the first
-open-shell comparison.
+open-shell comparison. Version 1.24 adds a wider layout comparison
+and a separate solver requirement for losses that use mesh indices.
 
 ## What counts as success
 
@@ -67,6 +68,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Replay near contact | Catch invalid reuse when the moving rim crosses a material band. Preserve derivatives inside each smooth regime. | [Replay study](results/opening-replay.md) eliminated four inversions and passed 256 independent replay directions. Some wider stocks require recapture or differ from a fresh grid. |
 | Rotated f32 grids | Require positive projected roof triangles as well as closure and correct winding after storing coordinates in single precision. | [Rotated mesh study](results/rotated-mesh.md) passed 56/56 published and 64/64 independent meshes. High aspect ratios remain a limitation. |
 | Repeated Boolean features | Add a second separated through cut while preserving the first trim, adjoints and STEP output. | [Two squares](results/paired-squares.md) passed all 38 ordered evaluations. [Mixed openings](results/mixed-openings.md) passed both orders and both spatial assignments on the development stocks. [Two circular openings](results/two-bores.md) passed both orders on all development stocks. [Diagonal bores](results/diagonal-bores.md) passed all 42 angle cases and 32 independent orders. [Rim correspondence](results/bore-correspondence.md) passed 312/312 local edits at 0.001 mm. [Clearance-aware diagonals](results/bore-diagonals.md) resolved four recaptures. The [quality cost](results/bore-costs.md) passed 180/180 radius tests but changed 40/1,664 independent edit layouts. |
+| Indexed loss | Reject incompatible trial meshes before evaluating an indexed loss and preserve full steps for stable controls. | [Layout guard](results/bore-switches.md) protected 115 known and 384 independent proposals. Continuous fresh indexing and multi-step recovery remain open. |
 | Open shells | Select a unique planar face, retain the cavity and outward normals during edits, verify volume, centroid and derivatives. | [Initial screen](results/bore-costs.md#development-screen-for-the-next-modeling-task) completed 14/36 checks. A normal alone failed on all 12 boxes. |
 | Modeling breadth | Record supported domains for extrusions, revolutions, curved Booleans, fillets, chamfers, offset shells, sweeps, lofts and freeform NURBS. Separate exact, sampled and unsupported paths. | Audit the Rust operation, Python entry point, derivative path and export for each family. The historical [fidelity matrix](boolean-fidelity-matrix.md) describes representation and cannot certify correctness. |
 | Robustness | Require zero silent invalid successes across deterministic stress cases and held-out edits. Include tangencies, coincident geometry, near-degeneracy, small features, thin walls, scale and pose changes. | Record first divergence, topology events and reproducible minimized examples. |

@@ -1,0 +1,61 @@
+diff --git a/crates/vcad-kernel-tessellate/src/opening.rs b/crates/vcad-kernel-tessellate/src/opening.rs
+index 15ab71cf..44ff5661 100644
+--- a/crates/vcad-kernel-tessellate/src/opening.rs
++++ b/crates/vcad-kernel-tessellate/src/opening.rs
+@@ -685,6 +685,29 @@ fn unequal_strip(
+     if !radius.is_finite() || radius <= 0. {
+         return None;
+     }
++    let [(x0, y0, r0), (x1, y1, r1)] = circles;
++    let dx = x1 - x0;
++    let dy = y1 - y0;
++    let gap = (dx.hypot(dy) - r0 - r1).max(0.);
++    let pitch = std::f64::consts::FRAC_PI_2 / quarter as f64;
++    let support = (first..first + 4 * quarter)
++        .map(|i| {
++            let pt = project(i);
++            (pt.x - x0, pt.y - y0)
++        })
++        .max_by(|a, b| (a.0 * dx + a.1 * dy).total_cmp(&(b.0 * dx + b.1 * dy)))?;
++    let nominal = gap.max((r0 + r1) * pitch * pitch);
++    let factor = (r0 + r1 + nominal) / support.0.hypot(support.1);
++    let shift = (factor * support.0 - dx, factor * support.1 - dy);
++    let side = |i: usize| {
++        if i < first {
++            0.
++        } else if i < first + 4 * quarter {
++            -0.5
++        } else {
++            0.5
++        }
++    };
+     // Minimize the sum of inverse mean ratios in the stock plane.
+     // Up to a fixed factor this is the sum of squared edge lengths
+     // divided by area. It penalizes slivers at either rim even if the
+@@ -692,14 +715,15 @@ fn unequal_strip(
+     let quality_cost = |i: usize, j: usize, k: usize| {
+         let edge = |y: usize| {
+             let e = p[y] - p[i];
+-            (e.dot(u), e.dot(v))
++            let a = side(y) - side(i);
++            (e.dot(u) + a * shift.0, e.dot(v) + a * shift.1)
+         };
+         let ((ax, ay), (bx, by)) = (edge(j), edge(k));
+         let area = (ax * by - ay * bx).abs();
+         if area == 0. {
+             return f64::INFINITY;
+         }
+-        (ax * ax + ay * ay + bx * bx + by * by - ax * bx - ay * by) / area
++        ((ax * ax + ay * ay + bx * bx + by * by - ax * bx - ay * by) / area).powi(2)
+     };
+     // Resolve indistinguishable accumulated costs in traversal order.
+     let better = |cost: f64, best: f64| cost * (1. + 64. * f64::EPSILON * m as f64) < best;
+@@ -737,8 +761,6 @@ fn unequal_strip(
+     // of the gap instead introduces a new switch as the gap changes.
+     // If no complete strip meets this preference, fall back to the
+     // original visibility test. Neither path relaxes orientation.
+-    let [(x0, y0, r0), (x1, y1, r1)] = circles;
+-    let gap = ((x1 - x0).hypot(y1 - y0) - r0 - r1).max(0.);
+     let normal = u.cross(v);
+     let search = |margin: f64| {
+         let visible = |i: usize, j: usize, k: usize| {

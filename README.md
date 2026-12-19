@@ -79,6 +79,28 @@ The [ordinary f32 mesher](docs/results/rotated-mesh.md) chooses triangles
 using the rounded positions. A direct cast of the differentiable mesh
 skips that check and can [lose orientation](docs/results/opening-replay.md#ordinary-meshes).
 
+### Fitting a loss that uses mesh indices
+
+A B-rep can keep the same topology while a fresh mesh changes a
+diagonal. If a loss uses particular mesh indices, enable the
+[layout check](docs/results/bore-switches.md#protecting-an-indexed-loss)
+on the optimizer.
+
+```python
+optimizer = dc.TrustRegionAdam(program, require_same_mesh_layout=True)
+result = optimizer.optimize(theta, loss_fn)
+rejections = sum(step.layout_rejections for step in result.history)
+```
+
+The optimizer halves a trial step that changes mesh connectivity
+before evaluating the trial loss. If it exhausts the attempts, it
+restores the previous parameters. The option defaults to false.
+For manual checks, call `a.same_mesh_layout(b)` on two handles from
+`program.capture`. This compares the program instance, settings,
+topology, vertex and normal counts, both index arrays and triangle
+face ownership. Equal layouts alone cannot guarantee material
+correspondence. A handle still belongs to its original parameters.
+
 ## Historical benchmarks
 
 The following measurements were recorded on an RTX 2080 SUPER (Windows, Python 3.12, Rust 1.97).

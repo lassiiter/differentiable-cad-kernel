@@ -1,0 +1,42 @@
+{
+  "revision": "b870a830e8c902372291a5b901671be5d5d9beed",
+  "extension": "python/dcad/_dcad.abi3.so",
+  "rust": {
+    "passed": 1149,
+    "failed": 0,
+    "ignored": 4
+  },
+  "ignored": [
+    "tests::diag_porkchop_boundary_edges",
+    "tests::diag_porkchop_fillet_trace",
+    "occt_void_reference_files",
+    "flywheel_hits_target_inertia_with_less_mass"
+  ],
+  "sha256": "b87e873b09c3d1792d0b66d14014decfe12829109bb92f0fd449423a36693be6",
+  "concurrent": {
+    "summary": "1 failed, 193 passed, 5 skipped in 96.19s (0:01:36)",
+    "skipped": [
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required"
+    ],
+    "errors": [
+      "______ test_sprint4a_sketch_arcs_holes_selective_fillets_patterns_frames _______",
+      ">       assert meta4.backward_timing_ms[\"synthesis_ms\"] < 10.0",
+      "E       assert 11.179481 < 10.0"
+    ]
+  },
+  "isolated": {
+    "summary": "194 passed, 5 skipped in 26.47s",
+    "skipped": [
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required"
+    ],
+    "errors": []
+  }
+}

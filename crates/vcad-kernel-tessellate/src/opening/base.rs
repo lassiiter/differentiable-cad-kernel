@@ -255,7 +255,8 @@ pub(super) fn remove_slivers(p: &[Point3], m: usize, triangles: &mut [Triangle])
     // spatial coordinates or the order of local diagonal exchanges.
     for t in triangles.iter_mut() {
         let first = if t[0] < t[1] { 0 } else { 1 };
-        t.rotate_left(if t[first] < t[2] { first } else { 2 });
+        let offset = if t[first] < t[2] { first } else { 2 };
+        t.rotate_left(offset);
     }
     triangles.sort_unstable();
 }

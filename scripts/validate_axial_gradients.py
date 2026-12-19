@@ -48,7 +48,7 @@ def check(x, reverse):
     return check_program(model(x, reverse), x, 1)
 
 
-def check_program(p, x, height_sign, steps=(1e-5, 5e-6)):
+def check_program(p, x, height_sign, steps=(1e-5, 5e-6), volume_check=volume_error):
     """Use -1 for the complement of the portion inside the tool."""
     theta = p.initial_theta(dtype=torch.float64, requires_grad=True)
 
@@ -59,8 +59,8 @@ def check_program(p, x, height_sign, steps=(1e-5, 5e-6)):
 
     v, f, n, meta = sample(theta)
     handle = meta.handle
-    vol32, dh32 = volume_error(x, theta, v, f, 32, height_sign)
-    vol64, dh64 = volume_error(x, theta, *sample(theta, 64)[:2], 64, height_sign)
+    vol32, dh32 = volume_check(x, theta, v, f, 32, height_sign)
+    vol64, dh64 = volume_check(x, theta, *sample(theta, 64)[:2], 64, height_sign)
     gen = torch.Generator().manual_seed(8)
     w, k = [torch.randn(u.shape, dtype=u.dtype, generator=gen)/len(u) for u in (v, n)]
 

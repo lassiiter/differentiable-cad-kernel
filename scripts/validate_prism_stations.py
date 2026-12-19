@@ -5,6 +5,7 @@ import hashlib
 import itertools
 import json
 from pathlib import Path
+import random
 import subprocess
 
 import numpy as np
@@ -16,7 +17,17 @@ from probe_prism_slide import vectors
 from validate_opening_replay import measure, valid
 
 
-def cases():
+SEED = 683729
+
+
+def cases(confirmation=False):
+    if confirmation:
+        rng = random.Random(SEED)
+        for i in range(24):
+            yield dict(id=i, hole=i%2 == 1, tilted=True, reverse=i%4 >= 2,
+                       scale=10**rng.uniform(-1, 2), angle=rng.uniform(-150., 150.),
+                       bend=(-1 if i%3 == 0 else 1)*10**rng.uniform(-8, -5))
+        return
     for i, (hole, tilted, reverse, scale, bend) in enumerate(itertools.product(
             (False, True), (False, True), (False, True), (.1, 1., 100.), (0., 1e-6, 1e-4))):
         yield dict(id=i, hole=hole, tilted=tilted, reverse=reverse, scale=scale, bend=bend)
@@ -33,7 +44,7 @@ def check(r):
     box = [(-2*s, -2*s), (12*s, -2*s), (12*s, 9*s), (-2*s, 9*s)]
     delta = np.array([.7 if r["tilted"] else 0., -.3 if r["tilted"] else 0., -8. if r["reverse"] else 8.])*s
     solid = m.extrude(box if r["hole"] else profile, delta.tolist(), holes=[profile] if r["hole"] else [])
-    angle = 29. if r["tilted"] else 0.
+    angle = r.get("angle", 29. if r["tilted"] else 0.)
     if angle:
         solid = solid.rotate(0., 0., angle)
     p = m.compile(solid)
@@ -91,10 +102,13 @@ def passed(r):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
+    parser.add_argument("--confirmation", action="store_true")
     args = parser.parse_args()
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=[])
-    for row in cases():
+    if args.confirmation:
+        report["seed"] = SEED
+    for row in cases(args.confirmation):
         try:
             row["ok"] = check(row)
         except Exception as exc:

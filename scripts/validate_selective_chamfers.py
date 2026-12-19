@@ -22,8 +22,8 @@ SEED = 593821
 SIDES = list(itertools.product((0, 1), repeat=2))
 
 
-def fixtures(reserved=False):
-    rng = random.Random(SEED)
+def fixtures(reserved=False, seed=SEED):
+    rng = random.Random(seed)
     for rep, axis, side in itertools.product(range(2 if reserved else 1), range(3), [*SIDES, None]):
         for d in ((None,) if reserved else (.25, 1.25, 3.9)):
             x = [12., 10., 8., d, 0., 0., 0., 0., 0.]

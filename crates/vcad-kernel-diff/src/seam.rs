@@ -1223,6 +1223,7 @@ pub fn evaluate_with_sensitivity(
 
     let mut positions = Vec::with_capacity(plan.nodes.len());
     let mut velocities = Vec::with_capacity(plan.nodes.len());
+    let axial = crate::band::AxialFrame::new(brep);
     for (i, recipe) in plan.nodes.iter().enumerate() {
         match *recipe {
             NodeRecipe::Ruling { .. } | NodeRecipe::DiskCenter { .. } => {
@@ -1258,7 +1259,9 @@ pub fn evaluate_with_sensitivity(
                 let (p, mut vel) =
                     lifted[&face].evaluate_with_velocity(vcad_kernel_math::Point2::new(u, v));
                 if let NodeRecipe::AxialTorus { uv, fraction, .. } = *recipe {
-                    let motion = crate::band::AxialMotion::new(brep, uv, fraction)?;
+                    let motion = axial.as_ref()
+                        .ok_or(vcad_kernel_tessellate::frozen::FrozenError::RecipeOutOfRange)?
+                        .at(uv, fraction);
                     vel += motion.velocity(seeding);
                 }
                 if let NodeRecipe::TangentBand(band) = *recipe {

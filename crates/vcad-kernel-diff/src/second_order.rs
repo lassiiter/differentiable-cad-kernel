@@ -355,6 +355,7 @@ pub fn evaluate_with_second_derivative(
     let mut velocities = Vec::with_capacity(plan.nodes.len());
     let mut accelerations = Vec::with_capacity(plan.nodes.len());
 
+    let axial = crate::band::AxialFrame::new(brep);
     for (i, recipe) in plan.nodes.iter().enumerate() {
         match *recipe {
             NodeRecipe::Ruling { .. } | NodeRecipe::DiskCenter { .. } => {
@@ -401,7 +402,9 @@ pub fn evaluate_with_second_derivative(
                 }
                 let (p, mut vx, mut ax) = lifted[&face].evaluate_with_acceleration(uv);
                 if let NodeRecipe::AxialTorus { uv, fraction, .. } = *recipe {
-                    let motion = crate::band::AxialMotion::new(brep, uv, fraction)?;
+                    let motion = axial.as_ref()
+                        .ok_or(vcad_kernel_tessellate::frozen::FrozenError::RecipeOutOfRange)?
+                        .at(uv, fraction);
                     ax += motion.second(vel, acc);
                     vx += motion.velocity(vel);
                 }

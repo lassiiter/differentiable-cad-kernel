@@ -287,32 +287,26 @@ enum ClosureMotion {
     Cylinder,
 }
 
-/// Additional motion along the tube meridian. The fixed-UV lift already
-/// accounts for changes of support, orientation and both radii.
-pub(crate) struct AxialMotion {
+/// Shared by all nodes of one evaluation. Resolve the supporting faces,
+/// frame and chord once, even for a highly refined meridian grid.
+pub(crate) struct AxialFrame {
     closure: ClosureMotion,
     wall: usize,
     cap: usize,
-    tangent: Vec3,
-    radial: Vec3,
-    fraction: f64,
+    axis: Vec3,
+    x: Vec3,
+    y: Vec3,
     radius: f64,
     height: f64,
     span: f64,
 }
 
-impl AxialMotion {
-    pub(crate) fn new(
-        b: &BRepSolid,
-        uv: vcad_kernel_math::Point2,
-        fraction: f64,
-    ) -> Result<Self, DiffError> {
-        let (c, wall, cap) =
-            TorusBand::from_solid(&b.topology, &b.geometry).ok_or(FrozenError::RecipeOutOfRange)?;
+impl AxialFrame {
+    pub(crate) fn new(b: &BRepSolid) -> Option<Self> {
+        let (c, wall, cap) = TorusBand::from_solid(&b.topology, &b.geometry)?;
         let t = c.wall;
         let axis = *t.axis.as_ref();
         let x = *t.ref_dir.as_ref();
-        let ray = x * uv.x.cos() + axis.cross(x) * uv.x.sin();
         let radius = t.minor_radius;
         let closure = match c.closure {
             BandClosure::Plane(p) => ClosureMotion::Plane {
@@ -321,13 +315,13 @@ impl AxialMotion {
             },
             BandClosure::Cylinder(_) => ClosureMotion::Cylinder,
         };
-        Ok(Self {
+        Some(Self {
             closure,
             wall: b.topology.faces[wall].surface_index,
             cap: b.topology.faces[cap].surface_index,
-            tangent: (axis * uv.y.cos() - ray * uv.y.sin()) * radius,
-            radial: (ray * uv.y.cos() + axis * uv.y.sin()) * radius,
-            fraction,
+            axis,
+            x,
+            y: axis.cross(x),
             radius,
             height: c.height,
             span: ((radius - c.height) * (radius + c.height)).sqrt(),
@@ -369,43 +363,68 @@ impl AxialMotion {
         (dh - self.height * self.tube_rate(s) / self.radius) / self.span
     }
 
+    pub(crate) fn at(&self, uv: vcad_kernel_math::Point2, fraction: f64) -> AxialMotion<'_> {
+        let (su, cu) = uv.x.sin_cos();
+        let (sv, cv) = uv.y.sin_cos();
+        let ray = self.x * cu + self.y * su;
+        AxialMotion {
+            frame: self,
+            tangent: (self.axis * cv - ray * sv) * self.radius,
+            radial: (ray * cv + self.axis * sv) * self.radius,
+            fraction,
+        }
+    }
+}
+
+/// Additional motion along the tube meridian. The fixed-UV lift already
+/// accounts for changes of support, orientation and both radii.
+pub(crate) struct AxialMotion<'a> {
+    frame: &'a AxialFrame,
+    tangent: Vec3,
+    radial: Vec3,
+    fraction: f64,
+}
+
+impl AxialMotion<'_> {
     pub(crate) fn velocity(&self, s: &ParamSeeding) -> Vec3 {
-        self.tangent * (self.fraction * self.rate(s))
+        self.tangent * (self.fraction * self.frame.rate(s))
     }
 
     pub(crate) fn pullback(&self, cots: &mut BTreeMap<usize, SurfaceCotangent>, force: Vec3) {
-        let g = self.fraction * force.dot(self.tangent) / self.span;
-        let cap = cots.entry(self.cap).or_default();
-        match self.closure {
+        let g = self.fraction * force.dot(self.tangent) / self.frame.span;
+        let cap = cots.entry(self.frame.cap).or_default();
+        match self.frame.closure {
             ClosureMotion::Cylinder => {
                 cap.radius += g;
-                cots.entry(self.wall).or_default().torus_major -= g;
+                cots.entry(self.frame.wall).or_default().torus_major -= g;
             }
             ClosureMotion::Plane { n, offset } => {
                 cap.translate += n * g;
                 cap.rotate += n.cross(offset) * g;
-                cots.entry(self.wall).or_default().translate -= n * g;
+                cots.entry(self.frame.wall).or_default().translate -= n * g;
             }
         }
-        cots.entry(self.wall).or_default().torus_minor -= g * self.height / self.radius;
+        cots.entry(self.frame.wall).or_default().torus_minor -=
+            g * self.frame.height / self.frame.radius;
     }
 
     pub(crate) fn second(&self, vel: &ParamSeeding, acc: &ParamSeeding) -> Vec3 {
-        let curvature = match self.closure {
+        let curvature = match self.frame.closure {
             ClosureMotion::Cylinder => 0.,
             ClosureMotion::Plane { n, offset } => {
-                let omega = rotation(vel, self.cap);
+                let omega = rotation(vel, self.frame.cap);
                 let dn = omega.cross(n);
-                let relative = translation(vel, self.cap) - translation(vel, self.wall);
+                let relative = translation(vel, self.frame.cap) - translation(vel, self.frame.wall);
                 2. * dn.dot(relative) + omega.cross(dn).dot(offset)
             }
         };
-        let dr = self.tube_rate(vel) / self.radius;
-        let da = self.rate(vel);
-        let dda = self.rate(acc) - 2. * dr * da + (curvature + self.height * da * da) / self.span;
+        let dr = self.frame.tube_rate(vel) / self.frame.radius;
+        let da = self.frame.rate(vel);
+        let dda = self.frame.rate(acc) - 2. * dr * da
+            + (curvature + self.frame.height * da * da) / self.frame.span;
         let dv = self.fraction * da;
         self.tangent * (self.fraction * dda + 2. * dr * dv)
-            + rotation(vel, self.wall).cross(self.tangent) * (2. * dv)
+            + rotation(vel, self.frame.wall).cross(self.tangent) * (2. * dv)
             - self.radial * (dv * dv)
     }
 }

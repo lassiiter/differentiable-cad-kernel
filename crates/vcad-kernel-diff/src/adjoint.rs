@@ -674,6 +674,7 @@ pub fn evaluate_with_pullback(
         ];
         crate::rim::scatter(s, wall, ends, weights.to_mut(), cots.entry(idx).or_default())?;
     }
+    let axial = crate::band::AxialFrame::new(brep);
     for (i, recipe) in plan.nodes.iter().enumerate() {
         let w = weights[i];
         match *recipe {
@@ -745,7 +746,9 @@ pub fn evaluate_with_pullback(
                 let (p, vx) = basis_velocity(0)?;
                 anchor_check(i, &p, &plan.base_positions[i])?;
                 if let NodeRecipe::AxialTorus { uv, fraction, .. } = *recipe {
-                    let motion = crate::band::AxialMotion::new(brep, uv, fraction)?;
+                    let motion = axial.as_ref()
+                        .ok_or(vcad_kernel_tessellate::frozen::FrozenError::RecipeOutOfRange)?
+                        .at(uv, fraction);
                     motion.pullback(&mut cots, w);
                 }
                 if let NodeRecipe::TangentBand(band) = *recipe {

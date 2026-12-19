@@ -29,7 +29,11 @@ def measure(prepare, call):
 def profile(count):
     m = dc.Model()
     theta = [.5/count]*count
-    k = sum(m.param(f"k{i}", v) for i, v in enumerate(theta))
+    # A left-associated sum of 128 terms exceeds the JSON recursion limit.
+    terms = [m.param(f"k{i}", v) for i, v in enumerate(theta)]
+    while len(terms) > 1:
+        terms = [a+b for a, b in zip(terms[::2], terms[1::2], strict=True)]
+    k = terms[0]
     base = [(-3., -2.), (3., -2.), (3., 2.), (-3., 2.)]
     upper = [(2*x-k*y, 2*y+k*x) for x, y in base]
     p = m.compile(m.loft([dict(points=base), dict(points=upper, origin=(0., 0., 10.))]))

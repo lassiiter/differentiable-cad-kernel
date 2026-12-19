@@ -1,4 +1,4 @@
-# Kernel development targets v1.63
+# Kernel development targets v1.64
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -117,6 +117,8 @@ Version 1.62 records [reconstructed cylinder trims](results/cross-drill.md)
 and defines the material-angle derivative gate.
 Version 1.63 records [transverse drill gradients](results/cross-motion.md),
 including mixed and reserved motions, and defines the alignment gate.
+Version 1.64 records [cap crossing stability](results/cross-layout.md)
+and defines thin-wall construction and motion checks.
 
 ## What counts as success
 
@@ -1619,6 +1621,39 @@ sides of the stock seam and additional rotations and cap stations
 independently. Keep the thin-wall cases and coarse separated
 failures visible. Recheck the combined development and reserved
 motions, STEP and the existing blend and parallel controls.
+
+[Round 64](results/cross-layout.md) passes all 16 aligned stencils
+and all 48 STEP routes for the edited cases. Keep these and the
+rotated and scaled checks as regression data. The two derivative
+steps sample a local neighborhood. The mesh can still change at
+other parameter values.
+
+#### Thin walls on a transverse drill
+
+Resolve the four refusals at |Y| = 3.4999 mm for radius 1.5 mm
+in the 5 mm stock. Start with the existing [programs](../scripts/validate_cross_drill.py).
+Keep both offset signs and both axial directions. Trace available cap
+stations between opposing patch extrema. For each of 0.01, 0.003,
+0.001, 0.0003 and 0.0001 mm radial clearance, check the original
+placement and rotations of the tool around the stock axis by half
+a stock interval and 17°. Check both signs and directions at every
+placement. Count every refusal. Exercise exact internal contact
+separately. Do not bridge a physical opening, alter the requested
+dimensions or infer disjointness from missing intersection samples.
+
+Require one valid solid, shared directed edges, two complete
+intersection rings, the prior STEP support and volume limits and
+closed oriented meshes at both resolutions. Retain direct and
+captured STEP reimport and independent integrated volume. Inspect
+the thinnest ligament in the B-rep and the mesh independently.
+Report construction and motion separately. Keep the 1% mesh slope
+gate and all existing velocity, pullback and replay gates. Record
+central differences at 5e−6 and 1e−6 mm even if truncation error
+exceeds the velocity tolerance near tangency. Use the fixed-angle
+analytic derivative and a step convergence study to distinguish
+finite difference error from incorrect correspondence. Keep local
+and full fallback counts and all prior alignment and mixed probes,
+blend and parallel controls and the four coarse separated misses.
 
 ### Polygon extrusion and cap closure
 

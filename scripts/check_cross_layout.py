@@ -3,14 +3,30 @@
 import argparse
 from collections import Counter
 import gzip
+from itertools import product
 import json
 from pathlib import Path
+from statistics import median
 
 from check_bore_study import require
 from check_cross_drill import smooth_volume
 from check_cross_motion import check as regression
 from probe_cross_drill_motion import analytical, slope, valid
 from validate_cross_layout import cases
+
+
+def motion_summary(label, rows):
+    built = [m for m in rows if "mesh" in m]
+    require(all(m["ok"] and analytical(m["seeding"]) for m in built), label)
+    stencils = [q for m in built for q in m["probes"]]
+    ends = [e for q in stencils for e in q["ends"]]
+    require(all(e["layout"] and e["signature"] and valid(e["mesh"]) and valid(e["replay"])
+                and max(e["position"], e["normal"]) < 1e-7 for e in ends), label)
+    print(label, "states", len(built), "signed edits", len(ends),
+          "max slope error", max(m["slope_error"] for m in built))
+    for name in ("velocity", "position", "normal"):
+        errors = sorted(max(q[k][name] for k in ("fresh", "frozen")) for q in stencils)
+        print(name, "median / p95 / max", median(errors), errors[int(.95*len(errors))], errors[-1])
 
 
 def check(folder):
@@ -73,6 +89,25 @@ def check(folder):
                 require(all(max(q[k].values()) < 1e-6 for k in ("fresh", "frozen")), key)
                 counts["stencils"] += 1
     print("cap crossings", dict(counts))
+    motion_summary("original", other["rows"])
+    motion_summary("crossings", [m for row in data["rows"] for m in row["motions"]])
+
+    scaled = load("scale")
+    for key in ("revision", "extension"):
+        require(data[key] == scaled[key], key)
+    for conf, r in zip(product((.25, .5, 2., 4.), (1, -1), (1, -1)), scaled["rows"], strict=True):
+        require(conf == (r["scale"], r["direction"], r["side"]), conf)
+        require(r["ok"] and valid(r["mesh"]) and analytical(r["seeding"]) and
+                max(r["mesh_error"], r["slope_error"]) < .01, conf)
+        step = r["step"]
+        require(step["valid"] and step["shared"] and step["volume_rel"] < 1e-8
+                and step["max_mm"] < 1e-6, conf)
+        for h, q in zip((1e-6, 5e-6), r["probes"], strict=True):
+            require(q["ok"] and q["h"] == h*conf[0] and max(q["errors"]) < 1e-6, conf)
+            require(len(q["ends"]) == 2 and all(
+                e["signature"] and e["layout"] and valid(e["mesh"]) and valid(e["replay"])
+                and max(e["position"], e["normal"]) < 1e-7 for e in q["ends"]), conf)
+    print("scaled crossings", len(scaled["rows"]))
 
 
 if __name__ == "__main__":

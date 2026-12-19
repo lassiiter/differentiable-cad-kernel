@@ -1,8 +1,9 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
-The [cross-drill motion study](cross-motion.md) passes all 88 comparable radius stencils and 512 combined gradient checks. Sixteen stencils at exact cap alignment still change layout or fail construction.
-The [cross-drill study](cross-drill.md) fixes the four original STEP trim failures. All 90 accepted imports pass. Four thin-wall cases still refuse construction, and 88 comparable radius probes show incorrect motion along the trim.
+The [cap alignment study](cross-layout.md) stabilizes all 16 previously failing radius stencils. All 360 expanded STEP imports and 96 motion checks pass. Four thin-wall configurations still refuse construction.
+The [cross-drill motion study](cross-motion.md) passes all 88 comparable radius stencils and 512 combined gradient checks. At that revision sixteen stencils at exact cap alignment still changed layout or failed construction.
+The [cross-drill study](cross-drill.md) fixes the four original STEP trim failures. All 90 accepted imports pass. At that revision four thin-wall cases refused construction and 88 comparable radius probes showed incorrect motion along the trim.
 The [continuous volume study](joined-volume.md) passes 17,464 native derivative checks and four calibrated radius fits on the optional joined path. The [perpendicular drilling screen](joined-volume.md#perpendicular-drilling-screen) found four ordinary STEP exports with straight trims up to 0.000978 mm off their cylindrical supports.
 The [optional joined capture API](joined-api.md) accepts all 128 placement variants, up from 16, with 3,136 matching gradient columns and 128 valid fitted STEP imports. Ordinary exact dispatch is unchanged.
 The [reserved joined-bore study](joined-reserved.md) passes all 128 height fits, 256 STEP imports and 3,776 independent gradient checks across 32 new pairs. Coarse meshes still miss 32 stock radius slopes. Ordinary near-contact differences and public admission remain open.

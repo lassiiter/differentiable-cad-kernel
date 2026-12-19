@@ -3,37 +3,36 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.63 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.64 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 63](cross-motion.md), code `51eb0139` on `f45c3477`,
-restored the angular motion of verified cross-drill samples
-and stabilized the end cap layout. All 88 comparable radius
-checks and 512 combined checks pass, including 384 reserved.
-The 172 prior controls pass. The worst mesh slope error against
-the continuous volume reference increased to 0.510%, within
-the 1% gate. Use the default CPU build and [commands](cross-motion.md#reproduction).
-See the [manifest](cross-motion/suites.json) and run
-`python scripts/check_cross_motion.py docs/results/cross-motion`.
+[Round 64](cross-layout.md), code `b3a94578` on `d99a86b7`,
+stabilized all 16 aligned radius stencils and restored two
+refused edits. The 120 built radius stencils, 512 combined
+checks and 172 prior controls pass. The expanded set passes
+360 STEP imports and 96 motion checks. All 16 scaled programs
+pass at 48 segments. The worst original mesh slope discrepancy
+fell to 0.300%. Use the default CPU build and
+[reproduction commands](cross-layout.md#reproduction).
+See the [manifest](cross-layout/suites.json) and run
+`python scripts/check_cross_layout.py docs/results/cross-layout`.
 
 ## Next milestone
 
-1. [Cap alignment](../kernel-targets.md#cap-alignment-on-a-transverse-drill).
-   All 16 aligned radius stencils miss at |Y| = 1.5. Reproduce
-   `scripts/probe_cross_layout.py`. Shrinking the +X tool at
-   Y = 1.5 by either 1e−6 or 5e−6 mm hits `WatertightnessSwap`.
-   The other 14 solids pass STEP, but their correspondence is
-   unstable. Trace the full-wrap angular branch, patch margin
-   and existing cap stations selected at both extrema in
-   `split_cylindrical_face_by_patch`. Require all 16 builds and
-   all 16 derivative stencils. Retain the 104 passing radius
-   stencils, both STEP routes, combined motions and prior controls.
-   Four 0.0001 mm ligaments and four coarse separated volume
-   checks still miss. Preserve real topology change detection.
+1. [Thin walls](../kernel-targets.md#thin-walls-on-a-transverse-drill).
+   At |Y| = 3.4999 mm the two opposing openings leave 0.0001 mm
+   of stock. All four cases still hit `WatertightnessSwap`.
+   Inspect the angular gap between extrema and the shared cap
+   stations in `freeze_circle_loops` and `transverse::split_wall`.
+   Reproduce at additional clearances and placements. Measure
+   the mesh ligament and B-rep separately. Keep the original
+   central steps, test convergence and use the analytic velocity
+   where near-tangent curvature magnifies truncation error. Four
+   coarse separated volume checks remain open.
 2. Keep the optional joined measurements and mesh slopes
    separate. The initial and reserved cohorts are regression
    data. Coarse slope bias, ordinary near-contact misses and
@@ -59,6 +58,9 @@ See the [manifest](cross-motion/suites.json) and run
 
 ## Earlier results
 
+- [Round 63](cross-motion.md), code `51eb0139`, restored motion
+  of 88 comparable radius stencils and passed 512 combined
+  gradient checks including 384 previously reserved.
 - [Round 62](cross-drill.md), code `933f9e7f`, fixed four
   transverse STEP failures. All 90 accepted imports passed.
 - [Round 61](joined-volume.md), code `b434e382`, added continuous

@@ -1,0 +1,56 @@
+{
+  "candidate": "b3a94578cf6fe9b69227eade86721ed6bee9a745",
+  "baseline": "d99a86b74fdfe44d01a270461252825236fdb5f6",
+  "baseline_extension": "bd05d7e94c1d288a09e7bfb1f9daaf6acc0497147379930102026bcacc3af640",
+  "extension": "b9877a7e2558e930ccfe19dee417a0e834ee4c63777684883b227c1ddf3a0896",
+  "cadquery": "2.8.0",
+  "torch": "2.16.0+cpu",
+  "scipy": "1.18.1",
+  "numpy": "2.5.5",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "python": "3.12.14",
+  "default_rust": {
+    "passed": 1170,
+    "ignored": [
+      "test tests::diag_porkchop_boundary_edges ... ignored",
+      "test tests::diag_porkchop_fillet_trace ... ignored",
+      "test occt_void_reference_files ... ignored, requires CadQuery STEP fixtures and DCAD_OCCT_VOID_REFERENCE",
+      "test flywheel_hits_target_inertia_with_less_mass ... ignored, perf canary \u2014 250 L-BFGS iterations, each rebuilding the flywheel through 5 booleans: ~13 min locally at opt-level 2 and far longer on a 4-core runner, which would put the Rust job near its 75-min cap. It PASSES; this is a runtime trade, not a known failure. CI never actually reached it before (the job always bailed at an earlier red binary), so gating it here loses no coverage CI had. Run manually: cargo test -p vcad-kernel-diff --release --test m3_flywheel_optimize -- --ignored"
+    ]
+  },
+  "default_python": [
+    "SKIPPED [1] tests/test_joined_solver.py:11: requires dcad-py/joined-bore-study",
+    "SKIPPED [1] tests/test_joined_torch.py:14: requires dcad-py/joined-bore-study",
+    "SKIPPED [1] tests/test_joined_volume.py:12: requires the joined-bore-study extension",
+    "SKIPPED [8] tests/test_joined_api.py:37: joined-bore-study",
+    "SKIPPED [1] tests/test_joined_api.py:72: joined-bore-study",
+    "SKIPPED [1] tests/test_joined_api.py:104: joined-bore-study",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required",
+    "375 passed, 18 skipped in 46.92s"
+  ],
+  "diagnostic": "first, mid, near and end use uncommitted variants based on d99a86b7. See cross-layout.md.",
+  "files": {
+    "aligned.json.gz": "a54f34cca7327d1698137df5645c24ab9c36cb60731918912f2a6672a7dd3ad3",
+    "base.json.gz": "65b7d9f188cb495c9bfa6315ab5c15613ec8d9200a3063f35910588a1e3a7bfa",
+    "blend-reserved.json.gz": "1e9ee38b13a44b44726f5eec736e1a1aad479afee845eb83b069524b4e4addf8",
+    "blend.json.gz": "9d251768eb9a908f3d0db3c46c74863fdc02f7d3c68d3cf9002ff27465d1f94d",
+    "cases.json.gz": "35b598287a12888132c806bfb0075eb54980e330efef3a97a7dd4579ea939062",
+    "development.json.gz": "bd1d47cc1ce6a56b643b483c4cb724705dcb1e5635fb2520b03fb1881dcef1ac",
+    "end.json.gz": "09c578a7cf790c28282ab9fc5b9f2f4a227c12ccdc8cfa390b04e459e12cd3fb",
+    "first.json.gz": "f9a93596f815840e7fa16a93ffb73cb15cfd94990b695f508a1add6f12cb8492",
+    "guard-confirm.json.gz": "4247878808c44196d94bff297ee86a44e4197ef6f64f57c06c1753a59e3b843d",
+    "guard-reserved.json.gz": "22139618ca79b8e1a569f9ac3009e01cef4c432a913dcdaa0c0304d2db26ae1f",
+    "guard.json.gz": "f7662be204ad3a477ab5727e63c4c19d305696f54b411c19e52295e141a8928f",
+    "layout.json.gz": "0a9dd844fa0607abc5e42c87796cb02f54231f7d4a19846c676ca34f5582ebfa",
+    "mid.json.gz": "ea76d6afc5e15d64ae61e04043c0cfd8f8c53219c915fc78e30b302e5510260f",
+    "near.json.gz": "1e83156d72e911e1e8dd05c8cd59d9dac0e3ece784410dd0b844019f251f927f",
+    "reserved.json.gz": "726ee732a26b8a1babb89d30fffd4ed18c91ab6c53039c3fb3912a6c5d694e22",
+    "scale.json.gz": "70a72fa64a085db238af37793499349bab0bfed6ecbbd9e29d907dada261866c",
+    "slope.json.gz": "7688017b8baada9400abc8509d6c1f3987422fa70525a50bc95897a5d02cd133",
+    "time.json": "0b36833cef4875a41c7b7bbf7172e870c325893103ff21d067e820d795e49193"
+  }
+}

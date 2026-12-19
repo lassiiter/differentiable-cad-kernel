@@ -3,34 +3,34 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.53 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.54 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 53](joined-stock.md), study kernel `c35df062`,
-baseline `dae94690`. All 3,480 native stock directions and
-1,740 fine volume slopes passed. All 232 edited STEP imports
-passed. The 116 coarse radius slope misses persist. The two
-vertical fillet stocks reject stale subdivision counts. Public
-exact mode still refuses the joined opening. See [commands](joined-stock.md#reproduction)
-and [manifest](joined-stock/suites.json). Run
-`python scripts/check_joined_stock_motion.py docs/results/joined-stock`.
+[Round 54](joined-capture.md), study kernel `eb39d084`,
+baseline `bea7a92a`. An immutable capture now owns the accepted
+analytic shell and supports backward and STEP after its parent
+is dropped. All 13,688 forward fields matched the borrowed
+implementation. All 232 edited STEP imports passed. One height
+span only. The public exact refusal, 116 coarse slope misses
+and ordinary near-contact disagreement remain. See [commands](joined-capture.md#reproduction)
+and [manifest](joined-capture/suites.json). Run
+`python scripts/check_joined_capture.py docs/results/joined-capture --compare-prior`.
 
 ## Next milestone
 
-1. Implement an [owned solver capture](../kernel-targets.md#owned-capture-for-joined-openings).
-   The [stock plan](../../crates/vcad-kernel/src/joined_replay/stock.rs)
-   borrows its program, tool evaluation and placement data.
-   Separate immutable linearization data from temporary borrows.
-   Match [capture validation](../../crates/dcad-core/src/diff.rs)
-   and verify backward after dropping the builder. Preserve
-   identities and measure costs on the actual accepted mesh.
-2. Then integrate with the solver, PyTorch and export paths.
-   Test rollback and repeated edits before public admission.
-   Keep 364877 unused until the committed integrated candidate.
+1. [Bind the dcad program](../kernel-targets.md#binding-joined-openings-to-the-dcad-program)
+   to the [owned kernel handle](../../crates/vcad-kernel/src/joined_replay/capture.rs).
+   Inspect the actual serialized drilling fixtures. Check the
+   complete operation graph and propagate expression duals.
+   Keep one height span explicit and preserve program identity
+   through edits. Test unsupported near matches before admission.
+2. Then integrate with PyTorch and the solver. Test repeated
+   edits, rollback and STEP before public admission. Keep
+   364877 unused until the committed integrated candidate.
 3. Track explicit material correspondence for more general
    surfaces and Boolean features. The line prism flag relies
    on intact plane order and origin motion. Do not infer it
@@ -52,6 +52,9 @@ and [manifest](joined-stock/suites.json). Run
 
 ## Earlier results
 
+- [Round 53](joined-stock.md), kernel `c35df062`, passed
+  3,480 native stock directions and 1,740 fine volume slopes
+  on the borrowed mesh.
 - [Round 52](joined-stock-screen.md), kernel `cfe290cb`,
   recorded 3,828 compatible edits and 116 changes to the
   subdivision count per resolution. Independent fresh mesh

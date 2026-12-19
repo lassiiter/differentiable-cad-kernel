@@ -3,36 +3,39 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.43 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.44 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 43](drilled-rounds.md), candidate `ead54831`, frame
-repair `bfe17df5`, baseline `7579faf0`. All 96 STEP imports, 96
-native gradient calls, 3,456 signed edits and 48 fine slope
-checks passed for one clear hole in rounded stock. Of 48 coarse
-meshes 16 still miss 1%. Seed 814327 is now regression data.
-See [commands](drilled-rounds.md#reproduction) and
-[suites](drilled-rounds/suites.json). Run
-`python scripts/check_drilled_rounds.py docs/results/drilled-rounds`.
+[Round 44](two-drilled-rounds.md), verified kernel `d06b3e95`,
+candidate `a8d9583f`, baseline `891fd86c`. All 132 STEP imports,
+132 native volume gradients, 6,336 signed edits and 66 fine
+slope checks passed on two clear holes in rounded stock. The
+22 coarse misses are all whole-box rounds. Seed 372911 is now
+regression data. See [commands](two-drilled-rounds.md#reproduction)
+and [suites](two-drilled-rounds/suites.json). Run
+`python scripts/check_two_drilled_rounds.py docs/results/two-drilled-rounds`.
 
 ## Next milestone
 
-1. Reproduce [two holes](../kernel-targets.md#two-bores-after-rounding)
-   with `python scripts/probe_double_drilled_rounds.py /tmp/two.json`.
-   Both previous and current binaries return one with identical
-   records. All three imports and fine slope checks pass. The
-   single-round case passes all motion checks. Preserve the 31
-   layout changes and four angular position discrepancies.
-2. Validate the full stock and both independent tools through
-   sequential differences. The one-hole proof excludes a second
-   cylinder. Investigate a stable split of a convex cap between
-   disjoint holes, accounting for the movement of any new
-   vertices and shared edges. Keep seed 372911 unseen until a
-   candidate commit.
+1. Protect [bores reaching side blends](../kernel-targets.md#bores-meeting-cylindrical-blends)
+   in exact mode. Reproduce with
+   `python scripts/probe_rounded_clearance.py /tmp/wide.json --wide`
+   (exit one) and `python scripts/probe_rounded_trim_edges.py /tmp/edges.json`.
+   At 0.0001 and 0.001 mm penetration the imported STEP has
+   straight chords at x = 2.5. The smaller passes the volume
+   gate but both violate the cylinder constraint. The unmodified
+   16 mm wide stock reproduces both failures on `891fd86c`.
+2. Trace the two sampled loops in `perpendicular_unequal_cylinders`
+   through trimming and STEP. Determine where the short curved
+   span turns into a chord. Check both supports before accepting
+   a split. The sphere clearance proof in `bbox.rs` only helps
+   when the corner is a candidate. Keep the clear-cut coverage
+   and preserve refusals for unsupported intersections. Reserve
+   seed 596213 for a committed candidate.
 3. Track explicit material correspondence for more general
    surfaces and Boolean features. The line prism flag relies
    on intact plane order and origin motion. Do not infer it
@@ -53,6 +56,14 @@ See [commands](drilled-rounds.md#reproduction) and
    checks.
 
 ## Earlier results
+
+- [Round 43](drilled-rounds.md), candidate `ead54831`, frame
+  repair `bfe17df5`, baseline `7579faf0`. All 96 STEP imports,
+  96 native gradient calls, 3,456 signed edits and 48 fine slope
+  checks passed with one clear hole in rounded stock. Of 48
+  coarse meshes 16 missed 1%. Seed 814327 is regression data.
+  See [commands](drilled-rounds.md#reproduction) and
+  [suites](drilled-rounds/suites.json).
 
 - [Round 42](box-blends.md#selective-box-fillets-with-native-motion),
   kernel `42116adc`, candidate `07c7cdb9`, baseline `8e0f0960`.

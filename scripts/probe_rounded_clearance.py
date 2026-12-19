@@ -16,7 +16,7 @@ from validate_box_fillets import expected
 OFFSETS = (.5, .1, .001, .00001, 0., -.00001, -.0001, -.001, -.01, -.05, -.1, -.2, -.3, -.4, -.5, -1.)
 
 
-def target(offset):
+def target(offset, width=10.):
     # Below the contact line the drilled column is shorter at both ends.
     # Integrate on the circular segment with x = xmin + penetration * t².
     r, b = 2.5, 1.
@@ -27,7 +27,7 @@ def target(offset):
     a = (d-dx)**2
     retreat = a/(r+np.sqrt(r*r-a))
     correction = 4*d*np.dot(w, t*retreat*np.sqrt(dx*(2*b-dx)))
-    return expected([12., 10., 8., r, 0., 0., 0., 0., 0.])["mm3"]-np.pi*b*b*8+correction
+    return expected([12., width, 8., r, 0., 0., 0., 0., 0.])["mm3"]-np.pi*b*b*8+correction
 
 
 def describe(body, ref):
@@ -36,17 +36,17 @@ def describe(body, ref):
                 error_mm3=abs(volume-ref), faces=len(body.Faces()))
 
 
-def case(offset, path):
+def case(offset, path, width):
     u = 3.5+offset
     m = dc.Model()
-    stock = m.cube(12., 10., 8.).fillet(2.5)
-    drill = m.cylinder(m.param("b", 1.), 10., segments=48).translate(u, 5., -1.)
+    stock = m.cube(12., width, 8.).fillet(2.5)
+    drill = m.cylinder(m.param("b", 1.), 10., segments=48).translate(u, width/2, -1.)
     program = m.compile(stock.difference(drill))
-    ref = target(offset)
+    ref = target(offset, width)
     row = dict(offset=offset, expected=ref)
     try:
-        block = cq.Workplane("XY").box(12, 10, 8, centered=(False, False, False)).edges().fillet(2.5).val()
-        row["occt"] = describe(block.cut(cq.Solid.makeCylinder(1, 10, (u, 5, -1))), ref)
+        block = cq.Workplane("XY").box(12, width, 8, centered=(False, False, False)).edges().fillet(2.5).val()
+        row["occt"] = describe(block.cut(cq.Solid.makeCylinder(1, 10, (u, width/2, -1))), ref)
     except Exception as exc:
         row["occt"] = dict(error=repr(exc)[:450])
     try:
@@ -68,12 +68,15 @@ def case(offset, path):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("output", type=Path)
+    p.add_argument("--wide", action="store_true")
     args = p.parse_args()
     data = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                 sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=[])
+    if args.wide:
+        data["width"] = 16.
     with tempfile.TemporaryDirectory() as folder:
         for offset in OFFSETS:
-            r = case(offset, Path(folder)/"bore.step")
+            r = case(offset, Path(folder)/"bore.step", data.get("width", 10.))
             print(offset, r["ok"], r["step"].get("error_mm3"), r["occt"].get("error_mm3"), flush=True)
             data["rows"].append(r)
             args.output.write_text(json.dumps(data, indent=2, allow_nan=False)+"\n")

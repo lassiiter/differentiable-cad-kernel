@@ -1,6 +1,7 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
+The [paired drill study](two-drilled-rounds.md) passes 132 STEP imports, 132 native gradients and 6,336 signed edits after two independent bores. Two near-contact cuts into a cylindrical fillet on wider stock still import with straight chords missing the bore by up to 0.001 mm.
 The [rounded stock drilling study](drilled-rounds.md) restores cap layout and angular motion after one through-cut. All 96 STEP imports, 96 native gradients and 3,456 signed edits passed. With two holes, 31 of 144 edits still change layout and four exceed the position threshold.
 The [selective fillet repair](box-blends.md#selective-box-fillets-with-native-motion) replaces sampled corner chains on supported boxes with tangent cylinders. All 150 STEP imports, 150 native gradient calls, 5,400 signed edits and 85 refusal cases passed. That build's [drilling screen](box-blends.md#drilling-after-rounding) passes nine STEP reimports with eight layout changes, four angular replay failures and a remaining slope error on the smallest whole-box radius.
 The [whole-box fillet repair](box-blends.md#whole-box-fillets-with-native-motion) passes 152 STEP imports, 152 native gradient calls, 5,472 signed edits and 104 refusal cases. All 76 fine settings meet the 1% volume and slope gate. The separate [selective fillet screen](box-blends.md#selective-fillet-baseline) exposes six derivative setup failures and 12 unsafe radii accepted on capture and export.

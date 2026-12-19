@@ -1,0 +1,44 @@
+{
+  "revision": "d06b3e9599958b23734792d2e8e641b0a6eb434d",
+  "extension": "python/dcad/_dcad.abi3.so",
+  "sha256": "ed04196f737df2868dc3feb10da522519c6a904a5080d6f2c852cf3dc69ddc85",
+  "frame_revision": "c983978d2550261cd0cb6a76396b1b96211d38fc",
+  "protocol": "ffdae45d37e179536d918ad122c28ad36b168e26",
+  "baseline": "891fd86c5709fd55eae790541e37c88d143f09af",
+  "previous_sha256": "ee9f1badd82d41588404321bfd8d4572f15964e711cc98beb211dda0742017aa",
+  "candidate_sha256": "2aed00dca29e47685a6639824d79da2cb36408807284a8514ae12f027eb7b343",
+  "candidate": "a8d9583f39e88fff605d76d1ae46c017744d64a1",
+  "unchanged": {
+    "static": "993eea24f127eb958a313d422d150ef54a540e34f008edd8d95cdfc66bfa933b",
+    "static-reserved": "d68967bce78106ae909018e515fc9a39d6b74496f0bf79c48cb79daed3e54d19",
+    "pilot": "0a93f4d21244191114c7c171d68d78391c6072bd12d1e68f0573df733775464d",
+    "motion": "af357f6ec5f2996ee44bb7ae3b858dcd3bec3b398e0b053564bf4f22d7b87c22",
+    "motion-reserved": "eb4a44da8c76c2b3f8f023eee37881f48a27a4cc10b6dcd058797378aff00714"
+  },
+  "red": "6 failed in 2.52s",
+  "framepy": "4 failed, 2 passed in 2.69s",
+  "pair": "6 passed in 3.93s",
+  "redclear": "2 failed, 8 passed in 5.04s",
+  "axial": "10 passed in 7.17s",
+  "python": {
+    "summary": "343 passed, 5 skipped in 45.95s",
+    "skipped": [
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required"
+    ]
+  },
+  "rust": {
+    "passed": 1162,
+    "failed": 0,
+    "ignored": 4
+  },
+  "ignored": [
+    "tests::diag_porkchop_boundary_edges",
+    "tests::diag_porkchop_fillet_trace",
+    "occt_void_reference_files",
+    "flywheel_hits_target_inertia_with_less_mass"
+  ]
+}

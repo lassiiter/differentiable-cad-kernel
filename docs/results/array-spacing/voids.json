@@ -1,0 +1,117 @@
+{
+  "environment": {
+    "python": "3.12.14",
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "numpy": "2.5.5",
+    "torch": "2.16.0+cpu",
+    "scipy": "1.18.1",
+    "sha256": {
+      "__init__.py": "7fdeca04bebcdca6f6f6f0048f5bfce478f4e850ea7fa20012e69731140ba2af",
+      "_dcad.abi3.so": "d7081e07fc6db842b8899baa55dbd73b090bd64a3140d84ae5ca1363ef0d20ce",
+      "_extrusion.py": "9e2b94790e4ebca31e7e2980f44eee440c7c9610eccb643aeb1c5902d191564c",
+      "autograd.py": "0522b3a04e0deb5a62501740756ba4f4c0001c447eab5fb954db6ddedda636a9",
+      "cad.py": "1c7085a0616f5ae9b4be5189a7a15d8ee5f29e9e8a836fd97d9b23d4951beb89",
+      "export.py": "399e6b84affefe741f4f6cb4d879f68cec4fdff3e631b0e1e1592b6155e13d6f",
+      "expr.py": "da87cad0b8d11b2e132f5c979ee10f028e5b5ebfc867f792e75b566541613d85",
+      "optim.py": "17451cc6a7b8ef35ef24161fbd4f38f7fce01d3a92f7338f55d70d710ffed477",
+      "sim.py": "b3d60d80fbe9e2038e4853722e324d4cfb9881353cf94005872daca2d8776231",
+      "transforms.py": "88bce26135c7c25c7d7cb9c60add5e774244c7bf17e76dea8eb0b3197c268cfd"
+    }
+  },
+  "cases": [
+    {
+      "kind": "block",
+      "volume": 3458.124999999999,
+      "imported": 3458.124999999999,
+      "shells": 2,
+      "faces": 12,
+      "voids": 1,
+      "oriented_shells": 1,
+      "dcad": {
+        "cavities": 1,
+        "exact": 3458.125,
+        "mesh": 3458.1250000000027,
+        "frozen": 3458.1250000000027
+      }
+    },
+    {
+      "kind": "sphere",
+      "volume": 856.4112473379678,
+      "imported": 856.4112473379678,
+      "shells": 2,
+      "faces": 2,
+      "voids": 1,
+      "oriented_shells": 1,
+      "dcad": {
+        "cavities": 1,
+        "exact": 856.4112473379677,
+        "mesh": 856.1013910368702,
+        "frozen": 856.1013965707701
+      }
+    },
+    {
+      "kind": "torus",
+      "volume": 5459.124934352551,
+      "imported": 5459.124934352731,
+      "shells": 2,
+      "faces": 2,
+      "voids": 1,
+      "oriented_shells": 1,
+      "dcad": {
+        "cavities": 1,
+        "exact": 5459.124934352551,
+        "mesh": 5458.028789567112,
+        "frozen": 5458.0288431260815
+      }
+    },
+    {
+      "kind": "cylinder",
+      "volume": 1168.770641905827,
+      "imported": 1168.7706419058438,
+      "shells": 2,
+      "faces": 6,
+      "voids": 1,
+      "oriented_shells": 1,
+      "dcad": {
+        "cavities": 1,
+        "exact": 1168.7706419058277,
+        "mesh": 1168.6719279288022,
+        "frozen": 1168.5620429796977
+      }
+    },
+    {
+      "kind": "bore",
+      "volume": 3734.4869787454754,
+      "imported": 3734.4869787454872,
+      "shells": 2,
+      "faces": 14,
+      "voids": 1,
+      "oriented_shells": 1,
+      "dcad": {
+        "cavities": 1,
+        "exact": 3734.486978745478,
+        "mesh": 3734.5016833828868,
+        "frozen": 3734.4376544300417
+      }
+    },
+    {
+      "kind": "multiple",
+      "volume": 15470.442631532278,
+      "imported": 15470.442631532278,
+      "shells": 3,
+      "faces": 8,
+      "voids": 1,
+      "oriented_shells": 2,
+      "dcad": {
+        "cavities": 2,
+        "exact": 15470.44263153228,
+        "mesh": 15471.097327690712,
+        "frozen": 15471.097331877749
+      }
+    }
+  ],
+  "revision": "f7902ed9b5cffb1f0af61fd5d80b06e9cdfa7937",
+  "test_sha256": "98f4959f2cce2138662e810c7a5d9f8d323708f09ab9009279fa7430a1fd0b6d",
+  "test_result": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.87s"
+}

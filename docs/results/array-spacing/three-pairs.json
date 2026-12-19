@@ -1,0 +1,1723 @@
+{
+  "revision": "f7902ed9b5cffb1f0af61fd5d80b06e9cdfa7937",
+  "sha256": "d7081e07fc6db842b8899baa55dbd73b090bd64a3140d84ae5ca1363ef0d20ce",
+  "native_sha256": "650a732df7e3f77e78474a7064cdfc63cf0ec8143ca87f9c467878ea31c89a66",
+  "rows": [
+    {
+      "axis": 0,
+      "gap": 0.5,
+      "shifted": false,
+      "x": [
+        8.0,
+        1.0,
+        -0.5,
+        1.8,
+        -1.2,
+        5.0,
+        1.6666666666666667,
+        0.75,
+        7.0,
+        1.6666666666666667,
+        0.75,
+        5.0,
+        5.0,
+        0.75,
+        7.0,
+        5.0,
+        0.75,
+        5.0,
+        8.333333333333334,
+        0.75,
+        7.0,
+        8.333333333333334,
+        0.75,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "ok": true,
+      "expected_mm3": 882.3183453200592,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.5543122344752192e-15,
+        "center_mm": 5.193376006944461e-14,
+        "wires": [
+          6,
+          6
+        ]
+      },
+      "24": {
+        "vertices": 7547,
+        "triangles": 15114,
+        "signed_mm3": 882.2905107228713,
+        "closed": true,
+        "min_cos": 0.9900987934787924,
+        "min_area_mm2": 4.648469128491275e-06,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 78,
+          "boolean_provenance_steps": 93,
+          "full_fallback_params": 0,
+          "local_probe_steps": 0
+        },
+        "volume_rel": 3.1547113732210974e-05,
+        "ok": true
+      },
+      "48": {
+        "vertices": 9215,
+        "triangles": 18450,
+        "signed_mm3": 882.3138709372638,
+        "closed": true,
+        "min_cos": 0.9842364493922908,
+        "min_area_mm2": 4.648469128491275e-06,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 78,
+          "boolean_provenance_steps": 93,
+          "full_fallback_params": 0,
+          "local_probe_steps": 0
+        },
+        "volume_rel": 5.071166001568983e-06,
+        "ok": true
+      },
+      "capture_ok": true,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "complete": true,
+            "disagree": 0,
+            "faces": 12,
+            "min_area_mm2": 0.0014031302616785979,
+            "min_cos": 0.9900701215609558,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 78,
+              "boolean": 93,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 2400,
+            "triangles": 10568,
+            "vertices": 5274
+          },
+          {
+            "complete": true,
+            "disagree": 0,
+            "faces": 12,
+            "min_area_mm2": 0.0004841211875969975,
+            "min_cos": 0.9842287270638519,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 78,
+              "boolean": 93,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 2496,
+            "triangles": 13924,
+            "vertices": 6952
+          }
+        ],
+        "stations": 0
+      },
+      "ordinary_ok": true
+    },
+    {
+      "axis": 0,
+      "gap": 0.5,
+      "shifted": true,
+      "x": [
+        8.0,
+        1.0,
+        -0.5,
+        1.8,
+        -1.2,
+        4.94,
+        1.6666666666666667,
+        0.75,
+        6.94,
+        1.6666666666666667,
+        0.75,
+        5.0,
+        5.0,
+        0.75,
+        7.0,
+        5.0,
+        0.75,
+        5.06,
+        8.333333333333334,
+        0.75,
+        7.06,
+        8.333333333333334,
+        0.75,
+        27.0,
+        -31.0
+      ],
+      "order": [
+        5,
+        2,
+        0,
+        3,
+        4,
+        1
+      ],
+      "ok": true,
+      "expected_mm3": 882.3232498850513,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.1102230246251565e-15,
+        "center_mm": 4.683457110696755e-14,
+        "wires": [
+          6,
+          6
+        ]
+      },
+      "24": {
+        "vertices": 7547,
+        "triangles": 15114,
+        "signed_mm3": 882.2947266543515,
+        "closed": true,
+        "min_cos": 0.9928340365304185,
+        "min_area_mm2": 4.648469128346996e-06,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 78,
+          "boolean_provenance_steps": 93,
+          "full_fallback_params": 0,
+          "local_probe_steps": 0
+        },
+        "volume_rel": 3.232741594816346e-05,
+        "ok": true
+      },
+      "48": {
+        "vertices": 9215,
+        "triangles": 18450,
+        "signed_mm3": 882.3185684004587,
+        "closed": true,
+        "min_cos": 0.9842364493923059,
+        "min_area_mm2": 4.648469128346996e-06,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 78,
+          "boolean_provenance_steps": 93,
+          "full_fallback_params": 0,
+          "local_probe_steps": 0
+        },
+        "volume_rel": 5.305861081161822e-06,
+        "ok": true
+      },
+      "capture_ok": true,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "complete": true,
+            "disagree": 0,
+            "faces": 12,
+            "min_area_mm2": 0.0010704133738361943,
+            "min_cos": 0.9928268954286386,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 78,
+              "boolean": 93,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 2400,
+            "triangles": 10566,
+            "vertices": 5273
+          },
+          {
+            "complete": true,
+            "disagree": 0,
+            "faces": 12,
+            "min_area_mm2": 0.0004815807302483596,
+            "min_cos": 0.9842677700178547,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 78,
+              "boolean": 93,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 2496,
+            "triangles": 13924,
+            "vertices": 6952
+          }
+        ],
+        "stations": 0
+      },
+      "ordinary_ok": true
+    },
+    {
+      "axis": 0,
+      "gap": 0.2,
+      "shifted": false,
+      "x": [
+        8.0,
+        1.0,
+        -0.5,
+        1.8,
+        -1.2,
+        5.15,
+        1.6666666666666667,
+        0.75,
+        6.85,
+        1.6666666666666667,
+        0.75,
+        5.15,
+        5.0,
+        0.75,
+        6.85,
+        5.0,
+        0.75,
+        5.15,
+        8.333333333333334,
+        0.75,
+        6.85,
+        8.333333333333334,
+        0.75,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "ok": false,
+      "expected_mm3": 882.3095197300946,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.7763568394002505e-15,
+        "center_mm": 3.720820996316372e-14,
+        "wires": [
+          6,
+          6
+        ]
+      },
+      "24": {
+        "ok": false,
+        "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+      },
+      "48": {
+        "vertices": 9257,
+        "triangles": 18534,
+        "signed_mm3": 882.3059210961006,
+        "closed": true,
+        "min_cos": 0.9914070313469701,
+        "min_area_mm2": 2.911701116631602e-06,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 78,
+          "boolean_provenance_steps": 93,
+          "full_fallback_params": 0,
+          "local_probe_steps": 0
+        },
+        "volume_rel": 4.078652574346364e-06,
+        "ok": true
+      },
+      "capture_ok": false,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "complete": true,
+            "disagree": 0,
+            "faces": 12,
+            "min_area_mm2": 2.2721906134393066e-07,
+            "min_cos": 0.9964716756046764,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 24,
+            "shared": 2400,
+            "triangles": 9830,
+            "vertices": 4905
+          },
+          {
+            "complete": true,
+            "disagree": 0,
+            "faces": 12,
+            "min_area_mm2": 0.0004780488564932739,
+            "min_cos": 0.9914128051977303,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 78,
+              "boolean": 93,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 2496,
+            "triangles": 14012,
+            "vertices": 6996
+          }
+        ],
+        "stations": 0
+      },
+      "ordinary_ok": true
+    },
+    {
+      "axis": 0,
+      "gap": 0.2,
+      "shifted": true,
+      "x": [
+        8.0,
+        1.0,
+        -0.5,
+        1.8,
+        -1.2,
+        5.090000000000001,
+        1.6666666666666667,
+        0.75,
+        6.79,
+        1.6666666666666667,
+        0.75,
+        5.15,
+        5.0,
+        0.75,
+        6.85,
+        5.0,
+        0.75,
+        5.21,
+        8.333333333333334,
+        0.75,
+        6.909999999999999,
+        8.333333333333334,
+        0.75,
+        27.0,
+        -31.0
+      ],
+      "order": [
+        5,
+        2,
+        0,
+        3,
+        4,
+        1
+      ],
+      "ok": false,
+      "expected_mm3": 882.314548119981,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 6.661338147750939e-16,
+        "center_mm": 4.2794741444214327e-14,
+        "wires": [
+          6,
+          6
+        ]
+      },
+      "24": {
+        "ok": false,
+        "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+      },
+      "48": {
+        "ok": false,
+        "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+      },
+      "capture_ok": false,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "complete": true,
+            "disagree": 0,
+            "faces": 12,
+            "min_area_mm2": 2.2894815867547101e-07,
+            "min_cos": 0.9951054778201442,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 24,
+            "shared": 2400,
+            "triangles": 9670,
+            "vertices": 4825
+          },
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "complete": true,
+            "disagree": 0,
+            "faces": 12,
+            "min_area_mm2": 0.0011081451754758214,
+            "min_cos": 0.9964041411141046,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 48,
+            "shared": 2496,
+            "triangles": 9820,
+            "vertices": 4900
+          }
+        ],
+        "stations": 0
+      },
+      "ordinary_ok": true
+    },
+    {
+      "axis": 0,
+      "gap": 0.01,
+      "shifted": false,
+      "x": [
+        8.0,
+        1.0,
+        -0.5,
+        1.8,
+        -1.2,
+        5.245,
+        1.6666666666666667,
+        0.75,
+        6.755,
+        1.6666666666666667,
+        0.75,
+        5.245,
+        5.0,
+        0.75,
+        6.755,
+        5.0,
+        0.75,
+        5.245,
+        8.333333333333334,
+        0.75,
+        6.755,
+        8.333333333333334,
+        0.75,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "ok": false,
+      "expected_mm3": 882.3046704262033,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.3322676295501878e-15,
+        "center_mm": 3.3983707349898736e-14,
+        "wires": [
+          6,
+          6
+        ]
+      },
+      "24": {
+        "ok": false,
+        "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+      },
+      "48": {
+        "ok": false,
+        "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+      },
+      "capture_ok": false,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "complete": true,
+            "disagree": 0,
+            "faces": 12,
+            "min_area_mm2": 5.540974598261528e-05,
+            "min_cos": 0.9964716756046764,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 24,
+            "shared": 2400,
+            "triangles": 9716,
+            "vertices": 4848
+          },
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "complete": true,
+            "disagree": 0,
+            "faces": 12,
+            "min_area_mm2": 5.540974598261528e-05,
+            "min_cos": 0.9964716756046764,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 48,
+            "shared": 2496,
+            "triangles": 9934,
+            "vertices": 4957
+          }
+        ],
+        "stations": 0
+      },
+      "ordinary_ok": true
+    },
+    {
+      "axis": 0,
+      "gap": 0.01,
+      "shifted": true,
+      "x": [
+        8.0,
+        1.0,
+        -0.5,
+        1.8,
+        -1.2,
+        5.1850000000000005,
+        1.6666666666666667,
+        0.75,
+        6.695,
+        1.6666666666666667,
+        0.75,
+        5.245,
+        5.0,
+        0.75,
+        6.755,
+        5.0,
+        0.75,
+        5.305,
+        8.333333333333334,
+        0.75,
+        6.8149999999999995,
+        8.333333333333334,
+        0.75,
+        27.0,
+        -31.0
+      ],
+      "order": [
+        5,
+        2,
+        0,
+        3,
+        4,
+        1
+      ],
+      "ok": false,
+      "expected_mm3": 882.3097668528494,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.7763568394002505e-15,
+        "center_mm": 3.088575803891672e-14,
+        "wires": [
+          6,
+          6
+        ]
+      },
+      "24": {
+        "ok": false,
+        "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+      },
+      "48": {
+        "ok": false,
+        "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+      },
+      "capture_ok": false,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "complete": true,
+            "disagree": 0,
+            "faces": 12,
+            "min_area_mm2": 2.2649463925054483e-07,
+            "min_cos": 0.9951054778201442,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 24,
+            "shared": 2400,
+            "triangles": 9668,
+            "vertices": 4824
+          },
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "complete": true,
+            "disagree": 0,
+            "faces": 12,
+            "min_area_mm2": 5.540534673661051e-05,
+            "min_cos": 0.9964041411141046,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 48,
+            "shared": 2496,
+            "triangles": 9832,
+            "vertices": 4906
+          }
+        ],
+        "stations": 0
+      },
+      "ordinary_ok": true
+    },
+    {
+      "axis": 0,
+      "gap": 2e-05,
+      "shifted": false,
+      "x": [
+        8.0,
+        1.0,
+        -0.5,
+        1.8,
+        -1.2,
+        5.24999,
+        1.6666666666666667,
+        0.75,
+        6.75001,
+        1.6666666666666667,
+        0.75,
+        5.24999,
+        5.0,
+        0.75,
+        6.75001,
+        5.0,
+        0.75,
+        5.24999,
+        8.333333333333334,
+        0.75,
+        6.75001,
+        8.333333333333334,
+        0.75,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "ok": false,
+      "expected_mm3": 882.3044315787089,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 6.661338147750939e-16,
+        "center_mm": 3.326818074414469e-14,
+        "wires": [
+          6,
+          6
+        ]
+      },
+      "24": {
+        "ok": false,
+        "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+      },
+      "48": {
+        "ok": false,
+        "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+      },
+      "capture_ok": false,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "complete": true,
+            "disagree": 0,
+            "faces": 12,
+            "min_area_mm2": 1.1096744856331497e-07,
+            "min_cos": 0.9964716756046764,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 24,
+            "shared": 2400,
+            "triangles": 9798,
+            "vertices": 4889
+          },
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "complete": true,
+            "disagree": 0,
+            "faces": 12,
+            "min_area_mm2": 1.1096744856331497e-07,
+            "min_cos": 0.9964716756046764,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 48,
+            "shared": 2496,
+            "triangles": 9950,
+            "vertices": 4965
+          }
+        ],
+        "stations": 0
+      },
+      "ordinary_ok": true
+    },
+    {
+      "axis": 0,
+      "gap": 2e-05,
+      "shifted": true,
+      "x": [
+        8.0,
+        1.0,
+        -0.5,
+        1.8,
+        -1.2,
+        5.189990000000001,
+        1.6666666666666667,
+        0.75,
+        6.69001,
+        1.6666666666666667,
+        0.75,
+        5.24999,
+        5.0,
+        0.75,
+        6.75001,
+        5.0,
+        0.75,
+        5.30999,
+        8.333333333333334,
+        0.75,
+        6.810009999999999,
+        8.333333333333334,
+        0.75,
+        27.0,
+        -31.0
+      ],
+      "order": [
+        5,
+        2,
+        0,
+        3,
+        4,
+        1
+      ],
+      "ok": false,
+      "expected_mm3": 882.3095313564361,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.440892098500626e-16,
+        "center_mm": 2.731080943212981e-14,
+        "wires": [
+          6,
+          6
+        ]
+      },
+      "24": {
+        "ok": false,
+        "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+      },
+      "48": {
+        "ok": false,
+        "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+      },
+      "capture_ok": false,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "complete": true,
+            "disagree": 0,
+            "faces": 12,
+            "min_area_mm2": 1.093397085179271e-07,
+            "min_cos": 0.9951054778201442,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 24,
+            "shared": 2400,
+            "triangles": 9584,
+            "vertices": 4782
+          },
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "complete": true,
+            "disagree": 0,
+            "faces": 12,
+            "min_area_mm2": 1.093397085179271e-07,
+            "min_cos": 0.9964041411141046,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 48,
+            "shared": 2496,
+            "triangles": 9838,
+            "vertices": 4909
+          }
+        ],
+        "stations": 0
+      },
+      "ordinary_ok": true
+    },
+    {
+      "axis": 1,
+      "gap": 0.5,
+      "shifted": false,
+      "x": [
+        8.0,
+        1.0,
+        -0.5,
+        1.8,
+        -1.2,
+        2.0,
+        4.0,
+        0.75,
+        2.0,
+        6.0,
+        0.75,
+        6.0,
+        4.0,
+        0.75,
+        6.0,
+        6.0,
+        0.75,
+        10.0,
+        4.0,
+        0.75,
+        10.0,
+        6.0,
+        0.75,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "ok": true,
+      "expected_mm3": 882.3316165548457,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.6645352591003757e-15,
+        "center_mm": 5.205521201612023e-13,
+        "wires": [
+          6,
+          6
+        ]
+      },
+      "24": {
+        "vertices": 7565,
+        "triangles": 15150,
+        "signed_mm3": 882.3084481711576,
+        "closed": true,
+        "min_cos": 0.984449088232894,
+        "min_area_mm2": 1.3158486675549754e-05,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 78,
+          "boolean_provenance_steps": 93,
+          "full_fallback_params": 0,
+          "local_probe_steps": 0
+        },
+        "volume_rel": 2.6258136117340847e-05,
+        "ok": true
+      },
+      "48": {
+        "vertices": 9173,
+        "triangles": 18366,
+        "signed_mm3": 882.3260271132525,
+        "closed": true,
+        "min_cos": 0.9534354499708236,
+        "min_area_mm2": 1.3158486675549754e-05,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 78,
+          "boolean_provenance_steps": 93,
+          "full_fallback_params": 0,
+          "local_probe_steps": 0
+        },
+        "volume_rel": 6.334853572376176e-06,
+        "ok": true
+      },
+      "capture_ok": true,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "complete": true,
+            "disagree": 0,
+            "faces": 12,
+            "min_area_mm2": 0.0013441950222841115,
+            "min_cos": 0.9844629521544155,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 78,
+              "boolean": 93,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 2400,
+            "triangles": 10600,
+            "vertices": 5290
+          },
+          {
+            "complete": true,
+            "disagree": 0,
+            "faces": 12,
+            "min_area_mm2": 0.0004995632461941568,
+            "min_cos": 0.9534466419767703,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 78,
+              "boolean": 93,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 2496,
+            "triangles": 13844,
+            "vertices": 6912
+          }
+        ],
+        "stations": 0
+      },
+      "ordinary_ok": true
+    },
+    {
+      "axis": 1,
+      "gap": 0.5,
+      "shifted": true,
+      "x": [
+        8.0,
+        1.0,
+        -0.5,
+        1.8,
+        -1.2,
+        2.0,
+        3.9400000000000004,
+        0.75,
+        2.0,
+        5.94,
+        0.75,
+        6.0,
+        4.0,
+        0.75,
+        6.0,
+        6.0,
+        0.75,
+        10.0,
+        4.06,
+        0.75,
+        10.0,
+        6.06,
+        0.75,
+        27.0,
+        -31.0
+      ],
+      "order": [
+        5,
+        2,
+        0,
+        3,
+        4,
+        1
+      ],
+      "ok": true,
+      "expected_mm3": 882.3373007962012,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.3322676295501878e-15,
+        "center_mm": 5.24572378419562e-13,
+        "wires": [
+          6,
+          6
+        ]
+      },
+      "24": {
+        "vertices": 7565,
+        "triangles": 15150,
+        "signed_mm3": 882.31371519115,
+        "closed": true,
+        "min_cos": 0.97613906753049,
+        "min_area_mm2": 1.3910806746449493e-05,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 78,
+          "boolean_provenance_steps": 93,
+          "full_fallback_params": 0,
+          "local_probe_steps": 0
+        },
+        "volume_rel": 2.6730826215737302e-05,
+        "ok": true
+      },
+      "48": {
+        "vertices": 9187,
+        "triangles": 18394,
+        "signed_mm3": 882.3319439461425,
+        "closed": true,
+        "min_cos": 0.9073889850676913,
+        "min_area_mm2": 1.3910806746449493e-05,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 78,
+          "boolean_provenance_steps": 93,
+          "full_fallback_params": 0,
+          "local_probe_steps": 0
+        },
+        "volume_rel": 6.071204350033277e-06,
+        "ok": true
+      },
+      "capture_ok": true,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "complete": true,
+            "disagree": 0,
+            "faces": 12,
+            "min_area_mm2": 0.0010929228057922427,
+            "min_cos": 0.9761070183215466,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 78,
+              "boolean": 93,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 2400,
+            "triangles": 10600,
+            "vertices": 5290
+          },
+          {
+            "complete": true,
+            "disagree": 0,
+            "faces": 12,
+            "min_area_mm2": 0.00039245422305798417,
+            "min_cos": 0.9074676212224557,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 78,
+              "boolean": 93,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 2496,
+            "triangles": 13870,
+            "vertices": 6925
+          }
+        ],
+        "stations": 0
+      },
+      "ordinary_ok": true
+    },
+    {
+      "axis": 1,
+      "gap": 0.2,
+      "shifted": false,
+      "x": [
+        8.0,
+        1.0,
+        -0.5,
+        1.8,
+        -1.2,
+        2.0,
+        4.15,
+        0.75,
+        2.0,
+        5.85,
+        0.75,
+        6.0,
+        4.15,
+        0.75,
+        6.0,
+        5.85,
+        0.75,
+        10.0,
+        4.15,
+        0.75,
+        10.0,
+        5.85,
+        0.75,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "ok": false,
+      "expected_mm3": 882.3188764146483,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.5543122344752192e-15,
+        "center_mm": 5.025237834962145e-13,
+        "wires": [
+          6,
+          6
+        ]
+      },
+      "24": {
+        "ok": false,
+        "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+      },
+      "48": {
+        "vertices": 9215,
+        "triangles": 18450,
+        "signed_mm3": 882.3144567967371,
+        "closed": true,
+        "min_cos": 0.8708987363736201,
+        "min_area_mm2": 1.2428548554462098e-05,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 78,
+          "boolean_provenance_steps": 93,
+          "full_fallback_params": 0,
+          "local_probe_steps": 0
+        },
+        "volume_rel": 5.009093684171795e-06,
+        "ok": true
+      },
+      "capture_ok": false,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "complete": true,
+            "disagree": 0,
+            "faces": 12,
+            "min_area_mm2": 2.9782131605315953e-07,
+            "min_cos": 0.9964716756046764,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 24,
+            "shared": 2400,
+            "triangles": 9860,
+            "vertices": 4920
+          },
+          {
+            "complete": true,
+            "disagree": 0,
+            "faces": 12,
+            "min_area_mm2": 0.00040272747131098185,
+            "min_cos": 0.8712425794080173,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 78,
+              "boolean": 93,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 2496,
+            "triangles": 13924,
+            "vertices": 6952
+          }
+        ],
+        "stations": 0
+      },
+      "ordinary_ok": true
+    },
+    {
+      "axis": 1,
+      "gap": 0.2,
+      "shifted": true,
+      "x": [
+        8.0,
+        1.0,
+        -0.5,
+        1.8,
+        -1.2,
+        2.0,
+        4.090000000000001,
+        0.75,
+        2.0,
+        5.79,
+        0.75,
+        6.0,
+        4.15,
+        0.75,
+        6.0,
+        5.85,
+        0.75,
+        10.0,
+        4.21,
+        0.75,
+        10.0,
+        5.909999999999999,
+        0.75,
+        27.0,
+        -31.0
+      ],
+      "order": [
+        5,
+        2,
+        0,
+        3,
+        4,
+        1
+      ],
+      "ok": false,
+      "expected_mm3": 882.3247766735369,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.7763568394002505e-15,
+        "center_mm": 5.068941434880897e-13,
+        "wires": [
+          6,
+          6
+        ]
+      },
+      "24": {
+        "ok": false,
+        "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+      },
+      "48": {
+        "ok": false,
+        "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+      },
+      "capture_ok": false,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "complete": true,
+            "disagree": 0,
+            "faces": 12,
+            "min_area_mm2": 0.001108155265055464,
+            "min_cos": 0.9944694327798616,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 24,
+            "shared": 2400,
+            "triangles": 9576,
+            "vertices": 4778
+          },
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "complete": true,
+            "disagree": 0,
+            "faces": 12,
+            "min_area_mm2": 3.3758987006137415e-07,
+            "min_cos": 0.995341148242814,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 48,
+            "shared": 2496,
+            "triangles": 9898,
+            "vertices": 4939
+          }
+        ],
+        "stations": 0
+      },
+      "ordinary_ok": true
+    },
+    {
+      "axis": 1,
+      "gap": 0.01,
+      "shifted": false,
+      "x": [
+        8.0,
+        1.0,
+        -0.5,
+        1.8,
+        -1.2,
+        2.0,
+        4.245,
+        0.75,
+        2.0,
+        5.755,
+        0.75,
+        6.0,
+        4.245,
+        0.75,
+        6.0,
+        5.755,
+        0.75,
+        10.0,
+        4.245,
+        0.75,
+        10.0,
+        5.755,
+        0.75,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "ok": false,
+      "expected_mm3": 882.3118762241018,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.9984014443252818e-15,
+        "center_mm": 4.962517592220609e-13,
+        "wires": [
+          6,
+          6
+        ]
+      },
+      "24": {
+        "ok": false,
+        "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+      },
+      "48": {
+        "ok": false,
+        "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+      },
+      "capture_ok": false,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "complete": true,
+            "disagree": 0,
+            "faces": 12,
+            "min_area_mm2": 2.818043185470742e-07,
+            "min_cos": 0.9964716756046764,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 24,
+            "shared": 2400,
+            "triangles": 9926,
+            "vertices": 4953
+          },
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "complete": true,
+            "disagree": 0,
+            "faces": 12,
+            "min_area_mm2": 2.8110980565543287e-07,
+            "min_cos": 0.9964716756046764,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 48,
+            "shared": 2496,
+            "triangles": 9968,
+            "vertices": 4974
+          }
+        ],
+        "stations": 0
+      },
+      "ordinary_ok": true
+    },
+    {
+      "axis": 1,
+      "gap": 0.01,
+      "shifted": true,
+      "x": [
+        8.0,
+        1.0,
+        -0.5,
+        1.8,
+        -1.2,
+        2.0,
+        4.1850000000000005,
+        0.75,
+        2.0,
+        5.695,
+        0.75,
+        6.0,
+        4.245,
+        0.75,
+        6.0,
+        5.755,
+        0.75,
+        10.0,
+        4.305,
+        0.75,
+        10.0,
+        5.8149999999999995,
+        0.75,
+        27.0,
+        -31.0
+      ],
+      "order": [
+        5,
+        2,
+        0,
+        3,
+        4,
+        1
+      ],
+      "ok": false,
+      "expected_mm3": 882.3178951758672,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.3322676295501878e-15,
+        "center_mm": 4.949092819892436e-13,
+        "wires": [
+          6,
+          6
+        ]
+      },
+      "24": {
+        "ok": false,
+        "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+      },
+      "48": {
+        "ok": false,
+        "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+      },
+      "capture_ok": false,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "complete": true,
+            "disagree": 0,
+            "faces": 12,
+            "min_area_mm2": 5.5406899545216755e-05,
+            "min_cos": 0.9940560032062182,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 24,
+            "shared": 2400,
+            "triangles": 9576,
+            "vertices": 4778
+          },
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "complete": true,
+            "disagree": 0,
+            "faces": 12,
+            "min_area_mm2": 3.32294103067962e-07,
+            "min_cos": 0.9949304554383732,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 48,
+            "shared": 2496,
+            "triangles": 9870,
+            "vertices": 4925
+          }
+        ],
+        "stations": 0
+      },
+      "ordinary_ok": true
+    },
+    {
+      "axis": 1,
+      "gap": 2e-05,
+      "shifted": false,
+      "x": [
+        8.0,
+        1.0,
+        -0.5,
+        1.8,
+        -1.2,
+        2.0,
+        4.24999,
+        0.75,
+        2.0,
+        5.75001,
+        0.75,
+        6.0,
+        4.24999,
+        0.75,
+        6.0,
+        5.75001,
+        0.75,
+        10.0,
+        4.24999,
+        0.75,
+        10.0,
+        5.75001,
+        0.75,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "ok": false,
+      "expected_mm3": 882.3115314368889,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.7763568394002505e-15,
+        "center_mm": 4.944346548789597e-13,
+        "wires": [
+          6,
+          6
+        ]
+      },
+      "24": {
+        "ok": false,
+        "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+      },
+      "48": {
+        "ok": false,
+        "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+      },
+      "capture_ok": false,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "complete": true,
+            "disagree": 0,
+            "faces": 12,
+            "min_area_mm2": 1.1096744856331497e-07,
+            "min_cos": 0.9964716756046764,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 24,
+            "shared": 2400,
+            "triangles": 9926,
+            "vertices": 4953
+          },
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "complete": true,
+            "disagree": 0,
+            "faces": 12,
+            "min_area_mm2": 1.1096744856331497e-07,
+            "min_cos": 0.9964716756046764,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 48,
+            "shared": 2496,
+            "triangles": 9966,
+            "vertices": 4973
+          }
+        ],
+        "stations": 0
+      },
+      "ordinary_ok": true
+    },
+    {
+      "axis": 1,
+      "gap": 2e-05,
+      "shifted": true,
+      "x": [
+        8.0,
+        1.0,
+        -0.5,
+        1.8,
+        -1.2,
+        2.0,
+        4.189990000000001,
+        0.75,
+        2.0,
+        5.69001,
+        0.75,
+        6.0,
+        4.24999,
+        0.75,
+        6.0,
+        5.75001,
+        0.75,
+        10.0,
+        4.30999,
+        0.75,
+        10.0,
+        5.810009999999999,
+        0.75,
+        27.0,
+        -31.0
+      ],
+      "order": [
+        5,
+        2,
+        0,
+        3,
+        4,
+        1
+      ],
+      "ok": false,
+      "expected_mm3": 882.3175562347504,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.7763568394002505e-15,
+        "center_mm": 4.892550319537022e-13,
+        "wires": [
+          6,
+          6
+        ]
+      },
+      "24": {
+        "ok": false,
+        "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+      },
+      "48": {
+        "ok": false,
+        "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+      },
+      "capture_ok": false,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "complete": true,
+            "disagree": 0,
+            "faces": 12,
+            "min_area_mm2": 1.1109430284642061e-07,
+            "min_cos": 0.9940692836791597,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 24,
+            "shared": 2400,
+            "triangles": 9576,
+            "vertices": 4778
+          },
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "complete": true,
+            "disagree": 0,
+            "faces": 12,
+            "min_area_mm2": 1.1109430284642061e-07,
+            "min_cos": 0.9949467682650345,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 48,
+            "shared": 2496,
+            "triangles": 9872,
+            "vertices": 4926
+          }
+        ],
+        "stations": 0
+      },
+      "ordinary_ok": true
+    }
+  ]
+}

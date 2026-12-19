@@ -1,0 +1,46 @@
+{
+  "revision": "06cd092b3b0fc2e9fa6f66ce7956393108e8f21c",
+  "merged": "f7902ed9b5cffb1f0af61fd5d80b06e9cdfa7937",
+  "protocol": "07a819bca117fb3f418ee7e6506a78fe6d0e4667",
+  "extension": "python/dcad/_dcad.abi3.so",
+  "sha256": "d7081e07fc6db842b8899baa55dbd73b090bd64a3140d84ae5ca1363ef0d20ce",
+  "inspect_square_pair": "650a732df7e3f77e78474a7064cdfc63cf0ec8143ca87f9c467878ea31c89a66",
+  "baseline": {
+    "revision": "dd02e0a72ff3e0487217caf7fabb60d99bc683cb",
+    "sha256": "c41ef6784c4fe05252456e0ddcb0fbcde28b4f240092a728feeecd4aa003cb7f",
+    "inspect_square_pair": "2eed3710930105afe9a1701bab4c1e7508be344331a7e8799b15875c1f77ab90"
+  },
+  "python_initial": {
+    "summary": "1 failed, 265 passed, 5 skipped in 98.54s (0:01:38)",
+    "test": "test_sprint4a_sketch_arcs_holes_selective_fillets_patterns_frames",
+    "location": "tests/test_gradcheck.py:828",
+    "synthesis_ms": 21.965656,
+    "limit_ms": 10,
+    "concurrent": "Rust compilation and array motion validations"
+  },
+  "python": {
+    "summary": "266 passed, 5 skipped in 40.11s",
+    "skipped": [
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required"
+    ]
+  },
+  "rust": {
+    "passed": 1157,
+    "failed": 0,
+    "ignored": 4
+  },
+  "ignored": [
+    "tests::diag_porkchop_boundary_edges",
+    "tests::diag_porkchop_fillet_trace",
+    "occt_void_reference_files",
+    "flywheel_hits_target_inertia_with_less_mass"
+  ],
+  "four_bore_meshes_keep_separate_rims_and_outward_base_triangles": {
+    "before": "assertion failed: mesh.non_manifold_edges().is_empty()",
+    "merged": "1 passed"
+  }
+}

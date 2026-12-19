@@ -3,37 +3,48 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.35 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.36 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 35](bore-arrays.md), kernel `dd02e0a7` against
-`7e13bc27`, protocol `77038530`, first candidate `9b6ed52c` and
-rotation test `f8784e4d`. The roof Boolean now accepts longer
-histories and the derivative rule propagates all previous circular
-supports. All 32 well-spaced arrays passed, with 64 STEP imports
-and no numerical seeding. Seed 628341 is now regression data.
-The largest scaled volume derivative error at 48 segments was
-0.001124. Rust passed 1,156 tests with four ignored. Python passed
-266 with five CUDA and nvdiffrast skips.
-See [commands and limitations](bore-arrays.md#reproduction)
-and [raw results](bore-arrays/). Audit committed data with
-`python scripts/check_bore_arrays.py docs/results/bore-arrays`.
+[Round 36](array-spacing.md), merged kernel `f7902ed9`, candidate
+`06cd092b`, protocol `07a819bc`, baseline `dd02e0a7`.
+The general trimmed path now preserves separate circular rims on
+arrays and the base can flip a nearly tangent diagonal before
+f32 rounding. All 80 ordinary meshes passed, up from 62. All
+36 supported captures retained layout and derivatives for 1,728
+signed edits. The earlier 3,072 well-spaced edits passed again.
+Seed 716493 is now regression data.
+The release suites passed 1,157 Rust tests with four
+ignored and 266 Python tests with five GPU skips. One 10 ms
+pattern timing check failed under contention and passed on
+an idle rerun. The optional OCCT cavity check passed separately.
+The [alternating sample](array-spacing.md#cost) showed 7.3% higher
+nine-bore capture time and 3.6% higher twelve-bore replay time.
+Track these costs separately from geometry correctness.
+See [reproduction](array-spacing.md#reproduction) and [raw results](array-spacing/).
+Run `python scripts/check_array_spacing.py docs/results/array-spacing`
+to audit the committed data.
 
 ## Next milestone
 
-1. Repair [four-bore spacing and rim identity](../kernel-targets.md#four-bore-spacing-and-rim-identity).
-   Reproduce with `python scripts/probe_array_spacing.py target/spacing.json`.
-   The 20 STEP imports pass. Eight ordinary meshes lose distinct
-   rim stations in the coarse weld when the grid is unavailable.
-   Two more have a nearly tangent base triangle with reversed f32
-   winding. Check both tessellators, the rounded frozen mesh and
-   edit stability. Preserve well-spaced histories and all earlier
-   passes. Extending frozen coverage to the 22 refused settings
-   requires a separate treatment of interacting grid windows.
+1. Support [multiple close pairs](../kernel-targets.md#multiple-close-pairs-on-one-roof).
+   The 40 four-bore stocks have 44 frozen refusals. The 16
+   six-bore stocks add 22, despite 56 valid STEP imports and 112
+   valid ordinary meshes. Reproduce with `scripts/probe_array_spacing.py`
+   and `scripts/probe_array_rows.py`. Start in
+   `vcad-kernel-tessellate/src/opening.rs`. For more than three holes,
+   overlapping windows currently refuse before omission of grid
+   nodes. Track each pair's own two rim indices and the grid nodes
+   that depend on them. Several pairs can fall on the same grid
+   line while requiring different displacements. Preserve support
+   identity for replay in `frozen.rs`. Validate the first, middle
+   and last tools, all radii and all center components across the
+   gaps. Freeze cases before implementation and reserve seed
+   285107 until a candidate commit.
 2. Track explicit material correspondence for more general
    surfaces and Boolean features. The line prism flag relies
    on intact plane order and origin motion. Do not infer it
@@ -55,6 +66,18 @@ and [raw results](bore-arrays/). Audit committed data with
 
 ## Earlier results
 
+- [Round 35](bore-arrays.md), kernel `dd02e0a7` against
+  `7e13bc27`, protocol `77038530`, first candidate `9b6ed52c` and
+  rotation test `f8784e4d`. The roof Boolean now accepts longer
+  histories and the derivative rule propagates all previous circular
+  supports. All 32 well-spaced arrays passed, with 64 STEP imports
+  and no numerical seeding. Seed 628341 is now regression data.
+  The largest scaled volume derivative error at 48 segments was
+  0.001124. Rust passed 1,156 tests with four ignored. Python passed
+  266 with five CUDA and nvdiffrast skips.
+  See [commands and limitations](bore-arrays.md#reproduction)
+  and [raw results](bore-arrays/). Audit committed data with
+  `python scripts/check_bore_arrays.py docs/results/bore-arrays`.
 - [Round 34](staggered-roofs.md), kernel `b0df4c34` against
   `d9e377d2`, first candidate `2371a05f`, protocols `310528a1`
   and `fe72491a`. A moving row and a diagonal patch can now share

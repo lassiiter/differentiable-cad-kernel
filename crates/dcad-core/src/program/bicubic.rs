@@ -54,6 +54,16 @@ pub(super) fn build(node: usize, size: [f64; 3], offsets: [f64; 4]) -> Result<So
         3,
         3,
     ));
+    // This is a complete [0,1]² patch with its loop in UV corner order.
+    // Subdivide the shared edges too. An inset grid leaves long boundary
+    // fans whose triangle normals need not converge on steep graphs.
+    let roof = block
+        .topology
+        .faces
+        .values_mut()
+        .find(|face| face.surface_index == TOP)
+        .ok_or_else(|| CoreError::CadBuild(format!("node {node} missing block roof")))?;
+    roof.bezier_grid = Some([(8, 1); 2]);
     Ok(Solid::from_brep(block))
 }
 

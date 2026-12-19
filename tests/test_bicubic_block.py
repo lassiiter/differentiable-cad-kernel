@@ -78,3 +78,21 @@ def test_nonsmooth_block_parameter_has_no_silent_gradient(offset):
     v, _, _ = p.forward(t, mesh_dtype=t.dtype)
     with pytest.raises(dc.DiffError, match="not differentiable"):
         torch.autograd.grad(v.sum(), t)
+
+
+@pytest.mark.parametrize("segments", [24, 48])
+def test_steep_roof_boundary_shares_samples_with_sides(segments):
+    m = dc.Model()
+    lift = m.param("lift", -12.)
+    p = m.compile(m.bicubic_block(5., 11., 29., [lift, 19., 18., -11.]))
+    t = p.initial_theta(dtype=torch.float64)
+    v, f, n, attr, _, _ = p.forward_with_normals(t, circle_segments=segments, mesh_dtype=t.dtype)
+    a, b, c = v[f.long()].unbind(1)
+    normals = torch.cross(b-a, c-a, dim=1)
+    assert ((normals[:, None]*n[attr.long()]).sum(-1) > 0).all()
+    # Material UVs on the four roof edges are shared with the planar sides.
+    edges = torch.cat([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]).long()
+    directed = edges[:, 0]*len(v)+edges[:, 1]
+    reverse = edges[:, 1]*len(v)+edges[:, 0]
+    assert torch.equal(directed.sort().values, reverse.sort().values)
+    assert len(torch.unique(directed)) == len(directed)

@@ -17,6 +17,7 @@ from validate_opening_replay import measure, valid
 from validate_paired_squares import check
 
 SEED = 516293
+CONFIRMATION = 934817
 
 
 def layouts(reserved, seed):
@@ -101,9 +102,12 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--reserved", action="store_true")
+    mode.add_argument("--confirmation", action="store_true")
     mode.add_argument("--native", action="store_true")
+    mode.add_argument("--native-all", action="store_true")
     args = parser.parse_args()
-    if args.native:
+    if args.native or args.native_all:
         raise SystemExit(native(args.output, Path("target/release/examples/inspect_square_pair"),
-                                False, True, spacing=False))
-    raise SystemExit(int(not run(args.output, args.reserved, True, layouts, SEED, evaluate)))
+                                False, True, spacing=False, confirmation=args.native_all))
+    seed = CONFIRMATION if args.confirmation else SEED
+    raise SystemExit(int(not run(args.output, args.reserved or args.confirmation, True, layouts, seed, evaluate)))

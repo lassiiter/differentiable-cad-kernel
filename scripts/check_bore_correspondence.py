@@ -9,7 +9,22 @@ from check_bore_study import read, require
 from check_diagonal_bores import check as diagonal, stress
 
 
-def check(folder):
+def check_transitions(rows):
+    expected = itertools.product(("control", "rounding", "grid"), (45, -45),
+                                 (False, True), ("radius", "pose"))
+    require([(r["case"], r["angle"], r["reverse"], r["edit"]) for r in rows] == list(expected),
+            "transition inputs")
+    for edit in ("pose", "radius"):
+        tests = [r for r in rows if r["edit"] == edit]
+        require(all(r["valid"] and r["forward"]["same_signature"] and r["backward"]["same_signature"]
+                    for r in tests), edit+" transition validity")
+        aligned = sum(r["aligned"] for r in tests)
+        print(edit, aligned, "of 12 aligned")
+        if edit == "pose":
+            require(aligned == 12, "rigid motion changed layout")
+
+
+def check(folder, confirmation=False):
     layouts = read(folder/"layouts.json")
     require([r["id"] for r in layouts] == list(range(16))
             and all(r["passed"] == 26 and not r["failures"] for r in layouts), "development layouts")
@@ -24,8 +39,12 @@ def check(folder):
         and max(e["position_mm"], e["normal"]) < 1e-7 for e in edits), "local replay regressions")
 
     native = read(folder/"native.json")
-    require(len(native) == 38, "native cases")
-    for group, count, seed in (("dev", 3, None), ("reserved", 16, 516293)):
+    groups = [("dev", 3, None), ("reserved", 16, 516293)]
+    if confirmation:
+        check_transitions(read(folder/"transitions.json"))
+        groups.append(("confirmation", 16, 934817))
+    require(len(native) == sum(2*n for _, n, _ in groups), "native cases")
+    for group, count, seed in groups:
         report = json.loads((folder/(group+".json")).read_text())
         rows = report["rows"]
         require(report["seed"] == seed, group+" seed")
@@ -54,4 +73,6 @@ def check(folder):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("folder", type=Path)
-    check(parser.parse_args().folder)
+    parser.add_argument("--confirmation", action="store_true")
+    args = parser.parse_args()
+    check(args.folder, args.confirmation)

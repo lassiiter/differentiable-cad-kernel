@@ -21,12 +21,17 @@ def valid(result, mixed, bores):
                     for r in result["rows"]))
 
 
-def run(output, binary, mixed, bores, *, spacing=True):
+def run(output, binary, mixed, bores, *, spacing=True, confirmation=False):
     folder = output.parent
     rows = []
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   sha256=hashlib.sha256(binary.read_bytes()).hexdigest(), rows=rows)
-    for group in (("dev", "reserved", "spacing") if spacing else ("dev", "reserved")):
+    groups = ["dev", "reserved"]
+    if spacing:
+        groups.append("spacing")
+    if confirmation:
+        groups.append("confirmation")
+    for group in groups:
         cases = json.loads((folder/(group+".json")).read_text())["rows"]
         for i, case in enumerate(cases):
             if group == "spacing" and "step_error" in case:
@@ -48,7 +53,8 @@ def run(output, binary, mixed, bores, *, spacing=True):
         print(group, sum(r["ok"] for r in tested), "/", len(tested), flush=True)
     # Spacing probes include cases outside the supported motion protocol.
     main = [r for r in rows if r["group"] != "spacing"]
-    return int(len(main) != (76 if mixed else 38) or not all(r["ok"] for r in main))
+    expected = (76 if mixed else 38) + (32 if confirmation else 0)
+    return int(len(main) != expected or not all(r["ok"] for r in main))
 
 
 if __name__ == "__main__":

@@ -3612,8 +3612,8 @@ pub fn triangulate_polygon_2d(
 
 /// A bridge from the outer ring can line up with a hole edge. Earcut
 /// may use the middle vertex elsewhere but omit it from the bridge.
-/// Restore only a missing collinear triple of edges, never split a
-/// correctly paired diagonal or change a ring.
+/// Match the whole exposed chain, including intermediate vertices
+/// belonging to other holes. Never split a paired edge or change a ring.
 fn conform_planar_bridges(tris: &mut Vec<[u32; 3]>, uv: &[(f64, f64)], lengths: &[usize]) {
     use std::collections::BTreeMap;
     let target = uv.len() + 2 * (lengths.len() - 1) - 2;
@@ -3646,23 +3646,44 @@ fn conform_planar_bridges(tris: &mut Vec<[u32; 3]>, uv: &[(f64, f64)], lengths: 
                 let (x, y) = uv[a as usize];
                 let (dx, dy) = (uv[b as usize].0 - x, uv[b as usize].1 - y);
                 let len2 = dx * dx + dy * dy;
+                // A long edge may face three or more short edges. Splitting
+                // only at a vertex adjacent to both endpoints misses these
+                // chains. Require an exposed edge for every subinterval and
+                // two new uses for every spoke back to the opposite corner.
+                let mut chain = vec![(0., a), (len2, b)];
                 for (j, &(u, v)) in uv.iter().enumerate() {
                     let w = j as u32;
-                    if w == c || !open(a, w) || !open(w, b) || uses.contains_key(&key(w, c)) {
+                    if w == a || w == b || w == c {
                         continue;
                     }
                     let along = (u - x) * dx + (v - y) * dy;
                     let cross = (u - x) * dy - (v - y) * dx;
                     if along > 0. && along < len2 && cross.abs() <= 1e-12 * len2 {
-                        split = Some((index, [a, w, c], [w, b, c]));
-                        break 'search;
+                        chain.push((along, w));
                     }
+                }
+                if chain.len() == 2 || chain.len() - 2 > target - tris.len() {
+                    continue;
+                }
+                chain.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+                let winding = |u: u32, v: u32| {
+                    let [(x, y), (p, q), (r, s)] = [u, v, c].map(|j| uv[j as usize]);
+                    (p - x) * (s - y) - (q - y) * (r - x)
+                };
+                let sign = winding(a, b).signum();
+                if chain.windows(2).all(|pair| {
+                    let [(s, u), (t, v)] = [pair[0], pair[1]];
+                    s < t && open(u, v) && winding(u, v) * sign > 0.
+                        && (u == a || !uses.contains_key(&key(u, c)))
+                }) {
+                    split = Some((index, chain, c));
+                    break 'search;
                 }
             }
         }
-        let Some((index, left, right)) = split else { break };
-        tris[index] = left;
-        tris.push(right);
+        let Some((index, chain, c)) = split else { break };
+        tris[index] = [chain[0].1, chain[1].1, c];
+        tris.extend(chain[1..].windows(2).map(|p| [p[0].1, p[1].1, c]));
     }
 }
 
@@ -12346,6 +12367,27 @@ mod delaunay_flip_tests {
                 assert!(det > 0., "step {step} on {t:?} gave {det}");
             }
         }
+    }
+
+    #[test]
+    fn exposed_bridge_follows_a_collinear_chain_in_either_direction() {
+        for scale in [1e-3, 1., 1e3] {
+            let uv = [(0., 0.), (scale, 0.), (2. * scale, 0.), (3. * scale, 0.), (0., scale)];
+            let mut tris = vec![[0, 3, 4]];
+            conform_planar_bridges(&mut tris, &uv, &[5]);
+            assert_eq!(tris, [[0, 1, 4], [1, 2, 4], [2, 3, 4]]);
+            let mut reverse = vec![[3, 0, 4]];
+            conform_planar_bridges(&mut reverse, &uv, &[5]);
+            assert_eq!(reverse, [[3, 2, 4], [2, 1, 4], [1, 0, 4]]);
+        }
+    }
+
+    #[test]
+    fn exposed_bridge_cannot_cut_across_a_notch() {
+        let uv = [(0., 0.), (1., 0.), (2., 0.001), (3., 0.), (0., 1.)];
+        let mut tris = vec![[0, 3, 4]];
+        conform_planar_bridges(&mut tris, &uv, &[5]);
+        assert_eq!(tris, [[0, 3, 4]]);
     }
 
     #[test]

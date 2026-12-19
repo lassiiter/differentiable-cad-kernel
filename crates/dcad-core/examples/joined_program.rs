@@ -25,6 +25,8 @@ struct Case {
     gap: f64,
     path: String,
     timing: bool,
+    #[serde(default)]
+    buffers: bool,
 }
 
 fn typed(x: [f64; 12], shift: [f64; 3]) -> StockInputs {
@@ -212,11 +214,30 @@ fn inspect(case: &Case, q: &ProgramCapture, reference: Option<&Capture>) -> Valu
     out
 }
 
+// A reference independent of the PyO3 packing, parameter binding and torch.
+// Use native arrays from the original typed builder for both stock states.
+fn buffers(q: &Capture) -> Value {
+    let sample = q.sample();
+    let positions: Vec<_> = q.positions().iter().map(|p| [p.x, p.y, p.z]).collect();
+    let normals: Vec<_> = sample.normals.iter().map(|n| [n.x, n.y, n.z]).collect();
+    json!({"positions":positions,"normals":normals,"indices":sample.mesh.indices,
+        "owners":sample.mesh.face_ids})
+}
+
 fn run(case: &Case) -> Value {
     let program = Arc::new(Program::from_json(&case.spec).unwrap());
     let mut out = json!({});
     for circle in [24, 48] {
         let settings = Settings { circle, height: 1 };
+        if case.buffers {
+            let x = case.input(case.x);
+            let source =
+                Arc::new(StockProgram::new(case.rounds(), x.stock, x.operation.tools).unwrap());
+            let q = source.capture_owned(x, settings, None, true).unwrap();
+            let child = q.trial(case.input(case.edited), true).unwrap();
+            out[circle.to_string()] = json!([buffers(&q), buffers(&child)]);
+            continue;
+        }
         let theta = case.theta(case.x);
         let edit = case.theta(case.edited);
         let t = Instant::now();

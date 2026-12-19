@@ -12,6 +12,7 @@ crate-type = ["cdylib", "rlib"]
 
 [features]
 default = []
+joined-bore-study = ["dcad-core/joined-bore-study"]
 extension-module = ["pyo3/extension-module"]
 
 [dependencies]

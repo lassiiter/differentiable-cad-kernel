@@ -495,5 +495,10 @@ fn _dcad(py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyTopoSig>()?;
     m.add_class::<PyCapture>()?;
     m.add_class::<PyProgram>()?;
+    #[cfg(feature = "joined-bore-study")]
+    joined::register(m)?;
     Ok(())
 }
+
+#[cfg(feature = "joined-bore-study")]
+mod joined;

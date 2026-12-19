@@ -30,6 +30,7 @@ pub struct Capture {
     settings: Settings,
     signature: TopologySignature,
     solid: Solid,
+    shell_ms: f64,
     output: Output,
 }
 
@@ -89,6 +90,7 @@ impl Capture {
         let state = plan.evaluate_from(Source::Shared(evaluation), x)?;
         // Construct the actual accepted solid, rather than exporting the
         // unedited local stock from the linearization.
+        let start = std::time::Instant::now();
         let world = Program {
             stock: x.stock.build(program.kind)?,
             height: x.stock.lengths[2],
@@ -97,6 +99,7 @@ impl Capture {
             shift: x.operation.pose.shift,
         };
         let solid = world.build(tools)?;
+        let shell_ms = start.elapsed().as_secs_f64() * 1e3;
         let brep = solid.as_brep().ok_or(Refusal::Opening)?;
         let signature = topology_signature(brep);
         if expected.is_some_and(|s| s != signature) {
@@ -129,6 +132,7 @@ impl Capture {
             settings,
             signature,
             solid,
+            shell_ms,
             output,
         })
     }
@@ -200,6 +204,18 @@ impl Capture {
             && a.indices == b.indices
             && a.face_ids == b.face_ids
             && a.face_kinds == b.face_kinds
+    }
+
+    /// Time spent building the final analytic shell, excluding mesh replay.
+    pub fn shell_ms(&self) -> f64 {
+        self.shell_ms
+    }
+
+    /// Analytic geometry checked during acceptance and retained for exchange.
+    pub fn brep(&self) -> &BRepSolid {
+        self.solid
+            .as_brep()
+            .expect("capture requires a checked B-rep")
     }
 
     /// Topology of the accepted analytic shell.

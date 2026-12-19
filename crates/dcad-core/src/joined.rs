@@ -5,10 +5,11 @@ mod graph;
 use crate::{CoreError, Expr, Program};
 use std::{collections::BTreeSet, sync::Arc};
 use vcad_kernel::joined_replay::{
-    Capture, Fields, Parameters, Placement, Refusal, Rounds, Settings, Stock, StockInputs,
-    StockProgram,
+    Capture, Parameters, Placement, Rounds, Stock, StockInputs, StockProgram,
 };
-use vcad_kernel_tessellate::frozen::TopologySignature;
+pub use vcad_kernel::joined_replay::{Fields, Refusal, Settings};
+pub use vcad_kernel_math::Vec3;
+pub use vcad_kernel_tessellate::frozen::TopologySignature;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -187,6 +188,17 @@ impl ProgramCapture {
     /// Read the retained solid's mesh, signature or STEP data.
     pub fn geometry(&self) -> &Capture {
         &self.kernel
+    }
+
+    /// Match the ordinary dcad mesh-volume contract at native precision.
+    pub fn volume(&self) -> f64 {
+        let (triangles, rest) = self.kernel.sample().mesh.indices.as_chunks::<3>();
+        debug_assert!(rest.is_empty());
+        vcad_kernel_diff::mesh_volume(self.kernel.positions(), triangles)
+    }
+
+    pub fn census(&self) -> crate::SurfaceCensus {
+        crate::SurfaceCensus::from_brep(self.kernel.brep())
     }
 
     pub fn parameters(&self) -> &[f64] {

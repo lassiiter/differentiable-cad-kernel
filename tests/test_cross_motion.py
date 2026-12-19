@@ -8,7 +8,7 @@ import torch
 import dcad as dc
 
 
-@pytest.mark.parametrize("offset,sign", [(.35, 1), (-3.4, -1)])
+@pytest.mark.parametrize("offset,sign", [(.35, 1), (-3.4, -1), (3.49, 1)])
 def test_cross_drill_keeps_cap_indices_and_differentiates_the_tool_seam(offset, sign):
     m = dc.Model()
     big, r, y, spin, pose = [m.param(k, x) for k, x in (
@@ -140,7 +140,7 @@ def test_thin_drill_replays_same_material_stations_across_scales(scale, angle):
         on_cap = ((z-8.).abs()-8.).abs() < 1e-9
         on_trim = (torch.hypot(y-3.4999, z-8.)-1.5).abs() < 1e-9
         assert int((on_cap | on_trim).sum()) == meta.signature.vertices == 476
-        assert len(v) == 476 + 362  # Interior stock samples only.
+        assert len(v) == 476 + 220  # Interior stock samples only.
         torch.testing.assert_close(torch.hypot(x, y), torch.full_like(x, 5.), atol=1e-9, rtol=0.)
 
     def decode(b):

@@ -6136,10 +6136,18 @@ fn tessellate_ruled_two_chain(
     let (mut most_positive, mut most_negative) = (0.0f64, 0.0f64);
     let (mut i, mut j) = (0usize, 0usize);
     // A fixed diagonal can span several cap pitches as the drill tip
-    // travels across the level. Bisect each interior cross edge on
-    // the cylinder in (u, v), preserving the two rails and both end
-    // edges. Consecutive triangles share exactly one new node.
-    let bisect = graded.is_some() && (flat(&chain_a) != flat(&chain_b));
+    // travels across the level. On the locally refined part of the
+    // cap, bisect interior cross edges on the cylinder in (u, v).
+    // Only the fixed cap intervals decide which edges to subdivide.
+    // Leave the rest of the strip and both end edges untouched.
+    let cap_first = flat(&chain_a);
+    let cap = if cap_first { &chain_a } else { &chain_b };
+    let bisect = graded.is_some() && (cap_first != flat(&chain_b));
+    let coarse = cap.windows(2).map(|w| w[1].0 - w[0].0).fold(0.0, f64::max);
+    let local = |k: usize| {
+        (k > 0 && cap[k].0 - cap[k - 1].0 < 0.75 * coarse)
+            || (k + 1 < cap.len() && cap[k + 1].0 - cap[k].0 < 0.75 * coarse)
+    };
     let mut previous = None;
     let mut interior = Vec::new();
     while i + 1 < ia.len() || j + 1 < ib.len() {
@@ -6178,7 +6186,9 @@ fn tessellate_ruled_two_chain(
             (ib[j - 1], ib[j], ia[i], signed_area(chain_a[i], chain_b[j], chain_b[j - 1]))
         };
         if bisect {
-            let next = if i + 1 == ia.len() && j + 1 == ib.len() {
+            let next = if (i + 1 == ia.len() && j + 1 == ib.len())
+                || !local(if cap_first { i } else { j })
+            {
                 None
             } else {
                 let (p, q) = (pts_a[i], pts_b[j]);

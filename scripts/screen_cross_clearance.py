@@ -92,12 +92,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
     parser.add_argument("--inspect", type=Path, help="recheck all slope misses from this screen")
-    parser.add_argument("--reserved", action="store_true")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--reserved", action="store_true")
+    group.add_argument("--seed", type=int, default=SEED)
     args = parser.parse_args()
     if args.inspect:
         inspect(args.inspect, args.output)
         raise SystemExit
-    seed = RESERVED if args.reserved else SEED
+    seed = RESERVED if args.reserved else args.seed
     result = dict(**header(), seed=seed, rows=[])
     for config in cases(seed):
         row = screen(config)

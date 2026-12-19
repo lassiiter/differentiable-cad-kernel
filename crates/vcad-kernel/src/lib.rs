@@ -962,9 +962,23 @@ impl Solid {
         if holes > 0 {
             return Err(BlendError::InnerLoops { faces: holes });
         }
-        let chamfered = vcad_kernel_fillet::chamfer_all_edges_checked(brep, distance)
+        let (chamfered, volume) = vcad_kernel_fillet::chamfer_with_box_volume(brep, distance)
             .map_err(BlendError::Refused)?;
-        if !blend_result_is_valid(brep, &chamfered, true) {
+        let valid = if let Some(expected) = volume {
+            // A large bevel can leave well below half the stock volume.
+            // For a verified box use the predicted mass and directed
+            // incidence instead of the generic lower bound. The mesh
+            // stores f32 positions, so allow relative rounding error.
+            let mesh = tessellate_brep(&chamfered, 32);
+            let report = vcad_kernel_tessellate::manifold::check_manifold(&mesh);
+            report.is_single_manifold_shell()
+                && report.duplicate_triangles == 0
+                && report.signed_volume > 0.
+                && (report.signed_volume - expected).abs() <= 1e-5 * expected
+        } else {
+            blend_result_is_valid(brep, &chamfered, true)
+        };
+        if !valid {
             return Err(BlendError::InvalidResult);
         }
         Ok(Solid {

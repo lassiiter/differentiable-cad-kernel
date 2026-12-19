@@ -26,7 +26,7 @@ pub use blend_loft::{
     loft_blend_edge_keyed, resolve_edge_query, BlendKey, BlendOutcome, BlendSection, EdgeQuery,
     ResolvedEdge,
 };
-pub use chamfer::{chamfer_all_edges, chamfer_all_edges_checked};
+pub use chamfer::{chamfer_all_edges, chamfer_all_edges_checked, chamfer_with_box_volume};
 pub use closest_point::closest_point_uv;
 pub use fillet_curved::{
     fillet_edges_detailed, fillet_edges_detailed_with_trace, FilletTrace, JunctionOutcome,

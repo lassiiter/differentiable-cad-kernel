@@ -64,6 +64,78 @@ fn walls(body: &BRepSolid) -> Option<BTreeMap<FaceId, Wall<'_>>> {
     (result.len() == 6).then_some(result)
 }
 
+/// The three incident edges measure actual stock dimensions, including
+/// after rotation. At 2d == length, an entire row of stations coalesces.
+/// Return a volume witness only for the verified rectangular construction.
+pub(super) fn all_volume(
+    body: &BRepSolid,
+    edges: &[EdgeInfo],
+    d: f64,
+) -> Result<Option<f64>, crate::BlendRefusal> {
+    let Some(_) = walls(body) else {
+        return Ok(None);
+    };
+    let invalid = crate::BlendRefusal::RadiusTooLargeForFeature;
+    if !d.is_finite() || d <= 0. || edges.len() != 12 {
+        return Err(invalid);
+    }
+    let t = &body.topology;
+    let corner = edges[0].v_start;
+    let mut lengths = Vec::with_capacity(3);
+    for edge in edges {
+        let a = t.vertices[edge.v_start].point;
+        let b = t.vertices[edge.v_end].point;
+        let length = (a - b).norm();
+        let scale = a.coords().norm().max(b.coords().norm()).max(length);
+        if length - 2. * d <= 64. * f64::EPSILON * scale {
+            return Err(invalid);
+        }
+        if edge.v_start == corner || edge.v_end == corner {
+            lengths.push(length);
+        }
+    }
+    let &[x, y, z] = lengths.as_slice() else {
+        return Err(invalid);
+    };
+    // Six inset faces, twelve edge bevels and eight triangular corners.
+    let volume = x * y * z - 2. * d * d * (x + y + z) + 16. * d * d * d / 3.;
+    Ok(Some(volume))
+}
+
+/// Detect quantization collisions, inverted loops or a wall cutting
+/// through the opposite side of the stock before returning a raw box.
+pub(super) fn all_supported(body: &BRepSolid) -> bool {
+    let t = &body.topology;
+    if (t.vertices.len(), t.edges.len(), t.faces.len()) != (24, 48, 26)
+        || t.half_edges.len() != 96
+        || t.half_edges.values().any(|h| h.twin.is_none())
+    {
+        return false;
+    }
+    t.faces.values().all(|face| {
+        let Some(plane) = body.geometry.surfaces[face.surface_index]
+            .as_any()
+            .downcast_ref::<Plane>()
+        else {
+            return false;
+        };
+        let n = *plane.normal_dir.as_ref();
+        let vertices = t.loop_vertices(face.outer_loop);
+        let len = vertices.len();
+        let tol = 1e-10 * (1. + plane.origin.coords().norm());
+        matches!(len, 3 | 4)
+            && (0..len).all(|i| {
+                let a = t.vertices[vertices[i]].point;
+                let b = t.vertices[vertices[(i + 1) % len]].point;
+                let c = t.vertices[vertices[(i + 2) % len]].point;
+                (b - a).cross(c - b).dot(n) > 0. && (a - plane.origin).dot(n).abs() <= tol
+            })
+            && t.vertices
+                .values()
+                .all(|v| (v.point - plane.origin).dot(n) <= tol)
+    })
+}
+
 pub(super) fn try_build(
     body: &BRepSolid,
     query: &EdgeQuery,

@@ -35,6 +35,15 @@ pub fn chamfer_all_edges_checked(
     brep: &BRepSolid,
     distance: f64,
 ) -> Result<BRepSolid, crate::BlendRefusal> {
+    chamfer_with_box_volume(brep, distance).map(|(body, _)| body)
+}
+
+/// Return the analytic target volume alongside a checked all-edge
+/// chamfer if the stock was verified to be a rectangular prism.
+pub fn chamfer_with_box_volume(
+    brep: &BRepSolid,
+    distance: f64,
+) -> Result<(BRepSolid, Option<f64>), crate::BlendRefusal> {
     let faces = extract_faces(brep);
     let edges = extract_edges(brep);
 
@@ -43,6 +52,7 @@ pub fn chamfer_all_edges_checked(
     }
     crate::fillet_planar::convex_edges_only(brep, &faces, &edges)?;
 
+    let volume = crate::box_chamfer::all_volume(brep, &edges, distance)?;
     let trims = compute_trim_vertices(&faces, distance);
 
     let mut vertex_edges: HashMap<VertexId, Vec<&crate::topology::EdgeInfo>> = HashMap::new();
@@ -159,9 +169,13 @@ pub fn chamfer_all_edges_checked(
     let shell = new_topo.add_shell(all_faces, ShellType::Outer);
     let solid_id = new_topo.add_solid(shell);
 
-    Ok(BRepSolid {
+    let body = BRepSolid {
         topology: new_topo,
         geometry: new_geom,
         solid_id,
-    })
+    };
+    if volume.is_some() && !crate::box_chamfer::all_supported(&body) {
+        return Err(crate::BlendRefusal::RadiusTooLargeForFeature);
+    }
+    Ok((body, volume))
 }

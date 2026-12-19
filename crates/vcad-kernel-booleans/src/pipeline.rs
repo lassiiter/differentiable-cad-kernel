@@ -1561,7 +1561,9 @@ pub(crate) fn brep_boolean(
                 return Ok(None);
             };
 
-            if bbox::disk_misses_cylinder(solid_a, face_a, solid_b, face_b)
+            if bbox::octant_misses_cylinder(solid_a, face_a, solid_b, face_b)
+                || bbox::octant_misses_cylinder(solid_b, face_b, solid_a, face_a)
+                || bbox::disk_misses_cylinder(solid_a, face_a, solid_b, face_b)
                 || bbox::disk_misses_cylinder(solid_b, face_b, solid_a, face_a)
             {
                 return Ok(None);

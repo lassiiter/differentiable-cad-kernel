@@ -111,7 +111,7 @@ fn holed_planar_face_keeps_its_outer_ring() {
 }
 
 #[test]
-fn only_a_single_through_cut_rebinds_rounded_frames() {
+fn independent_through_cuts_rebind_rounded_frames() {
     let stock = Solid::cube(12., 10., 8.).fillet(1.25).unwrap();
     let tool = Solid::cylinder(1., 10., 48);
     let first = stock.difference(&tool.translate(4., 5., -1.));
@@ -125,7 +125,14 @@ fn only_a_single_through_cut_rebinds_rounded_frames() {
     );
     let blind = stock.difference(&tool.translate(4., 5., 3.));
     let second = first.difference(&tool.translate(8., 5., -1.));
-    for part in [blind, second] {
+    let t = &second.as_brep().unwrap().topology;
+    assert_eq!(t.additional_rounded_bores.len(), 1);
+    let a = t.rounded_bore.unwrap();
+    let b = t.additional_rounded_bores[0];
+    assert_ne!(a, b);
+    assert!(!t.follows_rounded_stock(a) && !t.follows_rounded_stock(b));
+    let pocket = first.difference(&tool.translate(8., 5., 3.));
+    for part in [blind, pocket] {
         assert!(part.as_brep().unwrap().topology.rounded_bore.is_none());
     }
 }

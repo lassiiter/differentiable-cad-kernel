@@ -170,14 +170,18 @@ pub struct Topology {
     /// cylinders centered halfway between their two contact arcs.
     pub rounded_box: bool,
     /// A verified through-bore leaves the original outer frames intact.
-    /// This index identifies the independent inner cylinder.
+    /// This index identifies the first independent inner cylinder.
     pub rounded_bore: Option<usize>,
+    /// Other through-tools sharing the same two intact planar caps.
+    pub additional_rounded_bores: Vec<usize>,
 }
 
 impl Topology {
     /// Whether this surface belongs to a preserved rounded stock frame.
     pub fn follows_rounded_stock(&self, surface: usize) -> bool {
-        self.rounded_box || self.rounded_bore.is_some_and(|bore| bore != surface)
+        self.rounded_box || self.rounded_bore.is_some_and(|bore| {
+            bore != surface && !self.additional_rounded_bores.contains(&surface)
+        })
     }
 
     /// Create an empty topology.
@@ -194,6 +198,7 @@ impl Topology {
             material_rims: false,
             rounded_box: false,
             rounded_bore: None,
+            additional_rounded_bores: Vec::new(),
             trim_stations: Default::default(),
             trimmed_patch: None,
         }
@@ -218,6 +223,7 @@ impl Topology {
         self.material_rims = false;
         self.rounded_box = false;
         self.rounded_bore = None;
+        self.additional_rounded_bores.clear();
         self.trim_stations.clear();
         self.trimmed_patch = None;
         let he_id = self.half_edges.insert(HalfEdge {
@@ -292,6 +298,7 @@ impl Topology {
         self.material_rims = false;
         self.rounded_box = false;
         self.rounded_bore = None;
+        self.additional_rounded_bores.clear();
         self.trim_stations.clear();
         self.trimmed_patch = None;
         self.faces[face_id].bezier_grid = None;

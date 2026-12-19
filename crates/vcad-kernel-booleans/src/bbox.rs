@@ -183,6 +183,53 @@ pub(crate) fn cylinder_faces_are_separated(
     a_hi + tol < b_lo + shift || b_hi + shift + tol < a_lo
 }
 
+/// Only a rounded stock corner is known to be the positive octant
+/// spanned by its three radius vectors. Project onto the direction to
+/// the drill axis. The support over the octant is bounded by the norm
+/// of the positive part in the corner basis (Cauchy-Schwarz).
+pub(crate) fn octant_misses_cylinder(
+    stock: &BRepSolid,
+    corner: FaceId,
+    tool: &BRepSolid,
+    wall: FaceId,
+) -> bool {
+    let topo = &stock.topology;
+    let face = &topo.faces[corner];
+    if !topo.follows_rounded_stock(face.surface_index) {
+        return false;
+    }
+    let Some(s) = stock.geometry.surfaces[face.surface_index]
+        .as_any().downcast_ref::<vcad_kernel_geom::SphereSurface>() else {
+        return false;
+    };
+    let Some(c) = cylinder_surface(tool, wall) else {
+        return false;
+    };
+    let delta = c.center - s.center;
+    let axis = *c.axis.as_ref();
+    let radial = delta - axis * delta.dot(axis);
+    let distance = radial.norm();
+    let margin = 1e-8 * (1. + delta.norm() + s.radius + c.radius);
+    if distance <= c.radius + margin {
+        return false;
+    }
+    let vertices = topo.loop_vertices(face.outer_loop);
+    let [i, j, k] = vertices.as_slice() else {
+        return false;
+    };
+    let basis = [i, j, k].map(|id| (topo.vertices[*id].point - s.center) / s.radius);
+    for i in 0..3 {
+        if (basis[i].norm() - 1.).abs() > 1e-10
+            || basis[i].dot(basis[(i + 1) % 3]).abs() > 1e-10
+        {
+            return false;
+        }
+    }
+    let direction = radial / distance;
+    let support = basis.iter().map(|u| u.dot(direction).max(0.).powi(2)).sum::<f64>().sqrt();
+    s.radius * support + margin < distance - c.radius
+}
+
 /// A disk on the end of a post can miss a rounded shoulder even when
 /// its infinite plane intersects the cylinder on both sides. Bound the
 /// cylinder along an axis perpendicular to both normals, and the disk

@@ -956,6 +956,7 @@ pub struct PreparedSynthesis {
     base_sig: TopologySignature,
     rounded_box: bool,
     rounded_bore: Option<usize>,
+    additional_rounded_bores: Vec<usize>,
     base_infos: Vec<(usize, SurfInfo)>,
     capped: Option<(usize, Vec3, Vec3)>,
     tols: SynthTols,
@@ -971,6 +972,7 @@ pub fn prepare_synthesis(base: &BRepSolid) -> Result<PreparedSynthesis, DiffErro
         base_sig,
         rounded_box: base.topology.rounded_box,
         rounded_bore: base.topology.rounded_bore,
+        additional_rounded_bores: base.topology.additional_rounded_bores.clone(),
         base_infos,
         capped: vcad_kernel_tessellate::frozen::capped_meridian(base),
         tols,
@@ -1004,6 +1006,8 @@ pub fn synthesize_from_builds(
         || prepared.rounded_box != minus.topology.rounded_box
         || prepared.rounded_bore != plus.topology.rounded_bore
         || prepared.rounded_bore != minus.topology.rounded_bore
+        || prepared.additional_rounded_bores != plus.topology.additional_rounded_bores
+        || prepared.additional_rounded_bores != minus.topology.additional_rounded_bores
     {
         return Err(FrozenError::UnsupportedFace { reason: "changed box fillet frame" }.into());
     }
@@ -1087,7 +1091,7 @@ pub fn synthesize_from_builds(
     }
     if prepared.rounded_box || prepared.rounded_bore.is_some() {
         for &(index, ref info) in &prepared.base_infos {
-            if prepared.rounded_bore == Some(index) {
+            if !plus.topology.follows_rounded_stock(index) {
                 continue;
             }
             let spin = match info {

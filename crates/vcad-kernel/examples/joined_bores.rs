@@ -9,12 +9,19 @@ use vcad_kernel::{BooleanOp, Solid};
 use vcad_kernel_fillet::{BlendKey, BlendSection, EdgeQuery};
 use vcad_kernel_math::{Point3, Vec3};
 
+#[cfg(feature = "joined-bore-study")]
+#[path = "joined_bores/fresh.rs"]
+mod fresh;
+
 #[derive(Deserialize)]
 struct Case {
     scope: String,
     x: [f64; 12],
     shift: [f64; 3],
     path: String,
+    #[cfg(feature = "joined-bore-study")]
+    #[serde(default)]
+    read_back: bool,
 }
 
 impl Case {
@@ -72,7 +79,7 @@ impl Case {
             row["study_us"] = json!(t.elapsed().as_secs_f64() * 1e6);
             row["built"] = json!(body.is_some());
             if let Some(join) = body {
-                if self.path.is_empty() {
+                if self.path.is_empty() && !self.read_back {
                     return motion(&join);
                 }
                 let body = join.body;
@@ -108,6 +115,9 @@ impl Case {
                     .rotate(x[7], 0., 0.)
                     .rotate(0., 0., x[8])
                     .translate(u, v, w);
+                if self.read_back {
+                    return fresh::sample(&part);
+                }
                 let t = Instant::now();
                 row["step_error"] = json!(part.to_step(&self.path).err().map(|e| e.to_string()));
                 row["step_us"] = json!(t.elapsed().as_secs_f64() * 1e6);

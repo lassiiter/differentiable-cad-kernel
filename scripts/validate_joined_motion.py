@@ -101,7 +101,7 @@ def probe(row, worker):
                 abs(q["gradient"]-q["exact"]) < .01*max(1., abs(q["exact"])) for q in probes))
 
 
-def run(binary, output):
+def run(binary, output, evaluate=probe):
     meta = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                 sha256=hashlib.sha256(binary.read_bytes()).hexdigest(), mantissa=np.finfo(np.longdouble).nmant)
     rows = []
@@ -116,7 +116,7 @@ def run(binary, output):
                 if any(rows[i][k] != v for k, v in r.items()):
                     raise ValueError("changed input")
                 continue
-            r["ok"] = probe(r, proc)
+            r["ok"] = evaluate(r, proc)
             rows.append(r)
             tmp = output.with_suffix(".tmp")
             tmp.write_text(json.dumps(dict(**meta, rows=rows), allow_nan=False, separators=(",", ":"))+"\n")

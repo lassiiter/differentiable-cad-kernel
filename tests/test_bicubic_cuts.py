@@ -578,3 +578,25 @@ def test_narrow_divider_keeps_a_safe_diagonal_when_web_shrinks():
         assert start.same_mesh_layout(end)
         torch.testing.assert_close(vectors(start.evaluate_frozen_f64_bytes((t+h).tolist())),
                                    vectors(end.vertices_f64_bytes()), atol=1e-7, rtol=0.)
+
+
+@pytest.mark.parametrize("y,other,count", [
+    (3.049575461157283, 6.049614360757472, 48),
+    (2.9334704295886604, 5.933555107120544, 24),
+    (3.044348843034183, 6.044380786701469, 48),
+])
+def test_facing_rims_keep_correspondence_across_tiny_edits(y, other, count):
+    m = dc.Model()
+    stock = m.bicubic_block(12., 10., 8., [2.]*4)
+    tool = (m.param("x", 3.), m.param("y", other), m.param("r", 1.5))
+    for x, b, r in [(3., y, 1.5), (9., 7., 1.5), tool]:
+        stock = stock.difference(m.cylinder(r, 30.).translate(x, b, -5.))
+    program = m.compile(stock)
+    t = program.initial_theta(dtype=torch.float64, requires_grad=False)
+    start = program.capture(t, circle_segments=count)
+    for delta in torch.eye(3, dtype=t.dtype)*5e-6:
+        u = t + delta
+        fresh = program.capture(u, circle_segments=count)
+        assert start.same_mesh_layout(fresh)
+        torch.testing.assert_close(vectors(start.evaluate_frozen_f64_bytes(u.tolist())),
+                                   vectors(fresh.vertices_f64_bytes()), atol=1e-7, rtol=0.)

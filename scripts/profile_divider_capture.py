@@ -36,7 +36,7 @@ def worker():
         print(json.dumps(measure(lambda: None, lambda _: fn()), allow_nan=False), flush=True)
 
 
-def compare(output, baseline):
+def compare(output, baseline, *, allow_remesh=False):
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   segments=48, height_segments=2, rows=[])
     with ExitStack() as stack:
@@ -48,9 +48,13 @@ def compare(output, baseline):
                                                          text=True, env=env))
             processes[k] = child
             report[k] = json.loads(child.stdout.readline())
+        def inputs(name):
+            rows = report[name]["inputs"]
+            return [r["x"] for r in rows] if allow_remesh else rows
+
         if (report["baseline"]["sha256"] == report["current"]["sha256"] or
-                report["baseline"]["inputs"] != report["current"]["inputs"]):
-            raise ValueError("expected different builds with matched inputs and mesh sizes")
+                inputs("baseline") != inputs("current")):
+            raise ValueError("expected different builds with matched inputs")
         for batch in range(12):
             for axis in (0, 1):
                 sequence = list(processes)
@@ -77,5 +81,7 @@ if __name__ == "__main__":
         parser = argparse.ArgumentParser()
         parser.add_argument("output", type=Path)
         parser.add_argument("baseline", type=Path)
+        parser.add_argument("--allow-remesh", action="store_true",
+                            help="Match stock inputs only and report both resulting mesh sizes")
         args = parser.parse_args()
-        compare(args.output, args.baseline)
+        compare(args.output, args.baseline, allow_remesh=args.allow_remesh)

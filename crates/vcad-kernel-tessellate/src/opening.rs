@@ -589,12 +589,53 @@ pub(super) fn opening_grid(
             ]);
         }
     }
+    // A grid chord across nearly tangent arcs can be orders of magnitude
+    // longer than the gap. For aligned rims, omit the middle of the shared
+    // line and join corresponding material stations directly. Use the
+    // central half of each facing arc, leaving the ends for the grid.
+    let web = moving_pair.and_then(|lower| {
+        let (axis, k, _) = separator?;
+        let along = 1 - axis;
+        let m = trims[0].1.len() / 4;
+        let half = m / 4;
+        if half == 0 || trims[1].1.len() != 4 * m {
+            return None;
+        }
+        let start = (1 + axis) * m;
+        let opposite = ((3 + axis) % 4 + 4) * m;
+        let mut lo = 1_f64;
+        let mut hi = 0_f64;
+        let mut previous = None;
+        for j in 0..=2 * half {
+            let a = xy(trims[lower].1[start - half + j].0)[along];
+            let b = xy(trims[1 - lower].1[(opposite + half - j) % (4 * m)].0)[along];
+            // The pairs must be strictly ordered in the common projection.
+            // For staggered arcs retain the independent bridges.
+            let (left, right) = if axis == 0 { (a, b) } else { (-a, -b) };
+            if previous.is_some_and(|p| left.min(right) <= p) {
+                return None;
+            }
+            previous = Some(left.max(right));
+            lo = lo.min(a).min(b);
+            hi = hi.max(a).max(b);
+        }
+        let (l, r) = interval(lo, hi)?;
+        let j = 2 * along;
+        (l + 1 < r && boxes[..2].iter().all(|b| b[j] <= l && r <= b[j + 1]))
+            .then_some((axis, k, l, r))
+    });
     let mut map = vec![u32::MAX; points.len()];
     let mut kept = 0;
     for (i, out) in map.iter_mut().enumerate() {
         if i >= 4 {
             let j = i as u32 - 4;
             let (u, v) = (j % (n + 1), j / (n + 1));
+            if web.is_some_and(|(axis, k, l, r)| {
+                let (line, pos) = if axis == 0 { (u, v) } else { (v, u) };
+                line == k && l < pos && pos < r
+            }) {
+                continue;
+            }
             if boxes
                 .iter()
                 .any(|&[left, right, bottom, top]| left < u && u < right && bottom < v && v < top)
@@ -665,6 +706,7 @@ pub(super) fn opening_grid(
         kept = points.len();
     }
     let first = kept;
+    let mut facing: [Vec<usize>; 2] = Default::default();
     let mut runs: [[Vec<usize>; 4]; 2] = Default::default();
     for (h, (([x, y, r, s], trim, circular), [left, right, bottom, top])) in
         trims.into_iter().zip(boxes.iter().copied()).enumerate()
@@ -706,7 +748,23 @@ pub(super) fn opening_grid(
                 // Join the side to the arc between the two angular bisectors.
                 let row: Vec<_> = (0..=count).map(|i| outer(i) as usize).collect();
                 let rim: Vec<_> = (0..=m).map(|j| inner(4 * m - m / 2 + j) as usize).collect();
-                for [a, b, c] in bridge(&points, &row, &rim)? {
+                let triangles = if web.is_some_and(|(axis, _, _, _)| {
+                    side == (1 + axis + 2 * usize::from(Some(h) != moving_pair)) % 4
+                }) {
+                    let missing = |i: &usize| *i == u32::MAX as usize;
+                    let l = row.iter().position(missing)?;
+                    let r = row.iter().rposition(missing)? + 1;
+                    let (a, b) = (m / 2 - m / 4, m / 2 + m / 4);
+                    let mut tails = bridge(&points, &row[..l], &rim[..=a])?;
+                    tails.extend(bridge(&points, &row[r..], &rim[b..])?);
+                    facing[h].push(row[l - 1]);
+                    facing[h].extend_from_slice(&rim[a..=b]);
+                    facing[h].push(row[r]);
+                    tails
+                } else {
+                    bridge(&points, &row, &rim)?
+                };
+                for [a, b, c] in triangles {
                     let tri = if reversed { [a, c, b] } else { [a, b, c] };
                     mesh.indices.extend(tri.map(|i| i as u32));
                 }
@@ -769,6 +827,26 @@ pub(super) fn opening_grid(
         }
     }
     if let (Some(lower), Some((axis, k, _))) = (moving_pair, separator) {
+        if web.is_some() {
+            // Both rows run from the same first cap to the same last cap.
+            facing[1 - lower].reverse();
+            let (a, b) = (&facing[lower], &facing[1 - lower]);
+            if a.len() != b.len() || a.first() != b.first() || a.last() != b.last() {
+                return None;
+            }
+            let mut push = |a, b, c| {
+                let tri = if reversed { [a, c, b] } else { [a, b, c] };
+                mesh.indices.extend(tri.map(|i| i as u32));
+            };
+            for i in 1..a.len() {
+                if i > 1 {
+                    push(a[i - 1], b[i - 1], b[i]);
+                }
+                if i + 1 < a.len() {
+                    push(a[i - 1], b[i], a[i]);
+                }
+            }
+        }
         orient_strip(&mut mesh, &points, &coords, surface, reversed)?;
         if let Some(out) = rays {
             // Each rim starts at -Y and runs through +X, +Y, -X.

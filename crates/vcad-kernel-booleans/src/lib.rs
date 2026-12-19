@@ -22,6 +22,8 @@ mod cone_prism;
 mod cyl_band;
 pub mod cyl_cyl;
 mod freeze;
+#[cfg(feature = "joined-bore-study")]
+pub mod joined_bore;
 pub mod merge;
 pub mod mesh;
 mod no_crossing;

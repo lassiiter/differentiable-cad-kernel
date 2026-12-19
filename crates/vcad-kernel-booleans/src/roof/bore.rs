@@ -69,7 +69,7 @@ pub(super) fn separated(
 }
 
 pub(super) struct Bore {
-    surface: CylinderSurface,
+    pub(super) surface: CylinderSurface,
     center: [f64; 2],
     pub(super) low: [f64; 3],
     pub(super) high: [f64; 3],

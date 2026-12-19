@@ -28,3 +28,6 @@ serde_json = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }
+
+[features]
+joined-bore-study = ["vcad-kernel-booleans/joined-bore-study"]

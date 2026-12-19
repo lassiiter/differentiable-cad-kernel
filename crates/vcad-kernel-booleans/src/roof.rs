@@ -672,3 +672,19 @@ mod tests {
         assert_eq!(plans[2], plans[1]);
     }
 }
+
+/// Reuse the finite cutter checks for the two-cylinder boundary study.
+#[cfg(feature = "joined-bore-study")]
+pub(crate) fn through_tool(
+    tool: &BRepSolid,
+    wall: &vcad_kernel_geom::CylinderSurface,
+) -> Option<(vcad_kernel_geom::CylinderSurface, [f64; 2])> {
+    let z = *wall.axis.as_ref();
+    let x = *wall.ref_dir.as_ref();
+    let frame = Frame {
+        origin: wall.center,
+        axes: [x, z.cross(x), z],
+    };
+    let cutter = bore::recognize(&frame, tool)?;
+    Some((cutter.surface, [cutter.low[2], cutter.high[2]]))
+}

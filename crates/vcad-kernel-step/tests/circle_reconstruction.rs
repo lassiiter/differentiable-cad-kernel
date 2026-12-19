@@ -253,3 +253,33 @@ fn through_hole_reconstructs_full_circles() {
     assert_eq!(rims, wall);
     assert_eq!(read_step_from_buffer(&buf).unwrap().len(), 1);
 }
+
+#[test]
+fn transverse_drill_shares_curved_trims_and_keeps_straight_generators() {
+    let stock = make_cylinder(5., 16., 48);
+    for (y, sign, spin) in [
+        (0., 1., 0.), (0.35, -1., 0.), (1.5, 1., 0.), (-3.4, -1., 0.),
+        (0.35, 1., 0.327),
+    ] {
+        let mut tool = make_cylinder(1.5, 14., 48);
+        for t in [
+            Transform::rotation_z(spin),
+            Transform::rotation_y(sign * std::f64::consts::FRAC_PI_2),
+            Transform::translation(-7. * sign, y, 8.),
+        ] {
+            for (_, v) in &mut tool.topology.vertices {
+                v.point = t.apply_point(&v.point);
+            }
+            for surface in &mut tool.geometry.surfaces {
+                *surface = surface.transform(&t);
+            }
+        }
+        let cut = boolean_op(&stock, &tool, BooleanOp::Difference, 48).unwrap();
+        let data = vcad_kernel_step::write_step_to_buffer_checked(cut.as_brep().unwrap()).unwrap();
+        let text = String::from_utf8(data).unwrap();
+        // At y = r four partitions align exactly with stock generators.
+        let lines = if y == 1.5 { 5 } else { 1 };
+        assert_eq!(text.matches(" = LINE(").count(), lines, "offset {y}");
+        assert!(text.matches(" = B_SPLINE_CURVE_WITH_KNOTS(").count() >= 4);
+    }
+}

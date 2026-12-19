@@ -19,9 +19,12 @@
 //!   primitive case) is rebuilt as a circle from the adjacent surfaces and
 //!   split at a synthesized antipodal vertex.
 //!
-//! Everything that fails verification falls back to the existing per-edge
-//! LINE path — the reconstruction is strictly opportunistic and fail-safe.
+//! Transverse cylinder rings use bounded spline spans. An unverifiable
+//! trim in that family is an export error rather than a LINE fallback.
 
+mod transverse;
+
+use crate::error::StepError;
 use std::collections::HashMap;
 
 use vcad_kernel_geom::{ConeSurface, CylinderSurface, Plane, SurfaceKind};
@@ -196,7 +199,7 @@ mod axial_tests {
 }
 
 /// Build the edge merge plan for a solid.
-pub(crate) fn plan_edge_merges(solid: &BRepSolid) -> EdgeMergePlan {
+pub(crate) fn plan_edge_merges(solid: &BRepSolid) -> Result<EdgeMergePlan, StepError> {
     let topo = &solid.topology;
 
     // Per-edge endpoints and adjacent-face pair (sorted so (a,b) == (b,a)).
@@ -353,10 +356,19 @@ pub(crate) fn plan_edge_merges(solid: &BRepSolid) -> EdgeMergePlan {
 
     for (edges, vertices, closed) in raw_chains {
         let points: Vec<Point3> = vertices.iter().map(|v| topo.vertices[*v].point).collect();
-        let geom = info[&edges[0]].faces
-            .filter(|_| !closed)
-            .and_then(|pair| axial_hyperbola(solid, pair, &points))
-            .or_else(|| classify_chain(&points, closed));
+        let Some(pair) = info[&edges[0]].faces else { continue };
+        let geom = if let Some(ring) = transverse::intersection(solid, pair) {
+            if closed {
+                // Keep the individual edges of a full ring, including any seam.
+                continue;
+            }
+            Some(ChainGeom::Spline(Box::new(ring.curve(&points)?), true))
+        } else {
+            (!closed)
+                .then(|| axial_hyperbola(solid, pair, &points))
+                .flatten()
+                .or_else(|| classify_chain(&points, closed))
+        };
         let Some(geom) = geom else { continue };
         // At a through-hole seam, the paired cap and wall must share
         // the same closed edge based at the seam endpoint. The chain
@@ -432,7 +444,42 @@ pub(crate) fn plan_edge_merges(solid: &BRepSolid) -> EdgeMergePlan {
     }
 
     validate_loop_consecutiveness(solid, &mut plan);
-    plan
+    // Junctions can isolate a single span or prevent a loop merge. It
+    // still needs the same support check and shared curve as a long run.
+    let mut ring_vertices = std::collections::HashSet::new();
+    for ei in info.values() {
+        if ei.faces.and_then(|pair| transverse::intersection(solid, pair)).is_some() {
+            ring_vertices.extend([ei.v0, ei.v1]);
+        }
+    }
+    if ring_vertices.is_empty() {
+        return Ok(plan);
+    }
+    for (&edge, ei) in &info {
+        if plan.edge_chain.contains_key(&edge) {
+            continue;
+        }
+        let Some(pair) = ei.faces else { continue };
+        let (p, q) = (topo.vertices[ei.v0].point, topo.vertices[ei.v1].point);
+        let curve = if let Some(ring) = transverse::intersection(solid, pair) {
+            ring.curve(&[p, q])?
+        } else if ring_vertices.contains(&ei.v0) || ring_vertices.contains(&ei.v1) {
+            let Some(curve) = transverse::partition(solid, pair, p, q)? else { continue };
+            curve
+        } else {
+            continue;
+        };
+        plan.edge_chain.insert(edge, plan.chains.len());
+        plan.chains.push(ChainPlan {
+            edges: vec![edge],
+            vertices: vec![ei.v0, ei.v1],
+            closed: false,
+            geom: ChainGeom::Spline(Box::new(curve), true),
+            segments: vec![Segment { start: SegEnd::Topo(ei.v0), end: SegEnd::Topo(ei.v1) }],
+            synth_points: Vec::new(),
+        });
+    }
+    Ok(plan)
 }
 
 /// Verify a candidate chain's points against a line or circle.

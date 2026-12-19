@@ -17,21 +17,21 @@ from validate_blend_contact import inspect
 OFFSETS = (0., .35, 1.5, 3.4, 7.)
 
 
-def exact(y):
+def exact(y, radius=1.5):
     # Slice in planes of constant Y. Both cylinder chords are complete
     # over the common span and their product is the removed section.
     def section(t):
-        return 4*math.sqrt(max(0., 25-t*t)*max(0., 2.25-(t-y)**2))
-    lo, hi = max(-5., y-1.5), min(5., y+1.5)
+        return 4*math.sqrt(max(0., 25-t*t)*max(0., radius*radius-(t-y)**2))
+    lo, hi = max(-5., y-radius), min(5., y+radius)
     volume, err = quad(section, lo, hi, epsabs=1e-11, epsrel=1e-12) if lo < hi else (0., 0.)
     return 400*math.pi-volume, err
 
 
-def model(y):
+def model(y, direction=1, spin=0.):
     m = dc.Model()
     radius = m.param("drill", 1.5)
     bar = m.cylinder(5., 16., segments=48)
-    drill = m.cylinder(radius, 14., segments=48).rotate(0., 90., 0.).translate(-7., y, 8.)
+    drill = m.cylinder(radius, 14., segments=48).rotate(0., 90.*direction, spin).translate(-7.*direction, y, 8.)
     return m.compile(bar.difference(drill))
 
 

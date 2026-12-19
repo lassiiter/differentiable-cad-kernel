@@ -388,7 +388,7 @@ struct StepWriter<'a> {
     face_bound_map: HashMap<FaceId, u64>,
     /// Maps vcad FaceId to STEP face ID.
     face_map: HashMap<FaceId, u64>,
-    /// Analytic edge reconstruction plan (chord chains → LINE/CIRCLE edges).
+    /// Analytic edge reconstruction plan (chord chains → lines, arcs or splines edges).
     plan: EdgeMergePlan,
     /// STEP edge IDs for each chain's segments, in chain-forward order,
     /// with whether each STEP edge runs chain-forward.
@@ -469,9 +469,9 @@ impl<'a> StepWriter<'a> {
     }
 
     fn write_entities(&mut self, name: &str) -> Result<u64, StepError> {
-        // Reconstruct analytic edges (chord chains → LINE/CIRCLE) up front so
+        // Reconstruct analytic edges (chord chains → lines, arcs or splines) up front so
         // write_edges/write_loops can consult the plan.
-        self.plan = plan_edge_merges(self.solid);
+        self.plan = plan_edge_merges(self.solid)?;
         self.junctions = junction_vertices(self.solid);
         self.seams = self.distant_seams();
         // Write all geometry and topology

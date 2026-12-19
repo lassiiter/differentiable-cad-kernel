@@ -939,22 +939,6 @@ fn coaxial_cylinder_sphere(c: &CylinderSurface, s: &SphereSurface) -> Option<Int
 // Cylinder-Cylinder intersection
 // =============================================================================
 
-/// Intersection of two cylinders.
-///
-/// Cases handled analytically:
-/// - **Coaxial** → `Empty` (coincident-face logic in classification).
-/// - **Parallel, distinct axes** → 0, 1 or 2 shared generators, see
-///   [`parallel_cylinders`].
-/// - **Perpendicular intersecting axes, equal radii** → two ellipses
-///   (the Steinmetz curves). Emitted as `TwoSampled`. Each ellipse is a
-///   closed polyline that, on cylinder A's surface, traces
-///   `v = c_b ± r·cos(θ)` as θ sweeps `[0, 2π]`, where `c_b` is the height
-///   of B's axis along A's axis. The two curves cross at the saddle points
-///   `(u = π/2, v = c_b)` and `(u = 3π/2, v = c_b)`.
-///
-/// All other cylinder × cylinder geometries (skew axes, non-perpendicular
-/// intersecting, perpendicular with unequal radii) fall through to
-/// `marching_ssi`.
 /// Two cylinders with parallel, distinct axes: the circle–circle intersection
 /// of their cross-sections, extruded along the shared axis direction. A
 /// counterbore breaking out into an off-axis bore is this case; returning
@@ -1041,11 +1025,22 @@ fn perpendicular_unequal_cylinders(
     if d.abs() + r > rr - 1e-9 * rr {
         return None;
     }
-    let n = ellipse_samples(r);
-    let mut plus = Vec::with_capacity(n + 1);
-    let mut minus = Vec::with_capacity(n + 1);
-    for i in 0..=n {
-        let phi = 2.0 * std::f64::consts::PI * i as f64 / n as f64;
+    // Keep the extrema used by the stock patch and the drill's periodic
+    // seam on both analytic branches. Otherwise splitting the profile at
+    // u=0 interpolates an axial coordinate between neighbouring samples,
+    // leaving the seam vertices on the drill but off the stock.
+    let n = ellipse_samples(r).next_multiple_of(4);
+    let step = std::f64::consts::TAU / n as f64;
+    let seam = small.ref_dir.as_ref().dot(e2)
+        .atan2(small.ref_dir.as_ref().dot(ax_big))
+        .rem_euclid(std::f64::consts::TAU);
+    let mut angles: Vec<_> = (0..=n).map(|i| step * i as f64).collect();
+    if (seam - step * (seam / step).round()).abs() > 1e-9 {
+        angles.insert((seam / step).ceil() as usize, seam);
+    }
+    let mut plus = Vec::with_capacity(angles.len());
+    let mut minus = Vec::with_capacity(angles.len());
+    for phi in angles {
         let (sin_p, cos_p) = phi.sin_cos();
         let lateral = d + r * sin_p;
         let s = (rr * rr - lateral * lateral).max(0.0).sqrt();
@@ -1056,6 +1051,23 @@ fn perpendicular_unequal_cylinders(
     Some(IntersectionCurve::TwoSampled(plus, minus))
 }
 
+/// Intersection of two cylinders.
+///
+/// Cases handled analytically:
+/// - **Coaxial** → `Empty` (coincident-face logic in classification).
+/// - **Parallel, distinct axes** → 0, 1 or 2 shared generators, see
+///   [`parallel_cylinders`].
+/// - **Perpendicular intersecting axes, equal radii** → two ellipses
+///   (the Steinmetz curves). Emitted as `TwoSampled`. Each ellipse is a
+///   closed polyline that, on cylinder A's surface, traces
+///   `v = c_b ± r·cos(θ)` as θ sweeps `[0, 2π]`, where `c_b` is the height
+///   of B's axis along A's axis. The two curves cross at the saddle points
+///   `(u = π/2, v = c_b)` and `(u = 3π/2, v = c_b)`.
+///
+/// - **Perpendicular unequal radii** → two disjoint loops if the smaller
+///   cylinder passes fully through the larger. See [`perpendicular_unequal_cylinders`].
+///
+/// Other geometries fall through to `marching_ssi`.
 #[allow(clippy::similar_names)]
 fn cylinder_cylinder(a: &CylinderSurface, b: &CylinderSurface) -> Option<IntersectionCurve> {
     use vcad_kernel_math::Vec3;
@@ -1070,9 +1082,8 @@ fn cylinder_cylinder(a: &CylinderSurface, b: &CylinderSurface) -> Option<Interse
         return Some(parallel_cylinders(a, b));
     }
 
-    // Only the perpendicular intersecting equal-radii case has a clean
-    // analytic form. Everything else: fall through to the marching sampler
-    // with a denser grid than the catch-all.
+    // Two disjoint loops for a fully transverse smaller cylinder.
+    // The equal-radius Steinmetz pair is handled separately below.
     if dot_ab.abs() <= 1e-6 && (a.radius - b.radius).abs() > 1e-6 {
         if let Some(curve) = perpendicular_unequal_cylinders(a, b) {
             return Some(curve);

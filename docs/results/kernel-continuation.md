@@ -1,10 +1,12 @@
 # Kernel development checkpoint
 
-Resume on `codex/kernel-development` based on `61c2fb0c`. Check the latest
-remote branch, local diff and installed extension before editing. Read
+Resume on `codex/kernel-development`. Check both remote branches, the
+local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.13 matrix](../kernel-targets.md) and the latest results. Keep all
-checkpoints on the dedicated branch until the owner authorizes a merge.
+the [v1.13 matrix](../kernel-targets.md) and the latest results. The owner
+has authorized pushing each verified checkpoint to both
+`codex/kernel-development` and `main`. Preserve intervening commits and
+verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 

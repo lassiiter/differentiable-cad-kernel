@@ -39,10 +39,10 @@ renderer work out of this effort. Follow the single-photo evaluation rules in
    checkpoint. Inspect Git status, diffs, branch history and remote revisions.
    Preserve unrelated edits. Look for a newer checkpoint on the development
    branch before repeating work from an older checkout.
-2. Resume the dedicated kernel development branch. If starting from scratch,
-   create one from current `origin/main`. Record its name in the checkpoint.
-   Keep NVlabs/USDCraft PR branches untouched. **Do not merge or push kernel
-   development changes to main without explicit approval.**
+2. Resume `codex/kernel-development`. If starting from scratch, create it
+   from current `origin/main`. The owner authorizes pushing every verified
+   dcad checkpoint to both `codex/kernel-development` and `main` for this
+   goal. Keep NVlabs/USDCraft PR branches untouched.
 3. In the prepared Cloud workspace, run `source /workspace/activate.sh` and
    enter `/workspace/differentiable-cad-kernel`. Elsewhere follow the
    [CPU quick start](README.md#cpu-quick-start). The default Cloud setup
@@ -194,9 +194,12 @@ independent of external CAD kernels and avoid unnecessary dependencies.
    unsupported cases and skipped checks. Investigate surprising improvements
    or regressions. Never loosen tolerances, remove difficult cases, change
    denominators or special-case fixtures to improve reported scores.
-7. Record evidence, limitations and the next decision. Commit and push verified
-   improvements to the dedicated development branch in reviewable increments.
-   Reassess priorities and begin the next cycle.
+7. Record evidence, limitations and the next decision. Commit verified
+   improvements in reviewable increments. Fetch both remote branches,
+   integrate any intervening work and recheck the combined result. Push
+   the verified commit to both branches atomically where supported.
+   Never force-push. Verify both remote tips against the checkpoint
+   before beginning the next cycle.
 
 ## 9. Measure success and define completion
 

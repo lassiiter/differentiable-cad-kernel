@@ -1,4 +1,4 @@
-# Kernel development targets v1.3
+# Kernel development targets v1.4
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -7,7 +7,8 @@ overall parity. Expand the matrix before judging general-purpose coverage.
 The [v1 matrix](https://github.com/lassiiter/differentiable-cad-kernel/blob/73112fc6/docs/kernel-targets.md) remains available. [Version 1.1](https://github.com/lassiiter/differentiable-cad-kernel/blob/20604be8/docs/kernel-targets.md)
 added complementary trims and near-tangency checks. Version 1.2 adds the
 coaxial cylinder intersection and a calibrated inverse problem. Version 1.3
-adds coaxial bores and checks their volume partition.
+adds coaxial bores and checks their volume partition. Version 1.4 adds a
+parameter invariance gate for regular freeform surfaces.
 
 ## What counts as success
 
@@ -26,6 +27,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Coaxial bores | Subtract the spanning cylinder in either axis direction. Apply the curved tool gates with a negative radius derivative, inward normal error below 1e-6, and partition volume within 1e-6 relative after STEP reimport. | [Bore study](results/coaxial-difference.md). Check both contact limits and repeat the calibrated fit on decreasing volume. |
 | Derivatives | For smooth axial cuts with offset h, require dV/dh = 4πR√(r² − h²) for the retained lower portion. Compare material velocities and reverse products to fresh and frozen differences at two step sizes. Use the existing 1e-6 moving-frame discrepancy gate for unit-scale rigid probes. | Preserve all ten [moving revolutions](results/shallow-cones.md). Track [mesh convergence](results/axial-torus.md) separately from continuous derivative error. Reject stale captures at topology transitions. |
 | Export and simulation | Keep all 30 geometry cases and 42 derivative rows in the [revolution suite](results/kernel-status.md) within their existing limits. Validate edited and fitted STEP solids, plus consumer loading, mass and joint frames for affected simulation formats. | Extend to composed feature histories and assemblies. |
+| Spline conditioning | On regular degree (1,1) patches with independently scaled knot domains, require finite position, unit normal and normalized first and second partial errors below 1e-10 in all 42 development and 192 reserved probes. | [Parameter scale baseline](results/spline-scales.md) covers polynomial and rational patches. Add higher degrees and repeated knots. |
 | Modeling breadth | Record supported domains for extrusions, revolutions, curved Booleans, fillets, chamfers, offset shells, sweeps, lofts and freeform NURBS. Separate exact, sampled and unsupported paths. | Audit the Rust operation, Python entry point, derivative path and export for each family. The historical [fidelity matrix](boolean-fidelity-matrix.md) describes representation and cannot certify correctness. |
 | Robustness | Require zero silent invalid successes across deterministic stress cases and held-out edits. Include tangencies, coincident geometry, near-degeneracy, small features, thin walls, scale and pose changes. | Record first divergence, topology events and reproducible minimized examples. |
 | Cost | On fixed hardware and thread counts, measure build, tessellation, capture, replay and reverse time and peak memory. Use warm-ups and at least five repeated trials. Investigate median regressions above 10% on unchanged workloads before accepting them. | No performance parity claim. Establish budgets for parameter counts 1, 8, 32 and 128 and increasing feature depth. Compare only matched outputs. |

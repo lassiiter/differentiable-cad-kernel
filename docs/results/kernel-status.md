@@ -1,6 +1,7 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
+The [spline scale audit](spline-scales.md) records wrong normals and derivative failures on regular patches.
 The [coaxial bore study](coaxial-difference.md) checks inward walls, complementary volumes and fitted STEP edits.
 The [coaxial cylinder study](coaxial-torus.md) checks curved trims and radius recovery from measured volume.
 The [subtraction study](torus-difference.md) adds complementary cuts, near-tangent limits and a comparison of mesh derivatives with analytical velocities.

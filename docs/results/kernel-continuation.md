@@ -3,7 +3,7 @@
 Resume on `codex/kernel-development` based on `61c2fb0c`. Check the latest
 remote branch, local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.3 matrix](../kernel-targets.md) and the latest results. Keep all
+the [v1.4 matrix](../kernel-targets.md) and the latest results. Keep all
 checkpoints on the dedicated branch until the owner authorizes a merge.
 
 ## Verified work
@@ -42,3 +42,16 @@ of B-spline and NURBS evaluations. Check the geometry, normals, first
 and second partials against closed forms before testing downstream
 trims. Other priorities include off-axis curved cuts, composed feature
 histories and recovery with multiple unknowns.
+
+The [parameter-scale baseline](spline-scales.md) at `e456b65c` passed
+6/42. The first minimized failure is a +Z normal on a regular patch
+with a +X normal when both knot domains are [0,1e9]. Small nonzero knot
+spans can disappear in the basis or derivative routines. Run
+`python scripts/validate_spline_scales.py target/scales/dev.json` after
+creating the output directory. Preserve the development failures.
+Check repeated knots, a rational circle and higher degrees, then require
+all errors below 1e-10 for the 42 development and 192 reserved probes.
+Run `--reserved` only after committing a passing candidate. Verify
+downstream derivative paths, STEP, performance and the CPU regression
+suites. The last tested Python extension is recorded in
+[regressions.json](coaxial-difference/regressions.json).

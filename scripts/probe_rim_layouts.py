@@ -13,8 +13,7 @@ from validate_bore_correspondence import layouts
 from validate_paired_squares import model
 
 
-def run(output):
-    seed = 74109
+def run(output, seed=74109):
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
                   seed=seed, rows=[])
@@ -49,4 +48,6 @@ def run(output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
-    run(parser.parse_args().output)
+    parser.add_argument("--seed", type=int, choices=(74109, 516293, 934817), default=74109)
+    args = parser.parse_args()
+    run(args.output, args.seed)

@@ -668,10 +668,8 @@ fn unequal_strip(
     positive: impl Fn([usize; 3]) -> bool,
 ) -> Option<Vec<[usize; 3]>> {
     let m = a.len() - 1;
-    // Choose connectivity in the stock plane. Small pose or height
-    // changes must not decide a nearly tied diagonal. Round the two
-    // centers and radii once, never the moving rim vertices themselves.
-    // Visibility and final winding still use the exact samples.
+    // Work in stock coordinates. Roof height does not affect the
+    // projected clearance or the cost of a bridge between the rims.
     let u = (p[1] - p[0]).normalize();
     let v = (p[3] - p[0]).normalize();
     let project = |i: usize| {
@@ -687,54 +685,43 @@ fn unequal_strip(
     if !radius.is_finite() || radius <= 0. {
         return None;
     }
-    // Reconstructing a diameter in a rotated frame can round either
-    // way at an exact half step (or at a change of grid spacing).
-    // Resolve ties upward within the projection's roundoff scale.
-    let span = (p[1] - p[0]).norm().max((p[3] - p[0]).norm());
-    let tolerance = 64. * f64::EPSILON * span;
-    let unit = 2f64.powi((radius + tolerance).log2().floor() as i32 - 5);
-    let snap = |t: f64| ((t + tolerance) / unit + 0.5).floor();
-    let mut cost_points = Vec::with_capacity(8 * quarter + 2);
-    for (x, y, r) in circles {
-        let (x, y, r) = (snap(x), snap(y), snap(r));
-        for j in 0..4 * quarter {
-            // Rational quarter circle, from bottom counterclockwise.
-            let t = (j % quarter) as f64 / quarter as f64;
-            let w = std::f64::consts::SQRT_2 * t * (1. - t);
-            let (s, h) = ((1. - t).powi(2), t * t);
-            let (a, b) = ((s + w) / (s + w + h), (h + w) / (s + w + h));
-            let (dx, dy) = [(b, -a), (a, b), (-b, a), (-a, -b)][j / quarter];
-            cost_points.push(Point2::new(x + r * dx, y + r * dy));
+    // Minimize the sum of inverse mean ratios in the stock plane.
+    // Up to a fixed factor this is the sum of squared edge lengths
+    // divided by area. It penalizes slivers at either rim even if the
+    // bridge itself is short. No rounding of the moving circles.
+    let quality_cost = |i: usize, j: usize, k: usize| {
+        let edge = |y: usize| {
+            let e = p[y] - p[i];
+            (e.dot(u), e.dot(v))
+        };
+        let ((ax, ay), (bx, by)) = (edge(j), edge(k));
+        let area = (ax * by - ay * bx).abs();
+        if area == 0. {
+            return f64::INFINITY;
         }
-    }
-    let point = |i: usize| {
-        if i == c || i == d {
-            let q = project(i);
-            Point2::new(snap(q.x), snap(q.y))
-        } else {
-            cost_points[i - first]
-        }
+        (ax * ax + ay * ay + bx * bx + by * by - ax * bx - ay * by) / area
     };
-    let distance = |i: usize, j: usize| (point(i) - point(j)).norm_squared();
+    // Resolve indistinguishable accumulated costs in traversal order.
+    let better = |cost: f64, best: f64| cost * (1. + 64. * f64::EPSILON * m as f64) < best;
     // Prefix/suffix costs include the fan spokes. An invisible edge
     // invalidates the rest of that fan.
     let fans = |rim: &[usize], ccw: bool| {
-        let mut left = vec![distance(c, rim[0]); m + 1];
-        let mut right = vec![distance(d, rim[m]); m + 1];
+        let mut left = vec![0.; m + 1];
+        let mut right = vec![0.; m + 1];
         let sees = |i: usize, x| {
             let [a, b] = [rim[i], rim[i + 1]];
             positive(if ccw { [x, b, a] } else { [x, a, b] })
         };
         for i in 0..m {
             left[i + 1] = if sees(i, c) {
-                left[i] + distance(c, rim[i + 1])
+                left[i] + quality_cost(c, rim[i], rim[i + 1])
             } else {
                 f64::INFINITY
             };
         }
         for i in (0..m).rev() {
             right[i] = if sees(i, d) {
-                right[i + 1] + distance(d, rim[i])
+                right[i + 1] + quality_cost(d, rim[i], rim[i + 1])
             } else {
                 f64::INFINITY
             };
@@ -777,22 +764,28 @@ fn unequal_strip(
             for j in 0..=m {
                 let (x, y) = (a[i], b[j]);
                 let mut value = if positive([c, y, x]) {
-                    ac[i] + bc[j]
+                    ac[i] + bc[j] + quality_cost(c, x, y)
                 } else {
                     f64::INFINITY
                 };
                 let step = &mut steps[i * (m + 1) + j];
                 if i > 0 && costs[j] < value && visible(a[i - 1], x, y) {
-                    value = costs[j];
-                    *step = 1;
+                    let next = costs[j] + quality_cost(a[i - 1], x, y);
+                    if better(next, value) {
+                        value = next;
+                        *step = 1;
+                    }
                 }
                 if j > 0 && costs[j - 1] < value && visible(y, b[j - 1], x) {
-                    value = costs[j - 1];
-                    *step = 2;
+                    let next = costs[j - 1] + quality_cost(y, b[j - 1], x);
+                    if better(next, value) {
+                        value = next;
+                        *step = 2;
+                    }
                 }
-                costs[j] = value + distance(x, y);
-                let full = costs[j] + ad[i] + bd[j];
-                if full < best && positive([d, x, y]) {
+                costs[j] = value;
+                let full = value + ad[i] + bd[j] + quality_cost(d, x, y);
+                if better(full, best) && positive([d, x, y]) {
                     best = full;
                     end = Some((i, j));
                 }

@@ -431,3 +431,40 @@ def test_single_bore_wall_motion_at_zero_lift(rows):
     torch.testing.assert_close(vectors(meta.handle.forward_velocities_bytes(0)), dv, atol=1e-7, rtol=0.)
     grad, = torch.autograd.grad((dv*v).sum() + (dn*n).sum(), t)
     torch.testing.assert_close(grad[0], dv.square().sum()+dn.square().sum(), atol=1e-6, rtol=1e-7)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("large, small, gap, index", [
+    (2., 38.5/64, .0005, 1),
+    (132.5/64, .605205, .000391, 0),
+])
+def test_bore_radius_edit_keeps_volume_derivative(large, small, gap, index, reverse):
+    # Keep both centers fixed while crossing a former cost-grid half step.
+    m = dc.Model()
+    radii = [m.param("large", large), m.param("small", small)]
+    stock = m.bicubic_block(12., 10., 8., [2.]*4)
+    offset = (large+small+gap)/math.sqrt(8.)
+    for i in ((1, 0) if reverse else (0, 1)):
+        d = (2*i-1)*offset
+        stock = stock.difference(m.cylinder(radii[i], 30.).translate(6.+d, 5.+d, -5.))
+    p = m.compile(stock.rotate(24., 0., 0.).rotate(0., 0., -37.))
+    t = p.initial_theta(dtype=torch.float64, requires_grad=True)
+
+    def capture(u):
+        v, f, _, a, _, meta = p.forward_with_normals(
+            u, circle_segments=24, mesh_dtype=u.dtype, retain_handle=True)
+        x, y, z = v[f.long()].unbind(1)
+        return (x*torch.cross(y, z, dim=1)).sum()/6, f, a, meta.signature
+
+    vol, faces, attrs, signature = capture(t)
+    native = torch.autograd.grad(vol, t)[0][index]
+    for h in (1e-5, 5e-6):
+        delta = torch.zeros_like(t)
+        delta[index] = h
+        volumes = []
+        for u in (t.detach()+delta, t.detach()-delta):
+            value, f, a, sig = capture(u)
+            assert sig == signature and torch.equal(f, faces) and torch.equal(a, attrs)
+            volumes.append(value)
+        derivative = (volumes[0]-volumes[1])/(2*h)
+        torch.testing.assert_close(derivative, native, atol=1e-6, rtol=1e-7)

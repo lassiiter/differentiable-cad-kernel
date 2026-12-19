@@ -1,0 +1,38 @@
+{
+  "revision": "56b7eb2b8ae250211e2f1cf0ecfbf84724e60eda",
+  "protocol": "1b6cd7ffca8183cd4f0b9cc7daf17ef635af7281",
+  "extension": "python/dcad/_dcad.abi3.so",
+  "sha256": "23a26c8b0172158b4fb096bc147fe05231c31949b2422354485a817761f4241f",
+  "inspect_square_pair": "d7243a76cdfe7db2d401d6fb900da35630aaee99958500bedc8beade70531cb6",
+  "recheck_probe": "c7ba520eb4556c86b82d46597ba3ad03a2320b1c71398c1c5554c6dabe8d5651",
+  "baseline": {
+    "revision": "adc8d927668e64e8d9d2fe6cd6e5eb8e586615e7",
+    "sha256": "d7081e07fc6db842b8899baa55dbd73b090bd64a3140d84ae5ca1363ef0d20ce",
+    "inspect_square_pair": "650a732df7e3f77e78474a7064cdfc63cf0ec8143ca87f9c467878ea31c89a66"
+  },
+  "python": {
+    "summary": "270 passed, 5 skipped in 52.62s",
+    "skipped": [
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required"
+    ]
+  },
+  "rust": {
+    "passed": 1157,
+    "failed": 0,
+    "ignored": 4
+  },
+  "ignored": [
+    "tests::diag_porkchop_boundary_edges",
+    "tests::diag_porkchop_fillet_trace",
+    "occt_void_reference_files",
+    "flywheel_hits_target_inertia_with_less_mass"
+  ],
+  "test_independent_dividers_on_one_grid_line": {
+    "before": "4 failed, multiple openings require a conforming trimmed graph grid",
+    "candidate": "4 passed"
+  }
+}

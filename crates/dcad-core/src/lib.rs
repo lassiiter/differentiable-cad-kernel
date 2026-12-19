@@ -458,12 +458,12 @@ mod tests {
             );
         }
 
-        // Verify provenance-tracked analytical seeding ran ZERO Boolean rebuilds
-        // (all 6 params propagated across Difference via surface provenance; only the
-        // 4 params feeding Fillet ran isolated local fillet probes).
+        // Native box fillets and surface provenance through Difference keep
+        // all six parameters on the analytical path.
         let stats = cap.analytical_seeding_stats(1e-6).expect("stats");
-        assert_eq!(stats.boolean_provenance_steps, 6, "expected 6 zero-rebuild boolean propagations: {stats:?}");
-        assert_eq!(stats.local_probe_steps, 4, "expected only the 4 fillet-coupled params to run local probes: {stats:?}");
+        assert_eq!(stats.boolean_provenance_steps, 6, "{stats:?}");
+        assert_eq!(stats.local_probe_steps, 0, "{stats:?}");
+        assert_eq!(stats.full_fallback_params, 0, "{stats:?}");
 
         // Verify STEP export produces valid ISO-10303-21 bytes.
         let step = cap.export_step_bytes().expect("step export");

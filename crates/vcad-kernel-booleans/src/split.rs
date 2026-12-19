@@ -1076,14 +1076,14 @@ impl VertexLookup {
         (c(p.x), c(p.y), c(p.z))
     }
 
-    pub(crate) fn find_or_create(
-        &mut self,
-        brep: &mut BRepSolid,
+    /// Look up a point without inserting or modifying the sewn topology.
+    pub(crate) fn find(
+        &self,
+        brep: &BRepSolid,
         point: &Point3,
-    ) -> vcad_kernel_topo::VertexId {
+    ) -> Option<vcad_kernel_topo::VertexId> {
         use slotmap::Key;
-        let snapped = snap_point(*point);
-        let (cx, cy, cz) = self.cell(&snapped);
+        let (cx, cy, cz) = self.cell(point);
         let mut best: Option<(u32, vcad_kernel_topo::VertexId)> = None;
         for dx in -1i64..=1 {
             for dy in -1i64..=1 {
@@ -1100,7 +1100,7 @@ impl VertexLookup {
                         let Some(v) = brep.topology.vertices.get(vid) else {
                             continue;
                         };
-                        if (v.point - snapped).norm() < self.tolerance {
+                        if (v.point - *point).norm() < self.tolerance {
                             // Low 32 bits of the FFI form are the slot index.
                             let slot = vid.data().as_ffi() as u32;
                             if best.is_none_or(|(s, _)| slot < s) {
@@ -1111,7 +1111,16 @@ impl VertexLookup {
                 }
             }
         }
-        if let Some((_, vid)) = best {
+        best.map(|(_, vid)| vid)
+    }
+
+    pub(crate) fn find_or_create(
+        &mut self,
+        brep: &mut BRepSolid,
+        point: &Point3,
+    ) -> vcad_kernel_topo::VertexId {
+        let snapped = snap_point(*point);
+        if let Some(vid) = self.find(brep, &snapped) {
             return vid;
         }
         let vid = brep.topology.add_vertex(snapped);

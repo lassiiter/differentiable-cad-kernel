@@ -1,0 +1,60 @@
+//! The drill's angular grid follows the stock axis. The extra seam
+//! follows the tool frame. Neither coincides with a minimum-norm slide.
+
+use vcad_kernel::Solid;
+use vcad_kernel_diff::{
+    evaluate_with_second_derivative, ParamSeeding, SecondOrderSeeding, SurfaceSeed,
+};
+use vcad_kernel_tessellate::{frozen::capture_plan, TessellationParams};
+
+fn cut(offset: f64, spin: f64) -> Solid {
+    let tool = Solid::cylinder(1.5, 14., 48)
+        .rotate(0., 90., spin)
+        .translate(-7., offset, 8.);
+    Solid::cylinder(5., 16., 48).difference(&tool)
+}
+
+#[test]
+fn radius_keeps_both_branches_at_their_material_angles() {
+    for (y, spin, count) in [(0., 0., 176), (-3.4, 19., 178), (3.49, 0., 176)] {
+        let body = cut(y, spin);
+        let b = body.as_brep().unwrap();
+        let [_, drill] = b.topology.transverse_drill.expect("verified crossing");
+        let mut vel = ParamSeeding::new();
+        vel.seed(drill, SurfaceSeed::CylinderRadius { rate: 1. });
+        let plan = capture_plan(b, &TessellationParams::from_segments(48)).unwrap();
+        let mesh =
+            evaluate_with_second_derivative(b, &plan, &SecondOrderSeeding::linear(vel)).unwrap();
+        let mut hits = [0, 0];
+        for (i, p) in mesh.positions.iter().enumerate() {
+            if ((p.y - y).hypot(p.z - 8.) - 1.5).abs() > 1e-9 || (p.x.hypot(p.y) - 5.).abs() > 1e-9
+            {
+                continue;
+            }
+            hits[usize::from(p.x > 0.)] += 1;
+            let (dy, dz) = ((p.y - y) / 1.5, (p.z - 8.) / 1.5);
+            let dx = -p.y * dy / p.x;
+            let ddx = -(dx * dx + dy * dy) / p.x;
+            let (v, a) = (mesh.velocities[i], mesh.accelerations[i]);
+            assert!((v.x - dx).abs() + (v.y - dy).abs() + (v.z - dz).abs() < 1e-9);
+            assert!((a.x - ddx).abs() + a.y.abs() + a.z.abs() < 1e-7);
+        }
+        assert_eq!(hits, [count / 2; 2]);
+    }
+}
+
+#[test]
+fn provenance_is_local_to_the_sewn_cut() {
+    assert!(cut(7., 0.)
+        .as_brep()
+        .unwrap()
+        .topology
+        .transverse_drill
+        .is_none());
+    let body = cut(0.35, 19.);
+    let mut t = body.as_brep().unwrap().topology.clone();
+    assert!(t.transverse_drill.is_some());
+    let id = t.vertices.keys().next().unwrap();
+    t.add_half_edge(id);
+    assert!(t.transverse_drill.is_none());
+}

@@ -1567,6 +1567,27 @@ held-out parameters separately before generalizing. Retain the
 STEP, blend and parallel controls. Keep unsupported thin walls,
 edits at changes of sample count and all unrelated curves explicit.
 
+#### Combined drill motions
+
+Use [the combined driver](../scripts/validate_cross_motion.py).
+At 24 and 48 segments, differentiate stock radius, tool radius,
+Y and Z offsets, tool spin, output X rotation and translation,
+plus the fixed mixed direction. Apply the same layout, replay,
+velocity, position and normal pullback and contraction limits
+to both steps. Compare each trim point with the independent
+two-cylinder formula in the placed frame to 1e−6. Only the two
+additional seam samples may move under pure spin. Require one
+valid solid with the prior STEP support, shared-edge and volume
+limits before and after a 1e−4 mixed edit.
+
+Start with four development cases. Freeze code before drawing
+12 additional cases with seed 582017, alternating tool directions
+and mirrored offsets. Stock radius spans 4.65 to 5.8 mm, drill
+radius 1.1 to 1.55 mm, offset magnitude 12% to 75% of their
+difference, drill height 5 to 11 mm, seam spin 10° to 60°,
+pose −40° to 40° and translation −4 to 4 mm. Count every attempt.
+No tuning on this cohort. Retain any misses before further work.
+
 ### Polygon extrusion and cap closure
 
 Use the [24 development programs](results/polygon-extrusion-baseline.md)

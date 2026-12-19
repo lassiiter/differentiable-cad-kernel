@@ -651,7 +651,10 @@ fn derivs_to_seeding(brep: &BRepSolid, derivs: &[SurfDeriv], boolean: bool, line
                     d.vel -= a * d.vel.dot(a);
                     let spin = d.omega.dot(a);
                     // Roof bores and capped meridians carry their own rim frames.
-                    if capped.is_none() && !roof_bores.contains(&sidx) {
+                    // A transverse drilling seam also keeps the tool's
+                    // angular velocity. Its other samples use the stock axis.
+                    let drill = brep.topology.transverse_drill.is_some_and(|[_, i]| i == sidx);
+                    if capped.is_none() && !roof_bores.contains(&sidx) && !drill {
                         d.omega -= a * spin;
                         if boolean && (spin != 0. || d.tool_spin != 0.) {
                             // Boolean stations are sampled before the output

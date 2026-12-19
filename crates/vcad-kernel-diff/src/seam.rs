@@ -865,6 +865,41 @@ impl MeridianSpin {
     }
 }
 
+/// The through-drill SSI places samples at fixed angles from the stock
+/// axis on the smaller cylinder. The drill seam itself follows its own
+/// material frame. Both are moving meridians, so use the same source for
+/// forward, adjoint and acceleration as a partial turn.
+fn transverse_row(
+    brep: &BRepSolid,
+    incident: &BTreeSet<usize>,
+    seeding: &ParamSeeding,
+    x: &Point3,
+) -> Option<(RowSource, ConstraintRow)> {
+    let [stock, drill] = brep.topology.transverse_drill?;
+    if incident.len() != 2 || !incident.contains(&stock) || !incident.contains(&drill) {
+        return None;
+    }
+    let surface = brep.geometry.surfaces[drill].as_ref();
+    let cyl = surface.as_any().downcast_ref::<vcad_kernel_geom::CylinderSurface>()?;
+    let (seam, arm) = cylinder_phase(surface, x)?;
+    let axis = *cyl.axis.as_ref();
+    let offset = axis * (*x - cyl.center).dot(axis);
+    let tangent = arm.normalize();
+    let carrier = if seam == 1 { drill } else { stock };
+    let spin = MeridianSpin {
+        planes: [carrier; 2],
+        fraction: 0.,
+        arm: axis * arm.norm(),
+    };
+    let rhs = seeding.get(drill).iter()
+        .map(|&seed| rim_rhs(seed, tangent, offset))
+        .sum::<f64>() + spin.arm.dot(crate::lift::angular(seeding.get(carrier)));
+    Some((
+        RowSource::Rim { surface: drill, tangent, offset, spin: Some(spin) },
+        ConstraintRow { gradient: tangent, rhs },
+    ))
+}
+
 /// The first variation of the projected rim center along its tangent
 /// is t·(origin' + ω × offset). Changes in height, radius and reference
 /// direction have no tangential component. Keep the same row for the
@@ -1124,6 +1159,7 @@ pub(crate) fn assemble_vertex_rows(
         }
     }
     partial_turn_rows(brep, vertex, station, seeding, x, &mut rows);
+    rows.extend(transverse_row(brep, incident, seeding, x));
     // A point on the roof and one wall can still slide along the
     // intersection. Its signed distances to the other two (opposing)
     // planes have a fixed ratio, including as those planes rotate.

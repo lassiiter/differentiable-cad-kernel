@@ -1,5 +1,7 @@
 //! B-rep boolean pipeline - face splitting, classification, and sewing.
 
+mod transverse;
+
 use std::collections::HashMap;
 
 use rayon::prelude::*;
@@ -2403,6 +2405,8 @@ pub(crate) fn brep_boolean(
             .unwrap_or_else(|e| e.into_inner()),
     );
 
+    let drill = transverse::samples(solid_a, solid_b, op, &split_results);
+
     // Merge results into HashMaps
     let mut splits_a: HashMap<FaceId, FaceSplits> = HashMap::new();
     let mut splits_b: HashMap<FaceId, FaceSplits> = HashMap::new();
@@ -2798,7 +2802,7 @@ pub(crate) fn brep_boolean(
         }
     }
 
-    let result = sew::sew_split_faces(
+    let mut result = sew::sew_split_faces(
         &a,
         &keep_a,
         &b,
@@ -2807,6 +2811,10 @@ pub(crate) fn brep_boolean(
         1e-6,
         solid_a.topology.partial_turn.is_some(),
     );
+
+    if let Some(samples) = drill {
+        result.topology.transverse_drill = transverse::verify(&result, &samples);
+    }
 
     // A crossing the clip mis-traced shows as a crack in the sewn shell.
     // Fail closed exactly like an unsound split: the caller re-runs it

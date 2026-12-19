@@ -159,6 +159,9 @@ pub struct Topology {
     pub solids: SlotMap<SolidId, Solid>,
     /// Interior samples at fixed fractions between two opposing wall planes.
     pub trim_stations: std::collections::BTreeMap<VertexId, ([FaceId; 2], f64)>,
+    /// Stock and tool surface indices for a perpendicular through cut.
+    /// Set only after the two complete sampled rings survive sewing.
+    pub transverse_drill: Option<[usize; 2]>,
     /// A native through cut retains the four natural outer sides of
     /// its graph patch. Its interior must use the opening triangulator.
     pub trimmed_patch: Option<FaceId>,
@@ -200,6 +203,7 @@ impl Topology {
             rounded_bore: None,
             additional_rounded_bores: Vec::new(),
             trim_stations: Default::default(),
+            transverse_drill: None,
             trimmed_patch: None,
         }
     }
@@ -225,6 +229,7 @@ impl Topology {
         self.rounded_bore = None;
         self.additional_rounded_bores.clear();
         self.trim_stations.clear();
+        self.transverse_drill = None;
         self.trimmed_patch = None;
         let he_id = self.half_edges.insert(HalfEdge {
             origin,
@@ -300,6 +305,7 @@ impl Topology {
         self.rounded_bore = None;
         self.additional_rounded_bores.clear();
         self.trim_stations.clear();
+        self.transverse_drill = None;
         self.trimmed_patch = None;
         self.faces[face_id].bezier_grid = None;
         self.faces[face_id].inner_loops.push(inner_loop);

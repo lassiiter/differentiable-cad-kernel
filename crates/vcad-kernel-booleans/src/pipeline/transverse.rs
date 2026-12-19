@@ -92,3 +92,38 @@ pub(super) fn verify(brep: &BRepSolid, points: &[Point3]) -> Option<[usize; 2]> 
         .collect::<Option<BTreeSet<_>>>()?;
     (ids.len() == points.len() && ids == tool && ids.is_subset(&stock)).then_some(pair)
 }
+
+/// Reserve one cap chord sag outside each extremum so the
+/// partition keeps the same cap vertex through small signed edits.
+/// Try both branches together before replacing the original wall.
+pub(super) fn split_wall(
+    stock: &mut BRepSolid,
+    splits: &std::collections::HashMap<vcad_kernel_topo::FaceId, super::FaceSplits>,
+) -> Option<vcad_kernel_topo::FaceId> {
+    let (_, _, _, wall) = detect_simple_cylinder(stock)?;
+    let [(IntersectionCurve::Sampled(first), _, _), (IntersectionCurve::Sampled(second), _, _)] =
+        splits.get(&wall)?.as_slice()
+    else {
+        return None;
+    };
+    let (_, band) = crate::cyl_band::parse_band(stock, wall)?;
+    if !band.full_wrap || band.lo.len() < 9 || band.lo.len() != band.hi.len() {
+        return None;
+    }
+    // Sag divided by radius is the corresponding arc length in
+    // radians. Keep the partition close to steep rims as the grid
+    // refines, without testing an absolute distance in model units.
+    let half_pitch = std::f64::consts::PI / (band.lo.len() - 1) as f64;
+    let setback = 1. - half_pitch.cos();
+    let mut trial = stock.clone();
+    let a = crate::cyl_band::split_patch(&mut trial, wall, first, setback)?;
+    let [_, _, _, side] = a.sub_faces.as_slice() else {
+        return None;
+    };
+    let b = crate::cyl_band::split_patch(&mut trial, *side, second, setback)?;
+    if b.sub_faces.len() != 5 {
+        return None;
+    }
+    *stock = trial;
+    Some(wall)
+}

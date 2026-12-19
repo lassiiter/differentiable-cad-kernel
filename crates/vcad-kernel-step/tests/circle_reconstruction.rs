@@ -255,13 +255,19 @@ fn through_hole_reconstructs_full_circles() {
 }
 
 #[test]
-fn transverse_drill_shares_curved_trims_and_keeps_straight_generators() {
+fn transverse_drill_keeps_shared_curved_trims_and_a_straight_seam() {
     let stock = make_cylinder(5., 16., 48);
-    for (y, sign, spin) in [
-        (0., 1., 0.), (0.35, -1., 0.), (1.5, 1., 0.), (-3.4, -1., 0.),
-        (0.35, 1., 0.327),
+    for (y, sign, spin, radius) in [
+        (0., 1., 0., 1.5),
+        (0.35, -1., 0., 1.5),
+        (1.5, 1., 0., 1.5),
+        (1.5, 1., 0., 1.5 - 5e-6),
+        (1.5, 1., 0., 1.5 + 5e-6),
+        (-1.5, -1., 0., 1.5),
+        (-3.4, -1., 0., 1.5),
+        (0.35, 1., 0.327, 1.5),
     ] {
-        let mut tool = make_cylinder(1.5, 14., 48);
+        let mut tool = make_cylinder(radius, 14., 48);
         for t in [
             Transform::rotation_z(spin),
             Transform::rotation_y(sign * std::f64::consts::FRAC_PI_2),
@@ -277,9 +283,10 @@ fn transverse_drill_shares_curved_trims_and_keeps_straight_generators() {
         let cut = boolean_op(&stock, &tool, BooleanOp::Difference, 48).unwrap();
         let data = vcad_kernel_step::write_step_to_buffer_checked(cut.as_brep().unwrap()).unwrap();
         let text = String::from_utf8(data).unwrap();
-        // At y = r four partitions align exactly with stock generators.
-        let lines = if y == 1.5 { 5 } else { 1 };
-        assert_eq!(text.matches(" = LINE(").count(), lines, "offset {y}");
-        assert!(text.matches(" = B_SPLINE_CURVE_WITH_KNOTS(").count() >= 4);
+        // Only the drill seam is straight. Each opening has three
+        // shared trim arcs and four oblique stock partitions, including
+        // when a rim extremum crosses the original stock seam.
+        assert_eq!(text.matches(" = LINE(").count(), 1, "offset {y}");
+        assert_eq!(text.matches(" = B_SPLINE_CURVE_WITH_KNOTS(").count(), 14, "offset {y}");
     }
 }

@@ -28,7 +28,9 @@ def volume(v, f):
 
 def probe(row):
     y, r, n = row["offset"], row["radius"], row["segments"]
-    p = model(y, row["direction"], row["spin"])
+    azimuth = row.get("azimuth", 0.)
+    p = model(y, row["direction"], row["spin"], azimuth)
+    c, s = math.cos(math.radians(azimuth)), math.sin(math.radians(azimuth))
     t = torch.tensor([r], dtype=torch.float64, requires_grad=True)
 
     def sample(u):
@@ -55,11 +57,14 @@ def probe(row):
     # the unconstrained tangential component separately.
     if abs(y) < 5+r:
         x0, y0, z0 = v.detach().T
+        x0, y0 = c*x0+s*y0, c*y0-s*x0
         mask = ((torch.hypot(x0, y0)-5).abs() < 1e-8) & ((torch.hypot(y0-y, z0-8)-r).abs() < 1e-8)
         x, b, z0 = x0[mask], y0[mask], z0[mask]
         dy, dz = (b-y)/r, (z0-8)/r
-        fixed = torch.stack((-b*dy/x, dy, dz), dim=1)
+        dx = -b*dy/x
+        fixed = torch.stack((c*dx-s*dy, s*dx+c*dy, dz), dim=1)
         vx, vy, vz = velocity[mask].T
+        vx, vy = c*vx+s*vy, c*vy-s*vx
         row["trim"] = dict(count=len(x), stock=float(((x*vx+b*vy)/5).abs().max()),
                            drill=float((dy*vy+dz*vz-1).abs().max()),
                            phase=float((dz*vy-dy*vz).abs().max()),

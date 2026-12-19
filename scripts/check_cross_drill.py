@@ -24,7 +24,7 @@ def smooth_volume(y, r):
     return 400*math.pi-4*r*r*area
 
 
-def check(folder, *, material=False):
+def check(folder, *, material=False, aligned=False):
     def load(name):
         plain = folder/f"{name}.json"
         if plain.exists():
@@ -95,7 +95,7 @@ def check(folder, *, material=False):
                 if clear:
                     require(q["ok"], conf)
                     counts["stationary"] += 1
-                elif abs(y) == 1.5:
+                elif not aligned and abs(y) == 1.5:
                     require(not q["ok"] and not all(e.get("layout") for e in q["ends"]), conf)
                     counts["unstable"] += 1
                 elif material:

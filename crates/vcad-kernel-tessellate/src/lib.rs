@@ -5041,6 +5041,8 @@ fn cylindrical_face_grid(
             target_segments,
             params.height_segments,
             topo.partial_turn.is_some(),
+            topo.transverse_drill
+                .is_some_and(|[stock, _]| face.surface_index == stock),
             graph_bore,
             topo.follows_rounded_stock(face.surface_index),
             precise.as_deref_mut(),
@@ -5663,6 +5665,7 @@ fn tessellate_ruled_two_chain(
     target_segments: u32,
     height_rows: u32,
     aligned_columns: bool,
+    transverse_stock: bool,
     graph_bore: bool,
     rounded_box: bool,
     precise: Option<&mut Vec<Point3>>,
@@ -6054,7 +6057,13 @@ fn tessellate_ruled_two_chain(
     // shorter diagonal wins in the unrolled strip. Comparing only the next
     // endpoints flips nonplanar quads when the two grids cross at a sample.
     let advance_first = |i: usize, j: usize| {
-        if aligned_columns {
+        // The last interval of a drill rim ends at the extremum
+        // of the opening. Its endpoint can cross a fixed cap station
+        // under an arbitrarily small edit. Compare centers here only:
+        // reordering interior intervals on steep rims biases the
+        // signed volume derivative near tangency.
+        let rim_end = transverse_stock && (i + 2 == chain_a.len() || j + 2 == chain_b.len());
+        if aligned_columns || rim_end {
             let a = chain_a[i].0 + chain_a[i + 1].0;
             let b = chain_b[j].0 + chain_b[j + 1].0;
             a <= b + 2.0 * RUN_EPS
@@ -11205,6 +11214,7 @@ mod tests {
                 false,
                 128,
                 2,
+                false,
                 false,
                 false,
                 false,

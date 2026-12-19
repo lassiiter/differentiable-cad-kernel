@@ -43,3 +43,41 @@ def test_cross_drill_keeps_cap_indices_and_differentiates_the_tool_seam(offset, 
         assert float((dv-(rates*direction[:, None, None]).sum(0)).detach().abs().max()) < 1e-6
         assert abs(float(gv@direction-(w*dv.detach()).sum())) < 1e-6
         assert abs(float(gn@direction-(z*dn.detach()).sum())) < 1e-6
+
+
+@pytest.mark.parametrize("offset", [-1.5, 1.5])
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_drill_radius_crosses_stock_seam_without_reindexing(offset, sign):
+    m = dc.Model()
+    r = m.param("radius", 1.5)
+    stock = m.cylinder(5., 16., segments=48)
+    tool = m.cylinder(r, 14., segments=48).rotate(0., sign*90., 0.).translate(-7.*sign, offset, 8.)
+    p = m.compile(stock-tool)
+    t = p.initial_theta(dtype=torch.float64)
+
+    def sample(u, **kwargs):
+        return p.forward_with_normals(u, circle_segments=24, height_segments=1,
+                                      mesh_dtype=t.dtype, retain_handle=True, **kwargs)
+
+    v, _, _, _, _, meta = sample(t)
+    handle = meta.handle
+
+    def decode(b):
+        return torch.frombuffer(bytearray(b), dtype=t.dtype).reshape(-1, 3)
+
+    rate = decode(handle.forward_velocities_bytes(0))
+    assert rate.shape == v.shape
+    for h in (1e-6, 5e-6):
+        endpoints = []
+        for u in (t+h, t-h):
+            pos, _, normals, _, _, edited = sample(u, expected_signature=meta.signature)
+            assert handle.same_mesh_layout(edited.handle)
+            replay = decode(handle.evaluate_frozen_f64_bytes(u.tolist()))
+            split = decode(handle.evaluate_frozen_normals_f64_bytes(u.tolist()))
+            torch.testing.assert_close(replay, pos, atol=1e-7, rtol=0.)
+            torch.testing.assert_close(split, normals, atol=1e-7, rtol=0.)
+            endpoints.append(pos)
+        torch.testing.assert_close(rate, (endpoints[0]-endpoints[1])/(2*h), atol=1e-6, rtol=0.)
+    # A larger edit changes the number of rim samples.
+    with pytest.raises(dc.TopologyChangedError):
+        sample(t+.15, expected_signature=meta.signature)

@@ -234,6 +234,22 @@ mod tests {
     use super::*;
 
     #[test]
+    fn stock_partition_preserves_axial_generators() {
+        let mut solid = vcad_kernel_primitives::make_cube(1., 1., 1.);
+        let mut faces = solid.topology.faces.keys();
+        let (a, b) = (faces.next().unwrap(), faces.next().unwrap());
+        let idx = solid.topology.faces[a].surface_index;
+        solid.topology.faces[b].surface_index = idx;
+        solid.geometry.surfaces[idx] =
+            Box::new(CylinderSurface::with_axis(Point3::origin(), Vec3::z(), 5.));
+        let p = Point3::new(5., 0., 0.);
+        let q = Point3::new(5., 0., 8.);
+        assert!(partition(&solid, (a, b), p, q).unwrap().is_none());
+        let angled = Point3::new(3., 4., 8.);
+        assert!(partition(&solid, (a, b), p, angled).unwrap().is_some());
+    }
+
+    #[test]
     fn both_branches_follow_both_cylinders_through_wrap_and_reverse() {
         let mut solid = vcad_kernel_primitives::make_cube(1., 1., 1.);
         let mut faces = solid.topology.faces.keys();

@@ -54,7 +54,7 @@ def topology(data):
                 all(sorted(v) == [False, True] for v in uses.values()))
 
 
-def branches(shape, y, r):
+def branches(shape, y, r, azimuth=0.):
     walls = [(f._geomAdaptor().Cylinder().Radius(), f.Edges())
              for f in shape.Faces() if f.geomType() == "CYLINDER"]
     winding = Counter()
@@ -66,6 +66,8 @@ def branches(shape, y, r):
         if edge.geomType() != "BSPLINE":
             return dict(ok=False)
         x, lateral, z = np.array([p.toTuple() for p in edge.positions(np.linspace(0, 1, 65))]).T
+        c, s = math.cos(math.radians(azimuth)), math.sin(math.radians(azimuth))
+        x, lateral = c*x+s*lateral, c*lateral-s*x
         sign = int(np.sign(x[0]))
         if sign == 0 or not np.all(x*sign > 0):
             return dict(ok=False)
@@ -80,25 +82,27 @@ def branches(shape, y, r):
                 and worst < 1e-6)
 
 
-def imported(data, path, volume, y, r):
+def imported(data, path, volume, y, r, azimuth=0.):
     path.write_bytes(data)
     items = cq.importers.importStep(str(path)).vals()
     if len(items) != 1:
         return dict(ok=False, items=len(items))
     shape = items[0]
     record = measure(shape, volume)
-    record.update(shared=topology(data), rings=branches(shape, y, r),
+    record.update(shared=topology(data), rings=branches(shape, y, r, azimuth),
                   size=len(data), sha256=hashlib.sha256(data).hexdigest())
     record["ok"] &= record["shared"] and record["rings"]["ok"]
     return record
 
 
-def run(path, y, direction, spin, r):
+def run(path, y, direction, spin, r, azimuth=0.):
     volume, err = exact(y, r)
-    p = model(y, direction, spin)
+    p = model(y, direction, spin, azimuth)
     row = dict(offset=y, direction=direction, spin=spin, radius=r, volume=volume, quad_error=err)
     try:
         tool = cq.Solid.makeCylinder(r, 14., (-7.*direction, y, 8.), (direction, 0., 0.))
+        if azimuth:
+            tool = tool.rotate((0, 0, 0), (0, 0, 1), azimuth)
         row["occt"] = measure(cq.Solid.makeCylinder(5., 16.).cut(tool), volume)
     except Exception as exc:
         row["occt"] = dict(error=repr(exc))
@@ -115,7 +119,7 @@ def run(path, y, direction, spin, r):
                            vertices=cap.num_vertices, triangles=cap.num_triangles)
                 data = cap.export_step_bytes()
             rec["ms"] = (perf_counter()-start)*1000
-            rec.update(imported(data, path, volume, y, r))
+            rec.update(imported(data, path, volume, y, r, azimuth))
         except dc.DcadError as exc:
             rec.update(refusal=str(exc))
         except Exception as exc:

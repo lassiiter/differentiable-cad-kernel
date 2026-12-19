@@ -13,8 +13,8 @@ from probe_cross_layout import cases as edits
 from validate_cross_motion import analytical, cases, expected, NAMES, SEED, valid
 
 
-def check(folder):
-    radius(folder, material=True)
+def check(folder, *, aligned=False):
+    radius(folder, material=True, aligned=aligned)
 
     def load(name):
         path = folder/f"{name}.json"
@@ -62,7 +62,7 @@ def check(folder):
     outcomes = Counter()
     for conf, row in zip(edits(), cohort("layout")["rows"], strict=True):
         require(conf == tuple(row[k] for k in ("offset", "direction", "spin", "radius")), conf)
-        refused = conf[0] == 1.5 and conf[1] == 1 and conf[3] < 1.5
+        refused = not aligned and conf[0] == 1.5 and conf[1] == 1 and conf[3] < 1.5
         require(row["occt"]["ok"], conf)
         for label in ("direct", "24", "48"):
             rec = row[label]

@@ -2398,6 +2398,15 @@ pub(crate) fn split_cylindrical_face_by_patch(
     face_id: FaceId,
     points: &[Point3],
 ) -> Option<SplitResult> {
+    split_patch(brep, face_id, points, 0.)
+}
+
+pub(crate) fn split_patch(
+    brep: &mut BRepSolid,
+    face_id: FaceId,
+    points: &[Point3],
+    setback: f64,
+) -> Option<SplitResult> {
     let (cyl, band) = parse_band(brep, face_id)?;
     if points.len() < 8 {
         return None;
@@ -2443,7 +2452,11 @@ pub(crate) fn split_cylindrical_face_by_patch(
     // Shift the loop's u-range into the band's interval.
     let (u_start, u_end) = (band.u_start(), band.u_end());
     let lo_u = us.iter().copied().fold(f64::MAX, f64::min);
-    let shift = u_start + (lo_u - u_start).rem_euclid(2.0 * PI) - lo_u;
+    // On a full cylinder the seam is only a coordinate choice. Start
+    // the turn at the left partition anchor, leaving room before the
+    // extremum even when it sits just to the right of the seam.
+    let origin = if band.full_wrap { u_start + setback } else { u_start };
+    let shift = origin + (lo_u - origin).rem_euclid(2.0 * PI) - lo_u;
     let pts: Vec<(f64, f64)> = us
         .iter()
         .zip(&uv)
@@ -2540,8 +2553,6 @@ pub(crate) fn split_cylindrical_face_by_patch(
     let (pa, pb) = (lower[0], lower[lower.len() - 1]);
 
     // Faces as (u, v) polygons, counterclockwise in (u, v) like
-    // `realize_bands` (lower chain ascending, upper chain descending).
-    // Faces as (u, v) polygons, counterclockwise in (u, v) like
     // `realize_bands`. Boundaries between them run from EXISTING chain
     // nodes to the pinch points: interpolating new rim vertices would leave
     // T-junctions against the cap faces sharing those rims.
@@ -2550,10 +2561,10 @@ pub(crate) fn split_cylindrical_face_by_patch(
     let last_le = |c: &Chain, u: f64| c.iter().rposition(|p| p.0 <= u + U_EPS);
     let first_ge = |c: &Chain, u: f64| c.iter().position(|p| p.0 >= u - U_EPS);
     let (Some(la), Some(ha), Some(lb), Some(hb)) = (
-        last_le(lo_c, ua),
-        last_le(hi_c, ua),
-        first_ge(lo_c, ub),
-        first_ge(hi_c, ub),
+        last_le(lo_c, ua - setback),
+        last_le(hi_c, ua - setback),
+        first_ge(lo_c, ub + setback),
+        first_ge(hi_c, ub + setback),
     ) else {
         return None;
     };

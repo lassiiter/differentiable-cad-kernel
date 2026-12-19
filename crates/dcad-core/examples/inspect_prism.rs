@@ -83,10 +83,22 @@ fn inspect(case: Case) -> Result<Value, Box<dyn std::error::Error>> {
             }
         }
     }
+    let mut uses = BTreeMap::new();
+    for t in plain.indices.chunks_exact(3) {
+        for i in 0..3 {
+            *uses.entry((t[i], t[(i + 1) % 3])).or_insert(0) += 1;
+        }
+    }
+    let legacy_open: Vec<_> = uses
+        .iter()
+        .filter_map(|(&(a, b), &count)| {
+            (count != 1 || !uses.contains_key(&(b, a))).then_some([a, b])
+        })
+        .collect();
     let same = mesh.indices == plain.indices && mesh.vertices == plain.vertices;
     Ok(
         json!({"vertices":points.len(),"triangles":mesh.num_triangles(),"min_area_mm2":area,
-        "volume_mm3":volume,"same_buffers":same,"constraints":constraints,"missing":missing,"open":open,
+        "volume_mm3":volume,"same_buffers":same,"legacy_open":legacy_open,"constraints":constraints,"missing":missing,"open":open,
         "ok":area>0. && volume>0. && open.is_empty() && missing==0 && same}),
     )
 }

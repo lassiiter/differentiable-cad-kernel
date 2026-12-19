@@ -1,0 +1,262 @@
+//! Experimental dcad binding for two overlapping parallel through-bores.
+//! Never used as a fallback by ordinary exact-mode evaluation.
+mod graph;
+
+use crate::{CoreError, Expr, Program};
+use std::{collections::BTreeSet, sync::Arc};
+use vcad_kernel::joined_replay::{
+    Capture, Fields, Parameters, Placement, Refusal, Rounds, Settings, Stock, StockInputs,
+    StockProgram,
+};
+use vcad_kernel_tessellate::frozen::TopologySignature;
+
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    #[error("unsupported joined-bore operation at node {0}")]
+    Graph(usize),
+    #[error("expected both cylinder heights to be stock height plus 2 mm")]
+    Depth,
+    #[error("near selector must lie strictly inside the vertical edge at the origin")]
+    Selection,
+    #[error("unsupported scalar expression or nonsmooth branch")]
+    Expression,
+    #[error("missing expression derivative for parameter {0}")]
+    Derivative(usize),
+    #[error(transparent)]
+    Scalar(#[from] CoreError),
+    #[error("joined-bore kernel refused the operation: {0:?}")]
+    Kernel(Refusal),
+}
+
+impl From<Refusal> for Error {
+    fn from(value: Refusal) -> Self {
+        Self::Kernel(value)
+    }
+}
+
+// The same slot order is used for values, tangent vectors and cotangents.
+fn unpack([w, d, h, r, b, u, v, c, s, t, rx, rz, x, y, z]: [f64; 15]) -> StockInputs {
+    StockInputs {
+        stock: Stock {
+            lengths: [w, d, h],
+            radius: r,
+        },
+        operation: Parameters {
+            tools: [[b, u, v], [c, s, t]],
+            pose: Placement {
+                angles: [rx, rz],
+                shift: [x, y, z],
+            },
+        },
+    }
+}
+
+fn pack(x: StockInputs) -> [f64; 15] {
+    let [w, d, h] = x.stock.lengths;
+    let [[b, u, v], [c, s, t]] = x.operation.tools;
+    let [rx, rz] = x.operation.pose.angles;
+    let [tx, ty, tz] = x.operation.pose.shift;
+    [
+        w,
+        d,
+        h,
+        x.stock.radius,
+        b,
+        u,
+        v,
+        c,
+        s,
+        t,
+        rx,
+        rz,
+        tx,
+        ty,
+        tz,
+    ]
+}
+
+// Keep the first binding conservative. In particular do not infer local
+// smoothness at a branch boundary from zero first derivatives of its inputs.
+fn supported(e: &Expr, theta: &[f64]) -> Result<(), Error> {
+    use Expr::*;
+    match e {
+        Const { .. } | Param { .. } => Ok(()),
+        Neg { a } | Sin { a } | Cos { a } | Exp { a } | Log { a } => supported(a, theta),
+        Add { a, b } | Sub { a, b } | Mul { a, b } | Div { a, b } => {
+            supported(a, theta)?;
+            supported(b, theta)
+        }
+        Min { a, b } | Max { a, b } => {
+            supported(a, theta)?;
+            supported(b, theta)?;
+            if a.eval(theta)? == b.eval(theta)? {
+                return Err(Error::Expression);
+            }
+            Ok(())
+        }
+        _ => Err(Error::Expression),
+    }
+}
+
+/// The original program and the sparse Jacobian of its dimensional parameters.
+/// Each row contains only the parameters referenced by one physical input.
+pub struct Binding {
+    program: Arc<Program>,
+    theta: Vec<f64>,
+    kind: Rounds,
+    inputs: StockInputs,
+    rows: [Vec<(usize, f64)>; 15],
+}
+
+impl Binding {
+    /// Validate the graph and scalar domain before constructing a solid.
+    pub fn new(program: Arc<Program>, theta: Vec<f64>) -> Result<Self, Error> {
+        if theta.len() != program.num_params() {
+            return Err(CoreError::ParamCountMismatch {
+                expected: program.num_params(),
+                got: theta.len(),
+            }
+            .into());
+        }
+        if theta.iter().any(|x| !x.is_finite()) {
+            return Err(CoreError::NonFiniteValue("joined parameters".into()).into());
+        }
+        let graph = graph::match_graph(program.spec())?;
+        let kind = graph.kind;
+        let mut values = [0.; 15];
+        let mut rows: [Vec<_>; 15] = std::array::from_fn(|_| Vec::new());
+        let mut used = BTreeSet::new();
+        for (i, e) in graph.fields.into_iter().enumerate() {
+            supported(e, &theta)?;
+            values[i] = e.eval(&theta)?;
+            used.clear();
+            e.collect_params(&mut used);
+            for &k in &used {
+                let rate = e.eval_dual(&theta, k)?.ok_or(Error::Derivative(k))?;
+                rows[i].push((k, rate.dual));
+            }
+        }
+        let h = values[2];
+        if !(h + 2. - 1. > h) {
+            return Err(Error::Depth);
+        }
+        if let Some(z) = graph.near_z {
+            // The dcad query uses distance to segments. On this open
+            // interval only the origin vertical has distance zero.
+            supported(z, &theta)?;
+            let point = z.eval(&theta)?;
+            if point <= 1e-7 || h - point <= 1e-7 {
+                return Err(Error::Selection);
+            }
+        }
+        Ok(Self {
+            program,
+            theta,
+            kind,
+            inputs: unpack(values),
+            rows,
+        })
+    }
+
+    /// Capture at these absolute inputs. A value-only handle cannot run backward.
+    pub fn capture(
+        self,
+        settings: Settings,
+        expected: Option<TopologySignature>,
+        retain: bool,
+    ) -> Result<ProgramCapture, Error> {
+        let x = self.inputs;
+        let source = Arc::new(StockProgram::new(self.kind, x.stock, x.operation.tools)?);
+        let kernel = source.capture_owned(x, settings, expected, retain)?;
+        Ok(ProgramCapture {
+            binding: self,
+            kernel,
+            source,
+        })
+    }
+}
+
+/// Retains the originating program even when parameters are shared or unused.
+pub struct ProgramCapture {
+    binding: Binding,
+    kernel: Capture,
+    source: Arc<StockProgram>,
+}
+
+impl ProgramCapture {
+    /// Read the retained solid's mesh, signature or STEP data.
+    pub fn geometry(&self) -> &Capture {
+        &self.kernel
+    }
+
+    pub fn parameters(&self) -> &[f64] {
+        &self.binding.theta
+    }
+
+    /// Recheck selection and recompute the expression Jacobian on every edit.
+    pub fn trial(&self, theta: Vec<f64>, retain: bool) -> Result<Self, Error> {
+        let binding = Binding::new(self.binding.program.clone(), theta)?;
+        let kernel = self.kernel.trial(binding.inputs, retain)?;
+        Ok(Self {
+            binding,
+            kernel,
+            source: self.source.clone(),
+        })
+    }
+
+    pub fn push(&self, direction: &[f64]) -> Result<Fields, Error> {
+        if direction.len() != self.parameters().len() || direction.iter().any(|x| !x.is_finite()) {
+            return Err(Refusal::Seed.into());
+        }
+        let rates = self
+            .binding
+            .rows
+            .each_ref()
+            .map(|row| row.iter().map(|&(k, v)| direction[k] * v).sum());
+        Ok(self.kernel.push(unpack(rates))?)
+    }
+
+    pub fn pull(&self, forces: &Fields) -> Result<Vec<f64>, Error> {
+        let dual = pack(self.kernel.pull(forces)?);
+        let mut gradient = vec![0.; self.parameters().len()];
+        for (g, row) in dual.into_iter().zip(&self.binding.rows) {
+            for &(k, v) in row {
+                gradient[k] += g * v;
+            }
+        }
+        if gradient.iter().any(|v| !v.is_finite()) {
+            return Err(Refusal::Seed.into());
+        }
+        Ok(gradient)
+    }
+
+    pub fn validate_reuse(
+        &self,
+        program: &Arc<Program>,
+        theta: &[f64],
+        settings: Settings,
+        expected: Option<TopologySignature>,
+        retain: bool,
+    ) -> Result<(), Error> {
+        if !Arc::ptr_eq(&self.binding.program, program)
+            || !self
+                .parameters()
+                .iter()
+                .map(|x| x.to_bits())
+                .eq(theta.iter().map(|x| x.to_bits()))
+        {
+            return Err(Refusal::Context.into());
+        }
+        self.kernel.validate_reuse(
+            &self.source,
+            self.binding.inputs,
+            settings,
+            expected,
+            retain,
+        )?;
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests;

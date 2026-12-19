@@ -23,3 +23,10 @@ vcad-kernel-sketch = { workspace = true }
 vcad-kernel-sweep = { workspace = true }
 vcad-kernel-tessellate = { workspace = true }
 vcad-kernel-topo = { workspace = true }
+
+[features]
+joined-bore-study = ["vcad-kernel/joined-bore-study"]
+
+[[example]]
+name = "joined_program"
+required-features = ["joined-bore-study"]

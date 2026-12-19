@@ -1,4 +1,6 @@
 pub mod diff;
+#[cfg(feature = "joined-bore-study")]
+pub mod joined;
 pub mod error;
 pub mod expr;
 pub mod program;

@@ -175,10 +175,7 @@ pub(super) fn remove_slivers(p: &[Point3], m: usize, triangles: &mut [Triangle])
         let [a, b, c] = t;
         // Only search for a neighbor on demand. A boundary edge
         // has no reverse and must never be flipped.
-        let Some((j, d)) = triangles.iter().enumerate().find_map(|(j, other)| {
-            let k = (0..3).find(|&k| other[k] == b && other[(k + 1) % 3] == a)?;
-            Some((j, other[(k + 2) % 3]))
-        }) else {
+        let Some((j, d)) = neighbor(triangles, a, b) else {
             continue;
         };
         let (l, r) = ([c, a, d], [d, b, c]);
@@ -196,4 +193,76 @@ pub(super) fn remove_slivers(p: &[Point3], m: usize, triangles: &mut [Triangle])
             triangles[j] = r;
         }
     }
+    // Two almost tangent rims can make *both* diagonals of a
+    // quadrilateral fragile. Walk the fan toward a better apex on
+    // either rim. A change must strictly improve the worst altitude
+    // and preserve positive orientation. Never accept an intermediate
+    // layout as a successful repair without clearing the rounding guard.
+    let altitude = |[a, b, c]: Triangle| {
+        let longest = length(a, b).max(length(b, c)).max(length(c, a));
+        (p[b] - p[a]).cross(p[c] - p[a]).dot(n) / longest.sqrt()
+    };
+    for i in 0..triangles.len() {
+        if clears(triangles[i], tolerance) {
+            continue;
+        }
+        let mut active = i;
+        let mut undo = Vec::new();
+        // Bound the search by one rim traversal. No new vertices or
+        // boundary edges are introduced, even on rollback.
+        for _ in 0..m {
+            let mut current = triangles[active];
+            if clears(current, envelope(current)) {
+                break;
+            }
+            let mut best = altitude(current).max(0.);
+            let mut choice = None;
+            for _ in 0..3 {
+                let [a, b, c] = current;
+                current.rotate_left(1);
+                let Some((j, d)) = neighbor(triangles, a, b) else {
+                    continue;
+                };
+                let l = [c, a, d];
+                let r = [d, b, c];
+                let (left, right) = (altitude(l), altitude(r));
+                // Keep at most one fragile triangle in this fan.
+                if left.min(right) > best && left.max(right) > tolerance {
+                    best = left.min(right);
+                    choice = Some((j, l, r, left < right));
+                }
+            }
+            let Some((j, l, r, keep_left)) = choice else {
+                break;
+            };
+            undo.push((active, triangles[active], j, triangles[j]));
+            triangles[active] = l;
+            triangles[j] = r;
+            if !keep_left {
+                active = j;
+            }
+        }
+        if !clears(triangles[active], tolerance) {
+            for (k, a, j, b) in undo.into_iter().rev() {
+                triangles[k] = a;
+                triangles[j] = b;
+            }
+        }
+    }
+
+    // The sweep can emit the same oriented triangle starting at
+    // different corners. Index by material vertices, never by
+    // spatial coordinates or the order of local diagonal exchanges.
+    for t in triangles.iter_mut() {
+        let first = if t[0] < t[1] { 0 } else { 1 };
+        t.rotate_left(if t[first] < t[2] { first } else { 2 });
+    }
+    triangles.sort_unstable();
+}
+
+fn neighbor(triangles: &[Triangle], a: usize, b: usize) -> Option<(usize, usize)> {
+    triangles.iter().enumerate().find_map(|(j, other)| {
+        let k = (0..3).find(|&k| other[k] == b && other[(k + 1) % 3] == a)?;
+        Some((j, other[(k + 2) % 3]))
+    })
 }

@@ -1,0 +1,39 @@
+{
+  "revision": "e6f96101b988024b3df51cc45314e869650d719a",
+  "extension": "python/dcad/_dcad.abi3.so",
+  "sha256": "e37f6c6e4b31a316f00bffd6ad4c4042e681b28e3940688bacf85d52c70c55f4",
+  "frames": "307e7935d5809a0b52adb690b8e87cfb920bb656",
+  "protocol": "b72d5b897306b72a88d3a6dba6420e46bc6fc132",
+  "baseline": "038d327a4aa9b33366c5435061e2e257384b3147",
+  "previous_sha256": "646e1d3356963ed3b9eb96211b505e362bf7d3c30434333177081d7f374d9123",
+  "rust_test_update": "c8b4baa258ee617b03439c778372535b1afdc6c8",
+  "initial_rust_failure": [
+    "test tests::filleted_drilled_box_reverse_matches_central_fd ... FAILED",
+    "assertion `left == right` failed: expected only the 4 fillet-coupled params to run local probes: SeedingStats { analytical_steps: 13, boolean_provenance_steps: 6, local_probe_steps: 0, full_fallback_params: 0 }"
+  ],
+  "red": "5 failed in 1.53s",
+  "probe": "4 failed, 1 passed in 1.36s",
+  "native": "5 passed in 1.69s",
+  "rows": "11 passed in 1.52s",
+  "python": {
+    "summary": "309 passed, 5 skipped in 43.51s",
+    "skipped": [
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required"
+    ]
+  },
+  "rust": {
+    "passed": 1157,
+    "failed": 0,
+    "ignored": 4
+  },
+  "ignored": [
+    "tests::diag_porkchop_boundary_edges",
+    "tests::diag_porkchop_fillet_trace",
+    "occt_void_reference_files",
+    "flywheel_hits_target_inertia_with_less_mass"
+  ]
+}

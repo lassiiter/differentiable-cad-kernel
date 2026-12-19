@@ -1,6 +1,7 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
+The [whole-box fillet repair](box-blends.md#whole-box-fillets-with-native-motion) passes 152 STEP imports, 152 native gradient calls, 5,472 signed edits and 104 refusal cases. All 76 fine settings meet the 1% volume and slope gate. The separate [selective fillet screen](box-blends.md#selective-fillet-baseline) exposes six derivative setup failures and 12 unsafe radii accepted on capture and export.
 The [all-edge chamfer repair](box-blends.md#all-edge-box-chamfers-with-native-motion) rejects both rotated limit cases and recovers all four large cuts. All 200 native gradients, 200 STEP imports and 7,200 signed edits passed. The [whole-box fillet study](box-blends.md#whole-box-fillet-refinement) separates the mesh derivative from continuous approximation error.
 The [selective chamfer repair](box-blends.md#selective-chamfers-with-native-derivatives) uses one plane per bevel. All 150 STEP imports, 150 native gradient calls, 5,400 signed edits and 25 refusal cases passed. A [separate all-edge screen](box-blends.md#all-edge-chamfer-baseline) found four valid cuts refused and two unsafe rotated cuts accepted.
 The [planar base repair](array-base.md) restores correspondence in all 42 previously failing edits and passes 13,696 signed edits with rounded orientation checks. In the [selective chamfer baseline](box-blends.md#three-axis-selective-chamfer-baseline), five limit cases exported invalid solids and two extended beyond the stock.

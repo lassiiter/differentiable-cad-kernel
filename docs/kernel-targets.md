@@ -1,4 +1,4 @@
-# Kernel development targets v1.40
+# Kernel development targets v1.41
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -70,6 +70,8 @@ Version 1.39 records the planar bevel results and adds a
 triangular corner protocol for chamfering every box edge.
 Version 1.40 records the all-edge results and separates mesh
 motion from the continuous volume slope for rounded boxes.
+Version 1.41 records the whole-box fillet results and sets
+geometry, refusal and motion gates for selected parallel edges.
 
 ## What counts as success
 
@@ -105,7 +107,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Thin web triangulation | Retain all 960 earlier edits, pass a 1,872-edit sweep and 384 fresh confirmations. Check layout, normals, independent volume and timing. | [Narrow webs](results/narrow-web.md) passed 960/960 and 1,872/1,872. [Fixed base strips](results/three-bore-base.md) resolve all ten base switches and retain 3,984/3,984 edits. The roof volume slope discretization cost remains. |
 | Staggered three-bore roofs | Handle a middle bore sharing grid cells with two others. Preserve the moving roof, base connectivity and material derivatives. | [Staggered roof study](results/staggered-roofs.md) restores all 20 refused captures. All 128 captures, 1,152 edits and 1,344 motion checks passed across three samples. |
 | Bore arrays | Support well-spaced four- to twelve-tool histories with measured geometry, edits and cost. | [Bore arrays](results/bore-arrays.md) pass 32 well-spaced histories up to 43 parameters. The [spacing repair](results/array-spacing.md) passes all 80 ordinary meshes. [Independent dividers](results/array-dividers.md) increase frozen coverage from 46/112 to 112/112. The [base study](results/array-base.md) restores three further six-bore histories and passes all 13,696 signed edits over four groups. |
-| Edge treatments | Require compact planar bevels, valid STEP, native size derivatives and agreement with reference mass properties. | [Selective box chamfers](results/box-blends.md#selective-chamfers-with-native-derivatives) pass 150 STEP imports, 150 native gradient checks and 5,400 signed edits. [All-edge chamfers](results/box-blends.md#all-edge-box-chamfers-with-native-motion) pass 200 imports, 200 native gradients, 7,200 edits and 152 refusal tests. The [fillet screen](results/box-blends.md#whole-box-fillet-refinement) has no native seeding and the 0.25 mm slope misses the 1% gate at 48 segments. |
+| Edge treatments | Require compact planar bevels and tangent fillets, valid STEP, native size derivatives and agreement with reference mass properties. | [Selective box chamfers](results/box-blends.md#selective-chamfers-with-native-derivatives) pass 150 STEP imports, 150 native gradient checks and 5,400 signed edits. [All-edge chamfers](results/box-blends.md#all-edge-box-chamfers-with-native-motion) pass 200 imports, 200 native gradients, 7,200 edits and 152 refusal tests. [Whole-box fillets](results/box-blends.md#whole-box-fillets-with-native-motion) pass 152 imports, 152 native gradient calls, 5,472 edits and 104 refusal cases. [Selected fillets](results/box-blends.md#selective-fillet-baseline) still accept all 12 unsafe cuts. |
 | Polygon extrusion | Preserve every cap and hole through edits, keep mesh layout stable and propagate plane motion analytically. | [Planar extrusion derivatives](results/prism-motion.md) pass 72/72 programs at all three probe sizes, 144 STEP imports and 3,096 signed edits. [Sliding vertices](results/prism-stations.md) pass all 147 cases after preserving material motion and avoiding cap slivers. |
 | Indexed loss | Reject incompatible trial meshes before evaluating an indexed loss and preserve full steps for stable controls. | [Layout guard](results/bore-switches.md) protected 115 known and 384 independent proposals. Continuous fresh indexing and multi-step recovery remain open. |
 | Open shells | Select a unique planar face, retain the cavity and outward normals during edits, verify volume, centroid and derivatives. | [Open box shells](results/open-shell.md) completed 36/36 checks on each cohort with four local probe steps per capture. [Verified planar offsets](results/shell-planes.md) eliminate those probes and pass 24 moving poses. The independent finite-difference control misses nine corner velocities at 1e-8 mm. |
@@ -771,6 +773,39 @@ After committing a candidate use 20 additional programs and the
 same sampling order as the all-edge box chamfer protocol with
 seed 256901. Preserve failures and distinguish continuous
 approximation error from a discrepancy on the discrete mesh.
+
+
+### Selective box fillets
+
+For one straight edge or all four parallel edges of a rigidly
+placed box, require a circular arc tangent to both incident
+walls. Use the same 45 development programs, selectors,
+resolutions, edited radii, pose and signed probes as the
+[selective chamfer study](#selective-planar-chamfers). Preserve
+the 25 refusal cases with radius replacing setback. For one
+edge, r must stay below the smaller transverse side, and for
+all four, 2r must stay below it. Check both capture and STEP.
+Repeat the [selective fillet baseline](results/box-blends.md#selective-fillet-baseline)
+including its exact collapses. Keep the original blend screen,
+both chamfer families and whole-box fillets as controls.
+
+Require six planar walls and k cylindrical patches for k
+selected edges with 8+2k vertices and 12+3k lines or arcs.
+Check tangency, axes, radii, bounds, volume and centroid
+against an analytic construction and independent OCCT builds.
+Each cut removes Lr²(1−π/4) with first moment Lr³(5/6−π/4)
+about either adjacent wall, where L is the edge length.
+Use the chamfer STEP and discrete motion tolerances, including
+f32 orientation, zero probes and zero fallback. Apply the 1%
+continuous volume and scaled slope target at 48 segments and
+report the coarser errors separately. Track topology size,
+capture, reverse and replay on the six regular pilot inputs.
+Keep failures in the record, including unavailable timings.
+
+After committing a candidate, repeat 30 new programs using
+Python random.Random(731965) in the order and ranges specified
+for selective chamfers. Keep the same gates. Include the
+transformed limit and a 0.001 mm overcut on each stock.
 
 
 ### Polygon extrusion and cap closure

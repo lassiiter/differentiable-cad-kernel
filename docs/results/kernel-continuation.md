@@ -3,44 +3,44 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.40 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.41 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 40](box-blends.md#all-edge-box-chamfers-with-native-motion),
-kernel `6cf6ef4e`, local guard `88f23378`, protocol `209c2a26`.
-All-edge box chamfers recover the four large cuts and refuse
-both unsafe rotated cuts. Both entry points passed 200 STEP
-imports, 200 native gradients, 7,200 signed edits and 152 refusal
-tests. The 5,400 selective edits passed again. Seed 429743 is
-regression data. The paired median reverse time fell 83.7%.
-Eight of 28 replay measurements were slower. See
-[reproduction](box-blends.md#round-40-reproduction),
-[measurements](box-blends/) and [suite results](box-blends/all-suites.json).
-The release suites passed 1,157 Rust tests with four ignored
-and 298 Python tests with five CUDA and nvdiffrast skips.
-Run `python scripts/check_all_motion.py docs/results/box-blends`.
+[Round 41](box-blends.md#whole-box-fillets-with-native-motion),
+kernel `e6f96101`, frames `307e7935`, baseline `b72d5b89`
+and drilled-box test `c8b4baa2`. Whole-box fillets pass
+152 STEP imports, 152 probe-free gradients, all 5,472 signed
+edits and 104 refusal cases. All 76 settings at 48 segments
+pass the 1% volume and slope thresholds. The three refinement
+controls still miss the continuous slope target at 24. The
+paired median reverse time fell 87.7%. Seed 256901 is now
+regression data. See [commands](box-blends.md#round-41-reproduction)
+and [suites](box-blends/round-suites.json). Rust passed
+1,157 with four ignored. Python passed 309 with five GPU
+skips. Audit the archive with
+`python scripts/check_box_fillets.py docs/results/box-blends`.
 
 ## Next milestone
 
-1. Implement [native whole-box fillets](../kernel-targets.md#whole-box-fillets).
-   The [radius screen](box-blends.md#whole-box-fillet-refinement)
-   passes all 48 signed edits on numerical probes. Check it with
-   `python scripts/check_fillet_refinement.py docs/results/box-blends/fillet-before.json`.
-   Start in `vcad-kernel-fillet/src/fillet_planar.rs` and
-   `trim.rs`. Identify the cylinders and spherical octants from
-   the actual support walls and check the corner and rim frames.
-   Verify pose, side lengths and radius separately on both
-   `Fillet` and all-edge `EdgeBlend`. Preserve curved and
-   selective controls. Keep seed 256901 unseen until a candidate
-   commit.
-2. The 0.25 mm fillet misses the continuous slope threshold at
-   48 segments despite agreement on the mesh. Assess sampling
-   and sensitivity separately. Track cost and orientation on
-   refinement. Preserve the original failure and grid settings.
+1. Implement [selective box fillets](../kernel-targets.md#selective-box-fillets).
+   Reproduce [the pilot](box-blends.md#selective-fillet-baseline)
+   with `python scripts/probe_selective_fillets.py /tmp/selection.json`.
+   All 12 unsafe radii reached capture and export. Six STEP
+   files were invalid. All six ordinary cases failed during
+   a local probe. Check setbacks in local stock coordinates
+   before building. Start at `NodeOp::EdgeBlend` in
+   `dcad-core/src/program.rs` and the fixed 128 intervals in
+   `vcad-kernel-fillet/src/fillet_subset.rs`. Inspect pairing
+   and cap arcs under tiny pose changes. Preserve miter chains.
+2. Reuse the selective chamfer fixture design for all axes
+   and corners. Compare native motion against rigid frames,
+   fresh and frozen derivatives, analytic moments and independent
+   OCCT builds. Preserve the whole-box grids and both chamfer
+   families. Keep seed 731965 unseen until a candidate commit.
 3. Track explicit material correspondence for more general
    surfaces and Boolean features. The line prism flag relies
    on intact plane order and origin motion. Do not infer it
@@ -61,6 +61,12 @@ Run `python scripts/check_all_motion.py docs/results/box-blends`.
    checks.
 
 ## Earlier results
+
+- [Round 40](box-blends.md#all-edge-box-chamfers-with-native-motion),
+  kernel `6cf6ef4e`, local guard `88f23378`, protocol `209c2a26`.
+  Both chamfer entry points passed 200 imports, 200 native
+  gradients, 7,200 edits and 152 refusal cases. Seed 429743
+  is regression data. See [suites](box-blends/all-suites.json).
 
 - [Round 39](box-blends.md#selective-chamfers-with-native-derivatives),
   kernel `4f62dfe5`, protocol `0ebd1e8c`. All 150 STEP imports,

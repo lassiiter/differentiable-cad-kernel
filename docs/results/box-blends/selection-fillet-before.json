@@ -1,0 +1,949 @@
+{
+  "revision": "e6f96101b988024b3df51cc45314e869650d719a",
+  "sha256": "e37f6c6e4b31a316f00bffd6ad4c4042e681b28e3940688bacf85d52c70c55f4",
+  "cadquery": "2.8.0",
+  "rows": [
+    {
+      "axis": 0,
+      "count": 1,
+      "query": {
+        "near": [
+          6.0,
+          0.0,
+          0.0
+        ]
+      },
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        1.25,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reason": "regular",
+      "capture": {
+        "accepted": true,
+        "mesh": {
+          "vertices": 391,
+          "triangles": 778,
+          "signed_mm3": 955.9758459428637,
+          "closed": true,
+          "min_cos": 0.999981175282601,
+          "min_area_mm2": 0.046019134868657434,
+          "disagree": 0
+        },
+        "outside_mm": 0.0
+      },
+      "step": {
+        "accepted": true,
+        "valid": true,
+        "solids": 1,
+        "faces": 7,
+        "edges": 15,
+        "vertices": 10,
+        "mm3": 955.9762155637009,
+        "cylinders": 1,
+        "outside_mm": 0.0
+      },
+      "reference_mm3": 955.9762155637021,
+      "step_ok": true,
+      "segments": 24,
+      "base": {
+        "vertices": 391,
+        "triangles": 778,
+        "signed_mm3": 955.9758459428637,
+        "closed": true,
+        "min_cos": 0.999981175282601,
+        "min_area_mm2": 0.046019134868657434,
+        "disagree": 0
+      },
+      "ok": false,
+      "error": "TopologyChangedError('topology changed (expected TopoSig { vertices: 264, edges: 269, faces: 7, loops: 7, connectivity_hash: 14195137141143838366 }, actual TopoSig { vertices: 264, edges: 139, faces: 7, loops: 7, connectivity_hash: 14195137141143838366 }): local_probe node[4] param[4]')"
+    },
+    {
+      "axis": 0,
+      "count": 1,
+      "query": {
+        "near": [
+          6.0,
+          0.0,
+          0.0
+        ]
+      },
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        8.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reason": "collapse",
+      "capture": {
+        "accepted": true,
+        "mesh": {
+          "vertices": 389,
+          "triangles": 774,
+          "signed_mm3": 795.1706498197058,
+          "closed": true,
+          "min_cos": 0.9999811752826009,
+          "min_area_mm2": 0.2945224631594072,
+          "disagree": 0
+        },
+        "outside_mm": 0.0
+      },
+      "step": {
+        "accepted": true,
+        "valid": false,
+        "solids": 1,
+        "faces": 7,
+        "edges": 13,
+        "vertices": 8,
+        "mm3": 795.185789489248,
+        "cylinders": 1,
+        "outside_mm": 0.0
+      },
+      "ok": false
+    },
+    {
+      "axis": 0,
+      "count": 1,
+      "query": {
+        "near": [
+          6.0,
+          0.0,
+          0.0
+        ]
+      },
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        8.001,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reason": "overcut",
+      "capture": {
+        "accepted": true,
+        "mesh": {
+          "vertices": 389,
+          "triangles": 774,
+          "signed_mm3": 795.1294435214655,
+          "closed": true,
+          "min_cos": 0.9999811752826008,
+          "min_area_mm2": 5.9152338194345784e-05,
+          "disagree": 0
+        },
+        "outside_mm": 0.0
+      },
+      "step": {
+        "accepted": true,
+        "valid": true,
+        "solids": 1,
+        "faces": 7,
+        "edges": 15,
+        "vertices": 10,
+        "mm3": 795.1445843613573,
+        "cylinders": 1,
+        "outside_mm": 0.0009999999999994458
+      },
+      "ok": false
+    },
+    {
+      "axis": 0,
+      "count": 4,
+      "query": {
+        "direction": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        1.25,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reason": "regular",
+      "capture": {
+        "accepted": true,
+        "mesh": {
+          "vertices": 1540,
+          "triangles": 3076,
+          "signed_mm3": 943.9033837714557,
+          "closed": true,
+          "min_cos": 0.9999811752826002,
+          "min_area_mm2": 1.443787912159113e-06,
+          "disagree": 0
+        },
+        "outside_mm": 0.0
+      },
+      "step": {
+        "accepted": true,
+        "valid": true,
+        "solids": 1,
+        "faces": 10,
+        "edges": 24,
+        "vertices": 16,
+        "mm3": 943.9048622548028,
+        "cylinders": 4,
+        "outside_mm": 0.0
+      },
+      "reference_mm3": 943.9048622548087,
+      "step_ok": true,
+      "segments": 24,
+      "base": {
+        "vertices": 1540,
+        "triangles": 3076,
+        "signed_mm3": 943.9033837714557,
+        "closed": true,
+        "min_cos": 0.9999811752826002,
+        "min_area_mm2": 1.443787912159113e-06,
+        "disagree": 0
+      },
+      "ok": false,
+      "error": "TopologyChangedError('topology changed (expected TopoSig { vertices: 1032, edges: 1040, faces: 10, loops: 10, connectivity_hash: 9172803011329328829 }, actual TopoSig { vertices: 1032, edges: 522, faces: 10, loops: 10, connectivity_hash: 9172803011329328829 }): local_probe node[4] param[4]')"
+    },
+    {
+      "axis": 0,
+      "count": 4,
+      "query": {
+        "direction": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        4.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reason": "collapse",
+      "capture": {
+        "accepted": true,
+        "mesh": {
+          "vertices": 1536,
+          "triangles": 3068,
+          "signed_mm3": 795.1706498197058,
+          "closed": true,
+          "min_cos": 0.9999811752826007,
+          "min_area_mm2": 1.4784388220502616e-05,
+          "disagree": 0
+        },
+        "outside_mm": 0.0
+      },
+      "step": {
+        "accepted": true,
+        "valid": false,
+        "solids": 1,
+        "faces": 10,
+        "edges": 20,
+        "vertices": 12,
+        "mm3": 795.1857894892374,
+        "cylinders": 4,
+        "outside_mm": 0.0
+      },
+      "ok": false
+    },
+    {
+      "axis": 0,
+      "count": 4,
+      "query": {
+        "direction": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        4.001,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reason": "overcut",
+      "capture": {
+        "accepted": true,
+        "mesh": {
+          "vertices": 1540,
+          "triangles": 3072,
+          "signed_mm3": 795.1682248427815,
+          "closed": false,
+          "min_cos": -1.0,
+          "min_area_mm2": 1.4791781338570003e-05,
+          "disagree": 4
+        },
+        "outside_mm": 0.0
+      },
+      "step": {
+        "accepted": true,
+        "valid": true,
+        "solids": 1,
+        "faces": 10,
+        "edges": 24,
+        "vertices": 16,
+        "mm3": 795.1033720837602,
+        "cylinders": 4,
+        "outside_mm": 0.0
+      },
+      "ok": false
+    },
+    {
+      "axis": 1,
+      "count": 1,
+      "query": {
+        "near": [
+          0.0,
+          5.0,
+          0.0
+        ]
+      },
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        1.25,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reason": "regular",
+      "capture": {
+        "accepted": true,
+        "mesh": {
+          "vertices": 391,
+          "triangles": 778,
+          "signed_mm3": 956.64653828572,
+          "closed": true,
+          "min_cos": 0.999981175282601,
+          "min_area_mm2": 0.038349279057214525,
+          "disagree": 0
+        },
+        "outside_mm": 0.0
+      },
+      "step": {
+        "accepted": true,
+        "valid": true,
+        "solids": 1,
+        "faces": 7,
+        "edges": 15,
+        "vertices": 10,
+        "mm3": 956.646846303084,
+        "cylinders": 1,
+        "outside_mm": 0.0
+      },
+      "reference_mm3": 956.6468463030851,
+      "step_ok": true,
+      "segments": 24,
+      "base": {
+        "vertices": 391,
+        "triangles": 778,
+        "signed_mm3": 956.64653828572,
+        "closed": true,
+        "min_cos": 0.999981175282601,
+        "min_area_mm2": 0.038349279057214525,
+        "disagree": 0
+      },
+      "ok": false,
+      "error": "TopologyChangedError('topology changed (expected TopoSig { vertices: 264, edges: 269, faces: 7, loops: 7, connectivity_hash: 14195137141143838366 }, actual TopoSig { vertices: 264, edges: 139, faces: 7, loops: 7, connectivity_hash: 14195137141143838366 }): local_probe node[4] param[8]')"
+    },
+    {
+      "axis": 1,
+      "count": 1,
+      "query": {
+        "near": [
+          0.0,
+          5.0,
+          0.0
+        ]
+      },
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        8.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reason": "collapse",
+      "capture": {
+        "accepted": true,
+        "mesh": {
+          "vertices": 389,
+          "triangles": 774,
+          "signed_mm3": 822.6422081830882,
+          "closed": true,
+          "min_cos": 0.999981175282601,
+          "min_area_mm2": 0.2454353859661727,
+          "disagree": 0
+        },
+        "outside_mm": 0.0
+      },
+      "step": {
+        "accepted": true,
+        "valid": false,
+        "solids": 1,
+        "faces": 7,
+        "edges": 13,
+        "vertices": 8,
+        "mm3": 822.6548245743722,
+        "cylinders": 1,
+        "outside_mm": 0.0
+      },
+      "ok": false
+    },
+    {
+      "axis": 1,
+      "count": 1,
+      "query": {
+        "near": [
+          0.0,
+          5.0,
+          0.0
+        ]
+      },
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        8.001,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reason": "overcut",
+      "capture": {
+        "accepted": true,
+        "mesh": {
+          "vertices": 389,
+          "triangles": 774,
+          "signed_mm3": 822.6078696012215,
+          "closed": true,
+          "min_cos": 0.9999811752826009,
+          "min_area_mm2": 5.915233819434579e-05,
+          "disagree": 0
+        },
+        "outside_mm": 0.0
+      },
+      "step": {
+        "accepted": true,
+        "valid": true,
+        "solids": 1,
+        "faces": 7,
+        "edges": 15,
+        "vertices": 10,
+        "mm3": 822.6204869677968,
+        "cylinders": 1,
+        "outside_mm": 0.0009999999999994458
+      },
+      "ok": false
+    },
+    {
+      "axis": 1,
+      "count": 4,
+      "query": {
+        "direction": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      },
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        1.25,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reason": "regular",
+      "capture": {
+        "accepted": true,
+        "mesh": {
+          "vertices": 1540,
+          "triangles": 3076,
+          "signed_mm3": 946.5861531428797,
+          "closed": true,
+          "min_cos": 0.9999811752826002,
+          "min_area_mm2": 1.4437879121589877e-06,
+          "disagree": 0
+        },
+        "outside_mm": 0.0
+      },
+      "step": {
+        "accepted": true,
+        "valid": true,
+        "solids": 1,
+        "faces": 10,
+        "edges": 24,
+        "vertices": 16,
+        "mm3": 946.5873852123347,
+        "cylinders": 4,
+        "outside_mm": 0.0
+      },
+      "reference_mm3": 946.5873852123406,
+      "step_ok": true,
+      "segments": 24,
+      "base": {
+        "vertices": 1540,
+        "triangles": 3076,
+        "signed_mm3": 946.5861531428797,
+        "closed": true,
+        "min_cos": 0.9999811752826002,
+        "min_area_mm2": 1.4437879121589877e-06,
+        "disagree": 0
+      },
+      "ok": false,
+      "error": "TopologyChangedError('topology changed (expected TopoSig { vertices: 1032, edges: 1040, faces: 10, loops: 10, connectivity_hash: 9172803011329328829 }, actual TopoSig { vertices: 1032, edges: 910, faces: 10, loops: 10, connectivity_hash: 9172803011329328829 }): local_probe node[4] param[6]')"
+    },
+    {
+      "axis": 1,
+      "count": 4,
+      "query": {
+        "direction": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      },
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        4.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reason": "collapse",
+      "capture": {
+        "accepted": true,
+        "mesh": {
+          "vertices": 1536,
+          "triangles": 3068,
+          "signed_mm3": 822.6422081830882,
+          "closed": true,
+          "min_cos": 0.9999811752826008,
+          "min_area_mm2": 1.478438822050315e-05,
+          "disagree": 0
+        },
+        "outside_mm": 0.0
+      },
+      "step": {
+        "accepted": true,
+        "valid": false,
+        "solids": 1,
+        "faces": 10,
+        "edges": 20,
+        "vertices": 12,
+        "mm3": 822.654824574362,
+        "cylinders": 4,
+        "outside_mm": 0.0
+      },
+      "ok": false
+    },
+    {
+      "axis": 1,
+      "count": 4,
+      "query": {
+        "direction": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      },
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        4.001,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reason": "overcut",
+      "capture": {
+        "accepted": true,
+        "mesh": {
+          "vertices": 1540,
+          "triangles": 3072,
+          "signed_mm3": 822.6535207023177,
+          "closed": false,
+          "min_cos": -1.0,
+          "min_area_mm2": 1.4791781338569939e-05,
+          "disagree": 4
+        },
+        "outside_mm": 0.0
+      },
+      "step": {
+        "accepted": true,
+        "valid": true,
+        "solids": 1,
+        "faces": 10,
+        "edges": 24,
+        "vertices": 16,
+        "mm3": 822.5861434031309,
+        "cylinders": 4,
+        "outside_mm": 0.0
+      },
+      "ok": false
+    },
+    {
+      "axis": 2,
+      "count": 1,
+      "query": {
+        "near": [
+          0.0,
+          0.0,
+          4.0
+        ]
+      },
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        1.25,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reason": "regular",
+      "capture": {
+        "accepted": true,
+        "mesh": {
+          "vertices": 391,
+          "triangles": 778,
+          "signed_mm3": 957.3172306285759,
+          "closed": true,
+          "min_cos": 0.999981175282601,
+          "min_area_mm2": 0.030679423245771623,
+          "disagree": 0
+        },
+        "outside_mm": 0.0
+      },
+      "step": {
+        "accepted": true,
+        "valid": true,
+        "solids": 1,
+        "faces": 7,
+        "edges": 15,
+        "vertices": 10,
+        "mm3": 957.3174770424671,
+        "cylinders": 1,
+        "outside_mm": 0.0
+      },
+      "reference_mm3": 957.3174770424681,
+      "step_ok": true,
+      "segments": 24,
+      "base": {
+        "vertices": 391,
+        "triangles": 778,
+        "signed_mm3": 957.3172306285759,
+        "closed": true,
+        "min_cos": 0.999981175282601,
+        "min_area_mm2": 0.030679423245771623,
+        "disagree": 0
+      },
+      "ok": false,
+      "error": "TopologyChangedError('topology changed (expected TopoSig { vertices: 264, edges: 269, faces: 7, loops: 7, connectivity_hash: 14195137141143838366 }, actual TopoSig { vertices: 264, edges: 139, faces: 7, loops: 7, connectivity_hash: 14195137141143838366 }): local_probe node[4] param[5]')"
+    },
+    {
+      "axis": 2,
+      "count": 1,
+      "query": {
+        "near": [
+          0.0,
+          0.0,
+          4.0
+        ]
+      },
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        10.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reason": "collapse",
+      "capture": {
+        "accepted": true,
+        "mesh": {
+          "vertices": 389,
+          "triangles": 774,
+          "signed_mm3": 788.3027602288604,
+          "closed": true,
+          "min_cos": 0.999981175282601,
+          "min_area_mm2": 0.24543538596617298,
+          "disagree": 0
+        },
+        "outside_mm": 0.0
+      },
+      "step": {
+        "accepted": true,
+        "valid": false,
+        "solids": 1,
+        "faces": 7,
+        "edges": 13,
+        "vertices": 8,
+        "mm3": 788.318530717967,
+        "cylinders": 1,
+        "outside_mm": 0.0
+      },
+      "ok": false
+    },
+    {
+      "axis": 2,
+      "count": 1,
+      "query": {
+        "near": [
+          0.0,
+          0.0,
+          4.0
+        ]
+      },
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        10.001,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reason": "overcut",
+      "capture": {
+        "accepted": true,
+        "mesh": {
+          "vertices": 389,
+          "triangles": 774,
+          "signed_mm3": 788.3164190639337,
+          "closed": true,
+          "min_cos": 0.9999811752826008,
+          "min_area_mm2": 9.24209077874374e-05,
+          "disagree": 0
+        },
+        "outside_mm": 0.0009999999999994458
+      },
+      "step": {
+        "accepted": true,
+        "valid": true,
+        "solids": 1,
+        "faces": 7,
+        "edges": 15,
+        "vertices": 10,
+        "mm3": 788.2841933740317,
+        "cylinders": 1,
+        "outside_mm": 0.0009999999999994458
+      },
+      "ok": false
+    },
+    {
+      "axis": 2,
+      "count": 4,
+      "query": {
+        "direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        1.25,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reason": "regular",
+      "capture": {
+        "accepted": true,
+        "mesh": {
+          "vertices": 1540,
+          "triangles": 3076,
+          "signed_mm3": 949.2689225143037,
+          "closed": true,
+          "min_cos": 0.9999811752826002,
+          "min_area_mm2": 1.443787912159113e-06,
+          "disagree": 0
+        },
+        "outside_mm": 0.0
+      },
+      "step": {
+        "accepted": true,
+        "valid": true,
+        "solids": 1,
+        "faces": 10,
+        "edges": 24,
+        "vertices": 16,
+        "mm3": 949.2699081698673,
+        "cylinders": 4,
+        "outside_mm": 0.0
+      },
+      "reference_mm3": 949.2699081698725,
+      "step_ok": true,
+      "segments": 24,
+      "base": {
+        "vertices": 1540,
+        "triangles": 3076,
+        "signed_mm3": 949.2689225143039,
+        "closed": true,
+        "min_cos": 0.9999811752826002,
+        "min_area_mm2": 1.443787912159113e-06,
+        "disagree": 0
+      },
+      "ok": false,
+      "error": "TopologyChangedError('topology changed (expected TopoSig { vertices: 1032, edges: 1040, faces: 10, loops: 10, connectivity_hash: 9172803011329328829 }, actual TopoSig { vertices: 1032, edges: 910, faces: 10, loops: 10, connectivity_hash: 9172803011329328829 }): local_probe node[4] param[5]')"
+    },
+    {
+      "axis": 2,
+      "count": 4,
+      "query": {
+        "direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        5.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reason": "collapse",
+      "capture": {
+        "accepted": true,
+        "mesh": {
+          "vertices": 1536,
+          "triangles": 3068,
+          "signed_mm3": 788.3027602288603,
+          "closed": true,
+          "min_cos": 0.9999811752826007,
+          "min_area_mm2": 2.310060659454581e-05,
+          "disagree": 0
+        },
+        "outside_mm": 0.0
+      },
+      "step": {
+        "accepted": true,
+        "valid": false,
+        "solids": 1,
+        "faces": 10,
+        "edges": 20,
+        "vertices": 12,
+        "mm3": 788.3185307179562,
+        "cylinders": 4,
+        "outside_mm": 0.0
+      },
+      "ok": false
+    },
+    {
+      "axis": 2,
+      "count": 4,
+      "query": {
+        "direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        5.001,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reason": "overcut",
+      "capture": {
+        "accepted": true,
+        "mesh": {
+          "vertices": 1540,
+          "triangles": 3072,
+          "signed_mm3": 788.2980744650621,
+          "closed": false,
+          "min_cos": -1.0,
+          "min_area_mm2": 2.310984776111706e-05,
+          "disagree": 4
+        },
+        "outside_mm": 0.0
+      },
+      "step": {
+        "accepted": true,
+        "valid": true,
+        "solids": 1,
+        "faces": 10,
+        "edges": 24,
+        "vertices": 16,
+        "mm3": 788.2498512633401,
+        "cylinders": 4,
+        "outside_mm": 0.0
+      },
+      "ok": false
+    }
+  ]
+}

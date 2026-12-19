@@ -562,3 +562,223 @@ the two checker commands. The 32 additional boxes are now
 regression cases. This evaluation does not cover nonorthogonal
 stock, arbitrary edge chains, large world offsets, GPU workflows
 or a final comparison with commercial CAD kernels.
+
+## Whole-box fillets with native motion
+
+Both `fillet` and `fillet_edges` with no selectors now
+differentiate all nine parameters of a rigidly placed box
+without rebuilding the blend. At `038d327a` all 72 development
+STEP imports already passed, but every gradient call used
+nine local probes. All 288 Rx and Rz central differences
+failed. For 96 pairs the fresh and replayed samples diverged
+enough to prevent comparison. For the remaining 192 the
+derivatives disagreed. Layout alone missed these failures.
+Lengths, radius and translation passed the discrete checks.
+See the [old geometry](box-blends/round-static-before.json)
+and [old motion](box-blends/round-motion-before.json).
+
+### Material frames and derivatives
+
+The same sphere can rotate about its center without changing
+its surface. A cylindrical surface also admits a free axial
+shift. Both motions matter for the positions and normals of
+indexed samples. At `307e7935` the rounded stock uses the
+first incident wall as the polar direction for each corner
+and centers each cylinder along the stock edge. Both fresh
+and frozen samples follow these frames. The tag is set by
+the checked box construction and cleared on topology edits
+such as inserting an inner loop. The geometry change alone
+fixed the small-radius slope test. Four pose tests still failed.
+
+At `e6f96101`, project the velocity of each wall onto its
+outward normal n at the desired center P. Given origin O,
+origin velocity v and angular rate ω, this gives
+n·(v + ω × (P−O)). Subtract the radius rate on every
+tangent wall. The three orthogonal projections define a
+corner center velocity. For a cylinder use the two transverse
+projections and average the axial velocities of the end walls.
+The common angular velocity also rotates the sample frames.
+Require a unique support set for each face and verify the
+surface roles and offsets. The direct path covers a box,
+rigid placements and a common radius. A separate local probe
+path for other histories recovers rotation from the six
+wall normals and their rates via Σ(n × dn)/4. A scaled
+stock control exercises that path.
+
+### Geometry and motion results
+
+The [development set](box-blends/round-static.json) includes
+18 ordinary and 12 invalid inputs. After the candidate commit,
+[seed 256901](box-blends/round-static-reserved.json) added 20
+ordinary inputs and 40 invalid ones. The counts below include
+both entry points. STEP tests use the specified radius and
+a reduction of 0.01 mm. Each reimport and independent OCCT
+construction was checked against the analytic offset of the
+inset box. Complex steps on the volume formula supply the
+continuous gradient reference.
+
+| Check | Original development | Candidate development | Additional |
+| --- | ---: | ---: | ---: |
+| Valid reimports with expected geometry | 72/72 | 72/72 | 80/80 |
+| Refused by both capture and export | 24/24 | 24/24 | 80/80 |
+| Native gradient calls at 24 and 48 | 0/72 | 72/72 | 80/80 |
+| Volume and slopes within 1% at 48 | 24/36 | 36/36 | 40/40 |
+| Discrete motion pairs | 1,008/1,296 | 1,296/1,296 | 1,440/1,440 |
+
+Each import had six planes, twelve cylinders, eight spheres,
+48 edges and 24 vertices. Across both reference paths the
+largest vertex and centroid differences were under 1.03e-14
+and 1.29e-14 mm. Relative volume error was below 1.96e-14.
+At 48 segments the mesh volume error reached 0.658%, scaled
+dimension error 0.196%, radius error 0.798% and absolute
+pose error 6.31e-13 or less. At this resolution the median
+scaled radius error on development inputs fell from 0.873%
+to 0.775%, with a 90th percentile of 0.793% after the change.
+On the additional inputs the median was 0.774% and the 90th
+percentile 0.783%. At 24 segments all 76 radius errors exceeded
+1%, ranging from 2.96% to 3.22%.
+
+All [2,592 development](box-blends/round-motion.json) and
+[2,880 additional](box-blends/round-motion-reserved.json)
+signed edits preserved layout, oriented closure and positive
+orientation after rounding coordinates to f32. Both signs of
+1e-6 and 5e-6 mm or degrees were tested for three sides, radius,
+Rx, Rz and three translations at 24 and 48 segments. Replay
+departure from fresh samples stayed below 1.07e-14 mm for
+positions and 3.54e-14 for normals. Forward velocity error
+was under 6.36e-9. Reverse position and normal discrepancies
+against fresh and frozen central differences stayed below
+2.38e-10 and 1.53e-10 respectively.
+
+### Discretization and cost
+
+With two height intervals the cylinder's middle row now
+samples halfway between successive angular stations. The
+original rims and straight generators stay fixed. The
+extra point per cylinder adds 12 vertices and 24 triangles
+per box, raising the 48-segment mesh from 1,388 vertices and
+2,772 triangles to 1,400 and 2,796. Here are the
+[relative radius slope errors](box-blends/fillet.json)
+in percent on the [original stock](#whole-box-fillet-refinement).
+
+| Radius, mm | 24 | 48 before | 48 now | 64 | 96 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0.25 | 2.961 | 1.029 | 0.763 | 0.432 | 0.193 |
+| 1.25 | 2.998 | 0.964 | 0.768 | 0.434 | 0.194 |
+| 3.90 | 3.139 | 0.718 | 0.788 | 0.443 | 0.197 |
+
+The largest radius got less accurate at 48. All three
+still miss the continuous target at 24. All 48 discrete
+signed edits passed across the four resolutions. The
+[regression runs](box-blends/round-controls/) also passed
+all 18 original blend cases at the fine setting, 162 chamfer
+STEP imports and 5,832 signed chamfer edits.
+
+The [previous](box-blends/round-cost-before.json) and
+[current](box-blends/round-cost.json) runs use the same
+36 development programs at 48 segments on an AMD EPYC 9V74
+CPU with four available cores, two Rayon threads and one
+OpenMP and OpenBLAS thread. For each program discard one
+warm-up and take the median of five. Replay includes positions
+and normals at r−1e-6 mm. Reverse uses fixed random weights
+on both outputs. The ratios below pair programs before taking
+quartiles.
+
+| Operation | Previous median, ms | Current median, ms | Ratio Q1 / median / Q3 | Slower |
+| --- | ---: | ---: | --- | ---: |
+| Capture | 3.552 | 3.561 | 0.952 / 1.003 / 1.059 | 19/36 |
+| Replay | 4.016 | 3.459 | 0.811 / 0.859 / 0.904 | 4/36 |
+| Reverse | 15.158 | 1.867 | 0.113 / 0.123 / 0.127 | 0/36 |
+
+Eliminating nine local probes cut paired median reverse time
+by 87.7%. Capture still constructs and tessellates the solid
+and includes the extra samples. Case 12 via `fillet` had
+the largest capture increase (3.530 to 4.202 ms). Case 5 via
+`fillet` had the largest replay increase (3.672 to 4.014 ms).
+On [repeating the baseline](box-blends/round-repeat-before.json)
+and [the candidate](box-blends/round-repeat.json) in four
+blocks of one warm-up and five retained calls, neither
+increase reproduced. Pooling 20 retained observations per
+build, median capture on case 12 fell from 3.903 to 3.319 ms
+and replay on case 5 fell from 4.101 to 3.171 ms. These
+separate runs show timing variability. There is no
+demonstrated overall capture speedup.
+
+## Selective fillet baseline
+
+The [next screen](box-blends/selection-fillet-before.json)
+uses a 12 × 10 × 8 mm stock. Select one edge by midpoint
+or all four parallel edges by direction on each axis.
+At r = 1.25 mm all six exports were valid with the expected
+volume and face count. All six gradient setups failed with
+a topology change during a local probe. For example, the
+first X edge went from 269 to 139 edges under an angular
+probe. Nominal samples alone miss the issue.
+
+The stock also accepted all twelve unsafe radii on both
+capture and export. At exact transverse collapse all six
+STEP files reimported as invalid. At 0.001 mm beyond
+the limit the three single-edge exports extended beyond
+the stock. For the three parallel sets the exported shapes
+passed OCCT validity, but each ordinary mesh failed directed
+closure and had four triangles with inconsistent normals.
+Resolving those geometry errors and eliminating the unstable
+probe path are the [next priority](../kernel-targets.md#selective-box-fillets).
+
+## Round 41 reproduction
+
+Use the [suite record](box-blends/round-suites.json) for
+binary hashes, skips and test counts. Five initial regression
+tests failed on the old extension. All 11 focused tests
+passed on the final extension. The first Rust run passed
+all six numerical gradient comparisons on the drilled
+filleted box and failed its legacy assertion of four local
+probes. The test now requires zero local probes, zero full
+fallbacks and six Boolean provenance steps. It retains
+the original derivative tolerances. The rerun passed 1,157
+Rust tests with four ignored. Python passed 309 with five
+skipped for CUDA and nvdiffrast.
+
+Use these checkpoint scripts with the specified extensions
+and empty destinations for the new measurements. Keep
+the archived `fillet-before.json` and `all-controls/after.json`
+for the historical checks. The old static and motion runs,
+the 24-segment refinement and selective pilot have expected
+failures. The checker audits these failures as well as the
+passing criteria.
+
+```bash
+export RAYON_NUM_THREADS=2 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+d=docs/results/box-blends
+q="$d/round-controls"
+mkdir -p "$q"
+# Baseline at 038d327a
+maturin develop --release --locked --uv
+for mode in static motion cost; do
+  python scripts/validate_box_fillets.py "$d/round-$mode-before.json" --mode "$mode" || test $? = 1
+done
+python scripts/recheck_box_fillet_cost.py "$d/round-repeat-before.json"
+# Candidate at e6f96101, with the updated Rust test for the suite
+maturin develop --release --locked --uv
+python -m pytest -q tests/test_box_fillets.py
+for mode in static motion; do
+  python scripts/validate_box_fillets.py "$d/round-$mode.json" --mode "$mode"
+  python scripts/validate_box_fillets.py "$d/round-$mode-reserved.json" --mode "$mode" --reserved
+  python scripts/validate_all_chamfers.py "$q/all-$mode.json" --mode "$mode"
+  python scripts/validate_selective_chamfers.py "$q/selective-$mode.json" --mode "$mode"
+done
+python scripts/probe_box_blends.py "$q/blends.json"
+python scripts/probe_fillet_refinement.py "$d/fillet.json" || test $? = 1
+python scripts/probe_selective_fillets.py "$d/selection-fillet-before.json" || test $? = 1
+python scripts/validate_box_fillets.py "$d/round-cost.json" --mode cost
+python scripts/recheck_box_fillet_cost.py "$d/round-repeat.json"
+python scripts/check_box_fillets.py "$d"
+CARGO_BUILD_JOBS=2 cargo test --release --locked --no-fail-fast
+python -m pytest -q -rs tests
+```
+
+Run just the checker on the archive for a data audit. These
+examples provide regression coverage. Arbitrary edge chains,
+near-singular radii, general blends on curved surfaces, higher
+derivatives of pose, GPU paths and broad external parity
+remain unverified.

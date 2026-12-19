@@ -7,13 +7,14 @@ from pathlib import Path
 
 from check_bore_study import require
 from validate_opening_replay import valid
-from validate_polygon_extrusion import cases, SEED
+from validate_polygon_extrusion import cases, SEED, CONFIRMATION
 
 
 def check(path, seed=SEED):
     report = json.loads(path.read_text())
     rows = report["rows"]
-    require(report["seed"] in (None, seed) and len(rows) == 24, path)
+    allowed = (None, SEED) if seed == SEED else (seed,)
+    require(report["seed"] in allowed and len(rows) == 24, path)
     for r, case in zip(rows, cases(report["seed"] is not None, seed), strict=True):
         require(all(r[k] == v for k, v in case.items()), r["id"])
         holes = {"one": [1, 1], "two": [2, 2]}.get(r["kind"], [])
@@ -64,4 +65,6 @@ def check(path, seed=SEED):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("report", type=Path)
-    raise SystemExit(int(not check(parser.parse_args().report)))
+    parser.add_argument("--confirmation", action="store_true")
+    args = parser.parse_args()
+    raise SystemExit(int(not check(args.report, CONFIRMATION if args.confirmation else SEED)))

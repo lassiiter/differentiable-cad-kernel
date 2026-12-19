@@ -20,12 +20,12 @@ def load(path):
     return json.loads(path.read_text())
 
 
-def native(path, mode):
+def native(path, mode, seed=SEED):
     data = load(path)
     extra = mode == "extra"
-    reserved = mode == "reserved"
-    require(data["mode"] == mode and data["seed"] == (SEED if reserved else None), path)
-    expected = controls() if extra else cases(reserved)
+    reserved = mode in ("reserved", "confirmation")
+    require(data["mode"] == mode and data["seed"] == (seed if reserved else None), path)
+    expected = controls() if extra else cases(reserved, seed)
     checks = []
     for r, case in zip(data["rows"], expected, strict=True):
         require(all(r[k] == v for k, v in case.items()), path)
@@ -90,9 +90,9 @@ def geometry(d):
             print(file, k, max(r[key][k] for r in rows for key in ("step", "edited")))
 
 
-def directions(d):
-    report = load(d/"directions.json")
-    expected = ((r, SEED if reserved else None) for reserved in (False, True) for r in cases(reserved))
+def directions(d, filename="directions.json", seeds=(None, SEED)):
+    report = load(d/filename)
+    expected = ((r, seed) for seed in seeds for r in cases(seed is not None, seed or SEED))
     for row, (case, seed) in zip(report["rows"], expected, strict=True):
         require(row["ok"] and row["seed"] == seed and all(row[k] == v for k, v in case.items()), case)
         require(max(row["position_mm"], row["normal"]) < 1e-9, case)

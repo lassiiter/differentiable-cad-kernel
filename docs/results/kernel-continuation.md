@@ -3,40 +3,40 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.30 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.31 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 30](polygon-caps.md), kernel `b47a1c7c` against `b29cdeb8`,
-native protocol `7d232295`, chain repair `2c4044b0` and directed
-front `aa3f862b`. All 2,064 signed extrusion edits retain closed
-meshes and stable indices, up from 1,214. All 2,760 ordinary mesh
-checks and 96 STEP imports passed. Seed 921463 is now regression
-data. The small-cap path handles up to 64 stations. All six web
-reports and 17/19 earlier opening reports match. Two historical
-equality checks fail on a one-step rounding difference and an
-extra centroid subdivision. Keep these [controls](polygon-caps.md#regression-checks)
-visible. Rust passed 1,155 tests with four ignored and Python
-passed 227 with five GPU skips. See the [commands](polygon-caps.md#reproduce)
-and [reports](polygon-caps/).
+[Round 31](prism-motion.md), kernel `a446a7f6` against `1716dbfb`,
+protocol `a838e762`. The verified line extrusion path differentiates
+normalized frames, polygon loops, caps and walls. All 72 programs
+passed three settings without probes. At 1e-8 the maximum absolute
+volume gradient error fell from 1.68e-5 to 4.55e-13. All 3,096
+signed edits, 144 STEP imports and 3,816 ordinary mesh checks
+passed. Seed 134259 is now regression data. Arcs still use local
+probes. Two prior historical differences remain unchanged.
+See the [commands](prism-motion.md#regressions-and-reproduction)
+and [reports](prism-motion/). Rust passed 1,155 tests with four
+ignored. Python passed 232 with five CUDA and nvdiffrast skips.
 
 ## Next milestone
 
-1. Implement analytical propagation for planar line extrusions.
-   Run `python scripts/check_polygon_extrusion.py docs/results/polygon-caps/edits.json`
-   and repeat on `independent.json`. Both fail with 210 local
-   probes each per setting. The volume gradient passes on 25/48,
-   48/48 and 2/48 at 1e-4, 1e-6 and 1e-8. Inspect `line_vertices`,
-   `NodeOp::Extrude` and the loft plane derivatives in
-   `crates/dcad-core/src/seed.rs` and `seed/loft.rs`. Match the
-   actual cap origins and vertex order after winding corrections.
-   Include hole and side planes. Retain numerical paths for arcs
-   and inconclusive matches. Follow the [v1.30 gates](../kernel-targets.md#polygon-extrusion-and-cap-closure)
-   and [independent reference](../../scripts/validate_prism_directions.py).
-   Reserve seed 134259 until the derivative candidate is committed.
+1. Fix the [sliding corner failures](prism-motion.md#lost-motion-on-nearly-straight-walls).
+   Run `python scripts/probe_prism_slide.py target/slide.json`
+   and `python scripts/validate_prism_stations.py target/stations.json`.
+   Expect six of 11 failures and 48 of 72 failures. Nearly parallel
+   walls lose a constraint in `vcad-kernel-diff/src/implicit.rs`.
+   In `seam.rs`, inspect `assemble_vertex_rows` and `carry_rows`.
+   The adjoint in `adjoint.rs` assembles rows with an empty seeding,
+   so any new constraint must use verified geometric provenance
+   independent of the active parameter. Both bottom and top
+   corner velocities are available in `dcad-core/src/seed/extrude.rs`.
+   Preserve material motion through transforms and check the
+   second-order path. Follow [the sliding gates](../kernel-targets.md#sliding-sketch-vertices)
+   and reserve seed 683729 until the candidate commit.
 2. For the separate flat three-bore base in `opening.rs`, all [ten switches](narrow-web/switches.json)
    have Z = 0. The [narrow web follow-up](../kernel-targets.md#stable-narrow-web-triangulation)
    retains the entire 3,216 edit matrix. Keep seed 839167 for a
@@ -57,6 +57,19 @@ and [reports](polygon-caps/).
    checks.
 
 ## Earlier results
+
+- [Round 30](polygon-caps.md), kernel `b47a1c7c` against `b29cdeb8`,
+  native protocol `7d232295`, chain repair `2c4044b0` and directed
+  front `aa3f862b`. All 2,064 signed extrusion edits retain closed
+  meshes and stable indices, up from 1,214. All 2,760 ordinary mesh
+  checks and 96 STEP imports passed. Seed 921463 is now regression
+  data. The small-cap path handles up to 64 stations. All six web
+  reports and 17/19 earlier opening reports match. Two historical
+  equality checks fail on a one-step rounding difference and an
+  extra centroid subdivision. Keep these [controls](polygon-caps.md#regression-checks)
+  visible. Rust passed 1,155 tests with four ignored and Python
+  passed 227 with five GPU skips. See the [commands](polygon-caps.md#reproduce)
+  and [reports](polygon-caps/).
 
 - [Round 29](narrow-web.md), kernel `0055fe39` against `09e5272e`,
   protocol `21b011bd`, first candidate `6114aba6`. Ordered pairs of

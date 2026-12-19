@@ -1,4 +1,4 @@
-# Kernel development targets v1.30
+# Kernel development targets v1.31
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -50,6 +50,8 @@ changes, a mesh accuracy tradeoff and a polygon extrusion protocol.
 Version 1.30 records the cap closure and correspondence results,
 adds an independent corner-motion check and reserves another
 polygon sample for analytical propagation.
+Version 1.31 records the analytical extrusion results and adds
+a protocol for the lost motion of nearly collinear corners.
 
 ## What counts as success
 
@@ -83,7 +85,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Three through bores | Keep all three walls, separate rims, 16 derivatives and edited STEP in each of six orders. | [Three bores](results/three-bores.md) completed 18 development and 48 reserved orders. A separate 192-edit screen found eight position discrepancies at the smallest gap despite stable indices. |
 | Material coordinates between bores | Preserve a shared moving grid line, fresh and frozen velocities and reverse products on both walls. | [Moving divider](results/moving-divider.md) passed all 192 earlier and 384 planned randomized edits and 112 derivative checks. A separate confirmation passed 373/384. Vertex coordinates agree even on the 11 index changes. |
 | Thin web triangulation | Retain all 960 earlier edits, pass a 1,872-edit sweep and 384 fresh confirmations. Check layout, normals, independent volume and timing. | [Narrow webs](results/narrow-web.md) passed 960/960 and 1,872/1,872. Ten base switches remain in 384 confirmations. Volume slope consistency improved, but discretization error grew. |
-| Polygon extrusion | Preserve every cap and hole through edits, keep mesh layout stable and propagate plane motion analytically. | [Cap repair](results/polygon-caps.md) passes 96/96 STEP imports, 2,064/2,064 mesh edits and 648 additional controls. All 48 programs still use local numerical probes. The smallest probe passes two of 48 volume gradient checks. |
+| Polygon extrusion | Preserve every cap and hole through edits, keep mesh layout stable and propagate plane motion analytically. | [Planar extrusion derivatives](results/prism-motion.md) pass 72/72 programs at all three probe sizes, 144 STEP imports and 3,096 signed edits. An extra test misses sliding motion on 48 of 72 nearly straight profiles. |
 | Indexed loss | Reject incompatible trial meshes before evaluating an indexed loss and preserve full steps for stable controls. | [Layout guard](results/bore-switches.md) protected 115 known and 384 independent proposals. Continuous fresh indexing and multi-step recovery remain open. |
 | Open shells | Select a unique planar face, retain the cavity and outward normals during edits, verify volume, centroid and derivatives. | [Open box shells](results/open-shell.md) completed 36/36 checks on each cohort with four local probe steps per capture. [Verified planar offsets](results/shell-planes.md) eliminate those probes and pass 24 moving poses. The independent finite-difference control misses nine corner velocities at 1e-8 mm. |
 | Modeling breadth | Record supported domains for extrusions, revolutions, curved Booleans, fillets, chamfers, offset shells, sweeps, lofts and freeform NURBS. Separate exact, sampled and unsupported paths. | Audit the Rust operation, Python entry point, derivative path and export for each family. The historical [fidelity matrix](boolean-fidelity-matrix.md) describes representation and cannot certify correctness. |
@@ -526,6 +528,40 @@ and gates. Add all 1,032 signed edits and two STEP imports per
 program. Compare runtime on identical inputs with the cap checkpoint.
 For the public one-parameter L section require the known volume
 derivative 612 mm² within 1e-6 without probes at all three settings.
+
+[Round 31](results/prism-motion.md) passes these gates on all
+three cohorts. Seed 134259 is now regression data. Arc profiles,
+extrusions without retained build history and weakly constrained
+corner motion need separate treatment.
+
+### Sliding sketch vertices
+
+A corner may move along a straight wall even when all supporting
+planes stay fixed. Nearly parallel walls can also lose a direction
+in the intersection solve. Validate the motion of the actual sketch
+point independently of the incident planes and the adjoint.
+
+- Require all 11 [offsets](results/prism-motion/slide.json) and
+  72 [variants](results/prism-motion/stations.json) to retain the
+  same mesh layout under both signs of 1e-5 and 5e-6 mm. Check
+  position velocity and projected reverse error below 1e-6
+  against the explicit moving station and both fresh and frozen
+  differences. Require projected split normal discrepancies below
+  1e-6 and forward/reverse position agreement below 1e-9. Keep
+  zero probes and zero full fallbacks for retained line captures.
+- Test a changing extrusion vector, translated or tilted sketch,
+  independently moving neighboring stations, negative depth and
+  an interior loop. Check both endpoints of the ruling separately.
+  Preserve fully constrained corners, dependent-row consistency
+  checks and the semantics of curved trims and Boolean outputs.
+  Document any limits on transformed or rebuilt solids, missing
+  provenance, second derivatives and unsupported captures.
+- Before a candidate commit keep seed 683729 unused. For independent
+  confirmation sample 24 additional profiles with rotations,
+  signed offsets around zero and a mix of outer and inner stations.
+  Compare against the same explicit motion and layout gates.
+  Keep the 72 original line programs and scaled controls as
+  regressions, including STEP, timing, probes and both CPU suites.
 
 ### Diagonal bore separation
 

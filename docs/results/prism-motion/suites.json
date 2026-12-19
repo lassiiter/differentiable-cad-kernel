@@ -1,0 +1,55 @@
+{
+  "revision": "a446a7f603be9e07013fc74d24c18c5648bc3752",
+  "protocol": "a838e762e58398789cba5861050eef386d29926d",
+  "extension": "python/dcad/_dcad.abi3.so",
+  "sha256": "aa56e56a06544a89baf1761551bde3a928c13e34e792e30134fed04c052cb684",
+  "baseline": {
+    "revision": "1716dbfba9a3c3f6497692b4229cc44e4ac423f6",
+    "sha256": "017f745797882ec3c759c6d61a623ffa11d4a6824dc4983297c7078c3eee67a5"
+  },
+  "inspect_square_pair": "f68dc6f77acaeb15a20f4d71b8231c77684f9bc8e113926867c6a0ed15726e5c",
+  "inspect_prism": "62e9edc105f6bf64512539da12eb702efe2299bc89e213dcf65f488cd5ebb648",
+  "initial_prism": "03ae7e2895de63c3c39c054ca2d58c5271f1e243d81ed1d5abd4076d7dd3f8d2",
+  "repeat": {
+    "dev-native.json": {
+      "same_rows": true,
+      "peak_rss_kib": 673732,
+      "report_sha256": "b2becfc94a223d323c541c1fd5ee9327e94bb40b4a5c51f15f1463afc91e3769"
+    },
+    "reserved-native.json": {
+      "same_rows": true,
+      "peak_rss_kib": 674484,
+      "report_sha256": "4d7113a10250dee995bb39acab593ead769b7600c6ff611360b2b2e13544c75c"
+    }
+  },
+  "python": {
+    "summary": "232 passed, 5 skipped in 28.99s",
+    "skipped": [
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required"
+    ]
+  },
+  "rust": {
+    "passed": 1155,
+    "failed": 0,
+    "ignored": 4
+  },
+  "ignored": [
+    "tests::diag_porkchop_boundary_edges",
+    "tests::diag_porkchop_fillet_trace",
+    "occt_void_reference_files",
+    "flywheel_hits_target_inertia_with_less_mass"
+  ],
+  "nonzero": {
+    "baseline new tests": "3 failed, 2 passed",
+    "baseline confirmation": "local probes and volume gradients",
+    "paired": "historical native square mesh counts",
+    "bores": "historical cube SS height derivative",
+    "slide-before": "6 of 11 fail",
+    "slide": "6 of 11 fail",
+    "stations": "48 of 72 fail"
+  }
+}

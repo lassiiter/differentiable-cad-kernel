@@ -3,50 +3,49 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.17 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.18 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 17](mixed-openings.md), kernel `1f4bfdcd`, initial candidate
-`8de486af`, protocol `c0777d39`. The four mixed graph cases now pass.
-Both assignments and operation orders passed on three development
-and 16 independent stocks (12/12 and 64/64). All 152 original and
-edited STEP imports passed. Maximum scaled shape gradient error was
-below 0.181%. Both ordinary mesh assemblers now agree and all 152
-captures used native derivatives without probes or fallback. Four
-0.00002 mm gaps still produce normal disagreements in ordinary meshes
-and explicit refusals in differentiable capture. The single-bore
-layout changes through zero lift with two or four height segments.
-All [49 historical](mixed-openings/regressions.json), [three rotated](mixed-openings/rotated.json)
-and [five square](mixed-openings/squares.json) reports matched. Rust
-passed 1,146 with four ignored on the full rerun. Python passed 152
-with five GPU skips. See the [commands](mixed-openings.md#reproduce) and
-[raw reports](mixed-openings/). All published inputs are regression cases.
+[Round 18](two-bores.md), kernel `d20eb550`, protocol `6af2e4c0`.
+Two bores on the same graph stock now pass in both orders when
+separated along a stock axis. Development improved from 0/6 to
+6/6. All 32 independent cases, 76 STEP imports and 12 flat-roof
+transitions passed. Maximum scaled gradient error was below 0.177%.
+All 76 native captures used zero numerical probes and zero fallback
+parameters. At 0.00002 mm ordinary meshes have triangle normal
+errors despite closure. Differentiable capture refuses these cases.
+Eight of 42 physically separated diagonal or axial tests are still
+refused. All [49 historical reports](two-bores/regressions.json)
+and the square, mixed and rotated studies matched. Rust passed 1,147
+with four ignored. Python passed 156 with five GPU skips.
+See the [reproduction commands](two-bores.md#reproduce)
+and [raw reports](two-bores/). Published inputs are regression cases.
 
 ## Next milestone
 
-1. Reproduce the two remaining graph failures in
-   `python scripts/probe_paired_openings.py target/paired.json`. Compare
-   with the [18 current results](mixed-openings/paired.json). Follow
-   the [two circular openings protocol](../kernel-targets.md#two-circular-openings).
-   Freeze the generator and leave seed 391627 unseen until the
-   candidate commit.
-2. Extend the proof in `vcad-kernel-booleans/src/roof/bore.rs` to a
-   second cylinder. Verify both seams and prior trim identities. The
-   mesh dispatcher in `vcad-kernel-tessellate/src/lib.rs` sends an
-   empty linear station table to `trim_ring.rs`, which requires one
-   hole. Use both loop count and wall type. Preserve the native
-   grid, including the bottom face. Extend `dcad-core/src/seed/roof.rs`
-   and `seed.rs` to carry the stock frame for both cylinders.
-3. Recheck the [paired study](../../scripts/recheck_paired.sh),
-   120 rotated cases, 49 reports and full test suites. Keep the
-   [single-bore layout change](mixed-openings.md#edits-on-a-flat-roof)
-   and thin-web orientation failures visible. Longer-term gaps include
-   general curved intersections, joined patches, parameter recovery
-   and deeper histories. GPU and external parity remain unverified.
+1. Resolve the [eight diagonal refusals](two-bores.md#diagonal-clearance).
+   Reproduce with `python scripts/probe_bore_angles.py target/angles.json`.
+   Freeze the [diagonal protocol](../kernel-targets.md#diagonal-bore-separation)
+   before changing the kernel. Reserve seed 864259 for the committed
+   candidate. Verify both orders, the two slope signs and edits through
+   the previous projected separation boundary.
+2. Review `vcad-kernel-booleans/src/roof/bore.rs` and
+   `vcad-kernel-tessellate/src/opening.rs`. Center distance can certify
+   disk separation, but both the roof windows and the base strip
+   currently rely on a separating stock axis. Provide a valid mesh
+   and motion model before expanding admission. Preserve seam ownership,
+   orientation checks and refusals for unresolved intersections.
+3. Recheck [bores](../../scripts/recheck_bores.sh),
+   [square and mixed openings](../../scripts/recheck_paired.sh),
+   the 120 rotated cases, 49 historical reports and both full suites.
+   Keep the single-bore subdivision change through zero lift and thin
+   web failures open. General curved intersections, joined patches,
+   deeper histories and multi-parameter recovery remain priorities.
+   GPU checks and external kernel parity remain unverified.
 
 ## Earlier results
 
@@ -169,3 +168,9 @@ with five GPU skips. See the [commands](mixed-openings.md#reproduce) and
   unresolved gap. Rust passed 1,145 with four ignored. Python passed
   148 with five GPU skips on the idle rerun. See
   [commands](paired-squares.md#reproduce).
+- [Round 17](mixed-openings.md), kernel `1f4bfdcd`, protocol `c0777d39`.
+  Mixed square and disk pairs passed 12 development and 64 independent
+  cases. All 152 STEP imports passed. Both native mesh assemblers agree.
+  Single-bore meshes can change indices under small lift edits. Rust
+  passed 1,146 with four ignored on rerun. Python passed 152 with five
+  GPU skips. See [commands](mixed-openings.md#reproduce).

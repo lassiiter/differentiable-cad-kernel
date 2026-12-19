@@ -19,7 +19,7 @@ def check(row):
     if row["tools"] == "C":
         p = single(x[:8]+x[-2:], True)
     elif row["tools"] == "CC":
-        p = model(x, reverse=row["reverse"], disk="both")
+        p = model(x, reverse=row["reverse_order"], disk="both")
     else:
         p = model(x, reverse=row["tools"] == "SC", disk=0)
     t = p.initial_theta(dtype=torch.float64, requires_grad=False)
@@ -44,13 +44,13 @@ if __name__ == "__main__":
     for (tools, reverse), height, lift in itertools.product(variants, (1, 2, 4), (-1e-5, 1e-5)):
         row = dict(tools=tools, height_segments=height, lift_mm=lift, ok=False)
         if args.bores:
-            row["reverse"] = reverse
+            row["reverse_order"] = reverse
         try:
             row["ok"] = check(row)
         except Exception as exc:
             row["error"] = repr(exc)[:400]
         report["rows"].append(row)
         args.output.write_text(json.dumps(report, indent=2, allow_nan=False)+"\n")
-        print(tools, height, lift, row["ok"], row.get("error", ""), flush=True)
+        print(tools, reverse, height, lift, row["ok"], row.get("error", ""), flush=True)
     if args.bores and not all(row["ok"] for row in report["rows"]):
         raise SystemExit(1)

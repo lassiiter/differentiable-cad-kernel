@@ -64,8 +64,10 @@ covers gradients, normals and STEP reimport. For a square or circular hole, see
 For [two separated square cuts](docs/results/paired-squares.md#using-the-feature),
 apply each difference to the previous result. You can also combine
 [a square and a circular bore](docs/results/mixed-openings.md#using-the-feature)
-in either order. Two circular bores on bicubic stock remain unsupported.
-Keep each cutter aligned and extend it through the control hull. The [steep roof study](docs/results/steep-cuts.md)
+in either order, or make [two circular bores](docs/results/two-bores.md#using-the-feature).
+For each pair, keep a gap between the footprints along at least
+one stock axis. Keep each cutter aligned and extend it through the
+control hull. The [steep roof study](docs/results/steep-cuts.md)
 covers centered cuts. The [clearance study](docs/results/roof-clearance.md)
 checks local motion down to a 0.00003 mm side gap. For tight gaps use
 `mesh_dtype=torch.float64`. If [frozen replay](docs/results/opening-replay.md)

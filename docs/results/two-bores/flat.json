@@ -1,0 +1,690 @@
+{
+  "revision": "d20eb550884f277fad37d71bf588fa96cee886cb",
+  "sha256": "43b46eb013b8568ddc1bf6c11e2e986e36a943f6e7869cf3d4593dbf017ad64a",
+  "rows": [
+    {
+      "tools": "CC",
+      "height_segments": 1,
+      "lift_mm": -1e-05,
+      "ok": true,
+      "reverse_order": false,
+      "flat": {
+        "vertices": 2177,
+        "triangles": 4358,
+        "signed_mm3": 864.1857277363275,
+        "closed": true,
+        "min_cos": 0.9999627683825062,
+        "min_area_mm2": 0.001954852709165486,
+        "disagree": 0
+      },
+      "curved": {
+        "vertices": 2177,
+        "triangles": 4358,
+        "signed_mm3": 864.1856661699076,
+        "closed": true,
+        "min_cos": 0.9999627683825062,
+        "min_area_mm2": 0.001954852709168625,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 2177,
+          "triangles": 4358,
+          "signed_mm3": 864.1856661699076,
+          "closed": true,
+          "min_cos": 0.9999627683825062,
+          "min_area_mm2": 0.001954852709168625,
+          "disagree": 0
+        },
+        "position_mm": 0.0,
+        "normal": 0.0
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 2177,
+          "triangles": 4358,
+          "signed_mm3": 864.1857277363275,
+          "closed": true,
+          "min_cos": 0.9999627683825062,
+          "min_area_mm2": 0.001954852709165486,
+          "disagree": 0
+        },
+        "position_mm": 0.0,
+        "normal": 0.0
+      }
+    },
+    {
+      "tools": "CC",
+      "height_segments": 1,
+      "lift_mm": 1e-05,
+      "ok": true,
+      "reverse_order": false,
+      "flat": {
+        "vertices": 2177,
+        "triangles": 4358,
+        "signed_mm3": 864.1857277363275,
+        "closed": true,
+        "min_cos": 0.9999627683825062,
+        "min_area_mm2": 0.001954852709165486,
+        "disagree": 0
+      },
+      "curved": {
+        "vertices": 2177,
+        "triangles": 4358,
+        "signed_mm3": 864.1857893027471,
+        "closed": true,
+        "min_cos": 0.9999627683825061,
+        "min_area_mm2": 0.001954852709168625,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 2177,
+          "triangles": 4358,
+          "signed_mm3": 864.1857893027471,
+          "closed": true,
+          "min_cos": 0.9999627683825061,
+          "min_area_mm2": 0.001954852709168625,
+          "disagree": 0
+        },
+        "position_mm": 0.0,
+        "normal": 0.0
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 2177,
+          "triangles": 4358,
+          "signed_mm3": 864.1857277363275,
+          "closed": true,
+          "min_cos": 0.9999627683825062,
+          "min_area_mm2": 0.001954852709165486,
+          "disagree": 0
+        },
+        "position_mm": 0.0,
+        "normal": 0.0
+      }
+    },
+    {
+      "tools": "CC",
+      "height_segments": 2,
+      "lift_mm": -1e-05,
+      "ok": true,
+      "reverse_order": false,
+      "flat": {
+        "vertices": 2945,
+        "triangles": 5894,
+        "signed_mm3": 864.1857277363274,
+        "closed": true,
+        "min_cos": 0.9999627683825062,
+        "min_area_mm2": 0.001954852709165486,
+        "disagree": 0
+      },
+      "curved": {
+        "vertices": 2945,
+        "triangles": 5894,
+        "signed_mm3": 864.1856661699076,
+        "closed": true,
+        "min_cos": 0.9999627683825062,
+        "min_area_mm2": 0.001954852709168625,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 2945,
+          "triangles": 5894,
+          "signed_mm3": 864.1856661699076,
+          "closed": true,
+          "min_cos": 0.9999627683825062,
+          "min_area_mm2": 0.001954852709168625,
+          "disagree": 0
+        },
+        "position_mm": 2.6645352591003757e-15,
+        "normal": 1.429412144204889e-15
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 2945,
+          "triangles": 5894,
+          "signed_mm3": 864.1857277363275,
+          "closed": true,
+          "min_cos": 0.9999627683825062,
+          "min_area_mm2": 0.001954852709165486,
+          "disagree": 0
+        },
+        "position_mm": 2.6645352591003757e-15,
+        "normal": 1.429412144204889e-15
+      }
+    },
+    {
+      "tools": "CC",
+      "height_segments": 2,
+      "lift_mm": 1e-05,
+      "ok": true,
+      "reverse_order": false,
+      "flat": {
+        "vertices": 2945,
+        "triangles": 5894,
+        "signed_mm3": 864.1857277363274,
+        "closed": true,
+        "min_cos": 0.9999627683825062,
+        "min_area_mm2": 0.001954852709165486,
+        "disagree": 0
+      },
+      "curved": {
+        "vertices": 2945,
+        "triangles": 5894,
+        "signed_mm3": 864.1857893027474,
+        "closed": true,
+        "min_cos": 0.9999627683825061,
+        "min_area_mm2": 0.001954852709168625,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 2945,
+          "triangles": 5894,
+          "signed_mm3": 864.1857893027473,
+          "closed": true,
+          "min_cos": 0.9999627683825061,
+          "min_area_mm2": 0.001954852709168625,
+          "disagree": 0
+        },
+        "position_mm": 2.6645352591003757e-15,
+        "normal": 1.429412144204889e-15
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 2945,
+          "triangles": 5894,
+          "signed_mm3": 864.1857277363275,
+          "closed": true,
+          "min_cos": 0.9999627683825062,
+          "min_area_mm2": 0.001954852709165486,
+          "disagree": 0
+        },
+        "position_mm": 2.6645352591003757e-15,
+        "normal": 1.429412144204889e-15
+      }
+    },
+    {
+      "tools": "CC",
+      "height_segments": 4,
+      "lift_mm": -1e-05,
+      "ok": true,
+      "reverse_order": false,
+      "flat": {
+        "vertices": 4481,
+        "triangles": 8966,
+        "signed_mm3": 864.1857277363274,
+        "closed": true,
+        "min_cos": 0.9999627683825062,
+        "min_area_mm2": 0.001954852709165486,
+        "disagree": 0
+      },
+      "curved": {
+        "vertices": 4481,
+        "triangles": 8966,
+        "signed_mm3": 864.1856661699076,
+        "closed": true,
+        "min_cos": 0.9999627683825062,
+        "min_area_mm2": 0.001954852709168625,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 4481,
+          "triangles": 8966,
+          "signed_mm3": 864.1856661699077,
+          "closed": true,
+          "min_cos": 0.9999627683825062,
+          "min_area_mm2": 0.001954852709168625,
+          "disagree": 0
+        },
+        "position_mm": 2.6645352591003757e-15,
+        "normal": 1.429412144204889e-15
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 4481,
+          "triangles": 8966,
+          "signed_mm3": 864.1857277363275,
+          "closed": true,
+          "min_cos": 0.9999627683825062,
+          "min_area_mm2": 0.001954852709165486,
+          "disagree": 0
+        },
+        "position_mm": 2.6645352591003757e-15,
+        "normal": 1.429412144204889e-15
+      }
+    },
+    {
+      "tools": "CC",
+      "height_segments": 4,
+      "lift_mm": 1e-05,
+      "ok": true,
+      "reverse_order": false,
+      "flat": {
+        "vertices": 4481,
+        "triangles": 8966,
+        "signed_mm3": 864.1857277363274,
+        "closed": true,
+        "min_cos": 0.9999627683825062,
+        "min_area_mm2": 0.001954852709165486,
+        "disagree": 0
+      },
+      "curved": {
+        "vertices": 4481,
+        "triangles": 8966,
+        "signed_mm3": 864.1857893027473,
+        "closed": true,
+        "min_cos": 0.9999627683825061,
+        "min_area_mm2": 0.001954852709168625,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 4481,
+          "triangles": 8966,
+          "signed_mm3": 864.1857893027473,
+          "closed": true,
+          "min_cos": 0.9999627683825061,
+          "min_area_mm2": 0.001954852709168625,
+          "disagree": 0
+        },
+        "position_mm": 2.6645352591003757e-15,
+        "normal": 1.429412144204889e-15
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 4481,
+          "triangles": 8966,
+          "signed_mm3": 864.1857277363275,
+          "closed": true,
+          "min_cos": 0.9999627683825062,
+          "min_area_mm2": 0.001954852709165486,
+          "disagree": 0
+        },
+        "position_mm": 2.6645352591003757e-15,
+        "normal": 1.429412144204889e-15
+      }
+    },
+    {
+      "tools": "CC",
+      "height_segments": 1,
+      "lift_mm": -1e-05,
+      "ok": true,
+      "reverse_order": true,
+      "flat": {
+        "vertices": 2177,
+        "triangles": 4358,
+        "signed_mm3": 864.1857277363275,
+        "closed": true,
+        "min_cos": 0.9999627683825062,
+        "min_area_mm2": 0.001954852709165486,
+        "disagree": 0
+      },
+      "curved": {
+        "vertices": 2177,
+        "triangles": 4358,
+        "signed_mm3": 864.1856661699077,
+        "closed": true,
+        "min_cos": 0.9999627683825062,
+        "min_area_mm2": 0.001954852709168625,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 2177,
+          "triangles": 4358,
+          "signed_mm3": 864.1856661699077,
+          "closed": true,
+          "min_cos": 0.9999627683825062,
+          "min_area_mm2": 0.001954852709168625,
+          "disagree": 0
+        },
+        "position_mm": 0.0,
+        "normal": 0.0
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 2177,
+          "triangles": 4358,
+          "signed_mm3": 864.1857277363275,
+          "closed": true,
+          "min_cos": 0.9999627683825062,
+          "min_area_mm2": 0.001954852709165486,
+          "disagree": 0
+        },
+        "position_mm": 0.0,
+        "normal": 0.0
+      }
+    },
+    {
+      "tools": "CC",
+      "height_segments": 1,
+      "lift_mm": 1e-05,
+      "ok": true,
+      "reverse_order": true,
+      "flat": {
+        "vertices": 2177,
+        "triangles": 4358,
+        "signed_mm3": 864.1857277363275,
+        "closed": true,
+        "min_cos": 0.9999627683825062,
+        "min_area_mm2": 0.001954852709165486,
+        "disagree": 0
+      },
+      "curved": {
+        "vertices": 2177,
+        "triangles": 4358,
+        "signed_mm3": 864.1857893027473,
+        "closed": true,
+        "min_cos": 0.9999627683825061,
+        "min_area_mm2": 0.001954852709168625,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 2177,
+          "triangles": 4358,
+          "signed_mm3": 864.1857893027473,
+          "closed": true,
+          "min_cos": 0.9999627683825061,
+          "min_area_mm2": 0.001954852709168625,
+          "disagree": 0
+        },
+        "position_mm": 0.0,
+        "normal": 0.0
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 2177,
+          "triangles": 4358,
+          "signed_mm3": 864.1857277363275,
+          "closed": true,
+          "min_cos": 0.9999627683825062,
+          "min_area_mm2": 0.001954852709165486,
+          "disagree": 0
+        },
+        "position_mm": 0.0,
+        "normal": 0.0
+      }
+    },
+    {
+      "tools": "CC",
+      "height_segments": 2,
+      "lift_mm": -1e-05,
+      "ok": true,
+      "reverse_order": true,
+      "flat": {
+        "vertices": 2945,
+        "triangles": 5894,
+        "signed_mm3": 864.1857277363275,
+        "closed": true,
+        "min_cos": 0.9999627683825062,
+        "min_area_mm2": 0.001954852709165486,
+        "disagree": 0
+      },
+      "curved": {
+        "vertices": 2945,
+        "triangles": 5894,
+        "signed_mm3": 864.1856661699076,
+        "closed": true,
+        "min_cos": 0.9999627683825062,
+        "min_area_mm2": 0.001954852709168625,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 2945,
+          "triangles": 5894,
+          "signed_mm3": 864.1856661699079,
+          "closed": true,
+          "min_cos": 0.9999627683825062,
+          "min_area_mm2": 0.001954852709168625,
+          "disagree": 0
+        },
+        "position_mm": 2.6645352591003757e-15,
+        "normal": 1.429412144204889e-15
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 2945,
+          "triangles": 5894,
+          "signed_mm3": 864.1857277363275,
+          "closed": true,
+          "min_cos": 0.9999627683825062,
+          "min_area_mm2": 0.001954852709165486,
+          "disagree": 0
+        },
+        "position_mm": 2.6645352591003757e-15,
+        "normal": 1.429412144204889e-15
+      }
+    },
+    {
+      "tools": "CC",
+      "height_segments": 2,
+      "lift_mm": 1e-05,
+      "ok": true,
+      "reverse_order": true,
+      "flat": {
+        "vertices": 2945,
+        "triangles": 5894,
+        "signed_mm3": 864.1857277363275,
+        "closed": true,
+        "min_cos": 0.9999627683825062,
+        "min_area_mm2": 0.001954852709165486,
+        "disagree": 0
+      },
+      "curved": {
+        "vertices": 2945,
+        "triangles": 5894,
+        "signed_mm3": 864.1857893027473,
+        "closed": true,
+        "min_cos": 0.9999627683825061,
+        "min_area_mm2": 0.001954852709168625,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 2945,
+          "triangles": 5894,
+          "signed_mm3": 864.1857893027473,
+          "closed": true,
+          "min_cos": 0.9999627683825061,
+          "min_area_mm2": 0.001954852709168625,
+          "disagree": 0
+        },
+        "position_mm": 2.6645352591003757e-15,
+        "normal": 1.429412144204889e-15
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 2945,
+          "triangles": 5894,
+          "signed_mm3": 864.1857277363275,
+          "closed": true,
+          "min_cos": 0.9999627683825062,
+          "min_area_mm2": 0.001954852709165486,
+          "disagree": 0
+        },
+        "position_mm": 2.6645352591003757e-15,
+        "normal": 1.429412144204889e-15
+      }
+    },
+    {
+      "tools": "CC",
+      "height_segments": 4,
+      "lift_mm": -1e-05,
+      "ok": true,
+      "reverse_order": true,
+      "flat": {
+        "vertices": 4481,
+        "triangles": 8966,
+        "signed_mm3": 864.1857277363274,
+        "closed": true,
+        "min_cos": 0.9999627683825062,
+        "min_area_mm2": 0.001954852709165486,
+        "disagree": 0
+      },
+      "curved": {
+        "vertices": 4481,
+        "triangles": 8966,
+        "signed_mm3": 864.1856661699076,
+        "closed": true,
+        "min_cos": 0.9999627683825062,
+        "min_area_mm2": 0.001954852709168625,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 4481,
+          "triangles": 8966,
+          "signed_mm3": 864.1856661699076,
+          "closed": true,
+          "min_cos": 0.9999627683825062,
+          "min_area_mm2": 0.001954852709168625,
+          "disagree": 0
+        },
+        "position_mm": 2.6645352591003757e-15,
+        "normal": 1.429412144204889e-15
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 4481,
+          "triangles": 8966,
+          "signed_mm3": 864.1857277363275,
+          "closed": true,
+          "min_cos": 0.9999627683825062,
+          "min_area_mm2": 0.001954852709165486,
+          "disagree": 0
+        },
+        "position_mm": 2.6645352591003757e-15,
+        "normal": 1.429412144204889e-15
+      }
+    },
+    {
+      "tools": "CC",
+      "height_segments": 4,
+      "lift_mm": 1e-05,
+      "ok": true,
+      "reverse_order": true,
+      "flat": {
+        "vertices": 4481,
+        "triangles": 8966,
+        "signed_mm3": 864.1857277363274,
+        "closed": true,
+        "min_cos": 0.9999627683825062,
+        "min_area_mm2": 0.001954852709165486,
+        "disagree": 0
+      },
+      "curved": {
+        "vertices": 4481,
+        "triangles": 8966,
+        "signed_mm3": 864.1857893027473,
+        "closed": true,
+        "min_cos": 0.9999627683825061,
+        "min_area_mm2": 0.001954852709168625,
+        "disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 4481,
+          "triangles": 8966,
+          "signed_mm3": 864.1857893027473,
+          "closed": true,
+          "min_cos": 0.9999627683825061,
+          "min_area_mm2": 0.001954852709168625,
+          "disagree": 0
+        },
+        "position_mm": 2.6645352591003757e-15,
+        "normal": 1.429412144204889e-15
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 4481,
+          "triangles": 8966,
+          "signed_mm3": 864.1857277363275,
+          "closed": true,
+          "min_cos": 0.9999627683825062,
+          "min_area_mm2": 0.001954852709165486,
+          "disagree": 0
+        },
+        "position_mm": 2.6645352591003757e-15,
+        "normal": 1.429412144204889e-15
+      }
+    }
+  ]
+}

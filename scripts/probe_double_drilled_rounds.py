@@ -19,13 +19,15 @@ from validate_drilled_rounds import reference, SCOPES
 
 def part(scope, x, shift):
     m = dc.Model()
-    sx, sy, sz, r, b, u, v, pitch, yaw, b2, u2, v2 = [m.param(f"x{i}", z) for i, z in enumerate(x)]
+    sx, sy, sz, r, b, u, v, pitch, yaw, b2, u2, v2 = [
+        z if scope == "plain" and i == 3 else m.param(f"x{i}", z) for i, z in enumerate(x)
+    ]
     stock = m.cube(sx, sy, sz)
     if scope == "one":
         stock = stock.fillet_edges(r, near=(0., 0., 4.))
     elif scope == "vertical":
         stock = stock.fillet_edges(r, direction=(0., 0., 1.))
-    else:
+    elif scope != "plain":
         stock = stock.fillet(r)
     for radius, a, c in ((b, u, v), (b2, u2, v2)):
         stock = stock.difference(m.cylinder(radius, sz+2., segments=48).translate(a, c, -1.))

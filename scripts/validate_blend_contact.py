@@ -67,7 +67,7 @@ def support(f):
     return lambda pts: abs(np.linalg.norm(pts-p, axis=1)-s.Radius())
 
 
-def inspect(solid, row):
+def inspect(solid, row, *, single=True):
     x, g = row["x"], row["gap"]
     faces = [(f, f.Edges(), support(f)) for f in solid.Faces()]
     edges = solid.Edges()
@@ -83,11 +83,11 @@ def inspect(solid, row):
         errors.append(dict(curve=edge.geomType(), support=adjacent))
     info["trims"] = errors
     info["max_mm"] = max(v for e in errors for _, v in e["support"])
-    if g > 0:
+    if single and g > 0:
         ref = reference("all", x, row["shift"])
         info["clear"] = compare(solid, "all", ref, x, row["shift"])
     info["ok"] = bool(info["valid"] and info["max_mm"] < 1e-6 and info["volume_rel"] < 1e-8
-                      and (g <= 0 or info["clear"]["ok"]))
+                      and (not single or g <= 0 or info["clear"]["ok"]))
     return info
 
 
@@ -99,7 +99,7 @@ def trial(p, x, path):
         try:
             result = build()
             q = dict(accepted=True)
-        except dc.CadBuildError as exc:
+        except (dc.CadBuildError, dcad._dcad.DcadError) as exc:
             q = dict(accepted=False, reason=str(exc)[:300])
         q["ms"] = (perf_counter_ns()-t)/1e6
         if name == "capture" and q["accepted"]:
@@ -130,8 +130,8 @@ def evaluate(row, mode, path):
         row[str(n)]["ok"] for n in RESOLUTIONS)
 
 
-def run(args):
-    meta = dict(mode=args.mode, seed=SEED if args.reserved else None, cadquery=cq.__version__,
+def run(args, *, generate=cases, test=evaluate, seed=SEED):
+    meta = dict(mode=args.mode, seed=seed if args.reserved else None, cadquery=cq.__version__,
                 revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                 sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest())
     rows = []
@@ -141,13 +141,13 @@ def run(args):
         if prev != meta:
             raise ValueError("changed binary or settings")
     with tempfile.TemporaryDirectory() as folder:
-        for i, row in enumerate(cases(args.mode, args.reserved)):
+        for i, row in enumerate(generate(args.mode, args.reserved)):
             if i < len(rows):
                 if any(rows[i][k] != v for k, v in row.items()):
                     raise ValueError("changed inputs")
                 continue
             try:
-                row["ok"] = evaluate(row, args.mode, Path(folder)/f"{i}.step")
+                row["ok"] = test(row, args.mode, Path(folder)/f"{i}.step")
             except Exception as exc:
                 row.update(ok=False, error=repr(exc)[:480])
             rows.append(row)

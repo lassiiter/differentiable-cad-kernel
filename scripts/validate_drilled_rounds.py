@@ -97,8 +97,11 @@ def reference(scope, x, shift):
 
 def occt(scope, x, shift):
     box = cq.Workplane("XY").box(*x[:3], centered=(False, False, False))
-    selector = dict(one=cq.selectors.NearestToPointSelector((0., 0., x[2]/2)), vertical="|Z", all=None)[scope]
-    stock = box.edges(selector).fillet(x[3]).val()
+    if scope == "plain":
+        stock = box.val()
+    else:
+        selector = dict(one=cq.selectors.NearestToPointSelector((0., 0., x[2]/2)), vertical="|Z", all=None)[scope]
+        stock = box.edges(selector).fillet(x[3]).val()
     tool = cq.Solid.makeCylinder(x[4], x[2]+2, (x[5], x[6], -1.))
     solid = stock.cut(tool)
     if len(x) == 12:

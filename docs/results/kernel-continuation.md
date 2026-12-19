@@ -3,37 +3,34 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.58 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.59 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 58](joined-integrated.md), driver and kernel
-`ad945580`, baseline `f3b8a7ab`. The integrated study follows
-the actual initial and best handles through CPU gradients,
-signed replay, STEP, topology, mesh and OCCT mass checks.
-The default extension is restored. See the
-[commands](joined-integrated.md#reproduction) and
-[manifest](joined-integrated/suites.json). Run
-`python scripts/check_joined_integrated.py docs/results/joined-integrated`.
-Height recovery assumes known correspondences and fixed
-priors. Track coarse slope errors, near-contact ordinary
-differences and changes in fresh incidence separately.
+[Round 59](joined-reserved.md) tested frozen candidate
+`439b926d` on seed 364877. All 128 fits, 256 STEP imports,
+3,776 native directions and 1,888 fine volume slopes passed.
+There were 32 coarse slope misses and 1,120 ordinary tool
+difference misses. The 32 pairs are now regression data.
+The default extension remains installed. See the
+[commands](joined-reserved.md#reproduction) and
+[manifest](joined-reserved/suites.json). Run
+`python scripts/check_joined_integrated.py docs/results/joined-reserved --reserved`.
 
 ## Next milestone
 
-1. Run the [frozen integrated candidate](../kernel-targets.md#integrated-joined-opening-evaluation)
-   on the 32 reserved overlaps with seed 364877. Use both
-   orders, both resolutions, unchanged gates and the full
-   driver plus the direct layout comparison. Archive all
-   cases and separate the two drill orders in the report.
-2. Review every failure against the development run. Keep
-   the public refusal and opt-in build separate. Recheck
-   web controls and restore the default extension. If a
-   correction uses the held-out cases, reserve fresh data
-   before another independent claim.
+1. [Explicit joined capture](../kernel-targets.md#explicit-joined-capture)
+   on the opt-in build. Reproduce the missing placement
+   wrapper refusal first. Read `crates/dcad-core/src/joined/graph.rs`,
+   `crates/dcad-py/src/joined.rs` and `python/dcad/cad.py`.
+   Test all eight placement subsets against explicit completion.
+2. Keep ordinary exact refusal and through-depth checks.
+   Use the existing fitted handle for export. Retain the
+   original 32 fresh triangulation switches in development
+   and recheck public controls. No general Boolean admission.
 3. Track explicit material correspondence for more general
    surfaces and Boolean features. The line prism flag relies
    on intact plane order and origin motion. Do not infer it
@@ -55,6 +52,8 @@ differences and changes in fresh incidence separately.
 
 ## Earlier results
 
+- [Round 58](joined-integrated.md), driver `ad945580`, passed
+  464 development height fits and 928 STEP imports.
 - [Round 57](joined-solver.md), solver `aaf27426`, recovered
   96 targets on retained handles and exported valid STEP.
 - [Round 56](joined-torch.md), code `b83d8833`, matched

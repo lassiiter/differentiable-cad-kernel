@@ -1,4 +1,4 @@
-# Kernel development targets v1.58
+# Kernel development targets v1.59
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -107,6 +107,8 @@ Version 1.57 records controlled recovery and specifies the
 combined evaluation before the reserved joined-opening run.
 Version 1.58 records the [integrated development run](results/joined-integrated.md)
 and separates ordinary replay errors from independent derivative checks.
+Version 1.59 records the [reserved overlaps](results/joined-reserved.md)
+and defines an explicit optional graph capture interface.
 
 ## What counts as success
 
@@ -1420,6 +1422,40 @@ rejections. Report the earlier coarse and near-contact
 limitations separately from new failures. This evaluates a
 restricted experimental domain. Preserve ordinary exact
 refusal until a specific admission decision.
+
+#### Explicit joined capture
+
+Provide a documented opt-in capture entry point on a compiled
+dcad program. Keep ordinary capture, direct export and exact
+Boolean behavior unchanged, with a clear diagnostic when
+the study extension is missing. Use the accepted handle for
+forward, reverse, optimization, guarded trials and STEP.
+Document supported graph structure, settings and derivative
+domain. Avoid exposing unsupported distance or simulation
+queries. Do not imply compatibility with arbitrary solids.
+
+The [reserved evaluation](results/joined-reserved.md) used
+a mandatory X rotation, Z rotation and translation. Permit
+omitting any subset of those three in the same order.
+Omitted transforms are constant identities. Keep exact
+selection and through-depth checks. Reject reordered axes,
+unsupported rotations and extra operations rather than
+discarding them. Measure the unplaced baseline first.
+
+Use all eight subsets on the eight ordered 1.875° development
+programs at both resolutions. Compare each with the previous
+explicit identity completion on the same active inputs.
+Require identical incidence and face owners, 1e−7 on position
+and normal fields, 1e−6 on native rates and reverse losses,
+and matched physical parameter columns. Test initial and
+height-edited handles, with valid fitted or edited STEP and
+the existing independent analytic volume and trim gates.
+Test a shared parameter and a refused trial without losing
+the accepted plan. Exercise a controlled fit through the new
+interface. Recheck both extensions, the 116 public controls,
+solver tests and archived integrated results. Keep the 32
+reserved draws as regression data and use a new independent
+cohort for future generalization claims.
 
 ### Polygon extrusion and cap closure
 

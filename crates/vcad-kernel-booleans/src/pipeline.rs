@@ -2018,6 +2018,17 @@ pub(crate) fn brep_boolean(
             //   equal-radius bores crossing in a block removed ~670 mm³
             //   instead of ~1669 and came back as triangle soup.
             if let ssi::IntersectionCurve::TwoSampled(c1, c2) = &curve {
+                // The discrete face-membership test below can miss the
+                // entire overlap with a trimmed quarter cylinder.
+                if matches!(ssi_mode, ssi::SsiMode::Exact)
+                    && (crate::rounded_bore::reaches_generator(solid_a, face_a, solid_b, face_b)
+                        || crate::rounded_bore::reaches_generator(solid_b, face_b, solid_a, face_a))
+                {
+                    return Err(ssi::SsiError::Uncertified {
+                        a: SurfaceKind::Cylinder,
+                        b: SurfaceKind::Cylinder,
+                    }.into());
+                }
                 // Both loops lie on both infinite surfaces; only one lying on
                 // both FACES is a real crossing (the far loop of a blind
                 // radial hole is not).

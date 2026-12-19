@@ -153,3 +153,77 @@ pub(crate) fn rebind(source: &BRepSolid, result: &BRepSolid) -> Option<(usize, V
     order.push(tools.pop()?.surface_index);
     Some((order.remove(0), order))
 }
+/// A sampled cylinder intersection can miss a short arc across the
+/// tangent generator of a fillet. Check continuous contact with the
+/// generator before the loop is sampled for trimming. The current
+/// splitter cannot certify that arc on both incident surfaces.
+pub(crate) fn reaches_generator(
+    stock: &BRepSolid,
+    strip: vcad_kernel_topo::FaceId,
+    tool: &BRepSolid,
+    wall: vcad_kernel_topo::FaceId,
+) -> bool {
+    let t = &stock.topology;
+    let face = &t.faces[strip];
+    if !t.follows_rounded_stock(face.surface_index) {
+        return false;
+    }
+    let Some(blend) = stock.geometry.surfaces[face.surface_index]
+        .as_any()
+        .downcast_ref::<CylinderSurface>()
+    else {
+        return false;
+    };
+    let Some((cylinder, lo, hi, id)) = crate::cyl_cyl::detect_simple_cylinder(tool) else {
+        return false;
+    };
+    if wall != id {
+        return false;
+    }
+    let axis = *cylinder.axis.as_ref();
+    for h in t.loop_half_edges(face.outer_loop) {
+        let p = t.vertices[t.half_edges[h].origin].point;
+        let q = t.vertices[t.half_edge_dest(h)].point;
+        let d = q - p;
+        // The other two edges are quarter circles, not generator lines.
+        if d.cross(*blend.axis.as_ref()).norm() > 1e-9 * d.norm() {
+            continue;
+        }
+        let start = p - cylinder.center;
+        let scale = 1. + start.norm() + d.norm() + cylinder.radius;
+        let eps = 1e-9 * scale;
+        let z = start.dot(axis);
+        let dz = d.dot(axis);
+        // Clip to the finite tool. A blind cut need not reach the
+        // opposite cap even if the infinite supports intersect.
+        let (a, b) = if dz.abs() <= eps {
+            if z.max(z + dz) < lo - eps || z.min(z + dz) > hi + eps {
+                continue;
+            }
+            (0., 1.)
+        } else {
+            let s = (lo - eps - z) / dz;
+            let e = (hi + eps - z) / dz;
+            (s.min(e).max(0.), s.max(e).min(1.))
+        };
+        if a > b {
+            continue;
+        }
+        // Squared distance to the axis is convex on [a, b]. Its maximum
+        // is at an endpoint and its minimum is a clamped projection.
+        let u = start.cross(axis);
+        let v = d.cross(axis);
+        let radius = |s: f64| (u + v * s).norm();
+        let closest = if v.norm() <= eps {
+            a
+        } else {
+            (-u.dot(v) / v.norm_squared()).clamp(a, b)
+        };
+        if radius(closest) <= cylinder.radius + eps
+            && radius(a).max(radius(b)) >= cylinder.radius - eps
+        {
+            return true;
+        }
+    }
+    false
+}

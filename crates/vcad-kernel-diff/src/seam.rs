@@ -665,6 +665,14 @@ pub(crate) fn vertex_incident_surfaces(
     if brep.topology.trimmed_patch.is_some() {
         return incident;
     }
+    // A verified bore has both twins on every cap edge. Its support
+    // and the plane are the complete constraint set. The extension of
+    // a nearby tangent blend can lie within the residual tolerance
+    // even when the actual fillet is separated by a clear gap.
+    let topo = &brep.topology;
+    if topo.rounded_bore.is_some() && incident.iter().any(|&i| !topo.follows_rounded_stock(i)) {
+        return incident;
+    }
     // Intact sectors have paired rims. The opposite meridian at a
     // half turn lies on the same infinite plane with different motion.
     if brep.topology.partial_turn.as_ref().is_some_and(|s| s.stations.contains_key(&vid)) {
@@ -675,6 +683,10 @@ pub(crate) fn vertex_incident_surfaces(
     let patches = ctx.patch_slabs.get(&slab).into_iter().flatten();
     for &sidx in ctx.referenced.iter().chain(patches) {
         if incident.contains(&sidx) {
+            continue;
+        }
+        // Likewise a stock vertex cannot belong to a disjoint bore.
+        if topo.rounded_bore.is_some() && !topo.follows_rounded_stock(sidx) {
             continue;
         }
         // Both meridians of a half turn occupy one infinite plane.

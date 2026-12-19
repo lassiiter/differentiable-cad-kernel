@@ -136,3 +136,32 @@ fn independent_through_cuts_rebind_rounded_frames() {
         assert!(part.as_brep().unwrap().topology.rounded_bore.is_none());
     }
 }
+
+#[test]
+fn a_short_bore_arc_across_a_generator_is_uncertified_in_either_order() {
+    use vcad_kernel::{BooleanError, BooleanOp};
+    use vcad_kernel_booleans::SsiError;
+    use vcad_kernel_geom::SurfaceKind;
+    let place = |s: Solid| s.rotate(19., -7., 38.).translate(15., -8., 2.);
+    let stock = place(Solid::cube(12., 16., 8.).fillet(2.5).unwrap());
+    let cutter = place(Solid::cylinder(1., 10., 48).translate(3.4999, 8., -1.));
+    for (a, b) in [(&stock, &cutter), (&cutter, &stock)] {
+        assert!(matches!(
+            a.try_boolean_reported_exact(b, BooleanOp::Intersection),
+            Err(BooleanError::Ssi(SsiError::Uncertified {
+                a: SurfaceKind::Cylinder,
+                b: SurfaceKind::Cylinder
+            }))
+        ));
+    }
+}
+
+#[test]
+fn a_short_internal_cutter_does_not_reach_the_tangent_generators() {
+    use vcad_kernel::BooleanOp;
+    let stock = Solid::cube(12., 16., 8.).fillet(2.5).unwrap();
+    let cutter = Solid::cylinder(1., 2., 48).translate(3.4999, 8., 3.);
+    let (body, event) = stock.try_boolean_reported_exact(&cutter, BooleanOp::Difference).unwrap();
+    assert!(event.is_none());
+    assert_eq!(body.as_brep().unwrap().topology.faces.len(), 29);
+}

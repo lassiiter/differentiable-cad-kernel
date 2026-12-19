@@ -47,11 +47,21 @@ impl Frame {
     // itself says little about trimmed walls, islands or bevels.
     fn block(&self, s: &BRepSolid, roof: Option<FaceId>) -> Option<Block> {
         let t = &s.topology;
-        let pierced = roof.is_some() && roof == t.trimmed_patch && !t.trim_stations.is_empty();
+        let pierced = roof.is_some() && roof == t.trimmed_patch;
+        let circular = pierced && t.trim_stations.is_empty();
         if t.shells.len() != 1 || t.solids.len() != 1 {
             return None;
         }
-        if pierced {
+        if circular {
+            // Both circular rims use the same quarter-arc stations.
+            // One extra edge is the generator closing the wall.
+            if t.faces.len() != 7
+                || t.vertices.len() != 8 + 2 * bore::RIM
+                || t.edges.len() != 13 + 2 * bore::RIM
+            {
+                return None;
+            }
+        } else if pierced {
             // Only the existing rectangular through-cut construction
             // supplies this marker and the complete station table.
             if t.faces.len() != 10
@@ -101,7 +111,8 @@ impl Frame {
         let mut bottom = None;
         for (id, f) in &t.faces {
             if !exterior(f) {
-                if !f.inner_loops.is_empty() || t.loop_len(f.outer_loop) != N + 3 {
+                let count = if circular { 2 * bore::RIM + 2 } else { N + 3 };
+                if !f.inner_loops.is_empty() || t.loop_len(f.outer_loop) != count {
                     return None;
                 }
                 continue;
@@ -188,6 +199,9 @@ impl Frame {
         let &[rim] = t.faces[roof].inner_loops.as_slice() else {
             return None;
         };
+        if t.trim_stations.is_empty() {
+            return bore::separated(self, stock, host, base, rim, low, high);
+        }
         if t.loop_len(base) != 4 || t.loop_len(rim) != 4 * N {
             return None;
         }
@@ -282,7 +296,7 @@ fn pair(t: &mut Topology, a: VertexId, b: VertexId) -> (HalfEdgeId, HalfEdgeId) 
 
 pub(crate) fn through_cut(stock: &BRepSolid, tool: &BRepSolid, op: BooleanOp) -> Option<BRepSolid> {
     if op != BooleanOp::Difference
-        || !matches!(stock.topology.faces.len(), 6 | 10)
+        || !matches!(stock.topology.faces.len(), 6 | 7 | 10)
         || !matches!(tool.topology.faces.len(), 3 | 6)
     {
         return None;
@@ -316,7 +330,7 @@ pub(crate) fn through_cut(stock: &BRepSolid, tool: &BRepSolid, op: BooleanOp) ->
     };
     let host = frame.block(stock, Some(roof))?;
     let bore = bore::recognize(&frame, tool);
-    if !f.inner_loops.is_empty() && bore.is_some() {
+    if stock.topology.faces.len() == 7 && bore.is_some() {
         return None;
     }
     let (low, high) = if let Some(bore) = &bore {

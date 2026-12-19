@@ -6,7 +6,60 @@ use vcad_kernel_geom::{CylinderSurface, Plane};
 use vcad_kernel_math::Point3;
 use vcad_kernel_nurbs::{BSplineSurface, NurbsCurve, SplineTrace, WeightedPoint};
 use vcad_kernel_primitives::BRepSolid;
-use vcad_kernel_topo::{FaceId, HalfEdgeId, Orientation};
+use vcad_kernel_topo::{FaceId, HalfEdgeId, LoopId, Orientation};
+
+const N: usize = 96;
+pub(super) const RIM: usize = 4 * N;
+
+/// Certify the complete support of the old bore, independently of
+/// chord spacing. Both trims must still border that same periodic wall.
+pub(super) fn separated(
+    frame: &Frame,
+    stock: &BRepSolid,
+    host: &Block,
+    base: LoopId,
+    rim: LoopId,
+    low: [f64; 3],
+    high: [f64; 3],
+) -> Option<()> {
+    let t = &stock.topology;
+    let wall = t
+        .faces
+        .values()
+        .find(|f| t.loop_len(f.outer_loop) == 2 * RIM + 2)?;
+    let c = stock.geometry.surfaces[wall.surface_index]
+        .as_any()
+        .downcast_ref::<CylinderSurface>()?;
+    if wall.orientation != Orientation::Reversed
+        || c.axis.as_ref().cross(frame.axes[2]).norm() > 1e-12
+        || !c.radius.is_finite()
+        || c.radius <= CLEAR
+    {
+        return None;
+    }
+    let center = frame.local(c.center);
+    for id in [base, rim] {
+        if t.loop_len(id) != RIM {
+            return None;
+        }
+        for edge in t.loop_half_edges(id) {
+            let he = &t.half_edges[edge];
+            let [x, y, z] = frame.local(t.vertices[he.origin].point);
+            let r = (x - center[0]).hypot(y - center[1]);
+            if t.half_edges[he.twin?].loop_id != Some(wall.outer_loop)
+                || !r.is_finite()
+                || (r - c.radius).abs() > EPS
+                || !z.is_finite()
+                || (id == base && (z - host.low[2]).abs() > EPS)
+            {
+                return None;
+            }
+        }
+    }
+    (0..2)
+        .any(|i| low[i] > center[i] + c.radius + CLEAR || high[i] < center[i] - c.radius - CLEAR)
+        .then_some(())
+}
 
 pub(super) struct Bore {
     surface: CylinderSurface,
@@ -156,6 +209,9 @@ pub(super) fn cut(
     }
     let mut result = stock.clone();
     let t = &mut result.topology;
+    // As in the rectangular branch, only append after proving
+    // separation. Topology edits clear the previous station table.
+    let previous = std::mem::take(&mut t.trim_stations);
     let shell = t.solids[result.solid_id].outer_shell;
     let z = frame.axes[2];
     let sense = frame.axes[0].cross(frame.axes[1]).dot(z).signum();
@@ -168,7 +224,6 @@ pub(super) fn cut(
     let mut top = Vec::new();
     let mut low = Vec::new();
     let mut traces = Vec::new();
-    const N: usize = 96;
     for i in 0..4 {
         let (a, c) = (offsets[i], offsets[(i + 1) % 4]);
         let tangent = [a[0] + c[0], a[1] + c[1]];
@@ -212,5 +267,6 @@ pub(super) fn cut(
     let wall = t.add_face(outer, side, Orientation::Reversed);
     t.faces[wall].shell = Some(shell);
     t.shells[shell].faces.push(wall);
+    t.trim_stations = previous;
     Some(result)
 }

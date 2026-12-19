@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import itertools
 import json
 from pathlib import Path
 import subprocess
@@ -15,10 +16,12 @@ from validate_spline_exchange import compare
 from validate_opening_replay import measure, valid
 
 
-def probe(x, name, path):
-    p = model(x, shallow=name == "shallow")
+def probe(x, name, path, disk=None, reverse=False):
+    p = model(x, reverse, shallow=name == "shallow", disk=disk)
     t = p.initial_theta(dtype=torch.float64, requires_grad=False)
     row = dict(name=name, x=x)
+    if disk is not None:
+        row.update(disk=disk, reverse=reverse)
 
     def sample(u, n):
         return p.forward_with_normals(u, circle_segments=n, mesh_dtype=u.dtype, retain_handle=True)
@@ -33,7 +36,7 @@ def probe(x, name, path):
     try:
         step = p.export_step(x, path)
         if name not in ("touch", "overlap", "shallow"):
-            row["step"] = compare(step, *reference(x))
+            row["step"] = compare(step, *reference(x, disk))
         else:
             row["unexpected_step"] = True
     except Exception as exc:
@@ -76,7 +79,9 @@ def web_sweep(output, report):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
-    parser.add_argument("--sweep", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--sweep", action="store_true")
+    mode.add_argument("--mixed", action="store_true")
     args = parser.parse_args()
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=[])
@@ -94,7 +99,9 @@ if __name__ == "__main__":
                 x[5:7], x[8:10] = [6., 2.5], [6., 7.25]
             if name == "diagonal":
                 x[6], x[9] = 2.5, 7.5
-            row = probe(x, name, Path(tmp)/"pair.step")
-            report["rows"].append(row)
-            args.output.write_text(json.dumps(report, indent=2, allow_nan=False)+"\n")
-            print(name, row.get("valid", "refused"), row.get("step", {}).get("ok"), flush=True)
+            variants = itertools.product((0, 1), (False, True)) if args.mixed else [(None, False)]
+            for disk, reverse in variants:
+                row = probe(x, name, Path(tmp)/"pair.step", disk, reverse)
+                report["rows"].append(row)
+                args.output.write_text(json.dumps(report, indent=2, allow_nan=False)+"\n")
+                print(name, disk, reverse, row.get("valid", "refused"), row.get("step", {}).get("ok"), flush=True)

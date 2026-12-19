@@ -1,6 +1,7 @@
 """Measure CPU time on one- and two-hole captures at identical grid resolutions."""
 
 import argparse
+from functools import partial
 import hashlib
 import json
 from pathlib import Path
@@ -13,10 +14,15 @@ from validate_paired_squares import cases, model
 from validate_roof_cuts import model as one_cut
 
 
-def run(output):
+def run(output, mixed):
     x = list(cases(False))[-1]
     rows = []
     for n in (24, 48):
+        if mixed:
+            for reverse in (False, True):
+                rows.append(dict(cuts=2, disk=0, reverse=reverse,
+                                 **profile(x, n, partial(model, disk=0, reverse=reverse))))
+            continue
         rows.append(dict(cuts=1, **profile(x[:8]+x[-2:], n, lambda y: one_cut(y, False))))
         rows.append(dict(cuts=2, **profile(x, n, model)))
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
@@ -28,4 +34,6 @@ def run(output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
-    run(parser.parse_args().output)
+    parser.add_argument("--mixed", action="store_true")
+    args = parser.parse_args()
+    run(args.output, args.mixed)

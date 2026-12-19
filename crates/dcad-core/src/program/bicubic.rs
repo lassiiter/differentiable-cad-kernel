@@ -378,4 +378,93 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn mixed_through_cuts_keep_the_first_rim_and_periodic_seam() {
+        let c = Expr::constant;
+        let p = Expr::param;
+        for first_disk in [true, false] {
+            let mut nodes = vec![NodeOp::BicubicBlock {
+                sx: c(12.),
+                sy: c(10.),
+                sz: c(8.),
+                offsets: [p(0), c(0.), c(0.), c(0.)],
+            }];
+            for disk in [first_disk, !first_disk] {
+                let stock = nodes.len() - 1;
+                nodes.push(if disk {
+                    NodeOp::Cylinder {
+                        radius: p(1),
+                        height: c(30.),
+                        segments: 32,
+                    }
+                } else {
+                    NodeOp::Cube {
+                        sx: p(2),
+                        sy: p(2),
+                        sz: c(30.),
+                    }
+                });
+                nodes.push(NodeOp::Translate {
+                    target: stock + 1,
+                    x: c(if disk { 3. } else { 8. }),
+                    y: c(if disk { 5. } else { 4. }),
+                    z: c(-5.),
+                });
+                nodes.push(NodeOp::Difference {
+                    a: stock,
+                    b: stock + 2,
+                });
+            }
+            let build = |output: usize| {
+                Arc::new(
+                    Program::from_spec(ProgramSpec {
+                        num_params: 3,
+                        param_names: vec!["lift".into(), "radius".into(), "size".into()],
+                        nodes: nodes[..=output].to_vec(),
+                        output,
+                    })
+                    .unwrap(),
+                )
+            };
+            let values = vec![0., 1.5, 2.];
+            let first = build(3).build_brep(&values).unwrap();
+            let program = build(6);
+            let result = program.build_brep(&values).unwrap();
+            let t = &result.topology;
+            let old = &first.topology;
+            let roof = old.trimmed_patch.unwrap();
+            assert_eq!(t.trimmed_patch, Some(roof));
+            assert_eq!(t.trim_stations.len(), 188);
+            for (id, station) in &old.trim_stations {
+                assert_eq!(t.trim_stations.get(id), Some(station));
+            }
+            let previous = old.faces[roof].inner_loops[0];
+            assert_eq!(t.faces[roof].inner_loops[0], previous);
+            assert_eq!(t.loop_vertices(previous), old.loop_vertices(previous));
+            let wall = t
+                .faces
+                .values()
+                .find(|f| t.loop_len(f.outer_loop) == 770)
+                .unwrap();
+            let mut seam = 0;
+            for edge in t.loop_half_edges(wall.outer_loop) {
+                let twin = t.half_edges[edge].twin.unwrap();
+                assert_eq!(t.half_edges[twin].twin, Some(edge));
+                seam += usize::from(t.half_edges[twin].loop_id == Some(wall.outer_loop));
+            }
+            assert_eq!(seam, 2);
+            let mut count = None;
+            for lift in [0., 1e-5, -1e-5] {
+                let cap = Capture::new(program.clone(), vec![lift, 1.5, 2.], 24, 2, None).unwrap();
+                let stats = cap.analytical_seeding_stats(1e-6).unwrap();
+                assert_eq!(stats.local_probe_steps, 0);
+                assert_eq!(stats.full_fallback_params, 0);
+                assert_eq!(
+                    *count.get_or_insert(cap.positions().len()),
+                    cap.positions().len()
+                );
+            }
+        }
+    }
 }

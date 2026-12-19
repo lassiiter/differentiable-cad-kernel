@@ -10,20 +10,22 @@ use vcad_kernel_nurbs::BSplineSurface;
 /// seam does not choose any of the angles, including on the bottom rim.
 pub(super) fn bore_wall(solid: &BRepSolid) -> Option<usize> {
     let t = &solid.topology;
-    if t.faces.len() != 7 {
+    if !matches!(t.faces.len(), 7 | 11) {
         return None;
     }
     let roof = t.faces.values().find(|f| {
-        f.inner_loops.len() == 1
+        f.inner_loops.len() == if t.faces.len() == 7 { 1 } else { 2 }
             && solid.geometry.surfaces[f.surface_index]
                 .as_any()
                 .is::<BSplineSurface>()
     })?;
-    let edge = t.loop_half_edges(roof.inner_loops[0]).next()?;
-    let twin = t.half_edges[edge].twin?;
-    let wall = t.loops[t.half_edges[twin].loop_id?].face?;
-    let index = t.faces[wall].surface_index;
-    (solid.geometry.surfaces[index].surface_type() == SurfaceKind::Cylinder).then_some(index)
+    roof.inner_loops.iter().find_map(|&id| {
+        let edge = t.loop_half_edges(id).next()?;
+        let twin = t.half_edges[edge].twin?;
+        let wall = t.loops[t.half_edges[twin].loop_id?].face?;
+        let index = t.faces[wall].surface_index;
+        (solid.geometry.surfaces[index].surface_type() == SurfaceKind::Cylinder).then_some(index)
+    })
 }
 
 /// Angular velocity of the affine XY frame, even when its side lengths
@@ -69,20 +71,38 @@ pub(super) fn derivatives(
         (6, 7, 3) if bore_wall(result) == Some(6) => (true, 1),
         (6, 10, 6) if !t.trim_stations.is_empty() => (false, 1),
         (10, 14, 6)
-            if t.trimmed_patch.is_some()
-                && t.trimmed_patch == stock.topology.trimmed_patch
-                && !stock.topology.trim_stations.is_empty()
-                && t.trim_stations.len() == 2 * stock.topology.trim_stations.len()
-                && stock
-                    .topology
-                    .trim_stations
-                    .iter()
-                    .all(|(v, station)| t.trim_stations.get(v) == Some(station)) =>
+            if !stock.topology.trim_stations.is_empty()
+                && t.trim_stations.len() == 2 * stock.topology.trim_stations.len() =>
+        {
+            (false, 2)
+        }
+        (10, 11, 3)
+            if bore_wall(result) == Some(10)
+                && !t.trim_stations.is_empty()
+                && t.trim_stations == stock.topology.trim_stations =>
+        {
+            (true, 2)
+        }
+        (7, 11, 6)
+            if bore_wall(stock) == Some(6)
+                && bore_wall(result) == Some(6)
+                && !t.trim_stations.is_empty() =>
         {
             (false, 2)
         }
         _ => return None,
     };
+    if holes == 2
+        && (t.trimmed_patch.is_none()
+            || t.trimmed_patch != stock.topology.trimmed_patch
+            || !stock
+                .topology
+                .trim_stations
+                .iter()
+                .all(|(v, station)| t.trim_stations.get(v) == Some(station)))
+    {
+        return None;
+    }
     let mut out =
         stock_rates.map_or_else(|| vec![SurfDeriv::default(); base.len()], |d| d.to_vec());
     let mut frame = None;
@@ -104,7 +124,8 @@ pub(super) fn derivatives(
                 return None;
             }
             frame = Some(frame_rate(b, &out[index])?);
-        } else if src.surface_type() != SurfaceKind::Plane || !surfaces_identical(src.as_ref(), dst)
+        } else if (src.surface_type() != SurfaceKind::Plane && bore_wall(stock) != Some(index))
+            || !surfaces_identical(src.as_ref(), dst)
         {
             return None;
         }

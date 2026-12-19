@@ -214,3 +214,35 @@ def test_tight_curved_web_reports_lost_orientation(tmp_path):
     assert p.export_step([8.], tmp_path/"web.step").is_file()
     with pytest.raises(dc.DiffError, match="lost orientation"):
         sample(p)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("vertical", [False, True])
+def test_square_and_disk_preserve_both_openings(reverse, vertical):
+    m = dc.Model()
+    r = m.param("radius", 1.1)
+    s = m.param("half_width", 1.25)
+    shift = m.param("shift", 0.)
+    stock = m.bicubic_block(12, 10, 8., [0.]*4)
+    x, y = (6., 2.5) if vertical else (3., 5.)
+    a, b = (6., 7.5+shift) if vertical else (9.+shift, 5.)
+    tools = [m.cylinder(r, 30).translate(x, y, -5),
+             m.cube(2*s, 2*s, 30).translate(a-s, b-s, -5)]
+    for tool in reversed(tools) if reverse else tools:
+        stock = stock.difference(tool)
+    p = m.compile(stock.rotate(17., 0., 31.))
+    t = p.initial_theta(dtype=torch.float64, requires_grad=True)
+    v, f, n, attr, _, meta = p.forward_with_normals(
+        t, circle_segments=24, mesh_dtype=t.dtype, retain_handle=True)
+    u, w, z = v[f.long()].unbind(1)
+    tri = torch.cross(w-u, z-u, dim=1)
+    assert ((tri[:, None]*n[attr.long()]).sum(-1) > 0).all()
+    volume = (u*tri).sum()/6
+    grad, = torch.autograd.grad(volume, t)
+    # The mesh uses chords between the exact circular stations.
+    assert volume.item() == pytest.approx(8*(120-math.pi*1.1**2-4*1.25**2), rel=1e-5)
+    torch.testing.assert_close(grad, t.new_tensor([-16*math.pi*1.1, -80., 0.]), rtol=5e-5, atol=1e-9)
+    contact = 1.1+1.25-(5. if vertical else 6.)
+    for fn in (meta.handle.evaluate_frozen_f64_bytes, meta.handle.evaluate_frozen_normals_f64_bytes):
+        with pytest.raises(dc.CadBuildError, match="uncertified"):
+            fn([1.1, 1.25, contact])

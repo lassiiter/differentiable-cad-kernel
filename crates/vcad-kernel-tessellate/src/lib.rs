@@ -4904,6 +4904,7 @@ fn cylindrical_face_grid(
             target_segments,
             params.height_segments,
             topo.partial_turn.is_some(),
+            topo.trimmed_patch.is_some_and(|id| topo.faces[id].inner_loops.len() > 1),
             precise.as_deref_mut(),
             // Clipped turns retain moving angular stations on their
             // rails. Interior columns must follow both endpoints, as
@@ -5524,6 +5525,7 @@ fn tessellate_ruled_two_chain(
     target_segments: u32,
     height_rows: u32,
     aligned_columns: bool,
+    paired_graph: bool,
     precise: Option<&mut Vec<Point3>>,
     rulings: Option<&mut Vec<Ruling>>,
 ) -> Option<TriangleMesh> {
@@ -5809,8 +5811,10 @@ fn tessellate_ruled_two_chain(
     if rows > 1
         && pts_a.len() == pts_b.len()
         && chain_a.len() == chain_b.len()
-        && flat(&chain_a)
-        && flat(&chain_b)
+        // A periodic wall in the multi-opening grid has matching
+        // generators even on a curved roof. Interpolate both moving
+        // endpoints so the row count survives edits through zero lift.
+        && (paired_graph || (flat(&chain_a) && flat(&chain_b)))
         && chain_a
             .iter()
             .zip(chain_b.iter())
@@ -11036,6 +11040,7 @@ mod tests {
                 false,
                 128,
                 2,
+                false,
                 false,
                 Some(&mut precise),
                 Some(&mut rulings),

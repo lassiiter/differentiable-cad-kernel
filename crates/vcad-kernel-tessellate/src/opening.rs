@@ -193,10 +193,7 @@ pub(super) fn opening_grid(
     if holes.len() != 1 && !(shared && holes.len() == 2) {
         return None;
     }
-    let m = topo.loop_len(holes[0]) / 4;
-    if m < 2 || topo.trim_stations.len() != holes.len() * 4 * (m - 1) {
-        return None;
-    }
+    let mut stations = 0;
     let ((u0, u1), (v0, v1)) = surface.domain();
     let uv = |x, y| Point2::new(u0 + (u1 - u0) * x, v0 + (v1 - v0) * y);
     let origin = surface.evaluate(uv(0., 0.));
@@ -212,7 +209,8 @@ pub(super) fn opening_grid(
     let mut trims = Vec::new();
     for &hole in holes {
         let ids = topo.loop_vertices(hole);
-        if ids.len() != 4 * m {
+        let m = ids.len() / 4;
+        if m < 2 || ids.len() != 4 * m {
             return None;
         }
         // Match natural parameter order, independently of the loop direction.
@@ -220,6 +218,45 @@ pub(super) fn opening_grid(
         if !reversed {
             ids.reverse();
         }
+        if shared && holes.len() == 2 && ids.iter().all(|v| !topo.trim_stations.contains_key(v)) {
+            // The periodic wall has no linear station constraints.
+            // Its four rational arcs start at the axial extrema.
+            let mut trim = Vec::new();
+            for id in ids {
+                let p = topo.vertices[id].point;
+                let [x, y] = xy(p);
+                let w = uv(x, y);
+                if (surface.evaluate(w) - p).norm() > 1e-8 {
+                    return None;
+                }
+                trim.push((p, w));
+            }
+            let first = (0..trim.len()).min_by(|&a, &b| trim[a].1.y.total_cmp(&trim[b].1.y))?;
+            trim.rotate_left(first);
+            let [x, y, r, s] = [
+                xy(trim[3 * m].0)[0],
+                xy(trim[0].0)[1],
+                xy(trim[m].0)[0],
+                xy(trim[2 * m].0)[1],
+            ];
+            if !(0. < x && x < r && r < 1. && 0. < y && y < s && s < 1.) {
+                return None;
+            }
+            for &(p, _) in &trim {
+                let [u, v] = xy(p);
+                let a = (2. * u - x - r) / (r - x);
+                let b = (2. * v - y - s) / (s - y);
+                if (a * a + b * b - 1.).abs() > 1e-8 {
+                    return None;
+                }
+            }
+            for (gap, d) in clearance.iter_mut().zip([x, y, 1. - r, 1. - s]) {
+                *gap = gap.min(d);
+            }
+            trims.push(([x, y, r, s], trim, true));
+            continue;
+        }
+        stations += 4 * (m - 1);
         let start = (0..ids.len()).min_by(|&a, &b| {
             let key = |i: usize| xy(topo.vertices[ids[i]].point).iter().sum::<f64>();
             key(a).total_cmp(&key(b))
@@ -252,7 +289,10 @@ pub(super) fn opening_grid(
         for (gap, d) in clearance.iter_mut().zip([x, y, 1. - r, 1. - s]) {
             *gap = gap.min(d);
         }
-        trims.push(([x, y, r, s], trim));
+        trims.push(([x, y, r, s], trim, false));
+    }
+    if topo.trim_stations.len() != stations {
+        return None;
     }
     // Away from the shared outer band, reserve a quarter cell between the moving boundary
     // and the fixed grid. A grid point on the rim would flip ownership
@@ -274,7 +314,7 @@ pub(super) fn opening_grid(
         }
     };
     let mut boxes: Vec<[u32; 4]> = Vec::new();
-    for &([x, y, r, s], _) in &trims {
+    for &([x, y, r, s], _, _) in &trims {
         let (left, right) = interval(x, r)?;
         let (bottom, top) = interval(y, s)?;
         boxes.push([left, right, bottom, top]);
@@ -430,7 +470,9 @@ pub(super) fn opening_grid(
         );
         kept = points.len();
     }
-    for (([x, y, r, s], trim), [left, right, bottom, top]) in trims.into_iter().zip(boxes) {
+    for (([x, y, r, s], trim, circular), [left, right, bottom, top]) in trims.into_iter().zip(boxes)
+    {
+        let m = trim.len() / 4;
         for (p, w) in trim {
             let normal = *surface.normal(w) * if reversed { -1. } else { 1. };
             mesh.vertices.extend([p.x as f32, p.y as f32, p.z as f32]);
@@ -458,6 +500,23 @@ pub(super) fn opening_grid(
                 map[(4 + x + y * (n + 1)) as usize]
             };
             let inner = |j: usize| (kept + (side * m + j) % (4 * m)) as u32;
+            if circular {
+                // Each box edge sees the corresponding support point.
+                // The next corner lies outside every tangent along
+                // the following quadrant. This choice is invariant
+                // under local edits of the center and radius.
+                let mut push = |a, b, c| {
+                    mesh.indices
+                        .extend(if reversed { [a, c, b] } else { [a, b, c] });
+                };
+                for i in 0..count {
+                    push(outer(i), outer(i + 1), inner(0));
+                }
+                for j in 0..m {
+                    push(outer(count), inner(j + 1), inner(j));
+                }
+                continue;
+            }
             if adaptive && [y, 1. - r, 1. - s, x][side] <= 2. * pad {
                 let row: Vec<_> = (0..=count).map(|i| outer(i) as usize).collect();
                 let rim: Vec<_> = (0..=m).map(|j| inner(j) as usize).collect();
@@ -521,6 +580,38 @@ fn paired_base(p: &[Point3]) -> Option<Vec<[usize; 3]>> {
     Some(triangles.map(|t| t.map(index)).to_vec())
 }
 
+// The first four positions are the outer corners and the next four
+// the rectangular corners. Turn the frame until the disk is on the
+// left. In the two facing quadrants, move the apex of the fan from
+// the outer corner to the adjacent corner of the rectangular hole.
+// The planar caller verifies the winding of every resulting triangle.
+fn mixed_base(p: &[Point3]) -> Option<Vec<[usize; 3]>> {
+    let m = (p.len() - 8) / 4;
+    let shift = (0..4).find(|&i| {
+        let next = (i + 1) % 4;
+        (p[4 + i] - p[8 + next * m]).dot(p[next] - p[i]) > 0.
+    })?;
+    let corner = |i: usize| i / 4 * 4 + (i + shift) % 4;
+    let ring = |i: usize| 8 + (i + shift * m) % (4 * m);
+    let mut triangles = vec![[1, 5, 4], [1, 2, 6], [1, 6, 5], [2, 7, 6]]
+        .into_iter()
+        .map(|t| t.map(corner))
+        .collect::<Vec<_>>();
+    for (i, (a, b)) in [(0, 1), (4, 7), (2, 3), (3, 0)].into_iter().enumerate() {
+        triangles.push([corner(a), corner(b), ring(i * m)]);
+        let next = [4, 2, 3, 0][i];
+        for j in 0..m {
+            let k = i * m + j;
+            if b != next && j == m / 2 {
+                triangles.push([corner(b), corner(next), ring(k)]);
+            }
+            let apex = if j < m / 2 { b } else { next };
+            triangles.push([corner(apex), ring(k + 1), ring(k)]);
+        }
+    }
+    Some(triangles)
+}
+
 // The matching base and walls also need repeatable connectivity.
 // Keep triangles in the original loop order. Decline the candidate if a
 // steep profile would turn any of the fan triangles inside out.
@@ -538,8 +629,14 @@ pub(super) fn planar(
     let mut points = outer.to_vec();
     let mut tris = Vec::new();
     if matches!(face.inner_loops.len(), 1 | 2) {
-        for &hole in &face.inner_loops {
-            if outer.len() != 4 || topo.loop_len(hole) != 4 {
+        let mut rings = face.inner_loops.clone();
+        rings.sort_by_key(|&hole| topo.loop_len(hole));
+        for &hole in &rings {
+            let count = topo.loop_len(hole);
+            if outer.len() != 4
+                || (count != 4
+                    && !(rings.len() == 2 && points.len() == 8 && count >= 12 && count % 4 == 0))
+            {
                 return None;
             }
             let u = outer[1] - outer[0];
@@ -548,14 +645,22 @@ pub(super) fn planar(
             inner.reverse();
             let key = |i: usize| {
                 let d = topo.vertices[inner[i]].point - outer[0];
-                d.dot(u) / u.norm_squared() + d.dot(v) / v.norm_squared()
+                if count == 4 {
+                    d.dot(u) / u.norm_squared() + d.dot(v) / v.norm_squared()
+                } else {
+                    d.dot(v)
+                }
             };
-            let first = (0..4).min_by(|&i, &j| key(i).total_cmp(&key(j)))?;
+            let first = (0..count).min_by(|&i, &j| key(i).total_cmp(&key(j)))?;
             inner.rotate_left(first);
             points.extend(inner.iter().map(|&id| topo.vertices[id].point));
         }
         if face.inner_loops.len() == 2 {
-            tris = paired_base(&points)?;
+            tris = if points.len() == 12 {
+                paired_base(&points)?
+            } else {
+                mixed_base(&points)?
+            };
         } else {
             for a in 0..4 {
                 let b = (a + 1) % 4;

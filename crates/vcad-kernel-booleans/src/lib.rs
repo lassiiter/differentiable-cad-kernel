@@ -30,6 +30,7 @@ mod prism;
 mod roof;
 pub mod recut_log;
 mod repair;
+mod rounded_bore;
 mod sector;
 pub mod sew;
 mod snap;

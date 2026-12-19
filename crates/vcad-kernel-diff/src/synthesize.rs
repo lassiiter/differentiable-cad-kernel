@@ -955,6 +955,7 @@ fn push_rotate(seeding: &mut ParamSeeding, index: usize, angular_velocity: Vec3,
 pub struct PreparedSynthesis {
     base_sig: TopologySignature,
     rounded_box: bool,
+    rounded_bore: Option<usize>,
     base_infos: Vec<(usize, SurfInfo)>,
     capped: Option<(usize, Vec3, Vec3)>,
     tols: SynthTols,
@@ -969,6 +970,7 @@ pub fn prepare_synthesis(base: &BRepSolid) -> Result<PreparedSynthesis, DiffErro
     Ok(PreparedSynthesis {
         base_sig,
         rounded_box: base.topology.rounded_box,
+        rounded_bore: base.topology.rounded_bore,
         base_infos,
         capped: vcad_kernel_tessellate::frozen::capped_meridian(base),
         tols,
@@ -1000,6 +1002,8 @@ pub fn synthesize_from_builds(
 
     if prepared.rounded_box != plus.topology.rounded_box
         || prepared.rounded_box != minus.topology.rounded_box
+        || prepared.rounded_bore != plus.topology.rounded_bore
+        || prepared.rounded_bore != minus.topology.rounded_bore
     {
         return Err(FrozenError::UnsupportedFace { reason: "changed box fillet frame" }.into());
     }
@@ -1055,7 +1059,7 @@ pub fn synthesize_from_builds(
                 }
             }
         }
-        if prepared.rounded_box {
+        if plus.topology.follows_rounded_stock(sidx) {
             match (base_info, &mp, &mm) {
                 (SurfInfo::Plane { normal, .. }, SurfInfo::Plane { normal: a, .. },
                  SurfInfo::Plane { normal: b, .. }) => {
@@ -1081,8 +1085,11 @@ pub fn synthesize_from_builds(
             prepared.tols.zero_tol,
         );
     }
-    if prepared.rounded_box {
+    if prepared.rounded_box || prepared.rounded_bore.is_some() {
         for &(index, ref info) in &prepared.base_infos {
+            if prepared.rounded_bore == Some(index) {
+                continue;
+            }
             let spin = match info {
                 SurfInfo::Sphere { .. } => box_rotation,
                 SurfInfo::Cylinder { axis, .. } => *axis * axis.dot(box_rotation),

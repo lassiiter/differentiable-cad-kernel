@@ -2277,7 +2277,7 @@ fn capture_plan_inner(
         );
         // Both the corner pole and the cylinder's central station
         // are material in the intact box builder. Preserve their UVs.
-        if topo.rounded_box && matches!(kind, SurfaceKind::Sphere | SurfaceKind::Cylinder) {
+        if topo.follows_rounded_stock(face.surface_index) && matches!(kind, SurfaceKind::Sphere | SurfaceKind::Cylinder) {
             material_strips[fi] = true;
         }
         // A generic face mesh can lose shared rim indices after a

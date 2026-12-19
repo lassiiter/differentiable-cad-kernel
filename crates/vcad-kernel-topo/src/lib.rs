@@ -169,9 +169,17 @@ pub struct Topology {
     /// Intact rounded prism with material spherical frames and
     /// cylinders centered halfway between their two contact arcs.
     pub rounded_box: bool,
+    /// A verified through-bore leaves the original outer frames intact.
+    /// This index identifies the independent inner cylinder.
+    pub rounded_bore: Option<usize>,
 }
 
 impl Topology {
+    /// Whether this surface belongs to a preserved rounded stock frame.
+    pub fn follows_rounded_stock(&self, surface: usize) -> bool {
+        self.rounded_box || self.rounded_bore.is_some_and(|bore| bore != surface)
+    }
+
     /// Create an empty topology.
     pub fn new() -> Self {
         Self {
@@ -185,6 +193,7 @@ impl Topology {
             partial_turn: None,
             material_rims: false,
             rounded_box: false,
+            rounded_bore: None,
             trim_stations: Default::default(),
             trimmed_patch: None,
         }
@@ -208,6 +217,7 @@ impl Topology {
         self.partial_turn = None;
         self.material_rims = false;
         self.rounded_box = false;
+        self.rounded_bore = None;
         self.trim_stations.clear();
         self.trimmed_patch = None;
         let he_id = self.half_edges.insert(HalfEdge {
@@ -281,6 +291,7 @@ impl Topology {
         self.partial_turn = None;
         self.material_rims = false;
         self.rounded_box = false;
+        self.rounded_bore = None;
         self.trim_stations.clear();
         self.trimmed_patch = None;
         self.faces[face_id].bezier_grid = None;

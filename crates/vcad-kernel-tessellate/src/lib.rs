@@ -4980,7 +4980,7 @@ fn cylindrical_face_grid(
             params.height_segments,
             topo.partial_turn.is_some(),
             graph_bore,
-            topo.rounded_box,
+            topo.follows_rounded_stock(face.surface_index),
             precise.as_deref_mut(),
             // Clipped turns retain moving angular stations on their
             // rails. Interior columns must follow both endpoints, as

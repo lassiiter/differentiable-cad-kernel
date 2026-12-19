@@ -639,12 +639,12 @@ fn derivs_to_seeding(brep: &BRepSolid, derivs: &[SurfDeriv], boolean: bool, line
             }
             // Intact box fillets have a material pole and cylinder
             // midpoint. Spin and axial translation move actual samples.
-            SurfaceKind::Sphere if brep.topology.rounded_box => {
+            SurfaceKind::Sphere if brep.topology.follows_rounded_stock(sidx) => {
                 if d.omega.norm() > 1e-15 {
                     seeding.seed(sidx, SurfaceSeed::Rotate { angular_velocity: d.omega });
                 }
             }
-            SurfaceKind::Cylinder if brep.topology.rounded_box => {}
+            SurfaceKind::Cylinder if brep.topology.follows_rounded_stock(sidx) => {}
             SurfaceKind::Cylinder => {
                 if let Some(c) = surf.as_any().downcast_ref::<CylinderSurface>() {
                     let a = *c.axis.as_ref();

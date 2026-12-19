@@ -46,14 +46,10 @@ impl TransverseGuide {
         }
     }
 
-    /// Use the center of the lower or upper half of this range.
-    /// This bounds the angular mismatch of the tip by one cap pitch
-    /// while preserving the same envelope for patch ownership.
-    /// Keep the actual chart when no positive reference radius exists.
+    /// A single reference at the center of the refinement level keeps
+    /// the triangle layout tied to the cap grid for the full level.
     pub fn midpoint(self, pitch: f64) -> Self {
-        let tip = (self.offset.abs() + self.radius).acos();
-        let factor = if tip < 6. * pitch { 5. } else { 7. };
-        let radius = (factor * pitch).cos() - self.offset.abs();
+        let radius = (6. * pitch).cos() - self.offset.abs();
         if radius > 0. {
             Self {
                 ratio: radius / self.radius,

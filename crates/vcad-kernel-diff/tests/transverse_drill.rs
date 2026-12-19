@@ -92,3 +92,42 @@ fn replay_checks_the_station_even_when_the_signature_matches() {
         Err(FrozenError::UnsupportedFace { .. })
     ));
 }
+
+#[test]
+fn stock_midpoints_follow_both_ends_to_second_order() {
+    let body = cut(3.4999, 0.);
+    let b = body.as_brep().unwrap();
+    let [_, drill] = b.topology.transverse_drill.unwrap();
+    let mut vel = ParamSeeding::new();
+    vel.seed(drill, SurfaceSeed::CylinderRadius { rate: 1. });
+    let plan = capture_plan(b, &TessellationParams::from_segments(48)).unwrap();
+    let mesh = evaluate_with_second_derivative(b, &plan, &SecondOrderSeeding::linear(vel)).unwrap();
+    // On a fixed stock cylinder, angular speed and acceleration
+    // are the planar cross products with velocity and acceleration
+    // divided by the same squared radius at every node.
+    let motion = |i: usize| {
+        let p = mesh.positions[i];
+        let v = mesh.velocities[i];
+        let a = mesh.accelerations[i];
+        [p.x * v.y - p.y * v.x, v.z, p.x * a.y - p.y * a.x, a.z]
+    };
+    let mut count = 0;
+    for s in plan.rim_samples() {
+        let s = s.unwrap();
+        if !s.helical {
+            continue;
+        }
+        count += 1;
+        let [l, r] = s.ends.map(motion);
+        let p = mesh.positions[s.node];
+        let v = mesh.velocities[s.node];
+        let a = mesh.accelerations[s.node];
+        assert!((p.x.hypot(p.y) - 5.).abs() < 1e-10);
+        assert!((p.x * v.x + p.y * v.y).abs() < 1e-9);
+        assert!((p.x * a.x + p.y * a.y + v.x * v.x + v.y * v.y).abs() < 1e-7);
+        for (j, value) in motion(s.node).into_iter().enumerate() {
+            assert!((value - 0.5 * (l[j] + r[j])).abs() < 1e-7);
+        }
+    }
+    assert!(count > 0);
+}

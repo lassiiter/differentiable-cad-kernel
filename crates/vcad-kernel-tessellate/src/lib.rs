@@ -2579,7 +2579,7 @@ fn partial_strip(
     id: FaceId,
     params: &TessellationParams,
     mut capture: Option<(&mut Vec<Point3>, &mut Vec<Option<RimSample>>)>,
-    mut rulings: Option<&mut Vec<Ruling>>,
+    mut rulings: Option<&mut Vec<StripSample>>,
 ) -> Option<TriangleMesh> {
     let turn = topo.partial_turn.as_ref()?;
     let [a, b] = turn.strips.get(&id)?;
@@ -2688,7 +2688,7 @@ fn partial_strip(
                 let q = points[end as usize];
                 let mid = add(&mut points, p + (q - p) * t, None);
                 if let Some(samples) = rulings.as_mut() {
-                    samples.push((mid, start, end, t));
+                    samples.push(StripSample::Generator(mid, start, end, t));
                 }
                 mid
             };
@@ -4964,7 +4964,7 @@ fn cylindrical_face_grid(
     params: &TessellationParams,
     reversed: bool,
     mut precise: Option<&mut Vec<Point3>>,
-    mut rulings: Option<&mut Vec<Ruling>>,
+    mut rulings: Option<&mut Vec<StripSample>>,
     material_strip: Option<&mut bool>,
 ) -> TriangleMesh {
     let face = &topo.faces[face_id];
@@ -5055,7 +5055,7 @@ fn cylindrical_face_grid(
             // rails. Interior columns must follow both endpoints, as
             // they do for tangent torus sectors on rounded extrusions.
             rulings.as_deref_mut().filter(|_| {
-                if topo.partial_turn.is_some() {
+                if topo.partial_turn.is_some() || topo.transverse_drill.is_some() {
                     return true;
                 }
                 topo.loop_half_edges(face.outer_loop).any(|he| {
@@ -5448,7 +5448,7 @@ fn cylindrical_face_grid(
             let b = a + columns[i].len() as u32 - 1;
             let interior = columns[i].len().saturating_sub(2);
             for (j, &v) in columns[i].iter().enumerate().skip(1).take(interior) {
-                samples.push((a + j as u32, a, b, (v - v_min) / height));
+                samples.push(StripSample::Generator(a + j as u32, a, b, (v - v_min) / height));
             }
         }
         // Normalize u to [0, 2π) for surface evaluation
@@ -5674,7 +5674,7 @@ fn tessellate_ruled_two_chain(
     graph_bore: bool,
     rounded_box: bool,
     precise: Option<&mut Vec<Point3>>,
-    rulings: Option<&mut Vec<Ruling>>,
+    rulings: Option<&mut Vec<StripSample>>,
 ) -> Option<TriangleMesh> {
     let l = verts.len();
     if l < 4 {
@@ -6046,7 +6046,7 @@ fn tessellate_ruled_two_chain(
                 for i in 0..grid_rows[k].len() {
                     let (a, mid, b) = (grid_rows[0][i], grid_rows[k][i], grid_rows[rows][i]);
                     if mid != a && mid != b {
-                        samples.push((mid, a, b, k as f64 / rows as f64));
+                        samples.push(StripSample::Generator(mid, a, b, k as f64 / rows as f64));
                     }
                 }
             }
@@ -6094,8 +6094,7 @@ fn tessellate_ruled_two_chain(
         })
     };
     // The partition uses the widest opening in the refinement level.
-    // Order diagonals within each half of that level to limit bias on
-    // either side. Keep the actual angles for all geometry
+    // Order diagonals once per level. Keep the actual angles for all geometry
     // and orientation tests, including the winding guard below.
     let graded = guide.and_then(|g| {
         let cap = if refined(&chain_a) {
@@ -6136,6 +6135,13 @@ fn tessellate_ruled_two_chain(
     let aligned_columns = aligned_columns || repeats_u(&chain_a) || repeats_u(&chain_b);
     let (mut most_positive, mut most_negative) = (0.0f64, 0.0f64);
     let (mut i, mut j) = (0usize, 0usize);
+    // A fixed diagonal can span several cap pitches as the drill tip
+    // travels across the level. Bisect each interior cross edge on
+    // the cylinder in (u, v), preserving the two rails and both end
+    // edges. Consecutive triangles share exactly one new node.
+    let bisect = graded.is_some() && (flat(&chain_a) != flat(&chain_b));
+    let mut previous = None;
+    let mut interior = Vec::new();
     while i + 1 < ia.len() || j + 1 < ib.len() {
         let advance_a = if i + 1 >= ia.len() {
             false
@@ -6164,15 +6170,49 @@ fn tessellate_ruled_two_chain(
         } else {
             advance_first(i, j)
         };
-        let area = if advance_a {
-            mesh.indices.extend_from_slice(&[ia[i], ia[i + 1], ib[j]]);
+        let (a, b, c, area) = if advance_a {
             i += 1;
-            signed_area(chain_a[i - 1], chain_a[i], chain_b[j])
+            (ia[i - 1], ia[i], ib[j], signed_area(chain_a[i - 1], chain_a[i], chain_b[j]))
         } else {
-            mesh.indices.extend_from_slice(&[ia[i], ib[j + 1], ib[j]]);
             j += 1;
-            signed_area(chain_a[i], chain_b[j], chain_b[j - 1])
+            (ib[j - 1], ib[j], ia[i], signed_area(chain_a[i], chain_b[j], chain_b[j - 1]))
         };
+        if bisect {
+            let next = if i + 1 == ia.len() && j + 1 == ib.len() {
+                None
+            } else {
+                let (p, q) = (pts_a[i], pts_b[j]);
+                let mid = p + (q - p) * 0.5;
+                let center = cyl.center + axis * (mid - cyl.center).dot(axis);
+                let node = push_vert(&(center + radial_normal(&mid) * radius));
+                interior.push(StripSample::HelixMidpoint(node, ia[i], ib[j]));
+                Some(node)
+            };
+            // The old cross edge is a-c, the new one b-c. Never split
+            // a terminal edge shared with a neighbouring stock patch.
+            let mut emit = |x, y, z| {
+                mesh.indices.extend(if advance_a { [x, y, z] } else { [x, z, y] });
+            };
+            match (previous, next) {
+                (Some(m), Some(n)) => {
+                    emit(a, b, n);
+                    emit(a, n, m);
+                    emit(m, n, c);
+                }
+                (Some(m), None) => {
+                    emit(a, b, m);
+                    emit(m, b, c);
+                }
+                (None, Some(n)) => {
+                    emit(a, b, n);
+                    emit(a, n, c);
+                }
+                (None, None) => emit(a, b, c),
+            }
+            previous = next;
+        } else {
+            mesh.indices.extend(if advance_a { [a, b, c] } else { [c, b, a] });
+        }
         most_positive = most_positive.max(area);
         most_negative = most_negative.min(area);
     }
@@ -6182,6 +6222,9 @@ fn tessellate_ruled_two_chain(
         return None;
     }
 
+    if let Some(samples) = rulings {
+        samples.extend(interior);
+    }
     orient_strip_outward(&mut mesh, points, &radial_normal, reversed);
 
     Some(mesh)
@@ -7851,8 +7894,11 @@ fn stitch_ring_to_boundary(
     }
 }
 
-// Local node, first and last nodes on its straight generator, fraction.
-type Ruling = (u32, u32, u32, f64);
+// Local node, endpoints on the two rails and position between them.
+enum StripSample {
+    Generator(u32, u32, u32, f64),
+    HelixMidpoint(u32, u32, u32),
+}
 
 /// Tessellate a conical face (lateral surface of a cone/frustum).
 fn tessellate_conical_face(
@@ -7872,7 +7918,7 @@ fn conical_face_grid(
     params: &TessellationParams,
     reversed: bool,
     mut precise: Option<&mut Vec<Point3>>,
-    rulings: Option<&mut Vec<Ruling>>,
+    rulings: Option<&mut Vec<StripSample>>,
 ) -> TriangleMesh {
     let face = &topo.faces[face_id];
     let surface = &geom.surfaces[face.surface_index];
@@ -8043,7 +8089,7 @@ fn conical_face_grid(
         let endpoint = |row: &[u32], i: usize| row[if row.len() == 1 { 0 } else { i }];
         for j in 1..n_height {
             for (i, &node) in rows[j].iter().enumerate() {
-                samples.push((
+                samples.push(StripSample::Generator(
                     node,
                     endpoint(&rows[0], i),
                     endpoint(&rows[n_height], i),
@@ -11285,7 +11331,8 @@ mod tests {
             for p in rim {
                 assert!(precise.contains(&p));
             }
-            for (mid, a, b, t) in rulings {
+            for sample in rulings {
+                let StripSample::Generator(mid, a, b, t) = sample else { panic!("expected generator") };
                 let p = precise[a as usize];
                 assert_eq!(precise[mid as usize], p + (precise[b as usize] - p) * t);
             }

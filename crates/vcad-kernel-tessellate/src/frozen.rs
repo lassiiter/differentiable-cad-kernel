@@ -1082,10 +1082,10 @@ impl ConeRay {
     }
 }
 
-/// A uniform angular sample of a short circular edge between two mesh nodes.
+/// A uniform angular sample between two nodes on a cylinder.
 #[derive(Clone, Copy, Debug)]
 pub struct RimSample {
-    /// Boundary node to update.
+    /// Boundary or stock interior node to update.
     pub node: usize,
     /// Endpoint nodes in edge order.
     pub ends: [usize; 2],
@@ -1095,6 +1095,8 @@ pub struct RimSample {
     pub fraction: f64,
     /// Sketch arc direction (+1 or -1), or 0 for a short edge subdivision.
     pub sweep_sign: i8,
+    /// Also interpolate the axial coordinate on a transverse stock strip.
+    pub helical: bool,
 }
 
 impl RimSample {
@@ -1119,7 +1121,12 @@ impl RimSample {
             (-sin).atan2(-cos) + S::from_f64(self.sweep_sign as f64 * std::f64::consts::PI)
         };
         let angle = sweep * S::from_f64(self.fraction);
-        center + u * angle.cos() + axis.cross(u) * angle.sin()
+        let point = center + u * angle.cos() + axis.cross(u) * angle.sin();
+        if self.helical {
+            point + axis * ((b - a).dot(axis) * S::from_f64(self.fraction))
+        } else {
+            point
+        }
     }
 }
 
@@ -1157,6 +1164,20 @@ impl FrozenPlan {
     /// rulings and disk centers, and scatter in reverse order for the adjoint.
     pub fn rim_samples(&self) -> impl DoubleEndedIterator<Item = Result<RimSample, FrozenError>> + '_ {
         self.rim_samples.iter().copied().map(|s| {
+            if s.helical {
+                // Only a verified drill and a stock cap may carry an
+                // interior midpoint. Both must be primary mesh nodes.
+                let stations = self.drill_stations.as_ref().ok_or(FrozenError::RecipeOutOfRange)?;
+                let [a, b] = s.ends.map(|i| match self.nodes.get(i) {
+                    Some(NodeRecipe::TopoVertex { vertex }) => stations.get(*vertex as usize),
+                    _ => None,
+                });
+                return match (self.nodes.get(s.node), a, b) {
+                    (Some(NodeRecipe::SurfaceUv { face, .. }), Some(a), Some(b))
+                        if *face == s.wall && a.is_some() != b.is_some() => Ok(s),
+                    _ => Err(FrozenError::RecipeOutOfRange),
+                };
+            }
             let target = match self.nodes.get(s.node) {
                 Some(NodeRecipe::TopoVertex { .. }) => s.sweep_sign != 0,
                 Some(NodeRecipe::Boundary { face_a, face_b, .. }) => {
@@ -1233,6 +1254,7 @@ fn sketch_rims(
                     ends,
                     wall: wall as u32,
                     fraction: i as f64 / n as f64,
+                    helical: false,
                     sweep_sign: direction.signum() as i8,
                 };
                 if (s.point(c, [a, b]) - positions[s.node]).norm() < 1e-8 {
@@ -1329,6 +1351,7 @@ fn capture_rim_samples(
                     };
                     let s = RimSample {
                         node,
+                        helical: false,
                         sweep_sign: 0,
                         ends: [a, b],
                         wall: if ci.faces[face_a as usize] == wall {
@@ -1947,7 +1970,7 @@ fn tessellate_face_for_capture(
     face_id: FaceId,
     params: &TessellationParams,
     precise: &mut Vec<Point3>,
-    rulings: &mut Vec<crate::Ruling>,
+    rulings: &mut Vec<crate::StripSample>,
     patch_uv: &mut Vec<Point2>,
     rims: &mut Vec<Option<crate::RimSample>>,
     material_strip: &mut bool,
@@ -2354,6 +2377,7 @@ fn capture_plan_inner(
         }
     }
     let mut rulings = Vec::new();
+    let mut rim_samples = Vec::new();
     let mut material_strips = vec![false; ci.faces.len()];
     let mut bands = Vec::new();
     let mut split_nodes = Vec::new();
@@ -2720,7 +2744,22 @@ fn capture_plan_inner(
                 .collect();
             fans.push((fi_u32, local_map[0] as usize, ring));
         }
-        for (mid, start, end, t) in local_rulings {
+        for sample in local_rulings {
+            let (mid, start, end, t) = match sample {
+                crate::StripSample::Generator(i, a, b, t) => (i, a, b, t),
+                crate::StripSample::HelixMidpoint(i, a, b) => {
+                    let [node, start, end] = [i, a, b].map(|k| local_map[k as usize] as usize);
+                    rim_samples.push(RimSample {
+                        node,
+                        ends: [start, end],
+                        wall: fi_u32,
+                        fraction: 0.5,
+                        sweep_sign: 0,
+                        helical: true,
+                    });
+                    continue;
+                }
+            };
             let [i, a, b] = [mid, start, end].map(|k| local_map[k as usize]);
             if ![i, a, b].contains(&u32::MAX) && i != a && i != b && a != b {
                 rulings.push((fi_u32, i as usize, a, b, t));
@@ -2826,6 +2865,7 @@ fn capture_plan_inner(
             reason: "circular openings require distinct paired rim stations",
         });
     }
+    rim_samples.extend(capture_rim_samples(brep, &ci, params, &nodes, &base_positions));
     let plan = FrozenPlan {
         line_prism: false,
         axial_grid: None,
@@ -2840,7 +2880,7 @@ fn capture_plan_inner(
         opening_directions,
         ring_rays,
         cone_rays,
-        rim_samples: capture_rim_samples(brep, &ci, params, &nodes, &base_positions),
+        rim_samples,
         signature,
         nodes,
         disk_rims,
@@ -3284,7 +3324,9 @@ fn evaluate_plan_impl(
             .ok_or(FrozenError::RecipeOutOfRange)?;
         let p = s.point(wall, s.ends.map(|i| positions[i]));
         let distance = (p - plan.base_positions[s.node]).norm();
-        if !distance.is_finite() || distance > MATCH_TOL {
+        // The helical midpoint is determined by the verified cap and
+        // drill stations. Its tip can travel farther than MATCH_TOL.
+        if !distance.is_finite() || (!s.helical && distance > MATCH_TOL) {
             return Err(FrozenError::CorrespondenceLost {
                 node: s.node,
                 distance,

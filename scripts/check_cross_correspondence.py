@@ -12,7 +12,7 @@ from probe_cross_drill_motion import analytical, slope, valid
 from validate_cross_correspondence import cases, transitions
 
 
-def check(folder, placements=False):
+def check(folder, placements=False, diagonals=False):
     prior(folder)
 
     def load(name):
@@ -95,7 +95,7 @@ def check(folder, placements=False):
     require(counts["compatible"] + counts["sampling"] == 192, counts)
     print("neighbor diagnostics", dict(counts))
 
-    if placements:
+    if placements or diagonals:
         from screen_cross_clearance import cases as angles, evaluate, SEED, RESERVED
 
         boundary = load("transitions")
@@ -105,6 +105,10 @@ def check(folder, placements=False):
             require(conf.items() <= m.items() and valid(m["mesh"]) and analytical(m["seeding"]), conf)
             require(m["slope_error"] < .01 and m["trim"]["velocity"] < 1e-6, conf)
             require(max(m["probes"][-1]["richardson"]["frozen"].values()) < 1e-6, conf)
+            if diagonals:
+                motion(m, conf["gap"], 1.)
+                require(m["adjoint"] < 1e-6 and m["target"] == slope(3.5-conf["gap"], 1.5), conf)
+                require(abs(m["slope"]/m["target"]-1.) < .01, conf)
             for h, q in zip((5e-6, 1e-6, 5e-7, 2.5e-7), m["probes"], strict=True):
                 require(q["h"] == h and [e["sign"] for e in q["ends"]] == [1, -1], conf)
                 for e in q["ends"]:
@@ -115,6 +119,8 @@ def check(folder, placements=False):
                     else:
                         require(not q["ok"] and "fresh" not in q, conf)
                         switches["changed"] += 1
+        if diagonals:
+            require(switches == {"same": 96}, switches)
         print("diagonal boundaries", dict(switches))
 
         before, initial, after, outliers = map(load, ("baseline", "initial-placement", "placement", "outliers"))
@@ -173,5 +179,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("folder", type=Path)
     parser.add_argument("--placements", action="store_true")
+    parser.add_argument("--diagonals", action="store_true",
+                        help="also require all 96 transition layouts and 12 fresh extrapolations")
     args = parser.parse_args()
-    check(args.folder, args.placements)
+    check(args.folder, args.placements, args.diagonals)

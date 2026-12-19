@@ -1,5 +1,7 @@
 """The drill follows the analytic ring grid except at its own moving seam."""
 
+import math
+
 import pytest
 import torch
 
@@ -134,7 +136,12 @@ def test_thin_drill_replays_same_material_stations_across_scales(scale, angle):
     # The two nearest samples on each side of a tip are distinct,
     # including the quarter-scale pairs less than 0.001 mm apart.
     if scale == .25:
-        assert len(v) == meta.signature.vertices == 476
+        x, y, z = v.detach().T/scale
+        on_cap = ((z-8.).abs()-8.).abs() < 1e-9
+        on_trim = (torch.hypot(y-3.4999, z-8.)-1.5).abs() < 1e-9
+        assert int((on_cap | on_trim).sum()) == meta.signature.vertices == 476
+        assert len(v) == 476 + 362  # Interior stock samples only.
+        torch.testing.assert_close(torch.hypot(x, y), torch.full_like(x, 5.), atol=1e-9, rtol=0.)
 
     def decode(b):
         return torch.frombuffer(bytearray(b), dtype=t.dtype).reshape(-1, 3)
@@ -150,6 +157,31 @@ def test_thin_drill_replays_same_material_stations_across_scales(scale, angle):
     # Leave positive clearance but change the adaptive sampling level.
     with pytest.raises(dc.TopologyChangedError):
         handle.evaluate_frozen_f64_bytes((t-.001*scale).tolist())
+
+
+@pytest.mark.parametrize("depth", range(2, 6))
+def test_drill_radius_crosses_mid_level_without_changing_diagonals(depth):
+    pitch = math.tau/(158*2**depth)
+    m = dc.Model()
+    r = m.param("drill", 1.5)
+    bar = m.cylinder(5., 16., segments=48)
+    drill = m.cylinder(r, 14., segments=48).rotate(0., 90., 0.)
+    drill = drill.translate(-7., 5.*math.cos(6.*pitch)-1.5, 8.)
+    p = m.compile(bar-drill)
+    t = p.initial_theta(dtype=torch.float64)
+
+    def sample(u):
+        return p.forward_with_normals(u, circle_segments=48, height_segments=1,
+                                      mesh_dtype=t.dtype, retain_handle=True)
+
+    handle = sample(t)[-1].handle
+    for h in (-5e-6, 5e-6):
+        v, _, n, _, _, meta = sample(t+h)
+        assert handle.same_mesh_layout(meta.handle)
+        for actual, replay in ((v, handle.evaluate_frozen_f64_bytes),
+                               (n, handle.evaluate_frozen_normals_f64_bytes)):
+            data = torch.frombuffer(bytearray(replay((t+h).tolist())), dtype=t.dtype)
+            torch.testing.assert_close(data.reshape_as(actual), actual, atol=1e-7, rtol=0.)
 
 
 @pytest.mark.parametrize("gap,angle,sign,slope", [

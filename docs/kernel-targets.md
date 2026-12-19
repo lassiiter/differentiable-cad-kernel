@@ -1,4 +1,4 @@
-# Kernel development targets v1.6
+# Kernel development targets v1.7
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -9,7 +9,8 @@ added complementary trims and near-tangency checks. Version 1.2 adds the
 coaxial cylinder intersection and a calibrated inverse problem. Version 1.3
 adds coaxial bores and checks their volume partition. Version 1.4 adds a
 parameter invariance gate for regular freeform surfaces. Version 1.5 adds
-bicubic STEP exchange. Version 1.6 adds ruled loft safety.
+bicubic STEP exchange. Version 1.6 adds ruled loft safety. Version 1.7
+tracks sensitivity to the local probe step.
 
 ## What counts as success
 
@@ -30,7 +31,8 @@ establish solid validity, shape fidelity or gradient correctness.
 | Export and simulation | Keep all 30 geometry cases and 42 derivative rows in the [revolution suite](results/kernel-status.md) within their existing limits. Validate edited and fitted STEP solids, plus consumer loading, mass and joint frames for affected simulation formats. | Extend to composed feature histories and assemblies. |
 | Spline conditioning | On regular degree (1,1) patches with independently scaled knot domains, require finite position, unit normal and normalized first and second partial errors below 1e-10 in all 42 development and 192 reserved probes. | [Parameter scale results](results/spline-scales.md) include separate repeated-knot and bicubic tests. Extend to general trimmed patches. |
 | Bicubic STEP exchange | Require a single valid solid, volume within 1e-6 relative and center within 1e-5 mm against independent integration. Test direct export, edits and re-export after dcad import. | [Bicubic solids](results/spline-scales.md#step-exchange). Expand to faces with trims and multiple interior knots. |
-| Ruled loft safety | Reject interior section collapses on build and export. Preserve regular twists, positive signed volume and height sensitivity. Require 1e-6 relative STEP volume and 1% mesh and derivative accuracy on regular controls. | [Loft baseline](results/loft-sections.md). Extend beyond the midpoint and parallel rectangles. |
+| Ruled loft safety | Reject interior section collapses on build and export. Preserve regular twists, positive signed volume and height sensitivity. Require 1e-6 relative STEP volume and 1% mesh and derivative accuracy on regular controls. | [Loft results](results/loft-sections.md). Extend beyond parallel pairs and check nonadjacent slabs. |
+| Loft derivatives | On 36 regular bilinear loft calls with moving top-section vertices, require absolute volume gradient discrepancy below 1e-6 at all three probe settings, with zero local probes. Compare analytical corner motion and normal projections to fresh and same-plan differences. | [Probe baseline](results/loft-sections.md#remaining-limitations). Classify planar transitions and numerical refusals separately. |
 | Modeling breadth | Record supported domains for extrusions, revolutions, curved Booleans, fillets, chamfers, offset shells, sweeps, lofts and freeform NURBS. Separate exact, sampled and unsupported paths. | Audit the Rust operation, Python entry point, derivative path and export for each family. The historical [fidelity matrix](boolean-fidelity-matrix.md) describes representation and cannot certify correctness. |
 | Robustness | Require zero silent invalid successes across deterministic stress cases and held-out edits. Include tangencies, coincident geometry, near-degeneracy, small features, thin walls, scale and pose changes. | Record first divergence, topology events and reproducible minimized examples. |
 | Cost | On fixed hardware and thread counts, measure build, tessellation, capture, replay and reverse time and peak memory. Use warm-ups and at least five repeated trials. Investigate median regressions above 10% on unchanged workloads before accepting them. | No performance parity claim. Establish budgets for parameter counts 1, 8, 32 and 128 and increasing feature depth. Compare only matched outputs. |

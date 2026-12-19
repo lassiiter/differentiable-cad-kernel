@@ -81,6 +81,7 @@ The following measurements were recorded on an RTX 2080 SUPER (Windows, Python 3
 | Limit | Effect today |
 |---|---|
 | Rust second-order seam evaluation has partial coverage | Bilinear and spline patches support second-order lifting and smooth sliding constraints. At a knot with unequal one-sided derivatives the solver can reject the acceleration. See the [constraint code](crates/vcad-kernel-diff/src/implicit.rs). The Python autograd bridge exposes first-order gradients. |
+| Ruled lofts | [Parallel section checks](docs/results/loft-sections.md) reject collapses and crossings between corresponding polygon sections in open stacks. General self-intersection checks for tilted or closed lofts remain open. Some loft derivatives still depend on local probes and can fail near a change of surface type. |
 | Curved Boolean intersections outside supported SSI routines | Exact-mode CAD raises `CadBuildError` for candidate face pairs that require the generic proximity sampler (for example, off-axis `Torus × Cylinder` crossings). A [coaxial cylinder](docs/results/coaxial-torus.md) can intersect a ring torus or [bore through it](docs/results/coaxial-difference.md) when both ends clear the tube. A box can clip a ring torus with a single perpendicular face by [intersection](docs/results/axial-torus.md) or [subtracting the box](docs/results/torus-difference.md). Unresolved [plane cuts](docs/results/torus-planes.md) still raise this error. Specialized sampled intersections still have coverage limits. |
 
 ## License and attribution

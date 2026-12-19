@@ -1,0 +1,447 @@
+{
+  "revision": "e1544a2d7d127b31f44447239168fec8f5618a4c",
+  "sha256": "78e97bda4d6504b6359c630c024d502e360e1d26b3b1c6a120bb7fa0caef9296",
+  "occt": "7.9.3.1.1",
+  "reserved": false,
+  "rows": [
+    {
+      "x": [
+        3,
+        0.25,
+        0.35,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "regular": true,
+      "ok": true,
+      "expected_dh": 0.23910420132610988,
+      "forward_ms": 0.05411199890659191,
+      "mesh_mm3": 0.5977605033152746,
+      "vertices": 6,
+      "triangles": 8,
+      "mesh_rel": 0.0,
+      "dh": 0.23910420135060848,
+      "dh_rel": 1.024598184073966e-10,
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16
+      },
+      "edited": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 3.3306690738754696e-16
+      }
+    },
+    {
+      "x": [
+        3,
+        0.25,
+        0.35,
+        90.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "regular": true,
+      "ok": true,
+      "expected_dh": 0.18227128420275607,
+      "forward_ms": 0.487754001369467,
+      "mesh_mm3": 0.4556782105068901,
+      "vertices": 249,
+      "triangles": 494,
+      "mesh_rel": 1.1102230246251565e-16,
+      "dh": 0.18227128420275607,
+      "dh_rel": 0.0,
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16
+      },
+      "edited": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16
+      }
+    },
+    {
+      "x": [
+        3,
+        0.25,
+        0.35,
+        173.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "regular": true,
+      "ok": true,
+      "expected_dh": 0.1258619910254211,
+      "forward_ms": 0.5207740014157025,
+      "mesh_mm3": 0.31465497757253597,
+      "vertices": 246,
+      "triangles": 494,
+      "mesh_rel": 2.8549607122840825e-11,
+      "dh": 0.125861991025734,
+      "dh_rel": 2.4862334413455756e-12,
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 3.3306690738754696e-16
+      },
+      "edited": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 4.440892098500626e-16
+      }
+    },
+    {
+      "x": [
+        3,
+        0.25,
+        0.35,
+        180.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "regular": false,
+      "ok": false,
+      "collapse_fraction": 0.7407407407407407,
+      "forward_ms": 0.07178799933171831,
+      "mesh_mm3": 0.31359591769850576,
+      "vertices": 6,
+      "triangles": 8,
+      "step": {
+        "exported": true
+      },
+      "edited": {
+        "exported": true
+      }
+    },
+    {
+      "x": [
+        3,
+        0.25,
+        0.35,
+        null,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "regular": false,
+      "ok": false,
+      "collapse_fraction": 0.7407407407407407,
+      "forward_ms": 0.3549550001480384,
+      "mesh_mm3": 0.3562191522775953,
+      "vertices": 166,
+      "triangles": 332,
+      "step": {
+        "exported": true
+      },
+      "edited": {
+        "exported": true
+      }
+    },
+    {
+      "x": [
+        4,
+        1.0,
+        2.2,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "regular": true,
+      "ok": true,
+      "expected_dh": 32.160000000000004,
+      "forward_ms": 0.05956999848422129,
+      "mesh_mm3": 321.6000000000001,
+      "vertices": 8,
+      "triangles": 12,
+      "mesh_rel": 2.220446049250313e-16,
+      "dh": 32.159999993638465,
+      "dh_rel": 1.9780899140897645e-10,
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 4.440892098500626e-16
+      },
+      "edited": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16
+      }
+    },
+    {
+      "x": [
+        4,
+        1.0,
+        2.2,
+        90.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "regular": true,
+      "ok": true,
+      "expected_dh": 23.360000000000003,
+      "forward_ms": 0.6296280007518362,
+      "mesh_mm3": 233.60000000000002,
+      "vertices": 332,
+      "triangles": 660,
+      "mesh_rel": 0.0,
+      "dh": 23.359999999999992,
+      "dh_rel": 4.440892098500626e-16,
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 1.1102230246251565e-16
+      },
+      "edited": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16
+      }
+    },
+    {
+      "x": [
+        4,
+        1.0,
+        2.2,
+        173.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "regular": true,
+      "ok": true,
+      "expected_dh": 14.625593865556368,
+      "forward_ms": 0.72170599923993,
+      "mesh_mm3": 146.25593865556365,
+      "vertices": 332,
+      "triangles": 660,
+      "mesh_rel": 2.220446049250313e-16,
+      "dh": 14.625593865556379,
+      "dh_rel": 6.661338147750939e-16,
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 4.440892098500626e-16
+      },
+      "edited": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16
+      }
+    },
+    {
+      "x": [
+        4,
+        1.0,
+        2.2,
+        180.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "regular": false,
+      "ok": false,
+      "collapse_fraction": 0.3125,
+      "forward_ms": 0.08588999844505452,
+      "mesh_mm3": 145.60000000000005,
+      "vertices": 8,
+      "triangles": 12,
+      "step": {
+        "exported": true
+      },
+      "edited": {
+        "exported": true
+      }
+    },
+    {
+      "x": [
+        4,
+        1.0,
+        2.2,
+        null,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "regular": false,
+      "ok": false,
+      "collapse_fraction": 0.3125,
+      "forward_ms": 0.6404039995686617,
+      "mesh_mm3": -153.60000000000005,
+      "vertices": 332,
+      "triangles": 660,
+      "step": {
+        "exported": true
+      },
+      "edited": {
+        "exported": true
+      }
+    },
+    {
+      "x": [
+        7,
+        10.0,
+        0.72,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "regular": true,
+      "ok": true,
+      "expected_dh": 1225.0361132495066,
+      "forward_ms": 0.08938499922805931,
+      "mesh_mm3": 122503.61132495066,
+      "vertices": 14,
+      "triangles": 24,
+      "mesh_rel": 0.0,
+      "dh": 1225.0361146538967,
+      "dh_rel": 1.1464071913991347e-09,
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16
+      },
+      "edited": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 0.0
+      }
+    },
+    {
+      "x": [
+        7,
+        10.0,
+        0.72,
+        90.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "regular": true,
+      "ok": true,
+      "expected_dh": 830.9930460856195,
+      "forward_ms": 1.140237000072375,
+      "mesh_mm3": 83099.30460856197,
+      "vertices": 581,
+      "triangles": 1158,
+      "mesh_rel": 2.220446049250313e-16,
+      "dh": 830.9930460856194,
+      "dh_rel": 1.1102230246251565e-16,
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16
+      },
+      "edited": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 1.1102230246251565e-16
+      }
+    },
+    {
+      "x": [
+        7,
+        10.0,
+        0.72,
+        173.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "regular": true,
+      "ok": true,
+      "expected_dh": 439.8871161911605,
+      "forward_ms": 1.092094998966786,
+      "mesh_mm3": 43988.71161911605,
+      "vertices": 581,
+      "triangles": 1158,
+      "mesh_rel": 2.220446049250313e-16,
+      "dh": 439.88711619116054,
+      "dh_rel": 2.220446049250313e-16,
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 1.1102230246251565e-16
+      },
+      "edited": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16
+      }
+    },
+    {
+      "x": [
+        7,
+        10.0,
+        0.72,
+        180.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "regular": false,
+      "ok": false,
+      "collapse_fraction": 0.5813953488372093,
+      "forward_ms": 0.10463800026627723,
+      "mesh_mm3": 43694.99789217326,
+      "vertices": 14,
+      "triangles": 24,
+      "step": {
+        "exported": true
+      },
+      "edited": {
+        "exported": true
+      }
+    },
+    {
+      "x": [
+        7,
+        10.0,
+        0.72,
+        null,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "regular": false,
+      "ok": false,
+      "collapse_fraction": 0.5813953488372093,
+      "forward_ms": 0.9793549997993978,
+      "mesh_mm3": 26357.102936962223,
+      "vertices": 500,
+      "triangles": 996,
+      "step": {
+        "exported": true
+      },
+      "edited": {
+        "exported": true
+      }
+    }
+  ],
+  "peak_rss_kib": 690276
+}

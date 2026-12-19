@@ -1,0 +1,1329 @@
+{
+  "revision": "d703a72ac12fd0dc231bdfa4bee23087a3dce87b",
+  "sha256": "471826a2282f2fcb721f14cbaa2823bb98a8f36a0f15e716055fa818f6cc7c77",
+  "occt": "7.9.3.1.1",
+  "reserved": true,
+  "rows": [
+    {
+      "x": [
+        6,
+        4.028571987169488,
+        1.6726004484970576,
+        -19.7747568494554,
+        -55.095737153211324,
+        9.820086246462935,
+        2.9734357759083103,
+        2.960862943506238
+      ],
+      "regular": true,
+      "ok": true,
+      "expected_dh": 452.9857241919103,
+      "forward_ms": 1.0548489990469534,
+      "mesh_mm3": 18248.855990672146,
+      "vertices": 498,
+      "triangles": 992,
+      "mesh_rel": 4.440892098500626e-16,
+      "dh": 452.98572419191044,
+      "dh_rel": 2.220446049250313e-16,
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 0.0
+      },
+      "edited": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16
+      }
+    },
+    {
+      "x": [
+        6,
+        4.028571987169488,
+        1.6726004484970576,
+        174.2296959359101,
+        -55.095737153211324,
+        9.820086246462935,
+        2.9734357759083103,
+        2.960862943506238
+      ],
+      "regular": true,
+      "ok": true,
+      "expected_dh": 179.91611325291123,
+      "forward_ms": 0.98252899988438,
+      "mesh_mm3": 7248.05013891092,
+      "vertices": 498,
+      "triangles": 992,
+      "mesh_rel": 1.1102230246251565e-15,
+      "dh": 179.91611325291152,
+      "dh_rel": 1.5543122344752192e-15,
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 6.661338147750939e-16
+      },
+      "edited": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 0.0
+      }
+    },
+    {
+      "x": [
+        6,
+        4.028571987169488,
+        1.6726004484970576,
+        180.0,
+        -55.095737153211324,
+        9.820086246462935,
+        2.9734357759083103,
+        2.960862943506238
+      ],
+      "regular": false,
+      "ok": true,
+      "collapse_fraction": 0.3741674145727066,
+      "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles",
+      "forward_ms": 0.007161001121858135,
+      "step": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      },
+      "edited": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      }
+    },
+    {
+      "x": [
+        6,
+        4.028571987169488,
+        1.6726004484970576,
+        null,
+        -55.095737153211324,
+        9.820086246462935,
+        2.9734357759083103,
+        2.960862943506238
+      ],
+      "regular": false,
+      "ok": true,
+      "collapse_fraction": 0.3741674145727066,
+      "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles",
+      "forward_ms": 0.006979998943279497,
+      "step": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      },
+      "edited": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      }
+    },
+    {
+      "x": [
+        5,
+        2.0712252825951643,
+        2.2390223213016345,
+        -56.41830594353337,
+        5.6412481664204535,
+        33.66619777622964,
+        -2.848389572547781,
+        3.347682007702926
+      ],
+      "regular": true,
+      "ok": true,
+      "expected_dh": 147.93458012686233,
+      "forward_ms": 0.8485580001433846,
+      "mesh_mm3": 3064.0584252885747,
+      "vertices": 415,
+      "triangles": 826,
+      "mesh_rel": 2.220446049250313e-16,
+      "dh": 147.9345801268625,
+      "dh_rel": 1.1102230246251565e-15,
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16
+      },
+      "edited": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 1.1102230246251565e-16
+      }
+    },
+    {
+      "x": [
+        5,
+        2.0712252825951643,
+        2.2390223213016345,
+        169.0168318523969,
+        5.6412481664204535,
+        33.66619777622964,
+        -2.848389572547781,
+        3.347682007702926
+      ],
+      "regular": true,
+      "ok": true,
+      "expected_dh": 77.83044203547199,
+      "forward_ms": 0.849248999656993,
+      "mesh_mm3": 1612.0437929942707,
+      "vertices": 415,
+      "triangles": 826,
+      "mesh_rel": 2.220446049250313e-16,
+      "dh": 77.830442035472,
+      "dh_rel": 2.220446049250313e-16,
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 3.3306690738754696e-16
+      },
+      "edited": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 4.440892098500626e-16
+      }
+    },
+    {
+      "x": [
+        5,
+        2.0712252825951643,
+        2.2390223213016345,
+        180.0,
+        5.6412481664204535,
+        33.66619777622964,
+        -2.848389572547781,
+        3.347682007702926
+      ],
+      "regular": false,
+      "ok": true,
+      "collapse_fraction": 0.30873513696507643,
+      "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles",
+      "forward_ms": 0.009654000677983277,
+      "step": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      },
+      "edited": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      }
+    },
+    {
+      "x": [
+        5,
+        2.0712252825951643,
+        2.2390223213016345,
+        null,
+        5.6412481664204535,
+        33.66619777622964,
+        -2.848389572547781,
+        3.347682007702926
+      ],
+      "regular": false,
+      "ok": true,
+      "collapse_fraction": 0.30873513696507643,
+      "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles",
+      "forward_ms": 0.006960999598959461,
+      "step": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      },
+      "edited": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      }
+    },
+    {
+      "x": [
+        6,
+        0.6153944879035512,
+        1.3260286719277188,
+        69.23068207713857,
+        22.61136299455758,
+        8.528931396425094,
+        -3.317293511810804,
+        -3.911943360326747
+      ],
+      "regular": true,
+      "ok": true,
+      "expected_dh": 6.353299313748245,
+      "forward_ms": 1.0194349997618701,
+      "mesh_mm3": 39.09785377682084,
+      "vertices": 498,
+      "triangles": 992,
+      "mesh_rel": 2.220446049250313e-16,
+      "dh": 6.353299313748244,
+      "dh_rel": 1.1102230246251565e-16,
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 3.3306690738754696e-16
+      },
+      "edited": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 3.3306690738754696e-16
+      }
+    },
+    {
+      "x": [
+        6,
+        0.6153944879035512,
+        1.3260286719277188,
+        169.52284090268967,
+        22.61136299455758,
+        8.528931396425094,
+        -3.317293511810804,
+        -3.911943360326747
+      ],
+      "regular": true,
+      "ok": true,
+      "expected_dh": 2.8620840978174655,
+      "forward_ms": 0.9661549993325025,
+      "mesh_mm3": 17.613107777132758,
+      "vertices": 498,
+      "triangles": 992,
+      "mesh_rel": 4.440892098500626e-16,
+      "dh": 2.8620840978174664,
+      "dh_rel": 2.220446049250313e-16,
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16
+      },
+      "edited": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 0.0
+      }
+    },
+    {
+      "x": [
+        6,
+        0.6153944879035512,
+        1.3260286719277188,
+        180.0,
+        22.61136299455758,
+        8.528931396425094,
+        -3.317293511810804,
+        -3.911943360326747
+      ],
+      "regular": false,
+      "ok": true,
+      "collapse_fraction": 0.4299173144633855,
+      "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles",
+      "forward_ms": 0.00729100065655075,
+      "step": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      },
+      "edited": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      }
+    },
+    {
+      "x": [
+        6,
+        0.6153944879035512,
+        1.3260286719277188,
+        null,
+        22.61136299455758,
+        8.528931396425094,
+        -3.317293511810804,
+        -3.911943360326747
+      ],
+      "regular": false,
+      "ok": true,
+      "collapse_fraction": 0.4299173144633855,
+      "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles",
+      "forward_ms": 0.006669999493169598,
+      "step": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      },
+      "edited": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      }
+    },
+    {
+      "x": [
+        5,
+        1.75545652344219,
+        0.9964446608770767,
+        64.94785410673342,
+        -50.261533258645485,
+        -9.627011778129074,
+        3.33147584952337,
+        0.1264821782650314
+      ],
+      "regular": true,
+      "ok": true,
+      "expected_dh": 35.38708107767328,
+      "forward_ms": 0.7779810002830345,
+      "mesh_mm3": 621.2048232337926,
+      "vertices": 415,
+      "triangles": 826,
+      "mesh_rel": 2.220446049250313e-16,
+      "dh": 35.3870810776733,
+      "dh_rel": 6.661338147750939e-16,
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 5.551115123125783e-16
+      },
+      "edited": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 4.440892098500626e-16
+      }
+    },
+    {
+      "x": [
+        5,
+        1.75545652344219,
+        0.9964446608770767,
+        170.29720842714067,
+        -50.261533258645485,
+        -9.627011778129074,
+        3.33147584952337,
+        0.1264821782650314
+      ],
+      "regular": true,
+      "ok": true,
+      "expected_dh": 14.81097187936512,
+      "forward_ms": 1.1760710003727581,
+      "mesh_mm3": 260.0001720415032,
+      "vertices": 415,
+      "triangles": 826,
+      "mesh_rel": 4.440892098500626e-16,
+      "dh": 14.81097187936512,
+      "dh_rel": 0.0,
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 4.440892098500626e-16
+      },
+      "edited": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16
+      }
+    },
+    {
+      "x": [
+        5,
+        1.75545652344219,
+        0.9964446608770767,
+        180.0,
+        -50.261533258645485,
+        -9.627011778129074,
+        3.33147584952337,
+        0.1264821782650314
+      ],
+      "regular": false,
+      "ok": true,
+      "collapse_fraction": 0.5008904176490826,
+      "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles",
+      "forward_ms": 0.007061000360408798,
+      "step": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      },
+      "edited": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      }
+    },
+    {
+      "x": [
+        5,
+        1.75545652344219,
+        0.9964446608770767,
+        null,
+        -50.261533258645485,
+        -9.627011778129074,
+        3.33147584952337,
+        0.1264821782650314
+      ],
+      "regular": false,
+      "ok": true,
+      "collapse_fraction": 0.5008904176490826,
+      "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles",
+      "forward_ms": 0.007041000571916811,
+      "step": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      },
+      "edited": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      }
+    },
+    {
+      "x": [
+        4,
+        0.9327239037536913,
+        0.8794202176454784,
+        -86.96947856998288,
+        -38.13653436673274,
+        -26.33965198548585,
+        -3.748557686115375,
+        -0.3414619204502749
+      ],
+      "regular": true,
+      "ok": true,
+      "expected_dh": 6.332968027214032,
+      "forward_ms": 0.7572009999421425,
+      "mesh_mm3": 59.06910660690384,
+      "vertices": 332,
+      "triangles": 660,
+      "mesh_rel": 2.220446049250313e-16,
+      "dh": 6.332968027214034,
+      "dh_rel": 2.220446049250313e-16,
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16
+      },
+      "edited": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16
+      }
+    },
+    {
+      "x": [
+        4,
+        0.9327239037536913,
+        0.8794202176454784,
+        171.56825565825628,
+        -38.13653436673274,
+        -26.33965198548585,
+        -3.748557686115375,
+        -0.3414619204502749
+      ],
+      "regular": true,
+      "ok": true,
+      "expected_dh": 3.1439642933599106,
+      "forward_ms": 0.6502090000140015,
+      "mesh_mm3": 29.324506489648684,
+      "vertices": 332,
+      "triangles": 660,
+      "mesh_rel": 9.992007221626409e-16,
+      "dh": 3.143964293359902,
+      "dh_rel": 2.6645352591003757e-15,
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 4.440892098500626e-16
+      },
+      "edited": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 4.440892098500626e-16
+      }
+    },
+    {
+      "x": [
+        4,
+        0.9327239037536913,
+        0.8794202176454784,
+        180.0,
+        -38.13653436673274,
+        -26.33965198548585,
+        -3.748557686115375,
+        -0.3414619204502749
+      ],
+      "regular": false,
+      "ok": true,
+      "collapse_fraction": 0.5320789840458306,
+      "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles",
+      "forward_ms": 0.0077620006777578965,
+      "step": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      },
+      "edited": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      }
+    },
+    {
+      "x": [
+        4,
+        0.9327239037536913,
+        0.8794202176454784,
+        null,
+        -38.13653436673274,
+        -26.33965198548585,
+        -3.748557686115375,
+        -0.3414619204502749
+      ],
+      "regular": false,
+      "ok": true,
+      "collapse_fraction": 0.5320789840458306,
+      "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles",
+      "forward_ms": 0.007060998541419394,
+      "step": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      },
+      "edited": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      }
+    },
+    {
+      "x": [
+        8,
+        0.5774618331944513,
+        2.2271471884342184,
+        -22.078668405062615,
+        -37.920777217603074,
+        51.774285909001904,
+        2.628352258551467,
+        0.36970902908529624
+      ],
+      "regular": true,
+      "ok": true,
+      "expected_dh": 15.13607014740306,
+      "forward_ms": 1.5679309999541147,
+      "mesh_mm3": 87.40502814679185,
+      "vertices": 664,
+      "triangles": 1324,
+      "mesh_rel": 4.440892098500626e-16,
+      "dh": 15.136070147403071,
+      "dh_rel": 6.661338147750939e-16,
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16
+      },
+      "edited": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16
+      }
+    },
+    {
+      "x": [
+        8,
+        0.5774618331944513,
+        2.2271471884342184,
+        170.34721662997043,
+        -37.920777217603074,
+        51.774285909001904,
+        2.628352258551467,
+        0.36970902908529624
+      ],
+      "regular": true,
+      "ok": true,
+      "expected_dh": 7.101283759410085,
+      "forward_ms": 1.478255999245448,
+      "mesh_mm3": 41.00720337742934,
+      "vertices": 664,
+      "triangles": 1324,
+      "mesh_rel": 4.440892098500626e-16,
+      "dh": 7.10128375941009,
+      "dh_rel": 6.661338147750939e-16,
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 4.440892098500626e-16
+      },
+      "edited": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 4.440892098500626e-16
+      }
+    },
+    {
+      "x": [
+        8,
+        0.5774618331944513,
+        2.2271471884342184,
+        180.0,
+        -37.920777217603074,
+        51.774285909001904,
+        2.628352258551467,
+        0.36970902908529624
+      ],
+      "regular": false,
+      "ok": true,
+      "collapse_fraction": 0.30987120872078683,
+      "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles",
+      "forward_ms": 0.0077620006777578965,
+      "step": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      },
+      "edited": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      }
+    },
+    {
+      "x": [
+        8,
+        0.5774618331944513,
+        2.2271471884342184,
+        null,
+        -37.920777217603074,
+        51.774285909001904,
+        2.628352258551467,
+        0.36970902908529624
+      ],
+      "regular": false,
+      "ok": true,
+      "collapse_fraction": 0.30987120872078683,
+      "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles",
+      "forward_ms": 0.007200998879852705,
+      "step": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      },
+      "edited": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      }
+    },
+    {
+      "x": [
+        5,
+        3.9284689009207154,
+        2.264323509701709,
+        -4.615329306393733,
+        -52.17160255225942,
+        22.52490798590881,
+        -3.419656697398426,
+        -3.3251406216382593
+      ],
+      "regular": true,
+      "ok": true,
+      "expected_dh": 615.292471500615,
+      "forward_ms": 0.9199859996442683,
+      "mesh_mm3": 24171.573392608116,
+      "vertices": 415,
+      "triangles": 826,
+      "mesh_rel": 0.0,
+      "dh": 615.2924715006152,
+      "dh_rel": 4.440892098500626e-16,
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 1.1102230246251565e-16
+      },
+      "edited": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 1.1102230246251565e-16
+      }
+    },
+    {
+      "x": [
+        5,
+        3.9284689009207154,
+        2.264323509701709,
+        168.60723761639923,
+        -52.17160255225942,
+        22.52490798590881,
+        -3.419656697398426,
+        -3.3251406216382593
+      ],
+      "regular": true,
+      "ok": true,
+      "expected_dh": 286.75881236618574,
+      "forward_ms": 0.8468459982395871,
+      "mesh_mm3": 11265.230764455198,
+      "vertices": 415,
+      "triangles": 826,
+      "mesh_rel": 2.220446049250313e-16,
+      "dh": 286.7588123661858,
+      "dh_rel": 2.220446049250313e-16,
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16
+      },
+      "edited": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16
+      }
+    },
+    {
+      "x": [
+        5,
+        3.9284689009207154,
+        2.264323509701709,
+        180.0,
+        -52.17160255225942,
+        22.52490798590881,
+        -3.419656697398426,
+        -3.3251406216382593
+      ],
+      "regular": false,
+      "ok": true,
+      "collapse_fraction": 0.3063421860694742,
+      "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles",
+      "forward_ms": 0.007140999514376745,
+      "step": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      },
+      "edited": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      }
+    },
+    {
+      "x": [
+        5,
+        3.9284689009207154,
+        2.264323509701709,
+        null,
+        -52.17160255225942,
+        22.52490798590881,
+        -3.419656697398426,
+        -3.3251406216382593
+      ],
+      "regular": false,
+      "ok": true,
+      "collapse_fraction": 0.3063421860694742,
+      "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles",
+      "forward_ms": 0.011396999980206601,
+      "step": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      },
+      "edited": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      }
+    },
+    {
+      "x": [
+        5,
+        4.167507536893069,
+        1.1503080240351384,
+        68.14424274829918,
+        4.8950759210738255,
+        -21.26831846764518,
+        3.6120235068899325,
+        0.12710339195788656
+      ],
+      "regular": true,
+      "ok": true,
+      "expected_dh": 227.24189025321232,
+      "forward_ms": 0.9757889984030044,
+      "mesh_mm3": 9470.322903280901,
+      "vertices": 415,
+      "triangles": 826,
+      "mesh_rel": 2.220446049250313e-16,
+      "dh": 227.24189025321232,
+      "dh_rel": 0.0,
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 4.440892098500626e-16
+      },
+      "edited": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 6.661338147750939e-16
+      }
+    },
+    {
+      "x": [
+        5,
+        4.167507536893069,
+        1.1503080240351384,
+        174.2318589369511,
+        4.8950759210738255,
+        -21.26831846764518,
+        3.6120235068899325,
+        0.12710339195788656
+      ],
+      "regular": true,
+      "ok": true,
+      "expected_dh": 97.35125368517346,
+      "forward_ms": 0.9979629994631978,
+      "mesh_mm3": 4057.120834589497,
+      "vertices": 415,
+      "triangles": 826,
+      "mesh_rel": 4.440892098500626e-16,
+      "dh": 97.35125368517345,
+      "dh_rel": 1.1102230246251565e-16,
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 6.661338147750939e-16
+      },
+      "edited": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 6.661338147750939e-16
+      }
+    },
+    {
+      "x": [
+        5,
+        4.167507536893069,
+        1.1503080240351384,
+        180.0,
+        4.8950759210738255,
+        -21.26831846764518,
+        3.6120235068899325,
+        0.12710339195788656
+      ],
+      "regular": false,
+      "ok": true,
+      "collapse_fraction": 0.46504965280437377,
+      "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles",
+      "forward_ms": 0.0068999997893115506,
+      "step": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      },
+      "edited": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      }
+    },
+    {
+      "x": [
+        5,
+        4.167507536893069,
+        1.1503080240351384,
+        null,
+        4.8950759210738255,
+        -21.26831846764518,
+        3.6120235068899325,
+        0.12710339195788656
+      ],
+      "regular": false,
+      "ok": true,
+      "collapse_fraction": 0.46504965280437377,
+      "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles",
+      "forward_ms": 0.007500999345211312,
+      "step": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      },
+      "edited": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      }
+    },
+    {
+      "x": [
+        8,
+        0.588673570062954,
+        1.5033984905816429,
+        91.25515304887048,
+        -47.816179034995415,
+        13.044992578162692,
+        -0.9476187749098557,
+        -2.014868136952951
+      ],
+      "regular": true,
+      "ok": true,
+      "expected_dh": 6.326450125423883,
+      "forward_ms": 1.3573140004154993,
+      "mesh_mm3": 37.242139811585005,
+      "vertices": 664,
+      "triangles": 1324,
+      "mesh_rel": 0.0,
+      "dh": 6.326450125423882,
+      "dh_rel": 1.1102230246251565e-16,
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 0.0
+      },
+      "edited": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 4.440892098500626e-16
+      }
+    },
+    {
+      "x": [
+        8,
+        0.588673570062954,
+        1.5033984905816429,
+        171.27173500673476,
+        -47.816179034995415,
+        13.044992578162692,
+        -0.9476187749098557,
+        -2.014868136952951
+      ],
+      "regular": true,
+      "ok": true,
+      "expected_dh": 3.47801404217754,
+      "forward_ms": 1.2803779991372721,
+      "mesh_mm3": 20.47414942937739,
+      "vertices": 664,
+      "triangles": 1324,
+      "mesh_rel": 4.440892098500626e-16,
+      "dh": 3.4780140421775445,
+      "dh_rel": 1.3322676295501878e-15,
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 4.440892098500626e-16
+      },
+      "edited": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 6.661338147750939e-16
+      }
+    },
+    {
+      "x": [
+        8,
+        0.588673570062954,
+        1.5033984905816429,
+        180.0,
+        -47.816179034995415,
+        13.044992578162692,
+        -0.9476187749098557,
+        -2.014868136952951
+      ],
+      "regular": false,
+      "ok": true,
+      "collapse_fraction": 0.39945697968670535,
+      "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles",
+      "forward_ms": 0.007301001460291445,
+      "step": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      },
+      "edited": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      }
+    },
+    {
+      "x": [
+        8,
+        0.588673570062954,
+        1.5033984905816429,
+        null,
+        -47.816179034995415,
+        13.044992578162692,
+        -0.9476187749098557,
+        -2.014868136952951
+      ],
+      "regular": false,
+      "ok": true,
+      "collapse_fraction": 0.39945697968670535,
+      "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles",
+      "forward_ms": 0.006880000000819564,
+      "step": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      },
+      "edited": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      }
+    },
+    {
+      "x": [
+        7,
+        2.623502397782291,
+        1.9404612571417812,
+        -121.06488866391521,
+        4.502017777153725,
+        17.384044904514056,
+        -2.276021689916692,
+        3.005767142296529
+      ],
+      "regular": true,
+      "ok": true,
+      "expected_dh": 141.7864552473192,
+      "forward_ms": 1.1963420001848135,
+      "mesh_mm3": 3719.7710531439348,
+      "vertices": 581,
+      "triangles": 1158,
+      "mesh_rel": 2.220446049250313e-16,
+      "dh": 141.78645524731908,
+      "dh_rel": 7.771561172376096e-16,
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 3.3306690738754696e-16
+      },
+      "edited": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 4.440892098500626e-16
+      }
+    },
+    {
+      "x": [
+        7,
+        2.623502397782291,
+        1.9404612571417812,
+        173.1990146992936,
+        4.502017777153725,
+        17.384044904514056,
+        -2.276021689916692,
+        3.005767142296529
+      ],
+      "regular": true,
+      "ok": true,
+      "expected_dh": 106.92411975792368,
+      "forward_ms": 1.2595169991982402,
+      "mesh_mm3": 2805.1568456567343,
+      "vertices": 581,
+      "triangles": 1158,
+      "mesh_rel": 6.661338147750939e-16,
+      "dh": 106.92411975792373,
+      "dh_rel": 4.440892098500626e-16,
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 0.0
+      },
+      "edited": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 0.0
+      }
+    },
+    {
+      "x": [
+        7,
+        2.623502397782291,
+        1.9404612571417812,
+        180.0,
+        4.502017777153725,
+        17.384044904514056,
+        -2.276021689916692,
+        3.005767142296529
+      ],
+      "regular": false,
+      "ok": true,
+      "collapse_fraction": 0.3400826987844862,
+      "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles",
+      "forward_ms": 0.006991000191192143,
+      "step": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      },
+      "edited": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      }
+    },
+    {
+      "x": [
+        7,
+        2.623502397782291,
+        1.9404612571417812,
+        null,
+        4.502017777153725,
+        17.384044904514056,
+        -2.276021689916692,
+        3.005767142296529
+      ],
+      "regular": false,
+      "ok": true,
+      "collapse_fraction": 0.3400826987844862,
+      "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles",
+      "forward_ms": 0.00709100095264148,
+      "step": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      },
+      "edited": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      }
+    },
+    {
+      "x": [
+        7,
+        0.48432757052092196,
+        1.2682032293731857,
+        128.57002809400188,
+        47.90600252703348,
+        -58.793590248128034,
+        0.031170927011801908,
+        -2.904276464270353
+      ],
+      "regular": true,
+      "ok": true,
+      "expected_dh": 2.33345962194995,
+      "forward_ms": 1.2003680003545014,
+      "mesh_mm3": 11.301588296076881,
+      "vertices": 581,
+      "triangles": 1158,
+      "mesh_rel": 1.1102230246251565e-16,
+      "dh": 2.3334596219499493,
+      "dh_rel": 3.3306690738754696e-16,
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 3.3306690738754696e-16
+      },
+      "edited": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16
+      }
+    },
+    {
+      "x": [
+        7,
+        0.48432757052092196,
+        1.2682032293731857,
+        174.69263338281758,
+        47.90600252703348,
+        -58.793590248128034,
+        0.031170927011801908,
+        -2.904276464270353
+      ],
+      "regular": true,
+      "ok": true,
+      "expected_dh": 1.727415910670973,
+      "forward_ms": 1.6647570009808987,
+      "mesh_mm3": 8.366351512944584,
+      "vertices": 581,
+      "triangles": 1158,
+      "mesh_rel": 2.220446049250313e-16,
+      "dh": 1.7274159106709743,
+      "dh_rel": 6.661338147750939e-16,
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 4.440892098500626e-16
+      },
+      "edited": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 0.0
+      }
+    },
+    {
+      "x": [
+        7,
+        0.48432757052092196,
+        1.2682032293731857,
+        180.0,
+        47.90600252703348,
+        -58.793590248128034,
+        0.031170927011801908,
+        -2.904276464270353
+      ],
+      "regular": false,
+      "ok": true,
+      "collapse_fraction": 0.4408776017289898,
+      "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles",
+      "forward_ms": 0.007010999979684129,
+      "step": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      },
+      "edited": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      }
+    },
+    {
+      "x": [
+        7,
+        0.48432757052092196,
+        1.2682032293731857,
+        null,
+        47.90600252703348,
+        -58.793590248128034,
+        0.031170927011801908,
+        -2.904276464270353
+      ],
+      "regular": false,
+      "ok": true,
+      "collapse_fraction": 0.4408776017289898,
+      "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles",
+      "forward_ms": 0.006971000402700156,
+      "step": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      },
+      "edited": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      }
+    },
+    {
+      "x": [
+        4,
+        2.43025405505513,
+        0.8279226243532203,
+        96.18166984926509,
+        -40.211393845198046,
+        33.04659263035133,
+        -1.7329676919061745,
+        -3.8512487708762073
+      ],
+      "regular": true,
+      "ok": true,
+      "expected_dh": 37.71194831173569,
+      "forward_ms": 0.6562480011780281,
+      "mesh_mm3": 916.4961530862512,
+      "vertices": 332,
+      "triangles": 660,
+      "mesh_rel": 0.0,
+      "dh": 37.711948311735725,
+      "dh_rel": 8.881784197001252e-16,
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 1.1102230246251565e-16
+      },
+      "edited": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16
+      }
+    },
+    {
+      "x": [
+        4,
+        2.43025405505513,
+        0.8279226243532203,
+        172.50420008428495,
+        -40.211393845198046,
+        33.04659263035133,
+        -1.7329676919061745,
+        -3.8512487708762073
+      ],
+      "regular": true,
+      "ok": true,
+      "expected_dh": 20.425973071196296,
+      "forward_ms": 0.6604039990634192,
+      "mesh_mm3": 496.4030388472165,
+      "vertices": 332,
+      "triangles": 660,
+      "mesh_rel": 6.661338147750939e-16,
+      "dh": 20.425973071196257,
+      "dh_rel": 1.887379141862766e-15,
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 5.551115123125783e-16
+      },
+      "edited": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 0.0
+      }
+    },
+    {
+      "x": [
+        4,
+        2.43025405505513,
+        0.8279226243532203,
+        180.0,
+        -40.211393845198046,
+        33.04659263035133,
+        -1.7329676919061745,
+        -3.8512487708762073
+      ],
+      "regular": false,
+      "ok": true,
+      "collapse_fraction": 0.5470691082199571,
+      "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles",
+      "forward_ms": 0.00735100002202671,
+      "step": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      },
+      "edited": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      }
+    },
+    {
+      "x": [
+        4,
+        2.43025405505513,
+        0.8279226243532203,
+        null,
+        -40.211393845198046,
+        33.04659263035133,
+        -1.7329676919061745,
+        -3.8512487708762073
+      ],
+      "regular": false,
+      "ok": true,
+      "collapse_fraction": 0.5470691082199571,
+      "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles",
+      "forward_ms": 0.01752699972712435,
+      "step": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      },
+      "edited": {
+        "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+      }
+    }
+  ],
+  "peak_rss_kib": 691612
+}

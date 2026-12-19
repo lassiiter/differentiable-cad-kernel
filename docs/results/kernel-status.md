@@ -1,7 +1,7 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
-The [loft baseline](loft-sections.md) reproduces six invalid solids accepted despite collapsed sections.
+The [loft study](loft-sections.md) verifies rejection of collapsed sections, records regular twists and tracks remaining derivative failures.
 The [spline scale audit](spline-scales.md) checks the parameter scale fix, native derivatives and edited bicubic STEP solids.
 The [coaxial bore study](coaxial-difference.md) checks inward walls, complementary volumes and fitted STEP edits.
 The [coaxial cylinder study](coaxial-torus.md) checks curved trims and radius recovery from measured volume.

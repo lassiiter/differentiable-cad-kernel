@@ -3,7 +3,7 @@
 Resume on `codex/kernel-development` based on `61c2fb0c`. Check the latest
 remote branch, local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.6 matrix](../kernel-targets.md) and the latest results. Keep all
+the [v1.7 matrix](../kernel-targets.md) and the latest results. Keep all
 checkpoints on the dedicated branch until the owner authorizes a merge.
 
 ## Verified work
@@ -43,22 +43,34 @@ checkpoints on the dedicated branch until the owner authorizes a merge.
   110 with five CUDA skips. [Reproduction commands](spline-scales.md#reproduce).
   General surface trimming, singular frames and the public Python
   freeform API remain open.
+- [Round 7](loft-sections.md), kernel `d703a72a`. Eliminated all six
+  silent collapsed lofts and passed the off-center development tests.
+  Preserved 24/24 regular reserved inputs and refused 24/24 collapsed
+  ones before building or exporting a solid. Fixed pairing at large
+  translations. Rust passed 1,136 tests with four ignored. Python
+  passed 113 with five CUDA skips. All [25 rechecks](loft-sections/regressions.json)
+  matched. [Reproduction commands](loft-sections.md#reproduce).
 
 ## Next milestone
 
-Address invalid ruled lofts. Test winding and section collapse while
-preserving valid twists. Other priorities include off-axis cuts,
-general spline modeling, composed histories and multi-parameter recovery.
+Remove unnecessary local parameter probes for smooth ruled lofts.
+[Motion failures](loft-sections.md#remaining-limitations) use upper
+vertices (rx−ky, kx+ry) and base area 24 mm². Reproduce with
+`python scripts/probe_loft_motion.py target/loft/probes.json`. The
+[48 calls](loft-sections/probes.json) include 39 successful base builds,
+six subsequent derivative errors and six inaccurate gradients. Separate
+the three k = 0, r = 2 calls where planar sides can become bilinear.
+Keep refusing the nine initial singular or numerically unresolved calls.
 
-[Baseline and repro](loft-sections.md) at `31e418e3` yielded six
-correct controls and six silent invalid successes. Run
-`python scripts/validate_loft_sections.py target/loft/before.json`
-after making the directory. Freeze fresh cases and criteria before
-implementation. Start with open stacks of parallel convex polygon
-sections. Inspect the signed area and local side orientation over each
-full interval, including interior repeated roots, unequal scales,
-opposed winding, off-center collapses and true quarter twists.
-Preserve vertex correspondence and check errors on build and export,
-gradients and edited STEP for valid cases. Keep valid closed and
-nonparallel lofts in regression coverage. The minimum safety gate is
-zero silent invalid successes and preservation of all controls.
+1. Trace `dcad-core/src/seed.rs` and `seed/revolve.rs`, the sketch
+   frame normalization, winding, side corner ordering, cap motion and
+   fresh versus frozen tessellation. Preserve public compatibility.
+2. Freeze a new seed for height, pose, scale and twist derivatives
+   before implementation. Test all three probe sizes and both signs.
+   Require zero local probes for supported smooth cases, absolute volume
+   gradient error below 1e-6 on all 36 smooth calls, and validation of
+   split normals and vertex motion against fresh and frozen differences.
+   Reject undefined changes explicitly. Preserve the collapse guard.
+3. Check STEP after edits, regression suites and multi-parameter cost.
+   Subsequent priorities include general curved cuts, freeform authoring,
+   composed histories and recovery with multiple unknown dimensions.

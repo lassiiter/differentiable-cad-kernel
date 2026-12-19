@@ -1,0 +1,1224 @@
+{
+  "revision": "d703a72ac12fd0dc231bdfa4bee23087a3dce87b",
+  "sha256": "471826a2282f2fcb721f14cbaa2823bb98a8f36a0f15e716055fa818f6cc7c77",
+  "rows": [
+    {
+      "r": 2.0,
+      "k": 0.0,
+      "probe_h": 0.0001,
+      "expected_mm3": 560.0,
+      "expected_grad": [
+        400.0,
+        0.0,
+        56.0
+      ],
+      "vertices": 8,
+      "census": {
+        "plane": 6,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 0,
+        "bspline": 0
+      },
+      "volume_mm3": 560.0,
+      "outcome": "TopologyChangedError",
+      "error": "topology changed (expected TopoSig { vertices: 8, edges: 12, faces: 6, loops: 6, connectivity_hash: 10316307534581275877 }, actual TopoSig { vertices: 8, edges: 12, faces: 6, loops: 6, connectivity_hash: 12980284614270765861 }): local_probe node[0] param[1]"
+    },
+    {
+      "r": 2.0,
+      "k": 0.0,
+      "probe_h": 1e-06,
+      "expected_mm3": 560.0,
+      "expected_grad": [
+        400.0,
+        0.0,
+        56.0
+      ],
+      "vertices": 8,
+      "census": {
+        "plane": 6,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 0,
+        "bspline": 0
+      },
+      "volume_mm3": 560.0,
+      "outcome": "TopologyChangedError",
+      "error": "topology changed (expected TopoSig { vertices: 8, edges: 12, faces: 6, loops: 6, connectivity_hash: 10316307534581275877 }, actual TopoSig { vertices: 8, edges: 12, faces: 6, loops: 6, connectivity_hash: 12980284614270765861 }): local_probe node[0] param[1]"
+    },
+    {
+      "r": 2.0,
+      "k": 0.0,
+      "probe_h": 1e-08,
+      "expected_mm3": 560.0,
+      "expected_grad": [
+        400.0,
+        0.0,
+        56.0
+      ],
+      "vertices": 8,
+      "census": {
+        "plane": 6,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 0,
+        "bspline": 0
+      },
+      "volume_mm3": 560.0,
+      "outcome": "TopologyChangedError",
+      "error": "topology changed (expected TopoSig { vertices: 8, edges: 12, faces: 6, loops: 6, connectivity_hash: 10316307534581275877 }, actual TopoSig { vertices: 8, edges: 12, faces: 6, loops: 6, connectivity_hash: 12980284614270765861 }): local_probe node[0] param[1]"
+    },
+    {
+      "r": 2.0,
+      "k": 1e-07,
+      "probe_h": 0.0001,
+      "expected_mm3": 560.0000000000008,
+      "expected_grad": [
+        400.0,
+        1.6e-05,
+        56.00000000000008
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 560.0000000000008,
+      "gradient": [
+        400.0000000002221,
+        1.599988902256655e-05,
+        56.00000000000007
+      ],
+      "absolute_error": 2.2208723748917691e-10,
+      "outcome": "pass"
+    },
+    {
+      "r": 2.0,
+      "k": 1e-07,
+      "probe_h": 1e-06,
+      "expected_mm3": 560.0000000000008,
+      "expected_grad": [
+        400.0,
+        1.6e-05,
+        56.00000000000008
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 560.0000000000008,
+      "gradient": [
+        399.99999999259853,
+        1.6022204498256087e-05,
+        56.00000000000007
+      ],
+      "absolute_error": 2.2204498256088115e-08,
+      "outcome": "pass"
+    },
+    {
+      "r": 2.0,
+      "k": 1e-07,
+      "probe_h": 1e-08,
+      "expected_mm3": 560.0000000000008,
+      "expected_grad": [
+        400.0,
+        1.6e-05,
+        56.00000000000008
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 560.0000000000008,
+      "gradient": [
+        400.00000000000006,
+        1.4889777126825265e-05,
+        56.00000000000007
+      ],
+      "absolute_error": 1.1102228731747338e-06,
+      "outcome": "inaccurate"
+    },
+    {
+      "r": 2.0,
+      "k": 1e-06,
+      "probe_h": 0.0001,
+      "expected_mm3": 560.00000000008,
+      "expected_grad": [
+        400.0,
+        0.00015999999999999999,
+        56.000000000008
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 560.0000000000799,
+      "gradient": [
+        400.0000000002221,
+        0.0001600000000010482,
+        56.00000000000801
+      ],
+      "absolute_error": 2.2208723748917691e-10,
+      "outcome": "pass"
+    },
+    {
+      "r": 2.0,
+      "k": 1e-06,
+      "probe_h": 1e-06,
+      "expected_mm3": 560.00000000008,
+      "expected_grad": [
+        400.0,
+        0.00015999999999999999,
+        56.000000000008
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 560.0000000000799,
+      "outcome": "TopologyChangedError",
+      "error": "topology changed (expected TopoSig { vertices: 8, edges: 12, faces: 6, loops: 6, connectivity_hash: 12980284614270765861 }, actual TopoSig { vertices: 8, edges: 12, faces: 6, loops: 6, connectivity_hash: 10316307534581275877 }): local_probe node[0] param[1]"
+    },
+    {
+      "r": 2.0,
+      "k": 1e-06,
+      "probe_h": 1e-08,
+      "expected_mm3": 560.00000000008,
+      "expected_grad": [
+        400.0,
+        0.00015999999999999999,
+        56.000000000008
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 560.0000000000799,
+      "gradient": [
+        400.00000000000006,
+        0.00016222044569502714,
+        56.00000000000801
+      ],
+      "absolute_error": 2.220445695027152e-06,
+      "outcome": "inaccurate"
+    },
+    {
+      "r": 2.0,
+      "k": 1e-05,
+      "probe_h": 0.0001,
+      "expected_mm3": 560.000000008,
+      "expected_grad": [
+        400.0,
+        0.0016,
+        56.0000000008
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 560.000000008,
+      "gradient": [
+        400.0000000002222,
+        0.001599999888945547,
+        56.000000000799986
+      ],
+      "absolute_error": 2.2220092432689853e-10,
+      "outcome": "pass"
+    },
+    {
+      "r": 2.0,
+      "k": 1e-05,
+      "probe_h": 1e-06,
+      "expected_mm3": 560.000000008,
+      "expected_grad": [
+        400.0,
+        0.0016,
+        56.0000000008
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 560.000000008,
+      "gradient": [
+        399.99999998149633,
+        0.0016000000000886416,
+        56.000000000799986
+      ],
+      "absolute_error": 1.8503669707570225e-08,
+      "outcome": "pass"
+    },
+    {
+      "r": 2.0,
+      "k": 1e-05,
+      "probe_h": 1e-08,
+      "expected_mm3": 560.000000008,
+      "expected_grad": [
+        400.0,
+        0.0016,
+        56.0000000008
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 560.000000008,
+      "gradient": [
+        400.0000000000001,
+        0.0015988897701930682,
+        56.000000000799986
+      ],
+      "absolute_error": 1.1102298069318606e-06,
+      "outcome": "inaccurate"
+    },
+    {
+      "r": 2.0,
+      "k": 0.0001,
+      "probe_h": 0.0001,
+      "expected_mm3": 560.0000008,
+      "expected_grad": [
+        400.0,
+        0.016,
+        56.00000008
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 560.0000008,
+      "outcome": "TopologyChangedError",
+      "error": "topology changed (expected TopoSig { vertices: 8, edges: 12, faces: 6, loops: 6, connectivity_hash: 12980284614270765861 }, actual TopoSig { vertices: 8, edges: 12, faces: 6, loops: 6, connectivity_hash: 10316307534581275877 }): local_probe node[0] param[1]"
+    },
+    {
+      "r": 2.0,
+      "k": 0.0001,
+      "probe_h": 1e-06,
+      "expected_mm3": 560.0000008,
+      "expected_grad": [
+        400.0,
+        0.016,
+        56.00000008
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 560.0000008,
+      "gradient": [
+        400.00000000370113,
+        0.015999999999351644,
+        56.00000008000004
+      ],
+      "absolute_error": 3.7011318454460707e-09,
+      "outcome": "pass"
+    },
+    {
+      "r": 2.0,
+      "k": 0.0001,
+      "probe_h": 1e-08,
+      "expected_mm3": 560.0000008,
+      "expected_grad": [
+        400.0,
+        0.016,
+        56.00000008
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 560.0000008,
+      "gradient": [
+        400.00000000000006,
+        0.015998889887058,
+        56.00000008000004
+      ],
+      "absolute_error": 1.1101129420015843e-06,
+      "outcome": "inaccurate"
+    },
+    {
+      "r": 2.0,
+      "k": 0.01,
+      "probe_h": 0.0001,
+      "expected_mm3": 560.008,
+      "expected_grad": [
+        400.0,
+        1.6,
+        56.0008
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 560.0080000000002,
+      "gradient": [
+        400.00000000033344,
+        1.6000000001111871,
+        56.0008
+      ],
+      "absolute_error": 3.334434950374998e-10,
+      "outcome": "pass"
+    },
+    {
+      "r": 2.0,
+      "k": 0.01,
+      "probe_h": 1e-06,
+      "expected_mm3": 560.008,
+      "expected_grad": [
+        400.0,
+        1.6,
+        56.0008
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 560.0080000000002,
+      "gradient": [
+        400.0000000037304,
+        1.5999999999288121,
+        56.0008
+      ],
+      "absolute_error": 3.730406206159387e-09,
+      "outcome": "pass"
+    },
+    {
+      "r": 2.0,
+      "k": 0.01,
+      "probe_h": 1e-08,
+      "expected_mm3": 560.008,
+      "expected_grad": [
+        400.0,
+        1.6,
+        56.0008
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 560.0080000000002,
+      "gradient": [
+        400.0,
+        1.5999989007867512,
+        56.0008
+      ],
+      "absolute_error": 1.0992132488674144e-06,
+      "outcome": "inaccurate"
+    },
+    {
+      "r": 2.0,
+      "k": 0.1,
+      "probe_h": 0.0001,
+      "expected_mm3": 560.8,
+      "expected_grad": [
+        400.0,
+        16.0,
+        56.08
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 560.8,
+      "gradient": [
+        400.00000000021623,
+        16.000000000111815,
+        56.08000000000001
+      ],
+      "absolute_error": 2.162323653465137e-10,
+      "outcome": "pass"
+    },
+    {
+      "r": 2.0,
+      "k": 0.1,
+      "probe_h": 1e-06,
+      "expected_mm3": 560.8,
+      "expected_grad": [
+        400.0,
+        16.0,
+        56.08
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 560.8,
+      "gradient": [
+        399.9999999920064,
+        15.999999988453748,
+        56.08000000000001
+      ],
+      "absolute_error": 1.154625195454173e-08,
+      "outcome": "pass"
+    },
+    {
+      "r": 2.0,
+      "k": 0.1,
+      "probe_h": 1e-08,
+      "expected_mm3": 560.8,
+      "expected_grad": [
+        400.0,
+        16.0,
+        56.08
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 560.8,
+      "gradient": [
+        400.0000000000001,
+        15.999998830565112,
+        56.08000000000001
+      ],
+      "absolute_error": 1.1694348884816463e-06,
+      "outcome": "inaccurate"
+    },
+    {
+      "r": 2.0,
+      "k": 0.5,
+      "probe_h": 0.0001,
+      "expected_mm3": 580.0,
+      "expected_grad": [
+        400.0,
+        80.0,
+        58.0
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 580.0000000000001,
+      "gradient": [
+        400.0000000000962,
+        79.99999999994085,
+        58.00000000000001
+      ],
+      "absolute_error": 9.617906471248716e-11,
+      "outcome": "pass"
+    },
+    {
+      "r": 2.0,
+      "k": 0.5,
+      "probe_h": 1e-06,
+      "expected_mm3": 580.0,
+      "expected_grad": [
+        400.0,
+        80.0,
+        58.0
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 580.0000000000001,
+      "gradient": [
+        400.00000000518105,
+        79.99999998001604,
+        58.00000000000001
+      ],
+      "absolute_error": 1.9983957599833957e-08,
+      "outcome": "pass"
+    },
+    {
+      "r": 2.0,
+      "k": 0.5,
+      "probe_h": 1e-08,
+      "expected_mm3": 580.0,
+      "expected_grad": [
+        400.0,
+        80.0,
+        58.0
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 580.0000000000001,
+      "gradient": [
+        399.99999999999994,
+        80.00000088817848,
+        58.00000000000001
+      ],
+      "absolute_error": 8.881784765435441e-07,
+      "outcome": "pass"
+    },
+    {
+      "r": -2.0,
+      "k": 0.0,
+      "probe_h": 0.0001,
+      "expected_mm3": 240.0,
+      "expected_grad": [
+        -240.0,
+        0.0,
+        24.0
+      ],
+      "outcome": "CadBuildError",
+      "error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+    },
+    {
+      "r": -2.0,
+      "k": 0.0,
+      "probe_h": 1e-06,
+      "expected_mm3": 240.0,
+      "expected_grad": [
+        -240.0,
+        0.0,
+        24.0
+      ],
+      "outcome": "CadBuildError",
+      "error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+    },
+    {
+      "r": -2.0,
+      "k": 0.0,
+      "probe_h": 1e-08,
+      "expected_mm3": 240.0,
+      "expected_grad": [
+        -240.0,
+        0.0,
+        24.0
+      ],
+      "outcome": "CadBuildError",
+      "error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+    },
+    {
+      "r": -2.0,
+      "k": 1e-07,
+      "probe_h": 0.0001,
+      "expected_mm3": 240.00000000000082,
+      "expected_grad": [
+        -240.0,
+        1.6e-05,
+        24.00000000000008
+      ],
+      "outcome": "CadBuildError",
+      "error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+    },
+    {
+      "r": -2.0,
+      "k": 1e-07,
+      "probe_h": 1e-06,
+      "expected_mm3": 240.00000000000082,
+      "expected_grad": [
+        -240.0,
+        1.6e-05,
+        24.00000000000008
+      ],
+      "outcome": "CadBuildError",
+      "error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+    },
+    {
+      "r": -2.0,
+      "k": 1e-07,
+      "probe_h": 1e-08,
+      "expected_mm3": 240.00000000000082,
+      "expected_grad": [
+        -240.0,
+        1.6e-05,
+        24.00000000000008
+      ],
+      "outcome": "CadBuildError",
+      "error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+    },
+    {
+      "r": -2.0,
+      "k": 1e-06,
+      "probe_h": 0.0001,
+      "expected_mm3": 240.00000000008,
+      "expected_grad": [
+        -240.0,
+        0.00015999999999999999,
+        24.000000000008
+      ],
+      "outcome": "CadBuildError",
+      "error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+    },
+    {
+      "r": -2.0,
+      "k": 1e-06,
+      "probe_h": 1e-06,
+      "expected_mm3": 240.00000000008,
+      "expected_grad": [
+        -240.0,
+        0.00015999999999999999,
+        24.000000000008
+      ],
+      "outcome": "CadBuildError",
+      "error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+    },
+    {
+      "r": -2.0,
+      "k": 1e-06,
+      "probe_h": 1e-08,
+      "expected_mm3": 240.00000000008,
+      "expected_grad": [
+        -240.0,
+        0.00015999999999999999,
+        24.000000000008
+      ],
+      "outcome": "CadBuildError",
+      "error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+    },
+    {
+      "r": -2.0,
+      "k": 1e-05,
+      "probe_h": 0.0001,
+      "expected_mm3": 240.000000008,
+      "expected_grad": [
+        -240.0,
+        0.0016,
+        24.0000000008
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 240.00000000800006,
+      "gradient": [
+        -240.00000000013324,
+        0.0015999999334042059,
+        24.00000000079997
+      ],
+      "absolute_error": 1.3324097380973399e-10,
+      "outcome": "pass"
+    },
+    {
+      "r": -2.0,
+      "k": 1e-05,
+      "probe_h": 1e-06,
+      "expected_mm3": 240.000000008,
+      "expected_grad": [
+        -240.0,
+        0.0016,
+        24.0000000008
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 240.00000000800006,
+      "gradient": [
+        -239.99999998889777,
+        0.0016000000001028525,
+        24.00000000079997
+      ],
+      "absolute_error": 1.1102230246251565e-08,
+      "outcome": "pass"
+    },
+    {
+      "r": -2.0,
+      "k": 1e-05,
+      "probe_h": 1e-08,
+      "expected_mm3": 240.000000008,
+      "expected_grad": [
+        -240.0,
+        0.0016,
+        24.0000000008
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 240.00000000800006,
+      "gradient": [
+        -240.00000000000003,
+        0.0015993338594419981,
+        24.00000000079997
+      ],
+      "absolute_error": 6.661405580019476e-07,
+      "outcome": "pass"
+    },
+    {
+      "r": -2.0,
+      "k": 0.0001,
+      "probe_h": 0.0001,
+      "expected_mm3": 240.0000008,
+      "expected_grad": [
+        -240.0,
+        0.016,
+        24.00000008
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 240.00000079999998,
+      "outcome": "CadBuildError",
+      "error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+    },
+    {
+      "r": -2.0,
+      "k": 0.0001,
+      "probe_h": 1e-06,
+      "expected_mm3": 240.0000008,
+      "expected_grad": [
+        -240.0,
+        0.016,
+        24.00000008
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 240.00000079999998,
+      "gradient": [
+        -240.0000000022207,
+        0.015999999999277037,
+        24.00000007999999
+      ],
+      "absolute_error": 2.2207018446351867e-09,
+      "outcome": "pass"
+    },
+    {
+      "r": -2.0,
+      "k": 0.0001,
+      "probe_h": 1e-08,
+      "expected_mm3": 240.0000008,
+      "expected_grad": [
+        -240.0,
+        0.016,
+        24.00000008
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 240.00000079999998,
+      "gradient": [
+        -239.99999999999997,
+        0.015999333976193242,
+        24.00000007999999
+      ],
+      "absolute_error": 6.660238067585089e-07,
+      "outcome": "pass"
+    },
+    {
+      "r": -2.0,
+      "k": 0.01,
+      "probe_h": 0.0001,
+      "expected_mm3": 240.008,
+      "expected_grad": [
+        -240.0,
+        1.6,
+        24.0008
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 240.00799999999992,
+      "gradient": [
+        -240.00000000020015,
+        1.6000000000667356,
+        24.000800000000005
+      ],
+      "absolute_error": 2.0014567780890502e-10,
+      "outcome": "pass"
+    },
+    {
+      "r": -2.0,
+      "k": 0.01,
+      "probe_h": 1e-06,
+      "expected_mm3": 240.008,
+      "expected_grad": [
+        -240.0,
+        1.6,
+        24.0008
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 240.00799999999992,
+      "gradient": [
+        -240.0000000022501,
+        1.5999999999287375,
+        24.000800000000005
+      ],
+      "absolute_error": 2.2500898921862245e-09,
+      "outcome": "pass"
+    },
+    {
+      "r": -2.0,
+      "k": 0.01,
+      "probe_h": 1e-08,
+      "expected_mm3": 240.008,
+      "expected_grad": [
+        -240.0,
+        1.6,
+        24.0008
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 240.00799999999992,
+      "gradient": [
+        -240.00000000000003,
+        1.5999993448758758,
+        24.000800000000005
+      ],
+      "absolute_error": 6.551241242824801e-07,
+      "outcome": "pass"
+    },
+    {
+      "r": -2.0,
+      "k": 0.1,
+      "probe_h": 0.0001,
+      "expected_mm3": 240.79999999999998,
+      "expected_grad": [
+        -240.0,
+        16.0,
+        24.08
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 240.80000000000004,
+      "gradient": [
+        -240.00000000012733,
+        16.000000000067313,
+        24.080000000000013
+      ],
+      "absolute_error": 1.2732925824820995e-10,
+      "outcome": "pass"
+    },
+    {
+      "r": -2.0,
+      "k": 0.1,
+      "probe_h": 1e-06,
+      "expected_mm3": 240.79999999999998,
+      "expected_grad": [
+        -240.0,
+        16.0,
+        24.08
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 240.80000000000004,
+      "gradient": [
+        -239.99999999496703,
+        15.999999992894555,
+        24.080000000000013
+      ],
+      "absolute_error": 7.105445121169396e-09,
+      "outcome": "pass"
+    },
+    {
+      "r": -2.0,
+      "k": 0.1,
+      "probe_h": 1e-08,
+      "expected_mm3": 240.79999999999998,
+      "expected_grad": [
+        -240.0,
+        16.0,
+        24.08
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 240.80000000000004,
+      "gradient": [
+        -240.00000000000003,
+        15.999999274654275,
+        24.080000000000013
+      ],
+      "absolute_error": 7.253457248168615e-07,
+      "outcome": "pass"
+    },
+    {
+      "r": -2.0,
+      "k": 0.5,
+      "probe_h": 0.0001,
+      "expected_mm3": 260.0,
+      "expected_grad": [
+        -240.0,
+        80.0,
+        26.0
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 260.00000000000006,
+      "gradient": [
+        -240.0000000000518,
+        79.99999999994071,
+        26.000000000000078
+      ],
+      "absolute_error": 5.928768587182276e-11,
+      "outcome": "pass"
+    },
+    {
+      "r": -2.0,
+      "k": 0.5,
+      "probe_h": 1e-06,
+      "expected_mm3": 260.0,
+      "expected_grad": [
+        -240.0,
+        80.0,
+        26.0
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 260.00000000000006,
+      "gradient": [
+        -240.00000000370076,
+        79.9999999888977,
+        26.000000000000078
+      ],
+      "absolute_error": 1.1102301300525141e-08,
+      "outcome": "pass"
+    },
+    {
+      "r": -2.0,
+      "k": 0.5,
+      "probe_h": 1e-08,
+      "expected_mm3": 260.0,
+      "expected_grad": [
+        -240.0,
+        80.0,
+        26.0
+      ],
+      "vertices": 332,
+      "census": {
+        "plane": 2,
+        "cylinder": 0,
+        "sphere": 0,
+        "cone": 0,
+        "torus": 0,
+        "bilinear": 4,
+        "bspline": 0
+      },
+      "volume_mm3": 260.00000000000006,
+      "gradient": [
+        -239.99999999999997,
+        80.00000044408912,
+        26.000000000000078
+      ],
+      "absolute_error": 4.440891245849343e-07,
+      "outcome": "pass"
+    }
+  ]
+}

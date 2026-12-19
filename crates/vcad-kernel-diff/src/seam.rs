@@ -741,6 +741,8 @@ pub(crate) enum RowSource {
         /// Unit direction the implicit rows left unconstrained.
         direction: Vec3,
     },
+    /// Coordinate of a material point at a nearly straight sketch corner.
+    Prism { point: crate::prism::Station, direction: Vec3 },
     /// A zero of the weighted sum of two plane equations.
     Station { terms: [(usize, f64); 2] },
     /// Circular trim phase follows the axis line. Axial spin is gauge.
@@ -1090,11 +1092,25 @@ pub(crate) fn assemble_vertex_rows(
     brep: &BRepSolid,
     vertex: VertexId,
     station: Option<f64>,
+    line_prism: bool,
     incident: &BTreeSet<usize>,
     seeding: &ParamSeeding,
     x: &Point3,
 ) -> Result<Vec<(RowSource, ConstraintRow)>, DiffError> {
     let mut rows = Vec::new();
+    if line_prism {
+        if let Some(point) = crate::prism::Station::resolve(brep, incident, *x) {
+            let v = point.motion(seeding);
+            // Use the well-conditioned coordinates first. All incident
+            // support rows below still enforce consistency in both modes.
+            for direction in [Vec3::x(), Vec3::y(), Vec3::z()] {
+                rows.push((
+                    RowSource::Prism { point, direction },
+                    ConstraintRow { gradient: direction, rhs: direction.dot(v) },
+                ));
+            }
+        }
+    }
     partial_turn_rows(brep, vertex, station, seeding, x, &mut rows);
     // A point on the roof and one wall can still slide along the
     // intersection. Its signed distances to the other two (opposing)
@@ -1240,7 +1256,7 @@ pub fn evaluate_with_sensitivity(
                 let (vid, x, station) = recipe.vertex_sample(brep, &ci)?;
                 anchor_check(i, &x, &plan.base_positions[i])?;
                 let incident = vertex_incident_surfaces(brep, &ctx, vid, &x);
-                let rows: Vec<ConstraintRow> = assemble_vertex_rows(brep, vid, station, &incident, seeding, &x)?
+                let rows: Vec<ConstraintRow> = assemble_vertex_rows(brep, vid, station, plan.line_prism, &incident, seeding, &x)?
                     .into_iter()
                     .map(|(_, row)| row)
                     .collect();

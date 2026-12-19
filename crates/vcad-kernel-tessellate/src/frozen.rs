@@ -926,6 +926,10 @@ impl RingRay {
 /// the topology signature of the B-rep the plan was captured from.
 #[derive(Debug, Clone)]
 pub struct FrozenPlan {
+    /// Opt in only for a direct line extrusion (possibly affinely transformed)
+    /// whose plane translation seeds retain the full motion of the origins.
+    /// Its last two planes anchor the bottom and top caps, respectively.
+    pub line_prism: bool,
     axial_grid: Option<crate::axial_grid::Grid>,
     /// Signature of the capture-time B-rep; enforced on every evaluation.
     pub signature: TopologySignature,
@@ -2127,6 +2131,7 @@ fn capture_plan_inner(
             });
         }
         return Ok(FrozenPlan {
+            line_prism: false,
             axial_grid: Some(grid),
             bore_stations: Vec::new(),
             opening_directions: HashMap::new(),
@@ -2703,6 +2708,7 @@ fn capture_plan_inner(
         });
     }
     let plan = FrozenPlan {
+        line_prism: false,
         axial_grid: None,
         bore_stations: stations.unwrap_or_default(),
         opening_directions,

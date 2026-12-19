@@ -46,6 +46,7 @@ mod optimize;
 mod band;
 mod rim;
 mod slide;
+mod prism;
 mod seam;
 mod second_order;
 mod synthesize;

@@ -210,6 +210,7 @@ fn acceleration_row(
     let omega = |i| angular(vel.get(i));
     let alpha = |i| angular(acc.get(i));
     let rhs = match source {
+        RowSource::Prism { point, direction } => direction.dot(point.motion(acc)),
         RowSource::Station { terms } => {
             let mut rhs = 0.;
             for (i, weight) in terms {
@@ -367,7 +368,7 @@ pub fn evaluate_with_second_derivative(
                 let (vid, x, station) = recipe.vertex_sample(brep, &ci)?;
                 anchor_check(i, &x, &plan.base_positions[i])?;
                 let incident = vertex_incident_surfaces(brep, &ctx, vid, &x);
-                let rows = assemble_vertex_rows(brep, vid, station, &incident, vel, &x)?;
+                let rows = assemble_vertex_rows(brep, vid, station, plan.line_prism, &incident, vel, &x)?;
                 let rows1: Vec<_> = rows.iter().map(|(_, row)| *row).collect();
                 let xdot = solve_vertex_velocity(&rows1)?;
                 let rows2 = rows

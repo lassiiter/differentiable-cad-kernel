@@ -1,7 +1,63 @@
 //! First variation of planar extrusions with line-only outer and inner loops.
 
 use super::{eval_vec3_dual, line_loop, sketch_frame, BRepSolid, DVec3, Plane, SurfDeriv};
-use crate::{Expr, HoleLoopSpec, ProfileSpec};
+use super::{CoreError, ParamSeeding, SurfaceSeed};
+use crate::{Expr, HoleLoopSpec, NodeOp, ProfileSpec, Program, SegmentSpec};
+
+/// Only these transforms preserve the wall and cap reference points.
+/// In particular, a planar Boolean or a faceted arc is not a sketch loop.
+pub(crate) fn line_prism(program: &Program, mut node: usize) -> bool {
+    let lines = |segments: &[SegmentSpec]| {
+        segments
+            .iter()
+            .all(|s| matches!(s, SegmentSpec::Line { .. }))
+    };
+    loop {
+        match &program.spec().nodes[node] {
+            NodeOp::Translate { target, .. }
+            | NodeOp::Rotate { target, .. }
+            | NodeOp::RotateAxis { target, .. }
+            | NodeOp::Scale { target, .. }
+            | NodeOp::Mirror { target, .. } => node = *target,
+            NodeOp::Extrude { profile, holes, .. } => {
+                return lines(&profile.segments) && holes.iter().all(|h| lines(&h.segments))
+            }
+            _ => return false,
+        }
+    }
+}
+
+/// Numerical synthesis measures only the normal component. For an intact
+/// line prism the builders preserve surface order, so the same two builds
+/// also give the tangential motion of each material reference point.
+pub(crate) fn restore_tangents(
+    base: &BRepSolid,
+    plus: &BRepSolid,
+    minus: &BRepSolid,
+    h: f64,
+    seeds: &mut ParamSeeding,
+) -> Result<(), CoreError> {
+    for i in 0..base.geometry.surfaces.len() {
+        let [a, b, c] = [base, plus, minus].map(|solid| {
+            solid
+                .geometry
+                .surfaces
+                .get(i)?
+                .as_any()
+                .downcast_ref::<Plane>()
+        });
+        let (Some(a), Some(b), Some(c)) = (a, b, c) else {
+            return Err(CoreError::Diff(
+                "line prism lost a plane during numerical synthesis".into(),
+            ));
+        };
+        let n = *a.normal_dir.as_ref();
+        let v = (b.origin - c.origin) / (2. * h);
+        let velocity = v - n * n.dot(v);
+        seeds.seed(i, SurfaceSeed::Translate { velocity });
+    }
+    Ok(())
+}
 
 pub(super) fn derivatives(
     profile: &ProfileSpec,

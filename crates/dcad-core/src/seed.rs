@@ -45,7 +45,7 @@ use crate::error::CoreError;
 use crate::expr::eval_vec3_dual;
 use crate::program::{panic_message, NodeOp, Program};
 
-mod extrude;
+pub(crate) mod extrude;
 mod loft;
 mod revolve;
 mod roof;
@@ -605,7 +605,7 @@ fn surfaces_identical(a: &dyn Surface, b: &dyn Surface) -> bool {
 }
 
 /// Convert a node's `Vec<SurfDeriv>` into `ParamSeeding` for `vcad-kernel-diff`.
-fn derivs_to_seeding(brep: &BRepSolid, derivs: &[SurfDeriv], boolean: bool) -> ParamSeeding {
+fn derivs_to_seeding(brep: &BRepSolid, derivs: &[SurfDeriv], boolean: bool, line_prism: bool) -> ParamSeeding {
     let mut seeding = ParamSeeding::new();
     let split = vcad_kernel_tessellate::frozen::split_torus_frames(brep);
     let capped = vcad_kernel_tessellate::frozen::capped_meridian(brep);
@@ -625,7 +625,11 @@ fn derivs_to_seeding(brep: &BRepSolid, derivs: &[SurfDeriv], boolean: bool) -> P
             SurfaceKind::Plane => {
                 if let Some(p) = surf.as_any().downcast_ref::<Plane>() {
                     let n = *p.normal_dir.as_ref();
-                    d.vel = n * d.vel.dot(n);
+                    // A direct polygon prism also uses the in-plane
+                    // motion of its origins to locate sliding corners.
+                    if !line_prism {
+                        d.vel = n * d.vel.dot(n);
+                    }
                     d.omega -= n * d.omega.dot(n);
                 }
             }
@@ -766,7 +770,7 @@ fn local_node_probe(
     let plus = plus_res?;
     let minus = minus_res?;
 
-    let seeding = match catch_unwind(AssertUnwindSafe(|| {
+    let mut seeding = match catch_unwind(AssertUnwindSafe(|| {
         synthesize_from_builds(prepared, &plus, &minus, probe_h)
     })) {
         Ok(res) => res.map_err(|e| {
@@ -774,6 +778,9 @@ fn local_node_probe(
         })?,
         Err(payload) => return Err(CoreError::KernelPanic(panic_message(payload))),
     };
+    if extrude::line_prism(program, program.spec().output) {
+        extrude::restore_tangents(base_brep, &plus, &minus, probe_h, &mut seeding)?;
+    }
     Ok(seeding_to_derivs(base_brep, &seeding))
 }
 
@@ -1902,7 +1909,7 @@ fn synthesize_param_analytical(
                     }
                 }
             }
-            derivs_to_seeding(out_brep, d, boolean)
+            derivs_to_seeding(out_brep, d, boolean, extrude::line_prism(program, out_idx))
         }
         None => ParamSeeding::new(),
     };

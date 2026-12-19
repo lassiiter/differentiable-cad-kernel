@@ -354,7 +354,7 @@ fn row_rhs_column(
     x: &Point3,
 ) -> Result<f64, DiffError> {
     match *source {
-        RowSource::Station { .. } => unreachable!("stations split in accumulate_row"),
+        RowSource::Station { .. } | RowSource::Prism { .. } => unreachable!("stations split in accumulate_row"),
         RowSource::Constraint { surface } => {
             let s = brep.geometry.surfaces[surface].as_ref();
             Ok(crate::constraint_row(s, &[seed], x)?.rhs)
@@ -385,7 +385,7 @@ fn row_rhs_column(
 
 fn source_surface(source: &RowSource) -> usize {
     match *source {
-        RowSource::Station { .. } => unreachable!("stations split in accumulate_row"),
+        RowSource::Station { .. } | RowSource::Prism { .. } => unreachable!("stations split in accumulate_row"),
         RowSource::Constraint { surface }
         | RowSource::Tangency { surface, .. }
         | RowSource::Rim { surface, .. }
@@ -464,6 +464,12 @@ fn accumulate_row(
     if lambda == 0.0 {
         return Ok(());
     }
+    if let RowSource::Prism { point, direction } = *source {
+        for (surface, weight) in point.terms() {
+            cots.entry(surface).or_default().translate += direction * (weight * lambda);
+        }
+        return Ok(());
+    }
     if let RowSource::Station { terms } = *source {
         for (surface, weight) in terms {
             accumulate_row(
@@ -489,7 +495,7 @@ fn accumulate_row(
                 row.gradient * lambda
             }
             RowSource::Carry { direction, .. } => direction * lambda,
-            RowSource::Station { .. } | RowSource::Tangency { .. } | RowSource::Rim { .. } => {
+            RowSource::Station { .. } | RowSource::Prism { .. } | RowSource::Tangency { .. } | RowSource::Rim { .. } => {
                 return Ok(())
             }
         };
@@ -683,7 +689,7 @@ pub fn evaluate_with_pullback(
                 let (vid, x, station) = recipe.vertex_sample(brep, &ci)?;
                 anchor_check(i, &x, &plan.base_positions[i])?;
                 let incident = vertex_incident_surfaces(brep, &ctx, vid, &x);
-                let sourced = assemble_vertex_rows(brep, vid, station, &incident, &empty, &x)?;
+                let sourced = assemble_vertex_rows(brep, vid, station, plan.line_prism, &incident, &empty, &x)?;
                 let rows: Vec<ConstraintRow> = sourced.iter().map(|(_, row)| *row).collect();
                 let (m, dep_alphas) = row_pullbacks_with_checks(&rows);
                 for ((source, _), mj) in sourced.iter().zip(&m) {

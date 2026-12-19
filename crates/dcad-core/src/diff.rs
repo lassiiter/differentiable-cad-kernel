@@ -149,10 +149,11 @@ impl Capture {
             height_segments: height_segments.max(1),
             ..Default::default()
         };
-        let plan = match catch_unwind(AssertUnwindSafe(|| capture_plan(&canonical, &tess))) {
+        let mut plan = match catch_unwind(AssertUnwindSafe(|| capture_plan(&canonical, &tess))) {
             Ok(res) => res.map_err(|e| CoreError::from_diff(e.into(), "capture_plan"))?,
             Err(payload) => return Err(CoreError::KernelPanic(panic_message(payload))),
         };
+        plan.line_prism = crate::seed::extrude::line_prism(&program, program.spec().output);
         let normals_vec = match catch_unwind(AssertUnwindSafe(|| {
             evaluate_corner_normals(&canonical, &plan)
         })) {
@@ -390,12 +391,16 @@ impl Capture {
         let plus = plus_res?;
         let minus = minus_res?;
 
-        match catch_unwind(AssertUnwindSafe(|| {
+        let mut seeds = match catch_unwind(AssertUnwindSafe(|| {
             synthesize_from_builds(prepared, &plus, &minus, probe_h)
         })) {
             Ok(res) => res.map_err(|e| CoreError::from_diff(e, format!("synthesize_seeding param[{k}]"))),
             Err(payload) => Err(CoreError::KernelPanic(panic_message(payload))),
+        }?;
+        if self.plan.line_prism {
+            crate::seed::extrude::restore_tangents(&self.canonical, &plus, &minus, probe_h, &mut seeds)?;
         }
+        Ok(seeds)
     }
 
     /// Compute exact reverse-mode parameter gradients `dL/dtheta` from per-vertex

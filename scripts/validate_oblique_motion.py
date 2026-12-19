@@ -22,27 +22,41 @@ from validate_cross_motion import NAMES, MIXED, probe_directions
 PARAMS = NAMES + ("tilt",)
 DIRECTION = MIXED + (.9,)
 SEED = 420681
+CONFIRM = 965037
 
 
-def configurations(reserved=False):
-    if not reserved:
+def configurations(reserved=False, *, confirm=False):
+    if not (reserved or confirm):
         for q in cases():
             yield [5., 1.5, q["offset"], 8., 19., 13., -2., q["tilt"]], q["sign"]
         return
-    draw = random.Random(SEED).uniform
+    draw = random.Random(CONFIRM if confirm else SEED).uniform
     for i in range(16):
         big, r = draw(4.4, 5.4), draw(1.1, 1.65)
         yield [big, r, (-1)**(i//2)*draw(.08, .75)*(big-r), draw(7.25, 8.75),
                draw(8., 72.), draw(-55., 55.), draw(-5., 5.), (-1)**(i//4)*draw(2., 32.)], (-1)**i
 
 
-def model(x, sign):
+def model(x, sign, *, confirm=False):
     m = dc.Model()
     big, r, y, z, spin, pose, tx, tilt = [m.param(k, v) for k, v in zip(PARAMS, x, strict=True)]
     stock = m.cylinder(big, 16., segments=48)
     drill = m.cylinder(r, 20., segments=48).translate(0., 0., -10.)
     tool = drill.rotate(0., sign*90.-tilt, spin).translate(0., y, z)
-    return m.compile((stock-tool).rotate(pose, 0., 0.).translate(tx, 0., 0.))
+    part = (stock-tool).rotate(pose, 0., 0.).translate(tx, 0., 0.)
+    if confirm:
+        part = part.rotate(0., 0., 37.)
+    return m.compile(part)
+
+
+def undo_turn(v):
+    c, s = math.cos(math.radians(37.)), math.sin(math.radians(37.))
+    a, b, h = v.T
+    return torch.stack((c*a+s*b, c*b-s*a, h), dim=1)
+
+
+def turned_oracle(x, sign, v, velocity, direction):
+    return oracle(x, sign, undo_turn(v), undo_turn(velocity), direction)
 
 
 def target(x):
@@ -82,9 +96,9 @@ def oracle(x, sign, v, velocity, direction):
                 error=float((velocity[mask]-predicted).abs().max()))
 
 
-def run(row, path):
+def run(row, path, *, confirm=False):
     x, sign, n = row["x"], row["sign"], row["segments"]
-    p = model(x, sign)
+    p = model(x, sign, confirm=confirm)
     t = p.initial_theta(dtype=torch.float64, requires_grad=True)
 
     def sample(u):
@@ -112,21 +126,23 @@ def run(row, path):
             step["ok"] &= step["shared"]
         except Exception as exc:
             step["error"] = repr(exc)[:300]
-    probe_directions(row, t, (v, f, m, a), meta, sample, PARAMS, mix, oracle)
+    probe_directions(row, t, (v, f, m, a), meta, sample, PARAMS, mix, turned_oracle if confirm else oracle)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
-    parser.add_argument("--reserved", action="store_true")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--reserved", action="store_true")
+    group.add_argument("--confirm", action="store_true")
     args = parser.parse_args()
-    data = dict(**header(), cadquery=cq.__version__, seed=SEED if args.reserved else None, rows=[])
+    data = dict(**header(), cadquery=cq.__version__, seed=CONFIRM if args.confirm else SEED if args.reserved else None, rows=[])
     with tempfile.TemporaryDirectory() as work:
-        for i, (x, sign) in enumerate(configurations(args.reserved)):
+        for i, (x, sign) in enumerate(configurations(args.reserved, confirm=args.confirm)):
             for n in (24, 48):
                 row = dict(id=i, x=x, sign=sign, segments=n, ok=False)
                 try:
-                    run(row, Path(work)/"tilt.step")
+                    run(row, Path(work)/"tilt.step", confirm=args.confirm)
                 except Exception as exc:
                     row["error"] = repr(exc)[:500]
                 data["rows"].append(row)

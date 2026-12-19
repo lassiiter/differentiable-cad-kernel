@@ -95,7 +95,7 @@ impl DrillFrame {
 }
 
 /// Angular ordering for a through-drill inside a stock cylinder.
-/// Only for discrete decisions on a locally refined grid. Never use the
+/// Only for discrete decisions on the stock grid. Never use the
 /// reference angles to evaluate points, normals, or derivatives.
 #[derive(Clone, Copy)]
 pub struct TransverseGuide {
@@ -103,6 +103,7 @@ pub struct TransverseGuide {
     offset: f64,
     radius: f64,
     ratio: f64,
+    reference: f64,
 }
 
 impl TransverseGuide {
@@ -119,6 +120,7 @@ impl TransverseGuide {
             offset,
             radius: r,
             ratio: 1.,
+            reference: offset,
         })
     }
 
@@ -148,11 +150,34 @@ impl TransverseGuide {
         }
     }
 
+    /// On a uniform cap the first and last rail vertices bracket
+    /// the opening. Its actual extrema can move within the adjacent
+    /// cap intervals. Use their centers to define a fixed ordering
+    /// cylinder while the cap anchors and material angles are unchanged.
+    pub fn bracket(self, start: f64, end: f64, trim: [f64; 2]) -> Option<Self> {
+        // A side panel also has a flat cap and a non-flat rail. It
+        // does not run between opposite extrema of the same branch.
+        let [lo, hi] = trim.map(|u| (u - self.phase).sin_cos());
+        let extremum = |y: f64| (y - self.offset) / self.radius;
+        let a_tip = extremum(lo.1);
+        let b_tip = extremum(hi.1);
+        if lo.0 * hi.0 <= 0. || (a_tip.abs() - 1.).abs() > 1e-8 || (a_tip + b_tip).abs() > 1e-8 {
+            return None;
+        }
+        let a = (start - self.phase).cos();
+        let b = (end - self.phase).cos();
+        Some(Self {
+            reference: (a + b) * 0.5,
+            ratio: (a - b).abs() * 0.5 / self.radius,
+            ..self
+        })
+    }
+
     /// Map an unwrapped stock angle to the same material angle on the
     /// reference drill. The signed sine distinguishes the two branches.
     pub fn order(self, u: f64) -> f64 {
         let (s, c) = (u - self.phase).sin_cos();
-        let projected = self.offset + self.ratio * (c - self.offset);
+        let projected = self.reference + self.ratio * (c - self.offset);
         u + s.signum() * (projected.clamp(-1., 1.).acos() - c.acos())
     }
 }

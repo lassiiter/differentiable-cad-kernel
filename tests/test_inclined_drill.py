@@ -52,3 +52,36 @@ def test_centered_drill_tilt_and_offset(tilt, sign):
         dv = (ends[0][0]-ends[1][0])/2e-6
         other = torch.frombuffer(bytearray(handle.forward_velocities_bytes(1)), dtype=t.dtype).reshape_as(v)
         torch.testing.assert_close(dv, speed*delta[0]+other*delta[1], atol=1e-6, rtol=0.)
+
+
+@pytest.mark.parametrize("tilt,sign", [(0., 1), (30., -1), (-30., 1)])
+@torch.no_grad()
+def test_uniform_cap_diagonal_at_equal_angular_midpoints(tilt, sign):
+    # asin(y/5) + asin((y + r sin(2π/88))/5) = 2π/158.
+    # These intervals align inside the strip, away from its ends.
+    m = dc.Model()
+    r = m.param("radius", 1.5)
+    y = m.param("offset", sign*.045900856799443515)
+    stock = m.cylinder(5., 16., segments=48)
+    drill = m.cylinder(r, 20., segments=48).translate(0., 0., -10.)
+    drill = drill.rotate(0., sign*90.-tilt, 19.).translate(0., y, 8.)
+    p = m.compile((stock-drill).rotate(13., 0., 0.).translate(-2., 0., 0.))
+    t = p.initial_theta(dtype=torch.float64)
+
+    def sample(u):
+        return p.forward_with_normals(u, circle_segments=48, height_segments=1,
+                                      mesh_dtype=t.dtype, retain_handle=True)
+
+    v, f, _, _, _, meta = sample(t)
+    assert len(v) == 494
+    for i in (0, 1):
+        for h in (5e-6, -5e-6, 1e-6, -1e-6):
+            u = t.clone()
+            u[i] += h
+            w, g, _, _, _, fresh = sample(u)
+            assert meta.signature == fresh.signature
+            assert meta.handle.same_mesh_layout(fresh.handle)
+            assert torch.equal(f, g)
+            frozen = meta.handle.evaluate_frozen_f64_bytes(u.tolist())
+            replay = torch.frombuffer(bytearray(frozen), dtype=t.dtype).reshape_as(w)
+            torch.testing.assert_close(replay, w, atol=1e-7, rtol=0.)

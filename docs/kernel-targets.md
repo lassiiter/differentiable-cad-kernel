@@ -1833,6 +1833,18 @@ misses explicitly. This covers an X rotation and translation
 of the assembled part. Rotations about arbitrary axes and
 independent stock and drill poses remain broader targets.
 
+For a second confirmation after fixing the uniform cap
+ordering, draw 16 new models with `random.Random(965037)`
+from the same ranges. Apply another 37° Z rotation after the
+variable X rotation and translation. Invert this transform
+independently for the trim checks. Keep all the same limits,
+including both mesh resolutions. Measure chord sag against
+each support within 0.001 mm and separately report spatial
+distance from the analytic angular midpoint. The first draw
+now serves as regression coverage. Also retain all 96 signed
+radius and offset edits across the [interior alignment](../scripts/probe_oblique_diagonal.py)
+at 0° and ±30°, checking both orientations and signs of offset.
+
 ### Polygon extrusion and cap closure
 
 Use the [24 development programs](results/polygon-extrusion-baseline.md)

@@ -251,9 +251,10 @@ mod tests {
         let stock = make_cylinder(5., 16., 48);
         let drill = |tilt: f64, half: f64, y: f64, z: f64| {
             let mut b = make_cylinder(1.5, 2. * half, 48);
-            let t = Transform::translation(0., 0., -half)
+            // Transform products apply the rightmost factor first.
+            let t = Transform::translation(0., y, z)
                 .then(&Transform::rotation_y((90. - tilt).to_radians()))
-                .then(&Transform::translation(0., y, z));
+                .then(&Transform::translation(0., 0., -half));
             for (_, v) in &mut b.topology.vertices {
                 v.point = t.apply_point(&v.point);
             }

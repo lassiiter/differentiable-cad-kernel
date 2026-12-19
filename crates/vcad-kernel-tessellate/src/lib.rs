@@ -6108,13 +6108,33 @@ fn tessellate_ruled_two_chain(
             .filter(|du| *du > RUN_EPS).reduce(f64::min)?;
         Some(g.midpoint(pitch))
     });
-    let project_a = graded.filter(|_| !flat(&chain_a));
-    let project_b = graded.filter(|_| !flat(&chain_b));
+    let ordering = graded.or_else(|| {
+        let g = guide?;
+        let (cap, trim) = match (flat(&chain_a), flat(&chain_b)) {
+            (true, false) => (&chain_a, [b0, b1]),
+            (false, true) => (&chain_b, [a0, a1]),
+            _ => return None,
+        };
+        let n = cap.len();
+        let start = 0.5 * (cap[0].0 + cap[1].0);
+        let end = 0.5 * (cap[n - 1].0 + cap[n - 2].0);
+        g.bracket(start, end, trim)
+    });
+    let project_a = ordering.filter(|_| !flat(&chain_a));
+    let project_b = ordering.filter(|_| !flat(&chain_b));
     let midpoint = |chain: &[(f64, f64)], i: usize, guide: Option<vcad_kernel_geom::TransverseGuide>| {
         let u = |i: usize| guide.map_or(chain[i].0, |g| g.order(chain[i].0));
         u(i) + u(i + 1)
     };
     let advance_first = |i: usize, j: usize| {
+        // At the outermost cap intervals the physical tip determines
+        // which triangles can see the steep end of the opposite rail.
+        if graded.is_none() && ordering.is_some() {
+            let (k, n) = if project_a.is_some() { (j, chain_b.len()) } else { (i, chain_a.len()) };
+            if k == 0 || k + 2 == n {
+                return midpoint(&chain_a, i, None) <= midpoint(&chain_b, j, None) + 2. * RUN_EPS;
+            }
+        }
         // A moving drill station can cross a cap station even in
         // the middle of a strip. At a centered cut the seam of the
         // stock is aligned with the highest and lowest drill samples.

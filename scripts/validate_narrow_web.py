@@ -50,10 +50,10 @@ def digest(path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
-    parser.add_argument("--mode", choices=("sweep", "static", "independent"), default="sweep")
+    parser.add_argument("--mode", choices=("sweep", "static", "independent", "base"), default="sweep")
     parser.add_argument("--binary", type=Path, default=Path("target/release/examples/inspect_square_pair"))
     args = parser.parse_args()
-    seed = 295817 if args.mode == "independent" else None
+    seed = {"independent": 295817, "base": 839167}.get(args.mode)
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   sha256=digest(dcad._dcad.__file__), mode=args.mode, seed=seed, rows=[])
     if args.mode == "static":
@@ -86,5 +86,5 @@ if __name__ == "__main__":
                 part.write_text(json.dumps(report, allow_nan=False, indent=2)+"\n")
                 part.replace(args.output)
                 print(row["id"], n, row["ok"], row.get("error", ""), flush=True)
-    expected = {"static": 78, "sweep": 156, "independent": 32}
+    expected = {"static": 78, "sweep": 156, "independent": 32, "base": 32}
     raise SystemExit(int(len(rows) != expected[args.mode] or not all(r["ok"] for r in rows)))

@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use tang::{Dual, Scalar};
 use vcad_kernel_geom::{
     BilinearSurface, ConeSurface, CylinderSurface, Plane, SphereSurface, Surface, SurfaceKind,
-    TorusSurface,
+    TangentFrame, TorusSurface,
 };
 use vcad_kernel_math::{Point3, Vec3};
 use vcad_kernel_primitives::BRepSolid;
@@ -105,6 +105,16 @@ fn split_dvec(v: DVec3, sign: f64) -> (Vec3, Vec3) {
         Vec3::new(v.x.real * sign, v.y.real * sign, v.z.real * sign),
         Vec3::new(v.x.dual * sign, v.y.dual * sign, v.z.dual * sign),
     )
+}
+
+// Use the same rank test for position-dependent, material and reverse normals.
+fn spline_normal(su: DVec3, sv: DVec3, sign: f64) -> (Vec3, Vec3) {
+    let (u, du) = split_dvec(su, 1.);
+    let (v, dv) = split_dvec(sv, 1.);
+    match TangentFrame::new(u, v) {
+        Some(f) => (f.normal * sign, f.normal_velocity(du, dv) * sign),
+        None => (Vec3::z() * sign, Vec3::zeros()),
+    }
 }
 
 fn cone_center(
@@ -249,7 +259,8 @@ pub(crate) fn dual_surface_normal(
             let sv = surface.d_dv(uv);
             let ds = lift_surface(surface, seeds)?;
             let (_, s_theta) = ds.evaluate_with_velocity(uv);
-            let (du_r, dv_r) = solve_uv_rate(su, sv, v - s_theta);
+            let (du_r, dv_r) = TangentFrame::new(su, sv)
+                .map_or((0., 0.), |frame| frame.rates(v - s_theta));
             let DualSurface::BSpline(bs) = ds else {
                 return Err(DiffError::DowncastFailed(kind));
             };
@@ -267,10 +278,7 @@ pub(crate) fn dual_surface_normal(
                 sv_d.y + Dual::new(0.0, suv_d.y.real * du_r + svv_d.y.real * dv_r),
                 sv_d.z + Dual::new(0.0, suv_d.z.real * du_r + svv_d.z.real * dv_r),
             );
-            match dnormalize(dcross(du_d, dv_d)) {
-                Some(n) => Ok(split_dvec(n, sign)),
-                None => Ok((Vec3::z() * sign, Vec3::new(0.0, 0.0, 0.0))),
-            }
+            Ok(spline_normal(du_d, dv_d, sign))
         }
     }
 }
@@ -456,9 +464,7 @@ pub fn evaluate_corner_normals_with_sensitivity(
             }
             let (_, su, sv, ..) = bs.eval_derivs(uv.x, uv.y);
             let sign = if reversed { -1.0 } else { 1.0 };
-            let (n, dn) = dnormalize(dcross(su, sv))
-                .map(|n| split_dvec(n, sign))
-                .unwrap_or((Vec3::z() * sign, Vec3::new(0., 0., 0.)));
+            let (n, dn) = spline_normal(su, sv, sign);
             normals.push(n);
             normal_vels.push(dn);
             continue;
@@ -527,13 +533,9 @@ pub fn evaluate_with_normals_pullback(
                 Some(n) => n.eval_derivs(uv.x, uv.y),
                 None => bs.eval_derivs(uv.x, uv.y),
             };
-            let cross = su.cross(sv);
-            let length = cross.norm();
-            if length > 1e-15 {
-                let n = cross / length;
+            if let Some(frame) = TangentFrame::new(su, sv) {
                 let sign = if reversed { -1.0 } else { 1.0 };
-                let g = (wn - n * n.dot(wn)) * (sign / length);
-                let (gu, gv) = (sv.cross(g), g.cross(su));
+                let (gu, gv) = frame.normal_pullback(wn * sign);
                 let cot = direct_cots.entry(sidx).or_default();
                 for (key, seed) in crate::knot::unit_seeds(bs, uv.x, uv.y) {
                     if crate::knot::normal_break(bs, uv.x, uv.y, seed) {

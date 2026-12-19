@@ -488,7 +488,8 @@ pub fn compress_knots(expanded: &[f64]) -> (Vec<f64>, Vec<usize>) {
     let mut current = expanded[0];
     let mut count = 1usize;
     for &k in &expanded[1..] {
-        if (k - current).abs() < 1e-15 {
+        // Knot multiplicity is exact and independent of parameter units.
+        if k == current {
             count += 1;
         } else {
             knots.push(current);
@@ -530,8 +531,8 @@ pub fn write_bspline_surface_with_knots(
     // Format knot multiplicities
     let u_mults_str: Vec<String> = u_mults.iter().map(|m| m.to_string()).collect();
     let v_mults_str: Vec<String> = v_mults.iter().map(|m| m.to_string()).collect();
-    let u_knots_str: Vec<String> = u_knots.iter().map(|k| format!("{:.15E}", k)).collect();
-    let v_knots_str: Vec<String> = v_knots.iter().map(|k| format!("{:.15E}", k)).collect();
+    let u_knots_str: Vec<String> = u_knots.iter().map(|k| format!("{:.16E}", k)).collect();
+    let v_knots_str: Vec<String> = v_knots.iter().map(|k| format!("{:.16E}", k)).collect();
 
     format!(
         "B_SPLINE_SURFACE_WITH_KNOTS('{}', {}, {}, {}, .UNSPECIFIED., .U., .U., .U., ({}), ({}), ({}), ({}), .UNSPECIFIED.)",
@@ -1409,6 +1410,17 @@ END-ISO-10303-21;
         let (knots, mults) = compress_knots(&expanded);
         assert_eq!(knots, vec![0.0, 0.5, 1.0]);
         assert_eq!(mults, vec![2, 1, 2]);
+    }
+
+    #[test]
+    fn distinct_knots_survive_parameter_rescaling() {
+        for scale in [1e-40_f64, 1., 1e40] {
+            let middle = scale / 2.;
+            let adjacent = f64::from_bits(middle.to_bits() + 1);
+            let (knots, mults) = compress_knots(&[0., 0., middle, adjacent, scale, scale]);
+            assert_eq!(knots, [0., middle, adjacent, scale]);
+            assert_eq!(mults, [2, 1, 1, 2]);
+        }
     }
 
     #[test]

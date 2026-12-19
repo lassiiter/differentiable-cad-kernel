@@ -21,7 +21,7 @@
 
 use std::any::Any;
 use tang::Scalar;
-use vcad_kernel_geom::{CurveKind, SurfaceKind};
+use vcad_kernel_geom::{CurveKind, SurfaceKind, TangentFrame};
 use vcad_kernel_math::{Dir3, Point2, Point3, Transform, Vec3};
 
 // =============================================================================
@@ -83,8 +83,9 @@ fn basis_functions(knots: &[f64], span: usize, degree: usize, t: f64) -> Vec<f64
         let mut saved = 0.0;
         for r in 0..j {
             let denom = right[r + 1] + left[j - r];
-            if denom.abs() < 1e-30 {
-                // Zero-length knot interval — avoid division by zero
+            if denom == 0. {
+                // Only exact repeats have zero span. A positive interval
+                // can be arbitrarily short in the chosen parameter units.
                 n[j] = saved;
                 continue;
             }
@@ -124,7 +125,7 @@ fn ders_basis_funs(
         let mut saved = 0.0;
         for r in 0..j {
             ndu[j][r] = right[r + 1] + left[j - r];
-            let temp = if ndu[j][r].abs() > 1e-30 {
+            let temp = if ndu[j][r] != 0. {
                 ndu[r][j - 1] / ndu[j][r]
             } else {
                 0.0
@@ -150,18 +151,14 @@ fn ders_basis_funs(
             let pk = p as isize - k as isize;
             if r >= k {
                 let denom = ndu[(pk + 1) as usize][rk as usize];
-                a[s2][0] = if denom.abs() > 1e-30 {
-                    a[s1][0] / denom
-                } else {
-                    0.0
-                };
+                a[s2][0] = if denom != 0. { a[s1][0] / denom } else { 0.0 };
                 d = a[s2][0] * ndu[rk as usize][pk as usize];
             }
             let j1 = if rk >= -1 { 1 } else { (-rk) as usize };
             let j2 = if (r as isize - 1) <= pk { k - 1 } else { p - r };
             for j in j1..=j2 {
                 let denom = ndu[(pk + 1) as usize][(rk + j as isize) as usize];
-                a[s2][j] = if denom.abs() > 1e-30 {
+                a[s2][j] = if denom != 0. {
                     (a[s1][j] - a[s1][j - 1]) / denom
                 } else {
                     0.0
@@ -170,7 +167,7 @@ fn ders_basis_funs(
             }
             if r as isize <= pk {
                 let denom = ndu[(pk + 1) as usize][r];
-                a[s2][k] = if denom.abs() > 1e-30 {
+                a[s2][k] = if denom != 0. {
                     -a[s1][k - 1] / denom
                 } else {
                     0.0
@@ -661,12 +658,8 @@ impl vcad_kernel_geom::Surface for BSplineSurface {
 
     fn normal(&self, uv: Point2) -> Dir3 {
         let (_, du, dv, ..) = self.eval_derivs(uv.x, uv.y);
-        let n = du.cross(dv);
-        if n.norm() < 1e-15 {
-            Dir3::new_normalize(Vec3::z())
-        } else {
-            Dir3::new_normalize(n)
-        }
+        // Surface::normal requires a direction even at a singularity.
+        Dir3::new_unchecked(TangentFrame::new(du, dv).map_or_else(Vec3::z, |f| f.normal))
     }
 
     fn d_du(&self, uv: Point2) -> Vec3 {
@@ -1336,12 +1329,8 @@ impl vcad_kernel_geom::Surface for NurbsSurface {
 
     fn normal(&self, uv: Point2) -> Dir3 {
         let (_, du, dv, ..) = self.eval_derivs(uv.x, uv.y);
-        let n = du.cross(dv);
-        if n.norm() < 1e-15 {
-            Dir3::new_normalize(Vec3::z())
-        } else {
-            Dir3::new_normalize(n)
-        }
+        // Surface::normal requires a direction even at a singularity.
+        Dir3::new_unchecked(TangentFrame::new(du, dv).map_or_else(Vec3::z, |f| f.normal))
     }
 
     fn d_du(&self, uv: Point2) -> Vec3 {
@@ -1410,6 +1399,34 @@ impl vcad_kernel_geom::Surface for NurbsSurface {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn repeated_knots_preserve_curve_positions_and_tangents() {
+        use vcad_kernel_geom::Curve3d;
+        let circle = NurbsCurve::circle(Point3::origin(), 7.);
+        let cubic = BSplineCurve::clamped_uniform(
+            (0..7)
+                .map(|i| Point3::new(i as f64, (i * i) as f64, 2.))
+                .collect(),
+            3,
+        )
+        .insert_knot(0.5)
+        .insert_knot(0.5);
+        for scale in [1e-40, 1e-30, 1., 1e40] {
+            let mut rational = circle.clone();
+            let mut polynomial = cubic.clone();
+            for k in rational.knots.iter_mut().chain(&mut polynomial.knots) {
+                *k *= scale;
+            }
+            for t in [0., 0.125, 0.25, 0.5, 0.75, 0.9, 1.] {
+                let u = t * scale;
+                assert!((rational.eval(u) - circle.eval(t)).norm() < 1e-12);
+                assert!((rational.tangent(u) * scale - circle.tangent(t)).norm() < 1e-10);
+                assert!((polynomial.eval(u) - cubic.eval(t)).norm() < 1e-12);
+                assert!((polynomial.tangent(u) * scale - cubic.tangent(t)).norm() < 1e-10);
+            }
+        }
+    }
 
     /// Derivatives must hold at the domain edges, where
     /// STEP face boundaries live: a clamped one-sided stencil divided by

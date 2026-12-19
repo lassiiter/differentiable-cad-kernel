@@ -7,6 +7,8 @@
 //! B-rep CAD: planes, cylinders, cones, spheres, lines, and circles.
 
 mod rim;
+mod tangent;
+pub use tangent::TangentFrame;
 pub use rim::RimIntersection;
 
 use std::any::Any;
@@ -140,9 +142,12 @@ pub fn invert_surface_point(
             let du = -(c * g0 - b * g1) / det;
             let dv = -(a * g1 - b * g0) / det;
             let next = Point2::new((uv.x + du).clamp(u0, u1), (uv.y + dv).clamp(v0, v1));
-            let step = (next - uv).norm();
+            // A long U interval must not mask an unconverged V update.
+            let step = next - uv;
             uv = next;
-            if step < 1e-14 * (1.0 + (u1 - u0).abs() + (v1 - v0).abs()) {
+            if step.x.abs() <= 1e-14 * (u1 - u0).abs()
+                && step.y.abs() <= 1e-14 * (v1 - v0).abs()
+            {
                 break;
             }
         }

@@ -183,12 +183,10 @@ fn implicit_terms(
             //   n · x_dot = n · (∂S/∂θ(u0, v0)), i.e. g_theta = -n · (∂S/∂θ).
             let uv = patch_uv(surface, x);
             let q = surface.evaluate(uv);
-            let n_raw = surface.d_du(uv).cross(surface.d_dv(uv));
-            let n_len = n_raw.norm();
-            if n_len < 1e-12 {
+            let Some(frame) = vcad_kernel_geom::TangentFrame::new(surface.d_du(uv), surface.d_dv(uv)) else {
                 return Ok(None);
-            }
-            let n_hat = n_raw / n_len;
+            };
+            let n_hat = frame.normal;
             let g = (*x - q).dot(n_hat);
             let g_theta = if seeds.is_empty() {
                 0.0
@@ -367,17 +365,13 @@ fn patch_row_2(
     let uv = patch_uv(surface, x);
     let su = surface.d_du(uv);
     let sv = surface.d_dv(uv);
-    let normal = su.cross(sv);
-    let len = normal.norm();
-    if !len.is_finite() || len < 1e-12 {
-        return Err(DiffError::UnsupportedConstraint(kind));
-    }
-    let gradient = normal / len;
+    let frame = vcad_kernel_geom::TangentFrame::new(su, sv)
+        .ok_or(DiffError::UnsupportedConstraint(kind))?;
+    let gradient = frame.normal;
     let lifted = crate::lift_surface_second(surface, vel, acc)?;
     let (_, st, stt) = lifted.evaluate_with_acceleration(uv);
     let slide = *xdot - st;
-    let du = slide.cross(sv).dot(gradient) / len;
-    let dv = su.cross(slide).dot(gradient) / len;
+    let (du, dv) = frame.rates(slide);
     let total = match lifted {
         DualSurface2::Bilinear(patch) => {
             // Set parameter accelerations to zero. Their contribution
@@ -982,6 +976,28 @@ mod tests {
     /// `g(x)` alone for a surface at `x` (no seeds), for FD of `∂g/∂θ`.
     fn g_only(surface: &dyn Surface, x: &Point3) -> f64 {
         implicit_terms(surface, &[], x).unwrap().unwrap().0
+    }
+
+    #[test]
+    fn sliding_spline_constraint_ignores_parameter_units() {
+        use vcad_kernel_nurbs::BSplineSurface;
+        // S(u,v) = (u, v, uv). Along (u+t,v-t) the acceleration is -2z.
+        let (u, v) = (0.432, 0.754);
+        let p = Point3::new(u, v, u * v);
+        let velocity = Vec3::new(1., -1., v - u);
+        let n = Vec3::new(-v, -u, 1.).normalize();
+        for (a, b) in [(1., 1.), (1e9, 1e9), (1e-40, 1e-40), (1e40, 1e-40)] {
+            let patch = BSplineSurface::new(
+                vec![Point3::origin(), Point3::new(1., 0., 0.),
+                     Point3::new(0., 1., 0.), Point3::new(1., 1., 1.)],
+                2, 2, vec![0., 0., a, a], vec![0., 0., b, b], 1, 1,
+            );
+            let row = constraint_row(&patch, &[], &p).unwrap();
+            assert!((row.gradient - n).norm() < 1e-10);
+            let row2 = constraint_row_2(&patch, &[], &[], &p, &velocity).unwrap();
+            assert!((row2.gradient - n).norm() < 1e-10);
+            assert!((row2.rhs + 2. * n.z).abs() < 1e-10);
+        }
     }
 
     #[test]

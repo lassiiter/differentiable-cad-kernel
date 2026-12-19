@@ -812,7 +812,7 @@ impl<'a> StepWriter<'a> {
         };
         let join_f = |v: &[f64]| {
             v.iter()
-                .map(|k| format!("{k:.15E}"))
+                .map(|k| format!("{k:.16E}"))
                 .collect::<Vec<_>>()
                 .join(",")
         };

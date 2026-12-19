@@ -12,6 +12,10 @@ use vcad_kernel_primitives::{make_cube, BRepSolid};
 use vcad_kernel_tessellate::{frozen::capture_plan, TessellationParams};
 
 fn build(multi: bool, t: f64, scale: f64) -> BRepSolid {
+    scaled_build(multi, t, scale, 1., 1.)
+}
+
+fn scaled_build(multi: bool, t: f64, scale: f64, a: f64, v_span: f64) -> BRepSolid {
     let mut b = make_cube(12., 10., 8.);
     let n = if multi { 5 } else { 4 };
     let mut net = vec![];
@@ -51,8 +55,14 @@ fn build(multi: bool, t: f64, scale: f64) -> BRepSolid {
         net,
         n,
         n,
-        k(0.41 + 0.2 * t + 0.04 * t * t),
-        k(0.62 - 0.16 * t + 0.06 * t * t),
+        k(0.41 + 0.2 * t + 0.04 * t * t)
+            .into_iter()
+            .map(|u| u * a)
+            .collect(),
+        k(0.62 - 0.16 * t + 0.06 * t * t)
+            .into_iter()
+            .map(|v| v * v_span)
+            .collect(),
         3,
         3,
     ));
@@ -415,6 +425,54 @@ fn adaptive_roofs() {
                         [v.x, v.y, v.z]
                     );
                 }
+            }
+        }
+    }
+}
+
+#[test]
+fn parameter_units_preserve_bicubic_roof_motion() {
+    let seeds = motion(false, 1.);
+    let sample = |a: f64, b: f64, name: &str| {
+        let solid = scaled_build(false, 0., 1., a, b);
+        if let Some(folder) = std::env::var_os("DCAD_RATIONAL_DIR") {
+            for (suffix, t) in [("", 0.), ("_edited", 0.25)] {
+                let path = std::path::Path::new(&folder).join(format!("roof_{name}{suffix}.step"));
+                Solid::from_brep(scaled_build(false, t, 1., a, b))
+                    .to_step(path.to_str().unwrap())
+                    .unwrap();
+            }
+        }
+        let plan = capture_plan(&solid, &TessellationParams::from_segments(16)).unwrap();
+        let m = evaluate_with_sensitivity(&solid, &plan, &seeds.velocity).unwrap();
+        let acc = evaluate_with_second_derivative(&solid, &plan, &seeds).unwrap();
+        let (n, dn) =
+            evaluate_corner_normals_with_sensitivity(&solid, &plan, &m, &seeds.velocity).unwrap();
+        let w: Vec<_> = (0..dn.len())
+            .map(|i| Vec3::new((i as f64).cos(), 0.5, -0.4))
+            .collect();
+        let fw: f64 = dn.iter().zip(&w).map(|(v, g)| v.dot(*g)).sum();
+        let zero = vec![Vec3::zeros(); plan.nodes.len()];
+        let pb = evaluate_with_normals_pullback(&solid, &plan, &zero, &w).unwrap();
+        let rev = pb.contract_checked(&seeds.velocity).unwrap();
+        assert!(
+            fw.abs() > 1e-6 && (fw - rev).abs() < 1e-9,
+            "{name} {fw} {rev}"
+        );
+        (plan.triangles, [m.velocities, acc.accelerations, n, dn])
+    };
+    let (faces, reference) = sample(1., 1., "unit");
+    for (a, b, name) in [
+        (1e9, 1e9, "wide"),
+        (1e-40, 1e-40, "tiny"),
+        (1e-40, 1e40, "mixed"),
+    ] {
+        let (triangles, fields) = sample(a, b, name);
+        assert_eq!(faces, triangles);
+        for (actual, expected) in fields.iter().zip(&reference) {
+            assert_eq!(actual.len(), expected.len());
+            for (x, y) in actual.iter().zip(expected) {
+                assert!((*x - *y).norm() < 1e-9, "{name} {x:?} {y:?}");
             }
         }
     }

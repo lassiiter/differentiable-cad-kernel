@@ -1241,7 +1241,8 @@ pub fn evaluate_with_sensitivity(
                 positions.push(x);
                 velocities.push(v);
             }
-            NodeRecipe::SurfaceUv { .. } | NodeRecipe::TangentBand(_) => {
+            NodeRecipe::SurfaceUv { .. } | NodeRecipe::TangentBand(_)
+            | NodeRecipe::AxialTorus { .. } => {
                 let (face, u, v) = crate::band::coordinates(*recipe);
                 let surface_index = {
                     let face_id = *ci
@@ -1256,6 +1257,10 @@ pub fn evaluate_with_sensitivity(
                 }
                 let (p, mut vel) =
                     lifted[&face].evaluate_with_velocity(vcad_kernel_math::Point2::new(u, v));
+                if let NodeRecipe::AxialTorus { uv, fraction, .. } = *recipe {
+                    let motion = crate::band::AxialMotion::new(brep, uv, fraction)?;
+                    vel += motion.velocity(seeding);
+                }
                 if let NodeRecipe::TangentBand(band) = *recipe {
                     vel += crate::band::Motion::new(brep, &ci, band, p)?.velocity(seeding);
                 }

@@ -13,6 +13,7 @@ use vcad_kernel_tessellate::frozen::{CanonicalIndex, FrozenError, NodeRecipe, Ta
 pub(crate) fn coordinates(recipe: NodeRecipe) -> (u32, f64, f64) {
     match recipe {
         NodeRecipe::SurfaceUv { face, u, v } => (face, u, v),
+        NodeRecipe::AxialTorus { face, uv, .. } => (face, uv.x, uv.y),
         NodeRecipe::TangentBand(b) => (b.faces[0], b.uv.x, b.uv.y),
         _ => unreachable!("parametric sample required"),
     }
@@ -277,5 +278,97 @@ impl Motion {
         let local_v = v - dc - own.cross(r);
         (material_a - own_a).cross(r) + material.cross(material.cross(r)) - own.cross(own.cross(r))
             + (material - own).cross(local_v * 2.)
+    }
+}
+
+/// Additional motion along the tube meridian. The fixed-UV lift already
+/// accounts for changes of support, orientation and both radii.
+pub(crate) struct AxialMotion {
+    wall: usize,
+    cap: usize,
+    n: Vec3,
+    offset: Vec3,
+    tangent: Vec3,
+    radial: Vec3,
+    fraction: f64,
+    radius: f64,
+    height: f64,
+    span: f64,
+}
+
+impl AxialMotion {
+    pub(crate) fn new(
+        b: &BRepSolid,
+        uv: vcad_kernel_math::Point2,
+        fraction: f64,
+    ) -> Result<Self, DiffError> {
+        let (c, wall, cap) =
+            vcad_kernel_primitives::AxialTorus::from_solid(&b.topology, &b.geometry)
+                .ok_or(FrozenError::RecipeOutOfRange)?;
+        let t = c.wall;
+        let axis = *t.axis.as_ref();
+        let x = *t.ref_dir.as_ref();
+        let ray = x * uv.x.cos() + axis.cross(x) * uv.x.sin();
+        let radius = t.minor_radius;
+        Ok(Self {
+            wall: b.topology.faces[wall].surface_index,
+            cap: b.topology.faces[cap].surface_index,
+            n: *c.cap.normal_dir.as_ref(),
+            offset: c.cap.origin - t.center,
+            tangent: (axis * uv.y.cos() - ray * uv.y.sin()) * radius,
+            radial: (ray * uv.y.cos() + axis * uv.y.sin()) * radius,
+            fraction,
+            radius,
+            height: c.height,
+            span: ((radius - c.height) * (radius + c.height)).sqrt(),
+        })
+    }
+
+    fn tube_rate(&self, s: &ParamSeeding) -> f64 {
+        s.get(self.wall)
+            .iter()
+            .map(|seed| match seed {
+                SurfaceSeed::TorusMinorRadius { rate } => *rate,
+                _ => 0.,
+            })
+            .sum()
+    }
+
+    // h = n · (plane_origin - torus_center) = -r cos(alpha).
+    fn rate(&self, s: &ParamSeeding) -> f64 {
+        let dh = self
+            .n
+            .dot(translation(s, self.cap) - translation(s, self.wall))
+            + self.n.cross(self.offset).dot(rotation(s, self.cap));
+        (dh - self.height * self.tube_rate(s) / self.radius) / self.span
+    }
+
+    pub(crate) fn velocity(&self, s: &ParamSeeding) -> Vec3 {
+        self.tangent * (self.fraction * self.rate(s))
+    }
+
+    pub(crate) fn pullback(&self, cots: &mut BTreeMap<usize, SurfaceCotangent>, force: Vec3) {
+        let g = self.fraction * force.dot(self.tangent) / self.span;
+        let cap = cots.entry(self.cap).or_default();
+        cap.translate += self.n * g;
+        cap.rotate += self.n.cross(self.offset) * g;
+        let wall = cots.entry(self.wall).or_default();
+        wall.translate -= self.n * g;
+        wall.torus_minor -= g * self.height / self.radius;
+    }
+
+    pub(crate) fn second(&self, vel: &ParamSeeding, acc: &ParamSeeding) -> Vec3 {
+        let omega = rotation(vel, self.cap);
+        let dn = omega.cross(self.n);
+        let relative = translation(vel, self.cap) - translation(vel, self.wall);
+        let dr = self.tube_rate(vel) / self.radius;
+        let da = self.rate(vel);
+        let dda = self.rate(acc) - 2. * dr * da
+            + (2. * dn.dot(relative) + omega.cross(dn).dot(self.offset) + self.height * da * da)
+                / self.span;
+        let dv = self.fraction * da;
+        self.tangent * (self.fraction * dda + 2. * dr * dv)
+            + rotation(vel, self.wall).cross(self.tangent) * (2. * dv)
+            - self.radial * (dv * dv)
     }
 }

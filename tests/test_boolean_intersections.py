@@ -4,6 +4,7 @@ import math
 from collections import Counter
 
 import pytest
+import torch
 
 import dcad as dc
 
@@ -96,6 +97,13 @@ def test_torus_plane_cut_needs_certified_trim(angle, op, reverse):
     a, b = (box, torus) if reverse else (torus, box)
     result = a - b if op == "difference" else getattr(a, op)(b)
     program = model.compile(result)
+    if angle == 0 and op == "intersection":
+        v, f, meta = program.forward(program.initial_theta(), circle_segments=32)
+        assert meta.all_analytic and meta.census["torus"] == meta.census["plane"] == 1
+        a, b, c = v[f.long()].unbind(1)
+        volume = (a * torch.cross(b, c, dim=1)).sum() / 6
+        assert volume.item() == pytest.approx(20 * math.pi**2, rel=0.01)
+        return
     with pytest.raises(dc.CadBuildError, match="uncertified surface-surface intersection"):
         program.forward(program.initial_theta())
 
@@ -112,3 +120,74 @@ def test_torus_plane_certified_clearance(inside_bore):
     program = model.compile(torus.intersection(box))
     vertices, faces, _ = program.forward(program.initial_theta())
     assert len(vertices) == len(faces) == 0
+
+
+@pytest.mark.parametrize("height", [-1., 0., 1.])
+def test_axial_torus_lower_cap(height, tmp_path):
+    cq = pytest.importorskip("cadquery")
+    m = dc.Model()
+    h = m.param("height", height)
+    tool = m.cube(30, 30, 20).translate(-12, -13, h)
+    p = m.compile(m.torus(5, 2).intersection(tool))
+    theta = p.initial_theta(dtype=torch.float64, requires_grad=True)
+    v, f, _ = p.forward(theta, circle_segments=64, mesh_dtype=torch.float64)
+    a, b, c = v[f.long()].unbind(1)
+    volume = (a * torch.cross(b, c, dim=1)).sum() / 6
+    grad, = torch.autograd.grad(volume, theta)
+    d = math.sqrt(4 - height**2)
+    assert grad.item() == pytest.approx(-20 * math.pi * d, rel=0.005)
+    path = p.export_step(theta.detach(), tmp_path / "upper.step")
+    shape = cq.importers.importStep(str(path)).val()
+    assert shape.isValid() and len(shape.Solids()) == 1
+    exact = 10 * math.pi * (4 * math.acos(height / 2) - height * d)
+    assert shape.Volume(1e-9) == pytest.approx(exact, rel=1e-6)
+
+
+def test_axial_torus_rejects_slab():
+    m = dc.Model()
+    slab = m.cube(30, 30, 2).translate(-15, -15, -1)
+    p = m.compile(slab.intersection(m.torus(5, 2)))
+    with pytest.raises(dc.CadBuildError, match="uncertified"):
+        p.forward(p.initial_theta())
+
+
+def test_axial_torus_rejects_relative_tilt_derivative():
+    m = dc.Model()
+    angle = m.param("tilt", 0.)
+    tool = m.cube(30, 30, 20).translate(-15, -15, -20).rotate(angle, 0, 0)
+    p = m.compile(m.torus(5, 2).intersection(tool))
+    v, _, meta = p.forward(p.initial_theta(requires_grad=True), retain_handle=True)
+    with pytest.raises(dc.DiffError, match="tilts the cutting plane"):
+        meta.handle.forward_velocities_bytes(0, 1e-6)
+    with pytest.raises(dc.DiffError, match="tilts the cutting plane"):
+        v.sum().backward()
+
+
+def test_axial_torus_moving_wall_and_stale_signature():
+    # The cutter stays fixed as the torus slides, spins and changes tube radius.
+    m = dc.Model()
+    r, z, spin = [m.param(name, value) for name, value in
+                  (("r", 2.), ("z", -0.8), ("spin", 13.))]
+    ring = m.torus(5, r).rotate(0, 0, spin).translate(0, 0, z)
+    p = m.compile(m.cube(30, 30, 20).translate(-15, -15, -20).intersection(ring))
+    theta = p.initial_theta(dtype=torch.float64, requires_grad=True)
+
+    def sample(t):
+        v, _, n, _, _, meta = p.forward_with_normals(t, circle_segments=24, mesh_dtype=torch.float64)
+        return v, n, meta
+
+    v, n, meta = sample(theta)
+    generator = torch.Generator().manual_seed(55)
+    weights = [torch.randn(x.shape, generator=generator, dtype=x.dtype) for x in (v, n)]
+
+    def loss(u, normals):
+        return (u*weights[0]).mean() + (normals*weights[1]).mean()
+
+    g, = torch.autograd.grad(loss(v, n), theta)
+    for i, step in enumerate(1e-5 * torch.eye(3, dtype=theta.dtype)):
+        plus, minus = (loss(*sample(t)[:2]) for t in (theta.detach()+step, theta.detach()-step))
+        assert g[i].item() == pytest.approx(((plus-minus)/2e-5).item(), abs=1e-8)
+    moved = theta.detach().clone()
+    moved[1] = -3.
+    with pytest.raises(dc.TopologyChangedError):
+        p.forward(moved, circle_segments=24, expected_signature=meta.signature)

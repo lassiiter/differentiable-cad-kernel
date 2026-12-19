@@ -1194,7 +1194,9 @@ impl<'a> StepWriter<'a> {
             } else if let Some((curve, reverse)) = self.rim_curve(edge_id) {
                 self.write_rim_curve(curve, reverse, start_vid, end_vid)?
             } else if let Some((center, radius, normal)) =
-                self.transverse_rim(edge_id)
+                vcad_kernel_primitives::AxialTorus::from_solid(topo, &self.solid.geometry)
+                    .map(|(chart, _, _)| chart.edge(topo.vertices[start_vid].point, start_vid == end_vid))
+                    .or_else(|| self.transverse_rim(edge_id))
                     .or_else(|| self.corner_arc(he))
                     .or_else(|| self.shared_meridian(edge_id))
             {

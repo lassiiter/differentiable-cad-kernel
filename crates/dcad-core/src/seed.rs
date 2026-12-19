@@ -1732,7 +1732,25 @@ fn synthesize_param_analytical(
         }
     };
     let seeding = match &node_derivs[out_idx] {
-        Some(d) => derivs_to_seeding(out_brep, d, boolean),
+        Some(d) => {
+            // The circular chart only persists while the two axes stay parallel.
+            // A relative tilt needs a different intersection curve even at first order.
+            let t = &out_brep.topology;
+            if let Some((chart, wall, cap)) =
+                vcad_kernel_primitives::AxialTorus::from_solid(t, &out_brep.geometry)
+            {
+                let dw = d[t.faces[wall].surface_index].omega;
+                let dc = d[t.faces[cap].surface_index].omega;
+                if (dw - dc).cross(*chart.wall.axis.as_ref()).norm()
+                    > 1e-11 * (1.0 + dw.norm() + dc.norm())
+                {
+                    return Err(CoreError::Diff(format!(
+                        "parameter {k} tilts the cutting plane relative to the torus axis"
+                    )));
+                }
+            }
+            derivs_to_seeding(out_brep, d, boolean)
+        }
         None => ParamSeeding::new(),
     };
     Ok((seeding, stats))

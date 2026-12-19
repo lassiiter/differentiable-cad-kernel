@@ -5,6 +5,9 @@
 //! Constructs valid B-rep topology + geometry for standard CAD primitives:
 //! cube (box), cylinder, sphere, cone, and torus.
 
+mod axial_torus;
+pub use axial_torus::AxialTorus;
+
 use vcad_kernel_geom::{
     Circle3d, CylinderSurface, GeometryStore, Line3d, Plane, SphereSurface, TorusSurface,
 };

@@ -226,6 +226,10 @@ pub fn opening_meridian(b: &BRepSolid, wall: usize) -> Option<(usize, Vec3)> {
 pub fn split_torus_frames(b: &BRepSolid) -> HashMap<usize, Vec3> {
     let t = &b.topology;
     let mut frames = HashMap::new();
+    if let Some((chart, wall, _)) = vcad_kernel_primitives::AxialTorus::from_solid(t, &b.geometry) {
+        frames.insert(t.faces[wall].surface_index, *chart.wall.ref_dir.as_ref());
+        return frames;
+    }
     for (id, face) in &t.faces {
         let surface = |f: FaceId| b.geometry.surfaces[t.faces[f].surface_index]
             .as_any().downcast_ref::<TorusSurface>();
@@ -489,6 +493,16 @@ impl TangentBand {
 /// How to recompute one mesh node's position from a (rebuilt) B-rep.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum NodeRecipe {
+    /// A torus clipped by a perpendicular cap. Follow the retained
+    /// meridian fraction, including the two shared rim rows.
+    AxialTorus {
+        /// Canonical slot of the wall.
+        face: u32,
+        /// Support coordinates at capture.
+        uv: Point2,
+        /// Signed fraction of the retained half angle in [-1, 1].
+        fraction: f64,
+    },
     /// A material station between the two cuts of a partial revolution.
     PartialRim {
         /// Canonical interior vertex supplying incidence and signed sweep.
@@ -2295,8 +2309,8 @@ fn capture_plan_inner(
                         (NodeRecipe::TopoVertex { .. }, _) => None,
                         (_, NodeRecipe::TopoVertex { .. }) => Some((recipe, position, kind)),
                         (NodeRecipe::Boundary { .. }, _) | (_, NodeRecipe::Boundary { .. }) => None,
-                        (NodeRecipe::Ruling { .. } | NodeRecipe::DiskCenter { .. } | NodeRecipe::TangentBand(_), _)
-                        | (_, NodeRecipe::Ruling { .. } | NodeRecipe::DiskCenter { .. } | NodeRecipe::TangentBand(_)) => {
+                        (NodeRecipe::Ruling { .. } | NodeRecipe::DiskCenter { .. } | NodeRecipe::TangentBand(_) | NodeRecipe::AxialTorus { .. }, _)
+                        | (_, NodeRecipe::Ruling { .. } | NodeRecipe::DiskCenter { .. } | NodeRecipe::TangentBand(_) | NodeRecipe::AxialTorus { .. }) => {
                             unreachable!("interpolation is assigned only after all welds")
                         }
                         (
@@ -2513,6 +2527,20 @@ fn capture_plan_inner(
             disk_rims.push(diameter.map_or(rim, |r| r.inputs[..2].to_vec()));
         }
     }
+    // The annulus consists solely of shared rim nodes. Give every
+    // node one material law, including the meridian seam at u = 0.
+    if let Some((chart, wall, _)) = vcad_kernel_primitives::AxialTorus::from_solid(topo, &brep.geometry) {
+        let face = ci.faces.iter().position(|&id| id == wall).ok_or(FrozenError::RecipeOutOfRange)? as u32;
+        for (recipe, p) in nodes.iter_mut().zip(&base_positions) {
+            let (u, v) = crate::torus_uv(chart.wall, p);
+            let delta = v - chart.middle;
+            let fraction = delta.sin().atan2(delta.cos()) / chart.half_angle;
+            if !fraction.is_finite() || fraction.abs() > 1. + 1e-7 {
+                return Err(FrozenError::RecipeOutOfRange);
+            }
+            *recipe = NodeRecipe::AxialTorus { face, uv: Point2::new(u, v), fraction };
+        }
+    }
     let opening_directions = ci.faces.iter().enumerate().filter_map(|(i, &id)| {
         let (_, y) = opening_meridian(brep, topo.faces[id].surface_index)?;
         Some((i as u32, y))
@@ -2631,7 +2659,8 @@ fn evaluate_plan_impl(
                     .or_default()
                     .push((Point2::new(ub, vb), anchor, i));
             }
-            NodeRecipe::TopoVertex { .. }
+            NodeRecipe::AxialTorus { .. }
+            | NodeRecipe::TopoVertex { .. }
             | NodeRecipe::PartialRim { .. }
             | NodeRecipe::Ruling { .. }
             | NodeRecipe::DiskCenter { .. } => {}
@@ -2762,11 +2791,21 @@ fn evaluate_plan_impl(
         }
     };
 
+    let section = vcad_kernel_primitives::AxialTorus::from_solid(topo, &brep.geometry);
     let mut positions = Vec::with_capacity(plan.nodes.len());
     for (i, recipe) in plan.nodes.iter().enumerate() {
         let anchor = plan.base_positions[i];
         let p = match *recipe {
             NodeRecipe::Ruling { .. } | NodeRecipe::DiskCenter { .. } => anchor,
+            NodeRecipe::AxialTorus { uv, fraction, .. } => {
+                let (chart, _, _) = section.ok_or(FrozenError::RecipeOutOfRange)?;
+                let p = chart.wall.evaluate(chart.uv(uv.x, fraction));
+                let distance = (p - anchor).norm();
+                if !distance.is_finite() || distance > MATCH_TOL {
+                    return Err(FrozenError::CorrespondenceLost { node: i, distance });
+                }
+                p
+            }
             NodeRecipe::TangentBand(band) => {
                 let support = |slot| -> Result<&dyn Surface, FrozenError> {
                     let fid = resolve_face(slot)?;

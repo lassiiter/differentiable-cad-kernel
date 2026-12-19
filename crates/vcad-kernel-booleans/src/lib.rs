@@ -37,6 +37,7 @@ pub mod split;
 pub mod ssi;
 pub mod timing;
 pub mod trim;
+mod torus_plane;
 mod unrepresentable;
 mod validate;
 

@@ -8456,10 +8456,17 @@ fn toroidal_face_grid(
     // on two distinct vertices, both at the same u. Its patch is the whole
     // u turn and the short v arc between the two rims; neither the
     // two-chain rails nor the loop's own (zero) u span describe it.
-    let seam_band = surface
-        .as_any()
-        .downcast_ref::<vcad_kernel_geom::TorusSurface>()
-        .and_then(|torus| torus_seam_band_range(topo, face, torus));
+    // A clipped torus can retain more than half the tube. The cutting
+    // plane resolves the branch even at diametrically opposite endpoints.
+    let section = vcad_kernel_primitives::AxialTorus::from_solid(topo, geom);
+    let seam_band = if let Some((chart, _, _)) = section {
+        Some((0., 2. * PI, chart.middle - chart.half_angle, chart.middle + chart.half_angle))
+    } else {
+        surface
+            .as_any()
+            .downcast_ref::<vcad_kernel_geom::TorusSurface>()
+            .and_then(|torus| torus_seam_band_range(topo, face, torus))
+    };
 
     // Prefer the two-chain path: it takes its u columns from the loop
     // itself, so the rails weld with the neighbouring plane and cylinder
@@ -8608,8 +8615,15 @@ fn toroidal_face_grid(
     } else {
         n_circ
     };
-    let n_u = ((n_circ as f64 * u_frac).ceil() as usize).max(2);
-    let n_v = ((n_circ as f64 * v_frac).ceil() as usize).max(2);
+    let (n_u, n_v) = if let Some((chart, _, _)) = section {
+        // Match the cap azimuths and keep the material row count fixed
+        // across small height changes, including exactly half a tube.
+        let n = params.circle_segments_for_radius(chart.wall.major_radius + chart.wall.minor_radius);
+        (n as usize, n as usize)
+    } else {
+        (((n_circ as f64 * u_frac).ceil() as usize).max(2),
+         ((n_circ as f64 * v_frac).ceil() as usize).max(2))
+    };
 
     // Generate grid of vertices with analytical normals
     for j in 0..=n_v {
@@ -10008,7 +10022,8 @@ fn tessellate_degenerate_cap(
         return TriangleMesh::new();
     };
     let plane = &brep.geometry.surfaces[face.surface_index];
-    let center = plane.evaluate(Point2::origin());
+    let section = vcad_kernel_primitives::AxialTorus::from_solid(&brep.topology, &brep.geometry);
+    let center = section.map_or_else(|| plane.evaluate(Point2::origin()), |(c, _, _)| c.center());
     let r = (v - center).norm();
     let x_dir = if r > 1e-12 {
         (v - center).normalize()
@@ -10017,7 +10032,9 @@ fn tessellate_degenerate_cap(
     };
     let normal = plane.normal(Point2::origin());
     let y_dir = normal.as_ref().cross(x_dir);
-    let segments = params.circle_segments_for_radius(r);
+    let segments = params.circle_segments_for_radius(section.map_or(r, |(c, _, _)| {
+        c.wall.major_radius + c.wall.minor_radius
+    }));
 
     if face.inner_loops.is_empty() {
         return tessellate_disk_general(
@@ -10042,7 +10059,7 @@ fn tessellate_degenerate_cap(
         let inner = t.vertices[t.half_edges[first].origin].point - center;
         let ri = inner.norm();
         if ri > 1e-12 && ri < r && (inner - x_dir * ri).norm() < 1e-8
-            && params.circle_segments_for_radius(ri) == segments
+            && (section.is_some() || params.circle_segments_for_radius(ri) == segments)
         {
             let mut mesh = TriangleMesh::new();
             let mut precise = precise;

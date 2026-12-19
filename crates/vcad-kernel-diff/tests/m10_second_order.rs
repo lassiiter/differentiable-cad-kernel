@@ -880,3 +880,28 @@ fn m10_rounded_cube_second_derivative_matches_same_plan_stencil() {
         "seam {ddv} vs same-plan stencil {five} (rel {rel:.3e})"
     );
 }
+
+#[test]
+fn axial_torus_moving_rims_second_order() {
+    let params = torus_params();
+    let build = |h: f64| {
+        vcad_kernel_primitives::AxialTorus::new(
+            &vcad_kernel_geom::TorusSurface::new(5., 2. + 0.2 * h),
+            &Plane::from_normal(Point3::new(0., 0., h), Vec3::z()),
+        )
+        .unwrap()
+        .build()
+    };
+    let seeding = |_: &BRepSolid| {
+        let mut s = ParamSeeding::new();
+        s.seed(0, SurfaceSeed::TorusMinorRadius { rate: 0.2 });
+        s.seed(1, SurfaceSeed::Translate { velocity: Vec3::z() });
+        s
+    };
+    for h in [-1., 0., 1.] {
+        let (_, dv, d2v) = second_order_volume(&build, &seeding, h, &params);
+        let fd = fd_of_analytic_dv(&build, &seeding, h, 1e-5, &params);
+        assert!((dv - analytic_dv(&build, &seeding, h, &params)).abs() < 1e-9);
+        assert!((d2v - fd).abs() < 1e-6, "h={h} analytic={d2v} fd={fd}");
+    }
+}

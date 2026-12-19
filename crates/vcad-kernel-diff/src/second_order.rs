@@ -380,7 +380,8 @@ pub fn evaluate_with_second_derivative(
                 velocities.push(xdot);
                 accelerations.push(xddot);
             }
-            NodeRecipe::SurfaceUv { .. } | NodeRecipe::TangentBand(_) => {
+            NodeRecipe::SurfaceUv { .. } | NodeRecipe::TangentBand(_)
+            | NodeRecipe::AxialTorus { .. } => {
                 let (face, u, v) = crate::band::coordinates(*recipe);
                 let surface_index = {
                     let face_id = *ci
@@ -399,6 +400,11 @@ pub fn evaluate_with_second_derivative(
                     )?);
                 }
                 let (p, mut vx, mut ax) = lifted[&face].evaluate_with_acceleration(uv);
+                if let NodeRecipe::AxialTorus { uv, fraction, .. } = *recipe {
+                    let motion = crate::band::AxialMotion::new(brep, uv, fraction)?;
+                    ax += motion.second(vel, acc);
+                    vx += motion.velocity(vel);
+                }
                 if let NodeRecipe::TangentBand(band) = *recipe {
                     let motion = crate::band::Motion::new(brep, &ci, band, p)?;
                     ax += motion.second(vel, acc, vx);

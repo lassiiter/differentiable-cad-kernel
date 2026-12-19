@@ -70,7 +70,7 @@ def run(path):
     for group in (False, True):
         subset = [r["outcome"] for r in rows if bool(r["control"]) == group]
         print("controls" if group else "cuts", {k: subset.count(k) for k in sorted(set(subset))})
-    return all(r["outcome"] == ("volume_match" if r["control"] else "uncertified")
+    return all(r["outcome"] == ("volume_match" if r["control"] or r["tilt"] == 0 else "uncertified")
                for r in rows)
 
 

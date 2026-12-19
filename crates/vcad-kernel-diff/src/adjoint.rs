@@ -700,7 +700,8 @@ pub fn evaluate_with_pullback(
                     }
                 }
             }
-            NodeRecipe::SurfaceUv { .. } | NodeRecipe::TangentBand(_) => {
+            NodeRecipe::SurfaceUv { .. } | NodeRecipe::TangentBand(_)
+            | NodeRecipe::AxialTorus { .. } => {
                 let (face, u, v) = crate::band::coordinates(*recipe);
                 let surface_index = {
                     let face_id = *ci
@@ -743,6 +744,10 @@ pub fn evaluate_with_pullback(
                 };
                 let (p, vx) = basis_velocity(0)?;
                 anchor_check(i, &p, &plan.base_positions[i])?;
+                if let NodeRecipe::AxialTorus { uv, fraction, .. } = *recipe {
+                    let motion = crate::band::AxialMotion::new(brep, uv, fraction)?;
+                    motion.pullback(&mut cots, w);
+                }
                 if let NodeRecipe::TangentBand(band) = *recipe {
                     crate::band::Motion::new(brep, &ci, band, p)?.pullback(&mut cots, w);
                 }

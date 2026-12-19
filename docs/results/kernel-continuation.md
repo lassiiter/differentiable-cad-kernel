@@ -3,48 +3,41 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.29 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.30 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 29](narrow-web.md), kernel `0055fe39` against `09e5272e`,
-protocol `21b011bd`, first candidate `6114aba6`. Ordered pairs of
-rim stations replace the center of a thin divider. Match fractional
-progress on the surrounding strips. All 960 earlier edits, 1,872
-sweep edits and 112 derivative comparisons passed. All 44 optimizer
-proposals at the prior switches took full steps. Seed 295817
-improved from 372/384 to 374/384. Ten base switches remain on
-stock 15, all caught by the layout guard. This seed is now
-regression data. The worst mesh volume slope errors against the
-solid increased about 11–12%. See [commands](narrow-web.md#reproduce)
-and [reports](narrow-web/). The 66 ordered
-three-bore tests and 19 earlier reports passed. Rust passed
-1,152 tests with four ignored. Python passed 221 with five GPU
-skips.
+[Round 30](polygon-caps.md), kernel `b47a1c7c` against `b29cdeb8`,
+native protocol `7d232295`, chain repair `2c4044b0` and directed
+front `aa3f862b`. All 2,064 signed extrusion edits retain closed
+meshes and stable indices, up from 1,214. All 2,760 ordinary mesh
+checks and 96 STEP imports passed. Seed 921463 is now regression
+data. The small-cap path handles up to 64 stations. All six web
+reports and 17/19 earlier opening reports match. Two historical
+equality checks fail on a one-step rounding difference and an
+extra centroid subdivision. Keep these [controls](polygon-caps.md#regression-checks)
+visible. Rust passed 1,155 tests with four ignored and Python
+passed 227 with five GPU skips. See the [commands](polygon-caps.md#reproduce)
+and [reports](polygon-caps/).
 
 ## Next milestone
 
-1. Fix open planar caps in the [polygon extrusion screen](polygon-extrusion-baseline.md).
-   Run `python scripts/check_polygon_extrusion.py docs/results/narrow-web/polygon-baseline.json`.
-   Expect nonzero. Stocks 18 and 19 have 56 triangles instead of
-   60 and eight unpaired directed edges each. All 48 STEP imports
-   passed. In `crates/vcad-kernel-tessellate/src/lib.rs`, inspect
-   `earcut_polygon_with_holes` and `conform_planar_bridges`.
-   The latter only splits a bridge when both halves are open.
-   Test chains with multiple collinear stations. Keep topology,
-   winding and directed edge checks explicit. Follow the
-   [three gates](../kernel-targets.md#polygon-extrusion-and-cap-closure).
-   Add ordinary f32 checks and controls before the repair. Keep seed
-   921463 unused until the first candidate commit.
-2. Address cap correspondence and then analytical plane propagation.
-   The [baseline](narrow-web/polygon-baseline.json) contains 323
-   layout changes and 210 local probes at each probe size. Inspect
-   `line_vertices`, `NodeOp::Extrude` and the loft plane derivatives
-   in `crates/dcad-core/src/seed.rs` and `seed/loft.rs`. For the
-   separate flat three-bore base in `opening.rs`, all [ten switches](narrow-web/switches.json)
+1. Implement analytical propagation for planar line extrusions.
+   Run `python scripts/check_polygon_extrusion.py docs/results/polygon-caps/edits.json`
+   and repeat on `independent.json`. Both fail with 210 local
+   probes each per setting. The volume gradient passes on 25/48,
+   48/48 and 2/48 at 1e-4, 1e-6 and 1e-8. Inspect `line_vertices`,
+   `NodeOp::Extrude` and the loft plane derivatives in
+   `crates/dcad-core/src/seed.rs` and `seed/loft.rs`. Match the
+   actual cap origins and vertex order after winding corrections.
+   Include hole and side planes. Retain numerical paths for arcs
+   and inconclusive matches. Follow the [v1.30 gates](../kernel-targets.md#polygon-extrusion-and-cap-closure)
+   and [independent reference](../../scripts/validate_prism_directions.py).
+   Reserve seed 134259 until the derivative candidate is committed.
+2. For the separate flat three-bore base in `opening.rs`, all [ten switches](narrow-web/switches.json)
    have Z = 0. The [narrow web follow-up](../kernel-targets.md#stable-narrow-web-triangulation)
    retains the entire 3,216 edit matrix. Keep seed 839167 for a
    new three-bore base candidate.
@@ -64,6 +57,21 @@ skips.
    checks.
 
 ## Earlier results
+
+- [Round 29](narrow-web.md), kernel `0055fe39` against `09e5272e`,
+  protocol `21b011bd`, first candidate `6114aba6`. Ordered pairs of
+  rim stations replace the center of a thin divider. Match fractional
+  progress on the surrounding strips. All 960 earlier edits, 1,872
+  sweep edits and 112 derivative comparisons passed. All 44 optimizer
+  proposals at the prior switches took full steps. Seed 295817
+  improved from 372/384 to 374/384. Ten base switches remain on
+  stock 15, all caught by the layout guard. This seed is now
+  regression data. The worst mesh volume slope errors against the
+  solid increased about 11–12%. See [commands](narrow-web.md#reproduce)
+  and [reports](narrow-web/). The 66 ordered
+  three-bore tests and 19 earlier reports passed. Rust passed
+  1,152 tests with four ignored. Python passed 221 with five GPU
+  skips.
 
 - [Round 28](moving-divider.md), kernel `c0d61045` against `cf8a7aab`,
   protocol `e4ba38f6`, confirmation protocol `328b94e2`. A squeezed

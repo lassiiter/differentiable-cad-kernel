@@ -1,0 +1,42 @@
+{
+  "rechecks": {
+    "dev": {
+      "source": "../paired-squares/dev.json",
+      "source_sha256": "e39e3ba2dd4ac2fee94639da9c963ff91ead1f769efa82e2ca91327225875af7",
+      "after_sha256": "191dc6594f3df7452e9b717b2a03a4a7bf991f5ac7f2ac2a1c1db3c1a84ff201",
+      "header": {
+        "revision": "b47a1c7c3ad6b7d66187f64cb67a7854c272515d",
+        "sha256": "017f745797882ec3c759c6d61a623ffa11d4a6824dc4983297c7078c3eee67a5",
+        "peak_rss_kib": 700436
+      }
+    },
+    "reserved": {
+      "source": "../paired-squares/reserved.json",
+      "source_sha256": "18bf720a857a718f78d17be316e8617c09c46ccae178b91065bf8eea3aa27317",
+      "after_sha256": "1a597c6ba95a43ad9c0f5346b5e53d9524bd2e82ea7f37d773d51ac8a039a20e",
+      "header": {
+        "revision": "b47a1c7c3ad6b7d66187f64cb67a7854c272515d",
+        "sha256": "017f745797882ec3c759c6d61a623ffa11d4a6824dc4983297c7078c3eee67a5",
+        "peak_rss_kib": 702628
+      }
+    },
+    "spacing": {
+      "source": "../paired-squares/spacing.json",
+      "source_sha256": "d6ff588d7429b538e5b615df4cae3eb87ef3fae1a5580b8c255ff958328c00c0",
+      "after_sha256": "ca638556a38b6a2995b975c0a375c02e7bc5ae5fb2c48433734eeeb10e278985",
+      "header": {
+        "revision": "b47a1c7c3ad6b7d66187f64cb67a7854c272515d",
+        "sha256": "017f745797882ec3c759c6d61a623ffa11d4a6824dc4983297c7078c3eee67a5"
+      }
+    },
+    "web": {
+      "source": "../paired-squares/web.json",
+      "source_sha256": "4f8e34fe79db95e73cbe15c7d1731bc20c020a8717b07b6e5e69fc224cf3447f",
+      "after_sha256": "06ce68c8167899b613737fc7969df8d1849f299eab550fcbfc813177972e3fa3",
+      "header": {
+        "revision": "b47a1c7c3ad6b7d66187f64cb67a7854c272515d",
+        "sha256": "017f745797882ec3c759c6d61a623ffa11d4a6824dc4983297c7078c3eee67a5"
+      }
+    }
+  }
+}

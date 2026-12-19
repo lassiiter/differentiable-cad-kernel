@@ -1,0 +1,69 @@
+{
+  "revision": "b47a1c7c3ad6b7d66187f64cb67a7854c272515d",
+  "sha256": "017f745797882ec3c759c6d61a623ffa11d4a6824dc4983297c7078c3eee67a5",
+  "inspect_prism": "702162bdac843e4b35e29a2fc42d70978f6bd1f6ae4069c909197654e8c6d276",
+  "extension": "python/dcad/_dcad.abi3.so",
+  "baseline": {
+    "revision": "7d2322955806fb691380208143afcd936caaec94",
+    "sha256": "72a88358b430c29662f8f68c4a0a6433c98d73f69eaeb203c46934ba2223a7c2",
+    "inspect_prism": "676a0821088303013ef62e4a0c8d1f4b5c4fe67060749b637d154ab5a1a25c78"
+  },
+  "chain": {
+    "revision": "2c4044b0b5987e2dd6c218195fd1b04635cedc05",
+    "sha256": "f5dce01f9b5d32e435fb7801526ca61dedb78935d023c04d2e39d91dc1bb75ab",
+    "inspect_prism": "db31b9ac12054b9b494544d60a51328326651f8fe5945db4a47fb59f02b021bb"
+  },
+  "front": {
+    "revision": "aa3f862b3a5f692e5a0c421927db3cf42388dcd9",
+    "sha256": "63b1696279938c60a045ee4e6fdd74d88d3416fdf7c75142f40de6f7cd79394f",
+    "inspect_prism": "14dff2e5536e882f7017c7fadf44c95e7ac75fc0b63d160ec307a1137df8db6e"
+  },
+  "inspect_square_pair": "9024861a8c2601f2126be7e57e7902f9b3c55540e7ca25f5c7ed4e8c4f2d9dc9",
+  "inspect_prism_repeat": {
+    "binary": "6a3a2585a331b12920febb3dc0a4f77d5d39e4732240d9192a075e700b24527c",
+    "matches": {
+      "dev": {
+        "same_rows": true,
+        "peak_rss_kib": 675916,
+        "report_sha256": "db5ff80dc391530430af28b59e0210c192f0bcb8a4eac251d92270ab6db3e272"
+      },
+      "extra": {
+        "same_rows": true,
+        "peak_rss_kib": 687304,
+        "report_sha256": "e8c80dcbdf97080b5172762e9c30c5fb47e5b45586647c53cf8a9d34f17139d3"
+      },
+      "reserved": {
+        "same_rows": true,
+        "peak_rss_kib": 672792,
+        "report_sha256": "22a52db73e33d98e435f2823e37414b7c186d87377affa32d091657caad5f15f"
+      }
+    }
+  },
+  "rust": {
+    "passed": 1155,
+    "failed": 0,
+    "ignored": 4
+  },
+  "ignored": [
+    "tests::diag_porkchop_boundary_edges",
+    "tests::diag_porkchop_fillet_trace",
+    "occt_void_reference_files",
+    "flywheel_hits_target_inertia_with_less_mass"
+  ],
+  "python": {
+    "summary": "227 passed, 5 skipped in 28.58s",
+    "skipped": [
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required"
+    ]
+  },
+  "nonzero": {
+    "verify": "analytical gate dev",
+    "reserve": "analytical gate independent",
+    "mixed": "square ordinary counts in native-control.json",
+    "bores": "box height gradient in paired-control.json"
+  }
+}

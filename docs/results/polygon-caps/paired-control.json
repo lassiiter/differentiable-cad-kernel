@@ -1,0 +1,1357 @@
+{
+  "revision": "b47a1c7c3ad6b7d66187f64cb67a7854c272515d",
+  "sha256": "017f745797882ec3c759c6d61a623ffa11d4a6824dc4983297c7078c3eee67a5",
+  "occt": "7.9.3.1.1",
+  "rows": [
+    {
+      "stock": "cube",
+      "tools": "C",
+      "x": [
+        8.0,
+        1.5
+      ],
+      "mm3": 903.4513322353839,
+      "expected_gradient": [
+        112.93141652942298,
+        -75.39822368615503
+      ],
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 1.1102230246251565e-16
+      },
+      "edit": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 1.1102230246251565e-16
+      },
+      "24": {
+        "vertices": 269,
+        "triangles": 538,
+        "census": {
+          "plane": 6,
+          "cylinder": 1,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 0
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 5.439692319897382e-05,
+        "gradient": [
+          112.93755965101468,
+          -75.33269705584311
+        ],
+        "gradient_rel": [
+          5.439692319897382e-05,
+          0.0008690739265247993
+        ]
+      },
+      "48": {
+        "vertices": 269,
+        "triangles": 538,
+        "census": {
+          "plane": 6,
+          "cylinder": 1,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 0
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 5.439692319897382e-05,
+        "gradient": [
+          112.93755965101468,
+          -75.33269705584311
+        ],
+        "gradient_rel": [
+          5.439692319897382e-05,
+          0.0008690739265247993
+        ]
+      }
+    },
+    {
+      "stock": "cube",
+      "tools": "S",
+      "x": [
+        8.0,
+        1.5
+      ],
+      "mm3": 888.0000000000002,
+      "expected_gradient": [
+        111.00000000000003,
+        -96.0
+      ],
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16
+      },
+      "edit": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 1.1102230246251565e-16
+      },
+      "24": {
+        "vertices": 16,
+        "triangles": 32,
+        "census": {
+          "plane": 10,
+          "cylinder": 0,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 0
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 2.220446049250313e-16,
+        "gradient": [
+          111.0,
+          -96.0
+        ],
+        "gradient_rel": [
+          2.220446049250313e-16,
+          0.0
+        ]
+      },
+      "48": {
+        "vertices": 16,
+        "triangles": 32,
+        "census": {
+          "plane": 10,
+          "cylinder": 0,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 0
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 2.220446049250313e-16,
+        "gradient": [
+          111.0,
+          -96.0
+        ],
+        "gradient_rel": [
+          2.220446049250313e-16,
+          0.0
+        ]
+      }
+    },
+    {
+      "stock": "cube",
+      "tools": "CC",
+      "x": [
+        8.0,
+        1.5,
+        1.25
+      ],
+      "mm3": 864.1814240655117,
+      "expected_gradient": [
+        108.02267800818896,
+        -75.39822368615503,
+        -62.831853071795855
+      ],
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 4.440892098500626e-16
+      },
+      "edit": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 4.440892098500626e-16
+      },
+      "24": {
+        "vertices": 506,
+        "triangles": 1016,
+        "census": {
+          "plane": 6,
+          "cylinder": 2,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 0
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 0.0001047617986233984,
+        "gradient": [
+          108.03399465822923,
+          -75.33269705584324,
+          -62.7656319076544
+        ],
+        "gradient_rel": [
+          0.00010476179862362045,
+          0.000869073926523134,
+          0.0010539425610411879
+        ]
+      },
+      "48": {
+        "vertices": 506,
+        "triangles": 1016,
+        "census": {
+          "plane": 6,
+          "cylinder": 2,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 0
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 0.0001047617986233984,
+        "gradient": [
+          108.03399465822923,
+          -75.33269705584324,
+          -62.7656319076544
+        ],
+        "gradient_rel": [
+          0.00010476179862362045,
+          0.000869073926523134,
+          0.0010539425610411879
+        ]
+      }
+    },
+    {
+      "stock": "cube",
+      "tools": "SS",
+      "x": [
+        8.0,
+        1.5,
+        1.25
+      ],
+      "mm3": 838.0000000000005,
+      "expected_gradient": [
+        104.75000000000007,
+        -96.0,
+        -80.00000000000003
+      ],
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 6.661338147750939e-16
+      },
+      "edit": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 6.661338147750939e-16
+      },
+      "24": {
+        "vertices": 24,
+        "triangles": 52,
+        "census": {
+          "plane": 14,
+          "cylinder": 0,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 0
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 5.551115123125783e-16,
+        "gradient": [
+          104.75,
+          -96.0,
+          -80.0
+        ],
+        "gradient_rel": [
+          6.661338147750939e-16,
+          0.0,
+          3.3306690738754696e-16
+        ]
+      },
+      "48": {
+        "vertices": 24,
+        "triangles": 52,
+        "census": {
+          "plane": 14,
+          "cylinder": 0,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 0
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 5.551115123125783e-16,
+        "gradient": [
+          104.75,
+          -96.0,
+          -80.0
+        ],
+        "gradient_rel": [
+          6.661338147750939e-16,
+          0.0,
+          3.3306690738754696e-16
+        ]
+      }
+    },
+    {
+      "stock": "cube",
+      "tools": "CS",
+      "x": [
+        8.0,
+        1.5,
+        1.25
+      ],
+      "mm3": 853.4513322353841,
+      "expected_gradient": [
+        106.68141652942298,
+        -75.39822368615503,
+        -80.00000000000003
+      ],
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 5.551115123125783e-16
+      },
+      "edit": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 5.551115123125783e-16
+      },
+      "24": {
+        "vertices": 277,
+        "triangles": 558,
+        "census": {
+          "plane": 10,
+          "cylinder": 1,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 0
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 5.758380223608306e-05,
+        "gradient": [
+          106.68755965101472,
+          -75.33269705584325,
+          -79.99999999999999
+        ],
+        "gradient_rel": [
+          5.758380223652715e-05,
+          0.0008690739265229119,
+          5.551115123125783e-16
+        ]
+      },
+      "48": {
+        "vertices": 277,
+        "triangles": 558,
+        "census": {
+          "plane": 10,
+          "cylinder": 1,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 0
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 5.758380223608306e-05,
+        "gradient": [
+          106.68755965101472,
+          -75.33269705584325,
+          -79.99999999999999
+        ],
+        "gradient_rel": [
+          5.758380223652715e-05,
+          0.0008690739265229119,
+          5.551115123125783e-16
+        ]
+      }
+    },
+    {
+      "stock": "cube",
+      "tools": "SC",
+      "x": [
+        8.0,
+        1.5,
+        1.25
+      ],
+      "mm3": 848.730091830128,
+      "expected_gradient": [
+        106.09126147876597,
+        -96.0,
+        -62.831853071795855
+      ],
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 5.551115123125783e-16
+      },
+      "edit": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16
+      },
+      "24": {
+        "vertices": 253,
+        "triangles": 510,
+        "census": {
+          "plane": 10,
+          "cylinder": 1,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 0
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 4.8764887667251955e-05,
+        "gradient": [
+          106.09643500721452,
+          -96.0,
+          -62.7656319076544
+        ],
+        "gradient_rel": [
+          4.876488766791809e-05,
+          0.0,
+          0.0010539425610411879
+        ]
+      },
+      "48": {
+        "vertices": 253,
+        "triangles": 510,
+        "census": {
+          "plane": 10,
+          "cylinder": 1,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 0
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 4.8764887667251955e-05,
+        "gradient": [
+          106.09643500721452,
+          -96.0,
+          -62.7656319076544
+        ],
+        "gradient_rel": [
+          4.876488766791809e-05,
+          0.0,
+          0.0010539425610411879
+        ]
+      }
+    },
+    {
+      "stock": "flat",
+      "tools": "C",
+      "x": [
+        8.0,
+        1.5
+      ],
+      "mm3": 903.4513322353839,
+      "expected_gradient": [
+        112.93141652942298,
+        -75.39822368615503
+      ],
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 1.1102230246251565e-16
+      },
+      "edit": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 1.1102230246251565e-16
+      },
+      "24": {
+        "vertices": 2500,
+        "triangles": 5000,
+        "census": {
+          "plane": 5,
+          "cylinder": 1,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 2.8112984180594935e-06,
+        "gradient": [
+          112.93173401333561,
+          -75.39483719108644
+        ],
+        "gradient_rel": [
+          2.8112984180594935e-06,
+          4.491478582691055e-05
+        ]
+      },
+      "48": {
+        "vertices": 6148,
+        "triangles": 12296,
+        "census": {
+          "plane": 5,
+          "cylinder": 1,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 2.8112984180594935e-06,
+        "gradient": [
+          112.93173401333571,
+          -75.39483719108644
+        ],
+        "gradient_rel": [
+          2.811298418947672e-06,
+          4.491478582691055e-05
+        ]
+      }
+    },
+    {
+      "stock": "flat",
+      "tools": "S",
+      "x": [
+        8.0,
+        1.5
+      ],
+      "mm3": 888.0000000000002,
+      "expected_gradient": [
+        111.00000000000003,
+        -96.0
+      ],
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16
+      },
+      "edit": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 1.1102230246251565e-16
+      },
+      "24": {
+        "vertices": 872,
+        "triangles": 1744,
+        "census": {
+          "plane": 9,
+          "cylinder": 0,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 2.220446049250313e-16,
+        "gradient": [
+          110.99999999999996,
+          -96.00000000000004
+        ],
+        "gradient_rel": [
+          6.661338147750939e-16,
+          4.440892098500626e-16
+        ]
+      },
+      "48": {
+        "vertices": 2598,
+        "triangles": 5196,
+        "census": {
+          "plane": 9,
+          "cylinder": 0,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 3.3306690738754696e-16,
+        "gradient": [
+          111.00000000000009,
+          -96.00000000000004
+        ],
+        "gradient_rel": [
+          4.440892098500626e-16,
+          4.440892098500626e-16
+        ]
+      }
+    },
+    {
+      "stock": "flat",
+      "tools": "CC",
+      "x": [
+        8.0,
+        1.5,
+        1.25
+      ],
+      "mm3": 864.1814240655117,
+      "expected_gradient": [
+        108.02267800818896,
+        -75.39822368615503,
+        -62.831853071795855
+      ],
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 8.881784197001252e-16
+      },
+      "edit": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 6.661338147750939e-16
+      },
+      "24": {
+        "vertices": 2945,
+        "triangles": 5894,
+        "census": {
+          "plane": 5,
+          "cylinder": 2,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 4.980054761460906e-06,
+        "gradient": [
+          108.02321596704088,
+          -75.39483719108645,
+          -62.82903099257216
+        ],
+        "gradient_rel": [
+          4.980054761016817e-06,
+          4.491478582679953e-05,
+          4.491478582480113e-05
+        ]
+      },
+      "48": {
+        "vertices": 4563,
+        "triangles": 9130,
+        "census": {
+          "plane": 5,
+          "cylinder": 2,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 4.9800547616829505e-06,
+        "gradient": [
+          108.02321596704107,
+          -75.39483719108642,
+          -62.82903099257216
+        ],
+        "gradient_rel": [
+          4.9800547627931735e-06,
+          4.49147858271326e-05,
+          4.491478582480113e-05
+        ]
+      }
+    },
+    {
+      "stock": "flat",
+      "tools": "SS",
+      "x": [
+        8.0,
+        1.5,
+        1.25
+      ],
+      "mm3": 838.0000000000005,
+      "expected_gradient": [
+        104.75000000000007,
+        -96.0,
+        -80.00000000000003
+      ],
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 7.771561172376096e-16
+      },
+      "edit": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 5.551115123125783e-16
+      },
+      "24": {
+        "vertices": 1033,
+        "triangles": 2070,
+        "census": {
+          "plane": 13,
+          "cylinder": 0,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 6.661338147750939e-16,
+        "gradient": [
+          104.74999999999997,
+          -96.00000000000004,
+          -79.99999999999996
+        ],
+        "gradient_rel": [
+          9.992007221626409e-16,
+          4.440892098500626e-16,
+          8.881784197001252e-16
+        ]
+      },
+      "48": {
+        "vertices": 2651,
+        "triangles": 5306,
+        "census": {
+          "plane": 13,
+          "cylinder": 0,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 5.551115123125783e-16,
+        "gradient": [
+          104.75000000000013,
+          -96.00000000000004,
+          -79.99999999999996
+        ],
+        "gradient_rel": [
+          4.440892098500626e-16,
+          4.440892098500626e-16,
+          8.881784197001252e-16
+        ]
+      }
+    },
+    {
+      "stock": "flat",
+      "tools": "CS",
+      "x": [
+        8.0,
+        1.5,
+        1.25
+      ],
+      "mm3": 853.4513322353841,
+      "expected_gradient": [
+        106.68141652942298,
+        -75.39822368615503,
+        -80.00000000000003
+      ],
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16
+      },
+      "edit": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16
+      },
+      "24": {
+        "vertices": 1989,
+        "triangles": 3982,
+        "census": {
+          "plane": 9,
+          "cylinder": 1,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 2.976000159637948e-06,
+        "gradient": [
+          106.68173401333557,
+          -75.39483719108645,
+          -79.99999999999996
+        ],
+        "gradient_rel": [
+          2.9760001594159036e-06,
+          4.491478582679953e-05,
+          8.881784197001252e-16
+        ]
+      },
+      "48": {
+        "vertices": 3607,
+        "triangles": 7218,
+        "census": {
+          "plane": 9,
+          "cylinder": 1,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 2.976000159637948e-06,
+        "gradient": [
+          106.68173401333577,
+          -75.39483719108642,
+          -79.99999999999996
+        ],
+        "gradient_rel": [
+          2.9760001611922604e-06,
+          4.49147858271326e-05,
+          8.881784197001252e-16
+        ]
+      }
+    },
+    {
+      "stock": "flat",
+      "tools": "SC",
+      "x": [
+        8.0,
+        1.5,
+        1.25
+      ],
+      "mm3": 848.730091830128,
+      "expected_gradient": [
+        106.09126147876597,
+        -96.0,
+        -62.831853071795855
+      ],
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 1.3322676295501878e-15
+      },
+      "edit": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 7.771561172376096e-16
+      },
+      "24": {
+        "vertices": 1989,
+        "triangles": 3982,
+        "census": {
+          "plane": 9,
+          "cylinder": 1,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 2.0781630476474078e-06,
+        "gradient": [
+          106.09148195370527,
+          -96.00000000000004,
+          -62.82903099257216
+        ],
+        "gradient_rel": [
+          2.0781630478694524e-06,
+          4.440892098500626e-16,
+          4.491478582480113e-05
+        ]
+      },
+      "48": {
+        "vertices": 3607,
+        "triangles": 7218,
+        "census": {
+          "plane": 9,
+          "cylinder": 1,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 2.0781630478694524e-06,
+        "gradient": [
+          106.09148195370541,
+          -96.00000000000004,
+          -62.82903099257216
+        ],
+        "gradient_rel": [
+          2.07816304920172e-06,
+          4.440892098500626e-16,
+          4.491478582480113e-05
+        ]
+      }
+    },
+    {
+      "stock": "raised",
+      "tools": "C",
+      "x": [
+        8.0,
+        1.5
+      ],
+      "mm3": 957.7437962285701,
+      "expected_gradient": [
+        112.93141652942298,
+        -82.66864834880205
+      ],
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 6.217248937900877e-15
+      },
+      "edit": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 9.769962616701378e-15
+      },
+      "24": {
+        "vertices": 2500,
+        "triangles": 5000,
+        "census": {
+          "plane": 5,
+          "cylinder": 1,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 0.00010665984622604263,
+        "gradient": [
+          112.93173401333563,
+          -82.63806679801567
+        ],
+        "gradient_rel": [
+          2.811298418281538e-06,
+          0.00036992924642176295
+        ]
+      },
+      "48": {
+        "vertices": 6148,
+        "triangles": 12296,
+        "census": {
+          "plane": 5,
+          "cylinder": 1,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 2.5384278452444953e-05,
+        "gradient": [
+          112.93173401333573,
+          -82.65809086808453
+        ],
+        "gradient_rel": [
+          2.8112984191697166e-06,
+          0.0001277083988717731
+        ]
+      }
+    },
+    {
+      "stock": "raised",
+      "tools": "S",
+      "x": [
+        8.0,
+        1.5
+      ],
+      "mm3": 940.838671875,
+      "expected_gradient": [
+        111.00000000000003,
+        -104.98031250000001
+      ],
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 1.1102230246251565e-16
+      },
+      "edit": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 1.1102230246251565e-16
+      },
+      "24": {
+        "vertices": 872,
+        "triangles": 1744,
+        "census": {
+          "plane": 9,
+          "cylinder": 0,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 0.00019607628086881768,
+        "gradient": [
+          110.99999999999996,
+          -104.94482547039316
+        ],
+        "gradient_rel": [
+          6.661338147750939e-16,
+          0.00033803509212126936
+        ]
+      },
+      "48": {
+        "vertices": 2598,
+        "triangles": 5196,
+        "census": {
+          "plane": 9,
+          "cylinder": 0,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 4.9638860767697857e-05,
+        "gradient": [
+          111.00000000000009,
+          -104.96849149499356
+        ],
+        "gradient_rel": [
+          4.440892098500626e-16,
+          0.00011260211295760492
+        ]
+      }
+    },
+    {
+      "stock": "raised",
+      "tools": "CC",
+      "x": [
+        8.0,
+        1.5,
+        1.25
+      ],
+      "mm3": 914.4561516920417,
+      "expected_gradient": [
+        108.02267800818896,
+        -82.66864834880205,
+        -69.0628111268379
+      ],
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 1.2878587085651816e-14
+      },
+      "edit": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 1.6209256159527285e-14
+      },
+      "24": {
+        "vertices": 2945,
+        "triangles": 5894,
+        "census": {
+          "plane": 5,
+          "cylinder": 2,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 0.0002488242396759821,
+        "gradient": [
+          108.02321596704088,
+          -82.55600823234766,
+          -68.98275087350616
+        ],
+        "gradient_rel": [
+          4.980054761016817e-06,
+          0.0013625493909024122,
+          0.0011592382647833688
+        ]
+      },
+      "48": {
+        "vertices": 4563,
+        "triangles": 9130,
+        "census": {
+          "plane": 5,
+          "cylinder": 2,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 8.858744511930361e-05,
+        "gradient": [
+          108.02321596704107,
+          -82.58693131039841,
+          -69.00431170715599
+        ],
+        "gradient_rel": [
+          4.9800547627931735e-06,
+          0.0009884888653175494,
+          0.0008470466047851843
+        ]
+      }
+    },
+    {
+      "stock": "raised",
+      "tools": "SS",
+      "x": [
+        8.0,
+        1.5,
+        1.25
+      ],
+      "mm3": 885.774703640408,
+      "expected_gradient": [
+        104.75000000000007,
+        -104.98031250000001,
+        -87.77058919270834
+      ],
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 0.0
+      },
+      "edit": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16
+      },
+      "24": {
+        "vertices": 1033,
+        "triangles": 2070,
+        "census": {
+          "plane": 13,
+          "cylinder": 0,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 0.00018959691114439625,
+        "gradient": [
+          104.74999999999996,
+          -104.94482547039316,
+          -87.7407474666394
+        ],
+        "gradient_rel": [
+          1.1102230246251565e-15,
+          0.00033803509212126936,
+          0.00033999687530206213
+        ]
+      },
+      "48": {
+        "vertices": 2651,
+        "triangles": 5306,
+        "census": {
+          "plane": 13,
+          "cylinder": 0,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 4.861845589976266e-05,
+        "gradient": [
+          104.75000000000013,
+          -104.96849149499356,
+          -87.75840342048781
+        ],
+        "gradient_rel": [
+          4.440892098500626e-16,
+          0.00011260211295760492,
+          0.00013883662320846035
+        ]
+      }
+    },
+    {
+      "stock": "raised",
+      "tools": "CS",
+      "x": [
+        8.0,
+        1.5,
+        1.25
+      ],
+      "mm3": 902.679827993978,
+      "expected_gradient": [
+        106.68141652942298,
+        -82.66864834880205,
+        -87.77058919270834
+      ],
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 1.0880185641326534e-14
+      },
+      "edit": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 1.0658141036401503e-14
+      },
+      "24": {
+        "vertices": 1989,
+        "triangles": 3982,
+        "census": {
+          "plane": 9,
+          "cylinder": 1,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 0.00022599231096831485,
+        "gradient": [
+          106.68173401333557,
+          -82.55600823234766,
+          -87.7407474666394
+        ],
+        "gradient_rel": [
+          2.9760001594159036e-06,
+          0.0013625493909024122,
+          0.00033999687530206213
+        ]
+      },
+      "48": {
+        "vertices": 3607,
+        "triangles": 7218,
+        "census": {
+          "plane": 9,
+          "cylinder": 1,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 7.289459074477644e-05,
+        "gradient": [
+          106.68173401333577,
+          -82.58693131039841,
+          -87.75840342048781
+        ],
+        "gradient_rel": [
+          2.9760001611922604e-06,
+          0.0009884888653175494,
+          0.00013883662320846035
+        ]
+      }
+    },
+    {
+      "stock": "raised",
+      "tools": "SC",
+      "x": [
+        8.0,
+        1.5,
+        1.25
+      ],
+      "mm3": 897.5510273384716,
+      "expected_gradient": [
+        106.09126147876597,
+        -104.98031250000001,
+        -69.0628111268379
+      ],
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 5.10702591327572e-15
+      },
+      "edit": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 8.881784197001252e-15
+      },
+      "24": {
+        "vertices": 1989,
+        "triangles": 3982,
+        "census": {
+          "plane": 9,
+          "cylinder": 1,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 0.00021333639895348977,
+        "gradient": [
+          106.09148195370527,
+          -104.94482547039316,
+          -68.98275087350616
+        ],
+        "gradient_rel": [
+          2.0781630478694524e-06,
+          0.00033803509212126936,
+          0.0011592382647833688
+        ]
+      },
+      "48": {
+        "vertices": 3607,
+        "triangles": 7218,
+        "census": {
+          "plane": 9,
+          "cylinder": 1,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 6.492539600300162e-05,
+        "gradient": [
+          106.09148195370541,
+          -104.96849149499356,
+          -69.00431170715599
+        ],
+        "gradient_rel": [
+          2.07816304920172e-06,
+          0.00011260211295760492,
+          0.0008470466047851843
+        ]
+      }
+    }
+  ]
+}

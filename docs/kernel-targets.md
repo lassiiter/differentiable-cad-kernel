@@ -1,4 +1,4 @@
-# Kernel development targets v1.29
+# Kernel development targets v1.30
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -47,6 +47,9 @@ Version 1.28 records analytical divider motion, a diagonal switch
 on an additional confirmation and a test across a range of gaps.
 Version 1.29 records stable roof triangulation, ten flat-base index
 changes, a mesh accuracy tradeoff and a polygon extrusion protocol.
+Version 1.30 records the cap closure and correspondence results,
+adds an independent corner-motion check and reserves another
+polygon sample for analytical propagation.
 
 ## What counts as success
 
@@ -80,7 +83,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Three through bores | Keep all three walls, separate rims, 16 derivatives and edited STEP in each of six orders. | [Three bores](results/three-bores.md) completed 18 development and 48 reserved orders. A separate 192-edit screen found eight position discrepancies at the smallest gap despite stable indices. |
 | Material coordinates between bores | Preserve a shared moving grid line, fresh and frozen velocities and reverse products on both walls. | [Moving divider](results/moving-divider.md) passed all 192 earlier and 384 planned randomized edits and 112 derivative checks. A separate confirmation passed 373/384. Vertex coordinates agree even on the 11 index changes. |
 | Thin web triangulation | Retain all 960 earlier edits, pass a 1,872-edit sweep and 384 fresh confirmations. Check layout, normals, independent volume and timing. | [Narrow webs](results/narrow-web.md) passed 960/960 and 1,872/1,872. Ten base switches remain in 384 confirmations. Volume slope consistency improved, but discretization error grew. |
-| Polygon extrusion | Preserve every cap and hole through edits, keep mesh layout stable and propagate plane motion analytically. | [Baseline](results/polygon-extrusion-baseline.md) passed 48/48 STEP checks and 629/1,032 mesh edits. Two starting meshes have unpaired edges. All 24 use numerical probes. |
+| Polygon extrusion | Preserve every cap and hole through edits, keep mesh layout stable and propagate plane motion analytically. | [Cap repair](results/polygon-caps.md) passes 96/96 STEP imports, 2,064/2,064 mesh edits and 648 additional controls. All 48 programs still use local numerical probes. The smallest probe passes two of 48 volume gradient checks. |
 | Indexed loss | Reject incompatible trial meshes before evaluating an indexed loss and preserve full steps for stable controls. | [Layout guard](results/bore-switches.md) protected 115 known and 384 independent proposals. Continuous fresh indexing and multi-step recovery remain open. |
 | Open shells | Select a unique planar face, retain the cavity and outward normals during edits, verify volume, centroid and derivatives. | [Open box shells](results/open-shell.md) completed 36/36 checks on each cohort with four local probe steps per capture. [Verified planar offsets](results/shell-planes.md) eliminate those probes and pass 24 moving poses. The independent finite-difference control misses nine corner velocities at 1e-8 mm. |
 | Modeling breadth | Record supported domains for extrusions, revolutions, curved Booleans, fillets, chamfers, offset shells, sweeps, lofts and freeform NURBS. Separate exact, sampled and unsupported paths. | Audit the Rust operation, Python entry point, derivative path and export for each family. The historical [fidelity matrix](boolean-fidelity-matrix.md) describes representation and cannot certify correctness. |
@@ -464,7 +467,7 @@ Aim to recover the earlier worst slope errors of 0.07212 and
 
 Use the [24 development programs](results/polygon-extrusion-baseline.md)
 and the [generator](../scripts/validate_polygon_extrusion.py).
-The urgent failure is open mesh edges at the two aligned holes.
+The initial failure was open mesh edges at the two aligned holes.
 Separate three gates so a repair can be verified independently.
 
 1. **Closure.** Require all 24 bases and all 1,032 edited fresh
@@ -495,12 +498,34 @@ Separate three gates so a repair can be verified independently.
    directions. Keep arc panels and other unsupported cases
    explicit. Preserve the public feature screen and both suites.
 
-Keep seed 921463 unused until a candidate commit. Repeat the
+The original protocol reserved seed 921463 to repeat the
 24-program test with its randomized dimensions, sketch tilts,
 translations and rotations. Report all gate counts separately.
 Time capture, replay, forward and reverse on matching programs,
 using three processes with one initial and five warm calls per
 stage. Include peak RSS and investigate changes above 10%.
+
+[Round 30](results/polygon-caps.md) passes the closure and
+correspondence gates on both sets. Treat seed 921463 as regression
+data. Keep all 48 programs, both signed step sizes, the 648 scaled
+controls, the 13 modeled features, 39 feature probes and previous
+opening reports. Measure split normals independently of positions
+using [the prism corner check](../scripts/validate_prism_directions.py).
+Require maximum corner and split normal error below 1e-9 in the base
+configuration, directional velocity and separate position and normal
+pullback errors below 1e-6 at each probe setting, position adjoint
+error below 1e-9 and zero local probes and full fallback parameters
+for the 48 line programs. Preserve derivatives of holes and all
+current analytical paths on the public feature screen. Check explicit
+line segments as well as point lists, and the fallback behavior for
+arcs. Include rejected inputs and incompatible capture reuse.
+
+For independent confirmation after committing a derivative candidate,
+use seed 134259 for a further 24 programs and the same distributions
+and gates. Add all 1,032 signed edits and two STEP imports per
+program. Compare runtime on identical inputs with the cap checkpoint.
+For the public one-parameter L section require the known volume
+derivative 612 mm² within 1e-6 without probes at all three settings.
 
 ### Diagonal bore separation
 

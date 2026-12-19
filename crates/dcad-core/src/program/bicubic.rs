@@ -381,20 +381,29 @@ mod tests {
 
     #[test]
     fn mixed_through_cuts_keep_the_first_rim_and_periodic_seam() {
+        check_circular_openings(false);
+    }
+
+    #[test]
+    fn two_bores_keep_independent_periodic_seams() {
+        check_circular_openings(true);
+    }
+
+    fn check_circular_openings(two_bores: bool) {
         let c = Expr::constant;
         let p = Expr::param;
-        for first_disk in [true, false] {
+        for left_first in [true, false] {
             let mut nodes = vec![NodeOp::BicubicBlock {
                 sx: c(12.),
                 sy: c(10.),
                 sz: c(8.),
                 offsets: [p(0), c(0.), c(0.), c(0.)],
             }];
-            for disk in [first_disk, !first_disk] {
+            for left in [left_first, !left_first] {
                 let stock = nodes.len() - 1;
-                nodes.push(if disk {
+                nodes.push(if left || two_bores {
                     NodeOp::Cylinder {
-                        radius: p(1),
+                        radius: p(if left { 1 } else { 2 }),
                         height: c(30.),
                         segments: 32,
                     }
@@ -407,8 +416,8 @@ mod tests {
                 });
                 nodes.push(NodeOp::Translate {
                     target: stock + 1,
-                    x: c(if disk { 3. } else { 8. }),
-                    y: c(if disk { 5. } else { 4. }),
+                    x: c(if left { 3. } else { 8. }),
+                    y: c(if left { 5. } else { 4. }),
                     z: c(-5.),
                 });
                 nodes.push(NodeOp::Difference {
@@ -435,25 +444,28 @@ mod tests {
             let old = &first.topology;
             let roof = old.trimmed_patch.unwrap();
             assert_eq!(t.trimmed_patch, Some(roof));
-            assert_eq!(t.trim_stations.len(), 188);
+            assert_eq!(t.trim_stations.len(), if two_bores { 0 } else { 188 });
             for (id, station) in &old.trim_stations {
                 assert_eq!(t.trim_stations.get(id), Some(station));
             }
             let previous = old.faces[roof].inner_loops[0];
             assert_eq!(t.faces[roof].inner_loops[0], previous);
             assert_eq!(t.loop_vertices(previous), old.loop_vertices(previous));
-            let wall = t
+            let walls: Vec<_> = t
                 .faces
                 .values()
-                .find(|f| t.loop_len(f.outer_loop) == 770)
-                .unwrap();
-            let mut seam = 0;
-            for edge in t.loop_half_edges(wall.outer_loop) {
-                let twin = t.half_edges[edge].twin.unwrap();
-                assert_eq!(t.half_edges[twin].twin, Some(edge));
-                seam += usize::from(t.half_edges[twin].loop_id == Some(wall.outer_loop));
+                .filter(|f| t.loop_len(f.outer_loop) == 770)
+                .collect();
+            assert_eq!(walls.len(), if two_bores { 2 } else { 1 });
+            for wall in walls {
+                let mut seam = 0;
+                for edge in t.loop_half_edges(wall.outer_loop) {
+                    let twin = t.half_edges[edge].twin.unwrap();
+                    assert_eq!(t.half_edges[twin].twin, Some(edge));
+                    seam += usize::from(t.half_edges[twin].loop_id == Some(wall.outer_loop));
+                }
+                assert_eq!(seam, 2);
             }
-            assert_eq!(seam, 2);
             use vcad_kernel_tessellate::{
                 tessellate_brep_with, tessellate_solid, TessellationParams,
             };

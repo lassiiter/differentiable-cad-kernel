@@ -330,9 +330,6 @@ pub(crate) fn through_cut(stock: &BRepSolid, tool: &BRepSolid, op: BooleanOp) ->
     };
     let host = frame.block(stock, Some(roof))?;
     let bore = bore::recognize(&frame, tool);
-    if stock.topology.faces.len() == 7 && bore.is_some() {
-        return None;
-    }
     let (low, high) = if let Some(bore) = &bore {
         (bore.low, bore.high)
     } else {

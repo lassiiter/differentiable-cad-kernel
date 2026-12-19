@@ -246,3 +246,31 @@ def test_square_and_disk_preserve_both_openings(reverse, vertical):
     for fn in (meta.handle.evaluate_frozen_f64_bytes, meta.handle.evaluate_frozen_normals_f64_bytes):
         with pytest.raises(dc.CadBuildError, match="uncertified"):
             fn([1.1, 1.25, contact])
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("vertical", [False, True])
+def test_two_bores_preserve_radius_and_center_gradients(reverse, vertical):
+    m = dc.Model()
+    radii = m.param("left", 1.25), m.param("right", 1.5)
+    d = m.param("separation", 5.)
+    stock = m.bicubic_block(12, 10, 8, [0.]*4)
+    centers = [(6., 2.5), (6., 2.5+d)] if vertical else [(3., 5.), (3.+d, 5.)]
+    for i in ((1, 0) if reverse else (0, 1)):
+        stock = stock.difference(m.cylinder(radii[i], 30).translate(*centers[i], -5))
+    p = m.compile(stock.rotate(23., -5., 17.))
+    t = p.initial_theta(dtype=torch.float64, requires_grad=True)
+    v, f, n, attr, _, meta = p.forward_with_normals(
+        t, circle_segments=24, mesh_dtype=t.dtype, retain_handle=True)
+    u, w, z = v[f.long()].unbind(1)
+    tri = torch.cross(w-u, z-u, dim=1)
+    assert ((tri[:, None]*n[attr.long()]).sum(-1) > 0).all()
+    volume = (u*tri).sum()/6
+    grad, = torch.autograd.grad(volume, t)
+    assert volume.item() == pytest.approx(8*(120-math.pi*(1.25**2+1.5**2)), rel=1e-5)
+    torch.testing.assert_close(grad, t.new_tensor([-20*math.pi, -24*math.pi, 0.]),
+                               rtol=5e-5, atol=1e-9)
+    for fn in (meta.handle.evaluate_frozen_f64_bytes, meta.handle.evaluate_frozen_normals_f64_bytes):
+        for separation in (2.75, 2.5):
+            with pytest.raises(dc.CadBuildError, match="uncertified"):
+                fn([1.25, 1.5, separation])

@@ -591,7 +591,7 @@ fn derivs_to_seeding(brep: &BRepSolid, derivs: &[SurfDeriv], boolean: bool) -> P
     let mut seeding = ParamSeeding::new();
     let split = vcad_kernel_tessellate::frozen::split_torus_frames(brep);
     let capped = vcad_kernel_tessellate::frozen::capped_meridian(brep);
-    let roof_bore = roof::bore_wall(brep);
+    let roof_bores = roof::bore_walls(brep);
     for (sidx, (surf, d0)) in brep.geometry.surfaces.iter().zip(derivs).enumerate() {
         let mut d = d0.clone();
         // Project out parameterization-gauge components so analytical seeds match
@@ -617,7 +617,7 @@ fn derivs_to_seeding(brep: &BRepSolid, derivs: &[SurfDeriv], boolean: bool) -> P
                     d.vel -= a * d.vel.dot(a);
                     let spin = d.omega.dot(a);
                     // Roof bores and capped meridians carry their own rim frames.
-                    if capped.is_none() && roof_bore != Some(sidx) {
+                    if capped.is_none() && !roof_bores.contains(&sidx) {
                         d.omega -= a * spin;
                         if boolean && (spin != 0. || d.tool_spin != 0.) {
                             // Boolean stations are sampled before the output

@@ -8,24 +8,34 @@ use vcad_kernel_nurbs::BSplineSurface;
 
 /// A circular trim is sampled in the roof frame. The cylinder's reference
 /// seam does not choose any of the angles, including on the bottom rim.
-pub(super) fn bore_wall(solid: &BRepSolid) -> Option<usize> {
+pub(super) fn bore_walls(solid: &BRepSolid) -> Vec<usize> {
     let t = &solid.topology;
-    if !matches!(t.faces.len(), 7 | 11) {
-        return None;
-    }
-    let roof = t.faces.values().find(|f| {
-        f.inner_loops.len() == if t.faces.len() == 7 { 1 } else { 2 }
+    let holes = match t.faces.len() {
+        7 => 1,
+        8 | 11 if t.trimmed_patch.is_some() => 2,
+        _ => return Vec::new(),
+    };
+    let Some(roof) = t.faces.values().find(|f| {
+        f.inner_loops.len() == holes
             && solid.geometry.surfaces[f.surface_index]
                 .as_any()
                 .is::<BSplineSurface>()
-    })?;
-    roof.inner_loops.iter().find_map(|&id| {
-        let edge = t.loop_half_edges(id).next()?;
-        let twin = t.half_edges[edge].twin?;
-        let wall = t.loops[t.half_edges[twin].loop_id?].face?;
-        let index = t.faces[wall].surface_index;
-        (solid.geometry.surfaces[index].surface_type() == SurfaceKind::Cylinder).then_some(index)
-    })
+    }) else {
+        return Vec::new();
+    };
+    // Each bore has an independent axial phase in the stock frame.
+    // Follow its own twin rather than assuming a particular cut order.
+    roof.inner_loops
+        .iter()
+        .filter_map(|&id| {
+            let edge = t.loop_half_edges(id).next()?;
+            let twin = t.half_edges[edge].twin?;
+            let wall = t.loops[t.half_edges[twin].loop_id?].face?;
+            let index = t.faces[wall].surface_index;
+            (solid.geometry.surfaces[index].surface_type() == SurfaceKind::Cylinder)
+                .then_some(index)
+        })
+        .collect()
 }
 
 /// Angular velocity of the affine XY frame, even when its side lengths
@@ -67,8 +77,16 @@ pub(super) fn derivatives(
     // Each through cut appends its walls after all previous
     // supports. Preserve the first tool's rates by index, even if
     // two of the tool planes have the same geometric support.
+    let previous_bores = bore_walls(stock);
     let (bore, holes) = match (base.len(), surfaces.len(), tool.topology.faces.len()) {
-        (6, 7, 3) if bore_wall(result) == Some(6) => (true, 1),
+        (6, 7, 3) if bore_walls(result) == [6] => (true, 1),
+        (7, 8, 3)
+            if previous_bores == [6]
+                && bore_walls(result) == [6, 7]
+                && t.trim_stations.is_empty() =>
+        {
+            (true, 2)
+        }
         (6, 10, 6) if !t.trim_stations.is_empty() => (false, 1),
         (10, 14, 6)
             if !stock.topology.trim_stations.is_empty()
@@ -77,15 +95,15 @@ pub(super) fn derivatives(
             (false, 2)
         }
         (10, 11, 3)
-            if bore_wall(result) == Some(10)
+            if bore_walls(result) == [10]
                 && !t.trim_stations.is_empty()
                 && t.trim_stations == stock.topology.trim_stations =>
         {
             (true, 2)
         }
         (7, 11, 6)
-            if bore_wall(stock) == Some(6)
-                && bore_wall(result) == Some(6)
+            if previous_bores == [6]
+                && bore_walls(result) == [6]
                 && !t.trim_stations.is_empty() =>
         {
             (false, 2)
@@ -124,7 +142,7 @@ pub(super) fn derivatives(
                 return None;
             }
             frame = Some(frame_rate(b, &out[index])?);
-        } else if (src.surface_type() != SurfaceKind::Plane && bore_wall(stock) != Some(index))
+        } else if (src.surface_type() != SurfaceKind::Plane && !previous_bores.contains(&index))
             || !surfaces_identical(src.as_ref(), dst)
         {
             return None;

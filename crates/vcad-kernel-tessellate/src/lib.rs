@@ -9830,7 +9830,9 @@ fn whole_spline_grid(
         if chord.is_some() || angle.is_some() {
             return None;
         }
-        if topo.trim_stations.is_empty() {
+        // Circular rims carry no linear stations. A pair still
+        // needs the shared two-window chart, not a single radial fan.
+        if topo.trim_stations.is_empty() && face.inner_loops.len() == 1 {
             return trim_ring::rings(
                 topo, geom, face_id, params, n as usize, reversed, rays, samples,
             );

@@ -612,6 +612,66 @@ fn mixed_base(p: &[Point3]) -> Option<Vec<[usize; 3]>> {
     Some(triangles)
 }
 
+// Connect two sampled circles with a strip between their facing
+// quadrants. Work in the separating frame. Fixed station fractions
+// keep connectivity independent of small translations and radii.
+// The two half-turns meet at the edge between the facing extrema.
+fn circular_base(p: &[Point3]) -> Option<Vec<[usize; 3]>> {
+    let m = (p.len() - 4) / 8;
+    let rim = |hole: usize, k: usize| 4 + 4 * m * hole + k % (4 * m);
+    let gap = |i: usize| {
+        let axis = (p[(i + 1) % 4] - p[i]).normalize();
+        (p[rim(1, (i + 3) * m)] - p[rim(0, (i + 1) * m)]).dot(axis)
+    };
+    let shift = (0..4).max_by(|&i, &j| gap(i).total_cmp(&gap(j)))?;
+    if gap(shift) <= 0. {
+        return None;
+    }
+    let normal = (p[1] - p[0]).cross(p[3] - p[0]);
+    let positive = |[a, b, c]: [usize; 3]| (p[b] - p[a]).cross(p[c] - p[a]).dot(normal) > 0.;
+    let mut triangles = Vec::with_capacity(8 * m + 6);
+    for h in 0..2 {
+        let turn = shift + 2 * h;
+        let corner = |i: usize| (i + turn) % 4;
+        let left = |k: usize| rim(h, turn * m + k);
+        let right = |k: usize| rim(1 - h, turn * m + k);
+        let (a, b) = (corner(0), corner(1));
+        triangles.push([corner(3), a, left(3 * m)]);
+        for i in 0..m {
+            triangles.push([a, left(3 * m + i + 1), left(3 * m + i)]);
+            triangles.push([b, right(i + 1), right(i)]);
+        }
+        // A wide bridge start leaves a longer corner fan. A narrow
+        // one requires more mutual visibility between the arcs. Try a
+        // fixed sequence and accept only consistently oriented strips.
+        let start = triangles.len();
+        for split in [m / 3, m / 4, m / 2, m / 6, 0] {
+            triangles.truncate(start);
+            let (x, y) = (left(split), right(4 * m - split));
+            let first = [[a, b, y], [a, y, x]];
+            triangles.extend(if first.iter().copied().all(positive) {
+                first
+            } else {
+                [[a, b, x], [b, y, x]]
+            });
+            for i in 0..split {
+                triangles.push([a, left(i + 1), left(i)]);
+                triangles.push([b, right(4 * m - i), right(4 * m - i - 1)]);
+            }
+            for i in split..m {
+                let (l, r) = (left(i), right(4 * m - i));
+                let (u, v) = (left(i + 1), right(4 * m - i - 1));
+                triangles.extend([[l, r, v], [l, v, u]]);
+            }
+            if triangles[start..].iter().copied().all(positive) {
+                break;
+            }
+        }
+    }
+    // The caller verifies the entire triangulation before accepting.
+    Some(triangles)
+}
+
 // The matching base and walls also need repeatable connectivity.
 // Keep triangles in the original loop order. Decline the candidate if a
 // steep profile would turn any of the fan triangles inside out.
@@ -622,10 +682,13 @@ pub(super) fn planar(
     flip: bool,
     precise: Option<&mut Vec<Point3>>,
 ) -> Option<TriangleMesh> {
-    if topo.trim_stations.is_empty() {
+    let face = &topo.faces[face_id];
+    let circular_pair = topo.trimmed_patch.is_some()
+        && face.inner_loops.len() == 2
+        && topo.trim_stations.is_empty();
+    if topo.trim_stations.is_empty() && !circular_pair {
         return None;
     }
-    let face = &topo.faces[face_id];
     let mut points = outer.to_vec();
     let mut tris = Vec::new();
     if matches!(face.inner_loops.len(), 1 | 2) {
@@ -633,7 +696,15 @@ pub(super) fn planar(
         rings.sort_by_key(|&hole| topo.loop_len(hole));
         for &hole in &rings {
             let count = topo.loop_len(hole);
-            if outer.len() != 4
+            if circular_pair {
+                if outer.len() != 4
+                    || count != topo.loop_len(rings[0])
+                    || count < 12
+                    || count % 4 != 0
+                {
+                    return None;
+                }
+            } else if outer.len() != 4
                 || (count != 4
                     && !(rings.len() == 2 && points.len() == 8 && count >= 12 && count % 4 == 0))
             {
@@ -656,7 +727,9 @@ pub(super) fn planar(
             points.extend(inner.iter().map(|&id| topo.vertices[id].point));
         }
         if face.inner_loops.len() == 2 {
-            tris = if points.len() == 12 {
+            tris = if circular_pair {
+                circular_base(&points)?
+            } else if points.len() == 12 {
                 paired_base(&points)?
             } else {
                 mixed_base(&points)?

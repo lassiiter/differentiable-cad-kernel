@@ -1,0 +1,134 @@
+{
+  "revision": "383c7b0bffce504b8328aee325580c00921da7b2",
+  "occt": "7.9.3.1.1",
+  "rows": [
+    {
+      "file": "roof_unit.step",
+      "t": 0.0,
+      "expected_mm3": 996.0844237242699,
+      "expected_center": [
+        6.009311832354133,
+        5.000746921168673,
+        4.152806678072953
+      ],
+      "ok": true,
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 996.084423631833,
+      "volume_rel": 9.280021195934296e-11,
+      "center_mm": 1.2196367540537044e-07
+    },
+    {
+      "file": "roof_wide.step",
+      "t": 0.0,
+      "expected_mm3": 996.0844237242699,
+      "expected_center": [
+        6.009311832354133,
+        5.000746921168673,
+        4.152806678072953
+      ],
+      "ok": true,
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 996.084423631833,
+      "volume_rel": 9.280021195934296e-11,
+      "center_mm": 1.219636752153263e-07
+    },
+    {
+      "file": "roof_tiny.step",
+      "t": 0.0,
+      "expected_mm3": 996.0844237242699,
+      "expected_center": [
+        6.009311832354133,
+        5.000746921168673,
+        4.152806678072953
+      ],
+      "ok": true,
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 996.0844236318329,
+      "volume_rel": 9.280032298164542e-11,
+      "center_mm": 1.219636752153263e-07
+    },
+    {
+      "file": "roof_mixed.step",
+      "t": 0.0,
+      "expected_mm3": 996.0844237242699,
+      "expected_center": [
+        6.009311832354133,
+        5.000746921168673,
+        4.152806678072953
+      ],
+      "ok": true,
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 996.0844236318328,
+      "volume_rel": 9.280043400394788e-11,
+      "center_mm": 1.2196367589073856e-07
+    },
+    {
+      "file": "roof_unit_edited.step",
+      "t": 0.25,
+      "expected_mm3": 997.4437633657321,
+      "expected_center": [
+        6.0115966113268104,
+        4.998380675665258,
+        4.158685468030801
+      ],
+      "ok": true,
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 997.4437630827356,
+      "volume_rel": 2.837218238127548e-10,
+      "center_mm": 2.738423522312689e-07
+    },
+    {
+      "file": "roof_wide_edited.step",
+      "t": 0.25,
+      "expected_mm3": 997.4437633657321,
+      "expected_center": [
+        6.0115966113268104,
+        4.998380675665258,
+        4.158685468030801
+      ],
+      "ok": true,
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 997.4437630827358,
+      "volume_rel": 2.8372160176814987e-10,
+      "center_mm": 2.7384235330309526e-07
+    },
+    {
+      "file": "roof_tiny_edited.step",
+      "t": 0.25,
+      "expected_mm3": 997.4437633657321,
+      "expected_center": [
+        6.0115966113268104,
+        4.998380675665258,
+        4.158685468030801
+      ],
+      "ok": true,
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 997.4437630827358,
+      "volume_rel": 2.8372160176814987e-10,
+      "center_mm": 2.738423535026297e-07
+    },
+    {
+      "file": "roof_mixed_edited.step",
+      "t": 0.25,
+      "expected_mm3": 997.4437633657321,
+      "expected_center": [
+        6.0115966113268104,
+        4.998380675665258,
+        4.158685468030801
+      ],
+      "ok": true,
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 997.4437630827356,
+      "volume_rel": 2.837218238127548e-10,
+      "center_mm": 2.738423522312689e-07
+    }
+  ]
+}

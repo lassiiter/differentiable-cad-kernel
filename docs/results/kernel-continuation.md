@@ -3,7 +3,7 @@
 Resume on `codex/kernel-development` based on `61c2fb0c`. Check the latest
 remote branch, local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.4 matrix](../kernel-targets.md) and the latest results. Keep all
+the [v1.5 matrix](../kernel-targets.md) and the latest results. Keep all
 checkpoints on the dedicated branch until the owner authorizes a merge.
 
 ## Verified work
@@ -34,24 +34,18 @@ checkpoints on the dedicated branch until the owner authorizes a merge.
   four ignored. Python passed 110 with five CUDA skips. See
   [commands](coaxial-difference.md#reproduce) and
   [evidence](coaxial-difference/).
+- [Round 6](spline-scales.md), kernel `383c7b0b`, validation
+  `31e418e3`. Fixed spline basis evaluation, normals, sensitivities
+  and scaled STEP exchange. Passed 42/42 development and 192/192
+  reserved probes, all eight edited and original transfers and 32/32
+  reserved solids through both STEP paths. The [20 rechecks](spline-scales/regressions.json)
+  matched. Rust passed 1,131 tests with four ignored. Python passed
+  110 with five CUDA skips. [Reproduction commands](spline-scales.md#reproduce).
+  General surface trimming, singular frames and the public Python
+  freeform API remain open.
 
 ## Next milestone
 
-Audit the freeform foundations, starting with parameter scale invariance
-of B-spline and NURBS evaluations. Check the geometry, normals, first
-and second partials against closed forms before testing downstream
-trims. Other priorities include off-axis curved cuts, composed feature
-histories and recovery with multiple unknowns.
-
-The [parameter-scale baseline](spline-scales.md) at `e456b65c` passed
-6/42. The first minimized failure is a +Z normal on a regular patch
-with a +X normal when both knot domains are [0,1e9]. Small nonzero knot
-spans can disappear in the basis or derivative routines. Run
-`python scripts/validate_spline_scales.py target/scales/dev.json` after
-creating the output directory. Preserve the development failures.
-Check repeated knots, a rational circle and higher degrees, then require
-all errors below 1e-10 for the 42 development and 192 reserved probes.
-Run `--reserved` only after committing a passing candidate. Verify
-downstream derivative paths, STEP, performance and the CPU regression
-suites. The last tested Python extension is recorded in
-[regressions.json](coaxial-difference/regressions.json).
+Address invalid ruled lofts. Test winding and section collapse while
+preserving valid twists. Other priorities include off-axis cuts,
+general spline modeling, composed histories and multi-parameter recovery.

@@ -1,0 +1,26 @@
+{
+  "revision": "383c7b0bffce504b8328aee325580c00921da7b2",
+  "sha256": "78e97bda4d6504b6359c630c024d502e360e1d26b3b1c6a120bb7fa0caef9296",
+  "command": "python scripts/audit_ops.py",
+  "stdout": [
+    "[OK]   cube                     | params=['sx', 'sy', 'sz'] | max_rel=1.58e-09 | fwd= 0.15ms bwd=  3.01ms | census={'plane': 6}",
+    "[OK]   cylinder                 | params=['r', 'h'] | max_rel=1.46e-09 | fwd= 0.25ms bwd=  5.83ms | census={'plane': 2, 'cylinder': 1}",
+    "[OK]   sphere                   | params=['r'] | max_rel=1.14e-10 | fwd= 0.65ms bwd=  0.34ms | census={'sphere': 1}",
+    "[OK]   cone                     | params=['rb', 'rt', 'h'] | max_rel=1.42e-09 | fwd= 0.31ms bwd=  0.29ms | census={'plane': 2, 'cone': 1}",
+    "[OK]   torus                    | params=['R', 'r'] | max_rel=6.34e-10 | fwd= 1.93ms bwd=  5.08ms | census={'torus': 1}",
+    "[OK]   fillet_all               | params=['sx', 'r'] | max_rel=2.75e-09 | fwd= 7.00ms bwd= 29.01ms | census={'plane': 6, 'cylinder': 12, 'sphere': 8}",
+    "[OK]   chamfer_all              | params=['sx', 'd'] | max_rel=7.39e-10 | fwd= 0.41ms bwd=  8.89ms | census={'plane': 26}",
+    "[OK]   bool_diff_hole           | params=['r', 'hx'] | max_rel=5.00e-10 | fwd=21.01ms bwd=  3.23ms | census={'plane': 6, 'cylinder': 1}",
+    "[OK]   bool_union_box_cyl       | params=['r', 'dx'] | max_rel=1.25e-09 | fwd=59.89ms bwd=  3.89ms | census={'plane': 8, 'cylinder': 1}",
+    "[OK]   bool_intersect           | params=['r'] | max_rel=4.55e-09 | fwd=11.41ms bwd=  0.80ms | census={'plane': 2, 'cylinder': 1}",
+    "[OK]   extrude_rect_parallel    | params=['w', 'h', 'd'] | max_rel=8.86e-10 | fwd= 0.08ms bwd=  0.20ms | census={'plane': 6}",
+    "[OK]   extrude_trapezoid        | params=['w_bot', 'w_top', 'h', 'd'] | max_rel=2.51e-09 | fwd= 0.09ms bwd=  0.17ms | census={'plane': 6}",
+    "[OK]   revolve_hollow_cup       | params=['rb', 'rt', 'h', 'wt', 'ft'] | max_rel=1.76e-08 | fwd= 0.38ms bwd=  0.16ms | census={'plane': 3, 'cone': 2}",
+    "[OK]   shell_open_box           | params=['sx', 't'] | max_rel=8.77e-10 | fwd= 0.29ms bwd=  0.51ms | census={'plane': 11}",
+    "[OK]   loft_ruled_taper         | params=['w0', 'w1'] | max_rel=2.45e-09 | fwd= 0.05ms bwd=  0.12ms | census={'plane': 6}",
+    "[OK]   sweep_circle             | params=['pr', 'rr'] | max_rel=3.75e-10 | fwd= 1.40ms bwd=  0.70ms | census={'torus': 1}",
+    "[OK]   sweep_helix              | params=['pr', 'hr'] | max_rel=1.64e-09 | fwd=23.28ms bwd=  5.68ms | census={'plane': 2, 'bspline': 136}",
+    "[OK]   hollow_mug_d_handle      | params=['r_out', 'h', 'wall_t', 'floor_t', 'handle_r', 'handle_t', 'handle_w'] | max_rel=2.61e-08 | fwd=403.10ms bwd= 11.71ms | census={'plane': 9, 'cylinder': 4}",
+    "[OK]   internal_rotate          | params=['yaw_deg'] | max_rel=2.57e-08 | fwd=17.53ms bwd=  0.38ms | census={'plane': 6, 'cylinder': 1}"
+  ]
+}

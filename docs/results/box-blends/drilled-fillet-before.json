@@ -1,0 +1,475 @@
+{
+  "revision": "07c7cdb98cdfdf5fd09bc445b3465e2441e37670",
+  "sha256": "e37f6c6e4b31a316f00bffd6ad4c4042e681b28e3940688bacf85d52c70c55f4",
+  "cadquery": "2.8.0",
+  "rows": [
+    {
+      "scope": "one",
+      "x": [
+        0.25,
+        1.5,
+        6.2
+      ],
+      "expected": 903.3440313170825,
+      "exchange": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "faces": 8,
+        "cylinders": 2,
+        "circles": 4,
+        "volume": 903.3440313170821
+      },
+      "capture": {
+        "ok": true,
+        "mesh": {
+          "vertices": 652,
+          "triangles": 1304,
+          "signed_mm3": 903.3931664332607,
+          "closed": true,
+          "min_cos": 0.9993480953896765,
+          "min_area_mm2": 5.775151648631767e-08,
+          "disagree": 0
+        },
+        "relative": 5.439247338201447e-05,
+        "seeding": {
+          "analytical_steps": 3,
+          "boolean_provenance_steps": 3,
+          "full_fallback_params": 0,
+          "local_probe_steps": 1
+        },
+        "gradient": [
+          -0.8584861988556987,
+          -75.33269705584313,
+          -1.4155343563970746e-14
+        ],
+        "expected": [
+          -0.8584073464102069,
+          -75.39822368615503,
+          0.0
+        ],
+        "scaled": [
+          7.885244549177273e-05,
+          0.0008690739265246119,
+          1.4155343563970746e-14
+        ]
+      }
+    },
+    {
+      "scope": "one",
+      "x": [
+        1.25,
+        1.5,
+        6.2
+      ],
+      "expected": 900.7688092778518,
+      "exchange": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "faces": 8,
+        "cylinders": 2,
+        "circles": 4,
+        "volume": 900.7688092778507
+      },
+      "capture": {
+        "ok": true,
+        "mesh": {
+          "vertices": 652,
+          "triangles": 1304,
+          "signed_mm3": 900.8177078366936,
+          "closed": true,
+          "min_cos": 0.9993480953896765,
+          "min_area_mm2": 1.4437879121569447e-06,
+          "disagree": 0
+        },
+        "relative": 5.4285359726069515e-05,
+        "seeding": {
+          "analytical_steps": 3,
+          "boolean_provenance_steps": 3,
+          "full_fallback_params": 0,
+          "local_probe_steps": 1
+        },
+        "gradient": [
+          -4.2924309942785275,
+          -75.33269705584313,
+          -1.5931700403370996e-14
+        ],
+        "expected": [
+          -4.292036732051034,
+          -75.39822368615503,
+          0.0
+        ],
+        "scaled": [
+          9.185900590013183e-05,
+          0.0008690739265246119,
+          1.5931700403370996e-14
+        ]
+      }
+    },
+    {
+      "scope": "one",
+      "x": [
+        2.5,
+        1.5,
+        6.2
+      ],
+      "expected": 892.7212404052561,
+      "exchange": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "faces": 8,
+        "cylinders": 2,
+        "circles": 4,
+        "volume": 892.7212404052547
+      },
+      "capture": {
+        "ok": true,
+        "mesh": {
+          "vertices": 652,
+          "triangles": 1304,
+          "signed_mm3": 892.7693997224213,
+          "closed": true,
+          "min_cos": 0.9993480953896765,
+          "min_area_mm2": 5.775151648627779e-06,
+          "disagree": 0
+        },
+        "relative": 5.394664648439296e-05,
+        "seeding": {
+          "analytical_steps": 3,
+          "boolean_provenance_steps": 3,
+          "full_fallback_params": 0,
+          "local_probe_steps": 1
+        },
+        "gradient": [
+          -8.584861988557048,
+          -75.33269705584316,
+          -1.4155343563970746e-14
+        ],
+        "expected": [
+          -8.584073464102069,
+          -75.39822368615503,
+          0.0
+        ],
+        "scaled": [
+          9.185900589930408e-05,
+          0.0008690739265242349,
+          1.4155343563970746e-14
+        ]
+      }
+    },
+    {
+      "scope": "vertical",
+      "x": [
+        0.25,
+        1.5,
+        6.2
+      ],
+      "expected": 903.0221285621786,
+      "exchange": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "faces": 11,
+        "cylinders": 5,
+        "circles": 10,
+        "volume": 903.0221285621773
+      },
+      "capture": {
+        "ok": true,
+        "mesh": {
+          "vertices": 1801,
+          "triangles": 3602,
+          "signed_mm3": 903.0712341086897,
+          "closed": true,
+          "min_cos": 0.9993480953896765,
+          "min_area_mm2": 5.775151648199466e-08,
+          "disagree": 0
+        },
+        "relative": 5.437911758510161e-05,
+        "seeding": {
+          "analytical_steps": 3,
+          "boolean_provenance_steps": 3,
+          "full_fallback_params": 0,
+          "local_probe_steps": 1
+        },
+        "gradient": [
+          -3.4339447895746997,
+          -75.33269705584311,
+          -1.504352198367087e-14
+        ],
+        "expected": [
+          -3.4336293856408275,
+          -75.39822368615503,
+          0.0
+        ],
+        "scaled": [
+          9.18573027104173e-05,
+          0.0008690739265248004,
+          1.504352198367087e-14
+        ]
+      }
+    },
+    {
+      "scope": "vertical",
+      "x": [
+        1.25,
+        1.5,
+        6.2
+      ],
+      "expected": 892.7212404052561,
+      "exchange": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "faces": 11,
+        "cylinders": 5,
+        "circles": 10,
+        "volume": 892.7212404052508
+      },
+      "capture": {
+        "ok": true,
+        "mesh": {
+          "vertices": 1801,
+          "triangles": 3602,
+          "signed_mm3": 892.7693997224214,
+          "closed": true,
+          "min_cos": 0.9993480953896765,
+          "min_area_mm2": 1.4437879121351484e-06,
+          "disagree": 0
+        },
+        "relative": 5.394664648439296e-05,
+        "seeding": {
+          "analytical_steps": 3,
+          "boolean_provenance_steps": 3,
+          "full_fallback_params": 0,
+          "local_probe_steps": 1
+        },
+        "gradient": [
+          -17.16972395063216,
+          -75.33269705584313,
+          -1.6764367671839864e-14
+        ],
+        "expected": [
+          -17.168146928204138,
+          -75.39822368615503,
+          0.0
+        ],
+        "scaled": [
+          9.185746339532984e-05,
+          0.0008690739265246119,
+          1.6764367671839864e-14
+        ]
+      }
+    },
+    {
+      "scope": "vertical",
+      "x": [
+        2.5,
+        1.5,
+        6.2
+      ],
+      "expected": 860.5309649148734,
+      "exchange": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "faces": 11,
+        "cylinders": 5,
+        "circles": 10,
+        "volume": 860.5309649148658
+      },
+      "capture": {
+        "ok": true,
+        "mesh": {
+          "vertices": 1801,
+          "triangles": 3602,
+          "signed_mm3": 860.5761672653326,
+          "closed": true,
+          "min_cos": 0.9993480953896765,
+          "min_area_mm2": 5.775151648572849e-06,
+          "disagree": 0
+        },
+        "relative": 5.252844151137914e-05,
+        "seeding": {
+          "analytical_steps": 3,
+          "boolean_provenance_steps": 3,
+          "full_fallback_params": 0,
+          "local_probe_steps": 1
+        },
+        "gradient": [
+          -34.339447989537135,
+          -75.33269705584316,
+          -1.4155343563970746e-14
+        ],
+        "expected": [
+          -34.336293856408275,
+          -75.39822368615503,
+          0.0
+        ],
+        "scaled": [
+          9.186003422645762e-05,
+          0.0008690739265242349,
+          1.4155343563970746e-14
+        ]
+      }
+    },
+    {
+      "scope": "all",
+      "x": [
+        0.25,
+        1.5,
+        6.2
+      ],
+      "expected": 901.8627439965403,
+      "exchange": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "faces": 27,
+        "cylinders": 13,
+        "circles": 26,
+        "volume": 901.8627439965361
+      },
+      "capture": {
+        "ok": false,
+        "mesh": {
+          "vertices": 1649,
+          "triangles": 3298,
+          "signed_mm3": 901.8954558542176,
+          "closed": true,
+          "min_cos": 0.9957315404769062,
+          "min_area_mm2": 6.964306446084465e-05,
+          "disagree": 0
+        },
+        "relative": 3.627143697326751e-05,
+        "seeding": {
+          "analytical_steps": 4,
+          "boolean_provenance_steps": 3,
+          "full_fallback_params": 0,
+          "local_probe_steps": 0
+        },
+        "gradient": [
+          -12.754970846408874,
+          -75.33269705584311,
+          -1.8596235662471372e-14
+        ],
+        "expected": [
+          -12.625003768044179,
+          -75.39822368615503,
+          0.0
+        ],
+        "scaled": [
+          0.01029441897622728,
+          0.0008690739265248004,
+          1.8596235662471372e-14
+        ]
+      }
+    },
+    {
+      "scope": "all",
+      "x": [
+        1.25,
+        1.5,
+        6.2
+      ],
+      "expected": 865.8291798318733,
+      "exchange": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "faces": 27,
+        "cylinders": 13,
+        "circles": 26,
+        "volume": 865.8291798318592
+      },
+      "capture": {
+        "ok": true,
+        "mesh": {
+          "vertices": 1649,
+          "triangles": 3298,
+          "signed_mm3": 865.5049429803895,
+          "closed": true,
+          "min_cos": 0.9957315404769093,
+          "min_area_mm2": 0.0017410766115215032,
+          "disagree": 0
+        },
+        "relative": 0.0003744813169114236,
+        "seeding": {
+          "analytical_steps": 4,
+          "boolean_provenance_steps": 3,
+          "full_fallback_params": 0,
+          "local_probe_steps": 0
+        },
+        "gradient": [
+          -58.66285514459345,
+          -75.33269705584316,
+          -9.71445146547012e-15
+        ],
+        "expected": [
+          -58.10289027804225,
+          -75.39822368615503,
+          0.0
+        ],
+        "scaled": [
+          0.00963747007888203,
+          0.0008690739265242349,
+          9.71445146547012e-15
+        ]
+      }
+    },
+    {
+      "scope": "all",
+      "x": [
+        2.5,
+        1.5,
+        6.2
+      ],
+      "expected": 763.4254904592142,
+      "exchange": {
+        "ok": true,
+        "valid": true,
+        "solids": 1,
+        "faces": 27,
+        "cylinders": 13,
+        "circles": 26,
+        "volume": 763.4254904591994
+      },
+      "capture": {
+        "ok": true,
+        "mesh": {
+          "vertices": 1649,
+          "triangles": 3298,
+          "signed_mm3": 762.1683383960617,
+          "closed": true,
+          "min_cos": 0.9957315404769099,
+          "min_area_mm2": 0.006964306446085932,
+          "disagree": 0
+        },
+        "relative": 0.0016467252912871766,
+        "seeding": {
+          "analytical_steps": 4,
+          "boolean_provenance_steps": 3,
+          "full_fallback_params": 0,
+          "local_probe_steps": 0
+        },
+        "gradient": [
+          -104.54571257056014,
+          -75.33269705584317,
+          -2.7200464103316335e-15
+        ],
+        "expected": [
+          -103.65045915063786,
+          -75.39822368615503,
+          0.0
+        ],
+        "scaled": [
+          0.008637235447468585,
+          0.0008690739265240464,
+          2.7200464103316335e-15
+        ]
+      }
+    }
+  ]
+}

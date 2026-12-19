@@ -882,9 +882,10 @@ impl<'a> StepWriter<'a> {
             || v.dot(axis).abs() > tol
             || (u.norm() - r).abs() > tol
             || (v.norm() - r).abs() > tol
-            // A verified rounded box has quarter arcs, including
-            // near-zero dot products of either sign after placement.
-            || (u.dot(v) <= 0.0 && !(topo.rounded_box && u.dot(v).abs() <= tol * r))
+            // A quarter circle has a zero radial dot product. Keep
+            // that boundary under rigid placement and later Booleans
+            // that preserve the supports but replace the topology.
+            || u.dot(v) < -1e-10 * r * r
         {
             return None;
         }

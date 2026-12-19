@@ -44,3 +44,20 @@ def test_selected_fillet_limit(tmp_path, parallel, bound, extra):
         p.capture([bound+extra])
     with pytest.raises(dc.CadBuildError):
         p.export_step([bound+extra], tmp_path/"bad.step")
+
+
+@pytest.mark.parametrize("count", [1, 4])
+def test_drilling_preserves_selected_arcs(tmp_path, count):
+    cq = pytest.importorskip("cadquery")
+    m = dc.Model()
+    r = m.param("r", 1.25)
+    query = dict(near=(0., 0., 4.)) if count == 1 else dict(direction=(0., 0., 1.))
+    part = m.cube(12., 10., 8.).fillet_edges(r, **query)
+    tool = m.cylinder(1.5, 10., segments=48).translate(6.2, 5., -1.)
+    p = m.compile(part.difference(tool))
+    step = p.export_step([1.25], tmp_path/"cut.step")
+    shape = cq.importers.importStep(str(step)).val()
+    assert shape.isValid() and len(shape.Solids()) == 1
+    assert sum(e.geomType() == "CIRCLE" for e in shape.Edges()) == 2*count+2
+    expected = 960 - 8*(np.pi*1.5**2 + count*(1-np.pi/4)*1.25**2)
+    assert abs(shape.Volume(1e-9)/expected-1) < 1e-8

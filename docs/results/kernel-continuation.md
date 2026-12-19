@@ -3,36 +3,34 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.52 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.53 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 52](joined-stock-screen.md), unchanged study kernel
-`cfe290cb` on `b6c48ed9`. Fresh stock edits retained 3,828
-layouts per resolution. The other 116 changed subdivision
-and rail indices. All 232 edited STEP imports passed. The
-Python prediction passed all 1,740 fine volume slopes. All
-58 fully rounded radius slopes missed 1% at 24 segments in
-each state, independently confirmed by scalar mesh differences.
-Native stock derivatives remain open. See [commands](joined-stock-screen.md#reproduction)
-and [manifest](joined-stock-screen/suites.json). Run
-`python scripts/check_joined_stock.py docs/results/joined-stock-screen`.
+[Round 53](joined-stock.md), study kernel `c35df062`,
+baseline `dae94690`. All 3,480 native stock directions and
+1,740 fine volume slopes passed. All 232 edited STEP imports
+passed. The 116 coarse radius slope misses persist. The two
+vertical fillet stocks reject stale subdivision counts. Public
+exact mode still refuses the joined opening. See [commands](joined-stock.md#reproduction)
+and [manifest](joined-stock/suites.json). Run
+`python scripts/check_joined_stock_motion.py docs/results/joined-stock`.
 
 ## Next milestone
 
-1. Implement [joined stock motion](../kernel-targets.md#joined-stock-motion)
-   in [the opt-in plan](../../crates/vcad-kernel/src/joined_replay.rs).
-   Bind box dimensions and explicit edge selection. Track local
-   corner offsets and upper rail height in double precision.
-   Guard subdivision and placement before differentiating.
-   Verify the original and combined edit against the fresh
-   screen and independent derivatives, including split normals.
-2. Then integrate with solver capture and rollback. Retain the
-   public refusal until geometry, motion and compatibility gates
-   pass. Keep 364877 unused until the committed integrated candidate.
+1. Implement an [owned solver capture](../kernel-targets.md#owned-capture-for-joined-openings).
+   The [stock plan](../../crates/vcad-kernel/src/joined_replay/stock.rs)
+   borrows its program, tool evaluation and placement data.
+   Separate immutable linearization data from temporary borrows.
+   Match [capture validation](../../crates/dcad-core/src/diff.rs)
+   and verify backward after dropping the builder. Preserve
+   identities and measure costs on the actual accepted mesh.
+2. Then integrate with the solver, PyTorch and export paths.
+   Test rollback and repeated edits before public admission.
+   Keep 364877 unused until the committed integrated candidate.
 3. Track explicit material correspondence for more general
    surfaces and Boolean features. The line prism flag relies
    on intact plane order and origin motion. Do not infer it
@@ -54,6 +52,10 @@ and [manifest](joined-stock-screen/suites.json). Run
 
 ## Earlier results
 
+- [Round 52](joined-stock-screen.md), kernel `cfe290cb`,
+  recorded 3,828 compatible edits and 116 changes to the
+  subdivision count per resolution. Independent fresh mesh
+  differences confirmed the coarse fillet bias.
 - [Round 51](joined-placement.md), kernel `cfe290cb`, passed
   10,208 tool and pose directions and matched fresh vertex
   positions at all 928 states. Five fresh layouts per resolution

@@ -1,7 +1,8 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
-The [joined stock screen](joined-stock-screen.md) passes 232 edited STEP imports and all 1,740 fine mesh volume slope predictions. Coarse fillet slopes on fully rounded boxes miss the 1% gate. Native stock derivatives remain open.
+The [native stock study](joined-stock.md) passes all 3,480 stock directions and 1,740 fine volume slopes on the opt-in mesh. The 116 coarse radius slope misses persist. Owned solver capture and public admission remain open.
+The [joined stock screen](joined-stock-screen.md) passes 232 edited STEP imports and all 1,740 fine mesh volume slope predictions. Coarse fillet slopes on fully rounded boxes miss the 1% gate. That study predicts stock rates in Python.
 The [joined placement study](joined-placement.md) passes 10,208 directional checks over eleven inputs. All 928 states match fresh vertices. Five edited layouts still change per resolution. Stock edits and public solver integration remain open.
 The [joined opening gradient study](joined-gradients.md) passes all 5,568 placed mesh derivative checks on six tool inputs. Ordinary differences still miss 968 of 2,784 probes per state and resolution. That experiment held stock and pose fixed.
 The [guarded replay study](joined-replay.md) preserves material indices on all 5,568 edits and rejects 122 inversions. Fresh phase switches and near-contact difference errors remain visible. The plan is experimental and has no public solver path.

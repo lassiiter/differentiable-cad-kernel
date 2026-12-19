@@ -1,0 +1,82 @@
+{
+  "kernel": "c35df062ab22e372bfd67a2d28d0ca34623ad481",
+  "baseline": "dae9469034c14f4a18d9f3a2af21361b82748ccc",
+  "extension": "python/dcad/_dcad.abi3.so",
+  "sha256": "15d52cef9f19e31d557e762e4cd3f30f362bcf91b911751e762536964cdd8515",
+  "example_sha256": "b5af1b2a7f73e06c81b9ec9aa8ac494cabbd6868089322e84a96495ee68c9b3a",
+  "guards_sha256": "02eb8c64e432feee034e33eb73c76ad98436b044a838d610763b6d189640d9e1",
+  "timing_baseline": {
+    "revision": "cfe290cbf0bb87478d8db6b60df853b31bff8a08",
+    "sha256": "a567d467fd744327b021a2e0ba8e2a040590a801ac089182ac5ff3f7df2b5750"
+  },
+  "series": {
+    "motion": {
+      "rows": 232,
+      "sha256": "3450b21d4255406e0f78716969a0997fec3e7ddd1f44ef85720fdd9767dfd1dd"
+    },
+    "step": {
+      "rows": 232,
+      "sha256": "e939d575b656a43a35a93c5125cefac2dc2d23d8dc3f249c0c3bf0e8d07ecc81"
+    },
+    "placed": {
+      "rows": 232,
+      "sha256": "0a62b53fa7cce17f7f11eb8826119bff8477b4ce61fb163922804dd69c282620"
+    },
+    "phase": {
+      "rows": 56,
+      "sha256": "1171a46d08734bbb7f6f2388cd028be1daf4dd2a7c2cc7e99779320de088d2aa"
+    },
+    "rotation": {
+      "rows": 16,
+      "sha256": "4e0a8e675a3043c01900f843478b3ad6cb4e45f12daae5e04334e3754c1419e4"
+    },
+    "fresh": {
+      "rows": 112,
+      "sha256": "8df4836d13ef8b92d4657b99b36cb6edc6f39120f42b21590d9f15410c6b6947"
+    },
+    "fresh-confirm": {
+      "rows": 64,
+      "sha256": "d141bc1efc1da6894c7cb2419b3fa5e2bfc83f31a03cb758320ad5ce9e0df686"
+    },
+    "pose": {
+      "rows": 8,
+      "sha256": "f9dced55c0f468b692c812c847763d8ca3060b80df5f3747a1b8f2ecae294375"
+    },
+    "time": {
+      "rows": 8,
+      "sha256": "ac4e464cc5b14ea091fe80e4fbec92f1633e665cd927ba12d0073d5671a21662"
+    },
+    "repeat": {
+      "rows": 8,
+      "sha256": "589fb29473b10f58ce5cb3508f06d3ba55ab1983a030fe2c0caad14ab39c5c1c"
+    },
+    "third": {
+      "rows": 8,
+      "sha256": "7c4b7798cf85c3cc2cbadc34470237de43bdf1651989717976c358a17d27e558"
+    }
+  },
+  "expected_exit_one": [
+    "phase"
+  ],
+  "rust": {
+    "passed": 1165,
+    "failed": 0,
+    "ignored": 4,
+    "ignored_names": [
+      "tests::diag_porkchop_boundary_edges",
+      "tests::diag_porkchop_fillet_trace",
+      "occt_void_reference_files",
+      "flywheel_hits_target_inertia_with_less_mass"
+    ]
+  },
+  "python": [
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required",
+    "368 passed, 5 skipped in 71.88s (0:01:11)"
+  ],
+  "focused": "33 passed in 8.89s",
+  "feature": "test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.86s"
+}

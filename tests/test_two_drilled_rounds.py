@@ -41,3 +41,17 @@ def test_two_tool_layout(all_edges, n):
             assert h.same_mesh_layout(fresh)
             np.testing.assert_allclose(np.frombuffer(h.evaluate_frozen_f64_bytes(y)),
                                        np.frombuffer(fresh.vertices_f64_bytes()), atol=1e-9, rtol=0)
+
+
+@pytest.mark.parametrize("overlap", [0., 1e-5, 1e-4, 1e-3])
+def test_drill_reaching_side_blend_is_not_a_clear_cut(overlap, tmp_path):
+    # The old octant-only filter allowed two tiny overlaps to export
+    # incorrect trims. A successful import alone cannot prove clearance.
+    m = dc.Model()
+    stock = m.cube(12., 10., 8.).fillet(2.5)
+    tool = m.cylinder(m.param("b", 1.), 10., segments=48).translate(3.5-overlap, 5., -1.)
+    p = m.compile(stock.difference(tool))
+    with pytest.raises(dc.CadBuildError, match="uncertified|degraded"):
+        p.capture([1.], circle_segments=48)
+    with pytest.raises(dc.CadBuildError, match="uncertified|degraded"):
+        p.export_step([1.], tmp_path/"overlap.step")

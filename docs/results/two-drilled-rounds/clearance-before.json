@@ -1,0 +1,278 @@
+{
+  "revision": "a8d9583f39e88fff605d76d1ae46c017744d64a1",
+  "sha256": "ee9f1badd82d41588404321bfd8d4572f15964e711cc98beb211dda0742017aa",
+  "rows": [
+    {
+      "offset": 0.5,
+      "expected": 794.8414169951121,
+      "occt": {
+        "valid": true,
+        "volume": 794.8414169951124,
+        "error_mm3": 2.2737367544323206e-13,
+        "faces": 27
+      },
+      "capture": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Sphere \u00d7 Cylinder"
+      },
+      "step": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Sphere \u00d7 Cylinder"
+      },
+      "ok": false
+    },
+    {
+      "offset": 0.1,
+      "expected": 794.8414169951121,
+      "occt": {
+        "valid": true,
+        "volume": 794.8414169951124,
+        "error_mm3": 2.2737367544323206e-13,
+        "faces": 27
+      },
+      "capture": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Sphere \u00d7 Cylinder"
+      },
+      "step": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Sphere \u00d7 Cylinder"
+      },
+      "ok": false
+    },
+    {
+      "offset": 0.001,
+      "expected": 794.8414169951121,
+      "occt": {
+        "valid": true,
+        "volume": 794.8414169951122,
+        "error_mm3": 1.1368683772161603e-13,
+        "faces": 27
+      },
+      "capture": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Sphere \u00d7 Cylinder"
+      },
+      "step": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Sphere \u00d7 Cylinder"
+      },
+      "ok": false
+    },
+    {
+      "offset": 1e-05,
+      "expected": 794.8414169951121,
+      "occt": {
+        "valid": true,
+        "volume": 794.8414169951124,
+        "error_mm3": 2.2737367544323206e-13,
+        "faces": 27
+      },
+      "capture": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Sphere \u00d7 Cylinder"
+      },
+      "step": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Sphere \u00d7 Cylinder"
+      },
+      "ok": false
+    },
+    {
+      "offset": 0.0,
+      "expected": 794.8414169951121,
+      "occt": {
+        "valid": true,
+        "volume": 794.8414169951121,
+        "error_mm3": 0.0,
+        "faces": 27
+      },
+      "capture": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Sphere \u00d7 Cylinder"
+      },
+      "step": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Sphere \u00d7 Cylinder"
+      },
+      "ok": true
+    },
+    {
+      "offset": -1e-05,
+      "expected": 794.8414169951121,
+      "occt": {
+        "valid": true,
+        "volume": 794.8414169951178,
+        "error_mm3": 5.6843418860808015e-12,
+        "faces": 27
+      },
+      "capture": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Sphere \u00d7 Cylinder"
+      },
+      "step": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Sphere \u00d7 Cylinder"
+      },
+      "ok": true
+    },
+    {
+      "offset": -0.0001,
+      "expected": 794.8414169951121,
+      "occt": {
+        "valid": true,
+        "volume": 794.8414169951129,
+        "error_mm3": 7.958078640513122e-13,
+        "faces": 27
+      },
+      "capture": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Sphere \u00d7 Cylinder"
+      },
+      "step": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Sphere \u00d7 Cylinder"
+      },
+      "ok": true
+    },
+    {
+      "offset": -0.001,
+      "expected": 794.8414169951176,
+      "occt": {
+        "valid": true,
+        "volume": 794.8414169951178,
+        "error_mm3": 2.2737367544323206e-13,
+        "faces": 27
+      },
+      "capture": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Sphere \u00d7 Cylinder"
+      },
+      "step": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Sphere \u00d7 Cylinder"
+      },
+      "ok": true
+    },
+    {
+      "offset": -0.01,
+      "expected": 794.8414170123377,
+      "occt": {
+        "valid": true,
+        "volume": 794.8414170122796,
+        "error_mm3": 5.809397407574579e-11,
+        "faces": 27
+      },
+      "capture": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Sphere \u00d7 Cylinder"
+      },
+      "step": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Sphere \u00d7 Cylinder"
+      },
+      "ok": true
+    },
+    {
+      "offset": -0.05,
+      "expected": 794.8414217939186,
+      "occt": {
+        "valid": true,
+        "volume": 794.8414217878162,
+        "error_mm3": 6.102368388383184e-09,
+        "faces": 27
+      },
+      "capture": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Sphere \u00d7 Cylinder"
+      },
+      "step": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Sphere \u00d7 Cylinder"
+      },
+      "ok": true
+    },
+    {
+      "offset": -0.1,
+      "expected": 794.8414710661671,
+      "occt": {
+        "valid": true,
+        "volume": 794.8414710014549,
+        "error_mm3": 6.471213964687195e-08,
+        "faces": 27
+      },
+      "capture": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Sphere \u00d7 Cylinder"
+      },
+      "step": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Sphere \u00d7 Cylinder"
+      },
+      "ok": true
+    },
+    {
+      "offset": -0.2,
+      "expected": 794.8420238636943,
+      "occt": {
+        "valid": true,
+        "volume": 794.8420238331081,
+        "error_mm3": 3.0586193133785855e-08,
+        "faces": 27
+      },
+      "capture": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Sphere \u00d7 Cylinder"
+      },
+      "step": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Sphere \u00d7 Cylinder"
+      },
+      "ok": true
+    },
+    {
+      "offset": -0.3,
+      "expected": 794.8439060451574,
+      "occt": {
+        "valid": true,
+        "volume": 794.8439059962022,
+        "error_mm3": 4.8955143938655965e-08,
+        "faces": 27
+      },
+      "capture": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Sphere \u00d7 Cylinder"
+      },
+      "step": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Sphere \u00d7 Cylinder"
+      },
+      "ok": true
+    },
+    {
+      "offset": -0.4,
+      "expected": 794.8481783429921,
+      "occt": {
+        "valid": true,
+        "volume": 794.848178313095,
+        "error_mm3": 2.989713721035514e-08,
+        "faces": 27
+      },
+      "capture": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Sphere \u00d7 Cylinder"
+      },
+      "step": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Sphere \u00d7 Cylinder"
+      },
+      "ok": true
+    },
+    {
+      "offset": -0.5,
+      "expected": 794.8560733978213,
+      "occt": {
+        "valid": true,
+        "volume": 794.8560733905251,
+        "error_mm3": 7.2961938712978736e-09,
+        "faces": 27
+      },
+      "capture": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Sphere \u00d7 Cylinder"
+      },
+      "step": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Sphere \u00d7 Cylinder"
+      },
+      "ok": true
+    },
+    {
+      "offset": -1.0,
+      "expected": 795.0018073163479,
+      "occt": {
+        "valid": true,
+        "volume": 795.001807349255,
+        "error_mm3": 3.2907109925872646e-08,
+        "faces": 27
+      },
+      "capture": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Sphere \u00d7 Cylinder"
+      },
+      "step": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Sphere \u00d7 Cylinder"
+      },
+      "ok": true
+    }
+  ]
+}

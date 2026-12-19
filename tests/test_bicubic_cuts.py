@@ -509,3 +509,21 @@ def test_third_bore_checks_both_walls_and_stock_edge(center):
         stock = stock.difference(m.cylinder(r, 30.).translate(x, y, -5.))
     with pytest.raises(dc.CadBuildError, match="uncertified"):
         m.compile(stock).capture([1.5])
+
+
+@pytest.mark.parametrize("center", [(5.2, 5.2), (6.00002, 3.), (6.01, 3.), (5.6, 4.8)])
+def test_third_bore_near_a_neighbor_preserves_positive_triangles(center):
+    m = dc.Model()
+    stock = m.bicubic_block(12., 10., 8., [2.]*4)
+    r = m.param("radius", 1.5)
+    for x, y in [(3., 3.), (9., 7.), center]:
+        stock = stock.difference(m.cylinder(r, 30.).translate(x, y, -5.))
+    p = m.compile(stock)
+    t = p.initial_theta(dtype=torch.float64, requires_grad=True)
+    for count in (24, 48):
+        v, f, n, attr, _, meta = p.forward_with_normals(
+            t, mesh_dtype=t.dtype, circle_segments=count, retain_handle=True)
+        a, b, c = v[f.long()].unbind(1)
+        cross = torch.cross(b-a, c-a, dim=1)
+        assert ((cross[:, None]*n[attr.long()]).sum(-1) > 0).all()
+        assert meta.handle.analytical_seeding_stats()["local_probe_steps"] == 0

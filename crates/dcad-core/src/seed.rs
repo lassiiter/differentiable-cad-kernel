@@ -18,6 +18,7 @@
 //!   exact surface provenance lookup from operands `A` and `B` — **zero** Boolean
 //!   rebuilds during backward! (Ambiguous coplanar ties with differing velocities
 //!   fail closed to a local node probe.)
+//! - **EdgeBlend**: stable selective planar chamfers on rigidly placed boxes.
 //! - **ShellOpen**: verified planar copies and inward offsets on stable selections.
 //! - **Derived feature / generator ops (`Fillet`, `Chamfer`, `Shell`, other `ShellOpen`,
 //!   `Prism`, curved or ambiguous extrusions, ambiguous lofts and revolutions)**:
@@ -46,6 +47,7 @@ use crate::expr::eval_vec3_dual;
 use crate::program::{panic_message, NodeOp, Program};
 
 pub(crate) mod extrude;
+mod chamfer;
 mod loft;
 mod revolve;
 mod roof;
@@ -1822,6 +1824,31 @@ fn synthesize_param_analytical(
                 }
                 result
             }
+            NodeOp::EdgeBlend { target, query, size, shape } => {
+                let mut used = std::collections::BTreeSet::new();
+                query.collect_params(&mut used);
+                shape.collect_params(&mut used);
+                let result = if used.is_empty() && shape.eval(theta)? == 0.
+                    && chamfer::rigid_box(program, *target)
+                {
+                    size.eval_dual(theta, k)?.and_then(|d| {
+                        chamfer::derivatives(
+                            base_solids[*target].as_brep()?,
+                            brep,
+                            node_derivs[*target].as_deref(),
+                            d,
+                            query,
+                            theta,
+                        )
+                    })
+                } else {
+                    None
+                };
+                if result.is_some() {
+                    stats.analytical_steps += 1;
+                }
+                result
+            }
             NodeOp::ShellOpen {
                 target,
                 thickness,
@@ -1847,7 +1874,6 @@ fn synthesize_param_analytical(
             NodeOp::Prism { .. }
             | NodeOp::Fillet { .. }
             | NodeOp::Chamfer { .. }
-            | NodeOp::EdgeBlend { .. }
             | NodeOp::Shell { .. } => None,
         };
 

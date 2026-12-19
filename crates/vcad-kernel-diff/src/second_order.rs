@@ -179,7 +179,7 @@ fn boundary_row(
                 dd - du * (k * h) - axis * (k * (dh + 2. * t * rate * h)),
             ));
         }
-        crate::normals::dual_surface_normal(s, false, vel.get(i), x, db)
+        crate::normals::dual_surface_normal(s, None, false, vel.get(i), x, db)
     };
     let (na, dna) = normal(a)?;
     let (nb, dnb) = normal(b)?;

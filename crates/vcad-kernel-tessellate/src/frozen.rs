@@ -102,6 +102,64 @@ impl CanonicalIndex {
     }
 }
 
+/// A point on the axis near the trimmed wall of an intact revolution.
+/// The first meridian lies along ref_dir. Only the scalar radius uses the
+/// distant apex, so its absolute error is attenuated by the taper.
+pub fn local_cone_center(
+    topo: &vcad_kernel_topo::Topology,
+    id: FaceId,
+    cone: &ConeSurface,
+) -> Option<Point3> {
+    let vertex = if topo.material_rims {
+        topo.half_edges[topo.loops[topo.faces[id].outer_loop].half_edge].origin
+    } else {
+        let rails = topo.partial_turn.as_ref()?.strips.get(&id)?;
+        *rails[0].first()?
+    };
+    let seam = topo.vertices[vertex].point;
+    let radius = (seam - cone.apex).dot(cone.axis.as_ref()) * cone.half_angle.tan();
+    let center = seam - *cone.ref_dir.as_ref() * radius;
+    // A transformed or foreign support may choose a different angular zero.
+    let scale = (seam - cone.apex).norm().max(1.0);
+    (cone.radial_at(&center).norm() <= 64.0 * f64::EPSILON * scale).then_some(center)
+}
+
+/// Evaluate a complete circular trim in its moving material frame. Keep
+/// the general two-surface solve for oblique cuts and non-material walls.
+fn material_cone_rim(
+    brep: &BRepSolid,
+    a: FaceId,
+    b: FaceId,
+    ua: f64,
+    ub: f64,
+) -> Option<Point3> {
+    let t = &brep.topology;
+    if !t.material_rims {
+        return None;
+    }
+    let surface = |id| brep.geometry.surfaces[t.faces[id].surface_index].as_any();
+    let (wall, cap, u) = if surface(a).is::<ConeSurface>() {
+        (a, b, ua)
+    } else {
+        (b, a, ub)
+    };
+    let cone = surface(wall).downcast_ref::<ConeSurface>()?;
+    let plane = surface(cap).downcast_ref::<Plane>()?;
+    let axis = *cone.axis.as_ref();
+    let n = *plane.normal_dir.as_ref();
+    if axis.cross(n).norm() > 64.0 * f64::EPSILON {
+        return None;
+    }
+    let origin = local_cone_center(t, wall, cone)?;
+    let center = origin + axis * ((plane.origin - origin).dot(n) / axis.dot(n));
+    let radius = (center - cone.apex).dot(axis) * cone.half_angle.tan();
+    if radius <= 1e-12 {
+        return None;
+    }
+    let (sin, cos) = u.sin_cos();
+    Some(center + (*cone.ref_dir.as_ref() * cos + cone.y_dir() * sin) * radius)
+}
+
 /// The circular walls of an intact revolution share an angular rate.
 /// Read the first wall's material seam independently of the support's
 /// parameterization. A pointed cone starts at its off-axis end.
@@ -2041,6 +2099,9 @@ fn capture_plan_inner(
         let face = &topo.faces[face_id];
         let surface = brep.geometry.surfaces[face.surface_index].as_ref();
         let kind = surface.surface_type();
+        let local_cone = surface.as_any().downcast_ref::<ConeSurface>().and_then(|cone| {
+            local_cone_center(topo, face_id, cone).map(|center| (cone, center))
+        });
         let mut precise = Vec::new();
         let mut local_rulings = Vec::new();
         let mut coords = Vec::new();
@@ -2170,7 +2231,12 @@ fn capture_plan_inner(
                     topo.vertices[ci.vertices[idx as usize]].point,
                 ),
                 (_, None) => {
-                    let uv = invert_uv(surface, &p)?;
+                    let mut uv = invert_uv(surface, &p)?;
+                    if let Some((cone, center)) = local_cone {
+                        let d = p - center;
+                        uv.x = d.dot(cone.y_dir()).atan2(d.dot(cone.ref_dir.as_ref()))
+                            .rem_euclid(2.0 * std::f64::consts::PI);
+                    }
                     // Canonical base position: the exact f64 surface
                     // evaluation at the frozen (u, v), not the f32 point
                     // the stock tessellator emitted — future evaluations
@@ -2260,7 +2326,12 @@ fn capture_plan_inner(
                                     } else {
                                         &base_positions[e]
                                     };
-                                    refine_boundary_point(sa, sb, branch)
+                                    // Keep the transversality check: a zero-radius
+                                    // cap at the apex is not a circular boundary.
+                                    let hit = refine_boundary_point(sa, sb, branch)?;
+                                    Some(material_cone_rim(
+                                        brep, ci.faces[fa as usize], ci.faces[fb as usize], ua, ub,
+                                    ).unwrap_or(hit))
                                 })
                                 .flatten();
                             match refined {
@@ -2411,6 +2482,12 @@ fn capture_plan_inner(
         if matches!(nodes[i], NodeRecipe::SurfaceUv { face, .. } if face == slot)
             && t > 0.0 && t < 1.0
         {
+            // Use the same affine interpolation as replay. A round trip
+            // through apex-relative UV loses digits on a shallow taper.
+            if matches!(face_frames[slot as usize], FaceFrame::Cone { .. }) {
+                let a = base_positions[start as usize];
+                base_positions[i] = a + (base_positions[end as usize] - a) * t;
+            }
             nodes[i] = NodeRecipe::Ruling { start, end, t };
         }
     }
@@ -2779,7 +2856,7 @@ fn evaluate_plan_impl(
                 }
                 p
             }
-            NodeRecipe::Boundary { face_a, face_b, .. } => {
+            NodeRecipe::Boundary { face_a, face_b, ua, ub, .. } => {
                 let fa = resolve_face(face_a)?;
                 let fb = resolve_face(face_b)?;
                 let sa = brep.geometry.surfaces[topo.faces[fa].surface_index].as_ref();
@@ -2811,8 +2888,9 @@ fn evaluate_plan_impl(
                 } else {
                     anchor
                 };
-                let p = refine_boundary_point(sa, sb, &branch)
+                let hit = refine_boundary_point(sa, sb, &branch)
                     .ok_or(FrozenError::BoundarySolveFailed { node: i })?;
+                let p = material_cone_rim(brep, fa, fb, ua, ub).unwrap_or(hit);
                 let d2 = (p - anchor).norm_squared();
                 if d2 > MATCH_TOL * MATCH_TOL {
                     return Err(FrozenError::CorrespondenceLost {

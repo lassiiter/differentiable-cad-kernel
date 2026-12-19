@@ -7674,7 +7674,10 @@ fn conical_face_grid(
         n_circ = (params.circle_segments_for_radius(max_radius) as usize).max(3);
     }
 
-    // Generate mesh using surface.evaluate()
+    // Keep the angular grid centered on the local axis rather than
+    // subtracting two nearly equal apex-scale coordinates.
+    let local = surface.as_any().downcast_ref::<vcad_kernel_geom::ConeSurface>()
+        .and_then(|cone| frozen::local_cone_center(topo, face_id, cone));
     let y_dir = axis.cross(ref_dir);
     let mut mesh = TriangleMesh::new();
     let mut rows: Vec<Vec<u32>> = Vec::new();
@@ -7725,6 +7728,7 @@ fn conical_face_grid(
             row.push(idx);
         } else {
             let center = apex + v * half_angle.cos() * axis;
+            let center = local.map_or(center, |o| o + axis * (center - o).dot(axis));
             for i in 0..=n_circ {
                 let u = 2.0 * PI * (i as f64 / n_circ as f64);
                 let pt = center + r * (u.cos() * ref_dir + u.sin() * y_dir);

@@ -2,6 +2,7 @@
 
 use super::{d_atan, eval_vec3_dual, BRepSolid, DVec3, NodeOp, Plane, SurfDeriv, SurfaceKind};
 use crate::{Expr, SegmentSpec};
+use vcad_kernel_geom::ConeSurface;
 use vcad_kernel_math::Tolerance;
 
 /// Follow the construction order of sketch::revolve: each non-axis
@@ -128,7 +129,12 @@ pub(super) fn derivatives(
             }
             SurfaceKind::Cone if dr.real.abs() > tol && dz.real.abs() > tol => {
                 let apex_z = z - (r / dr) * dz;
-                d.vel = center.add(axis.scale(apex_z)).dual();
+                // Rotate the actual support used by the implicit solver.
+                // Reconstructing the lever arm from two nearly equal radii
+                // amplifies rounding in dr before the rigid terms cancel.
+                let cone = support.as_any().downcast_ref::<ConeSurface>()?;
+                let arm = cone.apex.coords() - center.real();
+                d.vel = center.dual() + tilt.cross(arm) + a * apex_z.dual;
                 let slope = dr / dz;
                 d.cone_a = slope.real.signum() * d_atan(slope).dual;
             }

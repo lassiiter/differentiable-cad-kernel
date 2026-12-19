@@ -275,6 +275,7 @@ pub fn revolve(
                         &mut topo,
                         &mut geom,
                         apex,
+                        reference,
                         axis.as_ref(),
                         half_angle,
                         (&start_verts[i], on_axis[i]),
@@ -516,6 +517,7 @@ fn build_full_cone_face<F>(
     topo: &mut Topology,
     geom: &mut GeometryStore,
     apex: Point3,
+    ref_dir: Vec3,
     axis: &Vec3,
     half_angle: f64,
     a: (&VertexId, bool),
@@ -535,10 +537,8 @@ where
     } else {
         -*axis
     };
-    // u = 0 at the seam, which lies in the profile plane.
-    let off_axis = if a.1 { pb } else { pa };
-    let d = off_axis - apex;
-    let ref_dir = d - d.dot(cone_axis) * cone_axis;
+    // Use the profile meridian computed at the sketch origin. Projecting
+    // from the remote apex of a shallow cone loses the transverse direction.
     let cone = ConeSurface {
         apex,
         axis: Dir3::new_normalize(cone_axis),

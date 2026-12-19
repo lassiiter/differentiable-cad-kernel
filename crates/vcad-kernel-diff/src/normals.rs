@@ -107,11 +107,21 @@ fn split_dvec(v: DVec3, sign: f64) -> (Vec3, Vec3) {
     )
 }
 
+fn cone_center(
+    brep: &BRepSolid,
+    face: vcad_kernel_topo::FaceId,
+    surface: &dyn Surface,
+) -> Option<Point3> {
+    let cone = surface.as_any().downcast_ref::<ConeSurface>()?;
+    vcad_kernel_tessellate::frozen::local_cone_center(&brep.topology, face, cone)
+}
+
 /// Evaluate exact unit outward normal `n(x; θ)` and its first-order velocity
 /// `dn/dθ` (combining both `∂n/∂x · v` and `∂n/∂θ_s`) at point `(x, v)` on an
 /// analytic B-rep surface.
 pub(crate) fn dual_surface_normal(
     surface: &dyn Surface,
+    cone_center: Option<Point3>,
     reversed: bool,
     seeds: &[SurfaceSeed],
     x: Point3,
@@ -176,8 +186,13 @@ pub(crate) fn dual_surface_normal(
         SurfaceKind::Cone => {
             let c = downcast::<ConeSurface>(surface, kind)?;
             let a0 = *c.axis.as_ref();
-            let pd = dpt(c.apex, vel);
-            let ad = dvec(a0, omega.cross(a0));
+            // The normal depends on distance to the axis, independent of
+            // the chosen axial origin. Transport the local point at a fixed
+            // axial offset from the apex so rotation seeds stay consistent.
+            let da = omega.cross(a0);
+            let center = cone_center.unwrap_or(c.apex);
+            let pd = dpt(center, vel + da * (center - c.apex).dot(a0));
+            let ad = dvec(a0, da);
             let alpha = Dual::new(c.half_angle, cone_rate);
             let d = dsub(xd, pd);
             let h = ddot(d, ad);
@@ -401,7 +416,8 @@ fn corner_normals_at(
             normals.push(if reversed { -n } else { n });
             continue;
         }
-        let (n, _) = dual_surface_normal(surface, reversed, &[], x, Vec3::new(0.0, 0.0, 0.0))?;
+        let center = cone_center(brep, face_id, surface);
+        let (n, _) = dual_surface_normal(surface, center, reversed, &[], x, Vec3::new(0.0, 0.0, 0.0))?;
         normals.push(n);
     }
     Ok(normals)
@@ -447,7 +463,8 @@ pub fn evaluate_corner_normals_with_sensitivity(
             normal_vels.push(dn);
             continue;
         }
-        let (n, dn) = dual_surface_normal(surface, reversed, seeding.get(sidx), x, v)?;
+        let center = cone_center(brep, face_id, surface);
+        let (n, dn) = dual_surface_normal(surface, center, reversed, seeding.get(sidx), x, v)?;
         normals.push(n);
         normal_vels.push(dn);
     }
@@ -563,11 +580,15 @@ pub fn evaluate_with_normals_pullback(
             continue;
         }
 
+        let center = cone_center(brep, face_id, surface);
+        let normal = |seeds: &[SurfaceSeed], velocity| {
+            dual_surface_normal(surface, center, reversed, seeds, x, velocity)
+        };
         // 1. Position-mediated normal chain rule: (∂N/∂x)^T · wn -> eff_mesh_grad[node_idx].
         if kind != SurfaceKind::Plane {
-            let (_, dnx) = dual_surface_normal(surface, reversed, &[], x, axes[0])?;
-            let (_, dny) = dual_surface_normal(surface, reversed, &[], x, axes[1])?;
-            let (_, dnz) = dual_surface_normal(surface, reversed, &[], x, axes[2])?;
+            let (_, dnx) = normal(&[], axes[0])?;
+            let (_, dny) = normal(&[], axes[1])?;
+            let (_, dnz) = normal(&[], axes[2])?;
             eff_mesh_grad[node_idx as usize] +=
                 Vec3::new(wn.dot(dnx), wn.dot(dny), wn.dot(dnz));
         }
@@ -578,7 +599,7 @@ pub fn evaluate_with_normals_pullback(
             let mut tr = Vec3::new(0.0, 0.0, 0.0);
             for (ax_i, &ax) in axes.iter().enumerate() {
                 let seed = [SurfaceSeed::Translate { velocity: ax }];
-                let (_, dn) = dual_surface_normal(surface, reversed, &seed, x, zero)?;
+                let (_, dn) = normal(&seed, zero)?;
                 match ax_i {
                     0 => tr.x = wn.dot(dn),
                     1 => tr.y = wn.dot(dn),
@@ -596,7 +617,7 @@ pub fn evaluate_with_normals_pullback(
                 let seed = [SurfaceSeed::Rotate {
                     angular_velocity: ax,
                 }];
-                let (_, dn) = dual_surface_normal(surface, reversed, &seed, x, zero)?;
+                let (_, dn) = normal(&seed, zero)?;
                 match ax_i {
                     0 => rot.x = wn.dot(dn),
                     1 => rot.y = wn.dot(dn),
@@ -608,12 +629,12 @@ pub fn evaluate_with_normals_pullback(
         match kind {
             SurfaceKind::Cone => {
                 let seed = [SurfaceSeed::ConeAngle { rate: 1.0 }];
-                let (_, dn) = dual_surface_normal(surface, reversed, &seed, x, zero)?;
+                let (_, dn) = normal(&seed, zero)?;
                 cot.cone_angle += wn.dot(dn);
             }
             SurfaceKind::Torus => {
                 let seed = [SurfaceSeed::TorusMajorRadius { rate: 1.0 }];
-                let (_, dn) = dual_surface_normal(surface, reversed, &seed, x, zero)?;
+                let (_, dn) = normal(&seed, zero)?;
                 cot.torus_major += wn.dot(dn);
             }
             SurfaceKind::Bilinear => {
@@ -625,7 +646,7 @@ pub fn evaluate_with_normals_pullback(
                             corner: c,
                             velocity: ax,
                         }];
-                        let (_, dn) = dual_surface_normal(surface, reversed, &seed, x, zero)?;
+                        let (_, dn) = normal(&seed, zero)?;
                         match ax_i {
                             0 => g.x = wn.dot(dn),
                             1 => g.y = wn.dot(dn),
@@ -645,7 +666,7 @@ pub fn evaluate_with_normals_pullback(
                         undefined_normals.insert((sidx, key.0, key.1));
                         continue;
                     }
-                    let (_, dn) = dual_surface_normal(surface, reversed, &[seed], x, zero)?;
+                    let (_, dn) = normal(&[seed], zero)?;
                     *cot.bspline_knots.entry(key).or_default() += wn.dot(dn);
                 }
                 for cp_idx in bs.active_control_point_indices(uv.x, uv.y) {
@@ -654,7 +675,7 @@ pub fn evaluate_with_normals_pullback(
                             index: cp_idx,
                             rate: 1.,
                         };
-                        let (_, dn) = dual_surface_normal(surface, reversed, &[seed], x, zero)?;
+                        let (_, dn) = normal(&[seed], zero)?;
                         *cot.nurbs_weights.entry(cp_idx).or_default() += wn.dot(dn);
                     }
                     let mut g = Vec3::new(0.0, 0.0, 0.0);
@@ -663,7 +684,7 @@ pub fn evaluate_with_normals_pullback(
                             index: cp_idx,
                             velocity: ax,
                         }];
-                        let (_, dn) = dual_surface_normal(surface, reversed, &seed, x, zero)?;
+                        let (_, dn) = normal(&seed, zero)?;
                         match ax_i {
                             0 => g.x = wn.dot(dn),
                             1 => g.y = wn.dot(dn),

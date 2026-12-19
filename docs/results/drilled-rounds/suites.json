@@ -1,0 +1,44 @@
+{
+  "revision": "ead548317d362a3732198847607f6a99fbf26f7a",
+  "extension": "python/dcad/_dcad.abi3.so",
+  "sha256": "ee9f1badd82d41588404321bfd8d4572f15964e711cc98beb211dda0742017aa",
+  "frame_revision": "bfe17df5654fdce5c873b80049b1c20edd66d5d7",
+  "protocol": "f7f5c6537f9698feacbee68cb46818286839aa2b",
+  "baseline": "7579faf04b0fc60382fa94938cc193c19751a477",
+  "previous_sha256": "b6731912b8c48890edeb66021cd00c48d25ddecc0ec806056d12d3454fe1922a",
+  "red": "5 failed in 1.51s",
+  "frames": "2 failed, 3 passed in 1.49s",
+  "ring": "5 passed in 1.60s",
+  "extra": "6 passed in 4.02s",
+  "python": {
+    "summary": "333 passed, 5 skipped in 43.50s",
+    "skipped": [
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required"
+    ]
+  },
+  "rust_initial_failures": [
+    "test m9_node_velocities_match_same_plan_fd ... FAILED"
+  ],
+  "m9_updated_seeds": [
+    "param 0: max node |seam \u2212 FD| = 7.484e-10",
+    "param 1: max node |seam \u2212 FD| = 1.262e-9",
+    "param 2: max node |seam \u2212 FD| = 1.398e-10",
+    "param 3: max node |seam \u2212 FD| = 9.316e-10",
+    "param 4: max node |seam \u2212 FD| = 7.650e-10"
+  ],
+  "rust": {
+    "passed": 1160,
+    "failed": 0,
+    "ignored": 4
+  },
+  "ignored": [
+    "tests::diag_porkchop_boundary_edges",
+    "tests::diag_porkchop_fillet_trace",
+    "occt_void_reference_files",
+    "flywheel_hits_target_inertia_with_less_mass"
+  ]
+}

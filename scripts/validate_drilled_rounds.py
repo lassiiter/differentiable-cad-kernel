@@ -149,6 +149,8 @@ def evaluate(row, mode, path):
             row[str(n)] = dict(ok=False, error=repr(exc)[:480])
         ok = ok and row[str(n)]["ok"]
     return ok
+
+
 def run(args):
     meta = dict(mode=args.mode, seed=SEED if args.reserved else None, cadquery=cq.__version__,
                 revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),

@@ -3,42 +3,36 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.42 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.43 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 42](box-blends.md#selective-box-fillets-with-native-motion),
-kernel `42116adc`, candidate `07c7cdb9`, baseline `8e0f0960`.
-All 150 imports, 150 native gradient calls, 5,400 signed edits
-and 85 refusal cases passed. All 75 fine meshes pass the 1%
-slope gate, all 75 coarse meshes miss it. On the ten comparable
-programs, the earlier 128 intervals per quarter arc were more
-accurate. Seed 731965 is now regression data. See
-[commands](box-blends.md#round-42-reproduction) and
-[suites](box-blends/select-suites.json). Run
-`python scripts/check_selective_fillets.py docs/results/box-blends`.
+[Round 43](drilled-rounds.md), candidate `ead54831`, frame
+repair `bfe17df5`, baseline `7579faf0`. All 96 STEP imports, 96
+native gradient calls, 3,456 signed edits and 48 fine slope
+checks passed for one clear hole in rounded stock. Of 48 coarse
+meshes 16 still miss 1%. Seed 814327 is now regression data.
+See [commands](drilled-rounds.md#reproduction) and
+[suites](drilled-rounds/suites.json). Run
+`python scripts/check_drilled_rounds.py docs/results/drilled-rounds`.
 
 ## Next milestone
 
-1. Preserve [motion after drilling](../kernel-targets.md#drilling-rounded-boxes).
-   Reproduce [the screen](box-blends.md#drilling-after-rounding)
-   with `python scripts/probe_drilled_motion.py /tmp/drilled.json`
-   and `python scripts/probe_drilled_fillets.py /tmp/rounds.json`.
-   Both exit one on this build. All nine exports pass. The
-   single-edge part passes all 36 edits. For four vertical
-   rounds, check whether cap triangulation with a hole accounts
-   for the eight layout changes at fixed sample correspondence.
-2. For all edges, the drilled 0.25 mm case misses the slope
-   target at 48. The 1.25 mm control loses angular motion in
-   both pitch and yaw. Trace the surviving support surfaces
-   through Difference, including spherical spin and cylinder
-   midpoint velocity. A topology edit clears `rounded_box`.
-   Preserve only verified surviving frames. Do not apply the
-   convex fan rule to a cap with holes. Keep seed 814327 unseen
-   until a candidate commit.
+1. Reproduce [two holes](../kernel-targets.md#two-bores-after-rounding)
+   with `python scripts/probe_double_drilled_rounds.py /tmp/two.json`.
+   Both previous and current binaries return one with identical
+   records. All three imports and fine slope checks pass. The
+   single-round case passes all motion checks. Preserve the 31
+   layout changes and four angular position discrepancies.
+2. Validate the full stock and both independent tools through
+   sequential differences. The one-hole proof excludes a second
+   cylinder. Investigate a stable split of a convex cap between
+   disjoint holes, accounting for the movement of any new
+   vertices and shared edges. Keep seed 372911 unseen until a
+   candidate commit.
 3. Track explicit material correspondence for more general
    surfaces and Boolean features. The line prism flag relies
    on intact plane order and origin motion. Do not infer it
@@ -59,6 +53,14 @@ accurate. Seed 731965 is now regression data. See
    checks.
 
 ## Earlier results
+
+- [Round 42](box-blends.md#selective-box-fillets-with-native-motion),
+  kernel `42116adc`, candidate `07c7cdb9`, baseline `8e0f0960`.
+  All 150 imports, 150 gradient calls, 5,400 signed edits and 85
+  refusal cases passed. All 75 fine slopes passed and all 75 coarse
+  settings missed 1%. Seed 731965 is regression data. See
+  [commands](box-blends.md#round-42-reproduction) and
+  [suites](box-blends/select-suites.json).
 
 - [Round 41](box-blends.md#whole-box-fillets-with-native-motion),
   kernel `e6f96101`, frames `307e7935`, baseline `b72d5b89`.

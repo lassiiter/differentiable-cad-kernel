@@ -1,4 +1,4 @@
-# Kernel development targets v1.36
+# Kernel development targets v1.37
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -61,7 +61,9 @@ Boolean history with regular and perturbed arrays of through bores.
 Version 1.35 records those histories and separates ordinary mesh
 quality from grid availability on closely spaced arrays.
 Version 1.36 records the ordinary mesh repair and adds simultaneous
-gaps between pairs of bores on a shared roof.
+gaps between pairs of bores on a shared roof. Version 1.37 records
+the multiple-divider results and three base layout failures.
+It also adds a first box edge treatment screen.
 
 ## What counts as success
 
@@ -96,7 +98,8 @@ establish solid validity, shape fidelity or gradient correctness.
 | Material coordinates between bores | Preserve a shared moving grid line, fresh and frozen velocities and reverse products on both walls. | [Moving divider](results/moving-divider.md) passed all 192 earlier and 384 planned randomized edits and 112 derivative checks. A separate confirmation passed 373/384. Vertex coordinates agree even on the 11 index changes. |
 | Thin web triangulation | Retain all 960 earlier edits, pass a 1,872-edit sweep and 384 fresh confirmations. Check layout, normals, independent volume and timing. | [Narrow webs](results/narrow-web.md) passed 960/960 and 1,872/1,872. [Fixed base strips](results/three-bore-base.md) resolve all ten base switches and retain 3,984/3,984 edits. The roof volume slope discretization cost remains. |
 | Staggered three-bore roofs | Handle a middle bore sharing grid cells with two others. Preserve the moving roof, base connectivity and material derivatives. | [Staggered roof study](results/staggered-roofs.md) restores all 20 refused captures. All 128 captures, 1,152 edits and 1,344 motion checks passed across three samples. |
-| Bore arrays | Support well-spaced four- to twelve-tool histories with measured geometry, edits and cost. | [Bore arrays](results/bore-arrays.md) pass 32 well-spaced histories up to 43 parameters. The [spacing repair](results/array-spacing.md) passes all 80 ordinary meshes. Frozen captures pass 36/80 on two pairs and 10/32 on three pairs. |
+| Bore arrays | Support well-spaced four- to twelve-tool histories with measured geometry, edits and cost. | [Bore arrays](results/bore-arrays.md) pass 32 well-spaced histories up to 43 parameters. The [spacing repair](results/array-spacing.md) passes all 80 ordinary meshes. [Independent dividers](results/array-dividers.md) increase frozen coverage from 46/112 to 112/112. Three additional six-bore histories change the base layout on small edits. |
+| Edge treatments | Require compact planar bevels, valid STEP, native size derivatives and agreement with reference mass properties. | [Box screen](results/box-blends.md) passes 17/18 STEP and 14/18 fine mesh and slope checks. All 30 successful differentiation calls use numerical probes. |
 | Polygon extrusion | Preserve every cap and hole through edits, keep mesh layout stable and propagate plane motion analytically. | [Planar extrusion derivatives](results/prism-motion.md) pass 72/72 programs at all three probe sizes, 144 STEP imports and 3,096 signed edits. [Sliding vertices](results/prism-stations.md) pass all 147 cases after preserving material motion and avoiding cap slivers. |
 | Indexed loss | Reject incompatible trial meshes before evaluating an indexed loss and preserve full steps for stable controls. | [Layout guard](results/bore-switches.md) protected 115 known and 384 independent proposals. Continuous fresh indexing and multi-step recovery remain open. |
 | Open shells | Select a unique planar face, retain the cavity and outward normals during edits, verify volume, centroid and derivatives. | [Open box shells](results/open-shell.md) completed 36/36 checks on each cohort with four local probe steps per capture. [Verified planar offsets](results/shell-planes.md) eliminate those probes and pass 24 moving poses. The independent finite-difference control misses nine corner velocities at 1e-8 mm. |

@@ -3,53 +3,45 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.36 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.37 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 36](array-spacing.md), merged kernel `f7902ed9`, candidate
-`06cd092b`, protocol `07a819bc`, baseline `dd02e0a7`.
-The general trimmed path now preserves separate circular rims on
-arrays and the base can flip a nearly tangent diagonal before
-f32 rounding. All 80 ordinary meshes passed, up from 62. All
-36 supported captures retained layout and derivatives for 1,728
-signed edits. The earlier 3,072 well-spaced edits passed again.
-Seed 716493 is now regression data.
-The release suites passed 1,157 Rust tests with four
-ignored and 266 Python tests with five GPU skips. One 10 ms
-pattern timing check failed under contention and passed on
-an idle rerun. The optional OCCT cavity check passed separately.
-The [alternating sample](array-spacing.md#cost) showed 7.3% higher
-nine-bore capture time and 3.6% higher twelve-bore replay time.
-Track these costs separately from geometry correctness.
-See [reproduction](array-spacing.md#reproduction) and [raw results](array-spacing/).
-Run `python scripts/check_array_spacing.py docs/results/array-spacing`
-to audit the committed data.
+[Round 37](array-dividers.md), kernel `56b7eb2b`, protocol
+`1b6cd7ff`, baseline `adc8d927`. Two and three independent
+pairs of vertical bores can now share a grid line on a bicubic
+roof. The 56 original histories passed 112/112 captures, up
+from 46/112. Seed 285107 is now regression data. All 32
+additional captures passed. All 144 original and edited STEP
+imports passed, as did 176 overlap controls. Of 9,088 signed
+edits, 30 switched diagonals and two cycled a triangle. All
+other edits passed. The release suites passed 1,157 Rust tests
+with four ignored and 270 Python tests with five GPU skips.
+See [reproduction](array-dividers.md#reproduction) and
+[raw results](array-dividers/). Run
+`python scripts/check_array_dividers.py docs/results/array-dividers`
+to audit the archive including recorded failures.
 
 ## Next milestone
 
-1. Support [multiple close pairs](../kernel-targets.md#multiple-close-pairs-on-one-roof).
-   The 40 four-bore stocks have 44 frozen refusals. The 16
-   six-bore stocks add 22, despite 56 valid STEP imports and 112
-   valid ordinary meshes. Reproduce with `scripts/probe_array_spacing.py`
-   and `scripts/probe_array_rows.py`. Start in
-   `vcad-kernel-tessellate/src/opening.rs`. For more than three holes,
-   overlapping windows currently refuse before omission of grid
-   nodes. Track each pair's own two rim indices and the grid nodes
-   that depend on them. Several pairs can fall on the same grid
-   line while requiring different displacements. Preserve support
-   identity for replay in `frozen.rs`. Validate the first, middle
-   and last tools, all radii and all center components across the
-   gaps. Freeze cases before implementation and reserve seed
-   285107 until a candidate commit.
-2. Track explicit material correspondence for more general
+1. Stabilize the [base diagonals](array-dividers.md#why-the-base-switched)
+   on six-bore stocks 3, 6 and 15 from seed 285107. Keep the f32
+   safety margin. Preserve all original, additional and previous
+   well-spaced array passes. Check layouts at 24 and 48 segments
+   for every signed edit. Use the same held-out generator with
+   seed 681229 after committing a repair.
+2. Prioritize [selective planar chamfers](box-blends.md) next.
+   The box screen found 1,536 facets per straight bevel and
+   numerical probes failing at valid sizes. Preserve the fillet
+   controls and investigate the separate all-edge refusal.
+3. Track explicit material correspondence for more general
    surfaces and Boolean features. The line prism flag relies
    on intact plane order and origin motion. Do not infer it
    from locally flat faces alone.
-3. [Fresh mesh stability](../kernel-targets.md#fresh-tessellation-and-local-motion)
+4. [Fresh mesh stability](../kernel-targets.md#fresh-tessellation-and-local-motion)
    remains open. All nine cost alternatives moved switches to
    earlier stocks. The solver guard protects the loss and leaves
    geometry unchanged. Retain the two strict failures on stock 7,
@@ -59,13 +51,18 @@ to audit the committed data.
    tests](../../tests/test_mesh_layout.py) currently use the actual
    stock 7 flip to exercise rollback. Preserve that coverage when
    changing the tessellator.
-4. Deeper histories, general curved Boolean
+5. Deeper histories, general curved Boolean
    operations, multi-step recovery, thin axial gaps and external
    parity remain open. CUDA and nvdiffrast are needed for the GPU
    checks.
 
 ## Earlier results
 
+- [Round 36](array-spacing.md), merged kernel `f7902ed9`, candidate
+  `06cd092b`, protocol `07a819bc`, baseline `dd02e0a7`. Ordinary
+  array meshes passed 80/80, up from 62/80. All 1,728 local
+  edits passed on the 36 available captures. Seed 716493 is
+  regression data. See [results and costs](array-spacing.md#cost).
 - [Round 35](bore-arrays.md), kernel `dd02e0a7` against
   `7e13bc27`, protocol `77038530`, first candidate `9b6ed52c` and
   rotation test `f8784e4d`. The roof Boolean now accepts longer

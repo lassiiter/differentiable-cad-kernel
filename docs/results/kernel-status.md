@@ -1,6 +1,8 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
+The [shared roof divider study](array-dividers.md) recovers all 66 missing captures. All 144 STEP imports passed. Two additional six-bore histories changed a diagonal on the base at both resolutions.
+The [box edge screen](box-blends.md) found excess planar faces on selective chamfers, three failing numerical probe builds and one large-cut rejection.
 The [array spacing repair](array-spacing.md) restores pairing and orientation on all 80 ordinary meshes. All 1,728 signed edits on supported captures pass. The remaining gap is frozen capture on 44 of those settings and 22 more in a six-bore screen.
 The [bore array study](bore-arrays.md) supports 32 well-spaced programs with 4 to 12 cutters. All 64 STEP imports and both resolutions passed. A separate spacing test exposes 22 unsupported captures, eight ordinary meshes with non-manifold seams or other pairing failures and two inverted base triangles.
 The [staggered roof study](staggered-roofs.md) restores all 20 refused captures. Across three samples, 128 captures, 1,152 signed edits and 1,344 derivative checks passed. One earlier spacing case has higher mesh slope errors. A [hole array screen](staggered-roofs/arrays.json) stops at the fourth tool in all eight longer histories.

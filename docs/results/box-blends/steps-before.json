@@ -1,0 +1,290 @@
+{
+  "revision": "56b7eb2b8ae250211e2f1cf0ecfbf84724e60eda",
+  "sha256": "23a26c8b0172158b4fb096bc147fe05231c31949b2422354485a817761f4241f",
+  "dimensions_mm": [
+    12.0,
+    10.0,
+    8.0
+  ],
+  "rows": [
+    {
+      "scope": "one",
+      "size_mm": 0.25,
+      "trials": [
+        {
+          "delta_mm": 0.0,
+          "ok": true,
+          "triangles": 1658
+        },
+        {
+          "delta_mm": 1e-06,
+          "ok": true,
+          "triangles": 1658
+        },
+        {
+          "delta_mm": -1e-06,
+          "ok": true,
+          "triangles": 1658
+        },
+        {
+          "delta_mm": 5e-06,
+          "ok": true,
+          "triangles": 1658
+        },
+        {
+          "delta_mm": -5e-06,
+          "ok": true,
+          "triangles": 1658
+        }
+      ]
+    },
+    {
+      "scope": "one",
+      "size_mm": 1.25,
+      "trials": [
+        {
+          "delta_mm": 0.0,
+          "ok": true,
+          "triangles": 1658
+        },
+        {
+          "delta_mm": 1e-06,
+          "ok": true,
+          "triangles": 1658
+        },
+        {
+          "delta_mm": -1e-06,
+          "ok": true,
+          "triangles": 1658
+        },
+        {
+          "delta_mm": 5e-06,
+          "ok": true,
+          "triangles": 1658
+        },
+        {
+          "delta_mm": -5e-06,
+          "ok": true,
+          "triangles": 1658
+        }
+      ]
+    },
+    {
+      "scope": "one",
+      "size_mm": 3.9,
+      "trials": [
+        {
+          "delta_mm": 0.0,
+          "ok": true,
+          "triangles": 1658
+        },
+        {
+          "delta_mm": 1e-06,
+          "ok": true,
+          "triangles": 1658
+        },
+        {
+          "delta_mm": -1e-06,
+          "ok": true,
+          "triangles": 1658
+        },
+        {
+          "delta_mm": 5e-06,
+          "ok": true,
+          "triangles": 1658
+        },
+        {
+          "delta_mm": -5e-06,
+          "ok": true,
+          "triangles": 1658
+        }
+      ]
+    },
+    {
+      "scope": "vertical",
+      "size_mm": 0.25,
+      "trials": [
+        {
+          "delta_mm": 0.0,
+          "ok": true,
+          "triangles": 6596
+        },
+        {
+          "delta_mm": 1e-06,
+          "ok": true,
+          "triangles": 6596
+        },
+        {
+          "delta_mm": -1e-06,
+          "ok": true,
+          "triangles": 6596
+        },
+        {
+          "delta_mm": 5e-06,
+          "ok": true,
+          "triangles": 6596
+        },
+        {
+          "delta_mm": -5e-06,
+          "ok": true,
+          "triangles": 6596
+        }
+      ]
+    },
+    {
+      "scope": "vertical",
+      "size_mm": 1.25,
+      "trials": [
+        {
+          "delta_mm": 0.0,
+          "ok": true,
+          "triangles": 6596
+        },
+        {
+          "delta_mm": 1e-06,
+          "ok": false,
+          "error": "CadBuildError('CAD build failed: node 1 edge_blend: blend produced invalid geometry (cracked shell or volume gain)')"
+        },
+        {
+          "delta_mm": -1e-06,
+          "ok": true,
+          "triangles": 6596
+        },
+        {
+          "delta_mm": 5e-06,
+          "ok": true,
+          "triangles": 6596
+        },
+        {
+          "delta_mm": -5e-06,
+          "ok": true,
+          "triangles": 6596
+        }
+      ]
+    },
+    {
+      "scope": "vertical",
+      "size_mm": 3.9,
+      "trials": [
+        {
+          "delta_mm": 0.0,
+          "ok": true,
+          "triangles": 6596
+        },
+        {
+          "delta_mm": 1e-06,
+          "ok": false,
+          "error": "CadBuildError('CAD build failed: node 1 edge_blend: blend produced invalid geometry (cracked shell or volume gain)')"
+        },
+        {
+          "delta_mm": -1e-06,
+          "ok": false,
+          "error": "CadBuildError('CAD build failed: node 1 edge_blend: blend produced invalid geometry (cracked shell or volume gain)')"
+        },
+        {
+          "delta_mm": 5e-06,
+          "ok": true,
+          "triangles": 6596
+        },
+        {
+          "delta_mm": -5e-06,
+          "ok": true,
+          "triangles": 6596
+        }
+      ]
+    },
+    {
+      "scope": "all",
+      "size_mm": 0.25,
+      "trials": [
+        {
+          "delta_mm": 0.0,
+          "ok": true,
+          "triangles": 44
+        },
+        {
+          "delta_mm": 1e-06,
+          "ok": true,
+          "triangles": 44
+        },
+        {
+          "delta_mm": -1e-06,
+          "ok": true,
+          "triangles": 44
+        },
+        {
+          "delta_mm": 5e-06,
+          "ok": true,
+          "triangles": 44
+        },
+        {
+          "delta_mm": -5e-06,
+          "ok": true,
+          "triangles": 44
+        }
+      ]
+    },
+    {
+      "scope": "all",
+      "size_mm": 1.25,
+      "trials": [
+        {
+          "delta_mm": 0.0,
+          "ok": true,
+          "triangles": 44
+        },
+        {
+          "delta_mm": 1e-06,
+          "ok": true,
+          "triangles": 44
+        },
+        {
+          "delta_mm": -1e-06,
+          "ok": true,
+          "triangles": 44
+        },
+        {
+          "delta_mm": 5e-06,
+          "ok": true,
+          "triangles": 44
+        },
+        {
+          "delta_mm": -5e-06,
+          "ok": true,
+          "triangles": 44
+        }
+      ]
+    },
+    {
+      "scope": "all",
+      "size_mm": 3.9,
+      "trials": [
+        {
+          "delta_mm": 0.0,
+          "ok": false,
+          "error": "CadBuildError('CAD build failed: node 1 chamfer: blend produced invalid geometry (cracked shell or volume gain)')"
+        },
+        {
+          "delta_mm": 1e-06,
+          "ok": false,
+          "error": "CadBuildError('CAD build failed: node 1 chamfer: blend produced invalid geometry (cracked shell or volume gain)')"
+        },
+        {
+          "delta_mm": -1e-06,
+          "ok": false,
+          "error": "CadBuildError('CAD build failed: node 1 chamfer: blend produced invalid geometry (cracked shell or volume gain)')"
+        },
+        {
+          "delta_mm": 5e-06,
+          "ok": false,
+          "error": "CadBuildError('CAD build failed: node 1 chamfer: blend produced invalid geometry (cracked shell or volume gain)')"
+        },
+        {
+          "delta_mm": -5e-06,
+          "ok": false,
+          "error": "CadBuildError('CAD build failed: node 1 chamfer: blend produced invalid geometry (cracked shell or volume gain)')"
+        }
+      ]
+    }
+  ]
+}

@@ -923,6 +923,8 @@ pub struct FrozenPlan {
     /// Per-node recompute recipes.
     pub nodes: Vec<NodeRecipe>,
     disk_rims: Vec<Vec<usize>>,
+    // Canonical vertex -> (periodic wall slot, signed cap station).
+    bore_stations: Vec<Option<(u32, i32)>>,
     rim_samples: Vec<RimSample>,
     ring_rays: Vec<RingRay>,
     cone_rays: Vec<ConeRay>,
@@ -1458,6 +1460,63 @@ fn kind_tag(kind: SurfaceKind) -> u8 {
 pub fn topology_signature(brep: &BRepSolid) -> TopologySignature {
     let ci = canonical_index(brep);
     signature_with_index(brep, &ci)
+}
+
+// Only the intact graph construction guarantees ordered holes, a common
+// seam at the start of each cap loop and matching angular subdivisions.
+// Verify every rim edge against the corresponding wall. Keep the table
+// in canonical vertex order so a different traversal cannot silently
+// change the meaning of a stored TopoVertex recipe.
+fn paired_bore_stations(brep: &BRepSolid, ci: &CanonicalIndex) -> Option<Vec<Option<(u32, i32)>>> {
+    let t = &brep.topology;
+    let roof = t.trimmed_patch?;
+    let upper = &t.faces[roof].inner_loops;
+    if upper.len() != 2 || !t.trim_stations.is_empty() {
+        return None;
+    }
+    let base = ci.faces.iter().copied().find(|&id| {
+        id != roof && t.faces[id].inner_loops.len() == 2
+            && brep.geometry.surfaces[t.faces[id].surface_index].surface_type() == SurfaceKind::Plane
+    })?;
+    let mut stations = vec![None; ci.vertices.len()];
+    let mut previous = None;
+    for (&a, &b) in upper.iter().zip(&t.faces[base].inner_loops) {
+        let n = t.loop_len(a);
+        if n < 12 || n % 4 != 0 || t.loop_len(b) != n {
+            return None;
+        }
+        let seam = |id: vcad_kernel_topo::LoopId| {
+            let first = t.loops[id].half_edge;
+            t.half_edges[t.half_edges[first].twin?].next
+        };
+        let up = seam(b)?;
+        let down = seam(a)?;
+        let wall = t.half_edges[up].loop_id?;
+        let face = t.loops[wall].face?;
+        if previous == Some(face) || t.half_edges[down].loop_id != Some(wall)
+            || t.half_edges[up].twin != Some(down) || t.half_edges[down].twin != Some(up)
+            || t.faces[face].outer_loop != wall || t.loop_len(wall) != 2 * n + 2
+            || brep.geometry.surfaces[t.faces[face].surface_index].surface_type() != SurfaceKind::Cylinder
+        {
+            return None;
+        }
+        previous = Some(face);
+        let slot = ci.faces.iter().position(|&f| f == face)? as u32;
+        for (id, sign) in [(a, 1), (b, -1)] {
+            for (i, edge) in t.loop_half_edges(id).enumerate() {
+                let he = &t.half_edges[edge];
+                let twin = &t.half_edges[he.twin?];
+                if twin.loop_id != Some(wall) || twin.twin != Some(edge) {
+                    return None;
+                }
+                let index = ci.vertex_position(he.origin)? as usize;
+                if stations[index].replace((slot, sign * (i as i32 + 1))).is_some() {
+                    return None;
+                }
+            }
+        }
+    }
+    Some(stations)
 }
 
 /// Compute the topology signature using an existing canonical traversal.
@@ -2060,6 +2119,7 @@ fn capture_plan_inner(
         }
         return Ok(FrozenPlan {
             axial_grid: Some(grid),
+            bore_stations: Vec::new(),
             opening_directions: HashMap::new(),
             ring_rays: Vec::new(),
             cone_rays: Vec::new(),
@@ -2616,6 +2676,7 @@ fn capture_plan_inner(
     }).collect();
     let plan = FrozenPlan {
         axial_grid: None,
+        bore_stations: paired_bore_stations(brep, &ci).unwrap_or_default(),
         opening_directions,
         ring_rays,
         cone_rays,
@@ -2654,7 +2715,8 @@ fn capture_plan_inner(
 /// Entity correspondence is *geometric*: the boolean pipeline enumerates an
 /// isomorphic result in a nondeterministic order (its cap faces can swap
 /// between two builds), so traversal indices recorded at capture cannot be
-/// trusted across rebuilds. Instead, each `TopoVertex` node resolves to the
+/// trusted across rebuilds. Intact material charts can verify station identity across builds.
+/// Otherwise each `TopoVertex` node resolves to the
 /// rebuilt vertex nearest its capture-time position, and each face slot
 /// used by `SurfaceUv` nodes resolves to the rebuilt face whose surface,
 /// evaluated at the frozen `(u, v)`, lands nearest the capture-time
@@ -2697,6 +2759,14 @@ fn evaluate_plan_impl(
     }
 
     let topo = &brep.topology;
+
+    if !plan.bore_stations.is_empty()
+        && paired_bore_stations(brep, &ci).as_ref() != Some(&plan.bore_stations)
+    {
+        return Err(FrozenError::UnsupportedFace {
+            reason: "paired bore station ownership changed, recapture the mesh",
+        });
+    }
 
     // Resolve every referenced face slot up front, against ALL of the
     // slot's samples at once: the matched face must reproduce every frozen
@@ -2909,7 +2979,8 @@ fn evaluate_plan_impl(
                 p
             }
             NodeRecipe::PartialRim { vertex, .. } | NodeRecipe::TopoVertex { vertex }
-                if topo.partial_turn.as_ref().is_some_and(|turn| {
+                if plan.bore_stations.get(vertex as usize).is_some_and(Option::is_some)
+                || topo.partial_turn.as_ref().is_some_and(|turn| {
                     // Only an intact strip chart preserves station order.
                     // After clipping, the same slot can name an unrelated
                     // station on a rebuild. Use geometric correspondence

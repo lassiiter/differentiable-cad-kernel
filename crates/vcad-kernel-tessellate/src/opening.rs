@@ -660,13 +660,57 @@ fn mixed_base(p: &[Point3]) -> Option<Vec<[usize; 3]>> {
 // slide so long as the remaining fans see their grid corners.
 fn unequal_strip(
     p: &[Point3],
+    first: usize,
+    quarter: usize,
     a: &[usize],
     b: &[usize],
     [c, d]: [usize; 2],
     positive: impl Fn([usize; 3]) -> bool,
 ) -> Option<Vec<[usize; 3]>> {
     let m = a.len() - 1;
-    let distance = |i: usize, j: usize| (p[i] - p[j]).norm_squared();
+    // Choose connectivity in the stock plane. Small pose or height
+    // changes must not decide a nearly tied diagonal. Round the two
+    // centers and radii once, never the moving rim vertices themselves.
+    // Visibility and final winding still use the exact samples.
+    let u = (p[1] - p[0]).normalize();
+    let v = (p[3] - p[0]).normalize();
+    let project = |i: usize| {
+        let q = p[i] - p[0];
+        Point2::new(q.dot(u), q.dot(v))
+    };
+    let circles = [first, first + 4 * quarter].map(|i| {
+        let bottom = project(i);
+        let diameter = project(i + 2 * quarter).y - bottom.y;
+        (bottom.x, bottom.y + diameter / 2., diameter / 2.)
+    });
+    let radius = circles[0].2.min(circles[1].2);
+    if !radius.is_finite() || radius <= 0. {
+        return None;
+    }
+    let unit = 2f64.powi(radius.log2().floor() as i32 - 5);
+    let snap = |t: f64| (t / unit).round();
+    let mut cost_points = Vec::with_capacity(8 * quarter + 2);
+    for (x, y, r) in circles {
+        let (x, y, r) = (snap(x), snap(y), snap(r));
+        for j in 0..4 * quarter {
+            // Rational quarter circle, from bottom counterclockwise.
+            let t = (j % quarter) as f64 / quarter as f64;
+            let w = std::f64::consts::SQRT_2 * t * (1. - t);
+            let (s, h) = ((1. - t).powi(2), t * t);
+            let (a, b) = ((s + w) / (s + w + h), (h + w) / (s + w + h));
+            let (dx, dy) = [(b, -a), (a, b), (-b, a), (-a, -b)][j / quarter];
+            cost_points.push(Point2::new(x + r * dx, y + r * dy));
+        }
+    }
+    let point = |i: usize| {
+        if i == c || i == d {
+            let q = project(i);
+            Point2::new(snap(q.x), snap(q.y))
+        } else {
+            cost_points[i - first]
+        }
+    };
+    let distance = |i: usize, j: usize| (point(i) - point(j)).norm_squared();
     // Prefix/suffix costs include the fan spokes. An invisible edge
     // invalidates the rest of that fan.
     let fans = |rim: &[usize], ccw: bool| {
@@ -851,7 +895,7 @@ fn diagonal_pair(
     let b: Vec<_> = (0..=m).map(|j| rim(1, (shift + 4) * m - j)).collect();
     let c = *runs[0][(shift + 1) % 4].last()?;
     let d = *runs[1][(shift + 3) % 4].last()?;
-    tris.extend(unequal_strip(points, &a, &b, [c, d], positive)?);
+    tris.extend(unequal_strip(points, first, m, &a, &b, [c, d], positive)?);
     tris.iter().copied().all(positive).then_some(tris)
 }
 
@@ -875,7 +919,40 @@ fn circular_base(p: &[Point3]) -> Option<Vec<[usize; 3]>> {
             && delta.dot(axis).abs() > diameter(0).min(diameter(1)))
     {
         let runs = std::array::from_fn(|_| std::array::from_fn(|i| vec![i, (i + 1) % 4]));
-        return diagonal_pair(p, 4, m, runs, [1, 1]);
+        if let Some(tris) = diagonal_pair(p, 4, m, runs, [1, 1]) {
+            return Some(tris);
+        }
+        // On a shared base a large disk may obscure an extremum of
+        // its smaller neighbor from a stock corner. Allow the bridge
+        // to reach beyond the facing quadrants. Only the two far
+        // quadrants and four stock edges then have prescribed fans.
+        let u = (p[1] - p[0]).normalize();
+        let v = (p[3] - p[0]).normalize();
+        let axes = [u, v, -u, -v];
+        let normal = u.cross(v);
+        let turn =
+            (0..4).find(|&i| delta.dot(axes[i]) > 0. && delta.dot(axes[(i + 1) % 4]) > 0.)?;
+        let mut tris = Vec::new();
+        for h in 0..2 {
+            let s = turn + 2 * h;
+            let a = |i| rim(h, s * m + i);
+            let c = s % 4;
+            tris.extend([[(c + 3) % 4, c, a(3 * m)], [c, (c + 1) % 4, a(0)]]);
+            tris.extend((3 * m..4 * m).map(|i| [c, a(i + 1), a(i)]));
+        }
+        let a: Vec<_> = (0..=3 * m).map(|j| rim(0, turn * m + j)).collect();
+        let b: Vec<_> = (0..=3 * m).map(|j| rim(1, (turn + 5) * m - j)).collect();
+        let positive = |[a, b, c]: [usize; 3]| (p[b] - p[a]).cross(p[c] - p[a]).dot(normal) > 1e-12;
+        tris.extend(unequal_strip(
+            p,
+            4,
+            m,
+            &a,
+            &b,
+            [(turn + 1) % 4, (turn + 3) % 4],
+            positive,
+        )?);
+        return Some(tris);
     }
     let normal = (p[1] - p[0]).cross(p[3] - p[0]);
     let positive = |[a, b, c]: [usize; 3]| (p[b] - p[a]).cross(p[c] - p[a]).dot(normal) > 0.;

@@ -306,3 +306,54 @@ def test_unequal_bores_share_every_edge(angle, gap, reverse):
         opposite = f.long().roll(-1, 1)*len(v) + f.long()
         assert edges.unique().numel() == edges.numel()
         assert torch.equal(edges.flatten().sort().values, opposite.flatten().sort().values)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("angle, gap", [(30., .001), (45., .0003), (-45., .0006)])
+def test_narrow_bore_station_replay_and_invalid_edits(reverse, angle, gap):
+    m = dc.Model()
+    h = m.param("height", 8.)
+    r = m.param("first_radius", 2.)
+    z = m.param("rotation", -37.)
+    stock = m.bicubic_block(12, 10, h, [2.]*4)
+    t = math.radians(angle)
+    x = (2.6+gap)*math.cos(t)/2
+    y = (2.6+gap)*math.sin(t)/2
+    tools = [(r, 6.-x, 5.-y), (.6, 6.+x, 5.+y)]
+    for radius, cx, cy in reversed(tools) if reverse else tools:
+        stock = stock.difference(m.cylinder(radius, 30).translate(cx, cy, -5))
+    p = m.compile(stock.rotate(24., 0., 0.).rotate(0., 0., z))
+    u = p.initial_theta(dtype=torch.float64, requires_grad=False)
+
+    def capture(y):
+        return p.forward_with_normals(y, circle_segments=24, mesh_dtype=y.dtype, retain_handle=True)
+
+    _, faces, _, attrs, _, meta = capture(u)
+    fns = meta.handle.evaluate_frozen_f64_bytes, meta.handle.evaluate_frozen_normals_f64_bytes
+    for i in (1, 2):
+        for delta in (-5e-6, 5e-6):
+            edit = u.clone()
+            edit[i] += delta
+            v, f, n, a, _, _ = capture(edit)
+            assert torch.equal(f, faces) and torch.equal(a, attrs)
+            for fn, expected in zip(fns, (v, n), strict=True):
+                torch.testing.assert_close(vectors(fn(edit.tolist())), expected, rtol=0., atol=1e-7)
+    for fn in fns:
+        for radius in (2.+gap, 2.+gap+.1):
+            with pytest.raises(dc.CadBuildError, match="uncertified"):
+                fn([8., radius, -37.])
+        with pytest.raises(dc.CadBuildError, match="positive"):
+            fn([-1., 2., -37.])
+        with pytest.raises(dc.DiffError, match="correspondence"):
+            fn([8., 1.98, -37.])
+
+
+def test_close_square_rims_keep_the_generic_ambiguity_check():
+    m = dc.Model()
+    stock = m.bicubic_block(12., 10., m.param("h", 8.), [0.]*4)
+    for x in (2., 4.0003):
+        stock = stock.difference(m.cube(2., 2., 30.).translate(x, 4., -5.))
+    _, _, _, handle = sample(m.compile(stock))
+    for fn in (handle.evaluate_frozen_f64_bytes, handle.evaluate_frozen_normals_f64_bytes):
+        with pytest.raises(dc.DiffError, match="correspondence"):
+            fn([8.00001])

@@ -475,6 +475,34 @@ mod tests {
                 tessellate_brep_with, tessellate_solid, TessellationParams,
             };
             let params = TessellationParams::from_segments(24);
+            if two_bores {
+                use vcad_kernel_tessellate::frozen::{
+                    capture_plan, evaluate_plan, evaluate_plan_naive, FrozenError,
+                };
+                let plan = capture_plan(&result, &params).unwrap();
+                assert!(matches!(
+                    evaluate_plan(&first, &plan),
+                    Err(FrozenError::TopologyChanged { .. })
+                ));
+
+                // Neither a matching face census nor coincident positions
+                // authorize a new seam origin or a different cap pairing.
+                let mut shifted = result.clone();
+                let edge = t.loops[previous].half_edge;
+                shifted.topology.loops[previous].half_edge = t.half_edges[edge].next.unwrap();
+                let mut swapped = result.clone();
+                swapped.topology.faces[roof].inner_loops.swap(0, 1);
+                let mut unmarked = result.clone();
+                unmarked.topology.trimmed_patch = None;
+                for changed in [&shifted, &swapped, &unmarked] {
+                    for evaluate in [evaluate_plan, evaluate_plan_naive] {
+                        assert!(matches!(
+                            evaluate(changed, &plan),
+                            Err(FrozenError::UnsupportedFace { .. })
+                        ));
+                    }
+                }
+            }
             let mesh = tessellate_brep_with(&result, params);
             let plain = tessellate_solid(&result, &params);
             assert_eq!(mesh.indices, plain.indices);

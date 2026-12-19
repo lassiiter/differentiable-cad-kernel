@@ -14,10 +14,11 @@ from validate_base_anchors import placement
 from validate_divider import motion, pair
 
 SEED = 517249
+CONFIRMATION = 870413
 
 
-def cases(reserved=False):
-    rng = random.Random(SEED) if reserved else None
+def cases(reserved=False, seed=SEED):
+    rng = random.Random(seed) if reserved else None
     for i in range(16):
         if reserved:
             axis = i % 2
@@ -45,12 +46,15 @@ def evaluate(row):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
-    parser.add_argument("--reserved", action="store_true")
+    sample = parser.add_mutually_exclusive_group()
+    sample.add_argument("--reserved", action="store_true")
+    sample.add_argument("--confirmation", action="store_true")
     args = parser.parse_args()
+    seed = CONFIRMATION if args.confirmation else SEED if args.reserved else None
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
-                  seed=SEED if args.reserved else None, rows=[])
-    for case, n in itertools.product(cases(args.reserved), (24, 48)):
+                  seed=seed, rows=[])
+    for case, n in itertools.product(cases(seed is not None, seed), (24, 48)):
         row = dict(**case, segments=n)
         row["ok"] = evaluate(row)
         report["rows"].append(row)

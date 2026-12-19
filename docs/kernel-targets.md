@@ -511,6 +511,14 @@ the third center's transverse coordinate by a second independent
 draw uniform in [0.70, 1.15] mm. Run all 384 edits, both resolutions
 and the same geometry and motion gates. Report every failure.
 
+The first candidate reached all 96 captures. On stock 7 of
+seed 517249 at 24 segments, a shorter diagonal changes on two
+positive edits. Keep the original development and reserved
+cohorts, including these failures, for the next candidate.
+After committing the new kernel repeat the same static,
+edit and derivative protocol on 16 more placements with seed
+870413. Report failures from both candidates separately.
+
 ### Polygon extrusion and cap closure
 
 Use the [24 development programs](results/polygon-extrusion-baseline.md)

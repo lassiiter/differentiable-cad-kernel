@@ -1,0 +1,235 @@
+{
+  "revision": "31e418e309473a05cd91ebb8b3f131239c808b3b",
+  "sha256": "78e97bda4d6504b6359c630c024d502e360e1d26b3b1c6a120bb7fa0caef9296",
+  "occt": "7.9.3.1.1",
+  "rows": [
+    {
+      "case": "aligned",
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "scale": 0.25,
+      "middle_mm2": 1.5,
+      "regular": true,
+      "ok": true,
+      "expected_mm3": 3.75,
+      "expected_dh": 1.5,
+      "mesh_mm3": 3.75,
+      "dh": 1.5,
+      "step_valid": true,
+      "solids": 1,
+      "step_mm3": 3.75
+    },
+    {
+      "case": "quarter",
+      "order": [
+        1,
+        2,
+        3,
+        0
+      ],
+      "scale": 0.25,
+      "middle_mm2": 0.75,
+      "regular": true,
+      "ok": true,
+      "expected_mm3": 2.5,
+      "expected_dh": 1.0,
+      "mesh_mm3": 2.5000000000000004,
+      "dh": 1.0,
+      "step_valid": true,
+      "solids": 1,
+      "step_mm3": 2.4999999999999996
+    },
+    {
+      "case": "reversed",
+      "order": [
+        0,
+        3,
+        2,
+        1
+      ],
+      "scale": 0.25,
+      "middle_mm2": 0.0,
+      "regular": false,
+      "ok": false,
+      "mesh_mm3": -2.220446049250313e-16,
+      "dh": 1.249000902703301e-16,
+      "step_valid": true,
+      "solids": 1,
+      "step_mm3": 1.1102230246251565e-16
+    },
+    {
+      "case": "half",
+      "order": [
+        2,
+        3,
+        0,
+        1
+      ],
+      "scale": 0.25,
+      "middle_mm2": 0.0,
+      "regular": false,
+      "ok": false,
+      "mesh_mm3": 1.25,
+      "derivative_error": "differentiation failed: contract_checked param[0]: implicit vertex system inconsistent (residual 1.000e0); vertex is not on the common intersection of its adjacent surfaces",
+      "step_valid": false,
+      "solids": 1,
+      "step_mm3": 0.8796853354019205
+    },
+    {
+      "case": "aligned",
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "scale": 1.0,
+      "middle_mm2": 24.0,
+      "regular": true,
+      "ok": true,
+      "expected_mm3": 240.0,
+      "expected_dh": 24.0,
+      "mesh_mm3": 240.0,
+      "dh": 24.0,
+      "step_valid": true,
+      "solids": 1,
+      "step_mm3": 240.0
+    },
+    {
+      "case": "quarter",
+      "order": [
+        1,
+        2,
+        3,
+        0
+      ],
+      "scale": 1.0,
+      "middle_mm2": 12.0,
+      "regular": true,
+      "ok": true,
+      "expected_mm3": 160.0,
+      "expected_dh": 16.0,
+      "mesh_mm3": 160.00000000000003,
+      "dh": 16.0,
+      "step_valid": true,
+      "solids": 1,
+      "step_mm3": 159.99999999999997
+    },
+    {
+      "case": "reversed",
+      "order": [
+        0,
+        3,
+        2,
+        1
+      ],
+      "scale": 1.0,
+      "middle_mm2": 0.0,
+      "regular": false,
+      "ok": false,
+      "mesh_mm3": -1.4210854715202004e-14,
+      "dh": 1.9984014443252818e-15,
+      "step_valid": true,
+      "solids": 1,
+      "step_mm3": 7.105427357601002e-15
+    },
+    {
+      "case": "half",
+      "order": [
+        2,
+        3,
+        0,
+        1
+      ],
+      "scale": 1.0,
+      "middle_mm2": 0.0,
+      "regular": false,
+      "ok": false,
+      "mesh_mm3": 80.0,
+      "derivative_error": "differentiation failed: contract_checked param[0]: implicit vertex system inconsistent (residual 1.000e0); vertex is not on the common intersection of its adjacent surfaces",
+      "step_valid": false,
+      "solids": 1,
+      "step_mm3": 56.299861488314384
+    },
+    {
+      "case": "aligned",
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "scale": 10.0,
+      "middle_mm2": 2400.0,
+      "regular": true,
+      "ok": true,
+      "expected_mm3": 240000.0,
+      "expected_dh": 2400.0,
+      "mesh_mm3": 240000.0,
+      "dh": 2400.0,
+      "step_valid": true,
+      "solids": 1,
+      "step_mm3": 239999.99999999994
+    },
+    {
+      "case": "quarter",
+      "order": [
+        1,
+        2,
+        3,
+        0
+      ],
+      "scale": 10.0,
+      "middle_mm2": 1200.0,
+      "regular": true,
+      "ok": true,
+      "expected_mm3": 160000.0,
+      "expected_dh": 1600.0,
+      "mesh_mm3": 160000.0,
+      "dh": 1600.0,
+      "step_valid": true,
+      "solids": 1,
+      "step_mm3": 160000.00000000003
+    },
+    {
+      "case": "reversed",
+      "order": [
+        0,
+        3,
+        2,
+        1
+      ],
+      "scale": 10.0,
+      "middle_mm2": 0.0,
+      "regular": false,
+      "ok": false,
+      "mesh_mm3": 1.4551915228366852e-11,
+      "dh": -2.5579538487363607e-13,
+      "step_valid": true,
+      "solids": 1,
+      "step_mm3": 0.0
+    },
+    {
+      "case": "half",
+      "order": [
+        2,
+        3,
+        0,
+        1
+      ],
+      "scale": 10.0,
+      "middle_mm2": 0.0,
+      "regular": false,
+      "ok": false,
+      "mesh_mm3": 80000.0,
+      "derivative_error": "differentiation failed: contract_checked param[0]: implicit vertex system inconsistent (residual 1.000e0); vertex is not on the common intersection of its adjacent surfaces",
+      "step_valid": false,
+      "solids": 1,
+      "step_mm3": 56299.86149509183
+    }
+  ]
+}

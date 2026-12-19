@@ -3,7 +3,7 @@
 Resume on `codex/kernel-development` based on `61c2fb0c`. Check the latest
 remote branch, local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.5 matrix](../kernel-targets.md) and the latest results. Keep all
+the [v1.6 matrix](../kernel-targets.md) and the latest results. Keep all
 checkpoints on the dedicated branch until the owner authorizes a merge.
 
 ## Verified work
@@ -49,3 +49,16 @@ checkpoints on the dedicated branch until the owner authorizes a merge.
 Address invalid ruled lofts. Test winding and section collapse while
 preserving valid twists. Other priorities include off-axis cuts,
 general spline modeling, composed histories and multi-parameter recovery.
+
+[Baseline and repro](loft-sections.md) at `31e418e3` yielded six
+correct controls and six silent invalid successes. Run
+`python scripts/validate_loft_sections.py target/loft/before.json`
+after making the directory. Freeze fresh cases and criteria before
+implementation. Start with open stacks of parallel convex polygon
+sections. Inspect the signed area and local side orientation over each
+full interval, including interior repeated roots, unequal scales,
+opposed winding, off-center collapses and true quarter twists.
+Preserve vertex correspondence and check errors on build and export,
+gradients and edited STEP for valid cases. Keep valid closed and
+nonparallel lofts in regression coverage. The minimum safety gate is
+zero silent invalid successes and preservation of all controls.

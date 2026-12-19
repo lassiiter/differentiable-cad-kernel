@@ -1,0 +1,32 @@
+{
+  "revision": "cbb43772129d7871e0adddc9016b4f5a6d6bdb0f",
+  "sha256": "c9df239ea33acf8d7c7ef555e9c2f62e8c763710d5dcc5e6b2107e86efe3a609",
+  "rust": {
+    "passed": 1120,
+    "failed": 0,
+    "ignored": 4
+  },
+  "rust_ignored": [
+    "tests::diag_porkchop_boundary_edges",
+    "tests::diag_porkchop_fillet_trace",
+    "occt_void_reference_files",
+    "flywheel_hits_target_inertia_with_less_mass"
+  ],
+  "python": "66 passed, 5 skipped in 23.18s",
+  "skipped": [
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required"
+  ],
+  "revolved": {
+    "before_file": "../revolved-c3ef2c0d.json",
+    "before_sha256": "8dc1d336515d647b1b9862b83081427315e6a4c2bcff2875d0d28df32a4672d1",
+    "after_sha256": "2c1f6c779c54b0d7e8c76551f05af4653fd78f2b78f2159a0e65fb8e8f7c789d",
+    "only_changed_field": {
+      "extension_sha256": "c9df239ea33acf8d7c7ef555e9c2f62e8c763710d5dcc5e6b2107e86efe3a609"
+    },
+    "failures": []
+  }
+}

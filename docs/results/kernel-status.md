@@ -1,6 +1,7 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
+The [axial torus evaluation](axial-torus.md) covers construction, moving rims, STEP and held-out checks.
 The [plane and torus evaluation](torus-planes.md) tracks wrong solids, explicit refusals and supported operations separately.
 
 **[Shallow cone recheck](shallow-cones.md) passes all ten programs**, including the four failures below. The original comparison and its recorded outputs remain available for regression analysis.

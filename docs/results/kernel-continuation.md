@@ -1,45 +1,44 @@
 # Kernel development checkpoint
 
-**Branch** `codex/kernel-development` based on `61c2fb0c`. The first implementation
-is `f8baa8bb`. Fetch this branch before resuming from a saved workspace.
-Read [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md) and
-the [v1 target matrix](../kernel-targets.md). Preserve unrelated changes.
-Keep development on the branch until the owner approves a merge.
+Resume on `codex/kernel-development` based on `61c2fb0c`. Fetch the latest
+branch and inspect local changes before editing. Read [KERNEL_GOAL.md](../../KERNEL_GOAL.md),
+[AGENTS.md](../../AGENTS.md) and the [v1 matrix](../kernel-targets.md).
+Keep checkpoints on this branch until the owner explicitly authorizes a merge.
 
-## Round 1
+## Verified through round 2
 
-[Plane and torus safety](torus-planes.md) records the baseline, raw cases,
-reference, test commands and limitations. No wrong meshes escaped in the
-36 crossing cases. All 18 controls were preserved. The operation still needs
-a solid builder. Do not count a refusal as successful modeling. No GPU was
-available for live inverse rendering. No speedup or broad parity is claimed.
+- [Round 1](torus-planes.md), code `f8baa8bb`, stopped silent wrong solids
+  on plane cuts of ring tori. It preserved 18 controls and refused 36
+  unresolved crossings.
+- [Round 2](axial-torus.md), code `cbb43772`, supports an axial box
+  intersection with one reachable perpendicular face. The 54-case safety
+  suite now builds 18 cuts, rejects 18 and preserves all 18 controls.
+  The separate construction suite passed 20/20 development and 48/48
+  reserved evaluations, including derivatives. Reproduce with the
+  [recorded commands](axial-torus.md#reproduce) and compare against the
+  [raw results](axial-torus/). Do not reuse these cases as unseen inputs.
+- Rust passed 1,120 tests with four ignored. Python passed 66 with five
+  CUDA skips. Run the GPU inverse-rendering tests on a suitable host.
+  Performance parity, general Boolean coverage and inverse recovery remain open.
 
 ## Next milestone
 
-Build a valid, differentiable solid for a ring torus intersected by a large
-box with just one reachable planar face perpendicular to the torus axis.
-Support both operand orders. Keep the explicit failure for other unresolved
-pairs. The two boundary radii are R ± √(r²−h²). Keep |h| < r with positive
-clearance from the other box faces. Check bounds and finite trims before
-choosing a specialized path.
+Support **ring torus minus box** for the same one-plane domain. This builds
+the complementary material, a common trimming operation, and tests whether
+the chart can handle reversed cap orientation and derivative provenance.
+Reproduce the current refusal using the difference cases in
+`tests/test_boolean_intersections.py`. Measure the baseline and freeze a
+new independent generator before changing behavior.
 
-1. Freeze the independent set before tuning. Use Python 3.12
-   `random.Random(681934)` and 24 ordered cases. Draw r uniformly from
-   [0.5, 8] mm, R/r from [1.3, 6], h/r from [−0.85, 0.85], then two common
-   pose angles from [−70, 70] degrees. Rotate about X then Y. Place the box
-   top at h before rotation and use side length and depth 6(R+r). Exercise
-   both operand orders. Reserve these outputs until development gates pass.
-2. Inspect `crates/vcad-kernel-fillet/src/revolved.rs` for periodic seam
-   construction and `torus_seam_band_range` in the tessellator. It follows
-   the short meridian arc. A retained arc of at least half a turn needs
-   explicit orientation or subdivision. Verify that the planar annulus and
-   curved bands reuse the same rim samples. Check STEP seam edges separately.
-3. Start with the existing axial fixtures. Require the construction gates in
-   the matrix, both rings, expected connected components and valid directed
-   edge pairs. Check moving boundaries under changes to h, R, r and pose,
-   including fresh builds and frozen reverse derivatives. Preserve previously
-   unsupported cases as negative tests until each is independently validated.
-4. Extend the benchmark to distinguish supported solid checks from coarse
-   volume screens. Record time and memory before and after implementation.
-   Later priorities include oblique trims, curved Boolean coverage, second-order
-   derivatives and independent freeform-surface evaluation.
+1. Audit `torus_plane::apply`, plane orientation and the Boolean support
+   mapping in `dcad-core/src/seed.rs`. Preserve the cap origin and the
+   actual motion of the tool. Keep box minus torus, union, relative tilt
+   and slab cases as negative controls until separately supported.
+2. Require one valid STEP solid, directed paired edges, both rim radii,
+   matching bounds, volume and center under the v1 gates. Check that the
+   two complementary volumes sum to 2π²Rr². Require dV/dh = −4πR√(r²−h²)
+   for a box below the plane, convergence under refinement, forward and
+   reverse checks at both step sizes, and rejection at topology changes.
+3. Rerun the round 2 checks, profile unchanged workloads and record all failures.
+   Oblique trims require a different intersection representation. Keep them
+   open alongside curved tools, freeform geometry and feature histories.

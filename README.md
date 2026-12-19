@@ -82,7 +82,7 @@ The following measurements were recorded on an RTX 2080 SUPER (Windows, Python 3
 | Limit | Effect today |
 |---|---|
 | Rust second-order seam evaluation has partial coverage | Frozen-UV bilinear and B-spline samples support second-order lifting. Their seam and topology-vertex constraints lack second-order support, and rotation seeds lack second-order support. The Python autograd bridge exposes first-order gradients. |
-| Curved Boolean intersections outside supported SSI routines | Exact-mode CAD raises `CadBuildError` for candidate face pairs that require the generic proximity sampler (for example, crossing `Torus × Cylinder`). Unresolved [plane cuts of a torus](docs/results/torus-planes.md) also raise this error. Specialized sampled intersections still have coverage limits. |
+| Curved Boolean intersections outside supported SSI routines | Exact-mode CAD raises `CadBuildError` for candidate face pairs that require the generic proximity sampler (for example, crossing `Torus × Cylinder`). A box can [clip a ring torus](docs/results/axial-torus.md) with a single perpendicular face in intersection mode. Unresolved [plane cuts](docs/results/torus-planes.md) still raise this error. Specialized sampled intersections still have coverage limits. |
 
 ## License and attribution
 

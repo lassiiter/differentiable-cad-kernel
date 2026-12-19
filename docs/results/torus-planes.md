@@ -1,9 +1,11 @@
 # Plane cuts of a ring torus
 
-**The exact Boolean path now refuses unresolved plane cuts before they can
+This report records round 1 at `f8baa8bb`. See [round 2](axial-torus.md) for the subsequent axial intersection implementation.
+
+**The exact Boolean path at this revision refuses unresolved plane cuts before they can
 produce a wrong solid or feed a gradient calculation.** The surface query
 provides both circles for perpendicular sections of ring tori. Constructing
-a closed, differentiable truncated torus is still open.
+a closed, differentiable truncated torus was still open at this checkpoint.
 
 ## Failure and acceptance criteria
 

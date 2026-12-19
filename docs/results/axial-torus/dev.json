@@ -1,0 +1,528 @@
+{
+  "revision": "cbb43772129d7871e0adddc9016b4f5a6d6bdb0f",
+  "sha256": "c9df239ea33acf8d7c7ef555e9c2f62e8c763710d5dcc5e6b2107e86efe3a609",
+  "held_out": false,
+  "rows": [
+    {
+      "x": [
+        1.25,
+        0.5,
+        -0.25,
+        0,
+        0
+      ],
+      "reverse": false,
+      "expected_mm3": 1.2059491315754935,
+      "ok": true,
+      "forward_ms": 6.310413999926823,
+      "vertices": 4160,
+      "triangles": 8320,
+      "paired": true,
+      "connected": true,
+      "mesh_rel": 0.0019094256121159336,
+      "valid": true,
+      "solids": 1,
+      "radii": [
+        0.8169872981077806,
+        1.683012701892219
+      ],
+      "volume_rel": 7.771561172376096e-16,
+      "center_mm": 1.7341866181411395e-16
+    },
+    {
+      "x": [
+        1.25,
+        0.5,
+        -0.25,
+        0,
+        0
+      ],
+      "reverse": true,
+      "expected_mm3": 1.2059491315754935,
+      "ok": true,
+      "forward_ms": 6.178085999636096,
+      "vertices": 4160,
+      "triangles": 8320,
+      "paired": true,
+      "connected": true,
+      "mesh_rel": 0.0019094256121159336,
+      "valid": true,
+      "solids": 1,
+      "radii": [
+        0.8169872981077806,
+        1.683012701892219
+      ],
+      "volume_rel": 7.771561172376096e-16,
+      "center_mm": 1.7341866181411395e-16
+    },
+    {
+      "x": [
+        1.25,
+        0.5,
+        0.0,
+        0,
+        0
+      ],
+      "reverse": false,
+      "expected_mm3": 3.084251375340424,
+      "ok": true,
+      "forward_ms": 9.04322000042157,
+      "vertices": 4160,
+      "triangles": 8320,
+      "paired": true,
+      "connected": true,
+      "mesh_rel": 0.0020065090882831482,
+      "valid": true,
+      "solids": 1,
+      "radii": [
+        0.75,
+        1.75
+      ],
+      "volume_rel": 6.661338147750939e-16,
+      "center_mm": 2.3601576357095437e-16
+    },
+    {
+      "x": [
+        1.25,
+        0.5,
+        0.0,
+        0,
+        0
+      ],
+      "reverse": true,
+      "expected_mm3": 3.084251375340424,
+      "ok": true,
+      "forward_ms": 8.922118000555201,
+      "vertices": 4160,
+      "triangles": 8320,
+      "paired": true,
+      "connected": true,
+      "mesh_rel": 0.0020065090882831482,
+      "valid": true,
+      "solids": 1,
+      "radii": [
+        0.75,
+        1.75
+      ],
+      "volume_rel": 6.661338147750939e-16,
+      "center_mm": 2.3601576357095437e-16
+    },
+    {
+      "x": [
+        1.25,
+        0.5,
+        0.25,
+        0,
+        0
+      ],
+      "reverse": false,
+      "expected_mm3": 4.962553619105356,
+      "ok": true,
+      "forward_ms": 8.219759999519738,
+      "vertices": 4160,
+      "triangles": 8320,
+      "paired": true,
+      "connected": true,
+      "mesh_rel": 0.002196159346396942,
+      "valid": true,
+      "solids": 1,
+      "radii": [
+        0.8169872981077807,
+        1.683012701892219
+      ],
+      "volume_rel": 4.440892098500626e-16,
+      "center_mm": 5.893789270423526e-17
+    },
+    {
+      "x": [
+        1.25,
+        0.5,
+        0.25,
+        0,
+        0
+      ],
+      "reverse": true,
+      "expected_mm3": 4.962553619105356,
+      "ok": true,
+      "forward_ms": 6.3653960005467525,
+      "vertices": 4160,
+      "triangles": 8320,
+      "paired": true,
+      "connected": true,
+      "mesh_rel": 0.002196159346396942,
+      "valid": true,
+      "solids": 1,
+      "radii": [
+        0.8169872981077807,
+        1.683012701892219
+      ],
+      "volume_rel": 4.440892098500626e-16,
+      "center_mm": 5.893789270423526e-17
+    },
+    {
+      "x": [
+        5,
+        2,
+        -1,
+        0,
+        0
+      ],
+      "reverse": false,
+      "expected_mm3": 77.18074442083159,
+      "ok": true,
+      "forward_ms": 6.525056999635126,
+      "vertices": 4160,
+      "triangles": 8320,
+      "paired": true,
+      "connected": true,
+      "mesh_rel": 0.0019094256121159336,
+      "valid": true,
+      "solids": 1,
+      "radii": [
+        3.267949192431122,
+        6.732050807568878
+      ],
+      "volume_rel": 6.661338147750939e-16,
+      "center_mm": 8.377724769264068e-17
+    },
+    {
+      "x": [
+        5,
+        2,
+        -1,
+        0,
+        0
+      ],
+      "reverse": true,
+      "expected_mm3": 77.18074442083159,
+      "ok": true,
+      "forward_ms": 6.438696999794047,
+      "vertices": 4160,
+      "triangles": 8320,
+      "paired": true,
+      "connected": true,
+      "mesh_rel": 0.0019094256121159336,
+      "valid": true,
+      "solids": 1,
+      "radii": [
+        3.267949192431122,
+        6.732050807568878
+      ],
+      "volume_rel": 6.661338147750939e-16,
+      "center_mm": 8.377724769264068e-17
+    },
+    {
+      "x": [
+        5,
+        2,
+        0,
+        0,
+        0
+      ],
+      "reverse": false,
+      "expected_mm3": 197.39208802178715,
+      "ok": true,
+      "forward_ms": 6.91895099953399,
+      "vertices": 4160,
+      "triangles": 8320,
+      "paired": true,
+      "connected": true,
+      "mesh_rel": 0.0020065090882831482,
+      "valid": true,
+      "solids": 1,
+      "radii": [
+        3.0,
+        7.0
+      ],
+      "volume_rel": 6.661338147750939e-16,
+      "center_mm": 9.440630542838175e-16
+    },
+    {
+      "x": [
+        5,
+        2,
+        0,
+        0,
+        0
+      ],
+      "reverse": true,
+      "expected_mm3": 197.39208802178715,
+      "ok": true,
+      "forward_ms": 8.908136000172817,
+      "vertices": 4160,
+      "triangles": 8320,
+      "paired": true,
+      "connected": true,
+      "mesh_rel": 0.0020065090882831482,
+      "valid": true,
+      "solids": 1,
+      "radii": [
+        3.0,
+        7.0
+      ],
+      "volume_rel": 6.661338147750939e-16,
+      "center_mm": 9.440630542838175e-16
+    },
+    {
+      "x": [
+        5,
+        2,
+        1,
+        0,
+        0
+      ],
+      "reverse": false,
+      "expected_mm3": 317.6034316227428,
+      "ok": true,
+      "forward_ms": 7.234306000100332,
+      "vertices": 4160,
+      "triangles": 8320,
+      "paired": true,
+      "connected": true,
+      "mesh_rel": 0.002196159346396942,
+      "valid": true,
+      "solids": 1,
+      "radii": [
+        3.267949192431123,
+        6.732050807568877
+      ],
+      "volume_rel": 2.220446049250313e-16,
+      "center_mm": 1.185896534701684e-16
+    },
+    {
+      "x": [
+        5,
+        2,
+        1,
+        0,
+        0
+      ],
+      "reverse": true,
+      "expected_mm3": 317.6034316227428,
+      "ok": true,
+      "forward_ms": 6.258495999645675,
+      "vertices": 4160,
+      "triangles": 8320,
+      "paired": true,
+      "connected": true,
+      "mesh_rel": 0.002196159346396942,
+      "valid": true,
+      "solids": 1,
+      "radii": [
+        3.267949192431123,
+        6.732050807568877
+      ],
+      "volume_rel": 2.220446049250313e-16,
+      "center_mm": 1.185896534701684e-16
+    },
+    {
+      "x": [
+        50,
+        20,
+        -10,
+        0,
+        0
+      ],
+      "reverse": false,
+      "expected_mm3": 77180.74442083159,
+      "ok": true,
+      "forward_ms": 9.13350700011506,
+      "vertices": 4160,
+      "triangles": 8320,
+      "paired": true,
+      "connected": true,
+      "mesh_rel": 0.0019094256121157116,
+      "valid": true,
+      "solids": 1,
+      "radii": [
+        32.67949192431122,
+        67.32050807568878
+      ],
+      "volume_rel": 2.220446049250313e-16,
+      "center_mm": 9.736946786975325e-15
+    },
+    {
+      "x": [
+        50,
+        20,
+        -10,
+        0,
+        0
+      ],
+      "reverse": true,
+      "expected_mm3": 77180.74442083159,
+      "ok": true,
+      "forward_ms": 6.956317000003764,
+      "vertices": 4160,
+      "triangles": 8320,
+      "paired": true,
+      "connected": true,
+      "mesh_rel": 0.0019094256121157116,
+      "valid": true,
+      "solids": 1,
+      "radii": [
+        32.67949192431122,
+        67.32050807568878
+      ],
+      "volume_rel": 2.220446049250313e-16,
+      "center_mm": 9.736946786975325e-15
+    },
+    {
+      "x": [
+        50,
+        20,
+        0,
+        0,
+        0
+      ],
+      "reverse": false,
+      "expected_mm3": 197392.08802178717,
+      "ok": true,
+      "forward_ms": 6.499137999526283,
+      "vertices": 4160,
+      "triangles": 8320,
+      "paired": true,
+      "connected": true,
+      "mesh_rel": 0.0020065090882831482,
+      "valid": true,
+      "solids": 1,
+      "radii": [
+        30.0,
+        70.0
+      ],
+      "volume_rel": 0.0,
+      "center_mm": 8.638768857246124e-15
+    },
+    {
+      "x": [
+        50,
+        20,
+        0,
+        0,
+        0
+      ],
+      "reverse": true,
+      "expected_mm3": 197392.08802178717,
+      "ok": true,
+      "forward_ms": 9.221177999279462,
+      "vertices": 4160,
+      "triangles": 8320,
+      "paired": true,
+      "connected": true,
+      "mesh_rel": 0.0020065090882831482,
+      "valid": true,
+      "solids": 1,
+      "radii": [
+        30.0,
+        70.0
+      ],
+      "volume_rel": 0.0,
+      "center_mm": 8.638768857246124e-15
+    },
+    {
+      "x": [
+        50,
+        20,
+        10,
+        0,
+        0
+      ],
+      "reverse": false,
+      "expected_mm3": 317603.4316227428,
+      "ok": true,
+      "forward_ms": 6.606158999602485,
+      "vertices": 4160,
+      "triangles": 8320,
+      "paired": true,
+      "connected": true,
+      "mesh_rel": 0.002196159346396831,
+      "valid": true,
+      "solids": 1,
+      "radii": [
+        32.67949192431123,
+        67.32050807568876
+      ],
+      "volume_rel": 2.220446049250313e-16,
+      "center_mm": 7.721770882327852e-15
+    },
+    {
+      "x": [
+        50,
+        20,
+        10,
+        0,
+        0
+      ],
+      "reverse": true,
+      "expected_mm3": 317603.4316227428,
+      "ok": true,
+      "forward_ms": 6.559379000464105,
+      "vertices": 4160,
+      "triangles": 8320,
+      "paired": true,
+      "connected": true,
+      "mesh_rel": 0.002196159346396831,
+      "valid": true,
+      "solids": 1,
+      "radii": [
+        32.67949192431123,
+        67.32050807568876
+      ],
+      "volume_rel": 2.220446049250313e-16,
+      "center_mm": 7.721770882327852e-15
+    },
+    {
+      "x": [
+        5,
+        2,
+        0.4,
+        35,
+        -25
+      ],
+      "reverse": false,
+      "expected_mm3": 247.32042734877572,
+      "ok": true,
+      "forward_ms": 6.629465000514756,
+      "vertices": 4160,
+      "triangles": 8320,
+      "paired": true,
+      "connected": true,
+      "mesh_rel": 0.002065057502452894,
+      "valid": true,
+      "solids": 1,
+      "radii": [
+        3.040408205773458,
+        6.959591794226542
+      ],
+      "volume_rel": 1.3322676295501878e-15,
+      "center_mm": 1.9341474411165677e-15
+    },
+    {
+      "x": [
+        5,
+        2,
+        0.4,
+        35,
+        -25
+      ],
+      "reverse": true,
+      "expected_mm3": 247.32042734877572,
+      "ok": true,
+      "forward_ms": 8.882427999196807,
+      "vertices": 4160,
+      "triangles": 8320,
+      "paired": true,
+      "connected": true,
+      "mesh_rel": 0.002065057502452894,
+      "valid": true,
+      "solids": 1,
+      "radii": [
+        3.040408205773458,
+        6.959591794226542
+      ],
+      "volume_rel": 1.3322676295501878e-15,
+      "center_mm": 1.9341474411165677e-15
+    }
+  ],
+  "peak_rss_kib": 696852
+}

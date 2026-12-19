@@ -16,11 +16,11 @@ from profile_loft_motion import measure
 from validate_bicubic_block import model
 
 
-def profile(x, segments, build=model):
+def profile(x, segments, build=model, *, height_segments=2):
     p = build(x)
 
     def capture():
-        return p.capture(x, circle_segments=segments)
+        return p.capture(x, circle_segments=segments, height_segments=height_segments)
 
     ms = dict(build_step=measure(lambda: None, lambda _: p._rust.export_step_bytes(x)),
               capture=measure(lambda: None, lambda _: capture()))

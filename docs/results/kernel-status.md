@@ -1,11 +1,12 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
+The [single-bore study](bore-rows.md) preserves requested wall rows through zero lift. All 168 layout checks, 336 replay directions and 28 STEP imports passed.
 The [clearance-aware diagonal study](bore-diagonals.md) resolves all four previous recaptures. In a new confirmation, 30/32 ordered cases passed. The other two changed fresh indices on edits across a cost boundary.
 The [rim correspondence study](bore-correspondence.md) fixes all six local motion cases at 0.001 mm clearance and records the previous failures at smaller gaps.
 The [diagonal study](diagonal-bores.md) resolves all eight disjoint bore refusals and records the earlier motion failures.
 The [two-bore study](two-bores.md) supports independent radii and centers when a stock axis separates the holes.
-The [mixed opening study](mixed-openings.md) adds a disk and a square in either order. Consistent single-bore subdivision through zero lift remains open.
+The [mixed opening study](mixed-openings.md) adds a disk and a square in either order.
 The [paired square study](paired-squares.md) verifies two ordered through cuts, native motion and 76 STEP imports.
 The [rotated mesh study](rotated-mesh.md) fixes the ordinary f32 failures on 56 published cases and passes 64 independent cases. Direct casts of differentiable outputs still need separate checks.
 The [opening replay study](opening-replay.md) resolves four frozen mesh inversions near contact and documents [ordinary f32 failures](opening-replay.md#ordinary-meshes) on rotated parts.

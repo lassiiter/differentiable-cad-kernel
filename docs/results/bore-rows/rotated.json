@@ -1,0 +1,31 @@
+{
+  "rechecks": {
+    "dev": {
+      "source": "../rotated-mesh/dev.json",
+      "source_sha256": "5d896752e4e904a597a14da238f7618d494ed70dabe37078c38f9996de58e23e",
+      "after_sha256": "dd20c35e3aa6f9188c49cd96fde5939d0a32a22bd7fa4b3548a3c2c546c8449c",
+      "header": {
+        "revision": "a7707845a732163078f8e4f19a2a03d1cf7f14ee",
+        "sha256": "d3a596b138b5805b0db9024576fcfb2b96f43f119851cced2466a6f7940d5881"
+      }
+    },
+    "reserved": {
+      "source": "../rotated-mesh/reserved.json",
+      "source_sha256": "76239b3cff8a7e7b03c0145e1cedd4c19acd6fdf03c65e86e6d8dc11c846c92a",
+      "after_sha256": "1550c419e3f86c93d5b5b9a4bd3f69aeb70b3a86afb85f6bb6f11715587a304e",
+      "header": {
+        "revision": "a7707845a732163078f8e4f19a2a03d1cf7f14ee",
+        "sha256": "d3a596b138b5805b0db9024576fcfb2b96f43f119851cced2466a6f7940d5881"
+      }
+    },
+    "normals": {
+      "source": "../rotated-mesh/normals.json",
+      "source_sha256": "5b3a01dd14281a65a4cf5f34fc8bec640c1d4e2b698b7c3c4abb3dbc01458a2e",
+      "after_sha256": "a0aa7dc190ab51736e0e18c943d2d52cc370ea22e636fc7ca1672f4e653272cd",
+      "header": {
+        "revision": "a7707845a732163078f8e4f19a2a03d1cf7f14ee",
+        "sha256": "d3a596b138b5805b0db9024576fcfb2b96f43f119851cced2466a6f7940d5881"
+      }
+    }
+  }
+}

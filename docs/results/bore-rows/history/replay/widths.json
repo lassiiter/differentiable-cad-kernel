@@ -1,0 +1,1546 @@
+{
+  "revision": "a7707845a732163078f8e4f19a2a03d1cf7f14ee",
+  "sha256": "ed5a8c7fbd4c74000ab71ec6b6fc5f1bf2aef1bca964cac1408637f6b4cf6098",
+  "rows": [
+    {
+      "width_mm": 8.0,
+      "circle": false,
+      "segments": 24,
+      "start_mm": 3.1e-05,
+      "end_mm": 1.1e-05,
+      "start": {
+        "vertices": 789,
+        "triangles": 1578,
+        "signed_mm3": 540.531616388249,
+        "closed": true,
+        "min_cos": 0.9959882442224627,
+        "min_area_mm2": 7.947278389695038e-07,
+        "disagree": 0,
+        "rounded_disagree": 0
+      },
+      "finish": {
+        "vertices": 789,
+        "triangles": 1578,
+        "signed_mm3": 540.5317005557316,
+        "closed": true,
+        "min_cos": 0.9959882442224627,
+        "min_area_mm2": 3.261203444158384e-07,
+        "disagree": 0,
+        "rounded_disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 789,
+          "triangles": 1578,
+          "signed_mm3": 540.5317005557316,
+          "closed": true,
+          "min_cos": 0.9959882442224627,
+          "min_area_mm2": 3.261203444158384e-07,
+          "disagree": 0
+        },
+        "position_mm": 0.0,
+        "normal": 0.0
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 789,
+          "triangles": 1578,
+          "signed_mm3": 540.531616388249,
+          "closed": true,
+          "min_cos": 0.9959882442224627,
+          "min_area_mm2": 7.947278389695038e-07,
+          "disagree": 0
+        },
+        "position_mm": 0.0,
+        "normal": 0.0
+      }
+    },
+    {
+      "width_mm": 8.0,
+      "circle": true,
+      "segments": 24,
+      "start_mm": 3.1e-05,
+      "end_mm": 1.1e-05,
+      "start": {
+        "vertices": 6232,
+        "triangles": 12464,
+        "signed_mm3": 570.1275663290386,
+        "closed": true,
+        "min_cos": 0.9801913770080559,
+        "min_area_mm2": 6.000911551627152e-08,
+        "disagree": 0,
+        "rounded_disagree": 29
+      },
+      "finish": {
+        "vertices": 6232,
+        "triangles": 12464,
+        "signed_mm3": 570.1276337111768,
+        "closed": true,
+        "min_cos": 0.9801906272184192,
+        "min_area_mm2": 6.000714939083617e-08,
+        "disagree": 0,
+        "rounded_disagree": 24
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 6232,
+          "triangles": 12464,
+          "signed_mm3": 570.1276337111768,
+          "closed": true,
+          "min_cos": 0.9801906272184192,
+          "min_area_mm2": 6.000714939083617e-08,
+          "disagree": 0
+        },
+        "position_mm": 7.105427357601002e-15,
+        "normal": 1.7486012637846216e-15
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 6232,
+          "triangles": 12464,
+          "signed_mm3": 570.1275663290386,
+          "closed": true,
+          "min_cos": 0.9801913770080559,
+          "min_area_mm2": 6.000911551627152e-08,
+          "disagree": 0
+        },
+        "position_mm": 5.329070518200751e-15,
+        "normal": 1.672273430841642e-15
+      }
+    },
+    {
+      "width_mm": 8.0,
+      "circle": false,
+      "segments": 48,
+      "start_mm": 3.1e-05,
+      "end_mm": 1.1e-05,
+      "start": {
+        "vertices": 2337,
+        "triangles": 4674,
+        "signed_mm3": 540.6137462193437,
+        "closed": true,
+        "min_cos": 0.9989482839816045,
+        "min_area_mm2": 3.9736391948476e-07,
+        "disagree": 0,
+        "rounded_disagree": 0
+      },
+      "finish": {
+        "vertices": 2337,
+        "triangles": 4674,
+        "signed_mm3": 540.6138312963715,
+        "closed": true,
+        "min_cos": 0.9989482839816045,
+        "min_area_mm2": 3.302130109935729e-07,
+        "disagree": 0,
+        "rounded_disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 2337,
+          "triangles": 4674,
+          "signed_mm3": 540.6138312963715,
+          "closed": true,
+          "min_cos": 0.9989482839816045,
+          "min_area_mm2": 3.302130109935729e-07,
+          "disagree": 0
+        },
+        "position_mm": 0.0,
+        "normal": 0.0
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 2337,
+          "triangles": 4674,
+          "signed_mm3": 540.6137462193437,
+          "closed": true,
+          "min_cos": 0.9989482839816045,
+          "min_area_mm2": 3.9736391948476e-07,
+          "disagree": 0
+        },
+        "position_mm": 0.0,
+        "normal": 0.0
+      }
+    },
+    {
+      "width_mm": 8.0,
+      "circle": true,
+      "segments": 48,
+      "start_mm": 3.1e-05,
+      "end_mm": 1.1e-05,
+      "start": {
+        "vertices": 10924,
+        "triangles": 21848,
+        "signed_mm3": 570.1463269557129,
+        "closed": true,
+        "min_cos": 0.9813945832426986,
+        "min_area_mm2": 6.000911551627152e-08,
+        "disagree": 0,
+        "rounded_disagree": 29
+      },
+      "finish": {
+        "vertices": 10924,
+        "triangles": 21848,
+        "signed_mm3": 570.146394678228,
+        "closed": true,
+        "min_cos": 0.9813938634430039,
+        "min_area_mm2": 6.000714939083617e-08,
+        "disagree": 0,
+        "rounded_disagree": 23
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 10924,
+          "triangles": 21848,
+          "signed_mm3": 570.146394678228,
+          "closed": true,
+          "min_cos": 0.9813938634430039,
+          "min_area_mm2": 6.000714939083617e-08,
+          "disagree": 0
+        },
+        "position_mm": 5.329070518200751e-15,
+        "normal": 1.8596235662471372e-15
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 10924,
+          "triangles": 21848,
+          "signed_mm3": 570.1463269557129,
+          "closed": true,
+          "min_cos": 0.9813945832426986,
+          "min_area_mm2": 6.000911551627152e-08,
+          "disagree": 0
+        },
+        "position_mm": 7.105427357601002e-15,
+        "normal": 1.672273430841642e-15
+      }
+    },
+    {
+      "width_mm": 12.0,
+      "circle": false,
+      "segments": 24,
+      "start_mm": 3.1e-05,
+      "end_mm": 1.1e-05,
+      "start": {
+        "vertices": 833,
+        "triangles": 1666,
+        "signed_mm3": 882.9817340290093,
+        "closed": true,
+        "min_cos": 0.997123378092854,
+        "min_area_mm2": 1.0956554314667301e-06,
+        "disagree": 0,
+        "rounded_disagree": 0
+      },
+      "finish": {
+        "vertices": 833,
+        "triangles": 1666,
+        "signed_mm3": 882.981808797498,
+        "closed": true,
+        "min_cos": 0.9971232119124306,
+        "min_area_mm2": 2.2899805441929026e-07,
+        "disagree": 0,
+        "rounded_disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 833,
+          "triangles": 1666,
+          "signed_mm3": 882.981808797498,
+          "closed": true,
+          "min_cos": 0.9971232119124306,
+          "min_area_mm2": 2.2899805441929026e-07,
+          "disagree": 0
+        },
+        "position_mm": 0.0,
+        "normal": 0.0
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 833,
+          "triangles": 1666,
+          "signed_mm3": 882.9817340290093,
+          "closed": true,
+          "min_cos": 0.997123378092854,
+          "min_area_mm2": 1.0956554314667301e-06,
+          "disagree": 0
+        },
+        "position_mm": 0.0,
+        "normal": 0.0
+      }
+    },
+    {
+      "width_mm": 12.0,
+      "circle": true,
+      "segments": 24,
+      "start_mm": 3.1e-05,
+      "end_mm": 1.1e-05,
+      "start": {
+        "vertices": 6232,
+        "triangles": 12464,
+        "signed_mm3": 912.2211292559356,
+        "closed": true,
+        "min_cos": 0.9390481261203385,
+        "min_area_mm2": 6.00089280176215e-08,
+        "disagree": 0,
+        "rounded_disagree": 43
+      },
+      "finish": {
+        "vertices": 6232,
+        "triangles": 12464,
+        "signed_mm3": 912.2211887402578,
+        "closed": true,
+        "min_cos": 0.93904699381968,
+        "min_area_mm2": 6.000696189219348e-08,
+        "disagree": 0,
+        "rounded_disagree": 42
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 6232,
+          "triangles": 12464,
+          "signed_mm3": 912.2211887402581,
+          "closed": true,
+          "min_cos": 0.93904699381968,
+          "min_area_mm2": 6.000696189219348e-08,
+          "disagree": 0
+        },
+        "position_mm": 7.105427357601002e-15,
+        "normal": 1.4988010832439613e-15
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 6232,
+          "triangles": 12464,
+          "signed_mm3": 912.2211292559356,
+          "closed": true,
+          "min_cos": 0.9390481261203385,
+          "min_area_mm2": 6.00089280176215e-08,
+          "disagree": 0
+        },
+        "position_mm": 5.329070518200751e-15,
+        "normal": 1.6930901125533637e-15
+      }
+    },
+    {
+      "width_mm": 12.0,
+      "circle": false,
+      "segments": 48,
+      "start_mm": 3.1e-05,
+      "end_mm": 1.1e-05,
+      "start": {
+        "vertices": 2489,
+        "triangles": 4978,
+        "signed_mm3": 883.1200316512037,
+        "closed": true,
+        "min_cos": 0.9983807149254377,
+        "min_area_mm2": 5.960458792885152e-07,
+        "disagree": 0,
+        "rounded_disagree": 0
+      },
+      "finish": {
+        "vertices": 2489,
+        "triangles": 4978,
+        "signed_mm3": 883.1201072675264,
+        "closed": true,
+        "min_cos": 0.998380424325019,
+        "min_area_mm2": 2.3026077968674275e-07,
+        "disagree": 0,
+        "rounded_disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 2489,
+          "triangles": 4978,
+          "signed_mm3": 883.1201072675264,
+          "closed": true,
+          "min_cos": 0.998380424325019,
+          "min_area_mm2": 2.3026077968674275e-07,
+          "disagree": 0
+        },
+        "position_mm": 0.0,
+        "normal": 0.0
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 2489,
+          "triangles": 4978,
+          "signed_mm3": 883.1200316512037,
+          "closed": true,
+          "min_cos": 0.9983807149254377,
+          "min_area_mm2": 5.960458792885152e-07,
+          "disagree": 0
+        },
+        "position_mm": 0.0,
+        "normal": 0.0
+      }
+    },
+    {
+      "width_mm": 12.0,
+      "circle": true,
+      "segments": 48,
+      "start_mm": 3.1e-05,
+      "end_mm": 1.1e-05,
+      "start": {
+        "vertices": 10924,
+        "triangles": 21848,
+        "signed_mm3": 912.2884090900019,
+        "closed": true,
+        "min_cos": 0.9420448393562203,
+        "min_area_mm2": 6.00089280176215e-08,
+        "disagree": 0,
+        "rounded_disagree": 45
+      },
+      "finish": {
+        "vertices": 10924,
+        "triangles": 21848,
+        "signed_mm3": 912.2884691768969,
+        "closed": true,
+        "min_cos": 0.942043753272232,
+        "min_area_mm2": 6.000696189219348e-08,
+        "disagree": 0,
+        "rounded_disagree": 47
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 10924,
+          "triangles": 21848,
+          "signed_mm3": 912.2884691768971,
+          "closed": true,
+          "min_cos": 0.942043753272232,
+          "min_area_mm2": 6.000696189219348e-08,
+          "disagree": 0
+        },
+        "position_mm": 7.105427357601002e-15,
+        "normal": 1.4988010832439613e-15
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "mesh": {
+          "vertices": 10924,
+          "triangles": 21848,
+          "signed_mm3": 912.2884090900019,
+          "closed": true,
+          "min_cos": 0.9420448393562203,
+          "min_area_mm2": 6.00089280176215e-08,
+          "disagree": 0
+        },
+        "position_mm": 7.105427357601002e-15,
+        "normal": 1.6930901125533637e-15
+      }
+    },
+    {
+      "width_mm": 20.0,
+      "circle": false,
+      "segments": 24,
+      "start_mm": 3.1e-05,
+      "end_mm": 1.1e-05,
+      "start": {
+        "vertices": 866,
+        "triangles": 1732,
+        "signed_mm3": 1565.7602221478392,
+        "closed": true,
+        "min_cos": 0.9957722326509791,
+        "min_area_mm2": 9.075166234106479e-07,
+        "disagree": 0,
+        "rounded_disagree": 0
+      },
+      "finish": {
+        "vertices": 866,
+        "triangles": 1732,
+        "signed_mm3": 1565.7602752633593,
+        "closed": true,
+        "min_cos": 0.9957721102133258,
+        "min_area_mm2": 2.6352508300731925e-07,
+        "disagree": 0,
+        "rounded_disagree": 1
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "mesh": {
+          "vertices": 866,
+          "triangles": 1732,
+          "signed_mm3": 1565.7602756420777,
+          "closed": true,
+          "min_cos": 0.9957720879085807,
+          "min_area_mm2": 6.204257376337858e-08,
+          "disagree": 0
+        },
+        "position_mm": 5.3216238207198785e-06,
+        "normal": 4.3407183447641273e-07
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "mesh": {
+          "vertices": 866,
+          "triangles": 1732,
+          "signed_mm3": 1565.76022176912,
+          "closed": true,
+          "min_cos": 0.9957722549549514,
+          "min_area_mm2": 9.934102720484125e-07,
+          "disagree": 0
+        },
+        "position_mm": 5.3216238207198785e-06,
+        "normal": 4.3407183447641273e-07
+      }
+    },
+    {
+      "width_mm": 20.0,
+      "circle": true,
+      "segments": 24,
+      "start_mm": 3.1e-05,
+      "end_mm": 1.1e-05,
+      "start": {
+        "vertices": 6232,
+        "triangles": 12464,
+        "signed_mm3": 1594.4516045588707,
+        "closed": true,
+        "min_cos": 0.8773136285683018,
+        "min_area_mm2": 6.00085530202509e-08,
+        "disagree": 0,
+        "rounded_disagree": 60
+      },
+      "finish": {
+        "vertices": 6232,
+        "triangles": 12464,
+        "signed_mm3": 1594.451646664961,
+        "closed": true,
+        "min_cos": 0.8773124839892876,
+        "min_area_mm2": 3.000352782394895e-08,
+        "disagree": 0,
+        "rounded_disagree": 92
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "mesh": {
+          "vertices": 6232,
+          "triangles": 12464,
+          "signed_mm3": 1594.4516467955284,
+          "closed": true,
+          "min_cos": 0.8773125201880826,
+          "min_area_mm2": 2.2161110012767292e-08,
+          "disagree": 0
+        },
+        "position_mm": 5.3216238207198785e-06,
+        "normal": 4.3407183436539043e-07
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "mesh": {
+          "vertices": 6232,
+          "triangles": 12464,
+          "signed_mm3": 1594.4516044283039,
+          "closed": true,
+          "min_cos": 0.8773136091911208,
+          "min_area_mm2": 3.000451088666346e-08,
+          "disagree": 0
+        },
+        "position_mm": 5.3216238207198785e-06,
+        "normal": 4.3407183436539043e-07
+      }
+    },
+    {
+      "width_mm": 20.0,
+      "circle": false,
+      "segments": 48,
+      "start_mm": 3.1e-05,
+      "end_mm": 1.1e-05,
+      "start": {
+        "vertices": 2622,
+        "triangles": 5244,
+        "signed_mm3": 1566.0129449497254,
+        "closed": true,
+        "min_cos": 0.9992790891980055,
+        "min_area_mm2": 9.09659738453539e-07,
+        "disagree": 0,
+        "rounded_disagree": 0
+      },
+      "finish": {
+        "vertices": 2622,
+        "triangles": 5244,
+        "signed_mm3": 1566.0129993313396,
+        "closed": true,
+        "min_cos": 0.9992790176597552,
+        "min_area_mm2": 2.6411194844410665e-07,
+        "disagree": 0,
+        "rounded_disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "mesh": {
+          "vertices": 2622,
+          "triangles": 5244,
+          "signed_mm3": 1566.0129994429597,
+          "closed": true,
+          "min_cos": 0.9992789917519029,
+          "min_area_mm2": 6.202451048924056e-08,
+          "disagree": 0
+        },
+        "position_mm": 5.3216238207198785e-06,
+        "normal": 4.3407183447641273e-07
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "mesh": {
+          "vertices": 2622,
+          "triangles": 5244,
+          "signed_mm3": 1566.0129448381049,
+          "closed": true,
+          "min_cos": 0.9992791151026326,
+          "min_area_mm2": 4.96705136024212e-07,
+          "disagree": 0
+        },
+        "position_mm": 5.3216238207198785e-06,
+        "normal": 4.3407183447641273e-07
+      }
+    },
+    {
+      "width_mm": 20.0,
+      "circle": true,
+      "segments": 48,
+      "start_mm": 3.1e-05,
+      "end_mm": 1.1e-05,
+      "start": {
+        "vertices": 10924,
+        "triangles": 21848,
+        "signed_mm3": 1594.6480090779012,
+        "closed": true,
+        "min_cos": 0.8813255730517718,
+        "min_area_mm2": 6.00085530202509e-08,
+        "disagree": 0,
+        "rounded_disagree": 64
+      },
+      "finish": {
+        "vertices": 10924,
+        "triangles": 21848,
+        "signed_mm3": 1594.648052146655,
+        "closed": true,
+        "min_cos": 0.8813244940866771,
+        "min_area_mm2": 3.000352782394895e-08,
+        "disagree": 0,
+        "rounded_disagree": 108
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "mesh": {
+          "vertices": 10924,
+          "triangles": 21848,
+          "signed_mm3": 1594.6480521804333,
+          "closed": true,
+          "min_cos": 0.8813244829367112,
+          "min_area_mm2": 2.2161110012767292e-08,
+          "disagree": 0
+        },
+        "position_mm": 5.3216238207198785e-06,
+        "normal": 4.3407183436539043e-07
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "mesh": {
+          "vertices": 10924,
+          "triangles": 21848,
+          "signed_mm3": 1594.648009044123,
+          "closed": true,
+          "min_cos": 0.8813255839754134,
+          "min_area_mm2": 3.000451088666346e-08,
+          "disagree": 0
+        },
+        "position_mm": 5.3216238207198785e-06,
+        "normal": 4.3407183436539043e-07
+      }
+    },
+    {
+      "width_mm": 24.0,
+      "circle": false,
+      "segments": 24,
+      "start_mm": 3.1e-05,
+      "end_mm": 1.1e-05,
+      "start": {
+        "vertices": 877,
+        "triangles": 1754,
+        "signed_mm3": 1906.5519987549899,
+        "closed": true,
+        "min_cos": 0.99634021670958,
+        "min_area_mm2": 8.232450511350802e-07,
+        "disagree": 0,
+        "rounded_disagree": 0
+      },
+      "finish": {
+        "vertices": 877,
+        "triangles": 1754,
+        "signed_mm3": 1906.5520445902619,
+        "closed": true,
+        "min_cos": 0.9963401395964753,
+        "min_area_mm2": 3.4260183502685724e-07,
+        "disagree": 0,
+        "rounded_disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "errors": {
+          "positions": "DiffError('differentiation failed: evaluate_plan: trimmed graph triangle 1285 lost orientation, recapture the mesh at the new parameters')",
+          "normals": "DiffError('differentiation failed: evaluate_frozen_normals_at: trimmed graph triangle 1285 lost orientation, recapture the mesh at the new parameters')"
+        }
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "mesh": {
+          "vertices": 877,
+          "triangles": 1754,
+          "signed_mm3": 1906.5519980575343,
+          "closed": true,
+          "min_cos": 0.9963402502856117,
+          "min_area_mm2": 5.96046305278091e-07,
+          "disagree": 0
+        },
+        "position_mm": 9.22129500935398e-06,
+        "normal": 6.267989102748395e-07
+      }
+    },
+    {
+      "width_mm": 24.0,
+      "circle": true,
+      "segments": 24,
+      "start_mm": 3.1e-05,
+      "end_mm": 1.1e-05,
+      "start": {
+        "vertices": 6232,
+        "triangles": 12464,
+        "signed_mm3": 1935.0504926326655,
+        "closed": true,
+        "min_cos": 0.8568562240946062,
+        "min_area_mm2": 6.000836549536258e-08,
+        "disagree": 0,
+        "rounded_disagree": 70
+      },
+      "finish": {
+        "vertices": 6232,
+        "triangles": 12464,
+        "signed_mm3": 1935.050528763908,
+        "closed": true,
+        "min_cos": 0.8568551024972701,
+        "min_area_mm2": 1.5001810755592634e-08,
+        "disagree": 0,
+        "rounded_disagree": 114
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "errors": {
+          "positions": "DiffError('differentiation failed: evaluate_plan: trimmed graph triangle 10347 lost orientation, recapture the mesh at the new parameters')",
+          "normals": "DiffError('differentiation failed: evaluate_frozen_normals_at: trimmed graph triangle 10347 lost orientation, recapture the mesh at the new parameters')"
+        }
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "mesh": {
+          "vertices": 6232,
+          "triangles": 12464,
+          "signed_mm3": 1935.0504923571423,
+          "closed": true,
+          "min_cos": 0.8568561661965951,
+          "min_area_mm2": 1.500230228694944e-08,
+          "disagree": 0
+        },
+        "position_mm": 9.22129500935398e-06,
+        "normal": 6.267989103303506e-07
+      }
+    },
+    {
+      "width_mm": 24.0,
+      "circle": false,
+      "segments": 48,
+      "start_mm": 3.1e-05,
+      "end_mm": 1.1e-05,
+      "start": {
+        "vertices": 2641,
+        "triangles": 5282,
+        "signed_mm3": 1906.8533866293285,
+        "closed": true,
+        "min_cos": 0.9968961534246309,
+        "min_area_mm2": 8.245736399002931e-07,
+        "disagree": 0,
+        "rounded_disagree": 0
+      },
+      "finish": {
+        "vertices": 2641,
+        "triangles": 5282,
+        "signed_mm3": 1906.8534336692635,
+        "closed": true,
+        "min_cos": 0.9968960540680121,
+        "min_area_mm2": 2.9802315263904566e-07,
+        "disagree": 0,
+        "rounded_disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "errors": {
+          "positions": "DiffError('differentiation failed: evaluate_plan: trimmed graph triangle 4697 lost orientation, recapture the mesh at the new parameters')",
+          "normals": "DiffError('differentiation failed: evaluate_frozen_normals_at: trimmed graph triangle 4697 lost orientation, recapture the mesh at the new parameters')"
+        }
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "mesh": {
+          "vertices": 2641,
+          "triangles": 5282,
+          "signed_mm3": 1906.8533864417068,
+          "closed": true,
+          "min_cos": 0.9968962961089908,
+          "min_area_mm2": 2.9802315263904566e-07,
+          "disagree": 0
+        },
+        "position_mm": 9.22129500935398e-06,
+        "normal": 6.267989102748395e-07
+      }
+    },
+    {
+      "width_mm": 24.0,
+      "circle": true,
+      "segments": 48,
+      "start_mm": 3.1e-05,
+      "end_mm": 1.1e-05,
+      "start": {
+        "vertices": 10924,
+        "triangles": 21848,
+        "signed_mm3": 1935.31771587666,
+        "closed": true,
+        "min_cos": 0.8610607700319014,
+        "min_area_mm2": 6.000836549536258e-08,
+        "disagree": 0,
+        "rounded_disagree": 81
+      },
+      "finish": {
+        "vertices": 10924,
+        "triangles": 21848,
+        "signed_mm3": 1935.3177531516587,
+        "closed": true,
+        "min_cos": 0.8610596530625512,
+        "min_area_mm2": 1.5001810755592634e-08,
+        "disagree": 0,
+        "rounded_disagree": 142
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "errors": {
+          "positions": "DiffError('differentiation failed: evaluate_plan: trimmed graph triangle 19635 lost orientation, recapture the mesh at the new parameters')",
+          "normals": "DiffError('differentiation failed: evaluate_frozen_normals_at: trimmed graph triangle 19635 lost orientation, recapture the mesh at the new parameters')"
+        }
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "mesh": {
+          "vertices": 10924,
+          "triangles": 21848,
+          "signed_mm3": 1935.3177158057545,
+          "closed": true,
+          "min_cos": 0.8610606078612079,
+          "min_area_mm2": 1.500230228694944e-08,
+          "disagree": 0
+        },
+        "position_mm": 9.22129500935398e-06,
+        "normal": 6.267989103303506e-07
+      }
+    },
+    {
+      "width_mm": 30.0,
+      "circle": false,
+      "segments": 24,
+      "start_mm": 3.1e-05,
+      "end_mm": 1.1e-05,
+      "start": {
+        "vertices": 888,
+        "triangles": 1776,
+        "signed_mm3": 2417.3587768333377,
+        "closed": true,
+        "min_cos": 0.9972323210214219,
+        "min_area_mm2": 7.002646444412067e-07,
+        "disagree": 0,
+        "rounded_disagree": 0
+      },
+      "finish": {
+        "vertices": 888,
+        "triangles": 1776,
+        "signed_mm3": 2417.3588147170844,
+        "closed": true,
+        "min_cos": 0.997232277422086,
+        "min_area_mm2": 3.113636805055273e-07,
+        "disagree": 0,
+        "rounded_disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "errors": {
+          "positions": "DiffError('differentiation failed: evaluate_plan: trimmed graph triangle 1308 lost orientation, recapture the mesh at the new parameters')",
+          "normals": "DiffError('differentiation failed: evaluate_frozen_normals_at: trimmed graph triangle 1308 lost orientation, recapture the mesh at the new parameters')"
+        }
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "mesh": {
+          "vertices": 888,
+          "triangles": 1776,
+          "signed_mm3": 2417.358775927546,
+          "closed": true,
+          "min_cos": 0.9972323511151384,
+          "min_area_mm2": 7.450578817562037e-07,
+          "disagree": 0
+        },
+        "position_mm": 1.1079583924100689e-05,
+        "normal": 6.024898757672759e-07
+      }
+    },
+    {
+      "width_mm": 30.0,
+      "circle": true,
+      "segments": 24,
+      "start_mm": 3.1e-05,
+      "end_mm": 1.1e-05,
+      "start": {
+        "vertices": 6232,
+        "triangles": 12464,
+        "signed_mm3": 2445.633577608762,
+        "closed": true,
+        "min_cos": 0.8341855531791195,
+        "min_area_mm2": 6.000808422303818e-08,
+        "disagree": 0,
+        "rounded_disagree": 73
+      },
+      "finish": {
+        "vertices": 6232,
+        "triangles": 12464,
+        "signed_mm3": 2445.633607179411,
+        "closed": true,
+        "min_cos": 0.8341845428189135,
+        "min_area_mm2": 1.500179322847667e-08,
+        "disagree": 0,
+        "rounded_disagree": 114
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "errors": {
+          "positions": "DiffError('differentiation failed: evaluate_plan: trimmed graph triangle 10347 lost orientation, recapture the mesh at the new parameters')",
+          "normals": "DiffError('differentiation failed: evaluate_frozen_normals_at: trimmed graph triangle 10347 lost orientation, recapture the mesh at the new parameters')"
+        }
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "mesh": {
+          "vertices": 6232,
+          "triangles": 12464,
+          "signed_mm3": 2445.633577209725,
+          "closed": true,
+          "min_cos": 0.8341853111624231,
+          "min_area_mm2": 1.5002284759837925e-08,
+          "disagree": 0
+        },
+        "position_mm": 1.1079583924100689e-05,
+        "normal": 6.024898757117647e-07
+      }
+    },
+    {
+      "width_mm": 30.0,
+      "circle": false,
+      "segments": 48,
+      "start_mm": 3.1e-05,
+      "end_mm": 1.1e-05,
+      "start": {
+        "vertices": 2679,
+        "triangles": 5358,
+        "signed_mm3": 2417.7362186327578,
+        "closed": true,
+        "min_cos": 0.9986738877009551,
+        "min_area_mm2": 7.009574173945799e-07,
+        "disagree": 0,
+        "rounded_disagree": 0
+      },
+      "finish": {
+        "vertices": 2679,
+        "triangles": 5358,
+        "signed_mm3": 2417.736257713087,
+        "closed": true,
+        "min_cos": 0.9986738529012099,
+        "min_area_mm2": 3.11693828292043e-07,
+        "disagree": 0,
+        "rounded_disagree": 0
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "errors": {
+          "positions": "DiffError('differentiation failed: evaluate_plan: trimmed graph triangle 4775 lost orientation, recapture the mesh at the new parameters')",
+          "normals": "DiffError('differentiation failed: evaluate_frozen_normals_at: trimmed graph triangle 4775 lost orientation, recapture the mesh at the new parameters')"
+        }
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "mesh": {
+          "vertices": 2679,
+          "triangles": 5358,
+          "signed_mm3": 2417.736218379919,
+          "closed": true,
+          "min_cos": 0.998673956360908,
+          "min_area_mm2": 3.725289408780913e-07,
+          "disagree": 0
+        },
+        "position_mm": 1.1079583924100689e-05,
+        "normal": 6.024898757672759e-07
+      }
+    },
+    {
+      "width_mm": 30.0,
+      "circle": true,
+      "segments": 48,
+      "start_mm": 3.1e-05,
+      "end_mm": 1.1e-05,
+      "start": {
+        "vertices": 10924,
+        "triangles": 21848,
+        "signed_mm3": 2446.010429732679,
+        "closed": true,
+        "min_cos": 0.8385453133516176,
+        "min_area_mm2": 6.000808422303818e-08,
+        "disagree": 0,
+        "rounded_disagree": 88
+      },
+      "finish": {
+        "vertices": 10924,
+        "triangles": 21848,
+        "signed_mm3": 2446.010460615476,
+        "closed": true,
+        "min_cos": 0.8385444087401012,
+        "min_area_mm2": 1.500179322847667e-08,
+        "disagree": 0,
+        "rounded_disagree": 141
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "errors": {
+          "positions": "DiffError('differentiation failed: evaluate_plan: trimmed graph triangle 19635 lost orientation, recapture the mesh at the new parameters')",
+          "normals": "DiffError('differentiation failed: evaluate_frozen_normals_at: trimmed graph triangle 19635 lost orientation, recapture the mesh at the new parameters')"
+        }
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "mesh": {
+          "vertices": 10924,
+          "triangles": 21848,
+          "signed_mm3": 2446.0104296304144,
+          "closed": true,
+          "min_cos": 0.8385453309545867,
+          "min_area_mm2": 1.5002284759837925e-08,
+          "disagree": 0
+        },
+        "position_mm": 1.1079583924100689e-05,
+        "normal": 6.024898757117647e-07
+      }
+    },
+    {
+      "width_mm": 40.0,
+      "circle": false,
+      "segments": 24,
+      "start_mm": 3.1e-05,
+      "end_mm": 1.1e-05,
+      "start": {
+        "vertices": 899,
+        "triangles": 1798,
+        "signed_mm3": 3268.146977096981,
+        "closed": true,
+        "min_cos": 0.9974269082146298,
+        "min_area_mm2": 4.988492132789647e-07,
+        "disagree": 0,
+        "rounded_disagree": 3
+      },
+      "finish": {
+        "vertices": 899,
+        "triangles": 1798,
+        "signed_mm3": 3268.147006098849,
+        "closed": true,
+        "min_cos": 0.9974269449402469,
+        "min_area_mm2": 2.606250601507028e-07,
+        "disagree": 0,
+        "rounded_disagree": 8
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "errors": {
+          "positions": "DiffError('differentiation failed: evaluate_plan: trimmed graph triangle 1331 lost orientation, recapture the mesh at the new parameters')",
+          "normals": "DiffError('differentiation failed: evaluate_frozen_normals_at: trimmed graph triangle 1331 lost orientation, recapture the mesh at the new parameters')"
+        }
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "mesh": {
+          "vertices": 899,
+          "triangles": 1798,
+          "signed_mm3": 3268.1469758341777,
+          "closed": true,
+          "min_cos": 0.9974269449402469,
+          "min_area_mm2": 9.934105078367366e-07,
+          "disagree": 0
+        },
+        "position_mm": 1.417673212245063e-05,
+        "normal": 5.781808429250468e-07
+      }
+    },
+    {
+      "width_mm": 40.0,
+      "circle": true,
+      "segments": 24,
+      "start_mm": 3.1e-05,
+      "end_mm": 1.1e-05,
+      "start": {
+        "vertices": 6232,
+        "triangles": 12464,
+        "signed_mm3": 3296.147008158956,
+        "closed": true,
+        "min_cos": 0.809224443039283,
+        "min_area_mm2": 6.000761549651647e-08,
+        "disagree": 0,
+        "rounded_disagree": 80
+      },
+      "finish": {
+        "vertices": 6232,
+        "triangles": 12464,
+        "signed_mm3": 3296.147030473976,
+        "closed": true,
+        "min_cos": 0.8092235122248506,
+        "min_area_mm2": 1.500176388820803e-08,
+        "disagree": 0,
+        "rounded_disagree": 115
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "errors": {
+          "positions": "DiffError('differentiation failed: evaluate_plan: trimmed graph triangle 10347 lost orientation, recapture the mesh at the new parameters')",
+          "normals": "DiffError('differentiation failed: evaluate_frozen_normals_at: trimmed graph triangle 10347 lost orientation, recapture the mesh at the new parameters')"
+        }
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "mesh": {
+          "vertices": 6232,
+          "triangles": 12464,
+          "signed_mm3": 3296.1470075485595,
+          "closed": true,
+          "min_cos": 0.8092243120259575,
+          "min_area_mm2": 1.5002255419563043e-08,
+          "disagree": 0
+        },
+        "position_mm": 1.417673212245063e-05,
+        "normal": 5.781808428695356e-07
+      }
+    },
+    {
+      "width_mm": 40.0,
+      "circle": false,
+      "segments": 48,
+      "start_mm": 3.1e-05,
+      "end_mm": 1.1e-05,
+      "start": {
+        "vertices": 2698,
+        "triangles": 5396,
+        "signed_mm3": 3268.6506734929026,
+        "closed": true,
+        "min_cos": 0.9959342565188126,
+        "min_area_mm2": 4.990884898954089e-07,
+        "disagree": 0,
+        "rounded_disagree": 0
+      },
+      "finish": {
+        "vertices": 2698,
+        "triangles": 5396,
+        "signed_mm3": 3268.650703730096,
+        "closed": true,
+        "min_cos": 0.9959342748677362,
+        "min_area_mm2": 2.6077353058486716e-07,
+        "disagree": 0,
+        "rounded_disagree": 3
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "errors": {
+          "positions": "DiffError('differentiation failed: evaluate_plan: trimmed graph triangle 4814 lost orientation, recapture the mesh at the new parameters')",
+          "normals": "DiffError('differentiation failed: evaluate_frozen_normals_at: trimmed graph triangle 4814 lost orientation, recapture the mesh at the new parameters')"
+        }
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "mesh": {
+          "vertices": 2698,
+          "triangles": 5396,
+          "signed_mm3": 3268.650673194233,
+          "closed": true,
+          "min_cos": 0.9959344552051359,
+          "min_area_mm2": 4.967052539183631e-07,
+          "disagree": 0
+        },
+        "position_mm": 1.417673212245063e-05,
+        "normal": 5.781808429250468e-07
+      }
+    },
+    {
+      "width_mm": 40.0,
+      "circle": true,
+      "segments": 48,
+      "start_mm": 3.1e-05,
+      "end_mm": 1.1e-05,
+      "start": {
+        "vertices": 10924,
+        "triangles": 21848,
+        "signed_mm3": 3296.71129120687,
+        "closed": true,
+        "min_cos": 0.8136958122203285,
+        "min_area_mm2": 6.000761549651647e-08,
+        "disagree": 0,
+        "rounded_disagree": 98
+      },
+      "finish": {
+        "vertices": 10924,
+        "triangles": 21848,
+        "signed_mm3": 3296.711315070965,
+        "closed": true,
+        "min_cos": 0.8136948131061756,
+        "min_area_mm2": 1.500176388820803e-08,
+        "disagree": 0,
+        "rounded_disagree": 146
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "errors": {
+          "positions": "DiffError('differentiation failed: evaluate_plan: trimmed graph triangle 19635 lost orientation, recapture the mesh at the new parameters')",
+          "normals": "DiffError('differentiation failed: evaluate_frozen_normals_at: trimmed graph triangle 19635 lost orientation, recapture the mesh at the new parameters')"
+        }
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "mesh": {
+          "vertices": 10924,
+          "triangles": 21848,
+          "signed_mm3": 3296.711291050962,
+          "closed": true,
+          "min_cos": 0.8136955859310293,
+          "min_area_mm2": 1.5002255419563043e-08,
+          "disagree": 0
+        },
+        "position_mm": 1.417673212245063e-05,
+        "normal": 5.781808428695356e-07
+      }
+    },
+    {
+      "width_mm": 60.0,
+      "circle": false,
+      "segments": 24,
+      "start_mm": 3.1e-05,
+      "end_mm": 1.1e-05,
+      "start": {
+        "vertices": 910,
+        "triangles": 1820,
+        "signed_mm3": 4968.810041520436,
+        "closed": true,
+        "min_cos": 0.99742693269525,
+        "min_area_mm2": 6.967842306578155e-07,
+        "disagree": 0,
+        "rounded_disagree": 0
+      },
+      "finish": {
+        "vertices": 910,
+        "triangles": 1820,
+        "signed_mm3": 4968.810061477448,
+        "closed": true,
+        "min_cos": 0.997426951411534,
+        "min_area_mm2": 3.0983347683126916e-07,
+        "disagree": 0,
+        "rounded_disagree": 25
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "errors": {
+          "positions": "DiffError('differentiation failed: evaluate_plan: trimmed graph triangle 1354 lost orientation, recapture the mesh at the new parameters')",
+          "normals": "DiffError('differentiation failed: evaluate_frozen_normals_at: trimmed graph triangle 1354 lost orientation, recapture the mesh at the new parameters')"
+        }
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "mesh": {
+          "vertices": 910,
+          "triangles": 1820,
+          "signed_mm3": 4968.810040519323,
+          "closed": true,
+          "min_cos": 0.997426951411534,
+          "min_area_mm2": 7.45057970265495e-07,
+          "disagree": 0
+        },
+        "position_mm": 1.0185514252257287e-05,
+        "normal": 2.769361163723616e-07
+      }
+    },
+    {
+      "width_mm": 60.0,
+      "circle": true,
+      "segments": 24,
+      "start_mm": 3.1e-05,
+      "end_mm": 1.1e-05,
+      "start": {
+        "vertices": 6232,
+        "triangles": 12464,
+        "signed_mm3": 4996.42922960423,
+        "closed": true,
+        "min_cos": 0.7819147929050934,
+        "min_area_mm2": 3.0004042115879304e-08,
+        "disagree": 0,
+        "rounded_disagree": 98
+      },
+      "finish": {
+        "vertices": 6232,
+        "triangles": 12464,
+        "signed_mm3": 4996.429244357368,
+        "closed": true,
+        "min_cos": 0.7819135195341264,
+        "min_area_mm2": 7.500896578261411e-09,
+        "disagree": 0,
+        "rounded_disagree": 148
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "errors": {
+          "positions": "DiffError('differentiation failed: evaluate_plan: trimmed graph triangle 10347 lost orientation, recapture the mesh at the new parameters')",
+          "normals": "DiffError('differentiation failed: evaluate_frozen_normals_at: trimmed graph triangle 10347 lost orientation, recapture the mesh at the new parameters')"
+        }
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "mesh": {
+          "vertices": 6232,
+          "triangles": 12464,
+          "signed_mm3": 4996.42922908341,
+          "closed": true,
+          "min_cos": 0.7819141921191616,
+          "min_area_mm2": 7.501142343942775e-09,
+          "disagree": 0
+        },
+        "position_mm": 1.0185514252257287e-05,
+        "normal": 2.7693611631685044e-07
+      }
+    },
+    {
+      "width_mm": 60.0,
+      "circle": false,
+      "segments": 48,
+      "start_mm": 3.1e-05,
+      "end_mm": 1.1e-05,
+      "start": {
+        "vertices": 2736,
+        "triangles": 5472,
+        "signed_mm3": 4969.57439790781,
+        "closed": true,
+        "min_cos": 0.9978948335760457,
+        "min_area_mm2": 6.969583518945469e-07,
+        "disagree": 0,
+        "rounded_disagree": 0
+      },
+      "finish": {
+        "vertices": 2736,
+        "triangles": 5472,
+        "signed_mm3": 4969.574418798365,
+        "closed": true,
+        "min_cos": 0.9978948167320179,
+        "min_area_mm2": 3.0991645134587336e-07,
+        "disagree": 0,
+        "rounded_disagree": 36
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "errors": {
+          "positions": "DiffError('differentiation failed: evaluate_plan: trimmed graph triangle 4892 lost orientation, recapture the mesh at the new parameters')",
+          "normals": "DiffError('differentiation failed: evaluate_frozen_normals_at: trimmed graph triangle 4892 lost orientation, recapture the mesh at the new parameters')"
+        }
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "mesh": {
+          "vertices": 2736,
+          "triangles": 5472,
+          "signed_mm3": 4969.574397659366,
+          "closed": true,
+          "min_cos": 0.9978948912266871,
+          "min_area_mm2": 3.7252898513274286e-07,
+          "disagree": 0
+        },
+        "position_mm": 1.0185514252257287e-05,
+        "normal": 2.769361163723616e-07
+      }
+    },
+    {
+      "width_mm": 60.0,
+      "circle": true,
+      "segments": 48,
+      "start_mm": 3.1e-05,
+      "end_mm": 1.1e-05,
+      "start": {
+        "vertices": 10924,
+        "triangles": 21848,
+        "signed_mm3": 4997.3757218050905,
+        "closed": true,
+        "min_cos": 0.786448279656223,
+        "min_area_mm2": 3.0004042115879304e-08,
+        "disagree": 0,
+        "rounded_disagree": 123
+      },
+      "finish": {
+        "vertices": 10924,
+        "triangles": 21848,
+        "signed_mm3": 4997.375738123148,
+        "closed": true,
+        "min_cos": 0.7864476910958392,
+        "min_area_mm2": 7.500896578261411e-09,
+        "disagree": 0,
+        "rounded_disagree": 188
+      },
+      "forward": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": true,
+        "errors": {
+          "positions": "DiffError('differentiation failed: evaluate_plan: trimmed graph triangle 19635 lost orientation, recapture the mesh at the new parameters')",
+          "normals": "DiffError('differentiation failed: evaluate_frozen_normals_at: trimmed graph triangle 19635 lost orientation, recapture the mesh at the new parameters')"
+        }
+      },
+      "reverse": {
+        "same_indices": true,
+        "same_signature": true,
+        "ok": false,
+        "mesh": {
+          "vertices": 10924,
+          "triangles": 21848,
+          "signed_mm3": 4997.375721672416,
+          "closed": true,
+          "min_cos": 0.7864484678679021,
+          "min_area_mm2": 7.501142343942775e-09,
+          "disagree": 0
+        },
+        "position_mm": 1.0185514252257287e-05,
+        "normal": 2.7693611631685044e-07
+      }
+    }
+  ]
+}

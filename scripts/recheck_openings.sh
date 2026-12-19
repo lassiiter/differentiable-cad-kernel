@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Recreate all 49 compact reports from the opening replay study.
+# Recreate all 49 historical reports with current single-bore subdivision.
 # Use a new output directory with the candidate release extension loaded.
 set -euo pipefail
 out=${1:?Supply a fresh output directory under target/}
@@ -30,4 +30,5 @@ python scripts/validate_roof_clearance.py "$r/lateral-dev.json"
 python scripts/validate_roof_clearance.py "$r/lateral-reserved.json" --reserved
 python scripts/validate_roof_clearance.py "$r/lateral-confirmation.json" --confirmation
 
-python scripts/verify_kernel_rechecks.py docs/results/opening-replay/regressions.json --compare "$out"
+python scripts/check_bore_row_history.py "$out"
+python scripts/verify_kernel_rechecks.py docs/results/bore-rows/regressions.json --compare "$out"

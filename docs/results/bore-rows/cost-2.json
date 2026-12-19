@@ -1,0 +1,1112 @@
+{
+  "revision": "a7707845a732163078f8e4f19a2a03d1cf7f14ee",
+  "kernel_revision": "a7707845a732163078f8e4f19a2a03d1cf7f14ee",
+  "sha256": "ed5a8c7fbd4c74000ab71ec6b6fc5f1bf2aef1bca964cac1408637f6b4cf6098",
+  "rows": [
+    {
+      "curved": false,
+      "height_segments": 1,
+      "mesh_sha256": {
+        "positions": "337f44781c8db327f173a7a33bb206b43cc81aad7fd301a8eb5a3ed2809812c0",
+        "faces": "9d06768551cafbf8b7b7e0cfd26bd506c35b8b5e5e16d333bbece9e63c244187",
+        "normals": "61476f54f8ad724c3e4db87dec6169697c102b815cd9f45c150204a843275615",
+        "attrs": "17a445aeb5267b37b87221b085f28ad7df3b7f712a7a09e1edf297d4f26b3168",
+        "replay": "2bf5a563cc6a4eb3cfc44bb98ddf913bfb9c652a0e93aca4dfcf9576bc2e63f2",
+        "replay_normals": "0873ccfb153e989230609b281b73fa277e64cda4c48e25e1d5d88070be37c5be",
+        "velocity": "34556309d6d4eae5fc664689a83cf5c7669277db263598ac38038d9d73b8a162",
+        "reverse": "61fb2e242c47a25d7a70499eec7eecf749950b3bf3ff4e6153aecb8e99d9ebb9"
+      },
+      "triangles": 4232,
+      "x": [
+        7.5,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        6.1,
+        4.8,
+        1.8,
+        24.0,
+        -37.0
+      ],
+      "segments": 24,
+      "vertices": 2116,
+      "split_normals": 2992,
+      "ms": {
+        "build_step": {
+          "first": 2.990162,
+          "warm": [
+            2.883021,
+            2.755158,
+            2.762069,
+            2.681848,
+            3.051785
+          ]
+        },
+        "capture": {
+          "first": 18.014144,
+          "warm": [
+            17.439919,
+            17.902877,
+            17.641623,
+            17.744868,
+            17.622013
+          ]
+        },
+        "replay": {
+          "first": 3.129853,
+          "warm": [
+            3.118886,
+            3.248381,
+            3.025865,
+            2.907407,
+            3.09541
+          ]
+        },
+        "normals": {
+          "first": 11.275356,
+          "warm": [
+            11.44397,
+            12.066227,
+            11.515578,
+            11.697582,
+            11.60957
+          ]
+        },
+        "velocity": {
+          "first": 6.958717,
+          "warm": [
+            7.194822,
+            7.402205,
+            7.022653,
+            6.840619,
+            7.274492
+          ]
+        },
+        "reverse": {
+          "first": 25.499742,
+          "warm": [
+            24.211272,
+            24.256069,
+            25.547203,
+            25.147802,
+            26.125835
+          ]
+        }
+      }
+    },
+    {
+      "curved": false,
+      "height_segments": 2,
+      "mesh_sha256": {
+        "positions": "374fdb7e95d91f7e0566fed9951c4a34c3e4e5bbbebedc1d3a6bc3de60ec0647",
+        "faces": "492fe1ba2328dcc4af581c416245f9ef2d0cb7a88b9ffc288c80678d87f7b420",
+        "normals": "0a39a2884659971f4227988cb93df231415a5fbb51e6aa354ab72957e28d8ffa",
+        "attrs": "3e69c75b1f24f703c01ae9db9c781d6cdb479781395705ffee201b26485023f9",
+        "replay": "927c461f78c3f8055f83c2344b116a3aef36b20b0e567d5be4d942fe0e24d131",
+        "replay_normals": "c48481a1d816bae1c0351966b6fb370459da5079a5679b1f3ce903a487cfe4a7",
+        "velocity": "a263cf500a534c0d176d7aa69ddace03a66af077ad55ef54aa6a504158ff2517",
+        "reverse": "b026470f9a38cfb8a5700d56395144cf4bc71ce19a9b3743fc7ef070b855081b"
+      },
+      "triangles": 5000,
+      "x": [
+        7.5,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        6.1,
+        4.8,
+        1.8,
+        24.0,
+        -37.0
+      ],
+      "segments": 24,
+      "vertices": 2500,
+      "split_normals": 3376,
+      "ms": {
+        "build_step": {
+          "first": 2.958023,
+          "warm": [
+            2.853426,
+            2.832033,
+            3.145646,
+            3.08213,
+            2.82929
+          ]
+        },
+        "capture": {
+          "first": 18.704511,
+          "warm": [
+            18.715198,
+            18.52408,
+            18.725633,
+            18.581766,
+            19.801042
+          ]
+        },
+        "replay": {
+          "first": 3.060979,
+          "warm": [
+            2.939145,
+            3.224535,
+            3.197915,
+            2.993427,
+            2.934007
+          ]
+        },
+        "normals": {
+          "first": 12.097153,
+          "warm": [
+            16.314372,
+            14.852982,
+            11.582519,
+            12.235772,
+            12.049932
+          ]
+        },
+        "velocity": {
+          "first": 7.382015,
+          "warm": [
+            7.379691,
+            7.377067,
+            7.134201,
+            7.460592,
+            7.046929
+          ]
+        },
+        "reverse": {
+          "first": 24.092623,
+          "warm": [
+            25.130897,
+            25.029975,
+            32.05376,
+            45.619274,
+            26.816324
+          ]
+        }
+      }
+    },
+    {
+      "curved": false,
+      "height_segments": 4,
+      "mesh_sha256": {
+        "positions": "232ff2980a542ff37d2c7be827689f35f7bdcbd24bff2df2f1cb77a5d14b64f8",
+        "faces": "ac3ac782f2afa0e4b5decddf3f98d09f06847e2670feb35ea752c032c6071a3d",
+        "normals": "c1a54fe18c04f1ec383feff12d31727dc697fcf93b0276f72ff5cbe74b9dad3d",
+        "attrs": "9194e453c2b23d55567bc99182666512afa5d3b080c402ad8c9e332eb3462774",
+        "replay": "6a5f30af07ba56206e183e3235bff2434f3481e28ad9332ee4de58c667c892a0",
+        "replay_normals": "b58695614fd5c7c48e043c0226bc7622f3ab11e256039fddfd859810a0bff041",
+        "velocity": "c0c27dd1247500753af453d64d5314270e033d142e244d271e50a35f00c6ac41",
+        "reverse": "18f24d1e1d238136954ad0c90f97bb1b81f6e3a17e116ead33a1444da06c1625"
+      },
+      "triangles": 6536,
+      "x": [
+        7.5,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        6.1,
+        4.8,
+        1.8,
+        24.0,
+        -37.0
+      ],
+      "segments": 24,
+      "vertices": 3268,
+      "split_normals": 4144,
+      "ms": {
+        "build_step": {
+          "first": 3.721994,
+          "warm": [
+            2.824543,
+            2.966706,
+            3.603786,
+            3.111324,
+            3.076492
+          ]
+        },
+        "capture": {
+          "first": 22.015166,
+          "warm": [
+            21.170904,
+            20.954378,
+            21.733922,
+            21.20126,
+            21.978169
+          ]
+        },
+        "replay": {
+          "first": 3.258466,
+          "warm": [
+            3.079497,
+            3.083132,
+            3.532258,
+            3.17498,
+            2.983161
+          ]
+        },
+        "normals": {
+          "first": 12.308752,
+          "warm": [
+            12.269543,
+            13.312744,
+            12.36022,
+            14.250605,
+            13.445293
+          ]
+        },
+        "velocity": {
+          "first": 8.558205,
+          "warm": [
+            8.488449,
+            7.689046,
+            7.64539,
+            7.966905,
+            7.506452
+          ]
+        },
+        "reverse": {
+          "first": 25.320041,
+          "warm": [
+            26.081287,
+            26.380738,
+            26.829764,
+            27.475227,
+            26.96663
+          ]
+        }
+      }
+    },
+    {
+      "curved": false,
+      "height_segments": 1,
+      "mesh_sha256": {
+        "positions": "20ea65f9dfa6f2046ceb228b5d07dc8ed5cd8b161f16225af499999b1c5e1a81",
+        "faces": "48e135387efc4abe2a4511a508df6a655a1562db7e8222e17d604f2a454d117c",
+        "normals": "bba811cea71051cce561debbc51ed0978bf072f165ae783d5eeb07cc3b044499",
+        "attrs": "a7d598ec90847c9283bd24b2697ced93f46a7e58e45ba3ff9a32e861807a23fa",
+        "replay": "e20e801704803077f2cf8b09b08398a1e4c29d398177b45343fe2c585437c6ca",
+        "replay_normals": "8b3ced09f5ca14fa856d49810fdcadcf39fabb1f25e3a964412b02b94ed79421",
+        "velocity": "a73728aad65c387eaf36bdadb2e5de704fe1110fcc6ccb8484875cdb9b81520a",
+        "reverse": "b188292d9ce044fca075a58dfe3f93e38ff0cb5cb95fc367238307022608be9a"
+      },
+      "triangles": 11528,
+      "x": [
+        7.5,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        6.1,
+        4.8,
+        1.8,
+        24.0,
+        -37.0
+      ],
+      "segments": 48,
+      "vertices": 5764,
+      "split_normals": 6736,
+      "ms": {
+        "build_step": {
+          "first": 5.163245,
+          "warm": [
+            5.076433,
+            2.802119,
+            2.81625,
+            3.215351,
+            2.834808
+          ]
+        },
+        "capture": {
+          "first": 43.837001,
+          "warm": [
+            46.500079,
+            45.584762,
+            45.195475,
+            46.280739,
+            45.147083
+          ]
+        },
+        "replay": {
+          "first": 6.970895,
+          "warm": [
+            6.513527,
+            6.107566,
+            6.284942,
+            6.196049,
+            6.554369
+          ]
+        },
+        "normals": {
+          "first": 33.359074,
+          "warm": [
+            34.539252,
+            34.99612,
+            34.702558,
+            35.908773,
+            34.749628
+          ]
+        },
+        "velocity": {
+          "first": 15.222609,
+          "warm": [
+            19.18884,
+            15.330641,
+            14.489816,
+            14.853924,
+            14.875226
+          ]
+        },
+        "reverse": {
+          "first": 54.114163,
+          "warm": [
+            59.356435,
+            52.950291,
+            54.203207,
+            53.434019,
+            53.572087
+          ]
+        }
+      }
+    },
+    {
+      "curved": false,
+      "height_segments": 2,
+      "mesh_sha256": {
+        "positions": "4bc58eb526caa8f7d5d5241011c76a436d2b3b9d66cb1c8832090b9cc638ea35",
+        "faces": "51cde26d144a7c10a9bd1460bca87a723236ffeec822f6a032e82efd90ca1702",
+        "normals": "62d45baa14423489302211a89b420efbaf6526653cfaed57b4c4630bda1d80e1",
+        "attrs": "2336008adfa6965cc06db8fb64c950ae3cb39e0a797d7462d87cdcd1f72bc129",
+        "replay": "c90a96668145ecf30cb1749df11514695c303502954652cb80627237657a4c1c",
+        "replay_normals": "f352849c4aa8a40653bc34d09d6b6fb4e1a4be396a87303505ae4c4a9c891d03",
+        "velocity": "2b457d348db50d291f15e791c708a0abd1c88e0858ff61b4180a8146bd2ab013",
+        "reverse": "336e1686272fb7bd99ca8a99e56f71fb2d899fce81a14009715ecc9be08c6da1"
+      },
+      "triangles": 12296,
+      "x": [
+        7.5,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        6.1,
+        4.8,
+        1.8,
+        24.0,
+        -37.0
+      ],
+      "segments": 48,
+      "vertices": 6148,
+      "split_normals": 7120,
+      "ms": {
+        "build_step": {
+          "first": 3.051694,
+          "warm": [
+            2.836941,
+            2.749821,
+            3.00853,
+            2.853246,
+            3.134189
+          ]
+        },
+        "capture": {
+          "first": 45.758393,
+          "warm": [
+            47.503821,
+            46.808865,
+            45.872294,
+            44.428651,
+            45.974168
+          ]
+        },
+        "replay": {
+          "first": 6.425474,
+          "warm": [
+            6.015106,
+            6.484342,
+            6.199344,
+            6.224842,
+            6.644093
+          ]
+        },
+        "normals": {
+          "first": 34.595817,
+          "warm": [
+            33.70116,
+            33.224703,
+            35.000997,
+            32.902998,
+            34.659764
+          ]
+        },
+        "velocity": {
+          "first": 14.304086,
+          "warm": [
+            14.406199,
+            14.736166,
+            15.215649,
+            15.152934,
+            14.297616
+          ]
+        },
+        "reverse": {
+          "first": 57.606301,
+          "warm": [
+            53.608022,
+            51.976459,
+            53.633414,
+            90.449223,
+            56.594103
+          ]
+        }
+      }
+    },
+    {
+      "curved": false,
+      "height_segments": 4,
+      "mesh_sha256": {
+        "positions": "224dc1ee67e0fa4aaa88aa31a48d345ab82bff9284ff18069991b71f7e1e4f85",
+        "faces": "5689ffcd87dce559addd735ba3a2ea2d5509263a350bf1f1688f0c812c5a9de4",
+        "normals": "a0828813d9228ffbed96d2df9843d54e58a9a20b0283932218fdda3b6ef79156",
+        "attrs": "0ba9632a7e508e2c508e689ff34c53fb2a90ce6e6c10ddfcf7840f1eb5524307",
+        "replay": "58e643bf36bf4e128225320c40cdd30f596b642af8b95185fdee1e77d7928199",
+        "replay_normals": "a1d3f191986d45ced309ef7d1fd59c3fa6d606a48b7ff494904b5c40727f91de",
+        "velocity": "bfa5100ba978e6327cef2f550e1fdf80a5039e0a1c052f022c83a90a00df86ad",
+        "reverse": "e93e2c4f558df5501e338975891681076f4005ac001f43bdeab0e2c15fba4d39"
+      },
+      "triangles": 13832,
+      "x": [
+        7.5,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        6.1,
+        4.8,
+        1.8,
+        24.0,
+        -37.0
+      ],
+      "segments": 48,
+      "vertices": 6916,
+      "split_normals": 7888,
+      "ms": {
+        "build_step": {
+          "first": 3.36735,
+          "warm": [
+            2.910833,
+            2.819115,
+            2.879656,
+            3.37359,
+            2.839134
+          ]
+        },
+        "capture": {
+          "first": 50.846929,
+          "warm": [
+            46.984554,
+            46.934748,
+            48.830559,
+            45.942244,
+            45.346617
+          ]
+        },
+        "replay": {
+          "first": 6.552897,
+          "warm": [
+            5.986023,
+            5.94379,
+            6.140495,
+            5.974466,
+            5.938692
+          ]
+        },
+        "normals": {
+          "first": 33.174791,
+          "warm": [
+            32.172291,
+            33.271997,
+            32.29765,
+            32.089315,
+            32.164039
+          ]
+        },
+        "velocity": {
+          "first": 15.115659,
+          "warm": [
+            14.375935,
+            14.421164,
+            16.004087,
+            14.566302,
+            14.37936
+          ]
+        },
+        "reverse": {
+          "first": 55.816201,
+          "warm": [
+            62.591963,
+            60.841998,
+            66.007696,
+            56.914249,
+            60.248179
+          ]
+        }
+      }
+    },
+    {
+      "curved": true,
+      "height_segments": 1,
+      "mesh_sha256": {
+        "positions": "39574c23fb786394fb74d70905773e75bb5bd395dc4251fc1e8fd15ec2d7a29c",
+        "faces": "9d06768551cafbf8b7b7e0cfd26bd506c35b8b5e5e16d333bbece9e63c244187",
+        "normals": "1328bbbd94044b92564f9158cf377ef414497221d8c9db8a20add11136287731",
+        "attrs": "17a445aeb5267b37b87221b085f28ad7df3b7f712a7a09e1edf297d4f26b3168",
+        "replay": "d3378198a4259ec4361cd88cdc49038b1ab96e97c2810d2db07c7c6922eeed56",
+        "replay_normals": "fa3c293c027fb327cbda8f10c9e7a0d5a96fba208d5a8ee633725fab84a7747d",
+        "velocity": "4706a98816096e4d36e3815172a66e923edff48f2a38375a10a31f8fdd9d49a2",
+        "reverse": "a87b7ce166bfdb5adcc2ea36b370aebcf6bdf7c55543510f977d1adf6c2ba234"
+      },
+      "triangles": 4232,
+      "x": [
+        7.5,
+        1.0,
+        -0.5,
+        1.8,
+        -1.2,
+        6.1,
+        4.8,
+        1.8,
+        24.0,
+        -37.0
+      ],
+      "segments": 24,
+      "vertices": 2116,
+      "split_normals": 2992,
+      "ms": {
+        "build_step": {
+          "first": 4.570131,
+          "warm": [
+            3.147799,
+            2.766415,
+            2.86956,
+            3.20173,
+            2.931714
+          ]
+        },
+        "capture": {
+          "first": 26.450804,
+          "warm": [
+            25.368644,
+            25.872925,
+            26.337463,
+            24.914,
+            25.410878
+          ]
+        },
+        "replay": {
+          "first": 4.349109,
+          "warm": [
+            3.843297,
+            3.655013,
+            3.842134,
+            3.942005,
+            3.7531
+          ]
+        },
+        "normals": {
+          "first": 18.131338,
+          "warm": [
+            18.073221,
+            19.689545,
+            18.67689,
+            22.06419,
+            17.685417
+          ]
+        },
+        "velocity": {
+          "first": 9.472792,
+          "warm": [
+            8.659117,
+            8.80079,
+            8.566057,
+            8.650885,
+            8.731346
+          ]
+        },
+        "reverse": {
+          "first": 34.103536,
+          "warm": [
+            34.263838,
+            34.20628,
+            33.884737,
+            33.441039,
+            34.980035
+          ]
+        }
+      }
+    },
+    {
+      "curved": true,
+      "height_segments": 2,
+      "mesh_sha256": {
+        "positions": "2e32af7d69786720719ea5f5cc7eb160b0b5b8a5ddbc34d2d587effdb0ce71a0",
+        "faces": "492fe1ba2328dcc4af581c416245f9ef2d0cb7a88b9ffc288c80678d87f7b420",
+        "normals": "33348840efc1eed86e1a54ad66c42aaa30d0428e63f44a13f5a0d565c33adcc1",
+        "attrs": "3e69c75b1f24f703c01ae9db9c781d6cdb479781395705ffee201b26485023f9",
+        "replay": "bf8493b4ed123bcbcafec99e67a4439736a637cc6e6ec1998eb39e9f6a92fe12",
+        "replay_normals": "12125eca2e3f1120a33393be32975bfae9cc5f1d94a3231ce321723fb8e8dae4",
+        "velocity": "9712770119cbe7f260142439f4f68c8a94ac43b53c1088194367697ac3055c12",
+        "reverse": "60e01837fb4dcb4deedd78d1079e06b31b2bc545681603e39ae3a680411530b5"
+      },
+      "triangles": 5000,
+      "x": [
+        7.5,
+        1.0,
+        -0.5,
+        1.8,
+        -1.2,
+        6.1,
+        4.8,
+        1.8,
+        24.0,
+        -37.0
+      ],
+      "segments": 24,
+      "vertices": 2500,
+      "split_normals": 3376,
+      "ms": {
+        "build_step": {
+          "first": 3.187709,
+          "warm": [
+            3.233489,
+            3.032556,
+            2.948199,
+            2.933827,
+            3.117684
+          ]
+        },
+        "capture": {
+          "first": 28.597376,
+          "warm": [
+            28.075691,
+            27.992726,
+            28.02885,
+            27.944162,
+            28.590536
+          ]
+        },
+        "replay": {
+          "first": 4.072291,
+          "warm": [
+            3.73993,
+            3.841403,
+            3.999011,
+            3.966311,
+            3.984078
+          ]
+        },
+        "normals": {
+          "first": 18.967667,
+          "warm": [
+            20.469068,
+            18.246062,
+            18.986495,
+            19.284104,
+            19.141569
+          ]
+        },
+        "velocity": {
+          "first": 8.775793,
+          "warm": [
+            9.062234,
+            8.802183,
+            9.135544,
+            8.817726,
+            8.623894
+          ]
+        },
+        "reverse": {
+          "first": 35.370494,
+          "warm": [
+            36.458762,
+            35.574962,
+            35.292916,
+            38.11127,
+            34.509487
+          ]
+        }
+      }
+    },
+    {
+      "curved": true,
+      "height_segments": 4,
+      "mesh_sha256": {
+        "positions": "cc5d516a7fc91d9c2dab6c637d703d8857c1fef97bafbc584c4ed135f7927bc1",
+        "faces": "ac3ac782f2afa0e4b5decddf3f98d09f06847e2670feb35ea752c032c6071a3d",
+        "normals": "d0d1e83f0b2fa8456919657d609073255b0ace5743d1d4a266f3789033289238",
+        "attrs": "9194e453c2b23d55567bc99182666512afa5d3b080c402ad8c9e332eb3462774",
+        "replay": "69bdf4daff475ebb46d21611e8c45bc10dbc5fdf1adc6642c9059255173d270f",
+        "replay_normals": "569ce12f86505072a669eed56851b476d0663c36d6715066af7ad43aea97b4f5",
+        "velocity": "34fbb1ef18a2a57b3cfe7ade61d33ec525c61c547de5d19c3822c333efa66425",
+        "reverse": "dc0e37cf5532c473b0a94f01d2c35e16ce31c2b1ecf9ef65e3829ce2ca53dc2e"
+      },
+      "triangles": 6536,
+      "x": [
+        7.5,
+        1.0,
+        -0.5,
+        1.8,
+        -1.2,
+        6.1,
+        4.8,
+        1.8,
+        24.0,
+        -37.0
+      ],
+      "segments": 24,
+      "vertices": 3268,
+      "split_normals": 4144,
+      "ms": {
+        "build_step": {
+          "first": 3.683255,
+          "warm": [
+            2.974859,
+            3.308211,
+            3.083763,
+            3.276023,
+            2.863872
+          ]
+        },
+        "capture": {
+          "first": 29.512194,
+          "warm": [
+            29.163408,
+            29.009006,
+            28.6597,
+            30.471648,
+            29.63661
+          ]
+        },
+        "replay": {
+          "first": 4.398652,
+          "warm": [
+            4.209368,
+            4.753416,
+            3.997269,
+            3.883116,
+            3.947713
+          ]
+        },
+        "normals": {
+          "first": 19.092034,
+          "warm": [
+            19.402022,
+            22.076539,
+            22.846919,
+            19.521461,
+            18.516538
+          ]
+        },
+        "velocity": {
+          "first": 9.904822,
+          "warm": [
+            9.505291,
+            9.430708,
+            8.904337,
+            10.592028,
+            8.580638
+          ]
+        },
+        "reverse": {
+          "first": 35.807712,
+          "warm": [
+            35.762103,
+            38.230579,
+            42.083501,
+            36.289358,
+            40.607077
+          ]
+        }
+      }
+    },
+    {
+      "curved": true,
+      "height_segments": 1,
+      "mesh_sha256": {
+        "positions": "76a145aa7d1ddfd4275a1b1f2e3da48d60cedb4eb43afd1b2f6182787f780102",
+        "faces": "48e135387efc4abe2a4511a508df6a655a1562db7e8222e17d604f2a454d117c",
+        "normals": "faf18df326642a523b99fdc836b47d7520a0b9a45509bf38e72cfe30e92c46b2",
+        "attrs": "a7d598ec90847c9283bd24b2697ced93f46a7e58e45ba3ff9a32e861807a23fa",
+        "replay": "d436118d4df2265a890a67ce15c99ef75bd11c22ef1117cd5c313f961ae219c1",
+        "replay_normals": "ae08ae677d8d9845d3b9c385a6b4f3df2a386a1f41d968a22cca8fdb0b3cc762",
+        "velocity": "5946cc4efaae613a31abd68fd9aa8a7ca404795568e8f49dd63122cc01a9de1c",
+        "reverse": "8d2b385261da42bf4b6afa155eae3e24e6124ae350d4e20cff5c799cf3cd1eff"
+      },
+      "triangles": 11528,
+      "x": [
+        7.5,
+        1.0,
+        -0.5,
+        1.8,
+        -1.2,
+        6.1,
+        4.8,
+        1.8,
+        24.0,
+        -37.0
+      ],
+      "segments": 48,
+      "vertices": 5764,
+      "split_normals": 6736,
+      "ms": {
+        "build_step": {
+          "first": 3.189602,
+          "warm": [
+            2.845785,
+            2.76314,
+            2.753766,
+            3.057524,
+            3.065145
+          ]
+        },
+        "capture": {
+          "first": 64.929687,
+          "warm": [
+            66.224317,
+            64.444638,
+            69.519127,
+            66.083004,
+            63.910293
+          ]
+        },
+        "replay": {
+          "first": 7.782848,
+          "warm": [
+            8.188969,
+            7.438139,
+            7.662386,
+            7.565921,
+            9.19936
+          ]
+        },
+        "normals": {
+          "first": 53.65956,
+          "warm": [
+            53.838839,
+            52.734928,
+            54.466124,
+            57.19976,
+            66.469641
+          ]
+        },
+        "velocity": {
+          "first": 23.510327,
+          "warm": [
+            17.046725,
+            17.454519,
+            16.307993,
+            18.72303,
+            16.360602
+          ]
+        },
+        "reverse": {
+          "first": 80.009761,
+          "warm": [
+            87.838994,
+            82.88448,
+            79.422888,
+            86.1386,
+            84.747828
+          ]
+        }
+      }
+    },
+    {
+      "curved": true,
+      "height_segments": 2,
+      "mesh_sha256": {
+        "positions": "0cc82eea7e6f67be3313d477a595ad73a911886509bf29ec33a53a724618b7dc",
+        "faces": "51cde26d144a7c10a9bd1460bca87a723236ffeec822f6a032e82efd90ca1702",
+        "normals": "a4eb4fa1128ba513ff8915177db60b1e1b69428d182e34e97855a0f2b76e8567",
+        "attrs": "2336008adfa6965cc06db8fb64c950ae3cb39e0a797d7462d87cdcd1f72bc129",
+        "replay": "9f53056cc6e033f05631f74e9893a2eb1c4259b026cfd8b2ac4e6fab9a862c40",
+        "replay_normals": "8a6790c8fac69ac21f82852e3e66de63949ca207375f34f2334a4111a938d03b",
+        "velocity": "119e9d0f8e043eccbe8f45caf9bb24cbd6375f5a3fc42795754ab12e034ea5fb",
+        "reverse": "53a02230885f198e79e7682f630ff22edc5173f9791393d1e80cc2000e578fa7"
+      },
+      "triangles": 12296,
+      "x": [
+        7.5,
+        1.0,
+        -0.5,
+        1.8,
+        -1.2,
+        6.1,
+        4.8,
+        1.8,
+        24.0,
+        -37.0
+      ],
+      "segments": 48,
+      "vertices": 6148,
+      "split_normals": 7120,
+      "ms": {
+        "build_step": {
+          "first": 3.135752,
+          "warm": [
+            2.814698,
+            3.219036,
+            2.978655,
+            3.023693,
+            3.477806
+          ]
+        },
+        "capture": {
+          "first": 73.834732,
+          "warm": [
+            67.697671,
+            68.663195,
+            73.177642,
+            94.49642,
+            81.929601
+          ]
+        },
+        "replay": {
+          "first": 17.973773,
+          "warm": [
+            9.03242,
+            8.668952,
+            9.108625,
+            8.47438,
+            9.632113
+          ]
+        },
+        "normals": {
+          "first": 55.327004,
+          "warm": [
+            57.497202,
+            54.830568,
+            54.976377,
+            55.812346,
+            59.276732
+          ]
+        },
+        "velocity": {
+          "first": 19.166439,
+          "warm": [
+            18.047043,
+            17.378426,
+            16.828038,
+            21.28641,
+            16.210067
+          ]
+        },
+        "reverse": {
+          "first": 86.227912,
+          "warm": [
+            84.162562,
+            90.434695,
+            85.664233,
+            81.586975,
+            75.203072
+          ]
+        }
+      }
+    },
+    {
+      "curved": true,
+      "height_segments": 4,
+      "mesh_sha256": {
+        "positions": "bd68383f2d5c71de03a4fc587f2922203c89099f0c7f8da9aa0483d880de635e",
+        "faces": "5689ffcd87dce559addd735ba3a2ea2d5509263a350bf1f1688f0c812c5a9de4",
+        "normals": "8b4be902311ca90b2780449214444e3bff6673bc75cfaf5c072e00df30e944d7",
+        "attrs": "0ba9632a7e508e2c508e689ff34c53fb2a90ce6e6c10ddfcf7840f1eb5524307",
+        "replay": "ea03116a78c630b25d2182c55462a6ef8e82beb263e631f45ab0e8583c1cac1b",
+        "replay_normals": "70bc04abd8d2181f03e310da4da7c4b4f8175899c092793e66bee2a4546bf3bc",
+        "velocity": "faee6c8ca7feec1c9a583927d6741be174fc7e756923dbac1130e5073e62ee08",
+        "reverse": "d3ba2352e89581d951a0677ba40257c4ec02503d78a4ee557a49d3e49b18d2cf"
+      },
+      "triangles": 13832,
+      "x": [
+        7.5,
+        1.0,
+        -0.5,
+        1.8,
+        -1.2,
+        6.1,
+        4.8,
+        1.8,
+        24.0,
+        -37.0
+      ],
+      "segments": 48,
+      "vertices": 6916,
+      "split_normals": 7888,
+      "ms": {
+        "build_step": {
+          "first": 3.573621,
+          "warm": [
+            2.820396,
+            2.923091,
+            2.923081,
+            3.140919,
+            3.18781
+          ]
+        },
+        "capture": {
+          "first": 70.593652,
+          "warm": [
+            68.700241,
+            68.088089,
+            71.565801,
+            74.885549,
+            68.972315
+          ]
+        },
+        "replay": {
+          "first": 8.538206,
+          "warm": [
+            7.741676,
+            8.8466,
+            7.837511,
+            8.737056,
+            7.639843
+          ]
+        },
+        "normals": {
+          "first": 52.233447,
+          "warm": [
+            51.017136,
+            53.086191,
+            56.124546,
+            52.625938,
+            54.496203
+          ]
+        },
+        "velocity": {
+          "first": 16.640295,
+          "warm": [
+            17.144324,
+            15.816535,
+            16.030257,
+            16.679163,
+            17.205075
+          ]
+        },
+        "reverse": {
+          "first": 78.819116,
+          "warm": [
+            80.287777,
+            79.63181,
+            81.55133,
+            87.109842,
+            83.932468
+          ]
+        }
+      }
+    }
+  ],
+  "peak_rss_kib": 680160
+}

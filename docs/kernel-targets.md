@@ -1,4 +1,4 @@
-# Kernel development targets v1.21
+# Kernel development targets v1.22
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -33,6 +33,8 @@ Version 1.20 records the partial narrow-gap result, adds a confirmation
 protocol and defines the single-bore wall subdivision checks.
 Version 1.21 records the clearance-aware diagonal study and a new
 discretization boundary exposed by the independent confirmation.
+Version 1.22 records the single-bore results and specifies further
+checks at the two-bore cost boundary.
 
 ## What counts as success
 
@@ -487,8 +489,25 @@ the generator before changing the code and reserve seed 627841
 for another 16 stocks under the same protocol. Treat seeds 516293
 and 934817 as regressions.
 
-Prioritize the [single-bore wall rows](#single-bore-wall-rows-through-flat-stock)
-next. The current change of subdivision affects both tested
-row counts above one in the zero-lift development set.
-Report any changed single-bore study fields explicitly. Preserve
-the multi-opening results, including the known cost boundary.
+The [single-bore study](results/bore-rows.md) passed all 24 published
+and 144 independent checks, including two and four height segments.
+Retain those cases and both signs of every control edit. Compare
+with the new [historical reports](results/bore-rows/regressions.json)
+where the intentional wall subdivision changed mesh counts.
+
+Next test both cutting orders and the exact half steps 132.5/64
+and 38.5/64 mm on the published large and small radius cases. Include
+offsets of ±2e-6 mm and ±2e-5 mm around the half steps, scaled with
+the model. Test 0.5×, 1× and 2×, with zero and original rotations.
+Use a 24-segment grid, central differences at the two existing steps
+scaled with the stock, and require the same topology, triangle and
+normal indices across each stencil. Require positive oriented area,
+fresh and frozen agreement within 1e-7 per component, and relative
+error below 1% for the radius derivative of volume against the
+integral reference. Bound the discrepancy between each central
+difference and the native derivative by 1e-6 times the absolute
+reference derivative. Record the minimum area and comparisons
+between scales separately. Keep the earlier 48-segment accuracy
+requirements, new confirmation, native diagnostics and complete
+regression checks. Report any sampled layout switches outside the
+stencils separately.

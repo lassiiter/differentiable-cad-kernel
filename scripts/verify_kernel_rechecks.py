@@ -12,7 +12,7 @@ def compare(directory, name, record, expected, source=None, output=None):
     path = directory / (name+".json")
     raw = path.read_bytes()
     actual = json.loads(raw)
-    header = {k: actual[k] for k in ("revision", "sha256", "extension_sha256", "peak_rss_kib")
+    header = {k: actual[k] for k in ("revision", "sha256", "extension_sha256", "native_sha256", "peak_rss_kib")
               if k in record["header"] and k in actual}
     expected.update(header)
     changes = {}

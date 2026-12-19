@@ -22,6 +22,18 @@ def check(folder):
     require(len(published) == 18, "incomplete paired controls")
     for old, new in zip(read(baseline), published, strict=True):
         label = old["stock"], old["tools"]
+        if label == ("raised", "C"):
+            # The default two height segments add one 384-station row
+            # on the curved wall as well as on the flat control.
+            for level in ("24", "48"):
+                a, b = old[level], new[level]
+                require(b["vertices"] == a["vertices"]+384 and b["triangles"] == a["triangles"]+768,
+                        (label, level, "wall subdivision"))
+                for field in ("gradient", "gradient_rel"):
+                    require(max(abs(u-v) for u, v in zip(a[field], b[field], strict=True)) < 1e-9,
+                            (label, level, field))
+                require(abs(a["mesh_rel"]-b["mesh_rel"]) < 1e-12, (label, level, "volume"))
+                a.update({k: b[k] for k in ("vertices", "triangles", "gradient", "gradient_rel", "mesh_rel")})
         if label not in (("flat", "CC"), ("raised", "CC")):
             require(new == old, f"control changed at {label}")
             continue

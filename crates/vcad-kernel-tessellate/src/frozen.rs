@@ -917,6 +917,7 @@ impl RingRay {
 /// the topology signature of the B-rep the plan was captured from.
 #[derive(Debug, Clone)]
 pub struct FrozenPlan {
+    axial_grid: Option<crate::axial_grid::Grid>,
     /// Signature of the capture-time B-rep; enforced on every evaluation.
     pub signature: TopologySignature,
     /// Per-node recompute recipes.
@@ -2007,12 +2008,67 @@ fn capture_plan_inner(
     let ci = canonical_index(brep);
     let signature = signature_with_index(brep, &ci);
 
-    let split = split_torus_frames(brep);
     let mut face_frames: Vec<FaceFrame> = ci
         .faces
         .iter()
         .map(|&fid| face_frame(brep.geometry.surfaces[topo.faces[fid].surface_index].as_ref()))
         .collect();
+    if let Some((chart, wall, cap)) =
+        vcad_kernel_primitives::AxialTorus::from_solid(topo, &brep.geometry)
+    {
+        let grid = crate::axial_grid::Grid::new(chart, params);
+        if !grid.resolved {
+            return Err(FrozenError::UnsupportedFace {
+                reason: "axial torus too close to tangency for reliable mesh derivatives",
+            });
+        }
+        let slot = |face| {
+            ci.faces.iter().position(|&id| id == face)
+                .map(|i| i as u32).ok_or(FrozenError::RecipeOutOfRange)
+        };
+        let (wall, cap) = (slot(wall)?, slot(cap)?);
+        face_frames[wall as usize] = FaceFrame::Other;
+        let (nodes, base_positions) = grid.samples(chart).map(|(uv, fraction)| {
+            let recipe = NodeRecipe::AxialTorus { face: wall, uv, fraction };
+            (recipe, chart.wall.evaluate(uv))
+        }).unzip();
+        // Positions are shared. Normals split at each rim.
+        let count = grid.len();
+        let n = grid.columns;
+        let corners = (0..count).map(|i| (i, wall))
+            .chain((0..n).chain(count - n..count).map(|i| (i, cap))).collect();
+        let mut triangles = Vec::with_capacity(2 * count as usize);
+        let mut attr_triangles = Vec::with_capacity(triangles.capacity());
+        let mut triangle_faces = Vec::with_capacity(triangles.capacity());
+        for (tri, planar) in grid.triangles() {
+            triangles.push(tri);
+            triangle_faces.push(if planar { cap } else { wall });
+            attr_triangles.push(if planar {
+                tri.map(|i| if i < n { count + i } else { i + 2 * n })
+            } else {
+                tri
+            });
+        }
+        return Ok(FrozenPlan {
+            axial_grid: Some(grid),
+            opening_directions: HashMap::new(),
+            ring_rays: Vec::new(),
+            cone_rays: Vec::new(),
+            rim_samples: Vec::new(),
+            signature,
+            nodes,
+            disk_rims: Vec::new(),
+            material_strips: vec![false; ci.faces.len()],
+            face_frames,
+            base_positions,
+            triangles,
+            corners,
+            patch_uv: Vec::new(),
+            attr_triangles,
+            triangle_faces,
+        });
+    }
+    let split = split_torus_frames(brep);
     let mut nodes: Vec<NodeRecipe> = Vec::new();
     let mut base_positions: Vec<Point3> = Vec::new();
     let mut node_kinds: Vec<SurfaceKind> = Vec::new();
@@ -2527,25 +2583,12 @@ fn capture_plan_inner(
             disk_rims.push(diameter.map_or(rim, |r| r.inputs[..2].to_vec()));
         }
     }
-    // The annulus consists solely of shared rim nodes. Give every
-    // node one material law, including the meridian seam at u = 0.
-    if let Some((chart, wall, _)) = vcad_kernel_primitives::AxialTorus::from_solid(topo, &brep.geometry) {
-        let face = ci.faces.iter().position(|&id| id == wall).ok_or(FrozenError::RecipeOutOfRange)? as u32;
-        for (recipe, p) in nodes.iter_mut().zip(&base_positions) {
-            let (u, v) = crate::torus_uv(chart.wall, p);
-            let delta = v - chart.middle;
-            let fraction = delta.sin().atan2(delta.cos()) / chart.half_angle;
-            if !fraction.is_finite() || fraction.abs() > 1. + 1e-7 {
-                return Err(FrozenError::RecipeOutOfRange);
-            }
-            *recipe = NodeRecipe::AxialTorus { face, uv: Point2::new(u, v), fraction };
-        }
-    }
     let opening_directions = ci.faces.iter().enumerate().filter_map(|(i, &id)| {
         let (_, y) = opening_meridian(brep, topo.faces[id].surface_index)?;
         Some((i as u32, y))
     }).collect();
     Ok(FrozenPlan {
+        axial_grid: None,
         opening_directions,
         ring_rays,
         cone_rays,
@@ -2792,6 +2835,14 @@ fn evaluate_plan_impl(
     };
 
     let section = vcad_kernel_primitives::AxialTorus::from_solid(topo, &brep.geometry);
+    if let Some(grid) = plan.axial_grid {
+        let (chart, _, _) = section.ok_or(FrozenError::RecipeOutOfRange)?;
+        if crate::axial_grid::Grid::with_columns(chart, grid.columns) != grid {
+            return Err(FrozenError::UnsupportedFace {
+                reason: "axial torus refinement changed, recapture the tessellation",
+            });
+        }
+    }
     let mut positions = Vec::with_capacity(plan.nodes.len());
     for (i, recipe) in plan.nodes.iter().enumerate() {
         let anchor = plan.base_positions[i];

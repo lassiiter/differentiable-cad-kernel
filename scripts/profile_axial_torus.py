@@ -1,5 +1,6 @@
 """Measure CPU costs on the fixed development cut, with all samples in milliseconds."""
 
+import argparse
 import hashlib
 import json
 import os
@@ -7,7 +8,6 @@ from pathlib import Path
 import platform
 import resource
 import subprocess
-import sys
 import time
 
 import numpy as np
@@ -48,12 +48,23 @@ def profile(x, n):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--near-contact", action="store_true")
+    args = parser.parse_args()
     x = [5., 2., .4, 35., -25.]
+    if args.near_contact:
+        rows = []
+        for gap in (1., .1, .01, .001):
+            point = [5., 2., 2.-gap, 35., -25.]
+            rows.append(dict(x=point, **profile(point, 64)))
+    else:
+        rows = [dict(x=x, **profile(x, n)) for n in (16, 32, 64, 128)]
     data = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                 sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
-                python=platform.python_version(), system=platform.platform(), x=x,
+                python=platform.python_version(), system=platform.platform(),
                 threads={k: os.environ.get(k) for k in
                          ("RAYON_NUM_THREADS", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS")},
-                rows=[profile(x, n) for n in (16, 32, 64, 128)],
+                rows=rows,
                 peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
-    Path(sys.argv[1]).write_text(json.dumps(data, indent=2, allow_nan=False)+"\n")
+    args.output.write_text(json.dumps(data, indent=2, allow_nan=False)+"\n")

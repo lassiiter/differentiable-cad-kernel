@@ -640,7 +640,13 @@ pub fn tessellate_brep_by_face(
     for face_id in brep.topology.solid_faces(brep.solid_id) {
         let surface = &brep.geometry.surfaces[brep.topology.faces[face_id].surface_index];
         let kind = surface.surface_type();
-        let face_mesh = tessellate_face(&brep.topology, &brep.geometry, face_id, params);
+        let face_mesh = if kind == SurfaceKind::Plane
+            && vcad_kernel_primitives::AxialTorus::from_solid(&brep.topology, &brep.geometry).is_some()
+        {
+            tessellate_degenerate_cap(brep, face_id, params, false, None)
+        } else {
+            tessellate_face(&brep.topology, &brep.geometry, face_id, params)
+        };
         out.push((face_id, kind, face_mesh));
     }
     out
@@ -651,6 +657,9 @@ pub fn tessellate_brep_by_face(
 /// retained for internal use by paths that don't need the post-weld
 /// fill (e.g. intermediate meshes produced during boolean operations).
 pub fn tessellate_solid(brep: &BRepSolid, params: &TessellationParams) -> TriangleMesh {
+    if let Some(mesh) = axial_grid::mesh(brep, params) {
+        return mesh;
+    }
     let mut mesh = TriangleMesh::new();
     let mut interiors = Vec::new();
     for face_id in brep.topology.solid_faces(brep.solid_id) {
@@ -8616,10 +8625,8 @@ fn toroidal_face_grid(
         n_circ
     };
     let (n_u, n_v) = if let Some((chart, _, _)) = section {
-        // Match the cap azimuths and keep the material row count fixed
-        // across small height changes, including exactly half a tube.
-        let n = params.circle_segments_for_radius(chart.wall.major_radius + chart.wall.minor_radius);
-        (n as usize, n as usize)
+        let grid = axial_grid::Grid::new(chart, params);
+        (grid.columns as usize, grid.rows as usize)
     } else {
         (((n_circ as f64 * u_frac).ceil() as usize).max(2),
          ((n_circ as f64 * v_frac).ceil() as usize).max(2))
@@ -9669,6 +9676,7 @@ fn refine_patch_grid(
     false
 }
 
+mod axial_grid;
 mod cone_strip;
 mod opening;
 mod periodic;
@@ -10388,6 +10396,9 @@ fn refine_cap_interior(mesh: &mut TriangleMesh, segments: u32) {
 /// [`tessellate_brep`] with explicit parameters — e.g. a chord tolerance, so
 /// a large cylinder isn't drawn as a visible 32-gon.
 pub fn tessellate_brep_with(brep: &BRepSolid, params: TessellationParams) -> TriangleMesh {
+    if let Some(mesh) = axial_grid::mesh(brep, &params) {
+        return mesh;
+    }
     // Resolve shared boundaries to one count. A closed circle can
     // contribute just one seam vertex, so the vertex bounds alone
     // can underestimate its diameter or even collapse to a point.

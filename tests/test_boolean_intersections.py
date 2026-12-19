@@ -228,3 +228,19 @@ def test_axial_difference_tool_motion_and_edit(above, tmp_path):
     # Moving the tool past the torus removes both rims.
     with pytest.raises(dc.TopologyChangedError):
         p.forward(edit.new_tensor([3.*sign]), circle_segments=64, expected_signature=meta.signature)
+
+
+@pytest.mark.parametrize("height", [1.99999, -1.99])
+def test_thin_axial_remnant_volume_and_gradient(height):
+    m = dc.Model()
+    h = m.param("h", height)
+    p = m.compile(m.torus(5, 2) - m.cube(30, 30, 20).translate(-15, -15, h-20))
+    theta = p.initial_theta(dtype=torch.float64, requires_grad=True)
+    v, f, _ = p.forward(theta, circle_segments=64, mesh_dtype=torch.float64)
+    a, b, c = v[f.long()].unbind(1)
+    volume = (a * torch.cross(b, c, dim=1)).sum() / 6
+    grad, = torch.autograd.grad(volume, theta)
+    alpha = math.acos(height / 2)
+    expected = 40 * math.pi * (alpha - math.sin(2*alpha)/2)
+    assert volume.item() == pytest.approx(expected, rel=0.01, abs=0)
+    assert grad.item() == pytest.approx(-20*math.pi*math.sqrt(4-height**2), rel=0.01)

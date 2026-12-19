@@ -1,0 +1,431 @@
+{
+  "revision": "471177a2aec01f6479fb70b3fbf5f09d7be69b98",
+  "sha256": "0e3a788827baa3689433b866b868e3f363520cc30b0273cf8727e8542c47db19",
+  "source_sha256": "7139ac4c306a48f8b5a8d8d31c69693dd9e407f2ab7a161622b9097dd09ce49a",
+  "rows": [
+    {
+      "id": 3,
+      "segments": 24,
+      "base": {
+        "rounded_min_projected_mm2": 7.830111165936065e-06,
+        "nonpositive": 0,
+        "worst_slot": 1403
+      },
+      "edits": [
+        {
+          "parameter": 17,
+          "delta": 5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 7.805391854742699e-06,
+          "nonpositive": 0,
+          "worst_slot": 1403,
+          "slots": [],
+          "original": [],
+          "edited": []
+        },
+        {
+          "parameter": 18,
+          "delta": -5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 7.815503608257607e-06,
+          "nonpositive": 0,
+          "worst_slot": 1403,
+          "slots": [],
+          "original": [],
+          "edited": []
+        },
+        {
+          "parameter": 19,
+          "delta": -5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 7.858709160686283e-06,
+          "nonpositive": 0,
+          "worst_slot": 1403,
+          "slots": [],
+          "original": [],
+          "edited": []
+        },
+        {
+          "parameter": 20,
+          "delta": -5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 7.686349938558776e-06,
+          "nonpositive": 0,
+          "worst_slot": 1403,
+          "slots": [],
+          "original": [],
+          "edited": []
+        },
+        {
+          "parameter": 22,
+          "delta": 5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 7.799255762301384e-06,
+          "nonpositive": 0,
+          "worst_slot": 1403,
+          "slots": [],
+          "original": [],
+          "edited": []
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": 3,
+      "segments": 48,
+      "base": {
+        "rounded_min_projected_mm2": 7.830111165936065e-06,
+        "nonpositive": 0,
+        "worst_slot": 1403
+      },
+      "edits": [
+        {
+          "parameter": 17,
+          "delta": 5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 7.805391854742699e-06,
+          "nonpositive": 0,
+          "worst_slot": 1403,
+          "slots": [],
+          "original": [],
+          "edited": []
+        },
+        {
+          "parameter": 18,
+          "delta": -5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 7.815503608257607e-06,
+          "nonpositive": 0,
+          "worst_slot": 1403,
+          "slots": [],
+          "original": [],
+          "edited": []
+        },
+        {
+          "parameter": 19,
+          "delta": -5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 7.858709160686283e-06,
+          "nonpositive": 0,
+          "worst_slot": 1403,
+          "slots": [],
+          "original": [],
+          "edited": []
+        },
+        {
+          "parameter": 20,
+          "delta": -5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 7.686349938558776e-06,
+          "nonpositive": 0,
+          "worst_slot": 1403,
+          "slots": [],
+          "original": [],
+          "edited": []
+        },
+        {
+          "parameter": 22,
+          "delta": 5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 7.799255762301384e-06,
+          "nonpositive": 0,
+          "worst_slot": 1403,
+          "slots": [],
+          "original": [],
+          "edited": []
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": 6,
+      "segments": 24,
+      "base": {
+        "rounded_min_projected_mm2": 9.896129688932998e-08,
+        "nonpositive": 0,
+        "worst_slot": 1720
+      },
+      "edits": [
+        {
+          "parameter": 11,
+          "delta": 5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 8.451891711209712e-08,
+          "nonpositive": 0,
+          "worst_slot": 1432,
+          "slots": [],
+          "original": [],
+          "edited": []
+        },
+        {
+          "parameter": 11,
+          "delta": 1e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 9.896129688932998e-08,
+          "nonpositive": 0,
+          "worst_slot": 1720,
+          "slots": [],
+          "original": [],
+          "edited": []
+        },
+        {
+          "parameter": 12,
+          "delta": -5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 9.896129688932998e-08,
+          "nonpositive": 0,
+          "worst_slot": 1720,
+          "slots": [],
+          "original": [],
+          "edited": []
+        },
+        {
+          "parameter": 12,
+          "delta": -1e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 9.896129688932998e-08,
+          "nonpositive": 0,
+          "worst_slot": 1720,
+          "slots": [],
+          "original": [],
+          "edited": []
+        },
+        {
+          "parameter": 13,
+          "delta": -5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 9.896129688932998e-08,
+          "nonpositive": 0,
+          "worst_slot": 1720,
+          "slots": [],
+          "original": [],
+          "edited": []
+        },
+        {
+          "parameter": 13,
+          "delta": -1e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 9.896129688932998e-08,
+          "nonpositive": 0,
+          "worst_slot": 1720,
+          "slots": [],
+          "original": [],
+          "edited": []
+        },
+        {
+          "parameter": 20,
+          "delta": -5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 7.52707258567206e-08,
+          "nonpositive": 0,
+          "worst_slot": 5683,
+          "slots": [],
+          "original": [],
+          "edited": []
+        },
+        {
+          "parameter": 20,
+          "delta": -1e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 9.541926619163409e-08,
+          "nonpositive": 0,
+          "worst_slot": 5683,
+          "slots": [],
+          "original": [],
+          "edited": []
+        },
+        {
+          "parameter": 21,
+          "delta": 5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 9.896129688932998e-08,
+          "nonpositive": 0,
+          "worst_slot": 1720,
+          "slots": [],
+          "original": [],
+          "edited": []
+        },
+        {
+          "parameter": 22,
+          "delta": -5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 9.896129688932998e-08,
+          "nonpositive": 0,
+          "worst_slot": 1720,
+          "slots": [],
+          "original": [],
+          "edited": []
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": 6,
+      "segments": 48,
+      "base": {
+        "rounded_min_projected_mm2": 9.896129688932998e-08,
+        "nonpositive": 0,
+        "worst_slot": 1720
+      },
+      "edits": [
+        {
+          "parameter": 11,
+          "delta": 5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 8.451891711209712e-08,
+          "nonpositive": 0,
+          "worst_slot": 1432,
+          "slots": [],
+          "original": [],
+          "edited": []
+        },
+        {
+          "parameter": 11,
+          "delta": 1e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 9.896129688932998e-08,
+          "nonpositive": 0,
+          "worst_slot": 1720,
+          "slots": [],
+          "original": [],
+          "edited": []
+        },
+        {
+          "parameter": 12,
+          "delta": -5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 9.896129688932998e-08,
+          "nonpositive": 0,
+          "worst_slot": 1720,
+          "slots": [],
+          "original": [],
+          "edited": []
+        },
+        {
+          "parameter": 12,
+          "delta": -1e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 9.896129688932998e-08,
+          "nonpositive": 0,
+          "worst_slot": 1720,
+          "slots": [],
+          "original": [],
+          "edited": []
+        },
+        {
+          "parameter": 13,
+          "delta": -5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 9.896129688932998e-08,
+          "nonpositive": 0,
+          "worst_slot": 1720,
+          "slots": [],
+          "original": [],
+          "edited": []
+        },
+        {
+          "parameter": 13,
+          "delta": -1e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 9.896129688932998e-08,
+          "nonpositive": 0,
+          "worst_slot": 1720,
+          "slots": [],
+          "original": [],
+          "edited": []
+        },
+        {
+          "parameter": 20,
+          "delta": -5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 7.52707258567206e-08,
+          "nonpositive": 0,
+          "worst_slot": 8955,
+          "slots": [],
+          "original": [],
+          "edited": []
+        },
+        {
+          "parameter": 20,
+          "delta": -1e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 9.541926619163409e-08,
+          "nonpositive": 0,
+          "worst_slot": 8955,
+          "slots": [],
+          "original": [],
+          "edited": []
+        },
+        {
+          "parameter": 21,
+          "delta": 5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 9.896129688932998e-08,
+          "nonpositive": 0,
+          "worst_slot": 1720,
+          "slots": [],
+          "original": [],
+          "edited": []
+        },
+        {
+          "parameter": 22,
+          "delta": -5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 9.896129688932998e-08,
+          "nonpositive": 0,
+          "worst_slot": 1720,
+          "slots": [],
+          "original": [],
+          "edited": []
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": 15,
+      "segments": 24,
+      "base": {
+        "rounded_min_projected_mm2": 9.881737273530564e-08,
+        "nonpositive": 0,
+        "worst_slot": 2203
+      },
+      "edits": [
+        {
+          "parameter": 16,
+          "delta": 5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 7.78884767402024e-08,
+          "nonpositive": 0,
+          "worst_slot": 1400,
+          "slots": [],
+          "original": [],
+          "edited": []
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": 15,
+      "segments": 48,
+      "base": {
+        "rounded_min_projected_mm2": 9.881737273530564e-08,
+        "nonpositive": 0,
+        "worst_slot": 2203
+      },
+      "edits": [
+        {
+          "parameter": 16,
+          "delta": 5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 7.78884767402024e-08,
+          "nonpositive": 0,
+          "worst_slot": 1400,
+          "slots": [],
+          "original": [],
+          "edited": []
+        }
+      ],
+      "ok": true
+    }
+  ]
+}

@@ -1,0 +1,165 @@
+{
+  "revision": "471177a2aec01f6479fb70b3fbf5f09d7be69b98",
+  "sha256": "0e3a788827baa3689433b866b868e3f363520cc30b0273cf8727e8542c47db19",
+  "source_sha256": "8878efcc2011a2c23c1ff8e6b232a78266254d3072b5bce1cc75d639050961c5",
+  "rows": [
+    {
+      "id": 9,
+      "segments": 24,
+      "base": {
+        "rounded_min_projected_mm2": 1.5631781086100374e-05,
+        "nonpositive": 0,
+        "worst_slot": 2117
+      },
+      "edits": [
+        {
+          "parameter": 7,
+          "delta": -5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 1.5631781086100374e-05,
+          "nonpositive": 0,
+          "worst_slot": 2117,
+          "slots": [],
+          "original": [],
+          "edited": []
+        },
+        {
+          "parameter": 16,
+          "delta": -5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 1.5631781086100374e-05,
+          "nonpositive": 0,
+          "worst_slot": 2117,
+          "slots": [],
+          "original": [],
+          "edited": []
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": 9,
+      "segments": 48,
+      "base": {
+        "rounded_min_projected_mm2": 1.5631781086100374e-05,
+        "nonpositive": 0,
+        "worst_slot": 2117
+      },
+      "edits": [
+        {
+          "parameter": 7,
+          "delta": -5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 1.5631781086100374e-05,
+          "nonpositive": 0,
+          "worst_slot": 2117,
+          "slots": [],
+          "original": [],
+          "edited": []
+        },
+        {
+          "parameter": 16,
+          "delta": -5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 1.5631781086100374e-05,
+          "nonpositive": 0,
+          "worst_slot": 2117,
+          "slots": [],
+          "original": [],
+          "edited": []
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": 11,
+      "segments": 24,
+      "base": {
+        "rounded_min_projected_mm2": 1.552075627715892e-05,
+        "nonpositive": 0,
+        "worst_slot": 1425
+      },
+      "edits": [
+        {
+          "parameter": 15,
+          "delta": 5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 1.5394804257294658e-05,
+          "nonpositive": 0,
+          "worst_slot": 1425,
+          "slots": [],
+          "original": [],
+          "edited": []
+        },
+        {
+          "parameter": 16,
+          "delta": 5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 1.5401424667591437e-05,
+          "nonpositive": 0,
+          "worst_slot": 1425,
+          "slots": [],
+          "original": [],
+          "edited": []
+        },
+        {
+          "parameter": 6,
+          "delta": -5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 1.552075627715892e-05,
+          "nonpositive": 0,
+          "worst_slot": 1425,
+          "slots": [],
+          "original": [],
+          "edited": []
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": 11,
+      "segments": 48,
+      "base": {
+        "rounded_min_projected_mm2": 1.552075627715892e-05,
+        "nonpositive": 0,
+        "worst_slot": 1425
+      },
+      "edits": [
+        {
+          "parameter": 15,
+          "delta": 5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 1.5394804257294658e-05,
+          "nonpositive": 0,
+          "worst_slot": 1425,
+          "slots": [],
+          "original": [],
+          "edited": []
+        },
+        {
+          "parameter": 16,
+          "delta": 5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 1.5401424667591437e-05,
+          "nonpositive": 0,
+          "worst_slot": 1425,
+          "slots": [],
+          "original": [],
+          "edited": []
+        },
+        {
+          "parameter": 6,
+          "delta": -5e-06,
+          "same_layout": true,
+          "rounded_min_projected_mm2": 1.552075627715892e-05,
+          "nonpositive": 0,
+          "worst_slot": 1425,
+          "slots": [],
+          "original": [],
+          "edited": []
+        }
+      ],
+      "ok": true
+    }
+  ]
+}

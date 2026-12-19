@@ -1,0 +1,38 @@
+{
+  "protocol": "4315043b6c814b061cc5987fb455f4c7c107ab24",
+  "first_protocol": "6565c5fb2a365d3ba204c6984fb767847e7d3c94",
+  "previous": {
+    "revision": "56b7eb2b8ae250211e2f1cf0ecfbf84724e60eda",
+    "sha256": "23a26c8b0172158b4fb096bc147fe05231c31949b2422354485a817761f4241f"
+  },
+  "initial": {
+    "revision": "237a559a2f6e922e34823733bbb249e11bac901b",
+    "sha256": "a9c17fedd16d3636e4d3d27c94222c3230195c3a6917ba9ac3cc41be2d9e47dd",
+    "native_sha256": "5f778a14707c3a2a9865876fb9b7459032c1a0c8b65646e2fe44ee4315e1d5f4"
+  },
+  "extension": "python/dcad/_dcad.abi3.so",
+  "revision": "471177a2aec01f6479fb70b3fbf5f09d7be69b98",
+  "sha256": "0e3a788827baa3689433b866b868e3f363520cc30b0273cf8727e8542c47db19",
+  "native_sha256": "91d6da6e93bccc84ca279c74dc34efc23f5958b737e98f808379203cd74d608f",
+  "rust": {
+    "passed": 1157,
+    "failed": 0,
+    "ignored": 4
+  },
+  "ignored": [
+    "tests::diag_porkchop_boundary_edges",
+    "tests::diag_porkchop_fillet_trace",
+    "occt_void_reference_files",
+    "flywheel_hits_target_inertia_with_less_mass"
+  ],
+  "python": {
+    "summary": "276 passed, 5 skipped in 46.22s",
+    "skipped": [
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required"
+    ]
+  }
+}

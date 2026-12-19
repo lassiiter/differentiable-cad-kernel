@@ -20,20 +20,20 @@ from validate_opening_replay import valid
 from verify_kernel_rechecks import verify
 
 
-def study(folder, name, mode, reserved=False, shard=(0, 1)):
+def study(folder, name, mode, reserved=False, shard=(0, 1), seed=SEED):
     path = folder/(name+".json")
     data = load(path)
     require(data["mode"] == mode and data["shard"] == list(shard)
-            and data["seed"] == (SEED if reserved else None), path)
-    for r, case in zip(data["rows"], inputs(mode, reserved, shard), strict=True):
+            and data["seed"] == (seed if reserved else None), path)
+    for r, case in zip(data["rows"], inputs(mode, reserved, shard, seed), strict=True):
         require(matches(r, case), (name, case))
         yield r
 
 
-def geometry(folder, name, reserved=False):
+def geometry(folder, name, reserved=False, *, seed=SEED):
     before = name == "before"
     accepted, measures, cosines = [], [], []
-    for r in study(folder, name, "static", reserved):
+    for r in study(folder, name, "static", reserved, seed=seed):
         x = np.array(r["x"])
         count = len(r["order"])
         key = r["group"], r["id"]
@@ -78,9 +78,9 @@ def geometry(folder, name, reserved=False):
           "STEP volume, centroid, mesh volume, scaled gradient, pose maxima", [max(q) for q in zip(*measures)])
 
 
-def controls(folder, suffix, reserved):
+def controls(folder, suffix, reserved, *, seed=SEED):
     count = 0
-    for row in study(folder, "controls"+suffix, "controls", reserved):
+    for row in study(folder, "controls"+suffix, "controls", reserved, seed=seed):
         require(row["ok"], row["id"])
         for q, pair in zip(row["contacts"], pairs(row), strict=True):
             last = max(pair, key=row["order"].index)
@@ -130,12 +130,13 @@ def switches(folder):
     return changes
 
 
-def motion(folder, reserved, failures=()):
-    runs = [("motion-reserved", (0, 1))] if reserved else [(f"motion-{j}", (j, 3)) for j in range(3)]
+def motion(folder, reserved, failures=(), *, seed=SEED, label="reserved", rounded=False):
+    runs = [("motion-"+label, (0, 1))] if reserved else [(f"motion-{j}", (j, 3)) for j in range(3)]
     errors, replay = [], []
+    cosines = []
     changes = set()
     for name, shard in runs:
-        for r in study(folder, name, "motion", reserved, shard):
+        for r in study(folder, name, "motion", reserved, shard, seed):
             key = name, r["group"], r["id"], r["segments"]
             require(valid(r["base"]) and analytical(r["seeding"]), key)
             require(r["ok"] == all(q["ok"] for q in r["probes"]), key)
@@ -145,6 +146,9 @@ def motion(folder, reserved, failures=()):
                     require(e["sign"] == sign and e["signature"] and e["same_layout"] == e["ok"]
                             and valid(e["mesh"]) and valid(e["replay"])
                             and max(e["position_mm"], e["normal"]) < 1e-7, (key, i, h, sign))
+                    if rounded:
+                        cosines.extend([e["rounded_cos"], e["rounded_replay_cos"]])
+                        require(all(0 < c <= 1+1e-12 for c in cosines[-2:]), (key, i, h, sign))
                     replay.append([e["position_mm"], e["normal"]])
                     if not e["same_layout"]:
                         changes.add((r["id"], r["segments"], i, sign*h))
@@ -155,7 +159,9 @@ def motion(folder, reserved, failures=()):
                         and all(0 <= e < 1e-6 for e in q["errors"].values()), key)
                 errors.append(max(q["errors"].values()))
     require(changes == set(failures), changes ^ set(failures))
-    print("motion", "reserved" if reserved else "original", len(errors), "/", len(replay)//2,
+    if rounded:
+        print("minimum rounded cosine", min(cosines))
+    print("motion", label if reserved else "original", len(errors), "/", len(replay)//2,
           "median, maximum", median(errors), max(errors), "signed edits", len(replay),
           "layout failures", len(changes), "maximum replay", [max(q) for q in zip(*replay)])
 

@@ -18,6 +18,7 @@ from validate_paired_squares import check
 
 SEED = 516293
 CONFIRMATION = 934817
+AUDIT = 627841
 
 
 def layouts(reserved, seed):
@@ -103,11 +104,15 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--reserved", action="store_true")
     mode.add_argument("--confirmation", action="store_true")
+    mode.add_argument("--audit", action="store_true")
     mode.add_argument("--native", action="store_true")
     mode.add_argument("--native-all", action="store_true")
+    mode.add_argument("--native-audit", action="store_true")
     args = parser.parse_args()
-    if args.native or args.native_all:
+    if args.native or args.native_all or args.native_audit:
         raise SystemExit(native(args.output, Path("target/release/examples/inspect_square_pair"),
-                                False, True, spacing=False, confirmation=args.native_all))
-    seed = CONFIRMATION if args.confirmation else SEED
-    raise SystemExit(int(not run(args.output, args.reserved or args.confirmation, True, layouts, seed, evaluate)))
+                                False, True, spacing=False, confirmation=args.native_all or args.native_audit,
+                                audit=args.native_audit))
+    seed = AUDIT if args.audit else CONFIRMATION if args.confirmation else SEED
+    reserved = args.reserved or args.confirmation or args.audit
+    raise SystemExit(int(not run(args.output, reserved, True, layouts, seed, evaluate)))

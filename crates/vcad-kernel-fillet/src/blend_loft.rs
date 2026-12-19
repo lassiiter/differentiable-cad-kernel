@@ -571,7 +571,8 @@ pub struct BlendOutcome {
     pub skipped: usize,
 }
 
-/// Apply a keyed blend to every edge matched by `query`, sequentially.
+/// Apply a keyed blend to matched edges. A constant box chamfer is
+/// constructed as one operation or skipped in full. For general lofts:
 ///
 /// Blends are independent per edge, so edges that share a vertex with an
 /// already-accepted edge are skipped (corner co-blending needs the miter
@@ -584,11 +585,31 @@ pub fn apply_edge_blend(
     query: &EdgeQuery,
     keys: &[BlendKey],
 ) -> (BRepSolid, BlendOutcome) {
+    let (result, outcome) = apply_edge_blend_checked(brep, query, keys);
+    (result.unwrap_or_else(|_| brep.clone()), outcome)
+}
+
+/// Like [`apply_edge_blend`], retaining geometric refusals on a box
+/// chamfer so callers can distinguish collapse from an empty selection.
+pub fn apply_edge_blend_checked(
+    brep: &BRepSolid,
+    query: &EdgeQuery,
+    keys: &[BlendKey],
+) -> (Result<BRepSolid, &'static str>, BlendOutcome) {
     let resolved = resolve_edge_query(brep, query);
     let mut outcome = BlendOutcome {
         matched: resolved.len(),
         ..Default::default()
     };
+
+    if let Some(result) = crate::box_chamfer::try_build(brep, query, keys, &resolved) {
+        if result.is_ok() {
+            outcome.blended = outcome.matched;
+        } else {
+            outcome.skipped = outcome.matched;
+        }
+        return (result, outcome);
+    }
 
     // Capture endpoint positions (in start→end order) before any rebuild.
     let edges = extract_edges(brep);
@@ -658,7 +679,7 @@ pub fn apply_edge_blend(
         }
     }
 
-    (current, outcome)
+    (Ok(current), outcome)
 }
 
 #[cfg(test)]

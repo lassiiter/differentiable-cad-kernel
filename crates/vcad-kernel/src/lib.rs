@@ -1269,9 +1269,16 @@ impl Solid {
             }
         }
 
-        let (blended, outcome) = vcad_kernel_fillet::apply_edge_blend(brep, query, keys);
+        let (blended, outcome) = vcad_kernel_fillet::apply_edge_blend_checked(brep, query, keys);
         report.requested = outcome.matched;
         report.applied = outcome.blended;
+        let blended = match blended {
+            Ok(body) => body,
+            Err(reason) => {
+                let e = decline(&mut report, BlendError::DoesNotFit(reason.into()));
+                return (Err(e), report);
+            }
+        };
         if outcome.matched == 0 {
             let e = decline(&mut report, BlendError::NoTargetEdges);
             return (Err(e), report);

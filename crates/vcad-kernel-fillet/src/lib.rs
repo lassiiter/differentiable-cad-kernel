@@ -10,6 +10,7 @@
 //! and general curved surfaces via NURBS rolling ball blend.
 
 mod blend_loft;
+mod box_chamfer;
 mod chamfer;
 mod closest_point;
 mod fillet_curved;
@@ -21,8 +22,9 @@ mod topology;
 mod trim;
 
 pub use blend_loft::{
-    apply_edge_blend, find_edge_near, loft_blend_edge, loft_blend_edge_keyed, resolve_edge_query,
-    BlendKey, BlendOutcome, BlendSection, EdgeQuery, ResolvedEdge,
+    apply_edge_blend, apply_edge_blend_checked, find_edge_near, loft_blend_edge,
+    loft_blend_edge_keyed, resolve_edge_query, BlendKey, BlendOutcome, BlendSection, EdgeQuery,
+    ResolvedEdge,
 };
 pub use chamfer::{chamfer_all_edges, chamfer_all_edges_checked};
 pub use closest_point::closest_point_uv;

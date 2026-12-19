@@ -3,34 +3,35 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.50 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.51 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 50](joined-gradients.md), kernel `910f4c66`,
-baseline `f6add336`. The opt-in Rust plan differentiates
-six tool parameters at 384 positions and 1,152 wall corners.
-All 5,568 mesh directions passed at base and edited settings.
-All 5,568 signed guards passed. Ordinary differences missed
-968 of 2,784 probes per state and resolution. Public exact
-mode still refuses joined openings. See [reproduction](joined-gradients.md#reproduction)
-and [suites](joined-gradients/suites.json). Run
-`python scripts/check_joined_gradients.py docs/results/joined-gradients`.
+[Round 51](joined-placement.md), kernel `cfe290cb`, baseline
+`e9cbc490`. The opt-in Rust plan differentiates six tool inputs
+and five placement inputs. All 10,208 directions passed. Anchoring
+outer fillet samples to shared endpoints restored fresh vertex
+agreement on 116 of 232 programs. All 928 states now match, with
+five fresh layout changes per resolution after the edit. Eight
+archived predictions of a layout change on larger rotations no
+longer reproduce. All safety decisions agree. Public exact mode
+still refuses joined openings. See [reproduction](joined-placement.md#reproduction)
+and [suites](joined-placement/suites.json). Run
+`python scripts/check_joined_placement.py docs/results/joined-placement`.
 
 ## Next milestone
 
-1. Add [rigid placement derivatives](../kernel-targets.md#rigid-motion-of-the-retained-joined-mesh)
-   to the [guarded motion map](../../crates/vcad-kernel/src/joined_replay/motion.rs).
-   The current plan binds fixed pose. Moving stations have
-   double precision but static positions are widened f32.
-   Preserve actual output orientation and stale sample checks.
-2. Then address stock dimensions, edge rounds and solver
-   integration. Retain the public refusal until all geometry,
-   motion and compatibility gates pass. Keep 364877 unused
-   until the committed integrated candidate.
+1. Implement [joined stock motion](../kernel-targets.md#joined-stock-motion).
+   Expand the [stock screen](joined-placement.md#stock-boundary-for-the-next-round)
+   to both drill orders and measure material correspondence on
+   both sides of the sag threshold. Bind stock construction in
+   [the plan](../../crates/vcad-kernel/src/joined_replay.rs).
+2. Then integrate with solver capture and rollback. Retain the
+   public refusal until geometry, motion and compatibility gates
+   pass. Keep 364877 unused until the committed integrated candidate.
 3. Track explicit material correspondence for more general
    surfaces and Boolean features. The line prism flag relies
    on intact plane order and origin motion. Do not infer it
@@ -52,6 +53,9 @@ and [suites](joined-gradients/suites.json). Run
 
 ## Earlier results
 
+- [Round 50](joined-gradients.md), kernel `910f4c66`, passed all
+  5,568 tool directions. Ordinary differences missed 968 of 2,784
+  probes per state and resolution near contact.
 - [Round 49](joined-replay.md), kernel `1b20a8c4`, retained
   5,568 indexed edits and refused all 122 known inversions.
   Rounding residuals exceeded the slope target on 2,112 pairs.

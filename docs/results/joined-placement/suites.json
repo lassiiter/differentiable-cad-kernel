@@ -1,0 +1,101 @@
+{
+  "kernel": "cfe290cbf0bb87478d8db6b60df853b31bff8a08",
+  "baseline": "e9cbc490b7e03a0a2b215f1329b954d39824907d",
+  "first": "103135164f73fc6bacdeea2269c2106f41807311",
+  "extension": "python/dcad/_dcad.abi3.so",
+  "sha256": "15d52cef9f19e31d557e762e4cd3f30f362bcf91b911751e762536964cdd8515",
+  "example_sha256": "a567d467fd744327b021a2e0ba8e2a040590a801ac089182ac5ff3f7df2b5750",
+  "first_sha256": "ab858f439cabe9e85162c04c8175153338c5678666da3e9ebcfa4f27204407f5",
+  "guards_sha256": "af441e4b27e795cc9e5c62ea8992e1eb47d609f00af1a879b17ec2c2a5561544",
+  "timing_baseline": {
+    "revision": "910f4c661798682d93705d06470aee9cf5b62166",
+    "sha256": "5518cfeb6d7337259e79c7aae31df0d1a061b32e35859969a9cdf4a94813b8dc"
+  },
+  "series": {
+    "placement": {
+      "rows": 232,
+      "sha256": "4db549c36aa4850d0e4e95fcf0a6af97fd975554afbdfe211b0f45f7c6a854f0"
+    },
+    "arcs-before": {
+      "rows": 24,
+      "sha256": "e39f1a0148a6871354ef0a5784439bea45bedfacdd8f7f22e6ff763cb389fea4"
+    },
+    "placed": {
+      "rows": 232,
+      "sha256": "dd3522fea78eb77751f7da8095bb90ea8a6dfbbad1f886b3cb2c6241f0b7746c"
+    },
+    "arcs": {
+      "rows": 24,
+      "sha256": "3ce4a4a2ec00c23cd79d3368b8becb0501b9d836cc9cb26a68fb07792f8fd02c"
+    },
+    "stock": {
+      "rows": 4,
+      "sha256": "42493c16f3edded15390bc1b39932a28dc4ab7553a8cb780885f1fdee37968cb"
+    },
+    "phase": {
+      "rows": 56,
+      "sha256": "b8910904bb223502f36734a6aec8f52340135cbf6ac98f2fd17371c94e27803c"
+    },
+    "rotation": {
+      "rows": 16,
+      "sha256": "dc97d8f7a4e420cb56a677ba96b61956563a2b4d05ef4e0564023886f7b96173"
+    },
+    "fresh": {
+      "rows": 112,
+      "sha256": "de2df0769091171de884572418d315e921a815a24e61621c2ba1de3bc7e3abaf"
+    },
+    "fresh-confirm": {
+      "rows": 64,
+      "sha256": "eb70f2c2e78779fa76b17efa391a40a91152abc371a54dd85561f7965f756469"
+    },
+    "pose": {
+      "rows": 8,
+      "sha256": "f8aea60fe5e63ad613e565149fab5b1b4a5292e38b2d83ff8d711edb20c1bd59"
+    },
+    "gradients": {
+      "rows": 232,
+      "sha256": "ae99965840387031d94ec9bfa50bd95e5f107258a77b2d3ff4eaf6de2b13f2b6"
+    },
+    "static": {
+      "rows": 232,
+      "sha256": "7116b114a619561d947a61f3d2f7d87dfe776dbd410fa57976e448d3d2b8c39c"
+    },
+    "static-confirm": {
+      "rows": 64,
+      "sha256": "7760c6ad128e8853e55ff09623c9c0f4de07cef79d49c3465dbede28f5e06d79"
+    },
+    "time-first": {
+      "rows": 8,
+      "sha256": "70631b7555829f48c4f8539c5cb88d692b3f832407f0c3219e9191c47ea79d3b"
+    },
+    "time": {
+      "rows": 8,
+      "sha256": "78a8a53dd8de901214e6390023e1e3ae33cf310775432b952daf2300709935c5"
+    }
+  },
+  "expected_exit_one": [
+    "placement",
+    "phase"
+  ],
+  "rust": {
+    "passed": 1165,
+    "failed": 0,
+    "ignored": 4,
+    "ignored_names": [
+      "tests::diag_porkchop_boundary_edges",
+      "tests::diag_porkchop_fillet_trace",
+      "occt_void_reference_files",
+      "flywheel_hits_target_inertia_with_less_mass"
+    ]
+  },
+  "python": [
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required",
+    "368 passed, 5 skipped in 52.01s"
+  ],
+  "focused": "17 passed in 3.05s",
+  "feature": "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s"
+}

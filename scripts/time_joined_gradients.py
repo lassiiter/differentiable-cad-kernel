@@ -16,7 +16,7 @@ def peak(proc):
     return next(int(s.split()[1]) for s in lines if s.startswith("VmHWM:"))
 
 
-def measure(paths, row):
+def measure(paths, row, derivative=request):
     x = edit(row)
     tools = [x[4:7], x[9:12]]
     payload = json.dumps(dict(**row, path="", trials=[tools]))
@@ -29,7 +29,7 @@ def measure(paths, row):
             for name, worker in (("old", old), ("new", current))[::(-1 if i % 2 else 1)]:
                 print(payload, file=worker.stdin, flush=True)
                 block[name] = json.loads(worker.stdout.readline())
-            block["gradient"] = request(row, current, timing=True)
+            block["gradient"] = derivative(row, current, timing=True)
             blocks.append(block)
         peaks = [peak(p) for p in (old, current)]
         for p in (old, current):
@@ -39,12 +39,12 @@ def measure(paths, row):
     return dict(**row, blocks=blocks, peak_kib=peaks)
 
 
-def run(paths, output):
+def run(paths, output, derivative=request):
     cpu = min(os.sched_getaffinity(0))
     os.sched_setaffinity(0, {cpu})
     data = dict(cpu=cpu, revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                 binaries=[hashlib.sha256(path.read_bytes()).hexdigest() for path in paths],
-                rows=[measure(paths, row) for row in inputs()])
+                rows=[measure(paths, row, derivative) for row in inputs()])
     output.write_text(json.dumps(data, allow_nan=False, separators=(",", ":"))+"\n")
 
 
@@ -53,5 +53,9 @@ if __name__ == "__main__":
     parser.add_argument("baseline", type=Path)
     parser.add_argument("binary", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--placement", action="store_true")
     args = parser.parse_args()
-    run([args.baseline, args.binary], args.output)
+    derivative = request
+    if args.placement:
+        from validate_joined_placement import request as derivative
+    run([args.baseline, args.binary], args.output, derivative)

@@ -1,0 +1,50 @@
+{
+  "candidate": "51eb01390e1b0e98e079a11415f45c57472092a3",
+  "baseline": "f45c347771425e868b5692abffe4dcf8339141a1",
+  "baseline_extension": "049f9a446143edc36430bc211d0de140e8c360de41fabec9e80199a0b60f4fb6",
+  "extension": "bd05d7e94c1d288a09e7bfb1f9daaf6acc0497147379930102026bcacc3af640",
+  "cadquery": "2.8.0",
+  "torch": "2.16.0+cpu",
+  "scipy": "1.18.1",
+  "numpy": "2.5.5",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "python": "3.12.14",
+  "default_rust": {
+    "passed": 1169,
+    "ignored": [
+      "test tests::diag_porkchop_boundary_edges ... ignored",
+      "test tests::diag_porkchop_fillet_trace ... ignored",
+      "test occt_void_reference_files ... ignored, requires CadQuery STEP fixtures and DCAD_OCCT_VOID_REFERENCE",
+      "test flywheel_hits_target_inertia_with_less_mass ... ignored, perf canary \u2014 250 L-BFGS iterations, each rebuilding the flywheel through 5 booleans: ~13 min locally at opt-level 2 and far longer on a 4-core runner, which would put the Rust job near its 75-min cap. It PASSES; this is a runtime trade, not a known failure. CI never actually reached it before (the job always bailed at an earlier red binary), so gating it here loses no coverage CI had. Run manually: cargo test -p vcad-kernel-diff --release --test m3_flywheel_optimize -- --ignored"
+    ]
+  },
+  "default_python": [
+    "SKIPPED [1] tests/test_joined_solver.py:11: requires dcad-py/joined-bore-study",
+    "SKIPPED [1] tests/test_joined_torch.py:14: requires dcad-py/joined-bore-study",
+    "SKIPPED [1] tests/test_joined_volume.py:12: requires the joined-bore-study extension",
+    "SKIPPED [8] tests/test_joined_api.py:37: joined-bore-study",
+    "SKIPPED [1] tests/test_joined_api.py:72: joined-bore-study",
+    "SKIPPED [1] tests/test_joined_api.py:104: joined-bore-study",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required",
+    "371 passed, 18 skipped in 44.65s"
+  ],
+  "diagnostic": "dev0.json.gz uses uncommitted angular motion with the prior cap anchor. See cross-motion.md.",
+  "files": {
+    "blend-reserved.json.gz": "d559996895f569417d957b3bbc600d23efc0e22adbf8c964e2eff74983fdecce",
+    "blend.json.gz": "038bc749b96f22b7c5a4daa68bdac9e49b8875eb9a524a28925836b64da33d6a",
+    "cases.json.gz": "c7082c35516652a648b16183a4e0c8a05d38a27c2f06c3e8d3e0a9d526d607b3",
+    "dev0.json.gz": "b7c067ce9b2787b74dc8a979e4b2b07f0772d5002b52e48e1150c8a6d61f7995",
+    "development.json.gz": "d48fc23bf7d9b167757c6424186bb00c3972d82c080191fa8f959450c03deba5",
+    "guard-confirm.json.gz": "091db52deb3514bb371369d7159cac2bc752c93305767894ac7458d7f6f9155e",
+    "guard-reserved.json.gz": "d082c8b3f24387afd053a6c9c040313d34e6174d18c8236111a1a0756f92b36a",
+    "guard.json.gz": "c9bcbb3052302972f14736ea5d18ec061ff3bec34be37a6e055c876cb613b05d",
+    "layout.json.gz": "1474d2161c130612faa7667c56e3edb1f2ecc4af549ef53f1838db48ce695f72",
+    "reserved.json.gz": "d381c83f63061f46c9d6a82fff6b760ba5183b822941e9ba21c50c674383fc1f",
+    "slope.json.gz": "f11b55ce5ef967f8da61eebcc62925bea970b3d60ad77ba0491d526521eb7741",
+    "time.json": "89db4bca8af778355a0135c5fd489496746967176fa980bf2e3d458f0aea043f"
+  }
+}

@@ -3,34 +3,37 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.62 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.63 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 62](cross-drill.md), code `933f9e7f` on `54bea921`,
-fixed the four transverse STEP failures. Direct and retained
-exports pass 90/102 imports across 34 programs, with 12 refusals
-from four 0.0001 mm ligaments. All 172 prior controls passed.
-Default CPU suites passed 1,167 Rust and 369 Python tests with
-4 ignored and 18 skipped. See [commands](cross-drill.md#reproduction)
-and [manifest](cross-drill/suites.json). The default extension is
-installed. Run `python scripts/check_cross_drill.py docs/results/cross-drill`.
+[Round 63](cross-motion.md), code `51eb0139` on `f45c3477`,
+restored the angular motion of verified cross-drill samples
+and stabilized the end cap layout. All 88 comparable radius
+checks and 512 combined checks pass, including 384 reserved.
+The 172 prior controls pass. The worst mesh slope error against
+the continuous volume reference increased to 0.510%, within
+the 1% gate. Use the default CPU build and [commands](cross-motion.md#reproduction).
+See the [manifest](cross-motion/suites.json) and run
+`python scripts/check_cross_motion.py docs/results/cross-motion`.
 
 ## Next milestone
 
-1. [Material angle on transverse cylinder trims](../kernel-targets.md#material-angle-on-transverse-cylinder-trims).
-   Use `scripts/probe_cross_drill_motion.py`. All 60 volume slopes
-   pass, but every one of the 88 comparable cut stencils misses
-   the velocity and pullback gates. Investigate `assemble_vertex_rows`
-   and the adjoint in vcad-kernel-diff. Differentiate the sampling
-   angle used by `perpendicular_unequal_cylinders`. The two surface
-   equations alone allow the wrong tangential motion. Preserve the
-   16 stationary stencils and track the 16 unstable stencils at
-   |Y| = 1.5 mm. Keep the near-tangent refusals and the four coarse
-   separated volume misses open.
+1. [Cap alignment](../kernel-targets.md#cap-alignment-on-a-transverse-drill).
+   All 16 aligned radius stencils miss at |Y| = 1.5. Reproduce
+   `scripts/probe_cross_layout.py`. Shrinking the +X tool at
+   Y = 1.5 by either 1e−6 or 5e−6 mm hits `WatertightnessSwap`.
+   The other 14 solids pass STEP, but their correspondence is
+   unstable. Trace the full-wrap angular branch, patch margin
+   and existing cap stations selected at both extrema in
+   `split_cylindrical_face_by_patch`. Require all 16 builds and
+   all 16 derivative stencils. Retain the 104 passing radius
+   stencils, both STEP routes, combined motions and prior controls.
+   Four 0.0001 mm ligaments and four coarse separated volume
+   checks still miss. Preserve real topology change detection.
 2. Keep the optional joined measurements and mesh slopes
    separate. The initial and reserved cohorts are regression
    data. Coarse slope bias, ordinary near-contact misses and
@@ -56,6 +59,8 @@ installed. Run `python scripts/check_cross_drill.py docs/results/cross-drill`.
 
 ## Earlier results
 
+- [Round 62](cross-drill.md), code `933f9e7f`, fixed four
+  transverse STEP failures. All 90 accepted imports passed.
 - [Round 61](joined-volume.md), code `b434e382`, added continuous
   volume and its native gradient to the optional joined handle.
   All 17,464 directional checks passed.

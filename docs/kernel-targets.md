@@ -1,4 +1,4 @@
-# Kernel development targets v1.62
+# Kernel development targets v1.63
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -115,6 +115,8 @@ Version 1.61 records [continuous volume](results/joined-volume.md)
 and a STEP trim failure on perpendicular cross-drills.
 Version 1.62 records [reconstructed cylinder trims](results/cross-drill.md)
 and defines the material-angle derivative gate.
+Version 1.63 records [transverse drill gradients](results/cross-motion.md),
+including mixed and reserved motions, and defines the alignment gate.
 
 ## What counts as success
 
@@ -1587,6 +1589,36 @@ radius 1.1 to 1.55 mm, offset magnitude 12% to 75% of their
 difference, drill height 5 to 11 mm, seam spin 10° to 60°,
 pose −40° to 40° and translation −4 to 4 mm. Count every attempt.
 No tuning on this cohort. Retain any misses before further work.
+
+[Round 63](results/cross-motion.md) passes all 88 comparable cut
+stencils, 16 stationary stencils and 512 combined checks. The
+reserved set is now regression data. Sixteen aligned stencils
+still miss. Across the 16 distinct signed geometries involved,
+two fresh builds refuse the operation.
+
+#### Cap alignment on a transverse drill
+
+Use the [aligned edits](../scripts/probe_cross_layout.py) at
+Y = ±1.5 mm, tool directions ±X, starting radius 1.5 mm and
+central steps 5e−6 and 1e−6 mm. These small edits preserve the
+physical through-drill topology. Require correct fresh construction
+and shared STEP boundaries for all 16 edited configurations through
+direct export and both capture routes. Retain the original STEP
+gates. Each requires one solid, correct support and winding on
+both branches and positive mesh orientation. Recheck independent
+OCCT cuts and integrated volume. Preserve the 30 previously
+accepted configurations and their 90 STEP imports.
+
+Require all 16 aligned radius stencils across both resolutions to
+meet the same derivative and correspondence limits. Preserve
+shared cap vertices and valid partition trims. Do not match by
+signature alone, snap the requested radius to alignment, waive
+a cracked shell or suppress a genuine change of sample count.
+Record changes to the actual band decomposition. Exercise both
+sides of the stock seam and additional rotations and cap stations
+independently. Keep the thin-wall cases and coarse separated
+failures visible. Recheck the combined development and reserved
+motions, STEP and the existing blend and parallel controls.
 
 ### Polygon extrusion and cap closure
 

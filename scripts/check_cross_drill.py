@@ -24,7 +24,7 @@ def smooth_volume(y, r):
     return 400*math.pi-4*r*r*area
 
 
-def check(folder):
+def check(folder, *, material=False):
     def load(name):
         plain = folder/f"{name}.json"
         if plain.exists():
@@ -84,8 +84,11 @@ def check(folder):
                     all(abs(fd-target) < 1e-6 for fd in m["volume_fd"]), conf)
             counts["volume_slope"] += 1
             if not clear:
-                require(max(m["trim"]["stock"], m["trim"]["drill"]) < 1e-9 and
-                        m["trim"]["phase"] > 1e-6, conf)
+                require(max(m["trim"]["stock"], m["trim"]["drill"]) < 1e-9, conf)
+                if material:
+                    require(max(m["trim"]["phase"], m["trim"]["velocity"]) < 1e-6, conf)
+                else:
+                    require(m["trim"]["phase"] > 1e-6, conf)
             require([q["h"] for q in m["probes"]] == [5e-6, 1e-6], conf)
             for q in m["probes"]:
                 require([e["sign"] for e in q["ends"]] == [1, -1], conf)
@@ -95,6 +98,10 @@ def check(folder):
                 elif abs(y) == 1.5:
                     require(not q["ok"] and not all(e.get("layout") for e in q["ends"]), conf)
                     counts["unstable"] += 1
+                elif material:
+                    require(q["ok"] and q["fixed_angle_error"] < 1e-6 and
+                            all(max(q[k].values()) < 1e-6 for k in ("fresh", "frozen")), conf)
+                    counts["phase_ok"] += 1
                 else:
                     require(not q["ok"] and q["fixed_angle_error"] < 1e-6 and
                             min(q[k]["velocity"] for k in ("fresh", "frozen")) > 1e-6, conf)

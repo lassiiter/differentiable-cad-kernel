@@ -3,49 +3,61 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.22 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.23 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 22](bore-rows.md), kernel `a7707845`, protocol `ccf53215`.
-The single-bore wall retains the requested number of rows through
-zero lift. Development improved from 8/24 to 24/24. Seed 842639
-passed 144/144, with 28/28 STEP imports across both groups.
-All 84 native mesh checks passed without local probes or fallback.
-The [49 historical rechecks](bore-rows/regressions.json) include
-14 updated reports. The [comparison](../../scripts/check_bore_row_history.py)
-verifies each intended change against the previous evidence.
-Rust passed 1,149 tests with four ignored. Python passed 184 with
-five CUDA skips. See [commands](bore-rows.md#reproduce) and [raw reports](bore-rows/).
+[Round 23](bore-costs.md), protocol `1db3299d`, kernel `07587a11`.
+The cost of bridging unequal circular openings now accounts for
+projected triangle shape. All 180 radius cases passed, up from 72.
+The worst fresh volume derivative error fell from 11.33% to 0.13%.
+All 3,640 published edits aligned. Of 1,664 new edits, all were
+valid but 40 changed indices on stock 7 of seed 627841. The previous
+kernel aligned all 1,664. The strict motion target remains open.
+All 204 STEP checks and 71 earlier reports passed. Rust passed
+1,149 tests with four ignored. Python passed 188 with five CUDA
+skips. See [commands](bore-costs.md#reproduce) and [data](bore-costs/).
 
 ## Next milestone
 
-1. Address the [radius cost boundary](bore-rows.md#a-separate-radius-boundary).
-   Run `python scripts/probe_bore_cost_boundary.py target/boundary.json`
-   on the current extension. Expect 72/180 complete cases, 216 index
-   changes in 720 edits and a worst fresh derivative error of 11.33%
-   against the integrated volume. The native and frozen gradients
-   remain accurate. See the [criteria](../kernel-targets.md#discrete-costs-during-a-smooth-edit).
-2. Inspect `unequal_strip` in `crates/vcad-kernel-tessellate/src/opening.rs`.
-   Compare continuous projected costs with a stable tie rule. Check
-   fan endpoints as well as path choices, and keep every visibility
-   and orientation guard. Require all earlier cases, both orders of
-   confirmation stock 4 and the new radius checks. Rerun
-   `bash scripts/recheck_bore_correspondence.sh target/review --confirmation`.
-   Compare areas, layout switches, derivative errors and costs.
-   Freeze the new 16-stock protocol using seed 627841 **before**
-   kernel changes. Run that seed only after the candidate commit.
-3. Recheck [single-bore rows](bore-rows.md), earlier studies and
-   full suites. Maintain both authorized remote branches. Thin axial
-   webs, deeper histories, multi-parameter recovery, broader Boolean
-   coverage and external parity remain open. GPU tests need CUDA
-   and nvdiffrast.
+1. Reproduce the two failing orders with
+   `python scripts/check_bore_correspondence.py docs/results/bore-costs --audit`.
+   Study the [24 affected stencils](bore-costs/audit-summary.json).
+   In `unequal_strip` distinguish path-cost crossings from changes
+   in visibility and clearance. Compare nearby feasible paths on
+   a wider sample before changing the cost again. Prioritize a
+   general reduction in fresh switches. Retain the strict guards,
+   radius accuracy and [regression sets](../kernel-targets.md#fresh-tessellation-and-local-motion).
+   Reserve seed 375219 until after a candidate commit.
+2. Broaden the work to [open box shells](../kernel-targets.md#open-box-shells).
+   Run `python scripts/validate_shell_faces.py target/shell.json`
+   and `python scripts/probe_shell_replay.py target/motion.json`.
+   The two baseline commands fail with 14/36 complete cases and
+   172/192 aligned edits. Inspect `resolve_face` in
+   `crates/vcad-kernel/src/lib.rs`, node scoping in
+   `dcad-core/src/program.rs`, and shell probes in `dcad-core/src/seed.rs`.
+   Check ambiguity and update the public name example. Preserve
+   seed 683971 until after the shell candidate commit.
+3. The [feature screen](bore-costs.md#development-screen-for-the-next-modeling-task)
+   also retains a third bore refusal. Longer feature histories,
+   thin axial gaps, multi-parameter recovery and external parity
+   remain open. GPU validation needs CUDA and nvdiffrast.
 
 ## Earlier results
 
+- [Round 22](bore-rows.md), kernel `a7707845`, protocol `ccf53215`.
+  The single-bore wall retains the requested number of rows through
+  zero lift. Development improved from 8/24 to 24/24. Seed 842639
+  passed 144/144, with 28/28 STEP imports across both groups.
+  All 84 native mesh checks passed without local probes or fallback.
+  The [49 historical rechecks](bore-rows/regressions.json) include
+  14 updated reports. The [comparison](../../scripts/check_bore_row_history.py)
+  verifies each intended change against the previous evidence.
+  Rust passed 1,149 tests with four ignored. Python passed 184 with
+  five CUDA skips. See [commands](bore-rows.md#reproduce) and [raw reports](bore-rows/).
 - [Round 1](torus-planes.md), code `f8baa8bb`, stopped silent wrong solids
   on 36 unresolved plane crossings and preserved 18 controls.
 - [Round 2](axial-torus.md), code `cbb43772`, added intersection of a ring

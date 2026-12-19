@@ -7,8 +7,11 @@ native=--native
 if [[ ${2:-} == --confirmation ]]; then
     flags=(--confirmation)
     native=--native-all
+elif [[ ${2:-} == --audit ]]; then
+    flags=(--audit)
+    native=--native-audit
 elif (( $# > 1 )); then
-    echo "Expected a directory and optional --confirmation" >&2
+    echo "Expected a directory and optional --confirmation or --audit" >&2
     exit 2
 fi
 mkdir -p "$(dirname "$out")"
@@ -20,7 +23,7 @@ python scripts/validate_bore_correspondence.py --reserved "$out/reserved.json" |
 if ((status)); then
     python scripts/probe_unequal_replay.py --failures "$out/failures.json"
 fi
-if [[ $native == --native-all ]]; then
+if [[ $native != --native ]]; then
     if python scripts/validate_bore_correspondence.py --confirmation "$out/confirmation.json"; then
         echo "Confirmation complete"
     else
@@ -28,6 +31,16 @@ if [[ $native == --native-all ]]; then
         python scripts/probe_unequal_replay.py --failures --group confirmation "$out/confirmation-failures.json"
     fi
     python scripts/probe_rim_transitions.py "$out/transitions.json"
+fi
+if [[ $native == --native-audit ]]; then
+    if python scripts/validate_bore_correspondence.py --audit "$out/audit.json"; then
+        echo "Audit complete"
+    else
+        status=$?
+        python scripts/probe_unequal_replay.py --failures --group audit "$out/audit-failures.json"
+    fi
+    python scripts/probe_bore_cost_boundary.py "$out/boundary.json" || status=$?
+    python scripts/probe_bore_neighborhood.py "$out/sweep.json"
 fi
 python scripts/validate_bore_correspondence.py "$native" "$out/native.json"
 python scripts/probe_rim_layouts.py "$out/layouts.json"
@@ -38,5 +51,9 @@ python scripts/check_bore_stress.py "$prior/stress.json"
 python scripts/check_bore_stress.py --reserved "$prior/stress-independent.json"
 python scripts/probe_unequal_motion.py "$prior/unequal-motion.json"
 python scripts/probe_unequal_replay.py "$prior/unequal-replay.json"
+if [[ $native == --native-audit ]]; then
+    python scripts/summarize_bore_motion.py "$out" "$out/audit-summary.json"
+    python scripts/check_bore_cost_boundary.py "$out/boundary.json" || status=$?
+fi
 python scripts/check_bore_correspondence.py "$out" "${flags[@]}"
 exit "$status"

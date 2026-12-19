@@ -1,6 +1,7 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
+The [triangle quality study](bore-costs.md) passes all 180 radius cases. On 16 new stocks all 1,664 signed edits retained valid meshes, but 40 changed fresh indices. The [feature screen](bore-costs.md#development-screen-for-the-next-modeling-task) identifies open-shell selection and motion failures.
 The [single-bore study](bore-rows.md) preserves requested wall rows through zero lift. All 168 layout checks, 336 replay directions and 28 STEP imports passed.
 The [clearance-aware diagonal study](bore-diagonals.md) resolves all four previous recaptures. In a new confirmation, 30/32 ordered cases passed. The other two changed fresh indices on edits across a cost boundary.
 The [rim correspondence study](bore-correspondence.md) fixes all six local motion cases at 0.001 mm clearance and records the previous failures at smaller gaps.

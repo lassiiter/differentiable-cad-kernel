@@ -1,0 +1,4392 @@
+{
+  "revision": "07587a11b3868d9edbd232966a5693e04e4f99da",
+  "sha256": "636b5d4d3a096c7c03d400a6f20c9e8f5794bf44a199c756334543b9070fefe5",
+  "rows": [
+    {
+      "group": "dev",
+      "index": 0,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 5.4495016337333005e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4410,
+            "vertices": 2203
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 5.4495016337333005e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7720,
+            "vertices": 3858
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "dev",
+      "index": 1,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 5.4495016337333005e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4410,
+            "vertices": 2203
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 5.4495016337333005e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7720,
+            "vertices": 3858
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "dev",
+      "index": 2,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 5.177909588182331e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4404,
+            "vertices": 2200
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 5.177909588182331e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7702,
+            "vertices": 3849
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "dev",
+      "index": 3,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 5.177909588182331e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4404,
+            "vertices": 2200
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 5.177909588182331e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7702,
+            "vertices": 3849
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "dev",
+      "index": 4,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 5.451132446869697e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4404,
+            "vertices": 2200
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 5.451132446869697e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7688,
+            "vertices": 3842
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "dev",
+      "index": 5,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 5.451132446869697e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4404,
+            "vertices": 2200
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 5.451132446869697e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7688,
+            "vertices": 3842
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "reserved",
+      "index": 0,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.1200903481118407e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.1200903481118407e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7730,
+            "vertices": 3863
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "reserved",
+      "index": 1,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.1200903481118407e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.1200903481118407e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7730,
+            "vertices": 3863
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "reserved",
+      "index": 2,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.1280635642059595e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4404,
+            "vertices": 2200
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.1280635642059595e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7698,
+            "vertices": 3847
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "reserved",
+      "index": 3,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.1280635642059595e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4404,
+            "vertices": 2200
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.1280635642059595e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7698,
+            "vertices": 3847
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "reserved",
+      "index": 4,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.447347751102475e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.447347751102475e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7750,
+            "vertices": 3873
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "reserved",
+      "index": 5,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.447347751102475e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.447347751102475e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7750,
+            "vertices": 3873
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "reserved",
+      "index": 6,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.1533443992175804e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4424,
+            "vertices": 2210
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.1533443992175804e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7746,
+            "vertices": 3871
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "reserved",
+      "index": 7,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.1533443992175804e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4424,
+            "vertices": 2210
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.1533443992175804e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7746,
+            "vertices": 3871
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "reserved",
+      "index": 8,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.0785284031337254e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.0785284031337254e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7742,
+            "vertices": 3869
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "reserved",
+      "index": 9,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.0785284031337254e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.0785284031337254e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7742,
+            "vertices": 3869
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "reserved",
+      "index": 10,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.0619385673514263e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.0619385673514263e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7730,
+            "vertices": 3863
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "reserved",
+      "index": 11,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.0619385673514263e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.0619385673514263e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7730,
+            "vertices": 3863
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "reserved",
+      "index": 12,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.2234533929181606e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4398,
+            "vertices": 2197
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.2234533929181606e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7662,
+            "vertices": 3829
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "reserved",
+      "index": 13,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.2234533929181606e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4398,
+            "vertices": 2197
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.2234533929181606e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7662,
+            "vertices": 3829
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "reserved",
+      "index": 14,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.60316573420897e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4398,
+            "vertices": 2197
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.60316573420897e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7678,
+            "vertices": 3837
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "reserved",
+      "index": 15,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.60316573420897e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4398,
+            "vertices": 2197
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.60316573420897e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7678,
+            "vertices": 3837
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "reserved",
+      "index": 16,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.5130693340914354e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4390,
+            "vertices": 2193
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.5130693340914354e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7662,
+            "vertices": 3829
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "reserved",
+      "index": 17,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.5130693340914354e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4390,
+            "vertices": 2193
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.5130693340914354e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7662,
+            "vertices": 3829
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "reserved",
+      "index": 18,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.4270396323406608e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4434,
+            "vertices": 2215
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.4270396323406608e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7774,
+            "vertices": 3885
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "reserved",
+      "index": 19,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.4270396323406608e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4434,
+            "vertices": 2215
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.4270396323406608e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7774,
+            "vertices": 3885
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "reserved",
+      "index": 20,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.1586361022168007e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4398,
+            "vertices": 2197
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.1586361022168007e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7698,
+            "vertices": 3847
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "reserved",
+      "index": 21,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.1586361022168007e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4398,
+            "vertices": 2197
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.1586361022168007e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7698,
+            "vertices": 3847
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "reserved",
+      "index": 22,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.974883722560066e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.974883722560066e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7726,
+            "vertices": 3861
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "reserved",
+      "index": 23,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.974883722560066e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.974883722560066e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7726,
+            "vertices": 3861
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "reserved",
+      "index": 24,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.5065118176455224e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4404,
+            "vertices": 2200
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.5065118176455224e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7698,
+            "vertices": 3847
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "reserved",
+      "index": 25,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.5065118176455224e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4404,
+            "vertices": 2200
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.5065118176455224e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7698,
+            "vertices": 3847
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "reserved",
+      "index": 26,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.50124497366884e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4424,
+            "vertices": 2210
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.50124497366884e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7734,
+            "vertices": 3865
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "reserved",
+      "index": 27,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.50124497366884e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4424,
+            "vertices": 2210
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.50124497366884e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7734,
+            "vertices": 3865
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "reserved",
+      "index": 28,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.884693510596354e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.884693510596354e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7746,
+            "vertices": 3871
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "reserved",
+      "index": 29,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.884693510596354e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.884693510596354e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7746,
+            "vertices": 3871
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "reserved",
+      "index": 30,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.5172448237985358e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4418,
+            "vertices": 2207
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.5172448237985358e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7726,
+            "vertices": 3861
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "reserved",
+      "index": 31,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.5172448237985358e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4418,
+            "vertices": 2207
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.5172448237985358e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7726,
+            "vertices": 3861
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "confirmation",
+      "index": 0,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.948143171881755e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4424,
+            "vertices": 2210
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.948143171881755e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7726,
+            "vertices": 3861
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "confirmation",
+      "index": 1,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.948143171881755e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4424,
+            "vertices": 2210
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.948143171881755e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7726,
+            "vertices": 3861
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "confirmation",
+      "index": 2,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.028020933532197e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.028020933532197e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7754,
+            "vertices": 3875
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "confirmation",
+      "index": 3,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.028020933532197e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.028020933532197e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7754,
+            "vertices": 3875
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "confirmation",
+      "index": 4,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.314457187008418e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4446,
+            "vertices": 2221
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.314457187008418e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7752,
+            "vertices": 3874
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "confirmation",
+      "index": 5,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.314457187008418e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4446,
+            "vertices": 2221
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.314457187008418e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7752,
+            "vertices": 3874
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "confirmation",
+      "index": 6,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.0092281141489337e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.0092281141489337e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7730,
+            "vertices": 3863
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "confirmation",
+      "index": 7,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.0092281141489337e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.0092281141489337e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7730,
+            "vertices": 3863
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "confirmation",
+      "index": 8,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.037891838159734e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4404,
+            "vertices": 2200
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.037891838159734e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7662,
+            "vertices": 3829
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "confirmation",
+      "index": 9,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.037891838159734e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4404,
+            "vertices": 2200
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.037891838159734e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7662,
+            "vertices": 3829
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "confirmation",
+      "index": 10,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.2984385200217597e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.2984385200217597e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7750,
+            "vertices": 3873
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "confirmation",
+      "index": 11,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.2984385200217597e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.2984385200217597e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7750,
+            "vertices": 3873
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "confirmation",
+      "index": 12,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.0957682798439302e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.0957682798439302e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7750,
+            "vertices": 3873
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "confirmation",
+      "index": 13,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.0957682798439302e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.0957682798439302e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7750,
+            "vertices": 3873
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "confirmation",
+      "index": 14,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.3695952459750123e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4424,
+            "vertices": 2210
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.3695952459750123e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7734,
+            "vertices": 3865
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "confirmation",
+      "index": 15,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.3695952459750123e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4424,
+            "vertices": 2210
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.3695952459750123e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7734,
+            "vertices": 3865
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "confirmation",
+      "index": 16,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.177869655675327e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.177869655675327e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7802,
+            "vertices": 3899
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "confirmation",
+      "index": 17,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.177869655675327e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.177869655675327e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7802,
+            "vertices": 3899
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "confirmation",
+      "index": 18,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 4.278963926272876e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4398,
+            "vertices": 2197
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 4.278963926272876e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7652,
+            "vertices": 3824
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "confirmation",
+      "index": 19,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 4.278963926272876e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4398,
+            "vertices": 2197
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 4.278963926272876e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7652,
+            "vertices": 3824
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "confirmation",
+      "index": 20,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.799509865843236e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4390,
+            "vertices": 2193
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.799509865843236e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7672,
+            "vertices": 3834
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "confirmation",
+      "index": 21,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.799509865843236e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4390,
+            "vertices": 2193
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.799509865843236e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7672,
+            "vertices": 3834
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "confirmation",
+      "index": 22,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.9926407681035443e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4398,
+            "vertices": 2197
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.9926407681035443e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7642,
+            "vertices": 3819
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "confirmation",
+      "index": 23,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.9926407681035443e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4398,
+            "vertices": 2197
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.9926407681035443e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7642,
+            "vertices": 3819
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "confirmation",
+      "index": 24,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 4.0236930731565875e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 4.0236930731565875e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7754,
+            "vertices": 3875
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "confirmation",
+      "index": 25,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 4.0236930731565875e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 4.0236930731565875e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7754,
+            "vertices": 3875
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "confirmation",
+      "index": 26,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.8696294426924741e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4446,
+            "vertices": 2221
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.8696294426924741e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7752,
+            "vertices": 3874
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "confirmation",
+      "index": 27,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.8696294426924741e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4446,
+            "vertices": 2221
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.8696294426924741e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7752,
+            "vertices": 3874
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "confirmation",
+      "index": 28,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.7802095090341276e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4404,
+            "vertices": 2200
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.7802095090341276e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7702,
+            "vertices": 3849
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "confirmation",
+      "index": 29,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.7802095090341276e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4404,
+            "vertices": 2200
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.7802095090341276e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7702,
+            "vertices": 3849
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "confirmation",
+      "index": 30,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.3417818917199572e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4398,
+            "vertices": 2197
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.3417818917199572e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7662,
+            "vertices": 3829
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "confirmation",
+      "index": 31,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.3417818917199572e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4398,
+            "vertices": 2197
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.3417818917199572e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7662,
+            "vertices": 3829
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "audit",
+      "index": 0,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.2376941249688148e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.2376941249688148e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7754,
+            "vertices": 3875
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "audit",
+      "index": 1,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.2376941249688148e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.2376941249688148e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7754,
+            "vertices": 3875
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "audit",
+      "index": 2,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.2461269016692596e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.2461269016692596e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7742,
+            "vertices": 3869
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "audit",
+      "index": 3,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.2461269016692596e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.2461269016692596e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7742,
+            "vertices": 3869
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "audit",
+      "index": 4,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.375402596345236e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4404,
+            "vertices": 2200
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.375402596345236e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7702,
+            "vertices": 3849
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "audit",
+      "index": 5,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.375402596345236e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4404,
+            "vertices": 2200
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.375402596345236e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7702,
+            "vertices": 3849
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "audit",
+      "index": 6,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.8851543406954438e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.8851543406954438e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7754,
+            "vertices": 3875
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "audit",
+      "index": 7,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.8851543406954438e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.8851543406954438e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7754,
+            "vertices": 3875
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "audit",
+      "index": 8,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.094721416994797e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4424,
+            "vertices": 2210
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.094721416994797e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7734,
+            "vertices": 3865
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "audit",
+      "index": 9,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.094721416994797e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4424,
+            "vertices": 2210
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.094721416994797e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7734,
+            "vertices": 3865
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "audit",
+      "index": 10,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.8043541934107093e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.8043541934107093e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7726,
+            "vertices": 3861
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "audit",
+      "index": 11,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.8043541934107093e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.8043541934107093e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7726,
+            "vertices": 3861
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "audit",
+      "index": 12,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.530880694628993e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4434,
+            "vertices": 2215
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.530880694628993e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7750,
+            "vertices": 3873
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "audit",
+      "index": 13,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.530880694628993e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4434,
+            "vertices": 2215
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.530880694628993e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7750,
+            "vertices": 3873
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "audit",
+      "index": 14,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.3069657146063397e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4404,
+            "vertices": 2200
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.3069657146063397e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7662,
+            "vertices": 3829
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "audit",
+      "index": 15,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.3069657146063397e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4404,
+            "vertices": 2200
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.3069657146063397e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7662,
+            "vertices": 3829
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "audit",
+      "index": 16,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 4.297070819746978e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4404,
+            "vertices": 2200
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 4.297070819746978e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7662,
+            "vertices": 3829
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "audit",
+      "index": 17,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 4.297070819746978e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4404,
+            "vertices": 2200
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 4.297070819746978e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7662,
+            "vertices": 3829
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "audit",
+      "index": 18,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.2569592959587377e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.2569592959587377e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7754,
+            "vertices": 3875
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "audit",
+      "index": 19,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.2569592959587377e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.2569592959587377e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7754,
+            "vertices": 3875
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "audit",
+      "index": 20,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.233428008224193e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4430,
+            "vertices": 2213
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.233428008224193e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7752,
+            "vertices": 3874
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "audit",
+      "index": 21,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.233428008224193e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4430,
+            "vertices": 2213
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.233428008224193e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7752,
+            "vertices": 3874
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "audit",
+      "index": 22,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.809019032815959e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4404,
+            "vertices": 2200
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.809019032815959e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7662,
+            "vertices": 3829
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "audit",
+      "index": 23,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.809019032815959e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4404,
+            "vertices": 2200
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.809019032815959e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7662,
+            "vertices": 3829
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "audit",
+      "index": 24,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.2545855378621662e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4398,
+            "vertices": 2197
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.2545855378621662e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7682,
+            "vertices": 3839
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "audit",
+      "index": 25,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.2545855378621662e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4398,
+            "vertices": 2197
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.2545855378621662e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7682,
+            "vertices": 3839
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "audit",
+      "index": 26,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.6683515484948995e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4398,
+            "vertices": 2197
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.6683515484948995e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7642,
+            "vertices": 3819
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "audit",
+      "index": 27,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.6683515484948995e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4398,
+            "vertices": 2197
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.6683515484948995e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7642,
+            "vertices": 3819
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "audit",
+      "index": 28,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.1404114610098773e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4446,
+            "vertices": 2221
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.1404114610098773e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7842,
+            "vertices": 3919
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "audit",
+      "index": 29,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.1404114610098773e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4446,
+            "vertices": 2221
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.1404114610098773e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7842,
+            "vertices": 3919
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "audit",
+      "index": 30,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.147586905110587e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.147586905110587e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7752,
+            "vertices": 3874
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "group": "audit",
+      "index": 31,
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.147586905110587e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.147586905110587e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7752,
+            "vertices": 3874
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    }
+  ]
+}

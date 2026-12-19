@@ -1,0 +1,445 @@
+{
+  "revision": "07587a11b3868d9edbd232966a5693e04e4f99da",
+  "sha256": "ed706a49998e548fce2e1b34ef6dcc2ee06ddf258c5e94a56e4562fb1b1dba6a",
+  "occt": "7.9.3.1.1",
+  "rows": [
+    {
+      "feature": "open",
+      "initial": {
+        "expected_mm3": 2686.5,
+        "error": "CadBuildError('CAD build failed: node 1 shell_open: shell failed: empty face reference (no name or point)')",
+        "ok": false
+      },
+      "edit": {
+        "expected_mm3": 2842.623999999999,
+        "error": "CadBuildError('CAD build failed: node 1 shell_open: shell failed: empty face reference (no name or point)')",
+        "ok": false
+      },
+      "expected_mm2": 1574.9999999999998,
+      "48": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 1 shell_open: shell failed: empty face reference (no name or point)')"
+      },
+      "96": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 1 shell_open: shell failed: empty face reference (no name or point)')"
+      },
+      "ok": false,
+      "selector": {
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "feature": "open",
+      "initial": {
+        "expected_mm3": 2686.5,
+        "error": "CadBuildError('CAD build failed: node 1 shell_open: shell failed: face `cube:top` is lost or ambiguous')",
+        "ok": false
+      },
+      "edit": {
+        "expected_mm3": 2842.623999999999,
+        "error": "CadBuildError('CAD build failed: node 1 shell_open: shell failed: face `cube:top` is lost or ambiguous')",
+        "ok": false
+      },
+      "expected_mm2": 1574.9999999999998,
+      "48": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 1 shell_open: shell failed: face `cube:top` is lost or ambiguous')"
+      },
+      "96": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 1 shell_open: shell failed: face `cube:top` is lost or ambiguous')"
+      },
+      "ok": false,
+      "selector": {
+        "name": "cube:top"
+      }
+    },
+    {
+      "feature": "open",
+      "initial": {
+        "expected_mm3": 2686.5,
+        "valid": true,
+        "solids": 1,
+        "volume_mm3": 2686.499999999999,
+        "relative": 3.3306690738754696e-16,
+        "ok": true
+      },
+      "edit": {
+        "expected_mm3": 2842.623999999999,
+        "valid": true,
+        "solids": 1,
+        "volume_mm3": 2842.624000000001,
+        "relative": 8.881784197001252e-16,
+        "ok": true
+      },
+      "expected_mm2": 1574.9999999999998,
+      "48": {
+        "ok": true,
+        "vertices": 16,
+        "triangles": 28,
+        "signed_mm3": 2686.5,
+        "closed": true,
+        "min_cos": 1.0,
+        "min_area_mm2": 15.75,
+        "disagree": 0,
+        "gradient_mm2": 1575.0000005595523,
+        "grad_rel": 3.552713678800501e-10,
+        "volume_rel": 0.0
+      },
+      "96": {
+        "ok": true,
+        "vertices": 16,
+        "triangles": 28,
+        "signed_mm3": 2686.5,
+        "closed": true,
+        "min_cos": 1.0,
+        "min_area_mm2": 15.75,
+        "disagree": 0,
+        "gradient_mm2": 1575.0000005595523,
+        "grad_rel": 3.552713678800501e-10,
+        "volume_rel": 0.0
+      },
+      "ok": true,
+      "selector": {
+        "point": [
+          15.0,
+          12.0,
+          12.0
+        ]
+      }
+    },
+    {
+      "feature": "open",
+      "initial": {
+        "expected_mm3": 2686.5,
+        "valid": true,
+        "solids": 1,
+        "volume_mm3": 2686.499999999999,
+        "relative": 3.3306690738754696e-16,
+        "ok": true
+      },
+      "edit": {
+        "expected_mm3": 2842.623999999999,
+        "valid": true,
+        "solids": 1,
+        "volume_mm3": 2842.624000000001,
+        "relative": 8.881784197001252e-16,
+        "ok": true
+      },
+      "expected_mm2": 1574.9999999999998,
+      "48": {
+        "ok": true,
+        "vertices": 16,
+        "triangles": 28,
+        "signed_mm3": 2686.5,
+        "closed": true,
+        "min_cos": 1.0,
+        "min_area_mm2": 15.75,
+        "disagree": 0,
+        "gradient_mm2": 1575.0000005595523,
+        "grad_rel": 3.552713678800501e-10,
+        "volume_rel": 0.0
+      },
+      "96": {
+        "ok": true,
+        "vertices": 16,
+        "triangles": 28,
+        "signed_mm3": 2686.5,
+        "closed": true,
+        "min_cos": 1.0,
+        "min_area_mm2": 15.75,
+        "disagree": 0,
+        "gradient_mm2": 1575.0000005595523,
+        "grad_rel": 3.552713678800501e-10,
+        "volume_rel": 0.0
+      },
+      "ok": true,
+      "selector": {
+        "point": [
+          15.0,
+          12.0,
+          12.0
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "feature": "open",
+      "initial": {
+        "expected_mm3": 2686.5,
+        "valid": true,
+        "solids": 1,
+        "volume_mm3": 2686.499999999999,
+        "relative": 3.3306690738754696e-16,
+        "ok": true
+      },
+      "edit": {
+        "expected_mm3": 2842.623999999999,
+        "valid": true,
+        "solids": 1,
+        "volume_mm3": 2842.624000000001,
+        "relative": 8.881784197001252e-16,
+        "ok": true
+      },
+      "expected_mm2": 1574.9999999999998,
+      "48": {
+        "ok": true,
+        "vertices": 16,
+        "triangles": 28,
+        "signed_mm3": 2686.5,
+        "closed": true,
+        "min_cos": 1.0,
+        "min_area_mm2": 15.75,
+        "disagree": 0,
+        "gradient_mm2": 1575.0000005595523,
+        "grad_rel": 3.552713678800501e-10,
+        "volume_rel": 0.0
+      },
+      "96": {
+        "ok": true,
+        "vertices": 16,
+        "triangles": 28,
+        "signed_mm3": 2686.5,
+        "closed": true,
+        "min_cos": 1.0,
+        "min_area_mm2": 15.75,
+        "disagree": 0,
+        "gradient_mm2": 1575.0000005595523,
+        "grad_rel": 3.552713678800501e-10,
+        "volume_rel": 0.0
+      },
+      "ok": true,
+      "selector": {
+        "name": "n0:top"
+      }
+    },
+    {
+      "feature": "open_drilled",
+      "initial": {
+        "expected_mm3": 2667.650444078461,
+        "error": "CadBuildError('CAD build failed: node 1 shell_open: shell failed: empty face reference (no name or point)')",
+        "ok": false
+      },
+      "edit": {
+        "expected_mm3": 2822.517807017024,
+        "error": "CadBuildError('CAD build failed: node 1 shell_open: shell failed: empty face reference (no name or point)')",
+        "ok": false
+      },
+      "expected_mm2": 1562.4336293856406,
+      "48": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 1 shell_open: shell failed: empty face reference (no name or point)')"
+      },
+      "96": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 1 shell_open: shell failed: empty face reference (no name or point)')"
+      },
+      "ok": false,
+      "selector": {
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "feature": "open_drilled",
+      "initial": {
+        "expected_mm3": 2667.650444078461,
+        "error": "CadBuildError('CAD build failed: node 1 shell_open: shell failed: face `cube:top` is lost or ambiguous')",
+        "ok": false
+      },
+      "edit": {
+        "expected_mm3": 2822.517807017024,
+        "error": "CadBuildError('CAD build failed: node 1 shell_open: shell failed: face `cube:top` is lost or ambiguous')",
+        "ok": false
+      },
+      "expected_mm2": 1562.4336293856406,
+      "48": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 1 shell_open: shell failed: face `cube:top` is lost or ambiguous')"
+      },
+      "96": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 1 shell_open: shell failed: face `cube:top` is lost or ambiguous')"
+      },
+      "ok": false,
+      "selector": {
+        "name": "cube:top"
+      }
+    },
+    {
+      "feature": "open_drilled",
+      "initial": {
+        "expected_mm3": 2667.650444078461,
+        "valid": true,
+        "solids": 1,
+        "volume_mm3": 2667.650444078461,
+        "relative": 0.0,
+        "ok": true
+      },
+      "edit": {
+        "expected_mm3": 2822.517807017024,
+        "valid": true,
+        "solids": 1,
+        "volume_mm3": 2822.5178070170246,
+        "relative": 2.220446049250313e-16,
+        "ok": true
+      },
+      "expected_mm2": 1562.4336293856406,
+      "48": {
+        "ok": true,
+        "vertices": 316,
+        "triangles": 632,
+        "signed_mm3": 2667.6628441412063,
+        "closed": true,
+        "min_cos": 0.9995065603657308,
+        "min_area_mm2": 0.04711613861719086,
+        "disagree": 0,
+        "gradient_mm2": 1562.44189665369,
+        "grad_rel": 5.291276310215309e-06,
+        "volume_rel": 4.648308691512781e-06
+      },
+      "96": {
+        "ok": true,
+        "vertices": 316,
+        "triangles": 632,
+        "signed_mm3": 2667.6628441412063,
+        "closed": true,
+        "min_cos": 0.9995065603657308,
+        "min_area_mm2": 0.04711613861719086,
+        "disagree": 0,
+        "gradient_mm2": 1562.44189665369,
+        "grad_rel": 5.291276310215309e-06,
+        "volume_rel": 4.648308691512781e-06
+      },
+      "ok": true,
+      "selector": {
+        "point": [
+          15.0,
+          12.0,
+          12.0
+        ]
+      }
+    },
+    {
+      "feature": "open_drilled",
+      "initial": {
+        "expected_mm3": 2667.650444078461,
+        "valid": true,
+        "solids": 1,
+        "volume_mm3": 2667.650444078461,
+        "relative": 0.0,
+        "ok": true
+      },
+      "edit": {
+        "expected_mm3": 2822.517807017024,
+        "valid": true,
+        "solids": 1,
+        "volume_mm3": 2822.5178070170246,
+        "relative": 2.220446049250313e-16,
+        "ok": true
+      },
+      "expected_mm2": 1562.4336293856406,
+      "48": {
+        "ok": true,
+        "vertices": 316,
+        "triangles": 632,
+        "signed_mm3": 2667.6628441412063,
+        "closed": true,
+        "min_cos": 0.9995065603657308,
+        "min_area_mm2": 0.04711613861719086,
+        "disagree": 0,
+        "gradient_mm2": 1562.44189665369,
+        "grad_rel": 5.291276310215309e-06,
+        "volume_rel": 4.648308691512781e-06
+      },
+      "96": {
+        "ok": true,
+        "vertices": 316,
+        "triangles": 632,
+        "signed_mm3": 2667.6628441412063,
+        "closed": true,
+        "min_cos": 0.9995065603657308,
+        "min_area_mm2": 0.04711613861719086,
+        "disagree": 0,
+        "gradient_mm2": 1562.44189665369,
+        "grad_rel": 5.291276310215309e-06,
+        "volume_rel": 4.648308691512781e-06
+      },
+      "ok": true,
+      "selector": {
+        "point": [
+          15.0,
+          12.0,
+          12.0
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "feature": "open_drilled",
+      "initial": {
+        "expected_mm3": 2667.650444078461,
+        "valid": true,
+        "solids": 1,
+        "volume_mm3": 2667.650444078461,
+        "relative": 0.0,
+        "ok": true
+      },
+      "edit": {
+        "expected_mm3": 2822.517807017024,
+        "valid": true,
+        "solids": 1,
+        "volume_mm3": 2822.5178070170246,
+        "relative": 2.220446049250313e-16,
+        "ok": true
+      },
+      "expected_mm2": 1562.4336293856406,
+      "48": {
+        "ok": true,
+        "vertices": 316,
+        "triangles": 632,
+        "signed_mm3": 2667.6628441412063,
+        "closed": true,
+        "min_cos": 0.9995065603657308,
+        "min_area_mm2": 0.04711613861719086,
+        "disagree": 0,
+        "gradient_mm2": 1562.44189665369,
+        "grad_rel": 5.291276310215309e-06,
+        "volume_rel": 4.648308691512781e-06
+      },
+      "96": {
+        "ok": true,
+        "vertices": 316,
+        "triangles": 632,
+        "signed_mm3": 2667.6628441412063,
+        "closed": true,
+        "min_cos": 0.9995065603657308,
+        "min_area_mm2": 0.04711613861719086,
+        "disagree": 0,
+        "gradient_mm2": 1562.44189665369,
+        "grad_rel": 5.291276310215309e-06,
+        "volume_rel": 4.648308691512781e-06
+      },
+      "ok": true,
+      "selector": {
+        "name": "n0:top"
+      }
+    }
+  ]
+}

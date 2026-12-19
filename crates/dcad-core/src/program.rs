@@ -1,3 +1,5 @@
+pub(crate) mod bicubic;
+
 use std::collections::BTreeSet;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
@@ -343,6 +345,13 @@ impl FaceRefSpec {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 pub enum NodeOp {
+    /// Bicubic graph with interior height offsets in increasing u, then v.
+    BicubicBlock {
+        sx: Expr,
+        sy: Expr,
+        sz: Expr,
+        offsets: [Expr; 4],
+    },
     Cube {
         sx: Expr,
         sy: Expr,
@@ -525,6 +534,11 @@ fn default_profile_segments() -> u32 {
 impl NodeOp {
     pub fn collect_params(&self, used: &mut BTreeSet<usize>) {
         match self {
+            NodeOp::BicubicBlock { sx, sy, sz, offsets } => {
+                for e in [sx, sy, sz].into_iter().chain(offsets) {
+                    e.collect_params(used);
+                }
+            }
             NodeOp::Cube { sx, sy, sz } | NodeOp::Wedge { sx, sy, sz } => {
                 sx.collect_params(used);
                 sy.collect_params(used);
@@ -976,6 +990,12 @@ impl Program {
                 }
             }
             let solid = match node {
+                NodeOp::BicubicBlock { sx, sy, sz, offsets } => {
+                    let size = [sx.eval(theta)?, sy.eval(theta)?, sz.eval(theta)?];
+                    let [a, b, c, d] = offsets;
+                    let lifts = [a.eval(theta)?, b.eval(theta)?, c.eval(theta)?, d.eval(theta)?];
+                    bicubic::build(i, size, lifts)?
+                }
                 NodeOp::Cube { sx, sy, sz } => {
                     let (vx, vy, vz) = (sx.eval(theta)?, sy.eval(theta)?, sz.eval(theta)?);
                     if vx <= 0.0 || vy <= 0.0 || vz <= 0.0 {

@@ -1,0 +1,116 @@
+//! A rectangular block capped by a single polynomial height graph.
+
+use crate::CoreError;
+use vcad_kernel::Solid;
+use vcad_kernel_math::{Point3, Vec3};
+use vcad_kernel_nurbs::BSplineSurface;
+use vcad_kernel_primitives::make_cube;
+
+/// make_cube stores the bottom first, then the top and four side planes.
+pub(crate) const TOP: usize = 1;
+
+/// The map from dimensions and offsets to the control net is linear.
+/// Apply it to parameter velocities as well as to primal values.
+pub(crate) fn net([x, y, h]: [f64; 3], offsets: [f64; 4]) -> [Vec3; 16] {
+    std::array::from_fn(|index| {
+        let (i, j) = (index % 4, index / 4);
+        let dz = if (1..=2).contains(&i) && (1..=2).contains(&j) {
+            offsets[2 * (j - 1) + i - 1]
+        } else {
+            0.
+        };
+        Vec3::new(x * (i as f64 / 3.), y * (j as f64 / 3.), h + dz)
+    })
+}
+
+pub(super) fn build(node: usize, size: [f64; 3], offsets: [f64; 4]) -> Result<Solid, CoreError> {
+    let [x, y, h] = size;
+    if size.iter().any(|d| *d <= 0.) {
+        return Err(CoreError::CadBuild(format!(
+            "node {node} bicubic_block requires positive dimensions"
+        )));
+    }
+    // The convex hull property guarantees positive thickness everywhere.
+    for (i, d) in offsets.iter().enumerate() {
+        if !(h + d).is_finite() || h + d <= 0. {
+            return Err(CoreError::CadBuild(format!(
+                "node {node} bicubic_block requires a finite positive control height at offsets[{i}]"
+            )));
+        }
+    }
+    let mut block = make_cube(x, y, h);
+    let points = net(size, offsets)
+        .map(|v| Point3::new(v.x, v.y, v.z))
+        .to_vec();
+    let knots = vec![0., 0., 0., 0., 1., 1., 1., 1.];
+    // The four boundary rows are affine segments matching the existing
+    // edges exactly. Keep the patch even at zero lift for stable edits.
+    block.geometry.surfaces[TOP] = Box::new(BSplineSurface::new(
+        points,
+        4,
+        4,
+        knots.clone(),
+        knots,
+        3,
+        3,
+    ));
+    Ok(Solid::from_brep(block))
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{Capture, Expr, NodeOp, Program, ProgramSpec};
+    use std::sync::Arc;
+
+    #[test]
+    fn block_uses_analytical_motion_even_at_flat_offsets() {
+        let p = Expr::param;
+        let program = Arc::new(
+            Program::from_spec(ProgramSpec {
+                num_params: 7,
+                param_names: ["x", "y", "h", "a", "b", "c", "d"]
+                    .map(String::from)
+                    .to_vec(),
+                nodes: vec![NodeOp::BicubicBlock {
+                    sx: p(0),
+                    sy: p(1),
+                    sz: p(2),
+                    offsets: [p(3), p(4), p(5), p(6)],
+                }],
+                output: 0,
+            })
+            .unwrap(),
+        );
+        for lift in [0., 1.] {
+            let theta = vec![12., 10., 8., 2. * lift, -lift, 4. * lift, -3. * lift];
+            let cap = Capture::new(program.clone(), theta, 24, 2, None).unwrap();
+            let stats = cap.analytical_seeding_stats(1e-4).unwrap();
+            assert_eq!(stats.analytical_steps, 7);
+            assert_eq!(stats.local_probe_steps, 0);
+            assert_eq!(stats.full_fallback_params, 0);
+            for k in 0..7 {
+                let rates = cap.forward_velocities(k, 1e-8).unwrap();
+                for (&[x, y, z], rate) in cap.positions().iter().zip(rates) {
+                    let (u, v) = (x / 12., y / 10.);
+                    let b = |i, t: f64| {
+                        if i == 0 {
+                            3. * t * (1. - t).powi(2)
+                        } else {
+                            3. * t * t * (1. - t)
+                        }
+                    };
+                    let expected = match k {
+                        0 => [u, 0., 0.],
+                        1 => [0., v, 0.],
+                        _ if z == 0. => [0.; 3],
+                        2 => [0., 0., 1.],
+                        _ => [0., 0., b((k - 3) % 2, u) * b((k - 3) / 2, v)],
+                    };
+                    for (value, target) in rate.into_iter().zip(expected) {
+                        assert!((value - target).abs() < 1e-10);
+                    }
+                }
+            }
+        }
+    }
+}

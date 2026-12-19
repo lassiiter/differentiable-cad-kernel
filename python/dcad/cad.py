@@ -712,6 +712,31 @@ class Model:
 
     box = cube
 
+    def bicubic_block(
+        self,
+        sx: ScalarLike,
+        sy: ScalarLike,
+        sz: ScalarLike,
+        offsets: Sequence[ScalarLike],
+    ) -> SolidRef:
+        """Block with one editable bicubic Bézier roof and five planar faces.
+
+        The base spans [0, sx] × [0, sy] at z = 0. The roof has a regular
+        4 × 4 control lattice. Boundary heights equal sz. Supply four
+        offsets from sz in order (1,1), (2,1), (1,2), (2,2), with x
+        varying first. These are control heights, not interpolated samples.
+        Dimensions and all resulting control heights must be positive.
+        """
+        if len(offsets) != 4:
+            raise ValueError("bicubic_block requires exactly four interior offsets")
+        return self._add_node({
+            "op": "bicubic_block",
+            "sx": self._expr(sx).to_dict(),
+            "sy": self._expr(sy).to_dict(),
+            "sz": self._expr(sz).to_dict(),
+            "offsets": [self._expr(d).to_dict() for d in offsets],
+        })
+
     def cylinder(
         self,
         radius: ScalarLike,

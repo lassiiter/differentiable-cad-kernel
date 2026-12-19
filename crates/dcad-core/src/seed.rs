@@ -7,6 +7,7 @@
 //!
 //! - **Primitives (`Cube`, `Cylinder`, `Sphere`, `Cone`, `Torus`, `Wedge`)**:
 //!   exact closed-form dual derivatives — zero extra B-rep builds.
+//! - **BicubicBlock**: linear control net and side plane velocities.
 //! - **Revolve**: dual meridian coordinates on stable line profiles, including
 //!   moving frames, generator dimensions and partial sweep angles.
 //! - **Loft**: line-profile vertices on stable planar and bilinear faces.
@@ -783,7 +784,7 @@ fn synthesize_param_analytical(
         };
 
         let computed: Option<Vec<SurfDeriv>> = match node {
-            NodeOp::Cube { sx, sy, sz } => {
+            NodeOp::Cube { sx, sy, sz } | NodeOp::BicubicBlock { sx, sy, sz, .. } => {
                 if let (Some(dx), Some(dy), Some(dz)) = (
                     sx.eval_dual(theta, k)?,
                     sy.eval_dual(theta, k)?,
@@ -811,8 +812,26 @@ fn synthesize_param_analytical(
                             out[sidx].vel = Vec3::new(vx, vy, vz);
                         }
                     }
+                    if let NodeOp::BicubicBlock { offsets, .. } = node {
+                        use crate::program::bicubic;
+                        let mut rates = [0.; 4];
+                        for (rate, e) in rates.iter_mut().zip(offsets) {
+                            let Some(offset) = e.eval_dual(theta, k)? else {
+                                return Err(CoreError::Diff(format!(
+                                    "node {i} bicubic_block offset is not differentiable for parameter {k}"
+                                )));
+                            };
+                            *rate = offset.dual;
+                        }
+                        let net = bicubic::net([dx.dual, dy.dual, dz.dual], rates);
+                        out[bicubic::TOP].bspline_cps = net.into_iter().enumerate().collect();
+                    }
                     stats.analytical_steps += 1;
                     Some(out)
+                } else if matches!(node, NodeOp::BicubicBlock { .. }) {
+                    return Err(CoreError::Diff(format!(
+                        "node {i} bicubic_block dimension is not differentiable for parameter {k}"
+                    )));
                 } else {
                     None
                 }

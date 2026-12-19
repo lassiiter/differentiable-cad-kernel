@@ -17,6 +17,7 @@ vcad-kernel-diff = { workspace = true }
 vcad-kernel-fillet = { workspace = true }
 vcad-kernel-geom = { workspace = true }
 vcad-kernel-math = { workspace = true }
+vcad-kernel-nurbs = { workspace = true }
 vcad-kernel-primitives = { workspace = true }
 vcad-kernel-sketch = { workspace = true }
 vcad-kernel-sweep = { workspace = true }

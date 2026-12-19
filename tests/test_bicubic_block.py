@@ -1,0 +1,80 @@
+"""Public bicubic graph construction, differentiation and edit safety."""
+
+import numpy as np
+import pytest
+import torch
+
+import dcad as dc
+
+
+def test_flat_roof_keeps_its_spline_through_edits():
+    m = dc.Model()
+    d = m.param("lift", 0.)
+    p = m.compile(m.bicubic_block(12., 10., 8., [d, 2*d, -d, d*d]))
+    t = p.initial_theta(dtype=torch.float64, requires_grad=True)
+    v, f, meta = p.forward(t, mesh_dtype=t.dtype, retain_handle=True)
+    assert meta.census["bspline"] == 1 and meta.census["plane"] == 5
+    a, b, c = v[f.long()].unbind(1)
+    volume = (a*torch.cross(b, c, dim=1)).sum()/6
+    grad, = torch.autograd.grad(volume, t)
+    assert volume.item() == pytest.approx(960.)
+    assert grad.item() == pytest.approx(120*(1+2-1)/16, rel=.01)
+
+    edit = [1.5]
+    rebuilt, faces, _ = p.forward(t.new_tensor(edit), mesh_dtype=t.dtype,
+                                  expected_signature=meta.signature)
+    assert torch.equal(f, faces) and rebuilt[:, 2].max() > 8.
+    # Same topology permits a new capture. Frozen correspondence is local.
+    with pytest.raises(dc.DiffError, match="matching tolerance"):
+        meta.handle.evaluate_frozen_f64_bytes(edit)
+    small = [1e-5]
+    nearby, _, _ = p.forward(t.new_tensor(small), mesh_dtype=t.dtype)
+    replay = np.frombuffer(meta.handle.evaluate_frozen_f64_bytes(small), np.float64)
+    np.testing.assert_allclose(replay.reshape(-1, 3), nearby.numpy(), atol=1e-10, rtol=0.)
+
+
+def test_block_rejects_invalid_control_heights_during_replay_and_export(tmp_path):
+    m = dc.Model()
+    d = m.param("lift", 0.)
+    p = m.compile(m.bicubic_block(5., 4., 3., [0., 0., d, 0.]))
+    handle = p.capture([0.])
+    for invalid in ([-3.], [-4.]):
+        with pytest.raises(dc.CadBuildError, match="positive control height"):
+            p.capture(invalid)
+        with pytest.raises(dc.CadBuildError, match="positive control height"):
+            p.export_step(invalid, tmp_path / "invalid.step")
+        with pytest.raises(dc.DcadError, match="positive control height"):
+            handle.evaluate_frozen_f64_bytes(invalid)
+    assert not (tmp_path / "invalid.step").exists()
+
+
+@pytest.mark.parametrize("axis", range(3))
+def test_dimensions_must_be_positive(axis):
+    m = dc.Model()
+    dims = [2., 3., 4.]
+    dims[axis] = m.param("invalid", 0.)
+    p = m.compile(m.bicubic_block(*dims, offsets=[1.]*4))
+    with pytest.raises(dc.CadBuildError, match="positive dimensions"):
+        p.capture([0.])
+
+
+def test_offset_count_and_ownership():
+    m = dc.Model()
+    with pytest.raises(ValueError, match="four interior offsets"):
+        m.bicubic_block(2, 3, 4, [0., 0., 0.])
+    foreign = dc.Model().param("lift", 1.)
+    with pytest.raises(ValueError, match="different dcad.Model"):
+        m.bicubic_block(2, 3, 4, [foreign, 0., 0., 0.])
+
+
+@pytest.mark.parametrize("offset", [True, False])
+def test_nonsmooth_block_parameter_has_no_silent_gradient(offset):
+    m = dc.Model()
+    k = abs(m.param("k", 0.))
+    block = m.bicubic_block(12., 10., 8. if offset else 8.+k,
+                            [k if offset else 0., 0., 0., 0.])
+    p = m.compile(block)
+    t = p.initial_theta(dtype=torch.float64, requires_grad=True)
+    v, _, _ = p.forward(t, mesh_dtype=t.dtype)
+    with pytest.raises(dc.DiffError, match="not differentiable"):
+        torch.autograd.grad(v.sum(), t)

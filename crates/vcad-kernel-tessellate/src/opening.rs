@@ -1,7 +1,71 @@
-//! Stable parameter grids around native rectangular openings.
-use super::{inset_grid, TriangleMesh};
+//! Shared outer samples for trimmed graph faces and grids around rectangular holes.
+use super::{inset_grid, TessellationParams, TriangleMesh};
 use vcad_kernel_math::{Point2, Point3};
 use vcad_kernel_topo::{FaceId, Topology};
+
+pub(super) fn grid_steps(params: &TessellationParams) -> u32 {
+    let n = params.circle_segments.clamp(24, super::EXPLICIT_SEG_CEIL);
+    n + n % 2
+}
+
+/// Use one fixed subdivision on both twins of a straight outer edge.
+/// Leave tolerance-driven and arbitrary trim paths unchanged.
+pub(super) fn outer_steps(
+    topo: &Topology,
+    face: FaceId,
+    params: &TessellationParams,
+) -> Option<usize> {
+    if topo.trimmed_patch != Some(face)
+        || params
+            .chord_tolerance
+            .is_some_and(|x| x.is_finite() && x > 0.)
+        || params
+            .angular_tolerance
+            .is_some_and(|x| x.is_finite() && x > 0.)
+    {
+        return None;
+    }
+    Some(grid_steps(params) as usize)
+}
+
+pub(super) fn edge_uv(side: usize, i: usize, n: usize) -> Point2 {
+    let t = i as f64 / n as f64;
+    let back = (n - i) as f64 / n as f64;
+    match side {
+        0 => Point2::new(t, 0.),
+        1 => Point2::new(1., t),
+        2 => Point2::new(back, 1.),
+        _ => Point2::new(0., back),
+    }
+}
+
+/// The outer corners occupy slots 0..4 and the inset grid is already
+/// complete. Append shared samples in side order. Connect corresponding
+/// intervals without choosing a diagonal from the current geometry.
+pub(super) fn outer_band(
+    base: usize,
+    n: usize,
+    inner: impl Fn(usize, usize) -> usize,
+    mut sample: impl FnMut(Point2),
+    mut triangle: impl FnMut([usize; 3]),
+) {
+    for side in 0..4 {
+        for i in 1..n {
+            sample(edge_uv(side, i, n));
+        }
+        let outer = |i| match i {
+            0 => side,
+            k if k == n => (side + 1) % 4,
+            k => base + side * (n - 1) + k - 1,
+        };
+        for i in 0..n {
+            let (a, b) = (outer(i), outer(i + 1));
+            let (c, d) = (inner(side, i + 1), inner(side, i));
+            triangle([a, b, c]);
+            triangle([a, c, d]);
+        }
+    }
+}
 
 // A rectangular trim at fixed material fractions can connect to a fixed
 // chart grid. Keep every sample of the opening and never place a grid
@@ -108,6 +172,10 @@ pub(super) fn opening_grid(
     mesh.vertices.truncate(3 * kept);
     mesh.normals.truncate(3 * kept);
     // inset_grid emits two triangles per cell followed by the outside fan.
+    let shared = topo.trimmed_patch == Some(face_id);
+    if shared {
+        mesh.indices.truncate((6 * n * n) as usize);
+    }
     for (i, tri) in std::mem::take(&mut mesh.indices)
         .chunks_exact(3)
         .enumerate()
@@ -117,6 +185,38 @@ pub(super) fn opening_grid(
             continue;
         }
         mesh.indices.extend(tri.iter().map(|&id| map[id as usize]));
+    }
+    if shared {
+        let n = n as usize;
+        let inner = |side, i| {
+            let (x, y) = match side {
+                0 => (i, 0),
+                1 => (n, i),
+                2 => (n - i, n),
+                _ => (0, n - i),
+            };
+            map[4 + x + y * (n + 1)] as usize
+        };
+        outer_band(
+            kept,
+            n,
+            inner,
+            |w| {
+                let w = uv(w.x, w.y);
+                let p = surface.evaluate(w);
+                let normal = *surface.normal(w) * if reversed { -1. } else { 1. };
+                mesh.vertices.extend([p.x as f32, p.y as f32, p.z as f32]);
+                mesh.normals
+                    .extend([normal.x as f32, normal.y as f32, normal.z as f32]);
+                points.push(p);
+                coords.push(w);
+            },
+            |[a, b, c]| {
+                let tri = if reversed { [a, c, b] } else { [a, b, c] };
+                mesh.indices.extend(tri.map(|i| i as u32));
+            },
+        );
+        kept = points.len();
     }
     for (p, w) in trim {
         let normal = *surface.normal(w) * if reversed { -1. } else { 1. };

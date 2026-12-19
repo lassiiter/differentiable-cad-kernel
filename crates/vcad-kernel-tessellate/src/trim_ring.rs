@@ -155,19 +155,21 @@ pub(super) fn rings(
     for i in 0..4 {
         add(corner(i), None);
     }
-    // The outermost ring sits close to the straight edges. Span each
-    // edge with one thin triangle and fan its halves towards the corners.
+    // Unmarked patches retain their original four outer corners.
     let mut triangles = Vec::new();
     let idx = |row: usize, i: usize| 4 + row * count + i % count;
-    for side in 0..4 {
-        let next = (side + 1) % 4;
-        triangles.push([side, next, idx(0, side * n + n / 2)]);
-        for i in 0..n {
-            triangles.push([
-                if i < n / 2 { side } else { next },
-                idx(0, side * n + i + 1),
-                idx(0, side * n + i),
-            ]);
+    let shared = topo.trimmed_patch == Some(id);
+    if !shared {
+        for side in 0..4 {
+            let next = (side + 1) % 4;
+            triangles.push([side, next, idx(0, side * n + n / 2)]);
+            for i in 0..n {
+                triangles.push([
+                    if i < n / 2 { side } else { next },
+                    idx(0, side * n + i + 1),
+                    idx(0, side * n + i),
+                ]);
+            }
         }
     }
     let last = n / 2;
@@ -185,7 +187,17 @@ pub(super) fn rings(
             }
         }
     }
-    let base = idx(last + 1, 0);
+    let mut base = idx(last + 1, 0);
+    if shared {
+        super::opening::outer_band(
+            base,
+            n,
+            |side, i| idx(0, side * n + i),
+            |w| add(w, None),
+            |tri| triangles.push(tri),
+        );
+        base += 4 * (n - 1);
+    }
     for (q, p) in trim.into_iter().zip(rim) {
         add(q, Some(p));
     }

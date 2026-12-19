@@ -93,3 +93,30 @@ def test_cutter_ending_inside_roof_is_refused(bore):
             else m.cube(4., 4., height).translate(4., 3., -5.))
     with pytest.raises(dc.CadBuildError, match="uncertified"):
         m.compile(stock.difference(tool)).capture([13.])
+
+
+@pytest.mark.parametrize("bore", [False, True])
+def test_steep_cut_shares_moving_outer_edges(bore):
+    m = dc.Model()
+    sx = m.param("width", 5.)
+    stock = m.bicubic_block(sx, 11., 29., [-12., 19., 18., -11.])
+    tool = (m.cylinder(1., 60.).translate(sx/2, 5.5, -5.) if bore
+            else m.cube(2., 2., 60.).translate(sx/2-1, 4.5, -5.))
+    p = m.compile(stock.difference(tool))
+    t = p.initial_theta(dtype=torch.float64, requires_grad=True)
+    v, f, n, attr, _, meta = p.forward_with_normals(
+        t, circle_segments=24, mesh_dtype=t.dtype, retain_handle=True)
+    a, b, c = v[f.long()].unbind(1)
+    tri = torch.cross(b-a, c-a, dim=1)
+    assert ((tri[:, None]*n[attr.long()]).sum(-1) > 0.).all()
+
+    # Both incident faces must use the same material station. At y=0
+    # its velocity with respect to width is (u, 0, 0).
+    side = (v[:, 1].abs() < 1e-10) & ((v[:, 2]-29.).abs() < 1e-10)
+    assert side.sum() == 25
+    velocity = vectors(meta.handle.forward_velocities_bytes(0, 1e-6))
+    expected = torch.zeros_like(velocity[side])
+    expected[:, 0] = v[side, 0].detach()/5
+    torch.testing.assert_close(velocity[side], expected, atol=1e-10, rtol=0.)
+    g, = torch.autograd.grad(v[side, 0].sum(), t)
+    assert abs(g.item()-12.5) < 1e-9

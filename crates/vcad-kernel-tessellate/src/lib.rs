@@ -9737,7 +9737,9 @@ fn solid_inset_grid(
     // The outer corners come first. A rectangular opening adds all
     // its shared rim samples at the end, after the private grid points.
     let boundary: usize = face.inner_loops.iter().map(|&id| brep.topology.loop_len(id)).sum();
-    interiors.push(start + 4..start + mesh.num_vertices() - boundary);
+    // Shared outer samples immediately precede the rim.
+    let shared = opening::outer_steps(&brep.topology, face_id, params).map_or(0, |n| 4 * (n - 1));
+    interiors.push(start + 4..start + mesh.num_vertices() - boundary - shared);
     Some(mesh)
 }
 
@@ -9758,7 +9760,15 @@ fn whole_spline_grid(
     if topo.loop_len(face.outer_loop) != 4 || !surface.has_linear_boundary() {
         return None;
     }
-    let vertices = loop_points(topo, geom, face.outer_loop, params);
+    let vertices = if opening::outer_steps(topo, face_id, params).is_some() {
+        // The opening grid emits the shared samples after its private nodes.
+        topo.loop_vertices(face.outer_loop)
+            .iter()
+            .map(|&v| topo.vertices[v].point)
+            .collect()
+    } else {
+        loop_points(topo, geom, face.outer_loop, params)
+    };
     if vertices.len() != 4 {
         return None;
     }
@@ -9772,8 +9782,7 @@ fn whole_spline_grid(
     if !matches {
         return None;
     }
-    let n = params.circle_segments.clamp(24, EXPLICIT_SEG_CEIL);
-    let mut n = n + n % 2;
+    let mut n = opening::grid_steps(params);
     let chord = params.chord_tolerance.filter(|x| x.is_finite() && *x > 0.);
     let angle = params
         .angular_tolerance

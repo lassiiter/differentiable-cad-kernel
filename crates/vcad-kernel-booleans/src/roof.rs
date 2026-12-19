@@ -245,8 +245,13 @@ pub(crate) fn through_cut(stock: &BRepSolid, tool: &BRepSolid, op: BooleanOp) ->
             return None;
         }
     }
+    // Only a complete patch supplies the natural corner order. Keep
+    // that outer-edge contract distinct from the untrimmed face grid.
+    let trimmed_patch = f.bezier_grid.map(|_| roof);
     if let Some(bore) = bore {
-        return bore::cut(stock, roof, &frame, &host, b, bore);
+        let mut result = bore::cut(stock, roof, &frame, &host, b, bore)?;
+        result.topology.trimmed_patch = trimmed_patch;
+        return Some(result);
     }
     let uv = |xy: [f64; 3]| {
         [
@@ -318,6 +323,7 @@ pub(crate) fn through_cut(stock: &BRepSolid, tool: &BRepSolid, op: BooleanOp) ->
         let ends = [walls[(i + 3) % 4], walls[(i + 1) % 4]];
         t.trim_stations.insert(vertex, (ends, fraction));
     }
+    t.trimmed_patch = trimmed_patch;
     Some(result)
 }
 

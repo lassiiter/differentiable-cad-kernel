@@ -123,4 +123,48 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn trimmed_roof_shares_straight_edge_samples_in_both_mesh_paths() {
+        use vcad_kernel::Solid;
+        use vcad_kernel_tessellate::{
+            frozen::capture_plan, tessellate_brep_with, tessellate_solid, TessellationParams,
+        };
+
+        let stock = super::build(0, [5., 11., 29.], [-12., 19., 18., -11.]).unwrap();
+        for tool in [
+            Solid::cube(2., 2., 60.).translate(1.5, 4.5, -5.),
+            Solid::cylinder(1., 60., 32).translate(2.5, 5.5, -5.),
+        ] {
+            let result = stock.difference(&tool);
+            let b = result.as_brep().unwrap();
+            let top = b.topology.trimmed_patch.unwrap();
+            assert!(b.topology.faces[top].bezier_grid.is_none());
+            for count in [24, 31, 48] {
+                let params = TessellationParams::from_segments(count);
+                let plan = capture_plan(b, &params).unwrap();
+                let count_on_sides = plan
+                    .base_positions
+                    .iter()
+                    .filter(|p| {
+                        (p.z - 29.).abs() < 1e-10
+                            && (p.x.abs() < 1e-10
+                                || (p.x - 5.).abs() < 1e-10
+                                || p.y.abs() < 1e-10
+                                || (p.y - 11.).abs() < 1e-10)
+                    })
+                    .count();
+                assert_eq!(count_on_sides, 4 * (count + count % 2) as usize);
+                for mesh in [
+                    tessellate_solid(b, &params),
+                    tessellate_brep_with(b, params),
+                ] {
+                    assert!(mesh.boundary_edges().is_empty());
+                    assert!(mesh.non_manifold_edges().is_empty());
+                    assert_eq!(mesh.num_vertices(), plan.nodes.len());
+                    assert_eq!(mesh.num_triangles(), plan.triangles.len());
+                }
+            }
+        }
+    }
 }

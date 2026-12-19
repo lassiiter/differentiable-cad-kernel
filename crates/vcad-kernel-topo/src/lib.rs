@@ -159,6 +159,9 @@ pub struct Topology {
     pub solids: SlotMap<SolidId, Solid>,
     /// Interior samples at fixed fractions between two opposing wall planes.
     pub trim_stations: std::collections::BTreeMap<VertexId, ([FaceId; 2], f64)>,
+    /// A native through cut retains the four natural outer sides of
+    /// its graph patch. Its interior must use the opening triangulator.
+    pub trimmed_patch: Option<FaceId>,
     /// Present only for intact partial revolutions.
     pub partial_turn: Option<Box<PartialTurn>>,
     /// Opt in to following the sampled seam under axial rotation.
@@ -179,6 +182,7 @@ impl Topology {
             partial_turn: None,
             material_rims: false,
             trim_stations: Default::default(),
+            trimmed_patch: None,
         }
     }
 
@@ -200,6 +204,7 @@ impl Topology {
         self.partial_turn = None;
         self.material_rims = false;
         self.trim_stations.clear();
+        self.trimmed_patch = None;
         let he_id = self.half_edges.insert(HalfEdge {
             origin,
             twin: None,
@@ -271,6 +276,7 @@ impl Topology {
         self.partial_turn = None;
         self.material_rims = false;
         self.trim_stations.clear();
+        self.trimmed_patch = None;
         self.faces[face_id].bezier_grid = None;
         self.faces[face_id].inner_loops.push(inner_loop);
         self.loops[inner_loop].face = Some(face_id);

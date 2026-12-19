@@ -309,6 +309,24 @@ pub(crate) fn edge_interior_samples(
     if va == vb {
         return Vec::new();
     }
+    for (id, edge, flip) in [(f1, he, false), (f2, twin, true)] {
+        if let Some(n) = crate::opening::outer_steps(topo, id, params) {
+            let face = &topo.faces[id];
+            if let Some(side) = topo.loop_half_edges(face.outer_loop).position(|e| e == edge) {
+                let surface = &geom.surfaces[face.surface_index];
+                let ((u0, u1), (v0, v1)) = surface.domain();
+                return (1..n)
+                    .map(|i| {
+                        let t = crate::opening::edge_uv(side, if flip { n - i } else { i }, n);
+                        surface.evaluate(vcad_kernel_math::Point2::new(
+                            u0 + (u1 - u0) * t.x,
+                            v0 + (v1 - v0) * t.y,
+                        ))
+                    })
+                    .collect();
+            }
+        }
+    }
     if let Some((id, side, flip)) = topo.bezier_side(he) {
         let face = &topo.faces[id];
         let n = crate::patch_steps(face.bezier_grid.unwrap(), params)[side % 2];

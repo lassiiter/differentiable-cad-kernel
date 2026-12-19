@@ -2338,7 +2338,8 @@ fn capture_plan_inner(
                     let merged: Option<(NodeRecipe, Point3, SurfaceKind)> = match (nodes[e], recipe)
                     {
                         (NodeRecipe::SurfaceUv { face, .. }, _)
-                            if topo.faces[ci.faces[face as usize]].bezier_grid.is_some() =>
+                            if topo.faces[ci.faces[face as usize]].bezier_grid.is_some()
+                                || topo.trimmed_patch == Some(ci.faces[face as usize]) =>
                         {
                             None
                         }

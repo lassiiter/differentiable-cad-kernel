@@ -146,6 +146,10 @@ fn seeding_for(brep: &BRepSolid, k: usize) -> ParamSeeding {
                         if k < 2 {
                             seeding.seed(i, SurfaceSeed::Translate { velocity: e * 0.5 });
                         }
+                    } else if c.axis.as_ref().cross(e).norm() < 1e-9 {
+                        // The material row at the midpoint of [r, dim - r]
+                        // moves even though the infinite cylinder is unchanged.
+                        seeding.seed(i, SurfaceSeed::Translate { velocity: e * 0.5 });
                     } else if (coord(c.center, k) - (d[k] - r)).abs() < GEOM_EPS {
                         seeding.seed(i, SurfaceSeed::Translate { velocity: e });
                     }

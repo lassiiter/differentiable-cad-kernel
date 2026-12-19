@@ -47,3 +47,26 @@ def test_drilled_round_slope():
     g, = torch.autograd.grad((a*torch.cross(b, c, dim=1)).sum()/6, t)
     ref = 2*(np.pi-4)*30*.25+(48-14*np.pi)*.25**2
     assert abs(g[0].item()/ref-1) < .01
+
+
+def test_drilled_edge_midpoints_follow_dimension_edits():
+    # Mirror the five-parameter Rust optimization fixture with automatic seeds.
+    m = dc.Model()
+    x = [8., 14., 6., 1.2, 1.6]
+    sx, sy, sz, r, b = [m.param(f"x{i}", v) for i, v in enumerate(x)]
+    stock = m.cube(sx, sy, sz).fillet(r)
+    tool = m.cylinder(b, sz+2., segments=24).translate(sx*.5, sy*.5, -1.)
+    p = m.compile(stock.difference(tool))
+    h = p.capture(x, circle_segments=16)
+    stats = h.analytical_seeding_stats()
+    assert stats["local_probe_steps"] == stats["full_fallback_params"] == 0
+    for i in range(3):
+        ends = []
+        for step in (1e-6, -1e-6):
+            y = x.copy()
+            y[i] += step
+            fresh = p.capture(y, circle_segments=16)
+            assert h.same_mesh_layout(fresh)
+            ends.append(np.frombuffer(fresh.vertices_f64_bytes()))
+        np.testing.assert_allclose(np.frombuffer(h.forward_velocities_bytes(i)),
+                                   (ends[0]-ends[1])/2e-6, atol=1e-7, rtol=0)

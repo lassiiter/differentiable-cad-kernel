@@ -1961,6 +1961,27 @@ partial arcs from any complete-ring route.
    Keep all earlier failed runs. Report stability, CPU
    latency and peak memory separately from coverage.
 
+Run [the motion protocol](../scripts/validate_blind_motion.py)
+on all 36 fixed cuts with 19° spin, 13° X rotation and −2 mm
+X translation. Test both axial parameterizations at both
+resolutions. Keep the unposed spin-zero baseline and tiny tilt
+edits separately. Use steps of 5e−6 and 1e−6 on all ten inputs
+plus one mixed direction and reimport a 1e−4 mixed edit.
+Check the center, area and orientation of the planar circular
+floor within 10⁻⁶ mm, 10⁻⁸ relative and 10⁻⁶ respectively.
+Require both loops to have two mesh uses per edge, support
+residuals below 10⁻⁸ mm and radial sag at most 0.001 mm.
+
+Then draw 16 states with Python `random.Random(705341)`.
+Use R in [4.6, 5.4], r in [1.15, 1.65], offset magnitude
+10–50% of R − r, height 6.5–9.5, spin 7–68°, X rotation
+−51° to 51°, X translation −4 to 4, tilt magnitude 12–30°,
+floor station −1.4 to 1.4 and entrance distance 9–12 in
+that order. Lengths are mm. Alternate direction each case,
+offset sign every two and tilt sign every four. Apply an
+additional 37° Z rotation after translation. Use both
+parameterizations with identical checks. Keep failures.
+
 ### Polygon extrusion and cap closure
 
 Use the [24 development programs](results/polygon-extrusion-baseline.md)

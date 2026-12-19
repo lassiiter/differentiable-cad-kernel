@@ -1,4 +1,4 @@
-//! Keep the sampling convention of a simple transverse through-drill.
+//! Keep the sampling convention of a simple transverse drill.
 //! Surface types alone cannot distinguish these stations from an
 //! imported trim or from samples introduced by another split.
 
@@ -12,7 +12,16 @@ use vcad_kernel_math::{Point3, Vec3};
 use vcad_kernel_primitives::BRepSolid;
 use vcad_kernel_topo::FaceId;
 
-struct ThroughDrill {
+#[derive(Clone, Copy)]
+pub(super) struct Floor {
+    pub(super) positive_rim: bool,
+    center: Point3,
+    axis: Vec3,
+    radius: f64,
+}
+
+pub(super) struct Drill {
+    pub(super) floor: Option<Floor>,
     wall: FaceId,
     drill: FaceId,
     lateral: Vec3,
@@ -50,7 +59,7 @@ fn cap_interval(brep: &BRepSolid, wall: FaceId, cylinder: &CylinderSurface) -> O
     Some([a.min(b), a.max(b)])
 }
 
-fn through_drill(a: &BRepSolid, b: &BRepSolid, op: BooleanOp) -> Option<ThroughDrill> {
+pub(super) fn certified(a: &BRepSolid, b: &BRepSolid, op: BooleanOp) -> Option<Drill> {
     if op != BooleanOp::Difference {
         return None;
     }
@@ -61,15 +70,26 @@ fn through_drill(a: &BRepSolid, b: &BRepSolid, op: BooleanOp) -> Option<ThroughD
     // inconsistent wall interval must never enlarge either operand.
     let [bottom, top] = cap_interval(a, wall, &stock)?;
     let [first, last] = cap_interval(b, drill, &tool)?;
-    if !frame.spans(
-        [lo.max(bottom), hi.min(top)],
-        [start.max(first), end.min(last)],
-    ) {
-        return None;
-    }
+    let stock_span = [lo.max(bottom), hi.min(top)];
+    let floor = if frame.spans(stock_span, [start.max(first), end.min(last)]) {
+        None
+    } else {
+        let interior = frame.blind_end(stock_span, [first, last])?;
+        if frame.blind_end(stock_span, [start, end])? != interior {
+            return None;
+        }
+        let axis = *tool.axis.as_ref();
+        Some(Floor {
+            positive_rim: interior == 0,
+            center: tool.center + axis * [first, last][interior],
+            axis,
+            radius: tool.radius,
+        })
+    };
     let side = frame.y;
     let offset = frame.offset;
-    Some(ThroughDrill {
+    Some(Drill {
+        floor,
         wall,
         drill,
         lateral: offset.signum() * side,
@@ -77,23 +97,22 @@ fn through_drill(a: &BRepSolid, b: &BRepSolid, op: BooleanOp) -> Option<ThroughD
     })
 }
 
-/// Only the wall pair of a verified through cut may use a complete
-/// inclined intersection. Partial tools and other operations keep
-/// the ordinary face intersection dispatch.
-pub(super) fn wall_pair(a: &BRepSolid, b: &BRepSolid, op: BooleanOp) -> Option<(FaceId, FaceId)> {
-    let cut = through_drill(a, b, op)?;
-    Some((cut.wall, cut.drill))
+impl Drill {
+    pub(super) fn pair(&self) -> (FaceId, FaceId) {
+        (self.wall, self.drill)
+    }
 }
 
 /// Refine only stock rim intervals near the thin ligament. Half the
 /// angle between opposing trim extrema gives a local length scale.
 /// Dyadic midpoints depend only on the stock, so a moving tool selects
 /// a refinement level without dragging the cap vertices along with it.
-pub(super) fn freeze_stock(a: &mut BRepSolid, b: &BRepSolid, op: BooleanOp, segments: u32) {
-    let Some(cut) = through_drill(a, b, op) else {
+pub(super) fn freeze_stock(a: &mut BRepSolid, cut: Option<&Drill>, segments: u32) {
+    let Some(cut) = cut else {
         return crate::freeze::freeze_circle_loops(a, segments);
     };
-    crate::freeze::freeze_with_rim(a, segments, |center, radius, ring| {
+    crate::freeze::freeze_with_rim(a, |center, radius, normal, seam| {
+        let ring = crate::split::canonical_arc_points(center, radius, normal, seam, seam, segments);
         let pitch = std::f64::consts::TAU / crate::split::arc_segments(radius, segments) as f64;
         if 4. * pitch <= cut.half_gap {
             return ring;
@@ -120,17 +139,32 @@ pub(super) fn freeze_stock(a: &mut BRepSolid, b: &BRepSolid, op: BooleanOp, segm
     });
 }
 
-pub(super) fn samples(
-    a: &BRepSolid,
-    b: &BRepSolid,
-    op: BooleanOp,
-    pairs: &[SsiPairResult],
-) -> Option<Vec<Point3>> {
-    let ThroughDrill { wall, drill, .. } = through_drill(a, b, op)?;
+/// The blind floor is a complete material circle shared by a wall
+/// and its own cap. Anchor it to the tool seam, so spin carries all
+/// samples. In particular, never snap its coordinates to a world
+/// plane when the floor passes through zero.
+pub(super) fn freeze_blind_tool(b: &mut BRepSolid, segments: u32) {
+    crate::freeze::freeze_with_rim(b, |center, radius, normal, seam| {
+        let n = crate::split::arc_segments(radius, segments).next_multiple_of(4);
+        let arm = seam - center;
+        let tangent = normal.cross(arm);
+        let mut ring = Vec::with_capacity(n as usize + 1);
+        ring.push(seam);
+        for i in 1..n {
+            let (s, c) = (std::f64::consts::TAU * i as f64 / n as f64).sin_cos();
+            ring.push(center + arm * c + tangent * s);
+        }
+        ring.push(seam);
+        ring
+    });
+}
+
+pub(super) fn samples(cut: &Drill, pairs: &[SsiPairResult]) -> Option<Vec<Point3>> {
+    let (wall, drill) = cut.pair();
     let (_, cuts, _, _, _) = pairs
         .iter()
         .find(|(i, _, j, _, _)| (*i, *j) == (wall, drill))?;
-    if cuts.len() != 2 {
+    if cuts.len() != (if cut.floor.is_some() { 1 } else { 2 }) {
         return None;
     }
     let mut vertices = Vec::new();
@@ -146,9 +180,13 @@ pub(super) fn samples(
     Some(vertices)
 }
 
-/// Both branches must still consist of the actual SSI vertices after
-/// splitting and sewing. In particular, don't tag a partial or blind cut.
-pub(super) fn verify(brep: &BRepSolid, points: &[Point3]) -> Option<[usize; 2]> {
+/// The two walls must share exactly the sampled intersection. Every
+/// other tool vertex must belong to the verified terminal circle.
+pub(super) fn verify(
+    brep: &BRepSolid,
+    points: &[Point3],
+    floor: Option<Floor>,
+) -> Option<[usize; 2]> {
     let t = &brep.topology;
     let mut walls = BTreeMap::new();
     for face in t.faces.values() {
@@ -198,7 +236,44 @@ pub(super) fn verify(brep: &BRepSolid, points: &[Point3]) -> Option<[usize; 2]> 
         .iter()
         .map(|p| lookup.find(brep, p))
         .collect::<Option<BTreeSet<_>>>()?;
-    (ids.len() == points.len() && ids == tool && ids.is_subset(&stock)).then_some(pair)
+    if ids.len() != points.len() || !ids.is_subset(&stock) || !ids.is_subset(&tool) {
+        return None;
+    }
+    if let Some(floor) = floor {
+        let disk = tool.difference(&ids).copied().collect::<BTreeSet<_>>();
+        if disk.len() < 3 || !disk.is_disjoint(&stock) {
+            return None;
+        }
+        let cap = t.faces.values().find(|f| {
+            brep.geometry.surfaces[f.surface_index]
+                .as_any()
+                .is::<vcad_kernel_geom::Plane>()
+                && f.inner_loops.is_empty()
+                && t.loop_vertices(f.outer_loop)
+                    .into_iter()
+                    .collect::<BTreeSet<_>>()
+                    == disk
+        })?;
+        let ring = t.loop_vertices(cap.outer_loop);
+        if ring.len() != disk.len() {
+            return None;
+        }
+        let mut turn = 0.;
+        for (&i, &j) in ring.iter().zip(ring.iter().cycle().skip(1)) {
+            let p = t.vertices[i].point - floor.center;
+            let q = t.vertices[j].point - floor.center;
+            if p.dot(floor.axis).abs() > 1e-8 || (p.norm() - floor.radius).abs() > 1e-8 {
+                return None;
+            }
+            turn += floor.axis.dot(p.cross(q)).atan2(p.dot(q)).abs();
+        }
+        if (turn - std::f64::consts::TAU).abs() > 1e-8 {
+            return None;
+        }
+    } else if tool != ids {
+        return None;
+    }
+    Some(pair)
 }
 
 /// Leave clearance outside each extremum to stabilize the partition
@@ -210,10 +285,12 @@ pub(super) fn split_wall(
     splits: &std::collections::HashMap<FaceId, super::FaceSplits>,
 ) -> Option<FaceId> {
     let (_, _, _, wall) = detect_simple_cylinder(stock)?;
-    let [(IntersectionCurve::Sampled(first), _, _), (IntersectionCurve::Sampled(second), _, _)] =
-        splits.get(&wall)?.as_slice()
-    else {
-        return None;
+    let (first, second) = match splits.get(&wall)?.as_slice() {
+        [(IntersectionCurve::Sampled(first), _, _)] => (first, None),
+        [(IntersectionCurve::Sampled(first), _, _), (IntersectionCurve::Sampled(second), _, _)] => {
+            (first, Some(second))
+        }
+        _ => return None,
     };
     let (cyl, band) = crate::cyl_band::parse_band(stock, wall)?;
     if !band.full_wrap || band.lo.len() < 9 || band.lo.len() != band.hi.len() {
@@ -251,9 +328,11 @@ pub(super) fn split_wall(
     let [_, _, _, side] = a.sub_faces.as_slice() else {
         return None;
     };
-    let b = crate::cyl_band::split_patch(&mut trial, *side, second, setback, guide)?;
-    if b.sub_faces.len() != 5 {
-        return None;
+    if let Some(second) = second {
+        let b = crate::cyl_band::split_patch(&mut trial, *side, second, setback, guide)?;
+        if b.sub_faces.len() != 5 {
+            return None;
+        }
     }
     *stock = trial;
     Some(wall)
@@ -284,10 +363,10 @@ mod tests {
         };
         for angle in [-30., -0.00001, 0., 0.00001, 30.] {
             let tool = drill(angle, 10., 0.35, 8.);
-            assert!(wall_pair(&stock, &tool, BooleanOp::Difference).is_some());
-            assert!(wall_pair(&tool, &stock, BooleanOp::Difference).is_none());
-            assert!(wall_pair(&stock, &tool, BooleanOp::Union).is_none());
-            assert!(wall_pair(&stock, &tool, BooleanOp::Intersection).is_none());
+            assert!(certified(&stock, &tool, BooleanOp::Difference).is_some());
+            assert!(certified(&tool, &stock, BooleanOp::Difference).is_none());
+            assert!(certified(&stock, &tool, BooleanOp::Union).is_none());
+            assert!(certified(&stock, &tool, BooleanOp::Intersection).is_none());
             for clipped in [
                 drill(angle, 3., 0.35, 8.),
                 drill(angle, 10., 0.35, 1.),
@@ -297,7 +376,7 @@ mod tests {
                 drill(angle, 10., 7., 8.),
                 drill(90., 10., 0.35, 8.),
             ] {
-                assert!(wall_pair(&stock, &clipped, BooleanOp::Difference).is_none());
+                assert!(certified(&stock, &clipped, BooleanOp::Difference).is_none());
             }
         }
     }

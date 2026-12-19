@@ -1471,9 +1471,16 @@ pub(crate) fn brep_boolean(
     // crate::freeze). Without this, results that keep an untouched analytic
     // face are watertight only by resolution coincidence, and any further
     // boolean on them cannot conform.
+    let cut = transverse::certified(solid_a, solid_b, op);
+    let walls = cut.as_ref().map(transverse::Drill::pair);
+    let floor = cut.as_ref().and_then(|c| c.floor);
     if std::env::var("VCAD_NO_FREEZE").is_err() {
-        transverse::freeze_stock(&mut a, solid_b, op, segments);
-        crate::freeze::freeze_circle_loops(&mut b, segments);
+        transverse::freeze_stock(&mut a, cut.as_ref(), segments);
+        if floor.is_some() {
+            transverse::freeze_blind_tool(&mut b, segments);
+        } else {
+            crate::freeze::freeze_circle_loops(&mut b, segments);
+        }
         crate::freeze::freeze_arc_chains(&mut a, solid_b, segments);
         crate::freeze::freeze_arc_chains(&mut b, solid_a, segments);
     }
@@ -1544,13 +1551,12 @@ pub(crate) fn brep_boolean(
         std::sync::Mutex::new(split::HoleChordSpans::new()),
         std::sync::Mutex::new(split::HoleChordSpans::new()),
     );
-    let through = transverse::wall_pair(solid_a, solid_b, op);
     let compute_ssi =
         |&(face_a, face_b): &(FaceId, FaceId)| -> Result<Option<SsiPairResult>, BooleanError> {
-            // A complete through-drill has a strict overlap bound
-            // inside both end planes. An intersection with a cap's
-            // extended plane cannot lie on the finite cap itself.
-            if through.is_some_and(|pair| pair != (face_a, face_b)) {
+            // Each end either clears the overlap or is a strictly
+            // interior disk. Extended cap planes can introduce false
+            // splits even though no finite cap intersects a wall.
+            if walls.is_some_and(|pair| pair != (face_a, face_b)) {
                 return Ok(None);
             }
             if clear_a.contains(&face_a) || clear_b.contains(&face_b) {
@@ -1576,7 +1582,7 @@ pub(crate) fn brep_boolean(
                 return Ok(None);
             }
 
-            let intersection = if through == Some((face_a, face_b)) {
+            let intersection = if walls == Some((face_a, face_b)) {
                 surf_a.as_any()
                     .downcast_ref()
                     .zip(surf_b.as_any().downcast_ref())
@@ -2059,7 +2065,14 @@ pub(crate) fn brep_boolean(
                         trim::point_in_face(&a, face_a, p) && trim::point_in_face(&b, face_b, p)
                     })
                 };
-                for c in [c1, c2].into_iter().filter(|c| on_both(c)) {
+                // The ordered roots are positive and negative along
+                // projected tool direction. A certified blind tool
+                // selects only its entrance, independent of face trim
+                // sampling at the seam.
+                let rings = [c1, c2].into_iter().enumerate().filter_map(|(i, c)| {
+                    floor.map_or_else(|| on_both(c), |f| f.positive_rim == (i == 0)).then_some(c)
+                });
+                for c in rings {
                     let s = ssi::IntersectionCurve::Sampled(c.clone());
                     results_a.push((s.clone(), Point3::origin(), Point3::origin()));
                     results_b.push((s, Point3::origin(), Point3::origin()));
@@ -2423,10 +2436,9 @@ pub(crate) fn brep_boolean(
             .unwrap_or_else(|e| e.into_inner()),
     );
 
-    let drill = transverse::samples(solid_a, solid_b, op, &split_results);
-    // The span proof predicts two complete rings. Losing a branch
-    // in broad-phase filtering or clipping cannot prove disjointness.
-    if through.is_some() && drill.is_none() && matches!(ssi_mode, ssi::SsiMode::Exact) {
+    let drill = cut.as_ref().and_then(|c| transverse::samples(c, &split_results));
+    // Losing an expected branch cannot prove disjointness.
+    if cut.is_some() && drill.is_none() && matches!(ssi_mode, ssi::SsiMode::Exact) {
         return Err(ssi::SsiError::Uncertified {
             a: SurfaceKind::Cylinder,
             b: SurfaceKind::Cylinder,
@@ -2851,7 +2863,7 @@ pub(crate) fn brep_boolean(
     );
 
     if let Some(samples) = drill {
-        result.topology.transverse_drill = transverse::verify(&result, &samples);
+        result.topology.transverse_drill = transverse::verify(&result, &samples, floor);
         if matches!(ssi_mode, ssi::SsiMode::Exact) && result.topology.transverse_drill.is_none() {
             return Err(ssi::SsiError::Uncertified {
                 a: SurfaceKind::Cylinder,

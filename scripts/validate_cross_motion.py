@@ -96,7 +96,7 @@ def run(row, path):
     probe_directions(row, t, (v, f, m, a), meta, sample, NAMES, mix, oracle)
 
 
-def probe_directions(row, t, mesh, meta, sample, names, mix, oracle):
+def probe_directions(row, t, mesh, meta, sample, names, mix, oracle, *, seams=2):
     """Compare the same mesh contractions, handles and layouts across drill families."""
     x, sign = row["x"], row["sign"]
     v, f, m, a = mesh
@@ -140,7 +140,7 @@ def probe_directions(row, t, mesh, meta, sample, names, mix, oracle):
                 errors[prefix+"_velocity"] = float((velocity-dv).abs().max())
                 errors[prefix+"_position"] = float(abs(gv@direction-(w*dv).sum()))
                 errors[prefix+"_normal"] = float(abs(gn@direction-(z*dn).sum()))
-            q["ok"] = max(errors.values()) < 1e-6 and ref["seams"] == 2 and ref["error"] < 1e-6
+            q["ok"] = max(errors.values()) < 1e-6 and ref["seams"] == seams and ref["error"] < 1e-6
     row["ok"] = (valid(row["mesh"]) and analytical(row["seeding"]) and
                  all(q["ok"] for q in row["probes"]+row["steps"]))
 

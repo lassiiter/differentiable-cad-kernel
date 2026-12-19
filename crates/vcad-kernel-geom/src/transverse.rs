@@ -89,6 +89,37 @@ impl DrillFrame {
         inside(mu, 1., self.stock_station, stock) && inside(1., mu, self.tool_station, tool)
     }
 
+    /// For a single opening, return the index of the interior tool end.
+    /// The other end must clear the entire infinite-cylinder overlap.
+    /// At each fixed transverse disk coordinate, the line parallel to
+    /// the tool cuts the stock in one interval. If the whole floor lies
+    /// inside, exactly one of the two roots lies on the finite tool.
+    pub fn blind_end(&self, stock: [f64; 2], tool: [f64; 2]) -> Option<usize> {
+        if !stock.iter().chain(&tool).all(|x| x.is_finite()) || tool[0] >= tool[1] {
+            return None;
+        }
+        let mu = self.cosine.abs();
+        let room = self.sine * (self.stock_station - stock[0]).min(stock[1] - self.stock_station);
+        if !self.fits(mu, 1., room) {
+            return None;
+        }
+        let [a, b] = tool.map(|p| p - self.tool_station);
+        let (end, floor) = if self.fits(1., mu, -self.sine * a) {
+            (1, b)
+        } else if self.fits(1., mu, self.sine * b) {
+            (0, a)
+        } else {
+            return None;
+        };
+        // Project the terminal disk onto the stock cross-section.
+        // Its x and y half-widths are |mu| r and r respectively.
+        // Strict radial containment plus the stock span test above
+        // places the entire disk between the actual stock caps.
+        let x = self.sine * floor.abs() + mu * self.tool_radius;
+        let y = self.offset.abs() + self.tool_radius;
+        (x.hypot(y) + self.span_guard < self.stock_radius).then_some(end)
+    }
+
     fn fits(&self, a: f64, b: f64, room: f64) -> bool {
         let (big, r, d) = (self.stock_radius, self.tool_radius, self.offset.abs());
         let guard = self.span_guard;

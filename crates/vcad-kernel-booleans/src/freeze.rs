@@ -136,13 +136,14 @@ fn pair_cylinder_rims_with_planes(brep: &mut BRepSolid) {
 /// half-edge and its twin (when present) are rewritten against the same
 /// vertex chain, so the rebuilt edges pair exactly.
 pub(crate) fn freeze_circle_loops(brep: &mut BRepSolid, segments: u32) {
-    freeze_with_rim(brep, segments, |_, _, ring| ring);
+    freeze_with_rim(brep, |center, radius, normal, seam| {
+        canonical_arc_points(center, radius, normal, seam, seam, segments)
+    });
 }
 
 pub(crate) fn freeze_with_rim(
     brep: &mut BRepSolid,
-    segments: u32,
-    refine: impl Fn(Point3, f64, Vec<Point3>) -> Vec<Point3>,
+    sample: impl Fn(Point3, f64, Vec3, Point3) -> Vec<Point3>,
 ) {
     pair_cylinder_rims_with_planes(brep);
     // A cone wall (a full-turn revolve of a slanted profile edge) carries
@@ -300,9 +301,8 @@ pub(crate) fn freeze_with_rim(
             }
         };
 
-        // Canonical ring, CCW about `he_normal`; interior points only.
-        let ring = canonical_arc_points(center, radius, he_normal, v_pt, v_pt, segments);
-        let ring = refine(center, radius, ring);
+        // One closed ring CCW about `he_normal`, shared by both faces.
+        let ring = sample(center, radius, he_normal, v_pt);
         let interior = &ring[1..ring.len() - 1];
         if interior.is_empty() {
             continue;

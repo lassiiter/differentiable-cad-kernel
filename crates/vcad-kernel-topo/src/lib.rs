@@ -159,8 +159,8 @@ pub struct Topology {
     pub solids: SlotMap<SolidId, Solid>,
     /// Interior samples at fixed fractions between two opposing wall planes.
     pub trim_stations: std::collections::BTreeMap<VertexId, ([FaceId; 2], f64)>,
-    /// Stock and tool surface indices for a perpendicular through cut.
-    /// Set only after the two complete sampled rings survive sewing.
+    /// Stock and tool surfaces of a verified transverse drill. Both
+    /// through rims, or one rim and an interior floor, survived sewing.
     pub transverse_drill: Option<[usize; 2]>,
     /// A native through cut retains the four natural outer sides of
     /// its graph patch. Its interior must use the opening triangulator.

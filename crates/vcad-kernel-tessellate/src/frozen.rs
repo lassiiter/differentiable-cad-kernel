@@ -949,6 +949,12 @@ fn drill_stations(brep: &BRepSolid, ci: &CanonicalIndex) -> Option<Vec<Option<Dr
     let frame = vcad_kernel_geom::DrillFrame::new(barrel, tool)?;
     let z = frame.meridian;
     let side = frame.y;
+    // Only the shared wall vertices are intersection stations. A
+    // blind floor follows the tool cap even when it crosses x = 0.
+    let on_stock: std::collections::HashSet<_> = topo.faces.values()
+        .filter(|f| f.surface_index == stock)
+        .flat_map(|f| topo.loop_vertices(f.outer_loop))
+        .collect();
     let mut stations = vec![None; ci.vertices.len()];
     for &face in &ci.faces {
         let face = &topo.faces[face];
@@ -956,6 +962,9 @@ fn drill_stations(brep: &BRepSolid, ci: &CanonicalIndex) -> Option<Vec<Option<Dr
             continue;
         }
         for id in topo.loop_vertices(face.outer_loop) {
+            if !on_stock.contains(&id) {
+                continue;
+            }
             let slot = ci.vertex_position(id)? as usize;
             let point = topo.vertices[id].point;
             let d = point - tool.center;

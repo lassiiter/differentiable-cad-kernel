@@ -62,3 +62,39 @@ fn perpendicular_support_and_uncertain_ranges() {
         assert!(!frame.spans([f64::NAN, 2.], [-6., 6.]));
     }
 }
+
+#[test]
+fn blind_disk_requires_one_clear_entrance_and_strict_containment() {
+    for scale in [0.001, 1., 1000.] {
+        let stock = CylinderSurface::with_axis(Point3::origin(), Vec3::z(), 5. * scale);
+        for tilt in [0., 0.5_f64, -0.5] {
+            let axis = Vec3::new((1. - tilt * tilt).sqrt(), 0., tilt);
+            let tool = CylinderSurface::with_axis(Point3::origin(), axis, 1.5 * scale);
+            let frame = DrillFrame::new(&stock, &tool).unwrap();
+            let limit = (5. + tilt.abs() * 1.5) / axis.x;
+            let z = (5. * tilt.abs() + 1.5) / axis.x;
+            let check =
+                |a, b, c, d| frame.blind_end([a * scale, b * scale], [c * scale, d * scale]);
+            for floor in [-1., 0., 1.] {
+                assert_eq!(check(-8., 8., -10., floor), Some(1));
+                assert_eq!(check(-8., 8., floor, 10.), Some(0));
+                assert_eq!(check(-8., 8., -limit, floor), None);
+                assert_eq!(check(-8., 8., floor, limit), None);
+                assert_eq!(check(-z, 8., -10., floor), None);
+                assert_eq!(check(-8., z, floor, 10.), None);
+            }
+            assert_eq!(check(-8., 8., -10., 10.), None);
+            assert_eq!(check(-8., 8., -1., 1.), None);
+            assert_eq!(check(-8., 8., f64::NAN, 0.), None);
+            if tilt == 0. {
+                let tangent = (25. - 1.5_f64.powi(2)).sqrt();
+                for x in [tangent, tangent + 1e-6, tangent - 1e-10] {
+                    assert_eq!(check(-8., 8., -10., x), None);
+                    assert_eq!(check(-8., 8., -x, 10.), None);
+                }
+                assert_eq!(check(-8., 8., -10., tangent - 1e-6), Some(1));
+                assert_eq!(check(-8., 8., -tangent + 1e-6, 10.), Some(0));
+            }
+        }
+    }
+}

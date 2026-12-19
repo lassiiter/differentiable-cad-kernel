@@ -3,49 +3,51 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.18 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.19 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 18](two-bores.md), kernel `d20eb550`, protocol `6af2e4c0`.
-Two bores on the same graph stock now pass in both orders when
-separated along a stock axis. Development improved from 0/6 to
-6/6. All 32 independent cases, 76 STEP imports and 12 flat-roof
-transitions passed. Maximum scaled gradient error was below 0.177%.
-All 76 native captures used zero numerical probes and zero fallback
-parameters. At 0.00002 mm ordinary meshes have triangle normal
-errors despite closure. Differentiable capture refuses these cases.
-Eight of 42 physically separated diagonal or axial tests are still
-refused. All [49 historical reports](two-bores/regressions.json)
-and the square, mixed and rotated studies matched. Rust passed 1,147
-with four ignored. Python passed 156 with five GPU skips.
-See the [reproduction commands](two-bores.md#reproduce)
-and [raw reports](two-bores/). Published inputs are regression cases.
+[Round 19](diagonal-bores.md), kernel `2bac525d`, first candidate
+`78a190f7`, protocols `d1b2de55` and `d4bb3199`. Distance between
+parallel bore axes now certifies circular clearance. All 42 angle
+cases passed, up from 34. All 38 ordered development and independent
+cases passed, including 76 STEP imports, fresh and frozen motion and
+zero local probes or fallback parameters. Worst scaled gradient
+error was below 0.169%. On a separate unequal-radius stress set,
+joint mesh and solid checks improved from 23/40 to 40/40. All
+32 additional independent orders passed those static checks.
+
+The additional [0.001 mm motion study](diagonal-bores.md#motion-at-a-0001-mm-gap)
+passed only 2/6. Of 312 signed edits, all fresh meshes were valid.
+Two edits changed indices, and 96 frozen evaluations refused a
+vertex match. See [raw data](diagonal-bores/), [reproduction
+commands](diagonal-bores.md#reproduce) and the [49 rechecks](diagonal-bores/regressions.json).
+Published inputs are regression cases. Rust passed 1,148 with four
+ignored. Python passed 168 with five GPU skips.
 
 ## Next milestone
 
-1. Resolve the [eight diagonal refusals](two-bores.md#diagonal-clearance).
-   Reproduce with `python scripts/probe_bore_angles.py target/angles.json`.
-   Freeze the [diagonal protocol](../kernel-targets.md#diagonal-bore-separation)
-   before changing the kernel. Reserve seed 864259 for the committed
-   candidate. Verify both orders, the two slope signs and edits through
-   the previous projected separation boundary.
-2. Review `vcad-kernel-booleans/src/roof/bore.rs` and
-   `vcad-kernel-tessellate/src/opening.rs`. Center distance can certify
-   disk separation, but both the roof windows and the base strip
-   currently rely on a separating stock axis. Provide a valid mesh
-   and motion model before expanding admission. Preserve seam ownership,
-   orientation checks and refusals for unresolved intersections.
-3. Recheck [bores](../../scripts/recheck_bores.sh),
-   [square and mixed openings](../../scripts/recheck_paired.sh),
-   the 120 rotated cases, 49 historical reports and both full suites.
-   Keep the single-bore subdivision change through zero lift and thin
-   web failures open. General curved intersections, joined patches,
-   deeper histories and multi-parameter recovery remain priorities.
-   GPU checks and external kernel parity remain unverified.
+1. Stabilize [correspondence between nearby features](../kernel-targets.md#correspondence-at-small-feature-separations).
+   Freeze the executable generator before changing code. Reserve
+   seed 516293 until after the candidate commit. Reproduce with
+   `python scripts/probe_unequal_motion.py target/unequal-motion.json`
+   followed by `python scripts/probe_unequal_replay.py target/unequal-replay.json`.
+2. Investigate the second-neighbor ambiguity check for
+   `NodeRecipe::TopoVertex` in `vcad-kernel-tessellate/src/frozen.rs`.
+   Use validated feature ownership and material coordinates to
+   distinguish close rims. Keep rejection for ambiguous or invalid
+   reuse. At 30° inspect how a +5e-6 degree Z rotation changes the
+   chosen strip in `opening.rs`. Check both cutter orders, all
+   312 edits and fresh derivatives.
+3. Recheck the [diagonal study](../../scripts/recheck_diagonal_bores.sh),
+   stress tests, all prior paired and rotated cases, the 49 historical
+   reports and both suites. Keep the single-bore subdivision change
+   through zero lift, thin axial webs and general curved intersections
+   open. Deeper feature histories and multi-parameter recovery are
+   priorities. GPU behavior and external kernel parity remain unverified.
 
 ## Earlier results
 
@@ -174,3 +176,8 @@ and [raw reports](two-bores/). Published inputs are regression cases.
   Single-bore meshes can change indices under small lift edits. Rust
   passed 1,146 with four ignored on rerun. Python passed 152 with five
   GPU skips. See [commands](mixed-openings.md#reproduce).
+- [Round 18](two-bores.md), kernel `d20eb550`, protocol `6af2e4c0`.
+  Axis-separated bores passed 6 development and 32 independent cases
+  in both orders with 76 STEP imports and native seeding. The angle
+  study refused 8/42. Rust passed 1,147 with four ignored. Python
+  passed 156 with five GPU skips. See [commands](two-bores.md#reproduce).

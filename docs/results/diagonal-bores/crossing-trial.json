@@ -1,0 +1,174 @@
+{
+  "revision": "d1b2de55b0ab206e00aafbf1933ba42cb9c04901",
+  "sha256": "5d112685fdd548e8d35f5ae201a8ac56b5084707378f88cb377bdf05adec644b",
+  "rows": [
+    {
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        4.625,
+        4.0,
+        1.5,
+        7.37501,
+        6.0,
+        1.25,
+        24.0,
+        -37.0
+      ],
+      "segments": 24,
+      "reverse": false,
+      "ok": false,
+      "error": "DiffError('differentiation failed: capture_plan: trimmed graph triangle 2011 lost orientation, recapture the mesh at the new parameters')"
+    },
+    {
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        4.625,
+        4.0,
+        1.5,
+        7.37501,
+        6.0,
+        1.25,
+        24.0,
+        -37.0
+      ],
+      "segments": 48,
+      "reverse": false,
+      "ok": false,
+      "error": "DiffError('differentiation failed: capture_plan: trimmed graph triangle 5179 lost orientation, recapture the mesh at the new parameters')"
+    },
+    {
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        4.625,
+        4.0,
+        1.5,
+        7.37501,
+        6.0,
+        1.25,
+        24.0,
+        -37.0
+      ],
+      "segments": 24,
+      "reverse": true,
+      "ok": false,
+      "error": "DiffError('differentiation failed: capture_plan: trimmed graph triangle 2421 lost orientation, recapture the mesh at the new parameters')"
+    },
+    {
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        4.625,
+        4.0,
+        1.5,
+        7.37501,
+        6.0,
+        1.25,
+        24.0,
+        -37.0
+      ],
+      "segments": 48,
+      "reverse": true,
+      "ok": false,
+      "error": "DiffError('differentiation failed: capture_plan: trimmed graph triangle 5611 lost orientation, recapture the mesh at the new parameters')"
+    },
+    {
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        4.625,
+        6.0,
+        1.5,
+        7.37501,
+        4.0,
+        1.25,
+        24.0,
+        -37.0
+      ],
+      "segments": 24,
+      "reverse": false,
+      "ok": false,
+      "error": "DiffError('differentiation failed: capture_plan: trimmed graph triangle 2011 lost orientation, recapture the mesh at the new parameters')"
+    },
+    {
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        4.625,
+        6.0,
+        1.5,
+        7.37501,
+        4.0,
+        1.25,
+        24.0,
+        -37.0
+      ],
+      "segments": 48,
+      "reverse": false,
+      "ok": false,
+      "error": "DiffError('differentiation failed: capture_plan: trimmed graph triangle 5179 lost orientation, recapture the mesh at the new parameters')"
+    },
+    {
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        4.625,
+        6.0,
+        1.5,
+        7.37501,
+        4.0,
+        1.25,
+        24.0,
+        -37.0
+      ],
+      "segments": 24,
+      "reverse": true,
+      "ok": false,
+      "error": "DiffError('differentiation failed: capture_plan: trimmed graph triangle 2421 lost orientation, recapture the mesh at the new parameters')"
+    },
+    {
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        4.625,
+        6.0,
+        1.5,
+        7.37501,
+        4.0,
+        1.25,
+        24.0,
+        -37.0
+      ],
+      "segments": 48,
+      "reverse": true,
+      "ok": false,
+      "error": "DiffError('differentiation failed: capture_plan: trimmed graph triangle 5611 lost orientation, recapture the mesh at the new parameters')"
+    }
+  ]
+}

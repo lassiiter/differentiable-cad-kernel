@@ -1,7 +1,8 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
-The [two-bore study](two-bores.md) supports independent radii and centers when a stock axis separates the holes. Eight disjoint diagonal layouts remain unsupported.
+The [diagonal study](diagonal-bores.md) resolves all eight disjoint bore refusals. At 0.001 mm clearance, four of six extra motion checks still fail.
+The [two-bore study](two-bores.md) supports independent radii and centers when a stock axis separates the holes.
 The [mixed opening study](mixed-openings.md) adds a disk and a square in either order. Consistent single-bore subdivision through zero lift remains open.
 The [paired square study](paired-squares.md) verifies two ordered through cuts, native motion and 76 STEP imports.
 The [rotated mesh study](rotated-mesh.md) fixes the ordinary f32 failures on 56 published cases and passes 64 independent cases. Direct casts of differentiable outputs still need separate checks.

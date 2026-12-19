@@ -65,7 +65,10 @@ For [two separated square cuts](docs/results/paired-squares.md#using-the-feature
 apply each difference to the previous result. You can also combine
 [a square and a circular bore](docs/results/mixed-openings.md#using-the-feature)
 in either order, or make [two circular bores](docs/results/two-bores.md#using-the-feature).
-For each pair, keep a gap between the footprints along at least
+For two bores, leave more than 1e-5 mm between the circular walls.
+[Diagonal spacing](docs/results/diagonal-bores.md) works even when
+the bounding rectangles overlap. Larger clearances improve mesh
+reliability. For pairs involving a square, keep a gap along at least
 one stock axis. Keep each cutter aligned and extend it through the
 control hull. The [steep roof study](docs/results/steep-cuts.md)
 covers centered cuts. The [clearance study](docs/results/roof-clearance.md)

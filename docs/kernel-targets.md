@@ -1,4 +1,4 @@
-# Kernel development targets v1.18
+# Kernel development targets v1.19
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -27,6 +27,8 @@ and sets the next gates for a square and a disk. Version 1.17 records
 mixed cuts, identifies a single-bore subdivision change through zero
 lift and defines the next two-bore evaluation. Version 1.18 records
 two circular cuts and defines a diagonal separation study.
+Version 1.19 records diagonal and unequal bores and adds a check
+for correspondence when neighboring features are close.
 
 ## What counts as success
 
@@ -56,7 +58,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Lateral clearance | Retain stable indices, accurate shape and pose derivatives and valid edited STEP for accepted through cuts near a stock side. Preserve conservative refusals inside the certification margin. | [Clearance study](results/roof-clearance.md) passed 22 development, 32 regression and 32 independent cuts and retained both required refusals. |
 | Replay near contact | Catch invalid reuse when the moving rim crosses a material band. Preserve derivatives inside each smooth regime. | [Replay study](results/opening-replay.md) eliminated four inversions and passed 256 independent replay directions. Some wider stocks require recapture or differ from a fresh grid. |
 | Rotated f32 grids | Require positive projected roof triangles as well as closure and correct winding after storing coordinates in single precision. | [Rotated mesh study](results/rotated-mesh.md) passed 56/56 published and 64/64 independent meshes. High aspect ratios remain a limitation. |
-| Repeated Boolean features | Add a second separated through cut while preserving the first trim, adjoints and STEP output. | [Two squares](results/paired-squares.md) passed all 38 ordered evaluations. [Mixed openings](results/mixed-openings.md) passed both orders and both spatial assignments on the development stocks. [Two circular openings](results/two-bores.md) passed both orders on all development stocks. Eight physically separated diagonal pairs remain unsupported. |
+| Repeated Boolean features | Add a second separated through cut while preserving the first trim, adjoints and STEP output. | [Two squares](results/paired-squares.md) passed all 38 ordered evaluations. [Mixed openings](results/mixed-openings.md) passed both orders and both spatial assignments on the development stocks. [Two circular openings](results/two-bores.md) passed both orders on all development stocks. [Diagonal bores](results/diagonal-bores.md) passed all 42 angle cases and 32 independent orders. Reuse at a 0.001 mm gap remains limited. |
 | Modeling breadth | Record supported domains for extrusions, revolutions, curved Booleans, fillets, chamfers, offset shells, sweeps, lofts and freeform NURBS. Separate exact, sampled and unsupported paths. | Audit the Rust operation, Python entry point, derivative path and export for each family. The historical [fidelity matrix](boolean-fidelity-matrix.md) describes representation and cannot certify correctness. |
 | Robustness | Require zero silent invalid successes across deterministic stress cases and held-out edits. Include tangencies, coincident geometry, near-degeneracy, small features, thin walls, scale and pose changes. | Record first divergence, topology events and reproducible minimized examples. |
 | Cost | On fixed hardware and thread counts, measure build, tessellation, capture, replay and reverse time and peak memory. Use warm-ups and at least five repeated trials. Investigate median regressions above 10% on unchanged workloads before accepting them. | No performance parity claim. Establish budgets for parameter counts 1, 8, 32 and 128 and increasing feature depth. Compare only matched outputs. |
@@ -366,3 +368,41 @@ changes to the center line. Check replay across the old projected
 clearance boundary. Preserve the published square, mixed and
 two-bore studies, the 120 rotated meshes, 49 historical reports
 and full Rust and Python suites.
+
+### Correspondence at small feature separations
+
+Use [the unequal-radius motion test](results/diagonal-bores/unequal-motion.json)
+and [all individual edits](results/diagonal-bores/unequal-replay.json)
+as regressions. Require all six motion cases to pass the existing
+two-step 13-parameter checks. On all 312 signed edits require
+closed, oriented fresh and replayed meshes, matching topology,
+triangle indices and split-normal indices and differences below
+1e-7 for positions in mm and unit normals. Check the identity of
+both rims and the angular station on each wall. Distinct valid
+features can approach more closely than the generic vertex lookup
+radius. Preserve ambiguity rejection for unrelated topologies.
+Exercise edits that close the gap, cross into another tool, invalidate
+the stock or change topology. These must fail safely. Include local
+pose changes that leave physical clearance unchanged.
+
+Freeze an executable protocol before changing correspondence.
+Reserve seed 516293 until after a candidate commit. Use 16 stocks
+and both orders. Draw the first radius uniformly in [1.8, 2.1] mm
+and the second in [0.5, 0.7] mm. Center the pair on (6, 5) mm.
+Use angles of +45° and −45° on alternating stocks so that opposing
+rim stations are aligned. Draw the gap log-uniformly from 0.0002
+to 0.0009 mm. Use the [diagonal protocol](#diagonal-bore-separation)
+for stock height, lifts and pose. At 24 segments require the same
+motion and replay limits as on the six regressions. At 24 and 48
+require closed oriented meshes, full shared boundaries, seam
+consistency and native seeding without numerical fallback. At 48
+measure mesh volume and scaled gradient errors against the same
+quadrature, retaining the 1% target. Require valid STEP, volume
+and centroid before and after **shrinking** the second tool by
+0.1 mm. The enlargement from the earlier study would join the
+holes. Measure capture, replay and derivative cost separately.
+
+Retain the diagonal, square, mixed and axis-separated studies, the
+120 rotated checks, 49 historical reports and both full suites.
+Track the single-bore wall row change at zero lift, thin axial gaps
+and deeper Boolean histories independently.

@@ -1,0 +1,3432 @@
+{
+  "revision": "78a190f7bfb2eacd2b87cf2909c67fb3fe79a07d",
+  "sha256": "d5af2596466c7f7bb9bd19167580b5574736faf432b27421dbec4db582c7edab",
+  "native_sha256": "ed7a041cdad621c5c46a312164d6794ed345946c80594ce87b289cdedaf08276",
+  "seed": null,
+  "rows": [
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        4.671842329594268,
+        4.644121224793583,
+        1.5,
+        7.328157670405732,
+        5.355878775206417,
+        1.25,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 2945,
+        "triangles": 5894,
+        "signed_mm3": 911.6411807879398,
+        "closed": true,
+        "min_cos": 0.8027429525569706,
+        "min_area_mm2": 3.7244369849898143e-07,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 4601,
+        "triangles": 9206,
+        "signed_mm3": 911.8009183095814,
+        "closed": true,
+        "min_cos": 0.5470020624177295,
+        "min_area_mm2": 3.7244369849898143e-07,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.886579864025407e-15,
+        "center_mm": 2.331752900370218e-12
+      },
+      "group": "stress",
+      "angle_deg": 15,
+      "gap_mm": 2e-05,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.704520206251253e-07,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4412,
+            "vertices": 2204
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.704520206251253e-07,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7790,
+            "vertices": 3893
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        4.809206409542359,
+        4.312495,
+        1.5,
+        7.190793590457641,
+        5.687505,
+        1.25,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 2949,
+        "triangles": 5902,
+        "signed_mm3": 911.7013449010402,
+        "closed": true,
+        "min_cos": 0.8117016066005743,
+        "min_area_mm2": 1.010600930158209e-06,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 4588,
+        "triangles": 9180,
+        "signed_mm3": 911.8445268936417,
+        "closed": true,
+        "min_cos": 0.6894943903047129,
+        "min_area_mm2": 1.010600930158209e-06,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.218847493575595e-15,
+        "center_mm": 2.262885187547178e-12
+      },
+      "group": "stress",
+      "angle_deg": 30,
+      "gap_mm": 2e-05,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.0099770391424448e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4402,
+            "vertices": 2199
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.0099770391424448e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7764,
+            "vertices": 3880
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.027721104800685,
+        4.027721104800685,
+        1.5,
+        6.972278895199315,
+        5.972278895199315,
+        1.25,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 2947,
+        "triangles": 5898,
+        "signed_mm3": 911.7669741426813,
+        "closed": true,
+        "min_cos": 0.9034011747786702,
+        "min_area_mm2": 2.15720166280357e-07,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 4590,
+        "triangles": 9184,
+        "signed_mm3": 911.9191956528457,
+        "closed": true,
+        "min_cos": 0.7472404936168812,
+        "min_area_mm2": 2.15720166280357e-07,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.440892098500626e-15,
+        "center_mm": 2.164676046856317e-12
+      },
+      "group": "stress",
+      "angle_deg": 45,
+      "gap_mm": 2e-05,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.157548836811681e-07,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4394,
+            "vertices": 2195
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.157548836811681e-07,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7752,
+            "vertices": 3874
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.312495,
+        3.809206409542359,
+        1.5,
+        6.687505,
+        6.190793590457641,
+        1.25,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 3318,
+        "triangles": 4930,
+        "signed_mm3": 910.8271904950793,
+        "closed": false,
+        "min_cos": 0.9905669703751585,
+        "min_area_mm2": 1.0106009301638775e-06,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3538,
+        "triangles": 5186,
+        "signed_mm3": 911.2852315782848,
+        "closed": false,
+        "min_cos": 0.9949690508602652,
+        "min_area_mm2": 1.0106009301638775e-06,
+        "disagree": 0
+      },
+      "valid": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.218847493575595e-15,
+        "center_mm": 2.0266164724285646e-12
+      },
+      "group": "stress",
+      "angle_deg": 60,
+      "gap_mm": 2e-05,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.0112312228716006e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 3444,
+            "vertices": 1720
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.0112312228716006e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 3754,
+            "vertices": 1875
+          }
+        ],
+        "stations": 0
+      },
+      "ok": false
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.644121224793583,
+        3.671842329594268,
+        1.5,
+        6.355878775206417,
+        6.328157670405732,
+        1.25,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 2944,
+        "triangles": 5892,
+        "signed_mm3": 911.9091353489108,
+        "closed": true,
+        "min_cos": 0.4782904200948584,
+        "min_area_mm2": 1.918375510188094e-08,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 4609,
+        "triangles": 9222,
+        "signed_mm3": 912.0717153025844,
+        "closed": true,
+        "min_cos": 0.4782904200948584,
+        "min_area_mm2": 1.918375510188094e-08,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.884981308350689e-15,
+        "center_mm": 1.83344005128913e-12
+      },
+      "group": "stress",
+      "angle_deg": 75,
+      "gap_mm": 2e-05,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 6.573677751541054e-09,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4428,
+            "vertices": 2212
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 6.573677751541054e-09,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7806,
+            "vertices": 3901
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        4.671369025939386,
+        4.643994403461483,
+        1.5,
+        7.328630974060614,
+        5.356005596538517,
+        1.25,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 2945,
+        "triangles": 5894,
+        "signed_mm3": 911.6416887162317,
+        "closed": true,
+        "min_cos": 0.801769839679876,
+        "min_area_mm2": 1.0215760001553532e-05,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 4601,
+        "triangles": 9206,
+        "signed_mm3": 911.8014273937806,
+        "closed": true,
+        "min_cos": 0.5494251658691942,
+        "min_area_mm2": 1.0215760001553532e-05,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.6629367034256575e-15,
+        "center_mm": 2.326420105310073e-12
+      },
+      "group": "stress",
+      "angle_deg": 15,
+      "gap_mm": 0.001,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.02165816642402e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4412,
+            "vertices": 2204
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.02165816642402e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7790,
+            "vertices": 3893
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        4.808782057094504,
+        4.312250000000001,
+        1.5,
+        7.191217942905496,
+        5.687749999999999,
+        1.25,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 2949,
+        "triangles": 5902,
+        "signed_mm3": 911.7018989948741,
+        "closed": true,
+        "min_cos": 0.8123211932337631,
+        "min_area_mm2": 9.26470281495043e-06,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 4588,
+        "triangles": 9180,
+        "signed_mm3": 911.8450762676139,
+        "closed": true,
+        "min_cos": 0.6912232547410702,
+        "min_area_mm2": 9.26470281495043e-06,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.884981308350689e-15,
+        "center_mm": 2.2626376184267305e-12
+      },
+      "group": "stress",
+      "angle_deg": 30,
+      "gap_mm": 0.001,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.1393618947323503e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4398,
+            "vertices": 2197
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.1393618947323503e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7748,
+            "vertices": 3872
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.027374622477904,
+        4.027374622477904,
+        1.5,
+        6.972625377522096,
+        5.972625377522096,
+        1.25,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 2947,
+        "triangles": 5898,
+        "signed_mm3": 911.7675852142183,
+        "closed": true,
+        "min_cos": 0.9038463255946405,
+        "min_area_mm2": 1.0786008314200123e-05,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 4590,
+        "triangles": 9184,
+        "signed_mm3": 911.9197973872534,
+        "closed": true,
+        "min_cos": 0.7486149029665791,
+        "min_area_mm2": 1.0786008314200123e-05,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.218847493575595e-15,
+        "center_mm": 2.1642066969835133e-12
+      },
+      "group": "stress",
+      "angle_deg": 45,
+      "gap_mm": 0.001,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.0787302121559983e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4394,
+            "vertices": 2195
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.0787302121559983e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7752,
+            "vertices": 3874
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.31225,
+        3.808782057094505,
+        1.5,
+        6.68775,
+        6.191217942905495,
+        1.25,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 2948,
+        "triangles": 5900,
+        "signed_mm3": 911.8535241694905,
+        "closed": true,
+        "min_cos": 0.5925065041588654,
+        "min_area_mm2": 9.264882170744492e-06,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 4586,
+        "triangles": 9176,
+        "signed_mm3": 911.9994549136128,
+        "closed": true,
+        "min_cos": 0.7160760362975895,
+        "min_area_mm2": 9.264882170744492e-06,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.218847493575595e-15,
+        "center_mm": 2.028499580770266e-12
+      },
+      "group": "stress",
+      "angle_deg": 60,
+      "gap_mm": 0.001,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 9.26421172341596e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4414,
+            "vertices": 2205
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 9.26421172341596e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7744,
+            "vertices": 3870
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.643994403461483,
+        3.6713690259393865,
+        1.5,
+        6.356005596538517,
+        6.328630974060614,
+        1.25,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 2944,
+        "triangles": 5892,
+        "signed_mm3": 911.9098479137227,
+        "closed": true,
+        "min_cos": 0.7102960629750366,
+        "min_area_mm2": 9.896406120081302e-06,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 4609,
+        "triangles": 9222,
+        "signed_mm3": 912.0724143120673,
+        "closed": true,
+        "min_cos": 0.7309952114341872,
+        "min_area_mm2": 9.896406120081302e-06,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.218847493575595e-15,
+        "center_mm": 1.8419921223691677e-12
+      },
+      "group": "stress",
+      "angle_deg": 75,
+      "gap_mm": 0.001,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 9.894009537369818e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4428,
+            "vertices": 2212
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 9.894009537369818e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7806,
+            "vertices": 3901
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        4.667022359721086,
+        4.642829717758522,
+        1.5,
+        7.332977640278914,
+        5.357170282241478,
+        1.25,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 2945,
+        "triangles": 5894,
+        "signed_mm3": 911.6463599298386,
+        "closed": true,
+        "min_cos": 0.7925317583253758,
+        "min_area_mm2": 0.00010061356278467399,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 4601,
+        "triangles": 9206,
+        "signed_mm3": 911.8061098523754,
+        "closed": true,
+        "min_cos": 0.5710609055062453,
+        "min_area_mm2": 0.00010061356278467399,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.3306690738754696e-15,
+        "center_mm": 2.339229543052479e-12
+      },
+      "group": "stress",
+      "angle_deg": 15,
+      "gap_mm": 0.01,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00010061186437375377,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4412,
+            "vertices": 2204
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00010061186437375377,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7790,
+            "vertices": 3893
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        4.804884942777475,
+        4.3100000000000005,
+        1.5,
+        7.195115057222525,
+        5.6899999999999995,
+        1.25,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 2949,
+        "triangles": 5902,
+        "signed_mm3": 911.7069946055368,
+        "closed": true,
+        "min_cos": 0.8178939304126592,
+        "min_area_mm2": 0.00010483987626876804,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 4588,
+        "triangles": 9180,
+        "signed_mm3": 911.8501289822483,
+        "closed": true,
+        "min_cos": 0.7066444352331367,
+        "min_area_mm2": 0.00010483987626876804,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.440892098500626e-15,
+        "center_mm": 2.2722078731389826e-12
+      },
+      "group": "stress",
+      "angle_deg": 30,
+      "gap_mm": 0.01,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00010676550617502325,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4398,
+            "vertices": 2197
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00010676550617502325,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7748,
+            "vertices": 3872
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.024192641962564,
+        4.024192641962564,
+        1.5,
+        6.975807358037436,
+        5.975807358037436,
+        1.25,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 2947,
+        "triangles": 5898,
+        "signed_mm3": 911.7732046106254,
+        "closed": true,
+        "min_cos": 0.9078163454114982,
+        "min_area_mm2": 0.00010786008314205047,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 4590,
+        "triangles": 9184,
+        "signed_mm3": 911.9253317434153,
+        "closed": true,
+        "min_cos": 0.7608444039274829,
+        "min_area_mm2": 0.00010786008314205047,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.9968028886505635e-15,
+        "center_mm": 2.1744515259502164e-12
+      },
+      "group": "stress",
+      "angle_deg": 45,
+      "gap_mm": 0.01,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00010785510548323237,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4394,
+            "vertices": 2195
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00010785510548323237,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7752,
+            "vertices": 3874
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.31,
+        3.804884942777475,
+        1.5,
+        6.69,
+        6.195115057222525,
+        1.25,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 2948,
+        "triangles": 5900,
+        "signed_mm3": 911.8596686179557,
+        "closed": true,
+        "min_cos": 0.7329484871308245,
+        "min_area_mm2": 0.00010484441158821631,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 4586,
+        "triangles": 9176,
+        "signed_mm3": 912.0055093794668,
+        "closed": true,
+        "min_cos": 0.6864992512407673,
+        "min_area_mm2": 0.00010484441158821631,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.218847493575595e-15,
+        "center_mm": 2.036028594065155e-12
+      },
+      "group": "stress",
+      "angle_deg": 60,
+      "gap_mm": 0.01,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00010484501916091387,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4414,
+            "vertices": 2205
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00010484501916091387,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7744,
+            "vertices": 3870
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.642829717758522,
+        3.667022359721086,
+        1.5,
+        6.357170282241478,
+        6.332977640278914,
+        1.25,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 2944,
+        "triangles": 5892,
+        "signed_mm3": 911.9164004950009,
+        "closed": true,
+        "min_cos": 0.7092587277588533,
+        "min_area_mm2": 0.0001006135627846692,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 4609,
+        "triangles": 9222,
+        "signed_mm3": 912.0788437779971,
+        "closed": true,
+        "min_cos": 0.7370534835301632,
+        "min_area_mm2": 0.0001006135627846692,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.6629367034256575e-15,
+        "center_mm": 1.850631209325003e-12
+      },
+      "group": "stress",
+      "angle_deg": 75,
+      "gap_mm": 0.01,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00010068142089840342,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4428,
+            "vertices": 2212
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00010068142089840342,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7806,
+            "vertices": 3901
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        4.623555697538078,
+        4.631182860728908,
+        1.5,
+        7.376444302461922,
+        5.368817139271092,
+        1.25,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 2952,
+        "triangles": 5908,
+        "signed_mm3": 911.7013776239777,
+        "closed": true,
+        "min_cos": 0.005700271802432295,
+        "min_area_mm2": 0.00031929538299938154,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 4606,
+        "triangles": 9216,
+        "signed_mm3": 911.850836645323,
+        "closed": true,
+        "min_cos": 0.0037912963661996006,
+        "min_area_mm2": 0.0001425101050070824,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.884981308350689e-15,
+        "center_mm": 2.4365177391901858e-12
+      },
+      "group": "stress",
+      "angle_deg": 15,
+      "gap_mm": 0.1,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00012455778027071828,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4426,
+            "vertices": 2211
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00011055474346676612,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7800,
+            "vertices": 3898
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        4.7659137996071745,
+        4.2875,
+        1.5,
+        7.2340862003928255,
+        5.7125,
+        1.25,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 2949,
+        "triangles": 5902,
+        "signed_mm3": 911.7586370343384,
+        "closed": true,
+        "min_cos": 0.8635745225486451,
+        "min_area_mm2": 0.0010605372048923067,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 4588,
+        "triangles": 9180,
+        "signed_mm3": 911.9013875824793,
+        "closed": true,
+        "min_cos": 0.7182611916430706,
+        "min_area_mm2": 0.0004996000860715135,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.774758283725532e-15,
+        "center_mm": 2.3680629053525706e-12
+      },
+      "group": "stress",
+      "angle_deg": 30,
+      "gap_mm": 0.1,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0010604992197566392,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4398,
+            "vertices": 2197
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.000499537366450941,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7750,
+            "vertices": 3873
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        4.99237283680917,
+        3.99237283680917,
+        1.5,
+        7.00762716319083,
+        6.00762716319083,
+        1.25,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 2947,
+        "triangles": 5898,
+        "signed_mm3": 911.8300670474086,
+        "closed": true,
+        "min_cos": 0.9347788705265906,
+        "min_area_mm2": 0.00038894209298600993,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 4579,
+        "triangles": 9162,
+        "signed_mm3": 911.9772126014733,
+        "closed": true,
+        "min_cos": 0.847839764897774,
+        "min_area_mm2": 0.0004996000860715135,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 5.551115123125783e-15,
+        "center_mm": 2.2614639875049904e-12
+      },
+      "group": "stress",
+      "angle_deg": 45,
+      "gap_mm": 0.1,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00036543311313880385,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4394,
+            "vertices": 2195
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.000499537366450941,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7730,
+            "vertices": 3863
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.2875,
+        3.765913799607175,
+        1.5,
+        6.7125,
+        6.2340862003928255,
+        1.25,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 2948,
+        "triangles": 5900,
+        "signed_mm3": 911.9219308784523,
+        "closed": true,
+        "min_cos": 0.8596099715038891,
+        "min_area_mm2": 0.000684990803685861,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 4575,
+        "triangles": 9154,
+        "signed_mm3": 912.0629798317085,
+        "closed": true,
+        "min_cos": 0.859524509343563,
+        "min_area_mm2": 0.0004996000860715135,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 5.329070518200751e-15,
+        "center_mm": 2.1200043521884496e-12
+      },
+      "group": "stress",
+      "angle_deg": 60,
+      "gap_mm": 0.1,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0006666951114552577,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4396,
+            "vertices": 2196
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.000499537366450941,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7722,
+            "vertices": 3859
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.631182860728908,
+        3.6235556975380776,
+        1.5,
+        6.368817139271092,
+        6.376444302461922,
+        1.25,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 2951,
+        "triangles": 5906,
+        "signed_mm3": 911.9869859249621,
+        "closed": true,
+        "min_cos": 0.008582481882922974,
+        "min_area_mm2": 0.0004945369418782936,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 4611,
+        "triangles": 9226,
+        "signed_mm3": 912.1422504836436,
+        "closed": true,
+        "min_cos": 0.011287589762160995,
+        "min_area_mm2": 0.000175362768700955,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.6629367034256575e-15,
+        "center_mm": 1.9256894243749315e-12
+      },
+      "group": "stress",
+      "angle_deg": 75,
+      "gap_mm": 0.1,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0001231157190447675,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4442,
+            "vertices": 2219
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00010571157245339162,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7810,
+            "vertices": 3903
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        4.744286766565948,
+        4.663532653176272,
+        2.0,
+        7.255713233434052,
+        5.336467346823728,
+        0.6,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 3313,
+        "triangles": 4924,
+        "signed_mm3": 895.4346796369306,
+        "closed": false,
+        "min_cos": 0.9905669703751585,
+        "min_area_mm2": 1.7390752877688224e-07,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3554,
+        "triangles": 5222,
+        "signed_mm3": 895.9129817805173,
+        "closed": false,
+        "min_cos": 0.9949690508602652,
+        "min_area_mm2": 1.7390752877688224e-07,
+        "disagree": 0
+      },
+      "valid": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 9.103828801926284e-15,
+        "center_mm": 6.985100907595679e-12
+      },
+      "group": "stress",
+      "angle_deg": 15,
+      "gap_mm": 2e-05,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.7356137880761597e-07,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 3460,
+            "vertices": 1728
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.7356137880761597e-07,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 3806,
+            "vertices": 1901
+          }
+        ],
+        "stations": 0
+      },
+      "ok": false
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        4.874158314826191,
+        4.349995,
+        2.0,
+        7.125841685173809,
+        5.650005,
+        0.6,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 3314,
+        "triangles": 4920,
+        "signed_mm3": 895.4682449717517,
+        "closed": false,
+        "min_cos": 0.9905669703751585,
+        "min_area_mm2": 4.637752954290879e-07,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3597,
+        "triangles": 5302,
+        "signed_mm3": 895.9792576609367,
+        "closed": false,
+        "min_cos": 0.9932264060316415,
+        "min_area_mm2": 1.4658657787148516e-07,
+        "disagree": 0
+      },
+      "valid": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 9.103828801926284e-15,
+        "center_mm": 6.493352413110061e-12
+      },
+      "group": "stress",
+      "angle_deg": 30,
+      "gap_mm": 2e-05,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 4.634601664926558e-07,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 3456,
+            "vertices": 1726
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.446550787831877e-07,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 3886,
+            "vertices": 1941
+          }
+        ],
+        "stations": 0
+      },
+      "ok": false
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.080754113389676,
+        4.080754113389676,
+        2.0,
+        6.919245886610324,
+        5.919245886610324,
+        0.6,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 3319,
+        "triangles": 4934,
+        "signed_mm3": 895.5345281197733,
+        "closed": false,
+        "min_cos": 0.9905669703751585,
+        "min_area_mm2": 1.0354567983381915e-07,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3563,
+        "triangles": 5238,
+        "signed_mm3": 896.0403018229464,
+        "closed": false,
+        "min_cos": 0.9949690508602652,
+        "min_area_mm2": 1.0354567983381915e-07,
+        "disagree": 0
+      },
+      "valid": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 8.881784197001252e-15,
+        "center_mm": 5.7163418566826295e-12
+      },
+      "group": "stress",
+      "angle_deg": 45,
+      "gap_mm": 2e-05,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.429513519125065e-06,
+            "paired": false,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 863,
+            "triangles": 3466,
+            "vertices": 1731
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.2926298042824862e-07,
+            "paired": false,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 959,
+            "triangles": 3818,
+            "vertices": 1907
+          }
+        ],
+        "stations": 0
+      },
+      "ok": false
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.349995,
+        3.874158314826192,
+        2.0,
+        6.650005,
+        6.125841685173808,
+        0.6,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 3324,
+        "triangles": 4942,
+        "signed_mm3": 895.748186651629,
+        "closed": false,
+        "min_cos": 0.9905669703751585,
+        "min_area_mm2": 4.641780205889179e-07,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3534,
+        "triangles": 5178,
+        "signed_mm3": 896.1578466812294,
+        "closed": false,
+        "min_cos": 0.9949690508602652,
+        "min_area_mm2": 4.641780205889179e-07,
+        "disagree": 0
+      },
+      "valid": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 9.992007221626409e-15,
+        "center_mm": 4.681861337885862e-12
+      },
+      "group": "stress",
+      "angle_deg": 60,
+      "gap_mm": 2e-05,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 4.661297992133843e-07,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 3460,
+            "vertices": 1728
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 4.661297992133843e-07,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 3762,
+            "vertices": 1879
+          }
+        ],
+        "stations": 0
+      },
+      "ok": false
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.663532653176272,
+        3.7442867665659483,
+        2.0,
+        6.336467346823728,
+        6.255713233434052,
+        0.6,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 3307,
+        "triangles": 4908,
+        "signed_mm3": 895.7305970903452,
+        "closed": false,
+        "min_cos": 0.9905669703751585,
+        "min_area_mm2": 1.742812306070556e-07,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3528,
+        "triangles": 5166,
+        "signed_mm3": 896.1742467183567,
+        "closed": false,
+        "min_cos": 0.9949690508602652,
+        "min_area_mm2": 1.742812306070556e-07,
+        "disagree": 0
+      },
+      "valid": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 9.769962616701378e-15,
+        "center_mm": 3.4294054872635797e-12
+      },
+      "group": "stress",
+      "angle_deg": 75,
+      "gap_mm": 2e-05,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.7390091547100993e-07,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 3426,
+            "vertices": 1711
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.7390091547100993e-07,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 3750,
+            "vertices": 1873
+          }
+        ],
+        "stations": 0
+      },
+      "ok": false
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        4.743813462911067,
+        4.663405831844171,
+        2.0,
+        7.256186537088933,
+        5.336594168155829,
+        0.6,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 3315,
+        "triangles": 4924,
+        "signed_mm3": 895.4352686556572,
+        "closed": false,
+        "min_cos": 0.9905669703751585,
+        "min_area_mm2": 4.296982901769422e-06,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3556,
+        "triangles": 5222,
+        "signed_mm3": 895.9135453908684,
+        "closed": false,
+        "min_cos": 0.9949690508602652,
+        "min_area_mm2": 4.296982901769422e-06,
+        "disagree": 0
+      },
+      "valid": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 9.547918011776346e-15,
+        "center_mm": 6.983729465802243e-12
+      },
+      "group": "stress",
+      "angle_deg": 15,
+      "gap_mm": 0.001,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 4.2944546821991864e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 3460,
+            "vertices": 1728
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 4.2944546821991864e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 3806,
+            "vertices": 1901
+          }
+        ],
+        "stations": 0
+      },
+      "ok": false
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        4.873733962378338,
+        4.34975,
+        2.0,
+        7.126266037621662,
+        5.65025,
+        0.6,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 3313,
+        "triangles": 4920,
+        "signed_mm3": 895.4688431715335,
+        "closed": false,
+        "min_cos": 0.9905669703751585,
+        "min_area_mm2": 5.44897930028791e-06,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3596,
+        "triangles": 5302,
+        "signed_mm3": 895.9798710245686,
+        "closed": false,
+        "min_cos": 0.9949690508602652,
+        "min_area_mm2": 1.473961349490072e-07,
+        "disagree": 0
+      },
+      "valid": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.021405182655144e-14,
+        "center_mm": 6.4914155533537445e-12
+      },
+      "group": "stress",
+      "angle_deg": 30,
+      "gap_mm": 0.001,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 5.4495016337333005e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 3456,
+            "vertices": 1726
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.4542144790474066e-07,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 3886,
+            "vertices": 1941
+          }
+        ],
+        "stations": 0
+      },
+      "ok": false
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.080407631066895,
+        4.080407631066895,
+        2.0,
+        6.919592368933105,
+        5.919592368933105,
+        0.6,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 3317,
+        "triangles": 4934,
+        "signed_mm3": 895.5351982369392,
+        "closed": false,
+        "min_cos": 0.9905669703751585,
+        "min_area_mm2": 5.177283990816701e-06,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3561,
+        "triangles": 5238,
+        "signed_mm3": 896.0409713532048,
+        "closed": false,
+        "min_cos": 0.9949690508602652,
+        "min_area_mm2": 2.3161172068400114e-07,
+        "disagree": 0
+      },
+      "valid": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 8.215650382226158e-15,
+        "center_mm": 5.721962690125374e-12
+      },
+      "group": "stress",
+      "angle_deg": 45,
+      "gap_mm": 0.001,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 5.177909588182331e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 3470,
+            "vertices": 1733
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.2768810009194258e-07,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 3822,
+            "vertices": 1909
+          }
+        ],
+        "stations": 0
+      },
+      "ok": false
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.34975,
+        3.8737339623783376,
+        2.0,
+        6.65025,
+        6.126266037621662,
+        0.6,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 3322,
+        "triangles": 4942,
+        "signed_mm3": 895.7489139291406,
+        "closed": false,
+        "min_cos": 0.9905669703751585,
+        "min_area_mm2": 5.44897930028114e-06,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3532,
+        "triangles": 5178,
+        "signed_mm3": 896.1585655913744,
+        "closed": false,
+        "min_cos": 0.9949690508602652,
+        "min_area_mm2": 5.44897930028114e-06,
+        "disagree": 0
+      },
+      "valid": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 9.103828801926284e-15,
+        "center_mm": 4.687923792983744e-12
+      },
+      "group": "stress",
+      "angle_deg": 60,
+      "gap_mm": 0.001,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 5.451132446869697e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 3460,
+            "vertices": 1728
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 5.451132446869697e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 3762,
+            "vertices": 1879
+          }
+        ],
+        "stations": 0
+      },
+      "ok": false
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.663405831844171,
+        3.7438134629110666,
+        2.0,
+        6.336594168155829,
+        6.256186537088933,
+        0.6,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 3307,
+        "triangles": 4908,
+        "signed_mm3": 895.7313865088212,
+        "closed": false,
+        "min_cos": 0.9905669703751585,
+        "min_area_mm2": 4.296982901789891e-06,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3528,
+        "triangles": 5166,
+        "signed_mm3": 896.1749868855164,
+        "closed": false,
+        "min_cos": 0.9949690508602652,
+        "min_area_mm2": 4.296982901789891e-06,
+        "disagree": 0
+      },
+      "valid": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.021405182655144e-14,
+        "center_mm": 3.43166433459465e-12
+      },
+      "group": "stress",
+      "angle_deg": 75,
+      "gap_mm": 0.001,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 4.298633306126105e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 3426,
+            "vertices": 1711
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 4.298633306126105e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 3750,
+            "vertices": 1873
+          }
+        ],
+        "stations": 0
+      },
+      "ok": false
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        4.739466796692766,
+        4.66224114614121,
+        2.0,
+        7.260533203307234,
+        5.33775885385879,
+        0.6,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 2939,
+        "triangles": 5882,
+        "signed_mm3": 896.4523921256568,
+        "closed": true,
+        "min_cos": 0.2541803243526775,
+        "min_area_mm2": 4.7485662923836367e-05,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 4521,
+        "triangles": 9046,
+        "signed_mm3": 896.5858476751682,
+        "closed": true,
+        "min_cos": 0.41712923775442345,
+        "min_area_mm2": 4.7485662923836367e-05,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 9.103828801926284e-15,
+        "center_mm": 7.015976129401241e-12
+      },
+      "group": "stress",
+      "angle_deg": 15,
+      "gap_mm": 0.01,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 4.828956281873369e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4418,
+            "vertices": 2207
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 4.828956281873369e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7630,
+            "vertices": 3813
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        4.869836848061308,
+        4.3475,
+        2.0,
+        7.130163151938692,
+        5.6525,
+        0.6,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 2941,
+        "triangles": 5886,
+        "signed_mm3": 896.5220508819613,
+        "closed": true,
+        "min_cos": 0.3385684188980057,
+        "min_area_mm2": 5.0270862462628555e-05,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3599,
+        "triangles": 5308,
+        "signed_mm3": 895.9855003124958,
+        "closed": false,
+        "min_cos": 0.9949690508602652,
+        "min_area_mm2": 1.4740785868111185e-07,
+        "disagree": 0
+      },
+      "valid": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 9.547918011776346e-15,
+        "center_mm": 6.522876827677268e-12
+      },
+      "group": "stress",
+      "angle_deg": 30,
+      "gap_mm": 0.01,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.964021701665995e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4422,
+            "vertices": 2209
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.4543158800532767e-07,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 3892,
+            "vertices": 1944
+          }
+        ],
+        "stations": 0
+      },
+      "ok": false
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.077225650551555,
+        4.077225650551556,
+        2.0,
+        6.922774349448445,
+        5.922774349448444,
+        0.6,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 3320,
+        "triangles": 4934,
+        "signed_mm3": 895.5413299740552,
+        "closed": false,
+        "min_cos": 0.9905669703751585,
+        "min_area_mm2": 5.089753714450355e-05,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3565,
+        "triangles": 5240,
+        "signed_mm3": 896.0471571755983,
+        "closed": false,
+        "min_cos": 0.9949690508602652,
+        "min_area_mm2": 2.3201304191200148e-07,
+        "disagree": 0
+      },
+      "valid": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 8.215650382226158e-15,
+        "center_mm": 5.749263433179098e-12
+      },
+      "group": "stress",
+      "angle_deg": 45,
+      "gap_mm": 0.01,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 5.0826660268690496e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 3466,
+            "vertices": 1731
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.2840635153636873e-07,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 3808,
+            "vertices": 1902
+          }
+        ],
+        "stations": 0
+      },
+      "ok": false
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.3475,
+        3.8698368480613077,
+        2.0,
+        6.6525,
+        6.130163151938692,
+        0.6,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 3320,
+        "triangles": 4936,
+        "signed_mm3": 895.7556461172826,
+        "closed": false,
+        "min_cos": 0.9905669703751585,
+        "min_area_mm2": 5.0270862462621345e-05,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3533,
+        "triangles": 5178,
+        "signed_mm3": 896.1652805767975,
+        "closed": false,
+        "min_cos": 0.9949690508602652,
+        "min_area_mm2": 5.0270862462621345e-05,
+        "disagree": 0
+      },
+      "valid": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 9.325873406851315e-15,
+        "center_mm": 4.710102616285081e-12
+      },
+      "group": "stress",
+      "angle_deg": 60,
+      "gap_mm": 0.01,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 5.027127818696981e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 3454,
+            "vertices": 1725
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 5.027127818696981e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 3762,
+            "vertices": 1879
+          }
+        ],
+        "stations": 0
+      },
+      "ok": false
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.66224114614121,
+        3.739466796692766,
+        2.0,
+        6.33775885385879,
+        6.260533203307234,
+        0.6,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 3307,
+        "triangles": 4908,
+        "signed_mm3": 895.7384682579674,
+        "closed": false,
+        "min_cos": 0.9905669703751585,
+        "min_area_mm2": 4.748566292385639e-05,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 4549,
+        "triangles": 9102,
+        "signed_mm3": 896.8859852321348,
+        "closed": true,
+        "min_cos": 0.4202597528381881,
+        "min_area_mm2": 4.748566292385639e-05,
+        "disagree": 0
+      },
+      "valid": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.0436096431476471e-14,
+        "center_mm": 3.448232610998084e-12
+      },
+      "group": "stress",
+      "angle_deg": 75,
+      "gap_mm": 0.01,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 4.748399160632897e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 3426,
+            "vertices": 1711
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.189414332962642e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7686,
+            "vertices": 3841
+          }
+        ],
+        "stations": 0
+      },
+      "ok": false
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        4.696000134509758,
+        4.650594289111597,
+        2.0,
+        7.303999865490242,
+        5.349405710888403,
+        0.6,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "build_error": "DiffError('differentiation failed: capture_plan: trimmed graph triangle 2014 lost orientation, recapture the mesh at the new parameters')",
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 9.325873406851315e-15,
+        "center_mm": 7.335065237223483e-12
+      },
+      "group": "stress",
+      "angle_deg": 15,
+      "gap_mm": 0.1,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "capture_error": "differentiation failed: capture_plan: trimmed graph triangle 2014 lost orientation, recapture the mesh at the new parameters",
+            "disagree": 4,
+            "min_area_mm2": 4.19187477429943e-05,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4440,
+            "vertices": 2218
+          },
+          {
+            "capture_error": "differentiation failed: capture_plan: trimmed graph triangle 5095 lost orientation, recapture the mesh at the new parameters",
+            "disagree": 7,
+            "min_area_mm2": 3.941361815545331e-05,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7702,
+            "vertices": 3849
+          }
+        ],
+        "stations": 0
+      },
+      "ok": false
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        4.830865704891008,
+        4.325,
+        2.0,
+        7.169134295108992,
+        5.675,
+        0.6,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 2941,
+        "triangles": 5886,
+        "signed_mm3": 896.5766877921254,
+        "closed": true,
+        "min_cos": 0.6526592244082013,
+        "min_area_mm2": 8.3554545569622e-05,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 4557,
+        "triangles": 9118,
+        "signed_mm3": 896.7152342728122,
+        "closed": true,
+        "min_cos": 0.3471316793822925,
+        "min_area_mm2": 8.3554545569622e-05,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 9.992007221626409e-15,
+        "center_mm": 6.822281197502366e-12
+      },
+      "group": "stress",
+      "angle_deg": 30,
+      "gap_mm": 0.1,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0005090020747213933,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4418,
+            "vertices": 2207
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00012081881908992565,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7688,
+            "vertices": 3842
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.045405845398161,
+        4.045405845398161,
+        2.0,
+        6.954594154601839,
+        5.954594154601839,
+        0.6,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 2934,
+        "triangles": 5872,
+        "signed_mm3": 896.6366690501231,
+        "closed": true,
+        "min_cos": 0.6014380834331542,
+        "min_area_mm2": 0.0001764282803852534,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 4543,
+        "triangles": 9090,
+        "signed_mm3": 896.7886227751125,
+        "closed": true,
+        "min_cos": 0.7277818930794878,
+        "min_area_mm2": 8.403408096773449e-05,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 9.547918011776346e-15,
+        "center_mm": 6.0157475762930504e-12
+      },
+      "group": "stress",
+      "angle_deg": 45,
+      "gap_mm": 0.1,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00011334693120752573,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4404,
+            "vertices": 2200
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 7.341137061625083e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7658,
+            "vertices": 3827
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.325,
+        3.830865704891008,
+        2.0,
+        6.675,
+        6.169134295108992,
+        0.6,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "24": {
+        "vertices": 2943,
+        "triangles": 5890,
+        "signed_mm3": 896.7469149434029,
+        "closed": true,
+        "min_cos": 0.7011078729920134,
+        "min_area_mm2": 0.00022623777764320052,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 4561,
+        "triangles": 9126,
+        "signed_mm3": 896.8889517411135,
+        "closed": true,
+        "min_cos": 0.2947461045563185,
+        "min_area_mm2": 0.00012106562274844867,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 9.547918011776346e-15,
+        "center_mm": 4.947356882652816e-12
+      },
+      "group": "stress",
+      "angle_deg": 60,
+      "gap_mm": 0.1,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0001970657884631411,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4404,
+            "vertices": 2200
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00012037293338174019,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 38,
+              "boolean": 19,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7694,
+            "vertices": 3845
+          }
+        ],
+        "stations": 0
+      },
+      "ok": true
+    },
+    {
+      "name": "stress",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        5.650594289111597,
+        3.6960001345097577,
+        2.0,
+        6.349405710888403,
+        6.303999865490242,
+        0.6,
+        24.0,
+        -37.0
+      ],
+      "disk": "both",
+      "reverse": false,
+      "build_error": "DiffError('differentiation failed: capture_plan: trimmed graph triangle 2108 lost orientation, recapture the mesh at the new parameters')",
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.1324274851176597e-14,
+        "center_mm": 3.640812025171408e-12
+      },
+      "group": "stress",
+      "angle_deg": 75,
+      "gap_mm": 0.1,
+      "native": {
+        "loops": 2,
+        "rows": [
+          {
+            "capture_error": "differentiation failed: capture_plan: trimmed graph triangle 2108 lost orientation, recapture the mesh at the new parameters",
+            "disagree": 4,
+            "min_area_mm2": 4.780466593159036e-05,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 24,
+            "shared": 864,
+            "triangles": 4408,
+            "vertices": 2202
+          },
+          {
+            "capture_error": "differentiation failed: capture_plan: trimmed graph triangle 5217 lost orientation, recapture the mesh at the new parameters",
+            "disagree": 6,
+            "min_area_mm2": 4.783865584476843e-05,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 48,
+            "shared": 960,
+            "triangles": 7710,
+            "vertices": 3853
+          }
+        ],
+        "stations": 0
+      },
+      "ok": false
+    }
+  ]
+}

@@ -1,5 +1,8 @@
 # Two circular through cuts in a bicubic block
 
+For current clearance rules see [diagonal bores](diagonal-bores.md).
+This report describes the earlier, axis-separated case.
+
 Kernel `d20eb550` supports two circular openings in a polynomial roof
 when a stock axis separates their footprints. The second difference
 retains the first periodic wall, and both radii and centers can move

@@ -1,0 +1,37 @@
+{
+  "revision": "b6c48ed94bd010fda842bc9c762bd7ae519271b3",
+  "example_sha256": "a567d467fd744327b021a2e0ba8e2a040590a801ac089182ac5ff3f7df2b5750",
+  "extension": "python/dcad/_dcad.abi3.so",
+  "sha256": "15d52cef9f19e31d557e762e4cd3f30f362bcf91b911751e762536964cdd8515",
+  "python": "3.12.14",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "cadquery": "2.8.0",
+  "tests": "33 passed in 4.81s",
+  "series": {
+    "all": {
+      "rows": 58,
+      "sha256": "492d693e0f942ffbcfebccda8ec4b425f07479ef36666e30bf97bb4936c71442"
+    },
+    "one": {
+      "rows": 58,
+      "sha256": "5e8b63eb8f1f02e771ddc43b2e7f8b876e07fdd2a4d7a54912596cf4d9eb2a50"
+    },
+    "plain": {
+      "rows": 58,
+      "sha256": "72dcd16407c39acc57b70cf4cf953fdb7405c0b34f0990facb6b0176bb996250"
+    },
+    "vertical": {
+      "rows": 58,
+      "sha256": "8f7bf5843463a7a72c4d79c62fb7d0372f4f4ea0836ac491e987f2a17823feaf"
+    },
+    "step": {
+      "rows": 232,
+      "sha256": "6157321be1c70fb8f740065e3384b8eb909aacf389db3f4fb8bc6266bdfb8a48"
+    },
+    "slope": {
+      "rows": 58,
+      "sha256": "08979ab758d0d6d08bf8302f062c9c681ffe79b64764c4c8c67495e6b30d4b88"
+    }
+  }
+}

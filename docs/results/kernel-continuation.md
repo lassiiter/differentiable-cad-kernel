@@ -3,32 +3,33 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.51 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.52 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 51](joined-placement.md), kernel `cfe290cb`, baseline
-`e9cbc490`. The opt-in Rust plan differentiates six tool inputs
-and five placement inputs. All 10,208 directions passed. Anchoring
-outer fillet samples to shared endpoints restored fresh vertex
-agreement on 116 of 232 programs. All 928 states now match, with
-five fresh layout changes per resolution after the edit. Eight
-archived predictions of a layout change on larger rotations no
-longer reproduce. All safety decisions agree. Public exact mode
-still refuses joined openings. See [reproduction](joined-placement.md#reproduction)
-and [suites](joined-placement/suites.json). Run
-`python scripts/check_joined_placement.py docs/results/joined-placement`.
+[Round 52](joined-stock-screen.md), unchanged study kernel
+`cfe290cb` on `b6c48ed9`. Fresh stock edits retained 3,828
+layouts per resolution. The other 116 changed subdivision
+and rail indices. All 232 edited STEP imports passed. The
+Python prediction passed all 1,740 fine volume slopes. All
+58 fully rounded radius slopes missed 1% at 24 segments in
+each state, independently confirmed by scalar mesh differences.
+Native stock derivatives remain open. See [commands](joined-stock-screen.md#reproduction)
+and [manifest](joined-stock-screen/suites.json). Run
+`python scripts/check_joined_stock.py docs/results/joined-stock-screen`.
 
 ## Next milestone
 
-1. Implement [joined stock motion](../kernel-targets.md#joined-stock-motion).
-   Expand the [stock screen](joined-placement.md#stock-boundary-for-the-next-round)
-   to both drill orders and measure material correspondence on
-   both sides of the sag threshold. Bind stock construction in
-   [the plan](../../crates/vcad-kernel/src/joined_replay.rs).
+1. Implement [joined stock motion](../kernel-targets.md#joined-stock-motion)
+   in [the opt-in plan](../../crates/vcad-kernel/src/joined_replay.rs).
+   Bind box dimensions and explicit edge selection. Track local
+   corner offsets and upper rail height in double precision.
+   Guard subdivision and placement before differentiating.
+   Verify the original and combined edit against the fresh
+   screen and independent derivatives, including split normals.
 2. Then integrate with solver capture and rollback. Retain the
    public refusal until geometry, motion and compatibility gates
    pass. Keep 364877 unused until the committed integrated candidate.
@@ -53,6 +54,10 @@ and [suites](joined-placement/suites.json). Run
 
 ## Earlier results
 
+- [Round 51](joined-placement.md), kernel `cfe290cb`, passed
+  10,208 tool and pose directions and matched fresh vertex
+  positions at all 928 states. Five fresh layouts per resolution
+  changed after editing a drill radius.
 - [Round 50](joined-gradients.md), kernel `910f4c66`, passed all
   5,568 tool directions. Ordinary differences missed 968 of 2,784
   probes per state and resolution near contact.

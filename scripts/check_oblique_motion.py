@@ -29,12 +29,44 @@ def solid(step, label):
         require(edge["support"] and all(err < 1e-6 for _, err in edge["support"]), label)
 
 
+def diagnostics(load):
+    first = load("first-motion")
+    mid = load("mid-inclined")
+    held = load("mid-held")
+    require(len(first["rows"]) == len(mid["rows"]) == 60 and len(held["rows"]) == 32,
+            "diagnostic counts")
+    require(mid["extension"] == held["extension"] == load("tie-mid")["extension"], "intermediate build")
+    changes = 0
+    for a, b in zip(first["rows"], mid["rows"], strict=True):
+        label = a["id"], a["segments"]
+        require(all(a[k] == b[k] for k in ("id", "segments", "x", "sign")), label)
+        centered = a["x"][2] == 0.
+        require(a["ok"] != centered and b["ok"], label)
+        for q, later in zip(a["probes"], b["probes"], strict=True):
+            require(q["name"] == later["name"] and q["h"] == later["h"] and later["ok"], label)
+            affected = centered and q["name"] in ("offset", "mixed")
+            require(q["ok"] != affected, label)
+            for e in q["ends"]:
+                require(e["mesh"] and e["replay"] and e["signature"] and e["layout"] != affected, label)
+                changes += int(affected)
+    require(changes == 160 and all(r["ok"] for r in held["rows"]), "first diagnostic")
+    failed, outer = load("failed-anchor"), load("outer-anchor")
+    require(len(failed["rows"]) == 12, "edge trial")
+    for a, b in zip(failed["rows"], outer["rows"], strict=True):
+        require(a["x"] == b["x"] and a["sign"] == b["sign"], a["x"])
+        require(a["mesh"]["closed"] == (a["x"][-1] == 0.) and valid(b["mesh"]), a["x"])
+        require(len(b["edits"]) == 8 and all(e["layout"] and e["mesh"] and e["replay"]
+                                           for e in b["edits"]), b["x"])
+    print("first centered edits with layout change", changes)
+
+
 def check(folder):
     def load(key):
         p = folder/f"{key}.json"
         return json.loads(p.read_bytes() if p.exists() else gzip.decompress(p.with_suffix(".json.gz").read_bytes()))
 
     inspect(folder)
+    diagnostics(load)
     tilt = load("tilt")
     require(len(tilt["rows"]) == 13, "tilt sweep")
     for row in tilt["rows"]:

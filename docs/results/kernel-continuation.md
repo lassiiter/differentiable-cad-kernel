@@ -3,38 +3,40 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.67 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.68 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 67](cross-diagonals.md) tested `57c93780` and the first
-version `85de2358` on `b43f8974`. All 96 signed edits at the
-previous diagonal switch now keep the same layout, up from 48.
-All 12 extrapolations pass and 9/24 raw large-step stencils
-pass. The first subdivision version moved two extra interior
-vertices under spin on two meshes. Local refinement restored
-two moving seam points on 32/32. All three 128-placement slope
-and thickness screens pass. Preserve the [manifest](cross-diagonals/suites.json)
-and [reproduction commands](cross-diagonals.md#reproduction).
-Run `python scripts/check_cross_diagonals.py docs/results/cross-diagonals`.
+[Round 68](inclined-drill.md) tested `998b1edb` after
+`af304547` on `527a07a2`. The shared cylinder frame restores
+the 24 inclined cuts and all 13 near-perpendicular exports.
+All 90 static and 248 moving STEP imports pass, as do 2,232
+directional checks across 124 meshes and 96 signed edits at
+the interior triangle switch. Seeds 420681 and 965037 are now
+regression inputs. See the [manifest](inclined-drill/suites.json)
+and [reproduction commands](inclined-drill.md#reproduction).
+Run `python scripts/check_oblique_motion.py docs/results/inclined-drill`
+and `python scripts/check_drill_span.py docs/results/inclined-drill/span.json.gz`.
 
 ## Next milestone
 
-1. [Inclined through-drills](../kernel-targets.md#inclined-through-drills-on-round-stock).
-   Start with the [two-branch construction](cross-diagonals.md#proposed-frame-for-both-supports).
-   All 24 inclined cuts in `scripts/probe_oblique_drill.py`
-   refused construction, while OCCT built all of them. Check
-   `scripts/probe_drill_tilt_limit.py` first. The perpendicular
-   approximation in `ssi.rs` can produce a closed mesh off the
-   drill surface even when STEP rejects the same trim. Share a
-   frame between intersection and STEP. Verify the finite
-   spans, winding, support and material motion before widening
-   exact dispatch. Preserve the thin-wall, cap alignment and
-   spin controls. Exact contact and four coarse separated
-   mesh errors remain open.
+1. [Finite clearance](../kernel-targets.md#finite-clearance-on-offset-through-drills).
+   The [span study](inclined-drill.md#finite-clearance) found
+   16 valid inclined cuts rejected at 0.05 mm positive clearance.
+   Keep the eight long controls and exclude the 16 clipped
+   controls. The [second diagnostic](inclined-drill.md#isolated-experiments)
+   recovers all 16 on the development screen. Review its
+   [diff](inclined-drill/skip.diff.gz), guard all comparisons in
+   `DrillFrame::spans` including the zero-k case,
+   verify the numerical margin, and check the full mesh, motion
+   and STEP gates. Use `scripts/probe_drill_span.py` and require
+   `scripts/check_drill_span.py` with `--tight` on new data.
+   Keep the original thin-wall, cap and spin controls. Exact
+   contact, seam and cap sampling changes and four coarse
+   separated mesh errors remain open.
 2. Keep the optional joined measurements and mesh slopes
    separate. The initial and reserved cohorts are regression
    data. Coarse slope bias, ordinary near-contact misses and
@@ -59,6 +61,11 @@ Run `python scripts/check_cross_diagonals.py docs/results/cross-diagonals`.
    checks.
 
 ## Earlier results
+
+- [Round 67](cross-diagonals.md), code `57c93780`, stabilized
+  all 96 graded strip edits, retained seam motion and passed
+  three 128-placement checks. The inclined baseline refused
+  24 cuts.
 
 - [Round 66](cross-correspondence.md), code `9c095a2d`,
   restored all 960 wall edits and 64 scaled edits. Half

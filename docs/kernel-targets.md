@@ -1,4 +1,4 @@
-# Kernel development targets v1.67
+# Kernel development targets v1.68
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -125,6 +125,8 @@ Version 1.66 records [material correspondence](results/cross-correspondence.md)
 and defines tests of mesh slope and diagonal selection across placements.
 Version 1.67 records [stable diagonal selection](results/cross-diagonals.md)
 and defines the inclined through-drill protocol.
+Version 1.68 records [inclined through-drills](results/inclined-drill.md)
+and adds tests near both finite ends.
 
 ## What counts as success
 
@@ -1772,7 +1774,7 @@ and [probe](../scripts/probe_oblique_drill.py). A 5 mm radius
 cylinder spans z = 0 to 16 mm. A 1.5 mm radius, 20 mm long
 tool has midpoint (0, y, 8) mm, axis ±(cos β, 0, sin β),
 and y in {0, 0.35, −2.5} mm. Test β in {0°, ±5°, ±30°}.
-The 24 nonzero inclinations currently refuse exact construction.
+At the round 67 baseline all 24 inclined cuts refused construction.
 Retain all six zero-angle controls. Both ends of the tool and
 the rim of the stock clear the intersection at these dimensions.
 
@@ -1844,6 +1846,35 @@ distance from the analytic angular midpoint. The first draw
 now serves as regression coverage. Also retain all 96 signed
 radius and offset edits across the [interior alignment](../scripts/probe_oblique_diagonal.py)
 at 0° and ±30°, checking both orientations and signs of offset.
+
+#### Finite clearance on offset through-drills
+
+The [finite tool screen](results/inclined-drill.md#finite-clearance)
+finds 16 valid cuts that OCCT builds and the independent
+radius bounds exclude. Start with [the generator](../scripts/probe_drill_span.py)
+and [its audit](../scripts/check_drill_span.py). Keep all eight
+long-tool controls, recover the eight stock-limited and eight
+tool-limited cuts with 0.05 mm clearance. Reject the 16 negative
+clearance controls from the complete-ring construction. Check
+the span argument at zero offset, perpendicular axes, both signs
+of tilt, asymmetric tool start and end distances, near-contact
+and a range of offsets and scales. Treat equality as contact.
+Separate any other valid clipping path from complete loops.
+
+1. Require a bound over the whole overlap. Prove that the
+   numerical search cannot convert an underestimated maximum
+   into admission. Include an explicit numerical guard at each
+   finite end and a conservative fallback for uncertain cases.
+2. Preserve the [inclined gates](#inclined-through-drills-on-round-stock).
+   Compare direct and both retained STEP exports with OCCT
+   and the full-cut integral. Check both trim supports and
+   signed volume, include end motion while the tool clears,
+   and ensure the topology checks detect genuine clipping.
+3. Record all failures including those caused by tessellation
+   near a stock cap. Tighten positive and negative margins
+   independently before testing a new frozen cohort. Record
+   the seed and limits before running that cohort. Retain all
+   perpendicular and inclined data as regressions.
 
 ### Polygon extrusion and cap closure
 

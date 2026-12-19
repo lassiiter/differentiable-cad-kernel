@@ -16,10 +16,9 @@ from validate_box_fillets import expected
 OFFSETS = (.5, .1, .001, .00001, 0., -.00001, -.0001, -.001, -.01, -.05, -.1, -.2, -.3, -.4, -.5, -1.)
 
 
-def target(offset, width=10.):
+def target(offset, width=10., r=2.5, b=1.):
     # Below the contact line the drilled column is shorter at both ends.
     # Integrate on the circular segment with x = xmin + penetration * t².
-    r, b = 2.5, 1.
     d = max(0., -offset)
     nodes, w = np.polynomial.legendre.leggauss(64)
     t = (nodes+1.)*.5

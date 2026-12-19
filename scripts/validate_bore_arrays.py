@@ -133,7 +133,7 @@ def rounded_cosine(v, f, normals, attrs):
     return float((unit[:, None]*normals[attrs.long()]).sum(-1).min())
 
 
-def motion(row, p, n, *, indices=None, check_rounding=False):
+def motion(row, p, n, *, indices=None, check_rounding=False, steps=STEPS):
     t = p.initial_theta(dtype=torch.float64, requires_grad=True)
 
     def sample(u):
@@ -151,7 +151,7 @@ def motion(row, p, n, *, indices=None, check_rounding=False):
     row["probes"] = []
     for i in parameters(row["order"]) if indices is None else indices:
         velocity = vectors(handle.forward_velocities_bytes(i))
-        for h in STEPS:
+        for h in steps:
             q = dict(parameter=i, h=h, ends=[], ok=False)
             row["probes"].append(q)
             try:

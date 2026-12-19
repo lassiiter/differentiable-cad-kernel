@@ -1,0 +1,410 @@
+{
+  "revision": "c1a76cc05cfb113d6202f763cd7f907074520892",
+  "sha256": "ed04196f737df2868dc3feb10da522519c6a904a5080d6f2c852cf3dc69ddc85",
+  "rows": [
+    {
+      "offset": -0.0001,
+      "occt": {
+        "valid": true,
+        "volume_error_mm3": 1.1368683772161603e-12,
+        "counts": {
+          "LINE": 27,
+          "CIRCLE": 28,
+          "BSPLINE": 2
+        },
+        "edges": [
+          {
+            "curve": "CIRCLE",
+            "neighbors": [
+              "PLANE"
+            ],
+            "midpoint": [
+              3.506971067811843,
+              8.999974999687492,
+              8.0
+            ],
+            "radial_error_mm": 5.551115123125783e-16,
+            "height_error_mm": 0.0
+          },
+          {
+            "curve": "BSPLINE",
+            "neighbors": [
+              "CYLINDER"
+            ],
+            "midpoint": [
+              2.4998999999999993,
+              8.0,
+              7.999999997999999
+            ],
+            "radial_error_mm": 4.440892098500626e-16,
+            "height_error_mm": 8.881784197001252e-16
+          },
+          {
+            "curve": "CIRCLE",
+            "neighbors": [
+              "PLANE"
+            ],
+            "midpoint": [
+              3.5069710678118424,
+              7.000025000312507,
+              8.0
+            ],
+            "radial_error_mm": 2.220446049250313e-16,
+            "height_error_mm": 0.0
+          },
+          {
+            "curve": "LINE",
+            "neighbors": [],
+            "midpoint": [
+              4.4999,
+              8.0,
+              4.0
+            ],
+            "radial_error_mm": 4.440892098500626e-16,
+            "height_error_mm": null
+          },
+          {
+            "curve": "CIRCLE",
+            "neighbors": [
+              "PLANE"
+            ],
+            "midpoint": [
+              3.5069710678118424,
+              7.000025000312507,
+              0.0
+            ],
+            "radial_error_mm": 2.220446049250313e-16,
+            "height_error_mm": 0.0
+          },
+          {
+            "curve": "BSPLINE",
+            "neighbors": [
+              "CYLINDER"
+            ],
+            "midpoint": [
+              2.4998999999999993,
+              8.0,
+              1.999999594555242e-09
+            ],
+            "radial_error_mm": 4.440892098500626e-16,
+            "height_error_mm": 5.709254999781691e-16
+          },
+          {
+            "curve": "CIRCLE",
+            "neighbors": [
+              "PLANE"
+            ],
+            "midpoint": [
+              3.506971067811843,
+              8.999974999687492,
+              0.0
+            ],
+            "radial_error_mm": 5.551115123125783e-16,
+            "height_error_mm": 0.0
+          }
+        ]
+      },
+      "dcad": {
+        "valid": true,
+        "volume_error_mm3": 5.028239229432074e-06,
+        "counts": {
+          "LINE": 29,
+          "CIRCLE": 28
+        },
+        "edges": [
+          {
+            "curve": "LINE",
+            "neighbors": [],
+            "midpoint": [
+              4.4999,
+              8.0,
+              4.0
+            ],
+            "radial_error_mm": 4.440892098500626e-16,
+            "height_error_mm": null
+          },
+          {
+            "curve": "CIRCLE",
+            "neighbors": [
+              "PLANE"
+            ],
+            "midpoint": [
+              3.5069710678118517,
+              8.999974999687494,
+              0.0
+            ],
+            "radial_error_mm": 1.3322676295501878e-15,
+            "height_error_mm": 0.0
+          },
+          {
+            "curve": "LINE",
+            "neighbors": [
+              "CYLINDER"
+            ],
+            "midpoint": [
+              2.5,
+              8.0,
+              0.0
+            ],
+            "radial_error_mm": 0.00010000000000021103,
+            "height_error_mm": 0.0
+          },
+          {
+            "curve": "CIRCLE",
+            "neighbors": [
+              "PLANE"
+            ],
+            "midpoint": [
+              3.506971067811851,
+              7.000025000312508,
+              0.0
+            ],
+            "radial_error_mm": 5.551115123125783e-16,
+            "height_error_mm": 0.0
+          },
+          {
+            "curve": "CIRCLE",
+            "neighbors": [
+              "PLANE"
+            ],
+            "midpoint": [
+              3.5069710678118504,
+              7.000025000312507,
+              8.0
+            ],
+            "radial_error_mm": 4.440892098500626e-16,
+            "height_error_mm": 0.0
+          },
+          {
+            "curve": "LINE",
+            "neighbors": [
+              "CYLINDER"
+            ],
+            "midpoint": [
+              2.5,
+              8.0,
+              8.0
+            ],
+            "radial_error_mm": 0.00010000000000021103,
+            "height_error_mm": 0.0
+          },
+          {
+            "curve": "CIRCLE",
+            "neighbors": [
+              "PLANE"
+            ],
+            "midpoint": [
+              3.506971067811851,
+              8.999974999687492,
+              8.0
+            ],
+            "radial_error_mm": 5.551115123125783e-16,
+            "height_error_mm": 0.0
+          }
+        ]
+      }
+    },
+    {
+      "offset": -0.001,
+      "occt": {
+        "valid": true,
+        "volume_error_mm3": 2.7284841053187847e-12,
+        "counts": {
+          "LINE": 27,
+          "CIRCLE": 28,
+          "BSPLINE": 2
+        },
+        "edges": [
+          {
+            "curve": "CIRCLE",
+            "neighbors": [
+              "PLANE"
+            ],
+            "midpoint": [
+              3.521360679774947,
+              8.999749968742186,
+              8.0
+            ],
+            "radial_error_mm": 2.220446049250313e-16,
+            "height_error_mm": 0.0
+          },
+          {
+            "curve": "BSPLINE",
+            "neighbors": [
+              "CYLINDER"
+            ],
+            "midpoint": [
+              2.4989999999999997,
+              7.999999999999999,
+              7.999999799999992
+            ],
+            "radial_error_mm": 4.440892098500626e-16,
+            "height_error_mm": 4.440892098500626e-16
+          },
+          {
+            "curve": "CIRCLE",
+            "neighbors": [
+              "PLANE"
+            ],
+            "midpoint": [
+              3.5213606797749466,
+              7.0002500312578135,
+              8.0
+            ],
+            "radial_error_mm": 2.220446049250313e-16,
+            "height_error_mm": 0.0
+          },
+          {
+            "curve": "LINE",
+            "neighbors": [],
+            "midpoint": [
+              4.4990000000000006,
+              8.0,
+              4.0
+            ],
+            "radial_error_mm": 4.440892098500626e-16,
+            "height_error_mm": null
+          },
+          {
+            "curve": "CIRCLE",
+            "neighbors": [
+              "PLANE"
+            ],
+            "midpoint": [
+              3.5213606797749466,
+              7.0002500312578135,
+              0.0
+            ],
+            "radial_error_mm": 2.220446049250313e-16,
+            "height_error_mm": 0.0
+          },
+          {
+            "curve": "BSPLINE",
+            "neighbors": [
+              "CYLINDER"
+            ],
+            "midpoint": [
+              2.4989999999999997,
+              7.999999999999999,
+              2.0000000757101693e-07
+            ],
+            "radial_error_mm": 4.440892098500626e-16,
+            "height_error_mm": 5.393622846171442e-16
+          },
+          {
+            "curve": "CIRCLE",
+            "neighbors": [
+              "PLANE"
+            ],
+            "midpoint": [
+              3.521360679774947,
+              8.999749968742186,
+              0.0
+            ],
+            "radial_error_mm": 2.220446049250313e-16,
+            "height_error_mm": 0.0
+          }
+        ]
+      },
+      "dcad": {
+        "valid": true,
+        "volume_error_mm3": 0.00015898541914793896,
+        "counts": {
+          "LINE": 29,
+          "CIRCLE": 28
+        },
+        "edges": [
+          {
+            "curve": "LINE",
+            "neighbors": [],
+            "midpoint": [
+              4.499000000000001,
+              8.0,
+              4.0
+            ],
+            "radial_error_mm": 1.3322676295501878e-15,
+            "height_error_mm": null
+          },
+          {
+            "curve": "CIRCLE",
+            "neighbors": [
+              "PLANE"
+            ],
+            "midpoint": [
+              3.521360679774985,
+              8.999749968742185,
+              0.0
+            ],
+            "radial_error_mm": 6.661338147750939e-16,
+            "height_error_mm": 0.0
+          },
+          {
+            "curve": "LINE",
+            "neighbors": [
+              "CYLINDER"
+            ],
+            "midpoint": [
+              2.5,
+              8.0,
+              0.0
+            ],
+            "radial_error_mm": 0.0009999999999998899,
+            "height_error_mm": 0.0
+          },
+          {
+            "curve": "CIRCLE",
+            "neighbors": [
+              "PLANE"
+            ],
+            "midpoint": [
+              3.521360679774985,
+              7.000250031257814,
+              0.0
+            ],
+            "radial_error_mm": 2.220446049250313e-16,
+            "height_error_mm": 0.0
+          },
+          {
+            "curve": "CIRCLE",
+            "neighbors": [
+              "PLANE"
+            ],
+            "midpoint": [
+              3.521360679774985,
+              7.000250031257814,
+              8.0
+            ],
+            "radial_error_mm": 2.220446049250313e-16,
+            "height_error_mm": 0.0
+          },
+          {
+            "curve": "LINE",
+            "neighbors": [
+              "CYLINDER"
+            ],
+            "midpoint": [
+              2.5,
+              7.999999999999999,
+              8.0
+            ],
+            "radial_error_mm": 0.0009999999999998899,
+            "height_error_mm": 0.0
+          },
+          {
+            "curve": "CIRCLE",
+            "neighbors": [
+              "PLANE"
+            ],
+            "midpoint": [
+              3.521360679774984,
+              8.999749968742185,
+              8.0
+            ],
+            "radial_error_mm": 6.661338147750939e-16,
+            "height_error_mm": 0.0
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,297 @@
+{
+  "revision": "c1a76cc05cfb113d6202f763cd7f907074520892",
+  "sha256": "ed04196f737df2868dc3feb10da522519c6a904a5080d6f2c852cf3dc69ddc85",
+  "rows": [
+    {
+      "offset": 0.5,
+      "expected": 1338.6511415047294,
+      "occt": {
+        "valid": true,
+        "volume": 1338.6511415047291,
+        "error_mm3": 2.2737367544323206e-13,
+        "faces": 27
+      },
+      "capture": {
+        "vertices": 1613
+      },
+      "step": {
+        "valid": true,
+        "volume": 1338.651141504729,
+        "error_mm3": 4.547473508864641e-13,
+        "faces": 27
+      },
+      "ok": true
+    },
+    {
+      "offset": 0.1,
+      "expected": 1338.6511415047294,
+      "occt": {
+        "valid": true,
+        "volume": 1338.6511415047291,
+        "error_mm3": 2.2737367544323206e-13,
+        "faces": 27
+      },
+      "capture": {
+        "vertices": 1613
+      },
+      "step": {
+        "valid": true,
+        "volume": 1338.651141504729,
+        "error_mm3": 4.547473508864641e-13,
+        "faces": 27
+      },
+      "ok": true
+    },
+    {
+      "offset": 0.001,
+      "expected": 1338.6511415047294,
+      "occt": {
+        "valid": true,
+        "volume": 1338.6511415047294,
+        "error_mm3": 0.0,
+        "faces": 27
+      },
+      "capture": {
+        "vertices": 1613
+      },
+      "step": {
+        "valid": true,
+        "volume": 1338.651141504729,
+        "error_mm3": 4.547473508864641e-13,
+        "faces": 27
+      },
+      "ok": true
+    },
+    {
+      "offset": 1e-05,
+      "expected": 1338.6511415047294,
+      "occt": {
+        "valid": true,
+        "volume": 1338.6511415047296,
+        "error_mm3": 2.2737367544323206e-13,
+        "faces": 27
+      },
+      "capture": {
+        "vertices": 1613
+      },
+      "step": {
+        "valid": true,
+        "volume": 1338.651141504729,
+        "error_mm3": 4.547473508864641e-13,
+        "faces": 27
+      },
+      "ok": true
+    },
+    {
+      "offset": 0.0,
+      "expected": 1338.6511415047294,
+      "occt": {
+        "valid": true,
+        "volume": 1338.65114150473,
+        "error_mm3": 6.821210263296962e-13,
+        "faces": 27
+      },
+      "capture": {
+        "refused": "solid degraded out of exact B-rep representation: node 4 boolean Difference degraded: DegradeEvent { op: \"difference\", node: None, kind: BooleanFallback(WatertightnessSwap) }"
+      },
+      "step": {
+        "refused": "solid degraded out of exact B-rep representation: node 4 boolean Difference degraded: DegradeEvent { op: \"difference\", node: None, kind: BooleanFallback(WatertightnessSwap) }"
+      },
+      "ok": true
+    },
+    {
+      "offset": -1e-05,
+      "expected": 1338.6511415047294,
+      "occt": {
+        "valid": true,
+        "volume": 1338.6511415047128,
+        "error_mm3": 1.659827830735594e-11,
+        "faces": 27
+      },
+      "capture": {
+        "refused": "solid degraded out of exact B-rep representation: node 4 boolean Difference degraded: DegradeEvent { op: \"difference\", node: None, kind: BooleanFallback(WatertightnessSwap) }"
+      },
+      "step": {
+        "refused": "solid degraded out of exact B-rep representation: node 4 boolean Difference degraded: DegradeEvent { op: \"difference\", node: None, kind: BooleanFallback(WatertightnessSwap) }"
+      },
+      "ok": true
+    },
+    {
+      "offset": -0.0001,
+      "expected": 1338.6511415047294,
+      "occt": {
+        "valid": true,
+        "volume": 1338.6511415047305,
+        "error_mm3": 1.1368683772161603e-12,
+        "faces": 27
+      },
+      "capture": {
+        "vertices": 1585
+      },
+      "step": {
+        "valid": true,
+        "volume": 1338.6511465329686,
+        "error_mm3": 5.028239229432074e-06,
+        "faces": 27
+      },
+      "ok": true
+    },
+    {
+      "offset": -0.001,
+      "expected": 1338.6511415047348,
+      "occt": {
+        "valid": true,
+        "volume": 1338.6511415047376,
+        "error_mm3": 2.7284841053187847e-12,
+        "faces": 27
+      },
+      "capture": {
+        "vertices": 1579
+      },
+      "step": {
+        "valid": true,
+        "volume": 1338.651300490154,
+        "error_mm3": 0.00015898541914793896,
+        "faces": 27
+      },
+      "ok": false
+    },
+    {
+      "offset": -0.01,
+      "expected": 1338.651141521955,
+      "occt": {
+        "valid": true,
+        "volume": 1338.6511415218959,
+        "error_mm3": 5.911715561524034e-11,
+        "faces": 27
+      },
+      "capture": {
+        "refused": "solid degraded out of exact B-rep representation: node 4 boolean Difference degraded: DegradeEvent { op: \"difference\", node: None, kind: BooleanFallback(WatertightnessSwap) }"
+      },
+      "step": {
+        "refused": "solid degraded out of exact B-rep representation: node 4 boolean Difference degraded: DegradeEvent { op: \"difference\", node: None, kind: BooleanFallback(WatertightnessSwap) }"
+      },
+      "ok": true
+    },
+    {
+      "offset": -0.05,
+      "expected": 1338.6511463035358,
+      "occt": {
+        "valid": true,
+        "volume": 1338.6511462974331,
+        "error_mm3": 6.1027094488963485e-09,
+        "faces": 27
+      },
+      "capture": {
+        "refused": "solid degraded out of exact B-rep representation: node 4 boolean Difference degraded: DegradeEvent { op: \"difference\", node: None, kind: BooleanFallback(WatertightnessSwap) }"
+      },
+      "step": {
+        "refused": "solid degraded out of exact B-rep representation: node 4 boolean Difference degraded: DegradeEvent { op: \"difference\", node: None, kind: BooleanFallback(WatertightnessSwap) }"
+      },
+      "ok": true
+    },
+    {
+      "offset": -0.1,
+      "expected": 1338.6511955757844,
+      "occt": {
+        "valid": true,
+        "volume": 1338.651195511072,
+        "error_mm3": 6.471236702054739e-08,
+        "faces": 27
+      },
+      "capture": {
+        "refused": "solid degraded out of exact B-rep representation: node 4 boolean Difference degraded: DegradeEvent { op: \"difference\", node: None, kind: BooleanFallback(WatertightnessSwap) }"
+      },
+      "step": {
+        "refused": "solid degraded out of exact B-rep representation: node 4 boolean Difference degraded: DegradeEvent { op: \"difference\", node: None, kind: BooleanFallback(WatertightnessSwap) }"
+      },
+      "ok": true
+    },
+    {
+      "offset": -0.2,
+      "expected": 1338.6517483733114,
+      "occt": {
+        "valid": true,
+        "volume": 1338.651748342725,
+        "error_mm3": 3.0586306820623577e-08,
+        "faces": 27
+      },
+      "capture": {
+        "refused": "solid degraded out of exact B-rep representation: node 4 boolean Difference degraded: DegradeEvent { op: \"difference\", node: None, kind: BooleanFallback(WatertightnessSwap) }"
+      },
+      "step": {
+        "refused": "solid degraded out of exact B-rep representation: node 4 boolean Difference degraded: DegradeEvent { op: \"difference\", node: None, kind: BooleanFallback(WatertightnessSwap) }"
+      },
+      "ok": true
+    },
+    {
+      "offset": -0.3,
+      "expected": 1338.6536305547745,
+      "occt": {
+        "valid": true,
+        "volume": 1338.6536305058194,
+        "error_mm3": 4.8955143938655965e-08,
+        "faces": 27
+      },
+      "capture": {
+        "refused": "solid degraded out of exact B-rep representation: node 4 boolean Difference degraded: DegradeEvent { op: \"difference\", node: None, kind: BooleanFallback(WatertightnessSwap) }"
+      },
+      "step": {
+        "refused": "solid degraded out of exact B-rep representation: node 4 boolean Difference degraded: DegradeEvent { op: \"difference\", node: None, kind: BooleanFallback(WatertightnessSwap) }"
+      },
+      "ok": true
+    },
+    {
+      "offset": -0.4,
+      "expected": 1338.6579028526094,
+      "occt": {
+        "valid": true,
+        "volume": 1338.6579028227122,
+        "error_mm3": 2.989713721035514e-08,
+        "faces": 27
+      },
+      "capture": {
+        "refused": "solid degraded out of exact B-rep representation: node 4 boolean Difference degraded: DegradeEvent { op: \"difference\", node: None, kind: BooleanFallback(WatertightnessSwap) }"
+      },
+      "step": {
+        "refused": "solid degraded out of exact B-rep representation: node 4 boolean Difference degraded: DegradeEvent { op: \"difference\", node: None, kind: BooleanFallback(WatertightnessSwap) }"
+      },
+      "ok": true
+    },
+    {
+      "offset": -0.5,
+      "expected": 1338.6657979074387,
+      "occt": {
+        "valid": true,
+        "volume": 1338.6657979001425,
+        "error_mm3": 7.2961938712978736e-09,
+        "faces": 27
+      },
+      "capture": {
+        "refused": "solid degraded out of exact B-rep representation: node 4 boolean Difference degraded: DegradeEvent { op: \"difference\", node: None, kind: BooleanFallback(WatertightnessSwap) }"
+      },
+      "step": {
+        "refused": "solid degraded out of exact B-rep representation: node 4 boolean Difference degraded: DegradeEvent { op: \"difference\", node: None, kind: BooleanFallback(WatertightnessSwap) }"
+      },
+      "ok": true
+    },
+    {
+      "offset": -1.0,
+      "expected": 1338.8115318259652,
+      "occt": {
+        "valid": true,
+        "volume": 1338.8115318588723,
+        "error_mm3": 3.2907109925872646e-08,
+        "faces": 27
+      },
+      "capture": {
+        "refused": "solid degraded out of exact B-rep representation: node 4 boolean Difference degraded: DegradeEvent { op: \"difference\", node: None, kind: BooleanFallback(WatertightnessSwap) }"
+      },
+      "step": {
+        "refused": "solid degraded out of exact B-rep representation: node 4 boolean Difference degraded: DegradeEvent { op: \"difference\", node: None, kind: BooleanFallback(WatertightnessSwap) }"
+      },
+      "ok": true
+    }
+  ],
+  "width": 16.0
+}

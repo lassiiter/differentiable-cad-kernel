@@ -2,9 +2,12 @@
 //! Rebuild the analytic shell but never select a new cap triangulation
 //! during replay. This is intentionally separate from production fitting.
 
+mod motion;
+pub use motion::{Evaluation, Fields};
+
 use crate::{BooleanOp, Solid};
 use std::collections::{HashMap, HashSet};
-use vcad_kernel_booleans::joined_bore::{construct, RIM_STATIONS};
+use vcad_kernel_booleans::joined_bore::{construct, JoinedBore, RIM_STATIONS};
 use vcad_kernel_geom::SurfaceKind;
 use vcad_kernel_math::{Point3, Vec3};
 use vcad_kernel_primitives::BRepSolid;
@@ -39,6 +42,8 @@ pub enum Refusal {
     Layout,
     /// Orientation failed after rounding to the actual mesh precision.
     Inverted(usize),
+    /// Incorrect seed shape or nonfinite derivative data.
+    Seed,
 }
 
 /// Output with one analytic normal per triangle corner in index-buffer order.
@@ -57,11 +62,16 @@ pub struct Plan<'a> {
     // Contiguous material chains from the two cap wires, in shell order.
     stations: Vec<usize>,
     owners: Owners,
+    binding: motion::Binding,
 }
 
 impl Program {
     /// Rebuild the placed B-rep independently of any retained mesh.
     pub fn build(&self, tools: Tools) -> Result<Solid, Refusal> {
+        Ok(self.place(self.joined(tools)?.body))
+    }
+
+    fn joined(&self, tools: Tools) -> Result<JoinedBore, Refusal> {
         if !self.height.is_finite()
             || self.height <= 0.
             || !self.shift.iter().chain(&self.angles).all(|v| v.is_finite())
@@ -80,16 +90,19 @@ impl Program {
         if event.is_some() {
             return Err(Refusal::Opening);
         }
-        let joined = construct(
+        construct(
             cut.as_brep().ok_or(Refusal::Opening)?,
             b.as_brep().ok_or(Refusal::Opening)?,
         )
-        .ok_or(Refusal::Opening)?;
+        .ok_or(Refusal::Opening)
+    }
+
+    fn place(&self, body: BRepSolid) -> Solid {
         let [u, v, w] = self.shift;
-        Ok(Solid::from_brep(joined.body)
+        Solid::from_brep(body)
             .rotate(self.angles[0], 0., 0.)
             .rotate(0., 0., self.angles[1])
-            .translate(u, v, w))
+            .translate(u, v, w)
     }
 
     /// Bind each station once by exact f32 equality. Reject any ambiguity.
@@ -155,7 +168,10 @@ impl Program {
                 }
             }
         }
+        let binding =
+            motion::Binding::capture(brep, &base, &owners, &points, &moving, self.angles)?;
         let plan = Plan {
+            binding,
             program: self,
             segments,
             base,
@@ -235,18 +251,21 @@ impl Plan<'_> {
         if !std::ptr::eq(program, self.program) || segments != self.segments {
             return Err(Refusal::Context);
         }
-        let part = program.build(tools)?;
+        Ok(self.trial(program.build(tools)?)?.0)
+    }
+
+    fn trial(&self, part: Solid) -> Result<(Sample, Vec<Point3>), Refusal> {
         let b = part.as_brep().ok_or(Refusal::Opening)?;
         let (owners, rim) = wires(b)?;
         if owners != self.owners || rim.len() != self.stations.len() {
             return Err(Refusal::Layout);
         }
         let mut mesh = self.base.clone();
-        for (&i, p) in self.stations.iter().zip(rim) {
+        for (&i, &p) in self.stations.iter().zip(&rim) {
             mesh.vertices[3 * i..3 * i + 3].copy_from_slice(&xyz(p));
         }
         unique(&mesh)?;
-        self.check(b, mesh)
+        Ok((self.check(b, mesh)?, rim))
     }
 
     fn check(&self, b: &BRepSolid, mesh: TriangleMesh) -> Result<Sample, Refusal> {

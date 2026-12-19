@@ -2,7 +2,7 @@
 use super::*;
 use vcad_kernel::joined_replay::{Program, Sample, Tools};
 
-fn program(case: &Case) -> Program {
+pub(super) fn program(case: &Case) -> Program {
     let x = case.x;
     Program {
         stock: case.stock(),
@@ -60,7 +60,7 @@ pub(super) fn measure(case: &Case, trials: &[Tools]) -> Value {
             };
             let replay = || {
                 let t = Instant::now();
-                let trial = plan.replay(&p, n, tools);
+                let trial = plan.evaluate(&p, n, tools);
                 (trial, t.elapsed().as_secs_f64() * 1e6)
             };
             let ((m, ordinary), (trial, us)) = if i % 2 == 0 {
@@ -72,7 +72,8 @@ pub(super) fn measure(case: &Case, trials: &[Tools]) -> Value {
             let mut q = json!({"us":us,"fresh_us":ordinary,"fresh_changed":m.indices!=base.indices || m.face_ids!=base.face_ids});
             match trial {
                 Err(err) => q["error"] = json!(format!("{err:?}")),
-                Ok(s) => {
+                Ok(e) => {
+                    let s = e.sample();
                     let r = &s.mesh;
                     q["layout"] = json!(
                         r.indices == base.indices
@@ -81,7 +82,7 @@ pub(super) fn measure(case: &Case, trials: &[Tools]) -> Value {
                             && r.vertices.len() == base.vertices.len()
                     );
                     q["vertices"] = json!(r.vertices == m.vertices);
-                    q["cos"] = json!(cosine(&s));
+                    q["cos"] = json!(cosine(s));
                     // Count exact position incidence, separately from mesh_report.
                     let mut stats = display(r);
                     stats.as_object_mut().unwrap().remove("min_cos");

@@ -17,6 +17,10 @@ mod fresh;
 #[path = "joined_bores/replay.rs"]
 mod replay;
 
+#[cfg(feature = "joined-bore-study")]
+#[path = "joined_bores/gradients.rs"]
+mod gradients;
+
 #[derive(Deserialize)]
 struct Case {
     scope: String,
@@ -32,6 +36,12 @@ struct Case {
     #[cfg(feature = "joined-bore-study")]
     #[serde(default)]
     trials: Option<Vec<vcad_kernel::joined_replay::Tools>>,
+    #[cfg(feature = "joined-bore-study")]
+    #[serde(default)]
+    gradient: Option<vcad_kernel::joined_replay::Tools>,
+    #[cfg(feature = "joined-bore-study")]
+    #[serde(default)]
+    timing: bool,
 }
 
 impl Case {
@@ -66,6 +76,10 @@ impl Case {
     }
 
     fn measure(&self) -> Value {
+        #[cfg(feature = "joined-bore-study")]
+        if let Some(edited) = self.gradient {
+            return gradients::measure(self, edited, self.timing);
+        }
         #[cfg(feature = "joined-bore-study")]
         if let Some(trials) = &self.trials {
             return replay::measure(self, trials);

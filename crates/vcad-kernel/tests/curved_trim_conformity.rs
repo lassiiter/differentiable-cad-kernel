@@ -109,3 +109,23 @@ fn holed_planar_face_keeps_its_outer_ring() {
         "a 200mm face with a hole cracked along its own outer ring"
     );
 }
+
+#[test]
+fn only_a_single_through_cut_rebinds_rounded_frames() {
+    let stock = Solid::cube(12., 10., 8.).fillet(1.25).unwrap();
+    let tool = Solid::cylinder(1., 10., 48);
+    let first = stock.difference(&tool.translate(4., 5., -1.));
+    let body = first.as_brep().unwrap();
+    let t = &body.topology;
+    let bore = t.rounded_bore.expect("complete transverse bore");
+    assert!(!t.follows_rounded_stock(bore));
+    assert_eq!(
+        t.faces.values().filter(|f| t.follows_rounded_stock(f.surface_index)).count(),
+        26
+    );
+    let blind = stock.difference(&tool.translate(4., 5., 3.));
+    let second = first.difference(&tool.translate(8., 5., -1.));
+    for part in [blind, second] {
+        assert!(part.as_brep().unwrap().topology.rounded_bore.is_none());
+    }
+}

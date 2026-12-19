@@ -25,6 +25,7 @@ pub mod manifold;
 pub mod mesh_props;
 pub mod mesh_ray;
 pub use mesh_props::{compute_mesh_properties, MeshBBox, MeshProperties};
+mod convex_ring;
 mod planar_cap;
 pub mod placement;
 pub mod probe;
@@ -3523,6 +3524,21 @@ fn tessellate_planar_face_with_holes(
     // Merge overlapping inner loops (e.g., semicircular arcs from STEP
     // that together form a full circle at the same position).
     merge_overlapping_holes(&mut inner_2d, &mut inner_loops);
+
+    // A moving hole can change the bridge chosen by earcut. For a
+    // verified rounded box use a common sweep of the two convex loops.
+    // Both loops retain their original vertex buffers.
+    if topo.rounded_bore.is_some() && inner_2d.len() == 1 {
+        if let Some(mesh) = convex_ring::triangulate(
+            &outer_2d, &inner_2d[0], &outer_verts, &inner_loops[0], reversed,
+        ) {
+            if let Some(out) = precise {
+                out.extend_from_slice(&outer_verts);
+                out.extend_from_slice(&inner_loops[0]);
+            }
+            return mesh;
+        }
+    }
 
     // Earcut first: it handles holes natively and — the property that
     // matters here — introduces NO vertices. The bridge + ear-clip path

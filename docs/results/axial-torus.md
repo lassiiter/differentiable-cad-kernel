@@ -1,5 +1,7 @@
 # Axial sections of ring tori
 
+See [round 3](torus-difference.md) for subsequent subtraction support, adaptive sampling and limits near tangency. This report describes round 2.
+
 **The intersection now returns an editable, closed solid in 20/20 development
 cases, up from 0/20.** The [old path](axial-torus/baseline.json) explicitly
 refused them. All 24 reserved geometries passed in both operand orders on

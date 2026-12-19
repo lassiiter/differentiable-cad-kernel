@@ -1,0 +1,84 @@
+{
+  "native_revision": "8bdcfd5fe4f6da4409428967a4df63685b06fb6a",
+  "extension": "python/dcad/_dcad.abi3.so",
+  "sha256": "8af16b024178bf3adcb93819cb86b2d4cf44b05c224ab7677317872f54d1c779",
+  "rust": {
+    "passed": 1123,
+    "failed": 0,
+    "ignored": 4
+  },
+  "rust_ignored": [
+    "tests::diag_porkchop_boundary_edges",
+    "tests::diag_porkchop_fillet_trace",
+    "occt_void_reference_files",
+    "flywheel_hits_target_inertia_with_less_mass"
+  ],
+  "python_concurrent": "1 failed, 71 passed, 5 skipped in 29.19s",
+  "timing_failure": [
+    "E       assert 19.275948 < 10.0",
+    "tests/test_gradcheck.py:828: AssertionError"
+  ],
+  "bars_concurrent_ms": [
+    0.258019,
+    0.090696,
+    0.11133799999999999,
+    0.106531,
+    0.071848,
+    2.365042,
+    0.07315,
+    0.102945,
+    0.065108,
+    0.067201,
+    0.065188,
+    0.06526799999999999,
+    0.064527,
+    0.06447699999999999,
+    0.09646500000000001,
+    0.096375,
+    0.069034,
+    0.068663,
+    0.067181,
+    0.144938,
+    0.070547
+  ],
+  "bars_clean_ms": [
+    0.507004,
+    0.12625,
+    0.14861400000000002,
+    0.110907,
+    0.099871,
+    0.09981,
+    0.08905400000000001,
+    0.15252000000000002,
+    0.09174900000000001,
+    0.084908,
+    0.093131,
+    0.092639,
+    0.090486,
+    0.09315,
+    0.09303,
+    0.09333100000000001,
+    0.092228,
+    0.094953,
+    0.170858,
+    0.179561,
+    0.182796
+  ],
+  "python": "72 passed, 5 skipped in 21.40s",
+  "skipped": [
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required"
+  ],
+  "revolved": {
+    "before_file": "../revolved-c3ef2c0d.json",
+    "before_sha256": "8dc1d336515d647b1b9862b83081427315e6a4c2bcff2875d0d28df32a4672d1",
+    "after_sha256": "833635a8419ee9280e19dfd5e8787d8eafc4189bc4710002e0a121317c6e8d2a",
+    "only_changed_field": {
+      "extension_sha256": "8af16b024178bf3adcb93819cb86b2d4cf44b05c224ab7677317872f54d1c779"
+    },
+    "failures": []
+  }
+}

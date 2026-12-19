@@ -1,0 +1,533 @@
+{
+  "revision": "73112fc6d54a64b736e3d47857efcae509a9e161",
+  "sha256": "c9df239ea33acf8d7c7ef555e9c2f62e8c763710d5dcc5e6b2107e86efe3a609",
+  "versions": {
+    "cadquery": "2.8.0",
+    "cadquery-ocp": "7.9.3.1.1",
+    "torch": "2.16.0+cpu"
+  },
+  "held_out": false,
+  "rows": [
+    {
+      "x": [
+        1.25,
+        0.5,
+        -0.25,
+        0,
+        0
+      ],
+      "expected_mm3": 4.962553619105356,
+      "ok": false,
+      "error": "CAD build failed: node 7 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane",
+      "forward_ms": 0.062213000092015136,
+      "above": false,
+      "occt": {
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 2.3736679434259693e-16,
+        "bounds_mm": 1.0000000005838672e-07,
+        "normal_abs": 0.0,
+        "radii": [
+          0.8169872981077807,
+          1.6830127018922192
+        ],
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        1.25,
+        0.5,
+        -0.25,
+        0,
+        0
+      ],
+      "expected_mm3": 4.962553619105356,
+      "ok": false,
+      "error": "CAD build failed: node 7 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane",
+      "forward_ms": 0.035412999750406016,
+      "above": true,
+      "occt": {
+        "valid": true,
+        "volume_rel": 3.3306690738754696e-16,
+        "center_mm": 1.3019204474530218e-16,
+        "bounds_mm": 1.0000000005838672e-07,
+        "normal_abs": 0.0,
+        "radii": [
+          0.8169872981077807,
+          1.6830127018922192
+        ],
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        1.25,
+        0.5,
+        0.0,
+        0,
+        0
+      ],
+      "expected_mm3": 3.084251375340424,
+      "ok": false,
+      "error": "CAD build failed: node 7 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane",
+      "forward_ms": 0.03601499975047773,
+      "above": false,
+      "occt": {
+        "valid": true,
+        "volume_rel": 6.661338147750939e-16,
+        "center_mm": 2.4753865673674643e-16,
+        "bounds_mm": 1.0000000005838672e-07,
+        "normal_abs": 0.0,
+        "radii": [
+          0.75,
+          1.75
+        ],
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        1.25,
+        0.5,
+        0.0,
+        0,
+        0
+      ],
+      "expected_mm3": 3.084251375340424,
+      "ok": false,
+      "error": "CAD build failed: node 7 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane",
+      "forward_ms": 0.03539400040608598,
+      "above": true,
+      "occt": {
+        "valid": true,
+        "volume_rel": 6.661338147750939e-16,
+        "center_mm": 2.2185052236516905e-16,
+        "bounds_mm": 1.0000000005838672e-07,
+        "normal_abs": 0.0,
+        "radii": [
+          0.75,
+          1.75
+        ],
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        1.25,
+        0.5,
+        0.25,
+        0,
+        0
+      ],
+      "expected_mm3": 1.2059491315754935,
+      "ok": false,
+      "error": "CAD build failed: node 7 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane",
+      "forward_ms": 0.036624999665946234,
+      "above": false,
+      "occt": {
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 2.525164011521699e-16,
+        "bounds_mm": 9.999999994736442e-08,
+        "normal_abs": 0.0,
+        "radii": [
+          0.8169872981077807,
+          1.6830127018922192
+        ],
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        1.25,
+        0.5,
+        0.25,
+        0,
+        0
+      ],
+      "expected_mm3": 1.2059491315754935,
+      "ok": false,
+      "error": "CAD build failed: node 7 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane",
+      "forward_ms": 0.03548400036379462,
+      "above": true,
+      "occt": {
+        "valid": true,
+        "volume_rel": 1.1102230246251565e-15,
+        "center_mm": 3.379161411047046e-16,
+        "bounds_mm": 9.999999994736442e-08,
+        "normal_abs": 0.0,
+        "radii": [
+          0.8169872981077807,
+          1.6830127018922192
+        ],
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        5,
+        2,
+        -1,
+        0,
+        0
+      ],
+      "expected_mm3": 317.6034316227428,
+      "ok": false,
+      "error": "CAD build failed: node 7 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane",
+      "forward_ms": 0.0375360004909453,
+      "above": false,
+      "occt": {
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 9.494671773703877e-16,
+        "bounds_mm": 9.999999983634211e-08,
+        "normal_abs": 0.0,
+        "radii": [
+          3.267949192431123,
+          6.732050807568877
+        ],
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        5,
+        2,
+        -1,
+        0,
+        0
+      ],
+      "expected_mm3": 317.6034316227428,
+      "ok": false,
+      "error": "CAD build failed: node 7 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane",
+      "forward_ms": 0.046891000238247216,
+      "above": true,
+      "occt": {
+        "valid": true,
+        "volume_rel": 3.3306690738754696e-16,
+        "center_mm": 5.207681789812087e-16,
+        "bounds_mm": 1.0000000028043132e-07,
+        "normal_abs": 0.0,
+        "radii": [
+          3.267949192431123,
+          6.732050807568877
+        ],
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        5,
+        2,
+        0,
+        0,
+        0
+      ],
+      "expected_mm3": 197.39208802178715,
+      "ok": false,
+      "error": "CAD build failed: node 7 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane",
+      "forward_ms": 0.03612500040617306,
+      "above": false,
+      "occt": {
+        "valid": true,
+        "volume_rel": 6.661338147750939e-16,
+        "center_mm": 9.901546269469857e-16,
+        "bounds_mm": 1.0000000028043132e-07,
+        "normal_abs": 0.0,
+        "radii": [
+          3.0,
+          7.0
+        ],
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        5,
+        2,
+        0,
+        0,
+        0
+      ],
+      "expected_mm3": 197.39208802178715,
+      "ok": false,
+      "error": "CAD build failed: node 7 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane",
+      "forward_ms": 0.03749600000446662,
+      "above": true,
+      "occt": {
+        "valid": true,
+        "volume_rel": 6.661338147750939e-16,
+        "center_mm": 8.874020894606762e-16,
+        "bounds_mm": 1.0000000028043132e-07,
+        "normal_abs": 0.0,
+        "radii": [
+          3.0,
+          7.0
+        ],
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        5,
+        2,
+        1,
+        0,
+        0
+      ],
+      "expected_mm3": 77.18074442083159,
+      "ok": false,
+      "error": "CAD build failed: node 7 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane",
+      "forward_ms": 0.035293000109959394,
+      "above": false,
+      "occt": {
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 1.0100656046086797e-15,
+        "bounds_mm": 9.999999983634211e-08,
+        "normal_abs": 0.0,
+        "radii": [
+          3.267949192431123,
+          6.732050807568877
+        ],
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        5,
+        2,
+        1,
+        0,
+        0
+      ],
+      "expected_mm3": 77.18074442083159,
+      "ok": false,
+      "error": "CAD build failed: node 7 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane",
+      "forward_ms": 0.035213000046496745,
+      "above": true,
+      "occt": {
+        "valid": true,
+        "volume_rel": 1.1102230246251565e-15,
+        "center_mm": 1.3516645644188185e-15,
+        "bounds_mm": 9.999999983634211e-08,
+        "normal_abs": 0.0,
+        "radii": [
+          3.267949192431123,
+          6.732050807568877
+        ],
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        50,
+        20,
+        -10,
+        0,
+        0
+      ],
+      "expected_mm3": 317603.4316227428,
+      "ok": false,
+      "error": "CAD build failed: node 7 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane",
+      "forward_ms": 0.046720999307581224,
+      "above": false,
+      "occt": {
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 4.400328771940814e-15,
+        "bounds_mm": 1.1732050531065852e-07,
+        "normal_abs": 0.0,
+        "radii": [
+          32.67949192431122,
+          67.32050807568878
+        ],
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        50,
+        20,
+        -10,
+        0,
+        0
+      ],
+      "expected_mm3": 317603.4316227428,
+      "ok": false,
+      "error": "CAD build failed: node 7 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane",
+      "forward_ms": 0.040160999560612254,
+      "above": true,
+      "occt": {
+        "valid": true,
+        "volume_rel": 6.661338147750939e-16,
+        "center_mm": 1.1098033431145463e-14,
+        "bounds_mm": 1.1732051596879955e-07,
+        "normal_abs": 0.0,
+        "radii": [
+          32.67949192431122,
+          67.32050807568878
+        ],
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        50,
+        20,
+        0,
+        0,
+        0
+      ],
+      "expected_mm3": 197392.08802178717,
+      "ok": false,
+      "error": "CAD build failed: node 7 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane",
+      "forward_ms": 0.03810799989878433,
+      "above": false,
+      "occt": {
+        "valid": true,
+        "volume_rel": 1.1102230246251565e-16,
+        "center_mm": 1.5086849633653094e-14,
+        "bounds_mm": 1.0000000116860974e-07,
+        "normal_abs": 0.0,
+        "radii": [
+          30.0,
+          70.0
+        ],
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        50,
+        20,
+        0,
+        0,
+        0
+      ],
+      "expected_mm3": 197392.08802178717,
+      "ok": false,
+      "error": "CAD build failed: node 7 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane",
+      "forward_ms": 0.046240000301622786,
+      "above": true,
+      "occt": {
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 9.586015654423322e-15,
+        "bounds_mm": 1.0000000116860974e-07,
+        "normal_abs": 0.0,
+        "radii": [
+          30.0,
+          70.0
+        ],
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        50,
+        20,
+        10,
+        0,
+        0
+      ],
+      "expected_mm3": 77180.74442083159,
+      "ok": false,
+      "error": "CAD build failed: node 7 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane",
+      "forward_ms": 0.035974000638816506,
+      "above": false,
+      "occt": {
+        "valid": true,
+        "volume_rel": 8.881784197001252e-16,
+        "center_mm": 3.232368366811766e-15,
+        "bounds_mm": 1.0000000116860974e-07,
+        "normal_abs": 0.0,
+        "radii": [
+          32.67949192431122,
+          67.32050807568878
+        ],
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        50,
+        20,
+        10,
+        0,
+        0
+      ],
+      "expected_mm3": 77180.74442083159,
+      "ok": false,
+      "error": "CAD build failed: node 7 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane",
+      "forward_ms": 0.04429599994182354,
+      "above": true,
+      "occt": {
+        "valid": true,
+        "volume_rel": 1.887379141862766e-15,
+        "center_mm": 5.291769499885629e-14,
+        "bounds_mm": 1.0000000116860974e-07,
+        "normal_abs": 0.0,
+        "radii": [
+          32.67949192431122,
+          67.32050807568878
+        ],
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        5,
+        2,
+        0.4,
+        35,
+        -25
+      ],
+      "expected_mm3": 147.46374869479862,
+      "ok": false,
+      "error": "CAD build failed: node 7 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane",
+      "forward_ms": 0.04034100038552424,
+      "above": false,
+      "occt": {
+        "valid": true,
+        "volume_rel": 6.661338147750939e-16,
+        "center_mm": 1.1644117316690922e-15,
+        "bounds_mm": 1.0105320225051173e-07,
+        "normal_abs": 1.2412670766236366e-16,
+        "radii": [
+          3.0404082057734576,
+          6.959591794226542
+        ],
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        5,
+        2,
+        0.4,
+        35,
+        -25
+      ],
+      "expected_mm3": 147.46374869479862,
+      "ok": false,
+      "error": "CAD build failed: node 7 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane",
+      "forward_ms": 0.03489299979264615,
+      "above": true,
+      "occt": {
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 4.002966042486721e-16,
+        "bounds_mm": 1.0000000205678816e-07,
+        "normal_abs": 1.2412670766236366e-16,
+        "radii": [
+          3.0404082057734576,
+          6.959591794226542
+        ],
+        "ok": true
+      }
+    }
+  ],
+  "peak_rss_kib": 678732
+}

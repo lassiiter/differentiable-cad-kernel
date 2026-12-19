@@ -567,3 +567,29 @@ and normal errors below 1e-7. Record seed probes and fallbacks
 separately. Target zero of both for analytical propagation.
 Keep the drilled shell, closed shell and feature screen in the
 regression set. Report the third curved-roof bore independently.
+
+### Optimizing losses that depend on mesh indices
+
+Keep the [strict fresh motion gate](#fresh-tessellation-and-local-motion)
+open. An independent solver target is to prevent a loss using mesh
+indices from consuming an incompatible trial during a continuous fit.
+Keep the current optimization defaults. With the optional mesh layout
+check, require the same program instance, tessellation settings,
+B-rep signature, vertex and normal counts, both triangle index arrays
+and per-triangle face ownership. Compare those fields directly without
+hashing or copying the arrays into Python. A layout match does not
+authorize reusing a handle at another parameter vector or establish
+material station identity.
+
+Run [one Adam step](../scripts/validate_mesh_guard.py) for every
+one of the 115 observed changes with and without the guard. Repeat
+on 384 proposals generated from seeds 804625 and 804626, held until
+the implementation commit. Use a single indexed vertex coordinate,
+vary one parameter at a time and require zero changed index arrays
+seen by the guarded loss, exact agreement with the direct buffer
+comparison and stable final layouts. Require every unchanged proposal
+to pass at full length, and every shortened or rejected step to
+account for the bisections. Report rejection and useful progress
+separately. Cover rollback of auxiliary tensors, disabled loss
+checking, segment changes, equivalent programs, autograd and
+cached trials. Recheck the existing CPU suites.

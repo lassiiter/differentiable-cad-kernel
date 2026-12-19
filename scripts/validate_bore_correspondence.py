@@ -103,24 +103,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--reserved", action="store_true")
-    mode.add_argument("--confirmation", action="store_true")
-    mode.add_argument("--audit", action="store_true")
-    mode.add_argument("--native", action="store_true")
-    mode.add_argument("--native-all", action="store_true")
-    mode.add_argument("--native-audit", action="store_true")
-    mode.add_argument("--verification", action="store_true")
-    mode.add_argument("--native-verification", action="store_true")
+    cohorts = {"reserved": SEED, "confirmation": CONFIRMATION, "audit": AUDIT, "verification": VERIFICATION}
+    for group in cohorts:
+        mode.add_argument("--"+group, dest="group", action="store_const", const=group)
+    extra = ("confirmation", "audit", "verification")
+    for n, flag in enumerate(("--native", "--native-all", "--native-audit", "--native-verification")):
+        mode.add_argument(flag, dest="extra", action="store_const", const=extra[:n])
     args = parser.parse_args()
-    if args.verification:
-        raise SystemExit(int(not run(args.output, True, True, layouts, VERIFICATION, evaluate)))
-    if args.native_verification:
+    if args.extra is not None:
         raise SystemExit(native(args.output, Path("target/release/examples/inspect_square_pair"),
-                                False, True, spacing=False, extra=("confirmation", "audit", "verification")))
-    if args.native or args.native_all or args.native_audit:
-        raise SystemExit(native(args.output, Path("target/release/examples/inspect_square_pair"),
-                                False, True, spacing=False, extra=("confirmation", "audit") if args.native_audit
-                                else ("confirmation",) if args.native_all else ()))
-    seed = AUDIT if args.audit else CONFIRMATION if args.confirmation else SEED
-    reserved = args.reserved or args.confirmation or args.audit
-    raise SystemExit(int(not run(args.output, reserved, True, layouts, seed, evaluate)))
+                                False, True, spacing=False, extra=args.extra))
+    raise SystemExit(int(not run(args.output, args.group is not None, True, layouts,
+                                 cohorts.get(args.group, SEED), evaluate)))

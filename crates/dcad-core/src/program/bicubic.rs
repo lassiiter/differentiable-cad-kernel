@@ -204,6 +204,48 @@ mod tests {
     }
 
     #[test]
+    fn four_bore_meshes_keep_separate_rims_and_outward_base_triangles() {
+        use vcad_kernel::Solid;
+        use vcad_kernel_tessellate::{tessellate_brep_with, tessellate_solid, TessellationParams};
+
+        for gap in [0.00002, 1.] {
+            let mut stock = super::build(0, [12., 10., 8.], [2.; 4]).unwrap();
+            for x in [3., 9.] {
+                for sign in [-1., 1.] {
+                    let y = 5. + sign * (1.5 + gap) / 2.;
+                    let bore = Solid::cylinder(0.75, 30., 32).translate(x, y, -5.);
+                    stock = stock.difference(&bore);
+                }
+            }
+            let b = stock.as_brep().unwrap();
+            for segments in [24, 48] {
+                let params = TessellationParams::from_segments(segments);
+                let mesh = tessellate_brep_with(b, params);
+                let plain = tessellate_solid(b, &params);
+                assert_eq!(mesh.vertices, plain.vertices);
+                assert_eq!(mesh.indices, plain.indices);
+                assert!(mesh.boundary_edges().is_empty());
+                assert!(mesh.non_manifold_edges().is_empty());
+                let mut base = 0;
+                for tri in mesh.indices.chunks_exact(3) {
+                    let point = |k: usize| {
+                        let i = 3 * tri[k] as usize;
+                        let v = &mesh.vertices[i..];
+                        [v[0] as f64, v[1] as f64, v[2] as f64]
+                    };
+                    let [a, b, c] = [0, 1, 2].map(point);
+                    if a[2] == 0. && b[2] == 0. && c[2] == 0. {
+                        base += 1;
+                        let cross = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+                        assert!(cross < 0., "inverted base triangle {tri:?}");
+                    }
+                }
+                assert!(base >= 4 * 384 + 10);
+            }
+        }
+    }
+
+    #[test]
     fn narrow_through_cut_preserves_separate_vertices_in_both_meshes() {
         use vcad_kernel::Solid;
         use vcad_kernel_tessellate::{

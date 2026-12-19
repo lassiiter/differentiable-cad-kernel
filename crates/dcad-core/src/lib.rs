@@ -209,6 +209,31 @@ mod tests {
     }
 
     #[test]
+    fn coaxial_tool_seeds_use_surface_provenance() {
+        let c = Expr::constant;
+        let p = Expr::param;
+        let program = Arc::new(Program::from_spec(ProgramSpec {
+            num_params: 6,
+            param_names: ["major", "tube", "radius", "pose", "shift", "spin"].map(String::from).to_vec(),
+            nodes: vec![
+                NodeOp::Torus { major_radius: p(0), minor_radius: p(1), segments: 32 },
+                NodeOp::Cylinder { radius: p(2), height: c(12.), segments: 32 },
+                NodeOp::Translate { target: 1, x: c(0.), y: c(0.), z: p(4) },
+                NodeOp::Rotate { target: 2, x_deg: c(0.), y_deg: c(0.), z_deg: p(5) },
+                NodeOp::Rotate { target: 0, x_deg: p(3), y_deg: c(11.), z_deg: c(7.) },
+                NodeOp::Rotate { target: 3, x_deg: p(3), y_deg: c(11.), z_deg: c(7.) },
+                NodeOp::Intersection { a: 5, b: 4 },
+            ],
+            output: 6,
+        }).unwrap());
+        let x = vec![5., 2., 3.23, 34., -5., 23.];
+        let cap = Capture::new(program, x, 32, 2, None).unwrap();
+        let stats = cap.analytical_seeding_stats(1e-6).unwrap();
+        assert_eq!(stats.boolean_provenance_steps, 6, "{stats:?}");
+        assert_eq!(stats.local_probe_steps, 0, "{stats:?}");
+    }
+
+    #[test]
     fn axial_torus_subtraction_tracks_the_tool_without_local_probes() {
         let c = Expr::constant;
         let p = Expr::param;

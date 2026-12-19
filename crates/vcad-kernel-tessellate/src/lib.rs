@@ -4776,6 +4776,9 @@ fn tessellate_cylindrical_face(
     params: &TessellationParams,
     reversed: bool,
 ) -> TriangleMesh {
+    if let Some((chart, _, _)) = vcad_kernel_primitives::TorusBand::from_solid(topo, geom) {
+        return axial_grid::cylinder_strip(chart, params);
+    }
     cylindrical_face_grid(topo, geom, face_id, params, reversed, None, None, None)
 }
 
@@ -8466,10 +8469,10 @@ fn toroidal_face_grid(
     // u turn and the short v arc between the two rims; neither the
     // two-chain rails nor the loop's own (zero) u span describe it.
     // A clipped torus can retain more than half the tube. The cutting
-    // plane resolves the branch even at diametrically opposite endpoints.
-    let section = vcad_kernel_primitives::AxialTorus::from_solid(topo, geom);
+    // support resolves the branch even at diametrically opposite endpoints.
+    let section = vcad_kernel_primitives::TorusBand::from_solid(topo, geom);
     let seam_band = if let Some((chart, _, _)) = section {
-        Some((0., 2. * PI, chart.middle - chart.half_angle, chart.middle + chart.half_angle))
+        Some((0., 2. * PI, chart.uv(0., -1.).y, chart.uv(0., 1.).y))
     } else {
         surface
             .as_any()

@@ -12,7 +12,7 @@ more when the required accuracy exceeds the sampling budget.
 
 [Round 2](axial-torus.md) defines the one-plane domain. The other five
 box half-spaces must contain the complete torus. Only then does
-[complementing the active half-space](../../crates/vcad-kernel-booleans/src/torus_plane.rs)
+[complementing the active half-space](../../crates/vcad-kernel-booleans/src/torus_clip.rs)
 suffice for subtraction. This preserves the original ring surface, reverses
 the cap normal and one tangent, and leaves the tool origin unchanged. The
 [derivative mapping](../../crates/dcad-core/src/seed.rs) undoes that frame

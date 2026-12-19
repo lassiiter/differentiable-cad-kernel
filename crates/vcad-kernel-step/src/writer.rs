@@ -1129,6 +1129,8 @@ impl<'a> StepWriter<'a> {
     fn write_edges(&mut self) -> Result<(), StepError> {
         let topo = &self.solid.topology;
 
+        let coaxial = vcad_kernel_primitives::TorusBand::from_solid(topo, &self.solid.geometry)
+            .filter(|(band, _, _)| matches!(band.closure, vcad_kernel_primitives::BandClosure::Cylinder(_)));
         let edge_ids: Vec<EdgeId> = topo.edges.keys().collect();
         for edge_id in edge_ids {
             if self.plan.edge_chain.contains_key(&edge_id) {
@@ -1143,7 +1145,20 @@ impl<'a> StepWriter<'a> {
             let start_vid = self.solid.topology.half_edges[he].origin;
             let end_vid = self.solid.topology.half_edge_dest(he);
             self.share_curves = self.solid.topology.half_edges[he].twin.is_none();
-            let step_edge = if let Some((id, side, flip)) = self.solid.topology.bezier_side(he) {
+            let step_edge = if let Some((band, _, cylinder)) = coaxial {
+                // The two seams have identical endpoints. Their owning
+                // faces distinguish the straight generator from the arc.
+                if topo.edge_faces(edge_id) == (Some(cylinder), Some(cylinder)) {
+                    self.write_line_edge_curve(start_vid, end_vid, Some(edge_id))
+                } else {
+                    let p = topo.vertices[start_vid].point;
+                    let (center, radius, normal) = band.circle(p, start_vid == end_vid);
+                    self.write_arc_edge_curve(
+                        self.vertex_map[&start_vid], self.vertex_map[&end_vid],
+                        p, center, radius, normal,
+                    )
+                }
+            } else if let Some((id, side, flip)) = self.solid.topology.bezier_side(he) {
                 // A clamped panel's boundary is exactly its outer control
                 // row or column. Share one curve between both incident faces.
                 let idx = self.solid.topology.faces[id].surface_index;

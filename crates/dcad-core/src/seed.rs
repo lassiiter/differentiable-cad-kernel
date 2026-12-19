@@ -35,7 +35,7 @@ use vcad_kernel_geom::{
     ConeSurface, CylinderSurface, Plane, SphereSurface, Surface, SurfaceKind, TorusSurface,
 };
 use vcad_kernel_math::{Dir3, Point3, Transform, Vec3};
-use vcad_kernel_primitives::{AxialTorus, BRepSolid};
+use vcad_kernel_primitives::{AxialTorus, BRepSolid, BandClosure, TorusBand};
 
 use crate::error::CoreError;
 use crate::expr::eval_vec3_dual;
@@ -1750,17 +1750,30 @@ fn synthesize_param_analytical(
             // The circular chart only persists while the two axes stay parallel.
             // A relative tilt needs a different intersection curve even at first order.
             let t = &out_brep.topology;
-            if let Some((chart, wall, cap)) =
-                AxialTorus::from_solid(t, &out_brep.geometry)
-            {
-                let dw = d[t.faces[wall].surface_index].omega;
-                let dc = d[t.faces[cap].surface_index].omega;
-                if (dw - dc).cross(*chart.wall.axis.as_ref()).norm()
-                    > 1e-11 * (1.0 + dw.norm() + dc.norm())
+            if let Some((chart, wall, cap)) = TorusBand::from_solid(t, &out_brep.geometry) {
+                let w = &d[t.faces[wall].surface_index];
+                let c = &d[t.faces[cap].surface_index];
+                let axis = *chart.wall.axis.as_ref();
+                if (w.omega - c.omega).cross(axis).norm()
+                    > 1e-11 * (1.0 + w.omega.norm() + c.omega.norm())
                 {
+                    let tool = match chart.closure {
+                        BandClosure::Plane(_) => "cutting plane",
+                        BandClosure::Cylinder(_) => "cylinder",
+                    };
                     return Err(CoreError::Diff(format!(
-                        "parameter {k} tilts the cutting plane relative to the torus axis"
+                        "parameter {k} tilts the {tool} relative to the torus axis"
                     )));
+                }
+                if let BandClosure::Cylinder(cyl) = chart.closure {
+                    // Compare the two instantaneous axis velocities at the
+                    // same point. Axial shifts and independent spins are free.
+                    let v = c.vel + c.omega.cross(chart.wall.center - cyl.center);
+                    if (v - w.vel).cross(axis).norm() > 1e-11 * (1. + v.norm() + w.vel.norm()) {
+                        return Err(CoreError::Diff(format!(
+                            "parameter {k} moves the cylinder off the torus axis"
+                        )));
+                    }
                 }
             }
             derivs_to_seeding(out_brep, d, boolean)

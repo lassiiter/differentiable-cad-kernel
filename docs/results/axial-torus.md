@@ -13,7 +13,7 @@ kind of cut. General torus Booleans remain open.
 Intersect an intact ring torus with a convex box. Exactly one outward face
 must cross the tube transversely with its normal parallel or antiparallel
 to the axis. The other five face half-spaces must strictly contain the whole
-torus. [Recognition](../../crates/vcad-kernel-booleans/src/torus_plane.rs)
+torus. [Recognition](../../crates/vcad-kernel-booleans/src/torus_clip.rs)
 checks the support extent, plane distances and box topology. The axis cross
 product must be at most 64 double-precision machine epsilons. Clearance from
 tangency and from the horn-torus limit must exceed 1e-8 max(R, 1) in mm.

@@ -226,7 +226,7 @@ pub fn opening_meridian(b: &BRepSolid, wall: usize) -> Option<(usize, Vec3)> {
 pub fn split_torus_frames(b: &BRepSolid) -> HashMap<usize, Vec3> {
     let t = &b.topology;
     let mut frames = HashMap::new();
-    if let Some((chart, wall, _)) = vcad_kernel_primitives::AxialTorus::from_solid(t, &b.geometry) {
+    if let Some((chart, wall, _)) = vcad_kernel_primitives::TorusBand::from_solid(t, &b.geometry) {
         frames.insert(t.faces[wall].surface_index, *chart.wall.ref_dir.as_ref());
         return frames;
     }
@@ -493,7 +493,7 @@ impl TangentBand {
 /// How to recompute one mesh node's position from a (rebuilt) B-rep.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum NodeRecipe {
-    /// A torus clipped by a perpendicular cap. Follow the retained
+    /// A torus clipped by a perpendicular plane or a coaxial cylinder. Follow the retained
     /// meridian fraction, including the two shared rim rows.
     AxialTorus {
         /// Canonical slot of the wall.
@@ -2014,7 +2014,7 @@ fn capture_plan_inner(
         .map(|&fid| face_frame(brep.geometry.surfaces[topo.faces[fid].surface_index].as_ref()))
         .collect();
     if let Some((chart, wall, cap)) =
-        vcad_kernel_primitives::AxialTorus::from_solid(topo, &brep.geometry)
+        vcad_kernel_primitives::TorusBand::from_solid(topo, &brep.geometry)
     {
         let grid = crate::axial_grid::Grid::new(chart, params);
         if !grid.resolved {
@@ -2040,10 +2040,10 @@ fn capture_plan_inner(
         let mut triangles = Vec::with_capacity(2 * count as usize);
         let mut attr_triangles = Vec::with_capacity(triangles.capacity());
         let mut triangle_faces = Vec::with_capacity(triangles.capacity());
-        for (tri, planar) in grid.triangles() {
+        for (tri, closing) in grid.triangles() {
             triangles.push(tri);
-            triangle_faces.push(if planar { cap } else { wall });
-            attr_triangles.push(if planar {
+            triangle_faces.push(if closing { cap } else { wall });
+            attr_triangles.push(if closing {
                 tri.map(|i| if i < n { count + i } else { i + 2 * n })
             } else {
                 tri
@@ -2834,7 +2834,7 @@ fn evaluate_plan_impl(
         }
     };
 
-    let section = vcad_kernel_primitives::AxialTorus::from_solid(topo, &brep.geometry);
+    let section = vcad_kernel_primitives::TorusBand::from_solid(topo, &brep.geometry);
     if let Some(grid) = plan.axial_grid {
         let (chart, _, _) = section.ok_or(FrozenError::RecipeOutOfRange)?;
         if crate::axial_grid::Grid::with_columns(chart, grid.columns) != grid {

@@ -4,7 +4,7 @@
 use super::{FaceKindTag, TessellationParams, TriangleMesh};
 use vcad_kernel_geom::SurfaceKind;
 use vcad_kernel_math::Point2;
-use vcad_kernel_primitives::{AxialTorus, BRepSolid};
+use vcad_kernel_primitives::{BRepSolid, BandClosure, TorusBand};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Grid {
@@ -14,19 +14,28 @@ pub(super) struct Grid {
 }
 
 impl Grid {
-    pub fn new(chart: AxialTorus<'_>, params: &TessellationParams) -> Self {
+    pub fn new(chart: TorusBand<'_>, params: &TessellationParams) -> Self {
         let radius = chart.wall.major_radius + chart.wall.minor_radius;
         Self::with_columns(chart, params.circle_segments_for_radius(radius))
     }
 
-    pub fn with_columns(chart: AxialTorus<'_>, columns: u32) -> Self {
+    pub fn with_columns(chart: TorusBand<'_>, columns: u32) -> Self {
         // The polygonal area derivative divided by the circular one is
         // 1 - (sin(alpha / rows) / sin(alpha))^2. An almost complete
         // tube needs more rows to keep this positive and accurate.
         // Bound sin(x) by x. At 64 columns the meridian error is at
         // most (5.6/64)^2, leaving room for the azimuthal error (<0.17%).
         let a = chart.half_angle;
-        let required = a / a.sin() * f64::from(columns.clamp(8, 64)) / 5.6;
+        // A cylinder clips the first radial moment. Bound the additional
+        // factor in its derivative error by the largest radius divided by
+        // the tool radius, since |cos(a)| and |sin(a) cot(a/M)/M| <= 1.
+        let factor = match chart.closure {
+            BandClosure::Plane(_) => 1.,
+            BandClosure::Cylinder(c) => {
+                ((chart.wall.major_radius + chart.wall.minor_radius) / c.radius).sqrt()
+            }
+        };
+        let required = factor * a / a.sin() * f64::from(columns.clamp(8, 64)) / 5.6;
         let mut rows = columns.max(8);
         while f64::from(rows) < required && rows < 2048 {
             rows = (2 * rows).min(2048);
@@ -42,7 +51,7 @@ impl Grid {
         self.columns * (self.rows + 1)
     }
 
-    pub fn samples(self, chart: AxialTorus<'_>) -> impl Iterator<Item = (Point2, f64)> + '_ {
+    pub fn samples(self, chart: TorusBand<'_>) -> impl Iterator<Item = (Point2, f64)> + '_ {
         (0..self.len()).map(move |i| {
             let u = std::f64::consts::TAU * f64::from(i % self.columns) / f64::from(self.columns);
             let fraction = 2. * f64::from(i / self.columns) / f64::from(self.rows) - 1.;
@@ -50,7 +59,7 @@ impl Grid {
         })
     }
 
-    // The final strip closes the annulus. Its winding follows from the
+    // The final strip connects the rims. Its winding follows from the
     // increasing torus chart, including when the lower plane cuts the tube.
     pub fn triangles(self) -> impl Iterator<Item = ([u32; 3], bool)> {
         (0..self.len()).flat_map(move |i| {
@@ -68,7 +77,7 @@ impl Grid {
 }
 
 pub(super) fn mesh(b: &BRepSolid, params: &TessellationParams) -> Option<TriangleMesh> {
-    let (chart, wall, cap) = AxialTorus::from_solid(&b.topology, &b.geometry)?;
+    let (chart, wall, cap) = TorusBand::from_solid(&b.topology, &b.geometry)?;
     let ordinal = |face| {
         b.topology
             .solid_faces(b.solid_id)
@@ -84,17 +93,43 @@ pub(super) fn mesh(b: &BRepSolid, params: &TessellationParams) -> Option<Triangl
         mesh.vertices.extend([p.x as f32, p.y as f32, p.z as f32]);
         mesh.normals.extend([n.x as f32, n.y as f32, n.z as f32]);
     }
-    for (tri, planar) in grid.triangles() {
-        let kind = if planar {
-            SurfaceKind::Plane
+    for (tri, closing) in grid.triangles() {
+        let kind = if closing {
+            match chart.closure {
+                BandClosure::Plane(_) => SurfaceKind::Plane,
+                BandClosure::Cylinder(_) => SurfaceKind::Cylinder,
+            }
         } else {
             SurfaceKind::Torus
         };
         mesh.indices.extend(tri);
-        mesh.face_ids.push(ids[usize::from(planar)]);
+        mesh.face_ids.push(ids[usize::from(closing)]);
         mesh.face_kinds.push(FaceKindTag::from(kind) as u8);
     }
     Some(mesh)
+}
+
+/// Match the seam and azimuths on the torus even when the cylinder spun.
+pub(super) fn cylinder_strip(chart: TorusBand<'_>, params: &TessellationParams) -> TriangleMesh {
+    let mut mesh = TriangleMesh::new();
+    let n = Grid::new(chart, params).columns;
+    let axis = *chart.wall.axis.as_ref();
+    for fraction in [1., -1.] {
+        for i in 0..n {
+            let u = std::f64::consts::TAU * f64::from(i) / f64::from(n);
+            let p = chart.wall.evaluate(chart.uv(u, fraction));
+            let d = p - chart.wall.center;
+            let normal = (d - axis * axis.dot(d)).normalize();
+            mesh.vertices.extend([p.x as f32, p.y as f32, p.z as f32]);
+            mesh.normals
+                .extend([normal.x as f32, normal.y as f32, normal.z as f32]);
+        }
+    }
+    for i in 0..n {
+        let j = (i + 1) % n;
+        mesh.indices.extend([i, j, i + n, j, j + n, i + n]);
+    }
+    mesh
 }
 
 #[cfg(test)]
@@ -105,12 +140,36 @@ mod tests {
     use vcad_kernel_math::{Point3, Vec3};
 
     fn build(h: f64) -> BRepSolid {
-        AxialTorus::new(
+        vcad_kernel_primitives::AxialTorus::new(
             &TorusSurface::new(5., 2.),
             &Plane::from_normal(Point3::new(0., 0., h), Vec3::z()),
         )
         .unwrap()
         .build()
+    }
+
+    #[test]
+    fn coaxial_walls_share_positions_and_split_normals() {
+        let params = TessellationParams {
+            circle_segments: 32,
+            ..Default::default()
+        };
+        let cylinder =
+            vcad_kernel_geom::CylinderSurface::with_axis(Point3::new(0., 0., 8.), -Vec3::z(), 6.5);
+        let b = TorusBand::inside_cylinder(&TorusSurface::new(5., 2.), &cylinder).unwrap();
+        let plan = frozen::capture_plan(&b, &params).unwrap();
+        let mesh = tessellate_brep_with(&b, params);
+        let parts = tessellate_brep_by_face(&b, &params);
+        assert_eq!(parts[1].1, SurfaceKind::Cylinder);
+        assert_eq!(parts[1].2.num_vertices(), 64);
+        assert_eq!(
+            parts.iter().map(|p| p.2.indices.len()).sum::<usize>(),
+            mesh.indices.len()
+        );
+        assert_eq!(mesh.face_ids, plan.triangle_faces);
+        assert_eq!(plan.corners.len(), plan.nodes.len() + 64);
+        let tag = FaceKindTag::from(SurfaceKind::Cylinder) as u8;
+        assert_eq!(mesh.face_kinds.iter().filter(|&&k| k == tag).count(), 64);
     }
 
     #[test]

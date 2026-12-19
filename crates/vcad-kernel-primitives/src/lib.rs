@@ -7,6 +7,8 @@
 
 mod axial_torus;
 pub use axial_torus::AxialTorus;
+mod torus_band;
+pub use torus_band::{BandClosure, TorusBand};
 
 use vcad_kernel_geom::{
     Circle3d, CylinderSurface, GeometryStore, Line3d, Plane, SphereSurface, TorusSurface,

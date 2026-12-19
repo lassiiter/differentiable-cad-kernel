@@ -289,6 +289,8 @@ fn try_sphere_blend(face_normals: &[Vec3], v_pos: Point3, radius: f64) -> Option
 pub(crate) enum CornerBlend {
     /// Try a sphere octant for cube-style corners; fall back to plane.
     SphereWhenCube,
+    /// Preserve the first incident stock wall as the material pole.
+    BoxOctant,
     /// Always use a planar triangle (chamfer behavior).
     AlwaysPlane,
 }
@@ -371,6 +373,13 @@ pub(crate) fn build_vertex_faces(
             .collect();
         indexed.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal));
 
+        if blend == CornerBlend::BoxOctant {
+            // The angle sort chooses winding, but its branch cut moves
+            // with the world frame. Anchor the cycle by stock wall order.
+            let first = indexed.iter().position(|&(i, _)| i == 0).unwrap();
+            indexed.rotate_left(first);
+        }
+
         let sorted_positions: Vec<Point3> = indexed
             .iter()
             .map(|(i, _)| vertex_face_points[*i])
@@ -391,14 +400,22 @@ pub(crate) fn build_vertex_faces(
                 sorted_positions
             } else {
                 let mut rev = sorted_positions;
-                rev.reverse();
+                if blend == CornerBlend::BoxOctant {
+                    rev[1..].reverse();
+                } else {
+                    rev.reverse();
+                }
                 rev
             };
             let final_normals = if !reversed {
                 sorted_normals
             } else {
                 let mut rev = sorted_normals;
-                rev.reverse();
+                if blend == CornerBlend::BoxOctant {
+                    rev[1..].reverse();
+                } else {
+                    rev.reverse();
+                }
                 rev
             };
 
@@ -408,7 +425,7 @@ pub(crate) fn build_vertex_faces(
                 .collect();
 
             let sphere = match blend {
-                CornerBlend::SphereWhenCube => try_sphere_blend(&final_normals, v_pos, radius),
+                CornerBlend::SphereWhenCube | CornerBlend::BoxOctant => try_sphere_blend(&final_normals, v_pos, radius),
                 CornerBlend::AlwaysPlane => None,
             };
             let surf_idx = if let Some(s) = sphere {

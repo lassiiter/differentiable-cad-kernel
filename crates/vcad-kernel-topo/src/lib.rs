@@ -166,6 +166,9 @@ pub struct Topology {
     pub partial_turn: Option<Box<PartialTurn>>,
     /// Opt in to following the sampled seam under axial rotation.
     pub material_rims: bool,
+    /// Intact rounded prism with material spherical frames and
+    /// cylinders centered halfway between their two contact arcs.
+    pub rounded_box: bool,
 }
 
 impl Topology {
@@ -181,6 +184,7 @@ impl Topology {
             solids: SlotMap::with_key(),
             partial_turn: None,
             material_rims: false,
+            rounded_box: false,
             trim_stations: Default::default(),
             trimmed_patch: None,
         }
@@ -203,6 +207,7 @@ impl Topology {
         // Splitting a contour invalidates its original angular rails.
         self.partial_turn = None;
         self.material_rims = false;
+        self.rounded_box = false;
         self.trim_stations.clear();
         self.trimmed_patch = None;
         let he_id = self.half_edges.insert(HalfEdge {
@@ -275,6 +280,7 @@ impl Topology {
     pub fn add_inner_loop(&mut self, face_id: FaceId, inner_loop: LoopId) {
         self.partial_turn = None;
         self.material_rims = false;
+        self.rounded_box = false;
         self.trim_stations.clear();
         self.trimmed_patch = None;
         self.faces[face_id].bezier_grid = None;

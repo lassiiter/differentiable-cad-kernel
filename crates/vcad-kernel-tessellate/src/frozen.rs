@@ -2275,6 +2275,11 @@ fn capture_plan_inner(
             &mut material_strips[fi],
             &mut rays,
         );
+        // Both the corner pole and the cylinder's central station
+        // are material in the intact box builder. Preserve their UVs.
+        if topo.rounded_box && matches!(kind, SurfaceKind::Sphere | SurfaceKind::Cylinder) {
+            material_strips[fi] = true;
+        }
         // A generic face mesh can lose shared rim indices after a
         // multi-opening grid fails. Never freeze that open boundary.
         if topo.trimmed_patch == Some(face_id) && face.inner_loops.len() >= 2

@@ -66,12 +66,12 @@ fn walls(body: &BRepSolid) -> Option<BTreeMap<FaceId, Wall<'_>>> {
 
 /// The three incident edges measure actual stock dimensions, including
 /// after rotation. At 2d == length, an entire row of stations coalesces.
-/// Return a volume witness only for the verified rectangular construction.
-pub(super) fn all_volume(
+/// Only verified rectangular prisms provide a length witness.
+pub(super) fn inset_dimensions(
     body: &BRepSolid,
     edges: &[EdgeInfo],
     d: f64,
-) -> Result<Option<f64>, crate::BlendRefusal> {
+) -> Result<Option<[f64; 3]>, crate::BlendRefusal> {
     let Some(_) = walls(body) else {
         return Ok(None);
     };
@@ -96,6 +96,17 @@ pub(super) fn all_volume(
     }
     let &[x, y, z] = lengths.as_slice() else {
         return Err(invalid);
+    };
+    Ok(Some([x, y, z]))
+}
+
+pub(super) fn all_volume(
+    body: &BRepSolid,
+    edges: &[EdgeInfo],
+    d: f64,
+) -> Result<Option<f64>, crate::BlendRefusal> {
+    let Some([x, y, z]) = inset_dimensions(body, edges, d)? else {
+        return Ok(None);
     };
     // Six inset faces, twelve edge bevels and eight triangular corners.
     let volume = x * y * z - 2. * d * d * (x + y + z) + 16. * d * d * d / 3.;

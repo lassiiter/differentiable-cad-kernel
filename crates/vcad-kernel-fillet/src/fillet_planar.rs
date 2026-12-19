@@ -60,6 +60,7 @@ pub fn fillet_all_edges_checked(
     }
 
     fillet_safety(brep, &faces, &edges)?;
+    let rounded_box = crate::box_chamfer::inset_dimensions(brep, &edges, radius)?.is_some();
 
     // Dihedral-correct tangent setbacks: r/tan(θ/2) per edge, capped at
     // 8·r. An infinite entry marks a knife edge — refuse the whole solid
@@ -185,7 +186,9 @@ pub fn fillet_all_edges_checked(
             }
 
             let cyl_surface = CylinderSurface {
-                center: center_start,
+                // A material middle row needs a fixed axial station under
+                // length edits. Keep the general trim convention elsewhere.
+                center: if rounded_box { center_start + edge_dir * 0.5 } else { center_start },
                 axis: Dir3::new_normalize(edge_unit),
                 ref_dir: Dir3::new_normalize(ref_dir),
                 radius,
@@ -228,7 +231,7 @@ pub fn fillet_all_edges_checked(
         &trims,
         brep,
         radius,
-        CornerBlend::SphereWhenCube,
+        if rounded_box { CornerBlend::BoxOctant } else { CornerBlend::SphereWhenCube },
         &mut vertex_cache,
         &mut new_topo,
         &mut new_geom,
@@ -241,6 +244,15 @@ pub fn fillet_all_edges_checked(
     // 5. Build shell and solid
     let shell = new_topo.add_shell(all_faces, ShellType::Outer);
     let solid_id = new_topo.add_solid(shell);
+    if rounded_box {
+        if new_topo.vertices.len() != 24 || new_topo.edges.len() != 48
+            || new_topo.faces.len() != 26
+            || new_geom.surfaces.iter().filter(|s| s.surface_type() == SurfaceKind::Sphere).count() != 8
+        {
+            return Err(BlendRefusal::RadiusTooLargeForFeature);
+        }
+        new_topo.rounded_box = true;
+    }
 
     Ok(BRepSolid {
         topology: new_topo,

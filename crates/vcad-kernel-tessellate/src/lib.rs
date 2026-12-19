@@ -4975,6 +4975,7 @@ fn cylindrical_face_grid(
             params.height_segments,
             topo.partial_turn.is_some(),
             graph_bore,
+            topo.rounded_box,
             precise.as_deref_mut(),
             // Clipped turns retain moving angular stations on their
             // rails. Interior columns must follow both endpoints, as
@@ -5596,6 +5597,7 @@ fn tessellate_ruled_two_chain(
     height_rows: u32,
     aligned_columns: bool,
     graph_bore: bool,
+    rounded_box: bool,
     precise: Option<&mut Vec<Point3>>,
     rulings: Option<&mut Vec<Ruling>>,
 ) -> Option<TriangleMesh> {
@@ -5894,6 +5896,30 @@ fn tessellate_ruled_two_chain(
         // unsplit, just like the grid path. Its planar neighbours use
         // one edge. A closed strip has no such boundary.
         let open = (pts_a[0] - pts_a[pts_a.len() - 1]).norm() > 1e-9;
+        // Keep both shared quarter arcs and both straight generators
+        // untouched. Place the middle samples halfway between consecutive
+        // azimuths. The resulting triangles follow curvature more closely
+        // than two rows using identical chords, with one extra vertex.
+        if rounded_box && open && rows == 2 {
+            let lo: Vec<_> = pts_a.iter().map(&mut push_vert).collect();
+            let hi: Vec<_> = pts_b.iter().map(&mut push_vert).collect();
+            let mut prev = None;
+            for i in 0..lo.len() - 1 {
+                let ray = (radial_normal(&pts_a[i]) + radial_normal(&pts_a[i+1])).normalize();
+                let mid = push_vert(&(cyl.center + ray * cyl.radius));
+                mesh.indices.extend([lo[i], lo[i+1], mid, hi[i], mid, hi[i+1]]);
+                if let Some(last) = prev {
+                    mesh.indices.extend([last, lo[i], mid, last, mid, hi[i]]);
+                } else {
+                    mesh.indices.extend([lo[i], mid, hi[i]]);
+                }
+                prev = Some(mid);
+            }
+            let j = lo.len()-1;
+            mesh.indices.extend([lo[j], hi[j], prev?]);
+            orient_strip_outward(&mut mesh, points, &radial_normal, reversed);
+            return Some(mesh);
+        }
         let mut grid_rows: Vec<Vec<u32>> = Vec::with_capacity(rows + 1);
         for k in 0..=rows {
             let t = k as f64 / rows as f64;
@@ -11112,6 +11138,7 @@ mod tests {
                 false,
                 128,
                 2,
+                false,
                 false,
                 false,
                 Some(&mut precise),

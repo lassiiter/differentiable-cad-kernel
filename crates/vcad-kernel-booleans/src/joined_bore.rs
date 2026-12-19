@@ -9,6 +9,8 @@ use vcad_kernel_primitives::BRepSolid;
 use vcad_kernel_topo::{FaceId, HalfEdgeId, LoopId, Orientation, ShellType, Topology, VertexId};
 
 const N: usize = 48; // intervals on each half of an exposed arc
+/// Distinct boundary vertices on one cap, with shared generators counted once.
+pub const RIM_STATIONS: usize = 4 * N;
 const CLEAR: f64 = 1e-8;
 
 /// One exposed arc. The parameter seam lies in the discarded lens.
@@ -296,8 +298,8 @@ pub fn construct(stock: &BRepSolid, tool: &BRepSolid) -> Option<JoinedBore> {
     if !sewing.pending.is_empty() {
         return None;
     }
-    let mut lower = Vec::with_capacity(4 * N);
-    let mut upper = Vec::with_capacity(4 * N);
+    let mut lower = Vec::with_capacity(RIM_STATIONS);
+    let mut upper = Vec::with_capacity(RIM_STATIONS);
     for arc in &rails {
         for i in 0..2 * N {
             let p = arc.point(i);

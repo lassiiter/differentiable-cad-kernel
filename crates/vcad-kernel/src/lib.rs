@@ -32,6 +32,10 @@ pub use vcad_kernel_topo;
 
 pub mod faces;
 
+/// Experimental frozen correspondence for two overlapping interior drills.
+#[cfg(feature = "joined-bore-study")]
+pub mod joined_replay;
+
 /// Analytic (closed-form) correction of mesh clearance for cylinder pairs.
 pub mod analytic_clearance;
 pub use analytic_clearance::{refine_cylinder_clearance, ClearanceBasis, RefinedClearance};

@@ -13,6 +13,10 @@ use vcad_kernel_math::{Point3, Vec3};
 #[path = "joined_bores/fresh.rs"]
 mod fresh;
 
+#[cfg(feature = "joined-bore-study")]
+#[path = "joined_bores/replay.rs"]
+mod replay;
+
 #[derive(Deserialize)]
 struct Case {
     scope: String,
@@ -25,6 +29,9 @@ struct Case {
     #[cfg(feature = "joined-bore-study")]
     #[serde(default)]
     check_mesh: bool,
+    #[cfg(feature = "joined-bore-study")]
+    #[serde(default)]
+    trials: Option<Vec<vcad_kernel::joined_replay::Tools>>,
 }
 
 impl Case {
@@ -59,6 +66,10 @@ impl Case {
     }
 
     fn measure(&self) -> Value {
+        #[cfg(feature = "joined-bore-study")]
+        if let Some(trials) = &self.trials {
+            return replay::measure(self, trials);
+        }
         let x = self.x;
         let tool =
             |i: usize| Solid::cylinder(x[i], x[2] + 2., 48).translate(x[i + 1], x[i + 2], -1.);

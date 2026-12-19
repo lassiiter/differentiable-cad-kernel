@@ -1,0 +1,211 @@
+{
+  "revision": "0ebd1e8ce7ecb1ce9e9132ac4b9e6ffc4b3611db",
+  "sha256": "0e3a788827baa3689433b866b868e3f363520cc30b0273cf8727e8542c47db19",
+  "rows": [
+    {
+      "scope": "one",
+      "size_mm": 0.25,
+      "trials": [
+        {
+          "step_ms": 19.755032,
+          "bytes": 1888345,
+          "capture_ms": 8.774624,
+          "vertices": 831,
+          "reverse_ms": 118.297661
+        },
+        {
+          "step_ms": 17.836542,
+          "bytes": 1888345,
+          "capture_ms": 9.355199,
+          "vertices": 831,
+          "reverse_ms": 73.21401
+        },
+        {
+          "step_ms": 18.448263,
+          "bytes": 1888345,
+          "capture_ms": 9.779668,
+          "vertices": 831,
+          "reverse_ms": 76.24185
+        },
+        {
+          "step_ms": 19.287236,
+          "bytes": 1888345,
+          "capture_ms": 9.028105,
+          "vertices": 831,
+          "reverse_ms": 73.726763
+        }
+      ]
+    },
+    {
+      "scope": "one",
+      "size_mm": 1.25,
+      "trials": [
+        {
+          "step_ms": 18.55233,
+          "bytes": 1886396,
+          "capture_ms": 9.202249,
+          "vertices": 831,
+          "reverse_ms": 81.128039
+        },
+        {
+          "step_ms": 17.87595,
+          "bytes": 1886396,
+          "capture_ms": 10.235785,
+          "vertices": 831,
+          "reverse_ms": 71.655763
+        },
+        {
+          "step_ms": 16.813261,
+          "bytes": 1886396,
+          "capture_ms": 8.972412,
+          "vertices": 831,
+          "reverse_ms": 100.928388
+        },
+        {
+          "step_ms": 26.142651,
+          "bytes": 1886396,
+          "capture_ms": 12.762741,
+          "vertices": 831,
+          "reverse_ms": 77.143277
+        }
+      ]
+    },
+    {
+      "scope": "one",
+      "size_mm": 3.9,
+      "trials": [
+        {
+          "step_ms": 20.615947,
+          "bytes": 1881432,
+          "capture_ms": 9.808792,
+          "vertices": 831,
+          "reverse_ms": 70.050075
+        },
+        {
+          "step_ms": 17.648439,
+          "bytes": 1881432,
+          "capture_ms": 9.23601,
+          "vertices": 831,
+          "reverse_ms": 74.415029
+        },
+        {
+          "step_ms": 17.326814,
+          "bytes": 1881432,
+          "capture_ms": 8.979353,
+          "vertices": 831,
+          "reverse_ms": 70.685141
+        },
+        {
+          "step_ms": 17.542088,
+          "bytes": 1881432,
+          "capture_ms": 9.198463,
+          "vertices": 831,
+          "reverse_ms": 75.85
+        }
+      ]
+    },
+    {
+      "scope": "vertical",
+      "size_mm": 0.25,
+      "trials": [
+        {
+          "step_ms": 161.650304,
+          "bytes": 7618854,
+          "capture_ms": 69.021302,
+          "vertices": 3300,
+          "reverse_ms": 1125.12543
+        },
+        {
+          "step_ms": 95.397598,
+          "bytes": 7618854,
+          "capture_ms": 58.035178,
+          "vertices": 3300,
+          "reverse_ms": 951.921798
+        },
+        {
+          "step_ms": 90.122093,
+          "bytes": 7618854,
+          "capture_ms": 53.158432,
+          "vertices": 3300,
+          "reverse_ms": 1053.559919
+        },
+        {
+          "step_ms": 90.99613,
+          "bytes": 7618854,
+          "capture_ms": 49.786128,
+          "vertices": 3300,
+          "reverse_ms": 1013.17635
+        }
+      ]
+    },
+    {
+      "scope": "vertical",
+      "size_mm": 1.25,
+      "trials": [
+        {
+          "step_ms": 88.617078,
+          "bytes": 7614956,
+          "capture_ms": 46.73958,
+          "vertices": 3300,
+          "error": "CadBuildError('CAD build failed: node 1 edge_blend: blend produced invalid geometry (cracked shell or volume gain)')"
+        },
+        {
+          "step_ms": 95.764892,
+          "bytes": 7614956,
+          "capture_ms": 56.94578,
+          "vertices": 3300,
+          "error": "CadBuildError('CAD build failed: node 1 edge_blend: blend produced invalid geometry (cracked shell or volume gain)')"
+        },
+        {
+          "step_ms": 98.651369,
+          "bytes": 7614956,
+          "capture_ms": 56.532518,
+          "vertices": 3300,
+          "error": "CadBuildError('CAD build failed: node 1 edge_blend: blend produced invalid geometry (cracked shell or volume gain)')"
+        },
+        {
+          "step_ms": 101.51424,
+          "bytes": 7614956,
+          "capture_ms": 69.014547,
+          "vertices": 3300,
+          "error": "CadBuildError('CAD build failed: node 1 edge_blend: blend produced invalid geometry (cracked shell or volume gain)')"
+        }
+      ]
+    },
+    {
+      "scope": "vertical",
+      "size_mm": 3.9,
+      "trials": [
+        {
+          "step_ms": 106.600941,
+          "bytes": 7605028,
+          "capture_ms": 49.850455,
+          "vertices": 3300,
+          "error": "CadBuildError('CAD build failed: node 1 edge_blend: blend produced invalid geometry (cracked shell or volume gain)')"
+        },
+        {
+          "step_ms": 96.252816,
+          "bytes": 7605028,
+          "capture_ms": 53.091956,
+          "vertices": 3300,
+          "error": "CadBuildError('CAD build failed: node 1 edge_blend: blend produced invalid geometry (cracked shell or volume gain)')"
+        },
+        {
+          "step_ms": 94.287472,
+          "bytes": 7605028,
+          "capture_ms": 55.003397,
+          "vertices": 3300,
+          "error": "CadBuildError('CAD build failed: node 1 edge_blend: blend produced invalid geometry (cracked shell or volume gain)')"
+        },
+        {
+          "step_ms": 88.799478,
+          "bytes": 7605028,
+          "capture_ms": 53.704749,
+          "vertices": 3300,
+          "error": "CadBuildError('CAD build failed: node 1 edge_blend: blend produced invalid geometry (cracked shell or volume gain)')"
+        }
+      ]
+    }
+  ],
+  "peak_rss_kib": 787176
+}

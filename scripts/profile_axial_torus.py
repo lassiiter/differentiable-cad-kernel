@@ -25,8 +25,8 @@ def measure(fn):
     return dict(first=times[0], warm=times[1:])
 
 
-def profile(x, n):
-    p = model(x, False)
+def profile(x, n, build=model):
+    p = build(x, False)
     program = p._rust
 
     def capture():
@@ -50,10 +50,18 @@ def profile(x, n):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
-    parser.add_argument("--near-contact", action="store_true")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--near-contact", action="store_true")
+    group.add_argument("--coaxial", action="store_true")
     args = parser.parse_args()
     x = [5., 2., .4, 35., -25.]
-    if args.near_contact:
+    if args.coaxial:
+        from validate_coaxial_torus import program
+        x = [5., 2., 4.6, 33., -24., .5, 17.]
+        rows = [dict(x=x, **profile(x, n, program)) for n in (16, 32, 64, 128)]
+        for row in rows:
+            row["ms"]["forward_radius"] = row["ms"].pop("forward_offset")
+    elif args.near_contact:
         rows = []
         for gap in (1., .1, .01, .001):
             point = [5., 2., 2.-gap, 35., -25.]

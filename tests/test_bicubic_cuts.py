@@ -468,3 +468,44 @@ def test_bore_radius_edit_keeps_volume_derivative(large, small, gap, index, reve
             volumes.append(value)
         derivative = (volumes[0]-volumes[1])/(2*h)
         torch.testing.assert_close(derivative, native, atol=1e-6, rtol=1e-7)
+
+
+@pytest.mark.parametrize("order", [(0, 1, 2), (2, 0, 1), (1, 2, 0)])
+def test_three_circular_walls_keep_separate_derivatives_and_seams(order):
+    m = dc.Model()
+    radii = [m.param(f"r{i}", r) for i, r in enumerate([1., 1.25, 1.5])]
+    spin = m.param("spin", 13.)
+    centers = [(3., 3.), (6., 7.), (9., 3.)]
+    stock = m.bicubic_block(12., 10., 8., [0.]*4)
+    for i in order:
+        tool = m.cylinder(radii[i], 30.).rotate(0., 0., spin*(i+1)).translate(*centers[i], -5.)
+        stock = stock.difference(tool)
+    p = m.compile(stock.rotate(21., 0., -14.))
+    t = p.initial_theta(dtype=torch.float64, requires_grad=True)
+    v, f, n, attr, _, meta = p.forward_with_normals(t, mesh_dtype=t.dtype, retain_handle=True)
+    stats = meta.handle.analytical_seeding_stats()
+    assert stats["local_probe_steps"] == stats["full_fallback_params"] == 0
+    a, b, c = v[f.long()].unbind(1)
+    cross = torch.cross(b-a, c-a, dim=1)
+    assert ((cross[:, None]*n[attr.long()]).sum(-1) > 0).all()
+    grad, = torch.autograd.grad((a*cross).sum()/6, t)
+    torch.testing.assert_close(grad, t.new_tensor([-16*math.pi, -20*math.pi, -24*math.pi, 0.]),
+                               rtol=5e-5, atol=1e-9)
+    assert vectors(meta.handle.forward_velocities_bytes(3)).abs().max() < 1e-10
+    u = t.detach().clone()
+    u[order[-1]] += 1e-5
+    handle = p.capture(u)
+    assert meta.handle.same_mesh_layout(handle)
+    torch.testing.assert_close(vectors(meta.handle.evaluate_frozen_f64_bytes(u.tolist())),
+                               vectors(handle.vertices_f64_bytes()), atol=1e-7, rtol=0.)
+
+
+@pytest.mark.parametrize("center", [(3., 6.), (6., 7.), (10.5, 3.)])
+def test_third_bore_checks_both_walls_and_stock_edge(center):
+    m = dc.Model()
+    stock = m.bicubic_block(12., 10., 8., [2.]*4)
+    r = m.param("radius", 1.5)
+    for x, y in [(3., 3.), (9., 7.), center]:
+        stock = stock.difference(m.cylinder(r, 30.).translate(x, y, -5.))
+    with pytest.raises(dc.CadBuildError, match="uncertified"):
+        m.compile(stock).capture([1.5])

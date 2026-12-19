@@ -1467,19 +1467,19 @@ pub fn topology_signature(brep: &BRepSolid) -> TopologySignature {
 // Verify every rim edge against the corresponding wall. Keep the table
 // in canonical vertex order so a different traversal cannot silently
 // change the meaning of a stored TopoVertex recipe.
-fn paired_bore_stations(brep: &BRepSolid, ci: &CanonicalIndex) -> Option<Vec<Option<(u32, i32)>>> {
+fn bore_stations(brep: &BRepSolid, ci: &CanonicalIndex) -> Option<Vec<Option<(u32, i32)>>> {
     let t = &brep.topology;
     let roof = t.trimmed_patch?;
     let upper = &t.faces[roof].inner_loops;
-    if upper.len() != 2 || !t.trim_stations.is_empty() {
+    if !matches!(upper.len(), 2 | 3) || !t.trim_stations.is_empty() {
         return None;
     }
     let base = ci.faces.iter().copied().find(|&id| {
-        id != roof && t.faces[id].inner_loops.len() == 2
+        id != roof && t.faces[id].inner_loops.len() == upper.len()
             && brep.geometry.surfaces[t.faces[id].surface_index].surface_type() == SurfaceKind::Plane
     })?;
     let mut stations = vec![None; ci.vertices.len()];
-    let mut previous = None;
+    let mut walls = Vec::new();
     for (&a, &b) in upper.iter().zip(&t.faces[base].inner_loops) {
         let n = t.loop_len(a);
         if n < 12 || n % 4 != 0 || t.loop_len(b) != n {
@@ -1493,14 +1493,14 @@ fn paired_bore_stations(brep: &BRepSolid, ci: &CanonicalIndex) -> Option<Vec<Opt
         let down = seam(a)?;
         let wall = t.half_edges[up].loop_id?;
         let face = t.loops[wall].face?;
-        if previous == Some(face) || t.half_edges[down].loop_id != Some(wall)
+        if walls.contains(&face) || t.half_edges[down].loop_id != Some(wall)
             || t.half_edges[up].twin != Some(down) || t.half_edges[down].twin != Some(up)
             || t.faces[face].outer_loop != wall || t.loop_len(wall) != 2 * n + 2
             || brep.geometry.surfaces[t.faces[face].surface_index].surface_type() != SurfaceKind::Cylinder
         {
             return None;
         }
-        previous = Some(face);
+        walls.push(face);
         let slot = ci.faces.iter().position(|&f| f == face)? as u32;
         for (id, sign) in [(a, 1), (b, -1)] {
             for (i, edge) in t.loop_half_edges(id).enumerate() {
@@ -2262,12 +2262,12 @@ fn capture_plan_inner(
             &mut rays,
         );
         // A generic face mesh can lose shared rim indices after a
-        // two-opening grid fails. Never freeze that open boundary.
-        if topo.trimmed_patch == Some(face_id) && face.inner_loops.len() == 2
+        // multi-opening grid fails. Never freeze that open boundary.
+        if topo.trimmed_patch == Some(face_id) && face.inner_loops.len() >= 2
             && (coords.is_empty() || coords.len() != mesh.num_vertices())
         {
             return Err(FrozenError::UnsupportedFace {
-                reason: "paired openings require a conforming trimmed graph grid",
+                reason: "multiple openings require a conforming trimmed graph grid",
             });
         }
         debug_assert!(precise.is_empty() || precise.len() == mesh.num_vertices());
@@ -2674,9 +2674,17 @@ fn capture_plan_inner(
         let (_, y) = opening_meridian(brep, topo.faces[id].surface_index)?;
         Some((i as u32, y))
     }).collect();
+    let stations = bore_stations(brep, &ci);
+    if stations.is_none() && topo.trimmed_patch.is_some_and(|id| {
+        topo.faces[id].inner_loops.len() >= 2 && topo.trim_stations.is_empty()
+    }) {
+        return Err(FrozenError::UnsupportedFace {
+            reason: "circular openings require distinct paired rim stations",
+        });
+    }
     let plan = FrozenPlan {
         axial_grid: None,
-        bore_stations: paired_bore_stations(brep, &ci).unwrap_or_default(),
+        bore_stations: stations.unwrap_or_default(),
         opening_directions,
         ring_rays,
         cone_rays,
@@ -2761,7 +2769,7 @@ fn evaluate_plan_impl(
     let topo = &brep.topology;
 
     if !plan.bore_stations.is_empty()
-        && paired_bore_stations(brep, &ci).as_ref() != Some(&plan.bore_stations)
+        && bore_stations(brep, &ci).as_ref() != Some(&plan.bore_stations)
     {
         return Err(FrozenError::UnsupportedFace {
             reason: "paired bore station ownership changed, recapture the mesh",

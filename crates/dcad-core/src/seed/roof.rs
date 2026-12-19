@@ -13,6 +13,7 @@ pub(super) fn bore_walls(solid: &BRepSolid) -> Vec<usize> {
     let holes = match t.faces.len() {
         7 => 1,
         8 | 11 if t.trimmed_patch.is_some() => 2,
+        9 if t.trimmed_patch.is_some() => 3,
         _ => return Vec::new(),
     };
     let Some(roof) = t.faces.values().find(|f| {
@@ -87,6 +88,13 @@ pub(super) fn derivatives(
         {
             (true, 2)
         }
+        (8, 9, 3)
+            if previous_bores == [6, 7]
+                && bore_walls(result) == [6, 7, 8]
+                && t.trim_stations.is_empty() =>
+        {
+            (true, 3)
+        }
         (6, 10, 6) if !t.trim_stations.is_empty() => (false, 1),
         (10, 14, 6)
             if !stock.topology.trim_stations.is_empty()
@@ -110,7 +118,7 @@ pub(super) fn derivatives(
         }
         _ => return None,
     };
-    if holes == 2
+    if holes >= 2
         && (t.trimmed_patch.is_none()
             || t.trimmed_patch != stock.topology.trimmed_patch
             || !stock

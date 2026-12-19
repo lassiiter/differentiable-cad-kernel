@@ -52,12 +52,14 @@ impl Frame {
         if t.shells.len() != 1 || t.solids.len() != 1 {
             return None;
         }
+        let openings = roof.map_or(0, |id| t.faces[id].inner_loops.len());
         if circular {
             // Both circular rims use the same quarter-arc stations.
             // One extra edge is the generator closing the wall.
-            if t.faces.len() != 7
-                || t.vertices.len() != 8 + 2 * bore::RIM
-                || t.edges.len() != 13 + 2 * bore::RIM
+            if !(1..=2).contains(&openings)
+                || t.faces.len() != 6 + openings
+                || t.vertices.len() != 8 + openings * 2 * bore::RIM
+                || t.edges.len() != 12 + openings * (1 + 2 * bore::RIM)
             {
                 return None;
             }
@@ -138,7 +140,12 @@ impl Frame {
             let side = [0x55, 0xaa, 0x33, 0xcc, 0x0f, 0xf0]
                 .iter()
                 .position(|&m| m == corners)?;
-            if f.inner_loops.len() != usize::from(pierced && side >= 4) {
+            let expected = if circular && side >= 4 {
+                openings
+            } else {
+                usize::from(pierced && side >= 4)
+            };
+            if f.inner_loops.len() != expected {
                 return None;
             }
             if seen & (1 << side) != 0 {
@@ -194,15 +201,28 @@ impl Frame {
         cylinder: Option<&bore::Bore>,
     ) -> Option<()> {
         let t = &stock.topology;
+        if t.trim_stations.is_empty() {
+            let bases = &t.faces[host.bottom].inner_loops;
+            let rims = &t.faces[roof].inner_loops;
+            if bases.len() != rims.len() || (rims.len() > 1 && cylinder.is_none()) {
+                return None;
+            }
+            let mut walls = Vec::new();
+            for (&base, &rim) in bases.iter().zip(rims) {
+                let wall = bore::separated(self, stock, host, [base, rim], low, high, cylinder)?;
+                if walls.contains(&wall) {
+                    return None;
+                }
+                walls.push(wall);
+            }
+            return Some(());
+        }
         let &[base] = t.faces[host.bottom].inner_loops.as_slice() else {
             return None;
         };
         let &[rim] = t.faces[roof].inner_loops.as_slice() else {
             return None;
         };
-        if t.trim_stations.is_empty() {
-            return bore::separated(self, stock, host, [base, rim], low, high, cylinder);
-        }
         if t.loop_len(base) != 4 || t.loop_len(rim) != 4 * N {
             return None;
         }
@@ -297,7 +317,7 @@ fn pair(t: &mut Topology, a: VertexId, b: VertexId) -> (HalfEdgeId, HalfEdgeId) 
 
 pub(crate) fn through_cut(stock: &BRepSolid, tool: &BRepSolid, op: BooleanOp) -> Option<BRepSolid> {
     if op != BooleanOp::Difference
-        || !matches!(stock.topology.faces.len(), 6 | 7 | 10)
+        || !matches!(stock.topology.faces.len(), 6 | 7 | 8 | 10)
         || !matches!(tool.topology.faces.len(), 3 | 6)
     {
         return None;

@@ -21,12 +21,15 @@ pub(super) fn separated(
     low: [f64; 3],
     high: [f64; 3],
     cylinder: Option<&Bore>,
-) -> Option<()> {
+) -> Option<FaceId> {
     let t = &stock.topology;
-    let wall = t
-        .faces
-        .values()
-        .find(|f| t.loop_len(f.outer_loop) == 2 * RIM + 2)?;
+    // Resolve the owning wall from this rim, even with several cylinders.
+    let edge = t.loop_half_edges(rim).next()?;
+    let id = t.loops[t.half_edges[t.half_edges[edge].twin?].loop_id?].face?;
+    let wall = &t.faces[id];
+    if t.loop_len(wall.outer_loop) != 2 * RIM + 2 {
+        return None;
+    }
     let c = stock.geometry.surfaces[wall.surface_index]
         .as_any()
         .downcast_ref::<CylinderSurface>()?;
@@ -58,11 +61,11 @@ pub(super) fn separated(
     }
     if let Some(tool) = cylinder {
         let distance = (tool.center[0] - center[0]).hypot(tool.center[1] - center[1]);
-        return (distance > c.radius + tool.surface.radius + CLEAR).then_some(());
+        return (distance > c.radius + tool.surface.radius + CLEAR).then_some(id);
     }
     (0..2)
         .any(|i| low[i] > center[i] + c.radius + CLEAR || high[i] < center[i] - c.radius - CLEAR)
-        .then_some(())
+        .then_some(id)
 }
 
 pub(super) struct Bore {

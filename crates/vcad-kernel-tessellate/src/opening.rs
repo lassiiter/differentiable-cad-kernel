@@ -190,7 +190,8 @@ pub(super) fn opening_grid(
     let face = &topo.faces[face_id];
     let holes = &face.inner_loops;
     let shared = topo.trimmed_patch == Some(face_id);
-    if holes.len() != 1 && !(shared && holes.len() == 2) {
+    if holes.len() != 1 && !(shared && (holes.len() == 2
+        || (holes.len() == 3 && topo.trim_stations.is_empty()))) {
         return None;
     }
     let mut stations = 0;
@@ -218,7 +219,7 @@ pub(super) fn opening_grid(
         if !reversed {
             ids.reverse();
         }
-        if shared && holes.len() == 2 && ids.iter().all(|v| !topo.trim_stations.contains_key(v)) {
+        if shared && holes.len() >= 2 && ids.iter().all(|v| !topo.trim_stations.contains_key(v)) {
             // The periodic wall has no linear station constraints.
             // Its four rational arcs start at the axial extrema.
             let mut trim = Vec::new();
@@ -318,6 +319,34 @@ pub(super) fn opening_grid(
         let (left, right) = interval(x, r)?;
         let (bottom, top) = interval(y, s)?;
         boxes.push([left, right, bottom, top]);
+    }
+    if boxes.len() == 3 {
+        // Adjacent padded windows may share a grid line. Trim overlapping
+        // windows only when an existing material line separates the rims.
+        for i in 0..boxes.len() {
+            for j in 0..i {
+                let overlaps = |k: usize| {
+                    boxes[i][k] < boxes[j][k + 1] && boxes[j][k] < boxes[i][k + 1]
+                };
+                if !overlaps(0) || !overlaps(2) {
+                    continue;
+                }
+                let mut best = None;
+                for axis in 0..2 {
+                    for (a, b) in [(i, j), (j, i)] {
+                        let lo = index(trims[a].0[axis + 2]);
+                        let hi = index(trims[b].0[axis]);
+                        let k = ((lo + hi) / 2.).round();
+                        if lo < k && k < hi && best.is_none_or(|(_, _, _, _, gap)| hi - lo > gap) {
+                            best = Some((a, b, 2 * axis, k as u32, hi - lo));
+                        }
+                    }
+                }
+                let (a, b, axis, k, _) = best?;
+                boxes[a][axis + 1] = boxes[a][axis + 1].min(k);
+                boxes[b][axis] = boxes[b][axis].max(k);
+            }
+        }
     }
     // Two disjoint holes may need the same cell. In that case
     // allocate a common grid line in the gap. It belongs to both
@@ -1036,20 +1065,20 @@ pub(super) fn planar(
     precise: Option<&mut Vec<Point3>>,
 ) -> Option<TriangleMesh> {
     let face = &topo.faces[face_id];
-    let circular_pair = topo.trimmed_patch.is_some()
-        && face.inner_loops.len() == 2
+    let circular = topo.trimmed_patch.is_some()
+        && matches!(face.inner_loops.len(), 2 | 3)
         && topo.trim_stations.is_empty();
-    if topo.trim_stations.is_empty() && !circular_pair {
+    if topo.trim_stations.is_empty() && !circular {
         return None;
     }
     let mut points = outer.to_vec();
     let mut tris = Vec::new();
-    if matches!(face.inner_loops.len(), 1 | 2) {
+    if matches!(face.inner_loops.len(), 1 | 2) || circular {
         let mut rings = face.inner_loops.clone();
         rings.sort_by_key(|&hole| topo.loop_len(hole));
         for &hole in &rings {
             let count = topo.loop_len(hole);
-            if circular_pair {
+            if circular {
                 if outer.len() != 4
                     || count != topo.loop_len(rings[0])
                     || count < 12
@@ -1079,8 +1108,23 @@ pub(super) fn planar(
             inner.rotate_left(first);
             points.extend(inner.iter().map(|&id| topo.vertices[id].point));
         }
-        if face.inner_loops.len() == 2 {
-            tris = if circular_pair {
+        if face.inner_loops.len() == 3 {
+            // Use an intrinsic diagonal for the sweep so rigid rotations
+            // preserve bridge selection even on aligned rows of bores.
+            let u = (outer[2] - outer[0]).normalize();
+            let v = super::newell_normal(outer).normalize().cross(u);
+            let xy: Vec<_> = points.iter().flat_map(|p| {
+                let d = *p - outer[0];
+                [d.dot(u), d.dot(v)]
+            }).collect();
+            let m = topo.loop_len(rings[0]);
+            let ids = earcutr::earcut(&xy, &[4, 4 + m, 4 + 2 * m], 2).ok()?;
+            if ids.len() != 3 * (points.len() + 4) {
+                return None;
+            }
+            tris.extend(ids.chunks_exact(3).map(|t| [t[0], t[1], t[2]]));
+        } else if face.inner_loops.len() == 2 {
+            tris = if circular {
                 circular_base(&points)?
             } else if points.len() == 12 {
                 paired_base(&points)?

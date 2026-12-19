@@ -18,11 +18,12 @@ from validate_opening_replay import measure, valid
 
 
 SEED = 683729
+ADDITIONAL = 462113
 
 
-def cases(confirmation=False):
+def cases(confirmation=False, seed=SEED):
     if confirmation:
-        rng = random.Random(SEED)
+        rng = random.Random(seed)
         for i in range(24):
             yield dict(id=i, hole=i%2 == 1, tilted=True, reverse=i%4 >= 2,
                        scale=10**rng.uniform(-1, 2), angle=rng.uniform(-150., 150.),
@@ -102,13 +103,15 @@ def passed(r):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
-    parser.add_argument("--confirmation", action="store_true")
+    choice = parser.add_mutually_exclusive_group()
+    choice.add_argument("--confirmation", dest="seed", action="store_const", const=SEED)
+    choice.add_argument("--additional", dest="seed", action="store_const", const=ADDITIONAL)
     args = parser.parse_args()
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=[])
-    if args.confirmation:
-        report["seed"] = SEED
-    for row in cases(args.confirmation):
+    if args.seed is not None:
+        report["seed"] = args.seed
+    for row in cases(args.seed is not None, args.seed or SEED):
         try:
             row["ok"] = check(row)
         except Exception as exc:

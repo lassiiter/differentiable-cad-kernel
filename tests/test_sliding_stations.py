@@ -57,3 +57,18 @@ def test_independent_endpoint_pullbacks():
             g, = torch.autograd.grad(x[mask].sum(), t, retain_graph=True)
             torch.testing.assert_close(g, expected, atol=1e-9, rtol=0.)
     assert meta.handle.analytical_seeding_stats()["local_probe_steps"] == 0
+
+
+def test_almost_straight_hole_has_stable_triangles():
+    # A cap diagonal between the neighbors of the editable station
+    # makes a sliver whose orientation can flip when stored in f32.
+    m = dcad.Model()
+    s = 9.65507801992379
+    x = m.param("x", 4*s)
+    hole = [(0, 0), (x, 2.525273459114842e-8*s), (10*s, 0), (10*s, 7*s), (0, 7*s)]
+    box = [(-2*s, -2*s), (12*s, -2*s), (12*s, 9*s), (-2*s, 9*s)]
+    part = m.extrude(box, (.7*s, -.3*s, 8*s), holes=[hole])
+    p = m.compile(part.rotate(0., 0., -59.244985591553075))
+    base = p.capture([4*s])
+    for h in (-1e-5, 1e-5, -5e-6, 5e-6):
+        assert base.same_mesh_layout(p.capture([4*s+h]))

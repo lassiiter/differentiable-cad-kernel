@@ -3,10 +3,54 @@
 Resume on `codex/kernel-development` based on `61c2fb0c`. Check the latest
 remote branch, local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.12 matrix](../kernel-targets.md) and the latest results. Keep all
+the [v1.13 matrix](../kernel-targets.md) and the latest results. Keep all
 checkpoints on the dedicated branch until the owner authorizes a merge.
 
-## Verified work
+## Latest checkpoint
+
+[Round 13](roof-clearance.md), kernel `0e84701e`, protocol `62bc6153`
+and confirmation seed `6eebe6eb`. The 22 supported development cuts
+improved from three passes to 22. Two cuts inside the clearance margin
+remained explicit refusals. The first candidate scored 27/32 on seed
+871623. Correcting the order of the circular grid samples restored
+32/32. All 32 independent confirmation cuts passed, including the
+1% scaled derivative gate. The 86 accepted cuts passed 172 STEP imports.
+The [42 rechecks](roof-clearance/regressions.json) include all 100 earlier
+cuts. Rust passed 1,143 tests with four ignored. Python passed 141
+with five CUDA skips. See the [reproduction commands](roof-clearance.md#reproduce) and
+[raw results](roof-clearance/). Use published inputs only for regression.
+
+## Next milestone
+
+Resolve the [replay regression](roof-clearance.md#where-replay-still-fails)
+before widening the modeling domain. Keep all four failures visible.
+Fresh builds are valid at the affected clearances. Frozen replay can
+silently invert triangles with unchanged B-rep signature and indices.
+
+1. Rebuild the release extension, run
+   `python scripts/probe_clearance_transitions.py target/transitions.json`
+   and compare all 16 rows with the [recorded run](roof-clearance/transitions.json).
+   Motion from 3.1e-5 to 1.1e-5 mm leaves the gap narrower than the
+   frozen inset. Squares flip 60 and 68 triangles at 24 and 48, circles
+   two at each resolution. The old binary changed indices more often
+   but showed no inversions in this probe.
+2. Freeze the [v1.13 generator and gates](../kernel-targets.md#frozen-replay-near-a-moving-opening)
+   before tuning. Keep seed 971362 unseen until the candidate commit.
+   Check the relation between material padding in `opening.rs`, the
+   1e-5 mm geometric guard in `roof.rs` and replay in `frozen.rs`.
+   Preserve ordinary f32 mesh quality. Test position and normal entry
+   points separately. Compare a bound based on the certified gap with
+   a replay check that reports when a plan must be recaptured.
+3. Next, tackle [second through cuts](roof-clearance.md#a-second-opening).
+   Reproduce with `scripts/probe_paired_openings.py`. Plain blocks allow
+   all four pairings. Flat and raised graph blocks refuse all eight.
+   Start with separated rectangular openings. Preserve exact trims and
+   the coverage checks for the original cut. Later priorities include
+   general curved intersections, joined patches, multi-parameter
+   recovery and deeper histories. GPU integration and external kernel
+   parity remain unverified.
+
+## Earlier results
 
 - [Round 1](torus-planes.md), code `f8baa8bb`, stopped silent wrong solids
   on 36 unresolved plane crossings and preserved 18 controls.
@@ -98,27 +142,3 @@ checkpoints on the dedicated branch until the owner authorizes a merge.
   in the repeat. The wider [lateral sweep](steep-cuts.md#narrow-gaps)
   passed 3/12 on both revisions. Keep all failures and the increased
   fallback gradient errors visible. See [commands](steep-cuts.md#reproduce).
-
-## Next milestone
-
-Make lateral clearance reliable for a single through cut. Follow the
-[v1.12 protocol](../kernel-targets.md#lateral-clearance-on-a-graph-block).
-Use `scripts/probe_roof_clearance.py` with and without `--mesh` first.
-Freeze the new generator before changes. Hold seed 871623 until the
-candidate is committed.
-
-1. For a 0.12 mm square gap, a height shift of 1e-5 mm changes the
-   mesh indices at 24 segments while the B-rep signature stays fixed.
-   Check the quarter-cell margin in `opening.rs`, the inset in
-   `trim_ring.rs` and fallback in `whole_spline_grid`. Investigate
-   stable boundary strips on narrow intervals, accounting for the
-   derivatives of any moving sample coordinates.
-2. At a 0.00003 mm gap both tools reimport successfully yet backward
-   raises an inconsistent vertex system at center parameter 5.
-   Check vertex matching in `frozen.rs` and the implicit systems in
-   `seam.rs`. Distinguish close independent samples from shared nodes.
-   Preserve the guard inside 1e-5 mm. Recheck ordinary mesh welding,
-   the 100 earlier cuts, 35 other reports and costs.
-3. Later priorities include general curved Booleans, joined patches,
-   multi-parameter recovery and deep histories. CUDA tests, renderer
-   integration and external kernel parity remain unverified.

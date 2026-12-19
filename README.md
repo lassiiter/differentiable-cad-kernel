@@ -62,8 +62,10 @@ mesh volume and exports an edited STEP solid. The [validation report](docs/resul
 covers gradients, normals and STEP reimport. For a square or circular hole, see
 [through-cut derivatives](docs/results/roof-cuts.md#using-a-through-cut).
 The tool must stay aligned and clear the control hull. The [steep roof study](docs/results/steep-cuts.md)
-covers centered cuts. [Narrow side gaps](docs/results/steep-cuts.md#narrow-gaps)
-can still disrupt gradients even when the STEP export is valid.
+covers centered cuts. The [clearance study](docs/results/roof-clearance.md)
+checks local motion down to a 0.00003 mm side gap. Near contact, capture
+a fresh mesh after moving the tool. A frozen plan can [invert triangles](docs/results/roof-clearance.md#where-replay-still-fails)
+even when the solid signature stays the same.
 
 ## Historical benchmarks
 

@@ -1,4 +1,4 @@
-# Kernel development targets v1.12
+# Kernel development targets v1.13
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -17,7 +17,9 @@ Version 1.10 records the through-cut results and adds a cost target for
 the split normal pullback on sliding samples. Version 1.11 adds the
 steep outer boundary regression and confirmation protocol.
 Version 1.12 records the outer edge results and adds the lateral
-clearance protocol.
+clearance protocol. Version 1.13 records the clearance results, adds
+frozen replay transitions and identifies separated second cuts as a
+modeling gap.
 
 ## What counts as success
 
@@ -44,7 +46,9 @@ establish solid validity, shape fidelity or gradient correctness.
 | Trimmed spline motion | For through cuts in bicubic graph blocks, require zero local probes and gradient errors below 1% on all 12 clearance calls at 24 and 48 segments. Check both tool types, fresh and frozen motion, split normals and edited STEP. Preserve the existing geometric certification. | [Through-cut motion](results/roof-cuts.md) passed all 12 clearance calls and 16 reserved cuts. Track steep faces and small lateral gaps separately. |
 | Sliding normals | Preserve all through-cut checks. Compare the analytical reverse pass to forward mode on rational surfaces with moving knots, weights and control points. | [Sliding normal results](results/sliding-normals.md) exceeded the 3× target on both grids and both tools with all 16 confirmation cases passing. |
 | Outer edges on trimmed splines | Zero split normal disagreements and paired oriented edges at 24, 48 and 96 segments on 32 published cuts and 32 unseen cuts. Preserve motion, exact STEP and connectivity through small pose edits. | [Shared edge study](results/steep-cuts.md) improved from 22/32 to 32/32 and passed 32/32 independent cases. |
-| Lateral clearance | Retain stable indices, accurate shape and pose derivatives and valid edited STEP for accepted through cuts near a stock side. Preserve conservative refusals inside the certification margin. | [Edge probe](results/steep-cuts.md#narrow-gaps) passed 3/12 calls. The generic triangulation can change after a 1e-5 mm height edit. |
+| Lateral clearance | Retain stable indices, accurate shape and pose derivatives and valid edited STEP for accepted through cuts near a stock side. Preserve conservative refusals inside the certification margin. | [Clearance study](results/roof-clearance.md) passed 22 development, 32 regression and 32 independent cuts and retained both required refusals. |
+| Replay near contact | Catch invalid reuse when the moving rim crosses a material band. Preserve derivatives inside each smooth regime. | [Transition probe](results/roof-clearance.md#where-replay-still-fails) found four inverted replays and two layout changes on 16 edits with unchanged solid topology. |
+| Repeated Boolean features | Add a second separated through cut while preserving the first trim, adjoints and STEP output. | [Paired probe](results/roof-clearance.md#a-second-opening) built 4/4 pairs in plain blocks and 0/8 in graph blocks. |
 | Modeling breadth | Record supported domains for extrusions, revolutions, curved Booleans, fillets, chamfers, offset shells, sweeps, lofts and freeform NURBS. Separate exact, sampled and unsupported paths. | Audit the Rust operation, Python entry point, derivative path and export for each family. The historical [fidelity matrix](boolean-fidelity-matrix.md) describes representation and cannot certify correctness. |
 | Robustness | Require zero silent invalid successes across deterministic stress cases and held-out edits. Include tangencies, coincident geometry, near-degeneracy, small features, thin walls, scale and pose changes. | Record first divergence, topology events and reproducible minimized examples. |
 | Cost | On fixed hardware and thread counts, measure build, tessellation, capture, replay and reverse time and peak memory. Use warm-ups and at least five repeated trials. Investigate median regressions above 10% on unchanged workloads before accepting them. | No performance parity claim. Establish budgets for parameter counts 1, 8, 32 and 128 and increasing feature depth. Compare only matched outputs. |
@@ -177,3 +181,34 @@ the opening translate the center away from the selected side to
 preserve its gap. Keep all derivative gates, the 64 steep and 36
 moderate cuts, earlier 35 reports and cost measurements. Treat
 unresolved contact and out-of-domain inputs separately.
+
+The first draw revealed five circular failures. Treat seed 871623 as
+regression data. The same distribution and gates apply to 16 new pairs
+from seed 364519, frozen in `6eebe6eb` before revising the interpolation.
+
+### Frozen replay near a moving opening
+
+Keep the [16 transition trials](results/roof-clearance/transitions.json).
+Fresh builds must stay closed and agree with all split normals. Preserve
+the solid signature. At 0.003 mm require replay and fresh positions and
+normals to agree within 1e-7 at both resolutions. Near the certification
+margin, require valid, oriented replay within 1e-7 of the corresponding
+fresh samples or an explicit diagnostic requiring a new plan. Neither the
+position nor normal entry point may silently return an inverted mesh.
+Distinguish a valid frozen discretization from a new index layout and
+from a change in solid topology. Track fresh and frozen volume, minimum
+triangle orientation, parameter movement, indices and any refusal reason.
+Exercise the same edits in both directions. Preserve refusals below
+the construction margin and all smooth clearance motion checks.
+
+Before tuning, freeze an independent generator with seed 971362. Use 16
+stocks, cycling sides and sampling heights, offsets, sizes, remaining
+center coordinate and pose as in the lateral clearance protocol. On each
+stock test both tools at 24 and 48. Draw a starting gap uniformly from
+[3e-5, 9e-5] mm and a finish gap from [1.01e-5, 1.15e-5] mm. Add a
+matched local control at 0.003 mm with the same travel. Require all
+controls to replay. For all cases check both endpoints and reverse edits.
+Report coverage and safe refusals separately. Preserve the 86 accepted
+lateral cuts, two construction refusals, earlier 100 cuts, historical
+checks and costs. Keep the [second opening](results/roof-clearance.md#a-second-opening)
+audit separate from replay safety.

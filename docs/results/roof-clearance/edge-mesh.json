@@ -1,0 +1,763 @@
+{
+  "revision": "0e84701e053a85093f885dfed9d523fb9778b568",
+  "sha256": "55648027670d315721bfd49475729dd43ece0e942d1cedca2c1ab6278c9d8e7f",
+  "occt": "7.9.3.1.1",
+  "rows": [
+    {
+      "id": 0,
+      "gap_mm": 0.5,
+      "circle": false,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        9.5,
+        5.0,
+        2.0,
+        0.0,
+        0.0
+      ],
+      "24": {
+        "base": {
+          "vertices": 822,
+          "triangles": 1644,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 881.2173608739562
+        },
+        "plus": {
+          "vertices": 822,
+          "triangles": 1644,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 881.2184008739564,
+          "same_signature": true,
+          "same_indices": true
+        },
+        "minus": {
+          "vertices": 822,
+          "triangles": 1644,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 881.2163208739561,
+          "same_signature": true,
+          "same_indices": true
+        }
+      },
+      "48": {
+        "base": {
+          "vertices": 2470,
+          "triangles": 4940,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 881.3459778893279
+        },
+        "plus": {
+          "vertices": 2470,
+          "triangles": 4940,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 881.3470178893276,
+          "same_signature": true,
+          "same_indices": true
+        },
+        "minus": {
+          "vertices": 2470,
+          "triangles": 4940,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 881.3449378893278,
+          "same_signature": true,
+          "same_indices": true
+        }
+      }
+    },
+    {
+      "id": 0,
+      "gap_mm": 0.5,
+      "circle": true,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        9.5,
+        5.0,
+        2.0,
+        0.0,
+        0.0
+      ],
+      "24": {
+        "base": {
+          "vertices": 2116,
+          "triangles": 4232,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 910.7906628518407
+        },
+        "plus": {
+          "vertices": 2116,
+          "triangles": 4232,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 910.7917371937788,
+          "same_signature": true,
+          "same_indices": true
+        },
+        "minus": {
+          "vertices": 2116,
+          "triangles": 4232,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 910.7895885099028,
+          "same_signature": true,
+          "same_indices": true
+        }
+      },
+      "48": {
+        "base": {
+          "vertices": 5764,
+          "triangles": 11528,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 910.873612142242
+        },
+        "plus": {
+          "vertices": 5764,
+          "triangles": 11528,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 910.87468648418,
+          "same_signature": true,
+          "same_indices": true
+        },
+        "minus": {
+          "vertices": 5764,
+          "triangles": 11528,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 910.872537800304,
+          "same_signature": true,
+          "same_indices": true
+        }
+      }
+    },
+    {
+      "id": 1,
+      "gap_mm": 0.12,
+      "circle": false,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        9.88,
+        5.0,
+        2.0,
+        0.0,
+        0.0
+      ],
+      "24": {
+        "base": {
+          "vertices": 833,
+          "triangles": 1666,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 882.5408268224946
+        },
+        "plus": {
+          "vertices": 833,
+          "triangles": 1666,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 882.5418668224946,
+          "same_signature": true,
+          "same_indices": true
+        },
+        "minus": {
+          "vertices": 833,
+          "triangles": 1666,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 882.5397868224946,
+          "same_signature": true,
+          "same_indices": true
+        }
+      },
+      "48": {
+        "base": {
+          "vertices": 2489,
+          "triangles": 4978,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 882.6731202087467
+        },
+        "plus": {
+          "vertices": 2489,
+          "triangles": 4978,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 882.6741602087467,
+          "same_signature": true,
+          "same_indices": true
+        },
+        "minus": {
+          "vertices": 2489,
+          "triangles": 4978,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 882.6720802087469,
+          "same_signature": true,
+          "same_indices": true
+        }
+      }
+    },
+    {
+      "id": 1,
+      "gap_mm": 0.12,
+      "circle": true,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        9.88,
+        5.0,
+        2.0,
+        0.0,
+        0.0
+      ],
+      "24": {
+        "base": {
+          "vertices": 2116,
+          "triangles": 4232,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 911.8306164701647
+        },
+        "plus": {
+          "vertices": 2116,
+          "triangles": 4232,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 911.8316908121027,
+          "same_signature": true,
+          "same_indices": true
+        },
+        "minus": {
+          "vertices": 2116,
+          "triangles": 4232,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 911.8295421282268,
+          "same_signature": true,
+          "same_indices": true
+        }
+      },
+      "48": {
+        "base": {
+          "vertices": 5764,
+          "triangles": 11528,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 911.9263027648763
+        },
+        "plus": {
+          "vertices": 5764,
+          "triangles": 11528,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 911.9273771068142,
+          "same_signature": true,
+          "same_indices": true
+        },
+        "minus": {
+          "vertices": 5764,
+          "triangles": 11528,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 911.9252284229384,
+          "same_signature": true,
+          "same_indices": true
+        }
+      }
+    },
+    {
+      "id": 2,
+      "gap_mm": 0.03,
+      "circle": false,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        9.97,
+        5.0,
+        2.0,
+        0.0,
+        0.0
+      ],
+      "24": {
+        "base": {
+          "vertices": 833,
+          "triangles": 1666,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 882.8700805676139
+        },
+        "plus": {
+          "vertices": 833,
+          "triangles": 1666,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 882.871120567614,
+          "same_signature": true,
+          "same_indices": true
+        },
+        "minus": {
+          "vertices": 833,
+          "triangles": 1666,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 882.869040567614,
+          "same_signature": true,
+          "same_indices": true
+        }
+      },
+      "48": {
+        "base": {
+          "vertices": 2489,
+          "triangles": 4978,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 883.0072350774909
+        },
+        "plus": {
+          "vertices": 2489,
+          "triangles": 4978,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 883.0082750774909,
+          "same_signature": true,
+          "same_indices": true
+        },
+        "minus": {
+          "vertices": 2489,
+          "triangles": 4978,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 883.006195077491,
+          "same_signature": true,
+          "same_indices": true
+        }
+      }
+    },
+    {
+      "id": 2,
+      "gap_mm": 0.03,
+      "circle": true,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        9.97,
+        5.0,
+        2.0,
+        0.0,
+        0.0
+      ],
+      "24": {
+        "base": {
+          "vertices": 5848,
+          "triangles": 11696,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 912.1323291670352
+        },
+        "plus": {
+          "vertices": 5848,
+          "triangles": 11696,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 912.1334035089732,
+          "same_signature": true,
+          "same_indices": true
+        },
+        "minus": {
+          "vertices": 5848,
+          "triangles": 11696,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 912.1312548250972,
+          "same_signature": true,
+          "same_indices": true
+        }
+      },
+      "48": {
+        "base": {
+          "vertices": 10540,
+          "triangles": 21080,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 912.1987227752015
+        },
+        "plus": {
+          "vertices": 10540,
+          "triangles": 21080,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 912.1997971171395,
+          "same_signature": true,
+          "same_indices": true
+        },
+        "minus": {
+          "vertices": 10540,
+          "triangles": 21080,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 912.1976484332637,
+          "same_signature": true,
+          "same_indices": true
+        }
+      }
+    },
+    {
+      "id": 3,
+      "gap_mm": 0.003,
+      "circle": false,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        9.997,
+        5.0,
+        2.0,
+        0.0,
+        0.0
+      ],
+      "24": {
+        "base": {
+          "vertices": 833,
+          "triangles": 1666,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 882.9706389070661
+        },
+        "plus": {
+          "vertices": 833,
+          "triangles": 1666,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 882.9716789070662,
+          "same_signature": true,
+          "same_indices": true
+        },
+        "minus": {
+          "vertices": 833,
+          "triangles": 1666,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 882.9695989070664,
+          "same_signature": true,
+          "same_indices": true
+        }
+      },
+      "48": {
+        "base": {
+          "vertices": 2489,
+          "triangles": 4978,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 883.1088105747923
+        },
+        "plus": {
+          "vertices": 2489,
+          "triangles": 4978,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 883.1098505747923,
+          "same_signature": true,
+          "same_indices": true
+        },
+        "minus": {
+          "vertices": 2489,
+          "triangles": 4978,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 883.1077705747924,
+          "same_signature": true,
+          "same_indices": true
+        }
+      }
+    },
+    {
+      "id": 3,
+      "gap_mm": 0.003,
+      "circle": true,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        9.997,
+        5.0,
+        2.0,
+        0.0,
+        0.0
+      ],
+      "24": {
+        "base": {
+          "vertices": 5848,
+          "triangles": 11696,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 912.2123021761128
+        },
+        "plus": {
+          "vertices": 5848,
+          "triangles": 11696,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 912.2133765180511,
+          "same_signature": true,
+          "same_indices": true
+        },
+        "minus": {
+          "vertices": 5848,
+          "triangles": 11696,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 912.211227834175,
+          "same_signature": true,
+          "same_indices": true
+        }
+      },
+      "48": {
+        "base": {
+          "vertices": 10540,
+          "triangles": 21080,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 912.2794925416997
+        },
+        "plus": {
+          "vertices": 10540,
+          "triangles": 21080,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 912.2805668836376,
+          "same_signature": true,
+          "same_indices": true
+        },
+        "minus": {
+          "vertices": 10540,
+          "triangles": 21080,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 912.2784181997616,
+          "same_signature": true,
+          "same_indices": true
+        }
+      }
+    },
+    {
+      "id": 4,
+      "gap_mm": 3e-05,
+      "circle": false,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        9.99997,
+        5.0,
+        2.0,
+        0.0,
+        0.0
+      ],
+      "24": {
+        "base": {
+          "vertices": 833,
+          "triangles": 1666,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 882.9817382471474
+        },
+        "plus": {
+          "vertices": 833,
+          "triangles": 1666,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 882.9827782471474,
+          "same_signature": true,
+          "same_indices": true
+        },
+        "minus": {
+          "vertices": 833,
+          "triangles": 1666,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 882.9806982471473,
+          "same_signature": true,
+          "same_indices": true
+        }
+      },
+      "48": {
+        "base": {
+          "vertices": 2489,
+          "triangles": 4978,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 883.1200355518977
+        },
+        "plus": {
+          "vertices": 2489,
+          "triangles": 4978,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 883.1210755518977,
+          "same_signature": true,
+          "same_indices": true
+        },
+        "minus": {
+          "vertices": 2489,
+          "triangles": 4978,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 883.1189955518977,
+          "same_signature": true,
+          "same_indices": true
+        }
+      }
+    },
+    {
+      "id": 4,
+      "gap_mm": 3e-05,
+      "circle": true,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        9.99997,
+        5.0,
+        2.0,
+        0.0,
+        0.0
+      ],
+      "24": {
+        "base": {
+          "vertices": 5848,
+          "triangles": 11696,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 912.2211322988886
+        },
+        "plus": {
+          "vertices": 5848,
+          "triangles": 11696,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 912.2222066408266,
+          "same_signature": true,
+          "same_indices": true
+        },
+        "minus": {
+          "vertices": 5848,
+          "triangles": 11696,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 912.2200579569508,
+          "same_signature": true,
+          "same_indices": true
+        }
+      },
+      "48": {
+        "base": {
+          "vertices": 10540,
+          "triangles": 21080,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 912.2884121129691
+        },
+        "plus": {
+          "vertices": 10540,
+          "triangles": 21080,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 912.2894864549072,
+          "same_signature": true,
+          "same_indices": true
+        },
+        "minus": {
+          "vertices": 10540,
+          "triangles": 21080,
+          "closed": true,
+          "bad": 0,
+          "signed_mm3": 912.2873377710313,
+          "same_signature": true,
+          "same_indices": true
+        }
+      }
+    },
+    {
+      "id": 5,
+      "gap_mm": 5e-06,
+      "circle": false,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        9.999995,
+        5.0,
+        2.0,
+        0.0,
+        0.0
+      ],
+      "24": {
+        "error": "CadBuildError('CAD build failed: node 3 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+      },
+      "48": {
+        "error": "CadBuildError('CAD build failed: node 3 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+      }
+    },
+    {
+      "id": 5,
+      "gap_mm": 5e-06,
+      "circle": true,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        9.999995,
+        5.0,
+        2.0,
+        0.0,
+        0.0
+      ],
+      "24": {
+        "error": "CadBuildError('CAD build failed: node 3 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "48": {
+        "error": "CadBuildError('CAD build failed: node 3 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      }
+    }
+  ]
+}

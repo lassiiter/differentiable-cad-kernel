@@ -92,10 +92,12 @@ pub(super) fn band(n: usize, gap: f64, shared: bool) -> Option<f64> {
     if gap > 2. * pad {
         return Some(pad);
     }
-    // Allow several single-precision spacings in the ordinary mesh.
-    // For smaller normalized gaps use a dyadic fraction strictly
-    // inside the gap. Rebuild when crossing a band threshold.
-    let thin = 8. * f32::EPSILON as f64;
+    // Keep several single-precision spacings on unit-scale charts.
+    // Four epsilons stay below the 1e-5 mm through-cut margin for
+    // spans up to 20 mm, even after an inward edit.
+    // Larger spans can still need a smaller dyadic band. Replay
+    // checks the actual signed areas independently of this heuristic.
+    let thin = 4. * f32::EPSILON as f64;
     shared.then(|| {
         if gap > 1.5 * thin {
             thin

@@ -1359,6 +1359,11 @@ pub enum FrozenError {
         /// Distance (mm) to the nearest candidate.
         distance: f64,
     },
+    /// A rebuilt trim has moved through the frozen graph grid.
+    InvertedTriangle {
+        /// Triangle in the frozen mesh that lost positive orientation.
+        triangle: usize,
+    },
     /// The Newton solve for a [`NodeRecipe::Boundary`] node failed to
     /// converge (tangent degenerate, singular system, or divergence): the
     /// two surfaces no longer intersect cleanly near the anchor.
@@ -1387,6 +1392,10 @@ impl std::fmt::Display for FrozenError {
                 f,
                 "no entity within matching tolerance of node {node}'s capture-time position \
                  (nearest at {distance:.3e} mm); node correspondence across the perturbation is lost"
+            ),
+            FrozenError::InvertedTriangle { triangle } => write!(
+                f,
+                "trimmed graph triangle {triangle} lost orientation, recapture the mesh at the new parameters"
             ),
             FrozenError::BoundarySolveFailed { node } => write!(
                 f,
@@ -3060,10 +3069,62 @@ fn evaluate_plan_impl(
         let (i, rim) = sample?;
         positions[i] = disk_mean(rim, &positions);
     }
+    if let Some(roof) = topo.trimmed_patch {
+        // Topological counts and nearest-entity matches can stay valid
+        // while a moving rim passes the frozen inset. Check the actual
+        // samples after all dependent rays have been reconstructed.
+        let slot = face_match
+            .iter()
+            .find_map(|(&slot, &id)| (id == roof).then_some(slot))
+            .ok_or(FrozenError::RecipeOutOfRange)?;
+        let face = &topo.faces[roof];
+        let surface = brep.geometry.surfaces[face.surface_index].as_ref();
+        check_graph_orientation(plan, &positions, slot, surface, face.orientation)?;
+    }
     Ok(FrozenMesh {
         positions,
         triangles: plan.triangles.clone(),
     })
+}
+
+// Only marked through-cut graphs have affine in-plane coordinates and
+// straight natural boundaries. Projecting onto the oriented corner
+// frame tests signed chart area without inverting a spline per point.
+// The roof slope and rigid placement do not affect the sign.
+fn check_graph_orientation(
+    plan: &FrozenPlan,
+    positions: &[Point3],
+    slot: u32,
+    surface: &dyn Surface,
+    orientation: Orientation,
+) -> Result<(), FrozenError> {
+    let ((u0, u1), (v0, v1)) = surface.domain();
+    let origin = surface.evaluate(Point2::new(u0, v0));
+    let du = surface.evaluate(Point2::new(u1, v0)) - origin;
+    let dv = surface.evaluate(Point2::new(u0, v1)) - origin;
+    let axis = if orientation == Orientation::Reversed {
+        dv.cross(du)
+    } else {
+        du.cross(dv)
+    };
+    if plan.triangle_faces.len() != plan.triangles.len() {
+        return Err(FrozenError::RecipeOutOfRange);
+    }
+    let point = |i: u32| {
+        positions.get(i as usize).copied().ok_or(FrozenError::RecipeOutOfRange)
+    };
+    for (triangle, &owner) in plan.triangle_faces.iter().enumerate() {
+        if owner != slot {
+            continue;
+        }
+        let [a, b, c] = plan.triangles[triangle];
+        let p = point(a)?;
+        let area = (point(b)? - p).cross(point(c)? - p).dot(axis);
+        if !area.is_finite() || area <= 0. {
+            return Err(FrozenError::InvertedTriangle { triangle });
+        }
+    }
+    Ok(())
 }
 
 /// Average the rim around a nearby point to limit roundoff after translation.

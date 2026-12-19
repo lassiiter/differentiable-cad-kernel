@@ -151,3 +151,30 @@ def test_narrow_clearance_keeps_wall_and_moving_rim_separate(bore):
     assert (dv[rim, 0]-1).abs().max() < 1e-10
     g, = torch.autograd.grad(v[rim, 0].mean()-v[wall, 0].mean(), t)
     assert abs(g[0]-1.) < 1e-10
+
+
+@pytest.mark.parametrize("bore", [False, True])
+@pytest.mark.parametrize("width", [12., 30.])
+def test_frozen_opening_replay_near_contact(bore, width):
+    m = dc.Model()
+    cx = m.param("cx", width-2.-3.1e-5)
+    stock = m.bicubic_block(width, 10, 8, [2.]*4)
+    tool = (m.cylinder(2., 30).translate(cx, 5., -5.) if bore
+            else m.cube(4., 4., 30).translate(cx-2, 3., -5.))
+    program = m.compile(stock.difference(tool).rotate(25., 0., -30.))
+    t, _, _, handle = sample(program)
+    edit = t.detach()+2e-5
+    v, f, n, attr, _, _ = program.forward_with_normals(
+        edit, circle_segments=24, mesh_dtype=t.dtype)
+    a, b, c = v[f.long()].unbind(1)
+    tri = torch.cross(b-a, c-a, dim=1)
+    assert ((tri[:, None]*n[attr.long()]).sum(-1) > 0).all()
+    for fn, reference in ((handle.evaluate_frozen_f64_bytes, v),
+                          (handle.evaluate_frozen_normals_f64_bytes, n)):
+        if width == 30.:
+            # The same chart inset is wider than the edited physical
+            # gap. A new mesh is valid, but this old plan would fold.
+            with pytest.raises(dc.DiffError, match="lost orientation.*recapture"):
+                fn(edit.tolist())
+        else:
+            torch.testing.assert_close(vectors(fn(edit.tolist())), reference, atol=1e-7, rtol=0.)

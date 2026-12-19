@@ -12,6 +12,7 @@ import dcad._dcad
 from validate_base_anchors import placement
 from validate_narrow_web import static
 from validate_three_bores import model
+from validate_staggered_motion import cases as placements, SEED
 
 
 def cases():
@@ -39,15 +40,18 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--binary", type=Path, default=Path("target/release/examples/inspect_square_pair"))
     parser.add_argument("--captures", action="store_true")
+    parser.add_argument("--reserved", action="store_true")
     args = parser.parse_args()
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
                   binary_hash=None if args.captures else hashlib.sha256(args.binary.read_bytes()).hexdigest(), rows=[])
+    if args.reserved:
+        report["seed"] = SEED
     with tempfile.TemporaryDirectory() as tmp:
-        for row in cases():
+        for row in placements(True) if args.reserved else cases():
             row["ok"] = captures(row) if args.captures else static(row, args.binary, Path(tmp)/"bore.step")
             report["rows"].append(row)
             args.output.write_text(json.dumps(report, allow_nan=False, indent=2)+"\n")
             if not row["ok"]:
-                print(row["axis"], row["station"], row["sign"], row.get("step_ok"), row.get("native_error", ""), flush=True)
+                print(row["x"][11:14], row.get("step_ok"), row.get("native_error", ""), flush=True)
     raise SystemExit(int(not all(r["ok"] for r in report["rows"])))

@@ -1561,15 +1561,25 @@ pub(crate) fn brep_boolean(
                 return Ok(None);
             };
 
-            if bbox::octant_misses_cylinder(solid_a, face_a, solid_b, face_b)
-                || bbox::octant_misses_cylinder(solid_b, face_b, solid_a, face_a)
-                || bbox::disk_misses_cylinder(solid_a, face_a, solid_b, face_b)
+            if bbox::disk_misses_cylinder(solid_a, face_a, solid_b, face_b)
                 || bbox::disk_misses_cylinder(solid_b, face_b, solid_a, face_a)
             {
                 return Ok(None);
             }
 
             let curve = match ssi::intersect_with_mode(surf_a.as_ref(), surf_b.as_ref(), ssi_mode) {
+                Err(ssi::SsiError::Uncertified {
+                    a: SurfaceKind::Sphere,
+                    b: SurfaceKind::Cylinder,
+                }) if bbox::octant_misses_cylinder(solid_a, face_a, solid_b, face_b) => {
+                    return Ok(None);
+                }
+                Err(ssi::SsiError::Uncertified {
+                    a: SurfaceKind::Cylinder,
+                    b: SurfaceKind::Sphere,
+                }) if bbox::octant_misses_cylinder(solid_b, face_b, solid_a, face_a) => {
+                    return Ok(None);
+                }
                 Err(ssi::SsiError::Uncertified {
                     a: SurfaceKind::Cylinder,
                     b: SurfaceKind::Cylinder,

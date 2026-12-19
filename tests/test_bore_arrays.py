@@ -42,3 +42,16 @@ def test_earliest_cut_motion_survives_later_holes(cols, rows, reverse):
 def test_last_cut_cannot_intersect_first():
     with pytest.raises(dc.CadBuildError, match="uncertified"):
         build(4, 3, first_overlap=True).capture([.75])
+
+
+def test_array_pose_carries_every_periodic_seam():
+    m = dc.Model()
+    angle = m.param("rz", 0.)
+    part = m.bicubic_block(12., 10., 8., [2.]*4)
+    for x, y in [(3., 2.5), (9., 2.5), (3., 7.5), (9., 7.5)]:
+        part = part.difference(m.cylinder(.75, 30.).translate(x, y, -5.))
+    handle = m.compile(part.rotate(0., 0., angle)).capture([0.])
+    points = np.frombuffer(handle.vertices_f64_bytes(), np.float64).reshape(-1, 3)
+    rate = np.frombuffer(handle.forward_velocities_bytes(0), np.float64).reshape(-1, 3)
+    expected = np.cross([0., 0., np.pi/180], points)
+    np.testing.assert_allclose(rate, expected, atol=1e-9, rtol=0.)

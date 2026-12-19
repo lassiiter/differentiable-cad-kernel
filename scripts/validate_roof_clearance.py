@@ -16,11 +16,12 @@ from validate_roof_cuts import check
 
 SIDES = ("right", "top", "left", "bottom")
 SEED = 871623
+CONFIRMATION = 364519
 
 
-def cases(reserved):
-    if reserved:
-        rng = random.Random(SEED)
+def cases(seed):
+    if seed is not None:
+        rng = random.Random(seed)
         for i in range(16):
             yield (SIDES[i % 4], 10 ** rng.uniform(math.log10(3e-5), math.log10(.5)),
                    [rng.uniform(6, 10), *(rng.uniform(-2, 2) for _ in range(4))],
@@ -56,14 +57,17 @@ def evaluate(row, path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
-    parser.add_argument("--reserved", action="store_true")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--reserved", action="store_true")
+    group.add_argument("--confirmation", action="store_true")
     args = parser.parse_args()
+    seed = CONFIRMATION if args.confirmation else SEED if args.reserved else None
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
                   occt=importlib.metadata.version("cadquery-ocp"),
-                  seed=SEED if args.reserved else None, rows=[])
+                  seed=seed, rows=[])
     with tempfile.TemporaryDirectory(dir=args.output.parent) as tmp:
-        for i, (side, gap, stock, r, offset, rx, rz) in enumerate(cases(args.reserved)):
+        for i, (side, gap, stock, r, offset, rx, rz) in enumerate(cases(seed)):
             cx = {"right": 12-r-gap, "left": r+gap}.get(side, 6+offset)
             cy = {"top": 10-r-gap, "bottom": r+gap}.get(side, 5+offset)
             for circle in (False, True):

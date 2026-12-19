@@ -396,6 +396,29 @@ pub(crate) fn edge_interior_samples(
         let map = grid.as_ref()?;
         Some(map.get(&f1).or_else(|| map.get(&f2)).copied().unwrap_or(0))
     });
+    // A world-anchored grid moves relative to the outside fillet when
+    // the part rotates. For the intact outer arc of a joined cap, use
+    // the same sag density but measure the steps from the shared ends.
+    #[cfg(feature = "joined-bore-study")]
+    let floor = floor.or_else(|| {
+        use vcad_kernel_topo::Orientation;
+        for (plane, wall, edge) in [(f1, f2, h), (f2, f1, t)] {
+            let cap = &topo.faces[plane];
+            let side = &topo.faces[wall];
+            if edge.loop_id == Some(cap.outer_loop)
+                && cap.inner_loops.len() == 1
+                && side.orientation == Orientation::Forward
+                && geom.surfaces[cap.surface_index].as_any().is::<Plane>()
+                && geom.surfaces[side.surface_index].as_any().is::<CylinderSurface>()
+                && crate::convex_ring::joined::root(topo, geom, cap.inner_loops[0]).is_some()
+            {
+                return Some(crate::canonical_arc::arc_segments(
+                    circle.radius, params.circle_segments_for_radius(circle.radius),
+                ));
+            }
+        }
+        None
+    });
     let mut pts = sample_arc_grid(circle, a, b, params, floor);
     if flip {
         pts.reverse();

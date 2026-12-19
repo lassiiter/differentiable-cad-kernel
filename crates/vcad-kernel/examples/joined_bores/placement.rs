@@ -181,3 +181,41 @@ fn pose_reuse_and_mixed_torque() {
     assert!(matches!(plan.place(&e, other), Err(Refusal::Layout)));
     assert_eq!(plan.pull_placed(&a, params, &f).unwrap(), g);
 }
+
+#[test]
+fn posed_stock_keeps_its_outer_arc_stations() {
+    for scope in ["one", "vertical"] {
+        let case: Case = serde_json::from_value(json!({
+            "scope":scope, "x":[12.,10.,8.,1.25,1.,5.,5.,0.,0.,1.,6.9,5.],
+            "path":"", "shift":[0.,0.,0.]
+        }))
+        .unwrap();
+        let p = replay::program(&case);
+        let mut other = replay::program(&case);
+        other.angles = [126., -31.];
+        other.shift = [2.75, -1.125, 3.25];
+        let pose = Placement {
+            angles: other.angles,
+            shift: other.shift,
+        };
+        let fresh = other.build(p.base).unwrap();
+        for n in [24, 48] {
+            let plan = p.capture(n).unwrap();
+            let e = plan.evaluate(&p, n, p.base).unwrap();
+            let moved = plan
+                .place(
+                    &e,
+                    Parameters {
+                        tools: p.base,
+                        pose,
+                    },
+                )
+                .unwrap();
+            let m = fresh.to_mesh(n);
+            assert_eq!(m.vertices.len(), moved.sample().mesh.vertices.len());
+            for (&x, &y) in m.vertices.iter().zip(&moved.sample().mesh.vertices) {
+                assert!((x - y).abs() < 2e-6);
+            }
+        }
+    }
+}

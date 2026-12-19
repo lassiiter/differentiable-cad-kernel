@@ -9,11 +9,9 @@ use vcad_kernel_math::{Point3, Vec3};
 use vcad_kernel_topo::{LoopId, Orientation, Topology};
 
 /// Match two equal chains of half-edges on distinct inward cylinders.
-/// Return the index of one of their junctions in the normalized CW ring.
-/// Decline if interpolation or edge splits changed the sample count.
-fn junction(t: &Topology, geom: &GeometryStore, ring: LoopId, inside: &[Point3]) -> Option<usize> {
-    let n = inside.len();
-    if n < 8 || !n.is_multiple_of(8) || t.loop_len(ring) != n {
+pub(crate) fn root(t: &Topology, geom: &GeometryStore, ring: LoopId) -> Option<Point3> {
+    let n = t.loop_len(ring);
+    if n < 8 || !n.is_multiple_of(8) {
         return None;
     }
     // Check the length of each wall only once. Traversing a wall for
@@ -40,8 +38,7 @@ fn junction(t: &Topology, geom: &GeometryStore, ring: LoopId, inside: &[Point3])
         }
     }
     let e = t.loop_half_edges(ring).nth(start)?;
-    let p = t.vertices[t.half_edges[e].origin].point;
-    inside.iter().position(|&q| q == p)
+    Some(t.vertices[t.half_edges[e].origin].point)
 }
 
 pub(crate) fn triangulate(
@@ -52,7 +49,11 @@ pub(crate) fn triangulate(
     (inner, inside): (&[XY], &[Point3]),
     reversed: bool,
 ) -> Option<TriangleMesh> {
-    let start = junction(t, geom, ring, inside)?;
+    if t.loop_len(ring) != inside.len() {
+        return None;
+    }
+    let p = root(t, geom, ring)?;
+    let start = inside.iter().position(|&q| q == p)?;
     // A large radius disparity can put the last cross edge past a
     // supporting tangent. Then keep a shorter pocket on both sides.
     let tris = [inside.len() / 8, 3 * inside.len() / 32]

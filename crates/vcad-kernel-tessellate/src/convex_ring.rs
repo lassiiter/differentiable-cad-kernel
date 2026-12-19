@@ -4,7 +4,7 @@
 //! Translations or changes in radii leave this ordering intact.
 
 #[cfg(feature = "joined-bore-study")]
-pub(super) mod joined;
+pub(crate) mod joined;
 
 use super::TriangleMesh;
 use vcad_kernel_math::Point3;

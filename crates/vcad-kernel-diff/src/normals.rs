@@ -13,7 +13,7 @@ use vcad_kernel_geom::{
     BilinearSurface, ConeSurface, CylinderSurface, Plane, SphereSurface, Surface, SurfaceKind,
     TangentFrame, TorusSurface,
 };
-use vcad_kernel_math::{Point3, Vec3};
+use vcad_kernel_math::{Point2, Point3, Vec3};
 use vcad_kernel_primitives::BRepSolid;
 use vcad_kernel_tessellate::frozen::{invert_uv, FrozenError, FrozenPlan};
 use vcad_kernel_topo::Orientation;
@@ -396,6 +396,27 @@ pub fn evaluate_corner_normals_at(
     corner_normals_at(brep, plan, positions, true)
 }
 
+/// Reuse the same 5-by-5 initial guesses as frozen::invert_uv for
+/// every sliding corner on a support. A new evaluation gets a new grid.
+#[derive(Default)]
+struct SplineProjection(BTreeMap<usize, Vec<(Point2, Point3)>>);
+
+impl SplineProjection {
+    fn uv(&mut self, index: usize, surface: &dyn Surface, x: &Point3) -> Result<Point2, DiffError> {
+        use std::collections::btree_map::Entry;
+        let domain = surface.domain();
+        let grid = match self.0.entry(index) {
+            Entry::Occupied(e) => e.into_mut(),
+            Entry::Vacant(e) => {
+                // Keep the dual evaluator's validation of rational weights.
+                crate::knot::data(surface)?;
+                e.insert(vcad_kernel_geom::surface_sample_grid(surface, domain, 4))
+            }
+        };
+        Ok(vcad_kernel_geom::invert_surface_point(surface, domain, x, None, grid, 1e-10).0)
+    }
+}
+
 fn corner_normals_at(
     brep: &BRepSolid,
     plan: &FrozenPlan,
@@ -407,6 +428,7 @@ fn corner_normals_at(
         clipped_faces(brep, plan, positions, &mut ci.faces)?;
     }
     let topo = &brep.topology;
+    let mut projection = SplineProjection::default();
     let mut normals = Vec::with_capacity(plan.corners.len());
     for (corner, &(node_idx, face_slot)) in plan.corners.iter().enumerate() {
         let face_id = *ci
@@ -419,8 +441,12 @@ fn corner_normals_at(
         let x = *positions
             .get(node_idx as usize)
             .ok_or(FrozenError::RecipeOutOfRange)?;
-        if let Some(Some(uv)) = plan.patch_uv.get(corner) {
-            let n = *surface.normal(*uv);
+        if surface.surface_type() == SurfaceKind::BSpline {
+            let uv = match plan.patch_uv.get(corner) {
+                Some(Some(uv)) => *uv,
+                _ => projection.uv(face.surface_index, surface, &x)?,
+            };
+            let n = *surface.normal(uv);
             normals.push(if reversed { -n } else { n });
             continue;
         }
@@ -501,6 +527,7 @@ pub fn evaluate_with_normals_pullback(
 
     let ci = checked_index(brep, plan)?;
     let topo = &brep.topology;
+    let mut projection = SplineProjection::default();
     let mut eff_mesh_grad = mesh_gradient.to_vec();
     let mut undefined_normals = std::collections::BTreeSet::new();
     let mut direct_cots: BTreeMap<usize, SurfaceCotangent> = BTreeMap::new();
@@ -524,19 +551,37 @@ pub fn evaluate_with_normals_pullback(
         let reversed = face.orientation == Orientation::Reversed;
         let x = plan.base_positions[node_idx as usize];
 
-        // Material coordinates are fixed on untrimmed panels. Transpose
-        // normalize(Su x Sv) once, then distribute to the local controls.
-        if let Some(Some(uv)) = plan.patch_uv.get(corner) {
+        // Transpose normalize(Su x Sv) once per corner, including the
+        // implicit coordinate motion of a sample sliding on the patch.
+        if kind == SurfaceKind::BSpline {
+            let fixed = plan.patch_uv.get(corner).copied().flatten();
+            let uv = match fixed {
+                Some(uv) => uv,
+                None => projection.uv(sidx, surface, &x)?,
+            };
             let (grid, rational) = crate::knot::data(surface)?;
             let bs = grid.as_ref();
-            let (p, su, sv, ..) = match rational {
+            let (p, su, sv, suu, suv, svv) = match rational {
                 Some(n) => n.eval_derivs(uv.x, uv.y),
                 None => bs.eval_derivs(uv.x, uv.y),
             };
             if let Some(frame) = TangentFrame::new(su, sv) {
                 let sign = if reversed { -1.0 } else { 1.0 };
                 let (gu, gv) = frame.normal_pullback(wn * sign);
+                // du,dv = frame.rates(dx - dS). The adjoint of dx goes
+                // to the mesh and its negative to the fixed-UV surface
+                // position, in addition to the two tangent adjoints.
+                let gx = if fixed.is_none() {
+                    let qu = gu.dot(suu) + gv.dot(suv);
+                    let qv = gu.dot(suv) + gv.dot(svv);
+                    let g = frame.reciprocal_u * qu + frame.reciprocal_v * qv;
+                    eff_mesh_grad[node_idx as usize] += g;
+                    g
+                } else {
+                    zero
+                };
                 let cot = direct_cots.entry(sidx).or_default();
+                cot.translate -= gx;
                 for (key, seed) in crate::knot::unit_seeds(bs, uv.x, uv.y) {
                     if crate::knot::normal_break(bs, uv.x, uv.y, seed) {
                         // Defer rejection to contraction, when the active seeds are known.
@@ -546,9 +591,11 @@ pub fn evaluate_with_normals_pullback(
                     let DualSurface::BSpline(moving) = lift_surface(surface, &[seed])? else {
                         return Err(DiffError::DowncastFailed(kind));
                     };
-                    let (_, u, v, ..) = moving.eval_derivs(uv.x, uv.y);
-                    let dual = |x: tang::Vec3<tang::Dual<f64>>| Vec3::new(x.x.dual, x.y.dual, x.z.dual);
-                    *cot.bspline_knots.entry(key).or_default() += gu.dot(dual(u)) + gv.dot(dual(v));
+                    let (point, u, v, ..) = moving.eval_derivs(uv.x, uv.y);
+                    let dual = |x: DVec3| Vec3::new(x.x.dual, x.y.dual, x.z.dual);
+                    let dp = Vec3::new(point.x.dual, point.y.dual, point.z.dual);
+                    *cot.bspline_knots.entry(key).or_default() +=
+                        gu.dot(dual(u)) + gv.dot(dual(v)) - gx.dot(dp);
                 }
                 let partials = bs.basis_with_partials(uv.x, uv.y);
                 if let Some(r) = rational {
@@ -568,15 +615,15 @@ pub fn evaluate_with_normals_pullback(
                     for (i, b, du, dv) in partials {
                         let cp = &r.control_points[i];
                         let f = b / w;
-                        let grad = (gu * (du - f * wu) + gv * (dv - f * wv)) / w;
+                        let grad = (gu * (du - f * wu) + gv * (dv - f * wv)) / w - gx * f;
                         *cot.bspline_cps.entry(i).or_insert(zero) += grad * (cp.weight / scale);
                         *cot.nurbs_weights.entry(i).or_default() +=
                             (grad.dot(cp.point - p) - f * (gu.dot(su) + gv.dot(sv))) / scale;
                     }
                     continue;
                 }
-                for (idx, _, du, dv) in partials {
-                    *cot.bspline_cps.entry(idx).or_insert(zero) += gu * du + gv * dv;
+                for (idx, b, du, dv) in partials {
+                    *cot.bspline_cps.entry(idx).or_insert(zero) += gu * du + gv * dv - gx * b;
                 }
             }
             continue;
@@ -656,46 +703,6 @@ pub fn evaluate_with_normals_pullback(
                         }
                     }
                     cot.bilinear_corners[c as usize] += g;
-                }
-            }
-            SurfaceKind::BSpline => {
-                let (grid, rational) = crate::knot::data(surface)?;
-                let bs = grid.as_ref();
-                let uv = invert_uv(surface, &x)?;
-                for (key, seed) in crate::knot::unit_seeds(bs, uv.x, uv.y) {
-                    if crate::knot::normal_break(bs, uv.x, uv.y, seed) {
-                        // Defer rejection to contraction, when the active seeds are known.
-                        undefined_normals.insert((sidx, key.0, key.1));
-                        continue;
-                    }
-                    let (_, dn) = normal(&[seed], zero)?;
-                    *cot.bspline_knots.entry(key).or_default() += wn.dot(dn);
-                }
-                for cp_idx in bs.active_control_point_indices(uv.x, uv.y) {
-                    if rational.is_some() {
-                        let seed = SurfaceSeed::NurbsWeight {
-                            index: cp_idx,
-                            rate: 1.,
-                        };
-                        let (_, dn) = normal(&[seed], zero)?;
-                        *cot.nurbs_weights.entry(cp_idx).or_default() += wn.dot(dn);
-                    }
-                    let mut g = Vec3::new(0.0, 0.0, 0.0);
-                    for (ax_i, &ax) in axes.iter().enumerate() {
-                        let seed = [SurfaceSeed::BSplineControlPoint {
-                            index: cp_idx,
-                            velocity: ax,
-                        }];
-                        let (_, dn) = normal(&seed, zero)?;
-                        match ax_i {
-                            0 => g.x = wn.dot(dn),
-                            1 => g.y = wn.dot(dn),
-                            _ => g.z = wn.dot(dn),
-                        }
-                    }
-                    *cot.bspline_cps
-                        .entry(cp_idx)
-                        .or_insert_with(|| Vec3::new(0.0, 0.0, 0.0)) += g;
                 }
             }
             _ => {}

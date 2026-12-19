@@ -477,3 +477,30 @@ fn parameter_units_preserve_bicubic_roof_motion() {
         }
     }
 }
+
+#[test]
+fn projected_normals_transpose_weight_pole_and_knot_motion() {
+    for multi in [false, true] {
+        let b = build(multi, 0., 1.);
+        let s = motion(multi, 1.).velocity;
+        let mut plan = capture_plan(&b, &TessellationParams::from_segments(12)).unwrap();
+        // Evaluate every corner by projection, keeping the position
+        // recipes unchanged. The position and surface contributions
+        // must cancel any spurious drift of the material coordinates.
+        assert!(plan.patch_uv.iter().any(Option::is_some));
+        plan.patch_uv.clear();
+        let mesh = evaluate_with_sensitivity(&b, &plan, &s).unwrap();
+        let (_, dn) = evaluate_corner_normals_with_sensitivity(&b, &plan, &mesh, &s).unwrap();
+        let w: Vec<_> = (0..dn.len())
+            .map(|i| Vec3::new((i as f64).sin(), 0.3, -0.7))
+            .collect();
+        let forward: f64 = dn.iter().zip(&w).map(|(v, g)| v.dot(*g)).sum();
+        let zeros = vec![Vec3::zeros(); plan.nodes.len()];
+        let pb = evaluate_with_normals_pullback(&b, &plan, &zeros, &w).unwrap();
+        let reverse = pb.contract_checked(&s).unwrap();
+        assert!(
+            forward.abs() > 1e-5 && (forward - reverse).abs() < 1e-8,
+            "multi={multi} {forward} {reverse}"
+        );
+    }
+}

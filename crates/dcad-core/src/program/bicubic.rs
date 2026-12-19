@@ -454,6 +454,16 @@ mod tests {
                 seam += usize::from(t.half_edges[twin].loop_id == Some(wall.outer_loop));
             }
             assert_eq!(seam, 2);
+            use vcad_kernel_tessellate::{
+                tessellate_brep_with, tessellate_solid, TessellationParams,
+            };
+            let params = TessellationParams::from_segments(24);
+            let mesh = tessellate_brep_with(&result, params);
+            let plain = tessellate_solid(&result, &params);
+            assert_eq!(mesh.indices, plain.indices);
+            assert_eq!(mesh.vertices, plain.vertices);
+            assert!(mesh.boundary_edges().is_empty());
+            assert!(mesh.non_manifold_edges().is_empty());
             let mut count = None;
             for lift in [0., 1e-5, -1e-5] {
                 let cap = Capture::new(program.clone(), vec![lift, 1.5, 2.], 24, 2, None).unwrap();

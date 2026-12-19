@@ -663,11 +663,23 @@ pub fn tessellate_solid(brep: &BRepSolid, params: &TessellationParams) -> Triang
     let mut mesh = TriangleMesh::new();
     let mut interiors = Vec::new();
     for face_id in brep.topology.solid_faces(brep.solid_id) {
-        let face_mesh =
+        let mut face_mesh =
             solid_inset_grid(brep, face_id, params, mesh.num_vertices(), &mut interiors)
                 .unwrap_or_else(|| {
                     tessellate_face(&brep.topology, &brep.geometry, face_id, params)
                 });
+
+        // Match the display mesh on multi-opening graph blocks.
+        // The extra cap centroids are internal to the bottom plane
+        // and must never replace rim stations in a frozen capture.
+        if brep.topology.trimmed_patch.is_some() {
+            let face = &brep.topology.faces[face_id];
+            if face.inner_loops.len() > 1
+                && brep.geometry.surfaces[face.surface_index].surface_type() == SurfaceKind::Plane
+            {
+                refine_cap_interior(&mut face_mesh, params.circle_segments);
+            }
+        }
 
         // Validate face mesh before merge
         #[cfg(debug_assertions)]

@@ -59,8 +59,10 @@ block with a bicubic Bézier roof. Each entry changes an interior control
 height relative to the rim. The four roof edges remain straight. The
 [worked example](docs/results/bicubic-block.md#authoring) differentiates
 mesh volume and exports an edited STEP solid. The [validation report](docs/results/bicubic-block.md#boundary-repair-and-verification)
-covers gradients, normals and STEP reimport. Some [through cuts](docs/results/bicubic-block.md#follow-up-on-curved-through-cuts)
-still require numerical probes and can fail near the clearance limit.
+covers gradients, normals and STEP reimport. For a square or circular hole, see
+[through-cut derivatives](docs/results/roof-cuts.md#using-a-through-cut).
+The tool must stay aligned and clear the control hull. On steep roofs
+check the [outer edge triangles](docs/results/roof-cuts.md#wider-shape-range).
 
 ## Historical benchmarks
 

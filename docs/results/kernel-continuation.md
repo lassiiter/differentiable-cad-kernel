@@ -3,7 +3,7 @@
 Resume on `codex/kernel-development` based on `61c2fb0c`. Check the latest
 remote branch, local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.9 matrix](../kernel-targets.md) and the latest results. Keep all
+the [v1.10 matrix](../kernel-targets.md) and the latest results. Keep all
 checkpoints on the dedicated branch until the owner authorizes a merge.
 
 ## Verified work
@@ -72,28 +72,24 @@ checkpoints on the dedicated branch until the owner authorizes a merge.
   ignored and five Python tests require CUDA and nvdiffrast. The STEP
   timing increase in one batch remains unresolved. Treat all published
   cases as regression inputs.
+- [Round 10](roof-cuts.md), kernel `6275a6d6`, validation `56309cc4`.
+  Added support provenance and fixed square normal motion and circular
+  rim rotation. Passed all 12 clearance calls without probes, 4/4
+  development and 16/16 reserved cuts and all 40 STEP imports. All
+  [35 reports](roof-cuts/regressions.json) matched. Rust passed 1,140
+  with four ignored. Python passed 137 with five CUDA and nvdiffrast
+  skips. See [commands](roof-cuts.md#reproduce). Wider-range stress
+  found outer boundary disagreements on 10 of 32 cuts.
 
 ## Next milestone
 
-Carry analytical motion through rectangular and circular through cuts
-in polynomial roofs. Start with the [clearance failure](bicubic-block.md#follow-up-on-curved-through-cuts).
-Run `python scripts/probe_bicubic_cuts.py target/clearance.json --clearance`.
-At 24 and 48 segments all six original builds and transfers worked,
-but four of twelve backward calls failed on the neighboring 1e-4 probe.
-
-1. Audit `vcad-kernel-booleans/src/roof.rs`, `roof/bore.rs` and
-   `dcad-core/src/seed.rs`. The Boolean output inherits a spline but
-   the generic identity matcher omits splines. Rectangular cut walls
-   have their own frames. Check the implicit constraints and rim
-   velocities as well as the support seeds. Preserve clearance and
-   ambiguous provenance guards.
-2. Freeze a new generator and acceptance gates before implementation.
-   Validate offset tool centers, independent lifts, pose and edits.
-   Require zero local probes on supported stable cases and accurate
-   gradients on all 12 clearance calls. Compare positions and split
-   normals to fresh and frozen differences. Validate STEP, cost and
-   failure behavior around contact. Use the v1.9 matrix.
-3. Run the prior block checks and `bash scripts/recheck_kernel.sh` with
-   a fresh output directory. Later priorities include general curved
-   cuts, rational and joined patches, deep histories and inverse recovery
-   of several parameters. Parity with other kernels remains unverified.
+Reduce the cost of the split normal reverse pass for sliding samples.
+The [cost table](roof-cuts.md#cost-of-the-motion-repair) records about
+160 ms per square and 3.9 seconds per circular trim at 48 segments.
+Use the [protocol](../kernel-targets.md#sliding-normal-performance-protocol)
+frozen in `ca9768c4`. Transpose the projection through the reciprocal
+tangent frame, compare to forward motion of rational knots, weights
+and poles and rerun the 35 earlier reports. Keep all motion gates
+and the new confirmation seed. Next examine [steep outer boundaries](roof-cuts.md#wider-shape-range).
+General curved Booleans, joined patches, multi-parameter recovery,
+deep histories, GPU checks and external parity remain open.

@@ -12,8 +12,10 @@ pub(super) fn bore_walls(solid: &BRepSolid) -> Vec<usize> {
     let t = &solid.topology;
     let holes = match t.faces.len() {
         7 => 1,
-        8 | 11 if t.trimmed_patch.is_some() => 2,
-        9 if t.trimmed_patch.is_some() => 3,
+        // A square plus a bore has eleven faces, as do five
+        // independent cylinders. Only the square has linear stations.
+        11 if t.trimmed_patch.is_some() && !t.trim_stations.is_empty() => 2,
+        n if n >= 8 && t.trimmed_patch.is_some() && t.trim_stations.is_empty() => n - 6,
         _ => return Vec::new(),
     };
     let Some(roof) = t.faces.values().find(|f| {
@@ -81,19 +83,14 @@ pub(super) fn derivatives(
     let previous_bores = bore_walls(stock);
     let (bore, holes) = match (base.len(), surfaces.len(), tool.topology.faces.len()) {
         (6, 7, 3) if bore_walls(result) == [6] => (true, 1),
-        (7, 8, 3)
-            if previous_bores == [6]
-                && bore_walls(result) == [6, 7]
-                && t.trim_stations.is_empty() =>
+        (prev, next, 3)
+            if prev >= 7
+                && next == prev + 1
+                && t.trim_stations.is_empty()
+                && previous_bores.iter().copied().eq(6..prev)
+                && bore_walls(result).into_iter().eq(6..next) =>
         {
-            (true, 2)
-        }
-        (8, 9, 3)
-            if previous_bores == [6, 7]
-                && bore_walls(result) == [6, 7, 8]
-                && t.trim_stations.is_empty() =>
-        {
-            (true, 3)
+            (true, next - 6)
         }
         (6, 10, 6) if !t.trim_stations.is_empty() => (false, 1),
         (10, 14, 6)

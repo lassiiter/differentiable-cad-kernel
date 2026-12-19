@@ -192,23 +192,35 @@ fn orient_strip(
         .collect();
     let axis =
         (points[1] - points[0]).cross(points[3] - points[0]) * if reversed { -1. } else { 1. };
-    let valid = |[a, b, c]: [u32; 3]| {
+    let quality = |[a, b, c]: [u32; 3]| {
         let ids = [a as usize, b as usize, c as usize];
         let [a, b, c] = ids.map(|i| points[i]);
         let rounded =
             |p: Point3| Point3::new(p.x as f32 as f64, p.y as f32 as f64, p.z as f32 as f64);
         let check = |x: Point3, y: Point3, z: Point3| {
             let n = (y - x).cross(z - x);
-            n.dot(axis) > 0. && ids.iter().all(|&i| n.dot(normal[i]) > 0.)
+            if n.dot(axis) <= 0. || !n.norm_squared().is_finite() {
+                return -1.;
+            }
+            let agreement = ids
+                .iter()
+                .map(|&i| n.dot(normal[i]))
+                .fold(f64::INFINITY, f64::min);
+            agreement / n.norm()
         };
-        check(a, b, c) && check(rounded(a), rounded(b), rounded(c))
+        check(a, b, c).min(check(rounded(a), rounded(b), rounded(c)))
     };
     let tris = mesh.indices.as_chunks_mut::<3>().0;
     for i in 0..tris.len() {
-        if valid(tris[i]) {
+        // A nearly tangent triangle can invert on the next edit even
+        // when the chart area is positive. Prefer a diagonal that keeps
+        // both triangles within 60 degrees of all corner normals.
+        let original = quality(tris[i]);
+        if original >= 0.5 {
             continue;
         }
-        let mut repaired = false;
+        let mut best = None;
+        let mut score = original.max(0.);
         for k in 0..3 {
             let [a, b, c] = [0, 1, 2].map(|j| tris[i][(k + j) % 3]);
             let Some((j, d)) = tris.iter().enumerate().find_map(|(j, t)| {
@@ -218,14 +230,17 @@ fn orient_strip(
             }) else {
                 continue;
             };
-            if valid([a, d, c]) && valid([b, c, d]) {
-                tris[i] = [a, d, c];
-                tris[j] = [b, c, d];
-                repaired = true;
-                break;
+            let pair = [[a, d, c], [b, c, d]];
+            let candidate = quality(pair[0]).min(quality(pair[1]));
+            if candidate > score {
+                score = candidate;
+                best = Some((j, pair));
             }
         }
-        if !repaired {
+        if let Some((j, pair)) = best {
+            tris[i] = pair[0];
+            tris[j] = pair[1];
+        } else if original <= 0. {
             return None;
         }
     }

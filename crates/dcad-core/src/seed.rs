@@ -35,7 +35,7 @@ use vcad_kernel_geom::{
     ConeSurface, CylinderSurface, Plane, SphereSurface, Surface, SurfaceKind, TorusSurface,
 };
 use vcad_kernel_math::{Dir3, Point3, Transform, Vec3};
-use vcad_kernel_primitives::BRepSolid;
+use vcad_kernel_primitives::{AxialTorus, BRepSolid};
 
 use crate::error::CoreError;
 use crate::expr::eval_vec3_dual;
@@ -1364,6 +1364,16 @@ fn synthesize_param_analytical(
                     .map(|f| f.surface_index)
                     .collect();
 
+                // Subtraction reverses the axial cap. Undo exactly that frame
+                // change for the tool lookup. Its origin velocity and angular
+                // velocity are unchanged by a constant local half turn.
+                let tool_cap = if matches!(node, NodeOp::Difference { .. }) {
+                    AxialTorus::from_solid(&brep.topology, &brep.geometry).map(|(chart, _, cap)| {
+                        (brep.topology.faces[cap].surface_index, chart.opposite_cap())
+                    })
+                } else {
+                    None
+                };
                 let mut out = vec![SurfDeriv::default(); brep.geometry.surfaces.len()];
                 let mut ok = true;
                 for &sidx in &live_surfaces {
@@ -1386,8 +1396,12 @@ fn synthesize_param_analytical(
                     if !ok {
                         break;
                     }
+                    let tool_surface: &dyn Surface = match &tool_cap {
+                        Some((cap_idx, original)) if *cap_idx == sidx => original,
+                        _ => c_surf,
+                    };
                     for (sb, b_surf) in b_brep.geometry.surfaces.iter().enumerate() {
-                        if surfaces_identical(c_surf, b_surf.as_ref()) {
+                        if surfaces_identical(tool_surface, b_surf.as_ref()) {
                             let cand = b_derivs.map_or_else(SurfDeriv::default, |d| d[sb].clone());
                             match chosen {
                                 None => chosen = Some(cand),
@@ -1737,7 +1751,7 @@ fn synthesize_param_analytical(
             // A relative tilt needs a different intersection curve even at first order.
             let t = &out_brep.topology;
             if let Some((chart, wall, cap)) =
-                vcad_kernel_primitives::AxialTorus::from_solid(t, &out_brep.geometry)
+                AxialTorus::from_solid(t, &out_brep.geometry)
             {
                 let dw = d[t.faces[wall].surface_index].omega;
                 let dc = d[t.faces[cap].surface_index].omega;

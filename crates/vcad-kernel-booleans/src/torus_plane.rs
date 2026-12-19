@@ -1,4 +1,4 @@
-//! Recognize an axial half-space intersection only when all other planes
+//! Recognize an axial half-space cut only when all other planes
 //! strictly contain the complete torus and the tool is a convex polyhedron.
 
 use crate::{bbox::torus_extent, BooleanOp};
@@ -7,12 +7,9 @@ use vcad_kernel_primitives::{AxialTorus, BRepSolid};
 use vcad_kernel_topo::Orientation;
 
 pub(super) fn apply(a: &BRepSolid, b: &BRepSolid, op: BooleanOp) -> Option<BRepSolid> {
-    if op != BooleanOp::Intersection {
-        return None;
-    }
-    let (ring, block) = match (a.topology.faces.len(), b.topology.faces.len()) {
-        (1, 6) => (a, b),
-        (6, 1) => (b, a),
+    let (ring, block) = match (op, a.topology.faces.len(), b.topology.faces.len()) {
+        (BooleanOp::Intersection | BooleanOp::Difference, 1, 6) => (a, b),
+        (BooleanOp::Intersection, 6, 1) => (b, a),
         _ => return None,
     };
     let t = &ring.topology;
@@ -69,5 +66,12 @@ pub(super) fn apply(a: &BRepSolid, b: &BRepSolid, op: BooleanOp) -> Option<BRepS
         }
         section = Some(AxialTorus::new(wall, plane)?);
     }
-    Some(section?.build())
+    let section = section?;
+    // Only after verifying the other five half-spaces can we complement
+    // the one active half-space without retaining extra parts of the torus.
+    if op == BooleanOp::Difference {
+        Some(AxialTorus::new(wall, &section.opposite_cap())?.build())
+    } else {
+        Some(section.build())
+    }
 }

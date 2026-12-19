@@ -56,6 +56,17 @@ impl<'a> AxialTorus<'a> {
         Some((chart, wall, cap))
     }
 
+    /// Opposite side of this section. Preserve the tool origin and u axis
+    /// so applying this operation twice recovers the exact source frame.
+    pub fn opposite_cap(self) -> Plane {
+        Plane {
+            origin: self.cap.origin,
+            x_dir: self.cap.x_dir,
+            y_dir: -self.cap.y_dir,
+            normal_dir: -self.cap.normal_dir,
+        }
+    }
+
     /// Circle center on the torus axis, independent of the plane's UV origin.
     pub fn center(self) -> Point3 {
         self.wall.center + self.height * *self.cap.normal_dir.as_ref()

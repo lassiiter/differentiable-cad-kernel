@@ -97,7 +97,7 @@ def test_torus_plane_cut_needs_certified_trim(angle, op, reverse):
     a, b = (box, torus) if reverse else (torus, box)
     result = a - b if op == "difference" else getattr(a, op)(b)
     program = model.compile(result)
-    if angle == 0 and op == "intersection":
+    if angle == 0 and (op == "intersection" or (op == "difference" and not reverse)):
         v, f, meta = program.forward(program.initial_theta(), circle_segments=32)
         assert meta.all_analytic and meta.census["torus"] == meta.census["plane"] == 1
         a, b, c = v[f.long()].unbind(1)
@@ -143,19 +143,23 @@ def test_axial_torus_lower_cap(height, tmp_path):
     assert shape.Volume(1e-9) == pytest.approx(exact, rel=1e-6)
 
 
-def test_axial_torus_rejects_slab():
+@pytest.mark.parametrize("subtract", [False, True])
+def test_axial_torus_rejects_slab(subtract):
     m = dc.Model()
     slab = m.cube(30, 30, 2).translate(-15, -15, -1)
-    p = m.compile(slab.intersection(m.torus(5, 2)))
+    ring = m.torus(5, 2)
+    p = m.compile(ring - slab if subtract else slab.intersection(ring))
     with pytest.raises(dc.CadBuildError, match="uncertified"):
         p.forward(p.initial_theta())
 
 
-def test_axial_torus_rejects_relative_tilt_derivative():
+@pytest.mark.parametrize("subtract", [False, True])
+def test_axial_torus_rejects_relative_tilt_derivative(subtract):
     m = dc.Model()
     angle = m.param("tilt", 0.)
     tool = m.cube(30, 30, 20).translate(-15, -15, -20).rotate(angle, 0, 0)
-    p = m.compile(m.torus(5, 2).intersection(tool))
+    ring = m.torus(5, 2)
+    p = m.compile(ring - tool if subtract else ring.intersection(tool))
     v, _, meta = p.forward(p.initial_theta(requires_grad=True), retain_handle=True)
     with pytest.raises(dc.DiffError, match="tilts the cutting plane"):
         meta.handle.forward_velocities_bytes(0, 1e-6)
@@ -191,3 +195,36 @@ def test_axial_torus_moving_wall_and_stale_signature():
     moved[1] = -3.
     with pytest.raises(dc.TopologyChangedError):
         p.forward(moved, circle_segments=24, expected_signature=meta.signature)
+
+
+@pytest.mark.parametrize("above", [False, True])
+def test_axial_difference_tool_motion_and_edit(above, tmp_path):
+    cq = pytest.importorskip("cadquery")
+    m = dc.Model()
+    z = m.param("z", 0.5)
+    tool = m.cube(30, 30, 20).translate(-11, -12, z if above else z-20)
+    p = m.compile(m.torus(5, 2) - tool)
+    theta = p.initial_theta(dtype=torch.float64, requires_grad=True)
+    v, f, meta = p.forward(theta, circle_segments=64, mesh_dtype=torch.float64)
+    a, b, c = v[f.long()].unbind(1)
+    volume = (a * torch.cross(b, c, dim=1)).sum() / 6
+    grad, = torch.autograd.grad(volume, theta)
+    sign = 1 if above else -1
+    assert grad.item() == pytest.approx(sign * 20 * math.pi * math.sqrt(3.75), rel=0.005)
+
+    # Switch short and long arcs without passing through a topological event.
+    edit = theta.detach().new_tensor([-1.])
+    p.forward(edit, circle_segments=64, expected_signature=meta.signature)
+    path = p.export_step(edit, tmp_path / "edited.step")
+    shape = cq.importers.importStep(str(path)).val()
+    assert shape.isValid() and len(shape.Solids()) == 1
+    h = sign * edit.item()
+    exact = 10 * math.pi * (4 * math.acos(-h/2) + h * math.sqrt(4-h*h))
+    assert shape.Volume(1e-9) == pytest.approx(exact, rel=1e-6)
+    cap, = (face for face in shape.Faces() if face.geomType() == "PLANE")
+    assert cap.normalAt().z == pytest.approx(sign)
+    assert cap.Center().z == pytest.approx(edit.item())
+
+    # Moving the tool past the torus removes both rims.
+    with pytest.raises(dc.TopologyChangedError):
+        p.forward(edit.new_tensor([3.*sign]), circle_segments=64, expected_signature=meta.signature)

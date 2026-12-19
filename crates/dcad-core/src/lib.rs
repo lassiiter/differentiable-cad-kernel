@@ -209,6 +209,32 @@ mod tests {
     }
 
     #[test]
+    fn axial_torus_subtraction_tracks_the_tool_without_local_probes() {
+        let c = Expr::constant;
+        let p = Expr::param;
+        let program = Arc::new(Program::from_spec(ProgramSpec {
+            num_params: 4,
+            param_names: ["major", "tube", "offset", "pose"].map(String::from).to_vec(),
+            nodes: vec![
+                NodeOp::Torus { major_radius: p(0), minor_radius: p(1), segments: 32 },
+                NodeOp::Cube { sx: c(30.), sy: c(30.), sz: c(20.) },
+                NodeOp::Translate { target: 1, x: c(-12.), y: c(-13.), z: p(2) },
+                NodeOp::Rotate { target: 0, x_deg: p(3), y_deg: c(11.), z_deg: c(7.) },
+                NodeOp::Rotate { target: 2, x_deg: p(3), y_deg: c(11.), z_deg: c(7.) },
+                NodeOp::Difference { a: 3, b: 4 },
+            ],
+            output: 5,
+        }).unwrap());
+        for z in [-21., -19., -1., 1.] {
+            let x = vec![5., 2., z, 34.];
+            let cap = Capture::new(Arc::clone(&program), x, 32, 2, None).unwrap();
+            let stats = cap.analytical_seeding_stats(1e-6).unwrap();
+            assert_eq!(stats.boolean_provenance_steps, 4, "{stats:?}");
+            assert_eq!(stats.local_probe_steps, 0, "{stats:?}");
+        }
+    }
+
+    #[test]
     fn bore_seam_and_trim_follow_distinct_rotations() {
         let c = Expr::constant;
         let p = Expr::param;

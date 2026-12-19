@@ -169,6 +169,41 @@ mod tests {
     }
 
     #[test]
+    fn single_bore_rows_survive_nonplanar_roof_edits() {
+        use vcad_kernel::Solid;
+        use vcad_kernel_tessellate::{
+            frozen::capture_plan, tessellate_brep_with, tessellate_solid, TessellationParams,
+        };
+
+        let tool = Solid::cylinder(1.5, 30., 32).translate(3., 5., -5.);
+        for count in [24, 48] {
+            for rows in [1, 2, 4] {
+                let mut reference = None;
+                for lift in [0., -1e-5, 1e-5, 2.] {
+                    let stock = super::build(0, [12., 10., 8.], [lift, 0., 0., 0.]).unwrap();
+                    let cut = stock.difference(&tool);
+                    let b = cut.as_brep().unwrap();
+                    let mut params = TessellationParams::from_segments(count);
+                    params.height_segments = rows;
+                    let plan = capture_plan(b, &params).unwrap();
+                    let rim = b.topology.faces[b.topology.trimmed_patch.unwrap()].inner_loops[0];
+                    let samples = plan.base_positions.iter().filter(|p| {
+                        ((p.x - 3.).hypot(p.y - 5.) - 1.5).abs() < 1e-10
+                    });
+                    assert_eq!(samples.count(), (rows as usize + 1) * b.topology.loop_len(rim));
+                    for mesh in [tessellate_solid(b, &params), tessellate_brep_with(b, params)] {
+                        assert!(mesh.boundary_edges().is_empty());
+                        assert!(mesh.non_manifold_edges().is_empty());
+                        assert_eq!(mesh.num_vertices(), plan.nodes.len());
+                        let indices = reference.get_or_insert_with(|| mesh.indices.clone());
+                        assert_eq!(&mesh.indices, indices);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn narrow_through_cut_preserves_separate_vertices_in_both_meshes() {
         use vcad_kernel::Solid;
         use vcad_kernel_tessellate::{

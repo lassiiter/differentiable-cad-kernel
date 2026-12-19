@@ -4909,6 +4909,18 @@ fn cylindrical_face_grid(
                 verts.rotate_left(i);
             }
         }
+        // The graph cutter pairs every roof station with the same
+        // generator on the base, even when this is the only opening.
+        // Limit the curved-rail rule to the wall owning the entire rim.
+        let graph_bore = topo.trimmed_patch.is_some_and(|roof| {
+            topo.faces[roof].inner_loops.iter().any(|&rim| {
+                topo.loop_half_edges(rim).all(|edge| {
+                    topo.half_edges[edge].twin.is_some_and(|twin| {
+                        topo.half_edges[twin].loop_id == Some(face.outer_loop)
+                    })
+                })
+            })
+        });
         if let Some(mesh) = tessellate_ruled_two_chain(
             cyl,
             &verts,
@@ -4916,7 +4928,7 @@ fn cylindrical_face_grid(
             target_segments,
             params.height_segments,
             topo.partial_turn.is_some(),
-            topo.trimmed_patch.is_some_and(|id| topo.faces[id].inner_loops.len() > 1),
+            graph_bore,
             precise.as_deref_mut(),
             // Clipped turns retain moving angular stations on their
             // rails. Interior columns must follow both endpoints, as
@@ -5537,7 +5549,7 @@ fn tessellate_ruled_two_chain(
     target_segments: u32,
     height_rows: u32,
     aligned_columns: bool,
-    paired_graph: bool,
+    graph_bore: bool,
     precise: Option<&mut Vec<Point3>>,
     rulings: Option<&mut Vec<Ruling>>,
 ) -> Option<TriangleMesh> {
@@ -5823,10 +5835,10 @@ fn tessellate_ruled_two_chain(
     if rows > 1
         && pts_a.len() == pts_b.len()
         && chain_a.len() == chain_b.len()
-        // A periodic wall in the multi-opening grid has matching
+        // A periodic wall in a trimmed graph has matching
         // generators even on a curved roof. Interpolate both moving
         // endpoints so the row count survives edits through zero lift.
-        && (paired_graph || (flat(&chain_a) && flat(&chain_b)))
+        && (graph_bore || (flat(&chain_a) && flat(&chain_b)))
         && chain_a
             .iter()
             .zip(chain_b.iter())

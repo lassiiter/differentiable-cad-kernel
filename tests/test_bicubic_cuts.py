@@ -399,3 +399,35 @@ def test_close_bore_diagonals_keep_orientation_and_pose(r1, r2, gap, edit, rever
         normals = vectors(meta.handle.evaluate_frozen_normals_f64_bytes(u.tolist()))
         torch.testing.assert_close(pos, v, rtol=0., atol=1e-7)
         torch.testing.assert_close(normals, n, rtol=0., atol=1e-7)
+
+
+@pytest.mark.parametrize("rows", [1, 2, 4])
+def test_single_bore_wall_motion_at_zero_lift(rows):
+    m = dc.Model()
+    lift = m.param("lift", 0.)
+    stock = m.bicubic_block(12., 10., 8., [0., lift, 0., 0.])
+    tool = m.cylinder(1.8, 30.).translate(6.1, 4.8, -5.)
+    p = m.compile(stock.difference(tool).rotate(24., 0., 0.).rotate(0., 0., -37.))
+    t = p.initial_theta(dtype=torch.float64, requires_grad=True)
+
+    def capture(x):
+        return p.forward_with_normals(x, circle_segments=24, height_segments=rows,
+                                      mesh_dtype=x.dtype, retain_handle=True)
+
+    v, faces, n, attrs, _, meta = capture(t)
+    pos = meta.handle.evaluate_frozen_f64_bytes
+    normals = meta.handle.evaluate_frozen_normals_f64_bytes
+    h = 1e-5
+    probes = []
+    for edit in (t.detach()+h, t.detach()-h):
+        z, f, q, a, _, info = capture(edit)
+        assert meta.signature == info.signature
+        assert torch.equal(faces, f) and torch.equal(attrs, a)
+        torch.testing.assert_close(vectors(pos(edit.tolist())), z, atol=1e-7, rtol=0.)
+        torch.testing.assert_close(vectors(normals(edit.tolist())), q, atol=1e-7, rtol=0.)
+        probes.append((z, q))
+    (a, b), (c, d) = probes
+    dv, dn = (a-c)/(2*h), (b-d)/(2*h)
+    torch.testing.assert_close(vectors(meta.handle.forward_velocities_bytes(0)), dv, atol=1e-7, rtol=0.)
+    grad, = torch.autograd.grad((dv*v).sum() + (dn*n).sum(), t)
+    torch.testing.assert_close(grad[0], dv.square().sum()+dn.square().sum(), atol=1e-6, rtol=1e-7)

@@ -52,6 +52,16 @@ mp["mass"].backward()                           # d(mass)/d(r_bot, r_top, height
 dc.export_part(cup, "out/cup", name="cup", density=1100.0)   # cup.usda, cup.xml, cup.urdf, step/
 ```
 
+## Model an editable freeform roof
+
+Use `m.bicubic_block(12., 10., 8., [lift, -1., 4., -3.])` for a rectangular
+block with a bicubic Bézier roof. Each entry changes an interior control
+height relative to the rim. The four roof edges remain straight. The
+[worked example](docs/results/bicubic-block.md#authoring) differentiates
+mesh volume and exports an edited STEP solid. The [validation report](docs/results/bicubic-block.md#boundary-repair-and-verification)
+covers gradients, normals and STEP reimport. Some [through cuts](docs/results/bicubic-block.md#follow-up-on-curved-through-cuts)
+still require numerical probes and can fail near the clearance limit.
+
 ## Historical benchmarks
 
 The following measurements were recorded on an RTX 2080 SUPER (Windows, Python 3.12, Rust 1.97).

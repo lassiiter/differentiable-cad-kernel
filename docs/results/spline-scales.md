@@ -135,8 +135,9 @@ direction. The implicit constraint path can refuse such a frame.
 Finite-precision limits on closely spaced knots, very large offsets,
 subnormal spans and intermediate overflow remain. No claim covers
 all imported trims or generic surface intersections. These are Rust
-surface and exchange probes. The Python model supports helical sweeps
-with spline panels but lacks a general tensor-product surface constructor.
+surface and exchange probes. At this revision the Python model supported helical sweeps
+with spline panels. A [later study](bicubic-block.md) adds polynomial
+bicubic blocks. General tensor-product surface authoring remains open.
 
 ## Cost and regressions
 

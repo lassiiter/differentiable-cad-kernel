@@ -1,6 +1,7 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
+The [bicubic block study](bicubic-block.md) verifies editable freeform roofs, edge sampling, pose stability and STEP. It also records a through-cut derivative failure.
 The [loft motion study](loft-motion.md) checks analytical derivatives, edited STEP and the cost of changing multiple parameters.
 The [loft safety study](loft-sections.md) verifies rejection of collapsed sections and records the original derivative failures.
 The [spline scale audit](spline-scales.md) checks the parameter scale fix, native derivatives and edited bicubic STEP solids.

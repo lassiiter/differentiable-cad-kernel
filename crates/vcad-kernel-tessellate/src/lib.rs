@@ -3528,6 +3528,17 @@ fn tessellate_planar_face_with_holes(
     // A moving hole can change the bridge chosen by earcut. For a
     // verified rounded box use a common sweep of the two convex loops.
     // Both loops retain their original vertex buffers.
+    if topo.rounded_bore.is_some() && inner_2d.len() == 2 {
+        if let Some(mesh) = convex_ring::pair(
+            &outer_2d, &inner_2d, &outer_verts, &inner_loops, reversed,
+        ) {
+            if let Some(out) = precise {
+                out.extend_from_slice(&outer_verts);
+                out.extend(inner_loops.iter().flatten().copied());
+            }
+            return mesh;
+        }
+    }
     if topo.rounded_bore.is_some() && inner_2d.len() == 1 {
         if let Some(mesh) = convex_ring::triangulate(
             &outer_2d, &inner_2d[0], &outer_verts, &inner_loops[0], reversed,

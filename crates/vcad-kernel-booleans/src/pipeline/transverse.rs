@@ -168,6 +168,7 @@ pub(super) fn verify(brep: &BRepSolid, points: &[Point3]) -> Option<[usize; 2]> 
 /// Try both branches together before replacing the original wall.
 pub(super) fn split_wall(
     stock: &mut BRepSolid,
+    cutter: &BRepSolid,
     splits: &std::collections::HashMap<FaceId, super::FaceSplits>,
 ) -> Option<FaceId> {
     let (_, _, _, wall) = detect_simple_cylinder(stock)?;
@@ -176,7 +177,7 @@ pub(super) fn split_wall(
     else {
         return None;
     };
-    let (_, band) = crate::cyl_band::parse_band(stock, wall)?;
+    let (cyl, band) = crate::cyl_band::parse_band(stock, wall)?;
     if !band.full_wrap || band.lo.len() < 9 || band.lo.len() != band.hi.len() {
         return None;
     }
@@ -193,7 +194,15 @@ pub(super) fn split_wall(
             .filter(|du| *du > 1e-9)
             .reduce(f64::min)?;
     let mean_pitch = std::f64::consts::TAU / (band.lo.len() - 1) as f64;
-    let setback = if 2. * half_pitch < 0.75 * mean_pitch {
+    let graded = 2. * half_pitch < 0.75 * mean_pitch;
+    let guide = if graded {
+        let (tool, ..) = detect_simple_cylinder(cutter)?;
+        vcad_kernel_geom::TransverseGuide::new(&cyl, &tool)
+            .map(|g| g.envelope(2. * half_pitch))
+    } else {
+        None
+    };
+    let setback = if graded {
         // On the refined grid, reserve a quarter of a fine interval
         // for the steep angular motion of the trim near tangency.
         0.5 * half_pitch
@@ -201,11 +210,11 @@ pub(super) fn split_wall(
         1. - half_pitch.cos()
     };
     let mut trial = stock.clone();
-    let a = crate::cyl_band::split_patch(&mut trial, wall, first, setback)?;
+    let a = crate::cyl_band::split_patch(&mut trial, wall, first, setback, guide)?;
     let [_, _, _, side] = a.sub_faces.as_slice() else {
         return None;
     };
-    let b = crate::cyl_band::split_patch(&mut trial, *side, second, setback)?;
+    let b = crate::cyl_band::split_patch(&mut trial, *side, second, setback, guide)?;
     if b.sub_faces.len() != 5 {
         return None;
     }

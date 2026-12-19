@@ -5041,8 +5041,13 @@ fn cylindrical_face_grid(
             target_segments,
             params.height_segments,
             topo.partial_turn.is_some(),
-            topo.transverse_drill
-                .is_some_and(|[stock, _]| face.surface_index == stock),
+            topo.transverse_drill.and_then(|[stock, tool]| {
+                if face.surface_index != stock {
+                    return None;
+                }
+                let drill = geom.surfaces[tool].as_any().downcast_ref()?;
+                vcad_kernel_geom::TransverseGuide::new(cyl, drill)
+            }),
             graph_bore,
             topo.follows_rounded_stock(face.surface_index),
             precise.as_deref_mut(),
@@ -5665,7 +5670,7 @@ fn tessellate_ruled_two_chain(
     target_segments: u32,
     height_rows: u32,
     aligned_columns: bool,
-    transverse_stock: bool,
+    guide: Option<vcad_kernel_geom::TransverseGuide>,
     graph_bore: bool,
     rounded_box: bool,
     precise: Option<&mut Vec<Point3>>,
@@ -5746,6 +5751,16 @@ fn tessellate_ruled_two_chain(
     while split_at > 1 && (unwrapped[split_at - 1] - unwrapped[split_at - 2]).abs() <= SPIKE_U {
         split_at -= 1;
     }
+    // Above a drill the loop starts on the curved rim. The first
+    // cap station extends past the trim extremum, so the angular
+    // turn includes that station on the wrong rail. Keep the whole
+    // flat cap together to avoid triangles wholly in its plane.
+    if guide.is_some() && split_at > 2 && split_at < l
+        && uvs[split_at - 1..].iter().all(|q| (q.1 - uvs[split_at].1).abs() < 1e-9)
+        && (uvs[split_at - 2].1 - uvs[split_at].1).abs() > 1e-9
+    {
+        split_at -= 1;
+    }
     let chain1: Vec<(f64, f64)> = (0..split_at).map(|i| (unwrapped[i], uvs[i].1)).collect();
     let chain2: Vec<(f64, f64)> = (split_at..l).map(|i| (unwrapped[i], uvs[i].1)).collect();
     if chain1.len() < 2 || chain2.len() < 2 {
@@ -5780,6 +5795,7 @@ fn tessellate_ruled_two_chain(
     // interval, even at the other end where the partition can still
     // span a full coarse cap chord. The density and winding checks
     // below continue to apply to both rails.
+    let transverse_stock = guide.is_some();
     let max_step = if transverse_stock {
         chain_a
             .windows(2)
@@ -6068,9 +6084,6 @@ fn tessellate_ruled_two_chain(
     // grids. Compare the midpoints of the two candidate intervals so the
     // shorter diagonal wins in the unrolled strip. Comparing only the next
     // endpoints flips nonplanar quads when the two grids cross at a sample.
-    // After refinement the curved rim and the cap both resolve
-    // the narrow gap. Use the shorter diagonal across their graded
-    // intervals to minimize the angular span of the longest edges.
     let refined = |c: &[(f64, f64)]| {
         // A bisected interval is half its neighbour's width. Compare
         // intervals on the cap itself, independently of the drill.
@@ -6080,7 +6093,28 @@ fn tessellate_ruled_two_chain(
             a.min(b) < 0.75 * a.max(b)
         })
     };
-    let graded_cap = transverse_stock && (refined(&chain_a) || refined(&chain_b));
+    // The partition uses the widest opening in the refinement level.
+    // Order diagonals at the middle of that level to limit bias on
+    // either side. Keep the actual angles for all geometry
+    // and orientation tests, including the winding guard below.
+    let graded = guide.and_then(|g| {
+        let cap = if refined(&chain_a) {
+            &chain_a
+        } else if refined(&chain_b) {
+            &chain_b
+        } else {
+            return None;
+        };
+        let pitch = cap.windows(2).map(|w| w[1].0 - w[0].0)
+            .filter(|du| *du > RUN_EPS).reduce(f64::min)?;
+        Some(g.midpoint(pitch))
+    });
+    let project_a = graded.filter(|_| !flat(&chain_a));
+    let project_b = graded.filter(|_| !flat(&chain_b));
+    let midpoint = |chain: &[(f64, f64)], i: usize, guide: Option<vcad_kernel_geom::TransverseGuide>| {
+        let u = |i: usize| guide.map_or(chain[i].0, |g| g.order(chain[i].0));
+        u(i) + u(i + 1)
+    };
     let advance_first = |i: usize, j: usize| {
         // The last interval of a drill rim ends at the extremum
         // of the opening. Its endpoint can cross a fixed cap station
@@ -6088,10 +6122,8 @@ fn tessellate_ruled_two_chain(
         // order in the interior, where reordering steep rim intervals
         // on a coarse grid can bias the volume derivative.
         let rim_end = transverse_stock && (i + 2 == chain_a.len() || j + 2 == chain_b.len());
-        if aligned_columns || rim_end || graded_cap {
-            let a = chain_a[i].0 + chain_a[i + 1].0;
-            let b = chain_b[j].0 + chain_b[j + 1].0;
-            a <= b + 2.0 * RUN_EPS
+        if aligned_columns || rim_end || graded.is_some() {
+            midpoint(&chain_a, i, project_a) <= midpoint(&chain_b, j, project_b) + 2.0 * RUN_EPS
         } else {
             // Paired generators have equal longitudes. An edit can
             // reverse their last-bit order without moving the column.
@@ -11240,7 +11272,7 @@ mod tests {
                 128,
                 2,
                 false,
-                false,
+                None,
                 false,
                 false,
                 Some(&mut precise),

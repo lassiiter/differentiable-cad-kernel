@@ -922,6 +922,91 @@ impl RingRay {
     }
 }
 
+// A frozen station on a verified perpendicular through-cut. At the tip,
+// axial speed grows as 1/sqrt(clearance). Two different samples may be
+// closer than MATCH_TOL, or the same sample may move farther than it.
+#[derive(Debug, Clone)]
+struct DrillStation {
+    positive: bool,
+    seam: bool,
+    phase: Vec2,
+    projection: Point3,
+}
+
+fn drill_stations(brep: &BRepSolid, ci: &CanonicalIndex) -> Option<Vec<Option<DrillStation>>> {
+    let topo = &brep.topology;
+    let [stock, drill] = topo.transverse_drill?;
+    let cylinder = |i: usize| {
+        brep.geometry
+            .surfaces
+            .get(i)?
+            .as_any()
+            .downcast_ref::<CylinderSurface>()
+    };
+    let barrel = cylinder(stock)?;
+    let tool = cylinder(drill)?;
+    let axis = *tool.axis.as_ref();
+    let z = *barrel.axis.as_ref();
+    let side = z.cross(axis);
+    let mut stations = vec![None; ci.vertices.len()];
+    for &face in &ci.faces {
+        let face = &topo.faces[face];
+        if face.surface_index != drill {
+            continue;
+        }
+        for id in topo.loop_vertices(face.outer_loop) {
+            let slot = ci.vertex_position(id)? as usize;
+            let point = topo.vertices[id].point;
+            let d = point - tool.center;
+            let x = (point - barrel.center).dot(axis);
+            let arm = axis.cross(d);
+            if !x.is_finite() || x == 0. || (arm.norm() - tool.radius).abs() > 1e-8 {
+                return None;
+            }
+            stations[slot] = Some(DrillStation {
+                positive: x > 0.,
+                seam: (arm - tool.y_dir() * tool.radius).norm() <= 1e-9 * tool.radius,
+                phase: Vec2::new(d.dot(z), d.dot(side)) / tool.radius,
+                projection: point - axis * x,
+            });
+        }
+    }
+    Some(stations)
+}
+
+fn check_drill_stations(
+    plan: &FrozenPlan,
+    brep: &BRepSolid,
+    ci: &CanonicalIndex,
+) -> Result<(), FrozenError> {
+    let Some(old) = &plan.drill_stations else {
+        return Ok(());
+    };
+    let invalid = FrozenError::UnsupportedFace {
+        reason: "transverse drill station changed, recapture the mesh",
+    };
+    let Some(new) = drill_stations(brep, ci) else {
+        return Err(invalid);
+    };
+    // Verify every canonical slot. The regular grid follows the stock
+    // axis, while the extra seam is fixed in the cutter's local frame.
+    if old.len() != new.len()
+        || !old.iter().zip(new).all(|pair| match pair {
+            (None, None) => true,
+            (Some(a), Some(b)) => {
+                a.positive == b.positive
+                    && a.seam == b.seam
+                    && (a.seam || (a.phase - b.phase).norm() < 1e-9)
+                    && (a.projection - b.projection).norm() <= MATCH_TOL
+            }
+            _ => false,
+        })
+    {
+        return Err(invalid);
+    }
+    Ok(())
+}
+
 /// A frozen tessellation: recipes for every node, frozen connectivity, and
 /// the topology signature of the B-rep the plan was captured from.
 #[derive(Debug, Clone)]
@@ -938,6 +1023,7 @@ pub struct FrozenPlan {
     disk_rims: Vec<Vec<usize>>,
     // Canonical vertex -> (periodic wall slot, signed cap station).
     bore_stations: Vec<Option<(u32, i32)>>,
+    drill_stations: Option<Vec<Option<DrillStation>>>,
     rim_samples: Vec<RimSample>,
     ring_rays: Vec<RingRay>,
     cone_rays: Vec<ConeRay>,
@@ -2159,6 +2245,7 @@ fn capture_plan_inner(
             line_prism: false,
             axial_grid: Some(grid),
             bore_stations: Vec::new(),
+            drill_stations: None,
             opening_directions: HashMap::new(),
             ring_rays: Vec::new(),
             cone_rays: Vec::new(),
@@ -2373,8 +2460,10 @@ fn capture_plan_inner(
             && !precise.is_empty()
             && topo.loop_len(face.outer_loop) == 3;
         // A cut may add a wall bordering an ordinary f32 pocket floor.
-        // Only the sector strips share exact station coordinates.
-        let exact_grid = shared_outer || corner_grid || !rims.is_empty()
+        // Verified transverse cuts share f64 stations on every face.
+        // Distinct near-tip samples can fall inside the f32 weld radius.
+        let exact_grid = topo.transverse_drill.is_some()
+            || shared_outer || corner_grid || !rims.is_empty()
             || (face.bezier_grid.is_none() && !coords.is_empty());
         let vertex_tol = if exact_grid { 1e-8 } else { VERTEX_MATCH_TOL };
         for (v, mapped) in local_map.iter_mut().enumerate() {
@@ -2741,6 +2830,13 @@ fn capture_plan_inner(
         line_prism: false,
         axial_grid: None,
         bore_stations: stations.unwrap_or_default(),
+        drill_stations: if topo.transverse_drill.is_some() {
+            Some(drill_stations(brep, &ci).ok_or(FrozenError::UnsupportedFace {
+                reason: "invalid transverse drill stations",
+            })?)
+        } else {
+            None
+        },
         opening_directions,
         ring_rays,
         cone_rays,
@@ -2824,6 +2920,7 @@ fn evaluate_plan_impl(
 
     let topo = &brep.topology;
 
+    check_drill_stations(plan, brep, &ci)?;
     if !plan.bore_stations.is_empty()
         && bore_stations(brep, &ci).as_ref() != Some(&plan.bore_stations)
     {
@@ -3060,6 +3157,12 @@ fn evaluate_plan_impl(
                 q
             }
             NodeRecipe::PartialRim { .. } => return Err(FrozenError::RecipeOutOfRange),
+            NodeRecipe::TopoVertex { vertex }
+                if plan.drill_stations.as_ref()
+                    .and_then(|slots| slots.get(vertex as usize)).is_some_and(Option::is_some) => {
+                // The branch and material coordinate were checked above.
+                recipe.vertex_sample(brep, &ci)?.1
+            }
             NodeRecipe::TopoVertex { .. } => {
                 let (best, second_d2) = resolve_vertex(&anchor);
                 let (q, d2) = match best {

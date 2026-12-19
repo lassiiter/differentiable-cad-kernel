@@ -29,9 +29,13 @@ def volume(v, f):
 def probe(row, *, convergence=False, section=None):
     y, r, n = row["offset"], row["radius"], row["segments"]
     azimuth = row.get("azimuth", 0.)
-    p = model(y, row["direction"], row["spin"], azimuth)
+    # The offset and radius in a row are expressed before scaling.
+    # Differentiate with respect to the physical radius and normalize
+    # only the coordinates used by the analytic trim check.
+    scale = row.get("scale", 1.)
+    p = model(y, row["direction"], row["spin"], azimuth, scale=scale)
     c, s = math.cos(math.radians(azimuth)), math.sin(math.radians(azimuth))
-    t = torch.tensor([r], dtype=torch.float64, requires_grad=True)
+    t = torch.tensor([r*scale], dtype=torch.float64, requires_grad=True)
 
     def sample(u):
         return p.forward_with_normals(u, circle_segments=n, height_segments=1,
@@ -43,8 +47,8 @@ def probe(row, *, convergence=False, section=None):
         row["section"] = section(v, f)
     row["mesh"] = measure(v.detach(), f, m.detach(), a)
     row["seeding"] = handle.analytical_seeding_stats()
-    row["target"] = slope(y, r)
-    row["volume_fd"] = [(exact(y, r+h)[0]-exact(y, r-h)[0])/(2*h) for h in (5e-6, 1e-6)]
+    row["target"] = slope(y, r)*scale**2
+    row["volume_fd"] = [scale**2*(exact(y, r+h)[0]-exact(y, r-h)[0])/(2*h) for h in (5e-6, 1e-6)]
     (grad,) = torch.autograd.grad(volume(v, f), t, retain_graph=True)
     row["slope"] = grad.item()
     row["slope_error"] = abs(grad.item()-row["target"])/max(abs(row["target"]), 1.)
@@ -58,7 +62,7 @@ def probe(row, *, convergence=False, section=None):
     # The stock equation determines dx/dr. Test both surface rows and
     # the unconstrained tangential component separately.
     if abs(y) < 5+r:
-        x0, y0, z0 = v.detach().T
+        x0, y0, z0 = v.detach().T/scale
         x0, y0 = c*x0+s*y0, c*y0-s*x0
         mask = ((torch.hypot(x0, y0)-5).abs() < 1e-8) & ((torch.hypot(y0-y, z0-8)-r).abs() < 1e-8)
         x, b, z0 = x0[mask], y0[mask], z0[mask]
@@ -75,7 +79,8 @@ def probe(row, *, convergence=False, section=None):
     row["probes"] = []
     previous = {}
     steps = (5e-6, 1e-6, 5e-7, 2.5e-7) if convergence else (5e-6, 1e-6)
-    for h in steps:
+    for step in steps:
+        h = step*scale
         q = dict(h=h, ends=[], ok=False)
         row["probes"].append(q)
         data = []
@@ -109,7 +114,7 @@ def probe(row, *, convergence=False, section=None):
                             normal=abs(gn.item()-(dn*z).sum().item()))
             # Estimate the zero-step limit separately. Keep both raw
             # centered differences and their original pass/fail decisions.
-            if convergence and h <= 1e-6:
+            if convergence and step <= 1e-6:
                 if (label, 2*h) in previous:
                     a0, b0 = previous[label, 2*h]
                     rv, rn = (4*dv-a0)/3, (4*dn-b0)/3

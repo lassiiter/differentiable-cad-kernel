@@ -66,3 +66,29 @@ fn provenance_is_local_to_the_sewn_cut() {
     t.add_half_edge(id);
     assert!(t.transverse_drill.is_none());
 }
+
+#[test]
+fn replay_checks_the_station_even_when_the_signature_matches() {
+    use vcad_kernel_tessellate::frozen::{evaluate_plan, topology_signature, FrozenError};
+    let body = cut(3.4999, 0.);
+    let b = body.as_brep().unwrap();
+    let plan = capture_plan(b, &TessellationParams::from_segments(48)).unwrap();
+    evaluate_plan(b, &plan).unwrap();
+
+    // An identical cylinder with a different meridian has the same
+    // topology and support, but the seam recipe is no longer valid.
+    let mut other = b.clone();
+    let [_, drill] = b.topology.transverse_drill.unwrap();
+    let mut tool = b.geometry.surfaces[drill]
+        .as_any()
+        .downcast_ref::<vcad_kernel_geom::CylinderSurface>()
+        .unwrap()
+        .clone();
+    tool.ref_dir = vcad_kernel_math::Dir3::new_normalize(-*tool.ref_dir.as_ref());
+    other.geometry.surfaces[drill] = Box::new(tool);
+    assert_eq!(topology_signature(&other), plan.signature);
+    assert!(matches!(
+        evaluate_plan(&other, &plan),
+        Err(FrozenError::UnsupportedFace { .. })
+    ));
+}

@@ -2398,7 +2398,7 @@ pub(crate) fn split_cylindrical_face_by_patch(
     face_id: FaceId,
     points: &[Point3],
 ) -> Option<SplitResult> {
-    split_patch(brep, face_id, points, 0.)
+    split_patch(brep, face_id, points, 0., None)
 }
 
 pub(crate) fn split_patch(
@@ -2406,6 +2406,7 @@ pub(crate) fn split_patch(
     face_id: FaceId,
     points: &[Point3],
     setback: f64,
+    guide: Option<vcad_kernel_geom::TransverseGuide>,
 ) -> Option<SplitResult> {
     let (cyl, band) = parse_band(brep, face_id)?;
     if points.len() < 8 {
@@ -2455,7 +2456,12 @@ pub(crate) fn split_patch(
     // On a full cylinder the seam is only a coordinate choice. Start
     // the turn at the left partition anchor, leaving room before the
     // extremum even when it sits just to the right of the seam.
-    let origin = if band.full_wrap { u_start + setback } else { u_start };
+    let order = |u| guide.map_or(u, |g| g.order(u));
+    let origin = if band.full_wrap {
+        u_start + setback + (lo_u - order(lo_u))
+    } else {
+        u_start
+    };
     let shift = origin + (lo_u - origin).rem_euclid(2.0 * PI) - lo_u;
     let pts: Vec<(f64, f64)> = us
         .iter()
@@ -2561,10 +2567,10 @@ pub(crate) fn split_patch(
     let last_le = |c: &Chain, u: f64| c.iter().rposition(|p| p.0 <= u + U_EPS);
     let first_ge = |c: &Chain, u: f64| c.iter().position(|p| p.0 >= u - U_EPS);
     let (Some(la), Some(ha), Some(lb), Some(hb)) = (
-        last_le(lo_c, ua - setback),
-        last_le(hi_c, ua - setback),
-        first_ge(lo_c, ub + setback),
-        first_ge(hi_c, ub + setback),
+        last_le(lo_c, order(ua) - setback),
+        last_le(hi_c, order(ua) - setback),
+        first_ge(lo_c, order(ub) + setback),
+        first_ge(hi_c, order(ub) + setback),
     ) else {
         return None;
     };

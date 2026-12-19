@@ -6,6 +6,8 @@
 //! with concrete implementations for the common analytic types used in
 //! B-rep CAD: planes, cylinders, cones, spheres, lines, and circles.
 
+mod transverse;
+pub use transverse::TransverseGuide;
 mod rim;
 mod tangent;
 pub use tangent::TangentFrame;

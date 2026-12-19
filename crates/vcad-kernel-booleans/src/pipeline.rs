@@ -2532,7 +2532,7 @@ pub(crate) fn brep_boolean(
     split_walls_at_outline_planes(&mut b, &mut splits_b, &planes_a);
     split_walls_at_outline_planes(&mut a, &mut splits_a, &planes_b);
     if drill.is_some() {
-        if let Some(wall) = transverse::split_wall(&mut a, &splits_a) {
+        if let Some(wall) = transverse::split_wall(&mut a, solid_b, &splits_a) {
             splits_a.remove(&wall);
         }
     }

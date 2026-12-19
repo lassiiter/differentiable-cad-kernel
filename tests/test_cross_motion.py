@@ -108,3 +108,45 @@ def test_thin_cross_drill_preserves_ligament_and_analytic_extrema(side, sign):
     grad, = torch.autograd.grad((a*torch.cross(b, c, dim=1)).sum()/6, t)
     assert abs(float(grad)/-58.7056475778156-1.) < .01
     assert b"B_SPLINE_CURVE_WITH_KNOTS" in meta.handle.export_step_bytes()
+
+
+@pytest.mark.parametrize("scale,angle", [(.25, 0.), (.5, 0.), (1., 17.), (2., 0.), (4., 0.)])
+def test_thin_drill_replays_same_material_stations_across_scales(scale, angle):
+    m = dc.Model()
+    r = m.param("drill", 1.5*scale)
+    bar = m.cylinder(5.*scale, 16.*scale, segments=48)
+    drill = m.cylinder(r, 14.*scale, segments=48).rotate(0., 90., 0.)
+    drill = drill.translate(-7.*scale, 3.4999*scale, 8.*scale)
+    p = m.compile(bar-drill.rotate(0., 0., angle))
+    t = p.initial_theta(dtype=torch.float64)
+
+    def sample(u, **kwargs):
+        return p.forward_with_normals(u, circle_segments=48, height_segments=1,
+                                      mesh_dtype=t.dtype, retain_handle=True, **kwargs)
+
+    v, f, normal, attr, _, meta = sample(t)
+    handle = meta.handle
+    # A cap station on the wrong rail can leave three cap vertices
+    # forming a triangle on the cylindrical stock wall.
+    a, b, c = v[f.long()].unbind(1)
+    tri = torch.cross(b-a, c-a, dim=1)
+    assert torch.all((tri[:, None]*normal[attr.long()]).sum(-1) > 0.)
+    # The two nearest samples on each side of a tip are distinct,
+    # including the quarter-scale pairs less than 0.001 mm apart.
+    if scale == .25:
+        assert len(v) == meta.signature.vertices == 476
+
+    def decode(b):
+        return torch.frombuffer(bytearray(b), dtype=t.dtype).reshape(-1, 3)
+
+    for h in (5e-6, -5e-6, 1e-6, -1e-6):
+        u = t+h*scale
+        pos, _, normals, _, _, edited = sample(u, expected_signature=meta.signature)
+        assert handle.same_mesh_layout(edited.handle)
+        torch.testing.assert_close(decode(handle.evaluate_frozen_f64_bytes(u.tolist())),
+                                   pos, atol=1e-7, rtol=0.)
+        torch.testing.assert_close(decode(handle.evaluate_frozen_normals_f64_bytes(u.tolist())),
+                                   normals, atol=1e-7, rtol=0.)
+    # Leave positive clearance but change the adaptive sampling level.
+    with pytest.raises(dc.TopologyChangedError):
+        handle.evaluate_frozen_f64_bytes((t-.001*scale).tolist())

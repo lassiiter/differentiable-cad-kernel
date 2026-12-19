@@ -34,11 +34,12 @@ def exact(y, radius=1.5):
     return 400*math.pi-volume, err
 
 
-def model(y, direction=1, spin=0., azimuth=0.):
+def model(y, direction=1, spin=0., azimuth=0., *, scale=1.):
     m = dc.Model()
-    radius = m.param("drill", 1.5)
-    bar = m.cylinder(5., 16., segments=48)
-    drill = m.cylinder(radius, 14., segments=48).rotate(0., 90.*direction, spin).translate(-7.*direction, y, 8.)
+    radius = m.param("drill", 1.5*scale)
+    bar = m.cylinder(5.*scale, 16.*scale, segments=48)
+    drill = m.cylinder(radius, 14.*scale, segments=48).rotate(0., 90.*direction, spin)
+    drill = drill.translate(-7.*direction*scale, y*scale, 8.*scale)
     if azimuth:
         drill = drill.rotate(0., 0., azimuth)
     return m.compile(bar.difference(drill))

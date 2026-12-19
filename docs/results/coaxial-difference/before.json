@@ -1,0 +1,535 @@
+{
+  "revision": "edeac27d6fc5a4f7f2ae448b338399e036d088a4",
+  "sha256": "3896eb4e88f2f3f2f0fca8694d06f63bacbd8f742d107179aa44aa3410ac92a2",
+  "versions": {
+    "cadquery": "2.8.0",
+    "cadquery-ocp": "7.9.3.1.1",
+    "torch": "2.16.0+cpu"
+  },
+  "held_out": false,
+  "rows": [
+    {
+      "x": [
+        1.25,
+        0.5,
+        0.8075,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reverse": false,
+      "expected_mm3": 6.079477876658225,
+      "ok": false,
+      "error": "CAD build failed: node 10 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Cylinder",
+      "forward_ms": 3.0703140000696294,
+      "occt": {
+        "inward_error": 0.0,
+        "valid": true,
+        "bounds_mm": 1.0000000005838672e-07,
+        "volume_rel": 3.730349362740526e-14,
+        "center_mm": 3.5154481455683276e-15,
+        "rim_length_rel": 0.0,
+        "cylinder_area_rel": 1.4800383141277962e-12,
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        1.25,
+        0.5,
+        0.8075,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reverse": true,
+      "expected_mm3": 6.079477876658225,
+      "ok": false,
+      "error": "CAD build failed: node 10 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Cylinder",
+      "forward_ms": 2.8968229999009054,
+      "occt": {
+        "inward_error": 1.4997597826618576e-32,
+        "valid": true,
+        "bounds_mm": 1.0000000005838672e-07,
+        "volume_rel": 3.730349362740526e-14,
+        "center_mm": 3.5840134155543844e-15,
+        "rim_length_rel": 0.0,
+        "cylinder_area_rel": 1.4800383141277962e-12,
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        1.25,
+        0.5,
+        1.25,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reverse": false,
+      "expected_mm3": 3.6078501509387233,
+      "ok": false,
+      "error": "CAD build failed: node 10 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Cylinder",
+      "forward_ms": 2.893368000513874,
+      "occt": {
+        "inward_error": 0.0,
+        "valid": true,
+        "bounds_mm": 1.0000000005838672e-07,
+        "volume_rel": 5.773159728050814e-15,
+        "center_mm": 2.1588276099399303e-15,
+        "rim_length_rel": 0.0,
+        "cylinder_area_rel": 2.220446049250313e-16,
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        1.25,
+        0.5,
+        1.25,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reverse": true,
+      "expected_mm3": 3.6078501509387233,
+      "ok": false,
+      "error": "CAD build failed: node 10 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Cylinder",
+      "forward_ms": 2.8059070009476272,
+      "occt": {
+        "inward_error": 2.885557617337802e-32,
+        "valid": true,
+        "bounds_mm": 1.0000000005838672e-07,
+        "volume_rel": 5.773159728050814e-15,
+        "center_mm": 2.345643762468751e-15,
+        "rim_length_rel": 0.0,
+        "cylinder_area_rel": 2.220446049250313e-16,
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        1.25,
+        0.5,
+        1.625,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reverse": false,
+      "expected_mm3": 0.596556289854943,
+      "ok": false,
+      "error": "CAD build failed: node 10 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Cylinder",
+      "forward_ms": 2.858785999706015,
+      "occt": {
+        "inward_error": 0.0,
+        "valid": true,
+        "bounds_mm": 1.0000000005838672e-07,
+        "volume_rel": 1.4765966227514582e-13,
+        "center_mm": 1.9410833981863418e-13,
+        "rim_length_rel": 0.0,
+        "cylinder_area_rel": 3.0608848788915566e-13,
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        1.25,
+        0.5,
+        1.625,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reverse": true,
+      "expected_mm3": 0.596556289854943,
+      "ok": false,
+      "error": "CAD build failed: node 10 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Cylinder",
+      "forward_ms": 2.8196370003570337,
+      "occt": {
+        "inward_error": 2.885557617337802e-32,
+        "valid": true,
+        "bounds_mm": 1.0000000005838672e-07,
+        "volume_rel": 1.5010215292932116e-13,
+        "center_mm": 1.9280659949318004e-13,
+        "rim_length_rel": 0.0,
+        "cylinder_area_rel": 3.0608848788915566e-13,
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        5.0,
+        2.0,
+        3.23,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reverse": false,
+      "expected_mm3": 389.0865841061264,
+      "ok": false,
+      "error": "CAD build failed: node 10 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Cylinder",
+      "forward_ms": 2.939396999863675,
+      "occt": {
+        "inward_error": 0.0,
+        "valid": true,
+        "bounds_mm": 1.0000000028043132e-07,
+        "volume_rel": 9.992007221626409e-16,
+        "center_mm": 4.395215763379968e-16,
+        "rim_length_rel": 0.0,
+        "cylinder_area_rel": 2.886579864025407e-14,
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        5.0,
+        2.0,
+        3.23,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reverse": true,
+      "expected_mm3": 389.0865841061264,
+      "ok": false,
+      "error": "CAD build failed: node 10 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Cylinder",
+      "forward_ms": 3.0114049986877944,
+      "occt": {
+        "inward_error": 1.4997597826618576e-32,
+        "valid": true,
+        "bounds_mm": 1.0000000028043132e-07,
+        "volume_rel": 9.992007221626409e-16,
+        "center_mm": 5.945799636705226e-16,
+        "rim_length_rel": 0.0,
+        "cylinder_area_rel": 2.886579864025407e-14,
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        5.0,
+        2.0,
+        5.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reverse": false,
+      "expected_mm3": 230.9024096600783,
+      "ok": false,
+      "error": "CAD build failed: node 10 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Cylinder",
+      "forward_ms": 3.02398500025447,
+      "occt": {
+        "inward_error": 0.0,
+        "valid": true,
+        "bounds_mm": 1.0000000028043132e-07,
+        "volume_rel": 7.771561172376096e-15,
+        "center_mm": 6.665364772671101e-15,
+        "rim_length_rel": 0.0,
+        "cylinder_area_rel": 2.220446049250313e-16,
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        5.0,
+        2.0,
+        5.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reverse": true,
+      "expected_mm3": 230.9024096600783,
+      "ok": false,
+      "error": "CAD build failed: node 10 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Cylinder",
+      "forward_ms": 2.9482000009011244,
+      "occt": {
+        "inward_error": 2.885557617337802e-32,
+        "valid": true,
+        "bounds_mm": 1.0000000028043132e-07,
+        "volume_rel": 7.771561172376096e-15,
+        "center_mm": 7.425646484457767e-15,
+        "rim_length_rel": 0.0,
+        "cylinder_area_rel": 2.220446049250313e-16,
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        5.0,
+        2.0,
+        6.5,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reverse": false,
+      "expected_mm3": 38.17960255071635,
+      "ok": false,
+      "error": "CAD build failed: node 10 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Cylinder",
+      "forward_ms": 3.2571259998803725,
+      "occt": {
+        "inward_error": 0.0,
+        "valid": true,
+        "bounds_mm": 1.0000000028043132e-07,
+        "volume_rel": 4.107825191113079e-15,
+        "center_mm": 3.128167497732047e-14,
+        "rim_length_rel": 0.0,
+        "cylinder_area_rel": 1.0880185641326534e-14,
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        5.0,
+        2.0,
+        6.5,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reverse": true,
+      "expected_mm3": 38.17960255071635,
+      "ok": false,
+      "error": "CAD build failed: node 10 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Cylinder",
+      "forward_ms": 3.002823001224897,
+      "occt": {
+        "inward_error": 5.15343893287143e-32,
+        "valid": true,
+        "bounds_mm": 1.0000000028043132e-07,
+        "volume_rel": 3.3306690738754696e-15,
+        "center_mm": 3.130777039531458e-14,
+        "rim_length_rel": 0.0,
+        "cylinder_area_rel": 1.0880185641326534e-14,
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        50.0,
+        20.0,
+        32.3,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reverse": false,
+      "expected_mm3": 389086.5841061263,
+      "ok": false,
+      "error": "CAD build failed: node 10 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Cylinder",
+      "forward_ms": 3.428522999456618,
+      "occt": {
+        "inward_error": 0.0,
+        "valid": true,
+        "bounds_mm": 1.0000000116860974e-07,
+        "volume_rel": 2.220446049250313e-15,
+        "center_mm": 3.6870854266888894e-15,
+        "rim_length_rel": 0.0,
+        "cylinder_area_rel": 5.928590951498336e-14,
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        50.0,
+        20.0,
+        32.3,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reverse": true,
+      "expected_mm3": 389086.5841061263,
+      "ok": false,
+      "error": "CAD build failed: node 10 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Cylinder",
+      "forward_ms": 3.4946129999298137,
+      "occt": {
+        "inward_error": 1.4997597826618576e-32,
+        "valid": true,
+        "bounds_mm": 1.0000000116860974e-07,
+        "volume_rel": 2.220446049250313e-15,
+        "center_mm": 1.3146518829963902e-15,
+        "rim_length_rel": 0.0,
+        "cylinder_area_rel": 5.928590951498336e-14,
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        50.0,
+        20.0,
+        50.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reverse": false,
+      "expected_mm3": 230902.4096600783,
+      "ok": false,
+      "error": "CAD build failed: node 10 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Cylinder",
+      "forward_ms": 3.8284160000330303,
+      "occt": {
+        "inward_error": 0.0,
+        "valid": true,
+        "bounds_mm": 0.0,
+        "volume_rel": 5.88418203051333e-15,
+        "center_mm": 8.975082450241478e-14,
+        "rim_length_rel": 0.0,
+        "cylinder_area_rel": 3.3306690738754696e-16,
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        50.0,
+        20.0,
+        50.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reverse": true,
+      "expected_mm3": 230902.4096600783,
+      "ok": false,
+      "error": "CAD build failed: node 10 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Cylinder",
+      "forward_ms": 3.823909000857384,
+      "occt": {
+        "inward_error": 2.885557617337802e-32,
+        "valid": true,
+        "bounds_mm": 0.0,
+        "volume_rel": 6.217248937900877e-15,
+        "center_mm": 8.3210831849815e-14,
+        "rim_length_rel": 0.0,
+        "cylinder_area_rel": 3.3306690738754696e-16,
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        50.0,
+        20.0,
+        65.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reverse": false,
+      "expected_mm3": 38179.60255071634,
+      "ok": false,
+      "error": "CAD build failed: node 10 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Cylinder",
+      "forward_ms": 3.8383810006052954,
+      "occt": {
+        "inward_error": 0.0,
+        "valid": true,
+        "bounds_mm": 9.999999406318238e-08,
+        "volume_rel": 3.774758283725532e-15,
+        "center_mm": 2.346179025300214e-13,
+        "rim_length_rel": 0.0,
+        "cylinder_area_rel": 1.3766765505351941e-14,
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        50.0,
+        20.0,
+        65.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reverse": true,
+      "expected_mm3": 38179.60255071634,
+      "ok": false,
+      "error": "CAD build failed: node 10 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Cylinder",
+      "forward_ms": 3.9112399990699487,
+      "occt": {
+        "inward_error": 1.4997597826618576e-32,
+        "valid": true,
+        "bounds_mm": 9.999999406318238e-08,
+        "volume_rel": 3.774758283725532e-15,
+        "center_mm": 1.2583917400069532e-13,
+        "rim_length_rel": 0.0,
+        "cylinder_area_rel": 1.3766765505351941e-14,
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        5.0,
+        2.0,
+        4.6,
+        33.0,
+        -24.0,
+        0.5,
+        17.0
+      ],
+      "reverse": false,
+      "expected_mm3": 278.8403719748337,
+      "ok": false,
+      "error": "CAD build failed: node 10 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Cylinder",
+      "forward_ms": 2.9024319992458913,
+      "occt": {
+        "inward_error": 0.0,
+        "valid": true,
+        "bounds_mm": 1.0000000205678816e-07,
+        "volume_rel": 4.440892098500626e-16,
+        "center_mm": 3.3126679251865917e-16,
+        "rim_length_rel": 2.220446049250313e-16,
+        "cylinder_area_rel": 2.220446049250313e-16,
+        "ok": true
+      }
+    },
+    {
+      "x": [
+        5.0,
+        2.0,
+        4.6,
+        33.0,
+        -24.0,
+        0.5,
+        17.0
+      ],
+      "reverse": true,
+      "expected_mm3": 278.8403719748337,
+      "ok": false,
+      "error": "CAD build failed: node 10 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Cylinder",
+      "forward_ms": 2.892656999392784,
+      "occt": {
+        "inward_error": 2.2887833992611187e-16,
+        "valid": true,
+        "bounds_mm": 1.0000000205678816e-07,
+        "volume_rel": 0.0,
+        "center_mm": 1.263371312270286e-15,
+        "rim_length_rel": 2.220446049250313e-16,
+        "cylinder_area_rel": 4.440892098500626e-16,
+        "ok": true
+      }
+    }
+  ],
+  "operation": "difference",
+  "reverse_means": "flip cylinder axis",
+  "peak_rss_kib": 679228
+}

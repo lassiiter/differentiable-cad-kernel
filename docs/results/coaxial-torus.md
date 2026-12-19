@@ -29,10 +29,10 @@ circular arc and one by a straight generator. [STEP export](../../crates/vcad-ke
 uses the owning face to distinguish them. The
 [mesh grid](../../crates/vcad-kernel-tessellate/src/axial_grid.rs)
 uses the torus material frame for both walls and splits normals at the rims.
-Only the intersection operation uses this construction. The general
+In this round only intersection used this construction. A [later round](coaxial-difference.md) adds torus minus cylinder. The general
 torus–cylinder surface query still falls back to a sampled method outside
-exact mode. Short cylinders, off-axis crossings, union and subtraction
-remain outside this builder.
+exact mode. Short cylinders, off-axis crossings, union and reverse
+subtraction remain outside this builder.
 
 ## Why the derivative changes
 

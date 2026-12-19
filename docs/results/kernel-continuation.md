@@ -3,7 +3,7 @@
 Resume on `codex/kernel-development` based on `61c2fb0c`. Check the latest
 remote branch, local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.2 matrix](../kernel-targets.md) and the latest results. Keep all
+the [v1.3 matrix](../kernel-targets.md) and the latest results. Keep all
 checkpoints on the dedicated branch until the owner authorizes a merge.
 
 ## Verified work
@@ -25,25 +25,20 @@ checkpoints on the dedicated branch until the owner authorizes a merge.
   [commands](coaxial-torus.md#reproduce) and [evidence](coaxial-torus/).
   Treat published inputs as seen. Run GPU inverse tests when CUDA and
   nvdiffrast are available. General parity remains open.
+- [Round 5](coaxial-difference.md), kernel `61fe86e8`, validation
+  `e456b65c`, added torus minus a coaxial cylinder. Passed 20/20
+  development and 48/48 reserved evaluations, with 24 passes and
+  16 explicit refusals on the radial stress set. Two-grid radius
+  recovery passed 12/12 reserved cases. The single-grid method passed
+  0/12. All 15 earlier reports matched. Rust passed 1,126 tests with
+  four ignored. Python passed 110 with five CUDA skips. See
+  [commands](coaxial-difference.md#reproduce) and
+  [evidence](coaxial-difference/).
 
 ## Next milestone
 
-Support **ring torus minus a coaxial cylinder** in the same long-tool domain.
-Complete this complementary trim before moving to the broader curved
-surface and freeform audit. Preserve exact-mode rejection for unvalidated
-operations. In particular, cylinder minus torus needs different topology.
-
-1. Reproduce with R = 5, r = 2, C = 3.23 and 6.5 mm and both cap directions.
-   Measure the baseline. Freeze fresh criteria, reference cases and an unseen
-   seed before tuning. Inspect `torus_clip.rs`, `torus_band.rs`, `axial_grid.rs`,
-   `vcad-kernel-diff/src/band.rs`, STEP seam handling and material frames.
-2. The cylinder is now an inward face. Keep its material frame and derivative
-   mapping intact. Check both seam directions, split normals, independent spin,
-   tool travel, stale captures, edited STEP reimport and negative controls.
-   The complementary volume equals 2π²Rr² minus the inner segment volume in
-   round 4. Its radius derivative is −4πC√(r²−(C−R)²).
-3. Apply the v1.2 gates, partition volumes, repeat both radial contact
-   sweeps and measure unchanged work. Rerun earlier geometry and derivative
-   suites. Separate timing-sensitive Python tests from compilation.
-   Subsequent priorities include off-axis curved trims, B-spline and NURBS
-   coverage, composed histories and recovery with multiple unknowns.
+Audit the freeform foundations, starting with parameter scale invariance
+of B-spline and NURBS evaluations. Check the geometry, normals, first
+and second partials against closed forms before testing downstream
+trims. Other priorities include off-axis curved cuts, composed feature
+histories and recovery with multiple unknowns.

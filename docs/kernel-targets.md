@@ -1,4 +1,4 @@
-# Kernel development targets v1.2
+# Kernel development targets v1.3
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -6,7 +6,8 @@ engineering gates for the first development rounds. They do not establish
 overall parity. Expand the matrix before judging general-purpose coverage.
 The [v1 matrix](https://github.com/lassiiter/differentiable-cad-kernel/blob/73112fc6/docs/kernel-targets.md) remains available. [Version 1.1](https://github.com/lassiiter/differentiable-cad-kernel/blob/20604be8/docs/kernel-targets.md)
 added complementary trims and near-tangency checks. Version 1.2 adds the
-coaxial cylinder intersection and a calibrated inverse problem.
+coaxial cylinder intersection and a calibrated inverse problem. Version 1.3
+adds coaxial bores and checks their volume partition.
 
 ## What counts as success
 
@@ -22,6 +23,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Complementary cuts | Torus minus one axial box face in both tool orientations. Apply the solid limits above and require correct normals and bounds, partition volume error below 1e-6 and derivative −4πR√(r² − h²) along the outward tool normal. | [Subtraction results](results/torus-difference.md). Verify that local finite differences are unnecessary for the tool frame. Keep reverse subtraction separate. |
 | Near tangency | Test both operations on both retained arcs at ten gaps from 1 mm to zero. At 64 columns require mesh volume and height derivative errors below 1% for every accepted case. Count explicit refusals separately. | [Stress results](results/torus-difference.md#near-tangency) include the 2,048-row limit and a derivative step sweep. Expand beyond axial pose and test float32 consumers. |
 | Curved tools | Intersect an intact ring torus with a coaxial cylinder spanning the tube. Apply the solid gates, verify both rims and the cylindrical wall area to 1e-6 relative, and check dV/dC = 4πC√(r²−(C−R)²) at 64 columns to 1%. | [Coaxial study](results/coaxial-torus.md). Keep offset, oblique and short tools outside this domain. |
+| Coaxial bores | Subtract the spanning cylinder in either axis direction. Apply the curved tool gates with a negative radius derivative, inward normal error below 1e-6, and partition volume within 1e-6 relative after STEP reimport. | [Bore study](results/coaxial-difference.md). Check both contact limits and repeat the calibrated fit on decreasing volume. |
 | Derivatives | For smooth axial cuts with offset h, require dV/dh = 4πR√(r² − h²) for the retained lower portion. Compare material velocities and reverse products to fresh and frozen differences at two step sizes. Use the existing 1e-6 moving-frame discrepancy gate for unit-scale rigid probes. | Preserve all ten [moving revolutions](results/shallow-cones.md). Track [mesh convergence](results/axial-torus.md) separately from continuous derivative error. Reject stale captures at topology transitions. |
 | Export and simulation | Keep all 30 geometry cases and 42 derivative rows in the [revolution suite](results/kernel-status.md) within their existing limits. Validate edited and fitted STEP solids, plus consumer loading, mass and joint frames for affected simulation formats. | Extend to composed feature histories and assemblies. |
 | Modeling breadth | Record supported domains for extrusions, revolutions, curved Booleans, fillets, chamfers, offset shells, sweeps, lofts and freeform NURBS. Separate exact, sampled and unsupported paths. | Audit the Rust operation, Python entry point, derivative path and export for each family. The historical [fidelity matrix](boolean-fidelity-matrix.md) describes representation and cannot certify correctness. |

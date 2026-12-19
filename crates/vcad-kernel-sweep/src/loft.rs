@@ -1,11 +1,13 @@
 //! Loft operation: create a solid by interpolating between profiles.
 
+mod sections;
+
 use rustc_hash::FxHashMap;
 use vcad_kernel_geom::{BilinearSurface, GeometryStore, Plane};
 use vcad_kernel_math::{Point3, Vec3};
 use vcad_kernel_primitives::BRepSolid;
 use vcad_kernel_sketch::SketchProfile;
-use vcad_kernel_topo::{HalfEdgeId, Orientation, ShellType, Topology, VertexId};
+use vcad_kernel_topo::{Orientation, ShellType, Topology, VertexId};
 
 use crate::LoftError;
 
@@ -92,6 +94,12 @@ pub fn loft(profiles: &[SketchProfile], options: LoftOptions) -> Result<BRepSoli
         }
     }
 
+    if !options.closed {
+        for (i, pair) in profiles.windows(2).enumerate() {
+            sections::validate(&pair[0], &pair[1], i + 1)?;
+        }
+    }
+
     // Canonicalize the section winding before any face is built. The ruled
     // builder below assumes each section is wound CCW as seen from the
     // *previous* section — i.e. the loop's area normal points along the
@@ -101,15 +109,13 @@ pub fn loft(profiles: &[SketchProfile], options: LoftOptions) -> Result<BRepSoli
     // and silently corrupts every downstream boolean and mass property.
     // Reversing the traversal moves no geometry, so the caller still gets
     // exactly the solid they asked for.
-    let centroid = |p: &SketchProfile| {
-        let pts = p.vertices_3d();
-        let n = pts.len() as f64;
-        pts.iter()
-            .fold(Vec3::zeros(), |acc, q| acc + (q - Point3::origin()))
-            / n
-    };
-    let stack = centroid(&profiles[1]) - centroid(&profiles[0]);
-    if profiles[0].loop_area_normal().dot(stack) < 0.0 {
+    let bottom = profiles[0].vertices_3d();
+    let next = profiles[1].vertices_3d();
+    let stack = bottom
+        .iter()
+        .zip(next)
+        .fold(Vec3::zeros(), |sum, (&p, q)| sum + (q - p));
+    if area_vector(&bottom).dot(stack) < 0. {
         let flipped: Vec<SketchProfile> = profiles.iter().map(|p| p.reversed()).collect();
         return match options.mode {
             LoftMode::Ruled | LoftMode::Smooth => loft_ruled(&flipped, options.closed),
@@ -142,16 +148,6 @@ fn loft_ruled(profiles: &[SketchProfile], closed: bool) -> Result<BRepSolid, Lof
     }
 
     let mut all_faces = Vec::new();
-    let mut he_map: FxHashMap<([i64; 3], [i64; 3]), HalfEdgeId> = FxHashMap::default();
-
-    let quantize_pt = |p: Point3| -> [i64; 3] {
-        [
-            (p.x * 1e9).round() as i64,
-            (p.y * 1e9).round() as i64,
-            (p.z * 1e9).round() as i64,
-        ]
-    };
-
     // Number of profile transitions
     let n_transitions = if closed { n_profiles } else { n_profiles - 1 };
 
@@ -190,15 +186,6 @@ fn loft_ruled(profiles: &[SketchProfile], closed: bool) -> Result<BRepSolid, Lof
             let loop_id = topo.add_loop(&[he0, he1, he2, he3]);
             let face_id = topo.add_face(loop_id, surf_idx, Orientation::Forward);
             all_faces.push(face_id);
-
-            // Record half-edges for twin pairing
-            for he_id in [he0, he1, he2, he3] {
-                let he = &topo.half_edges[he_id];
-                let origin = topo.vertices[he.origin].point;
-                let next = he.next.unwrap();
-                let dest = topo.vertices[topo.half_edges[next].origin].point;
-                he_map.insert((quantize_pt(origin), quantize_pt(dest)), he_id);
-            }
         }
     }
 
@@ -206,31 +193,35 @@ fn loft_ruled(profiles: &[SketchProfile], closed: bool) -> Result<BRepSolid, Lof
     if !closed {
         // Start cap (first profile, reversed winding)
         let start_ring = &vertex_grid[0];
-        let start_face_id = build_cap_face(
-            &mut topo,
-            &mut geom,
-            start_ring,
-            true,
-            &mut he_map,
-            quantize_pt,
-        );
+        let start_face_id = build_cap_face(&mut topo, &mut geom, start_ring, true);
         all_faces.push(start_face_id);
 
         // End cap (last profile, forward winding)
         let end_ring = &vertex_grid[n_profiles - 1];
-        let end_face_id = build_cap_face(
-            &mut topo,
-            &mut geom,
-            end_ring,
-            false,
-            &mut he_map,
-            quantize_pt,
-        );
+        let end_face_id = build_cap_face(&mut topo, &mut geom, end_ring, false);
         all_faces.push(end_face_id);
     }
 
     // Pair twin half-edges
-    pair_twin_half_edges(&mut topo, &he_map);
+    // Rings reuse the very same vertex ids across caps and sides. Coordinate
+    // quantization would merge distinct vertices for remote or tiny parts.
+    let mut open = FxHashMap::default();
+    let ids: Vec<_> = topo.half_edges.keys().collect();
+    for id in ids {
+        let a = topo.half_edges[id].origin;
+        let b = topo.half_edge_dest(id);
+        if let Some(twin) = open.remove(&(b, a)) {
+            topo.add_edge(twin, id);
+        } else {
+            open.insert((a, b), id);
+        }
+    }
+    if !open.is_empty() {
+        return Err(LoftError::InvalidProfile(
+            0,
+            "unpaired ruled loft edges".into(),
+        ));
+    }
 
     // Build shell and solid
     let shell = topo.add_shell(all_faces, ShellType::Outer);
@@ -243,17 +234,12 @@ fn loft_ruled(profiles: &[SketchProfile], closed: bool) -> Result<BRepSolid, Lof
     })
 }
 
-fn build_cap_face<F>(
+fn build_cap_face(
     topo: &mut Topology,
     geom: &mut GeometryStore,
     verts: &[VertexId],
     reversed: bool,
-    he_map: &mut FxHashMap<([i64; 3], [i64; 3]), HalfEdgeId>,
-    quantize_pt: F,
-) -> vcad_kernel_topo::FaceId
-where
-    F: Fn(Point3) -> [i64; 3],
-{
+) -> vcad_kernel_topo::FaceId {
     // Create half-edges in the correct order
     let ordered_verts: Vec<VertexId> = if reversed {
         verts.iter().rev().copied().collect()
@@ -272,40 +258,20 @@ where
         .collect();
     let surf_idx = geom.add_surface(Box::new(loop_plane(&ordered_pts)));
 
-    let hes: Vec<HalfEdgeId> = ordered_verts
+    let hes: Vec<_> = ordered_verts
         .iter()
         .map(|&v| topo.add_half_edge(v))
         .collect();
     let loop_id = topo.add_loop(&hes);
-    let face_id = topo.add_face(loop_id, surf_idx, Orientation::Forward);
-
-    // Record half-edges for twin pairing
-    for &he_id in &hes {
-        let he = &topo.half_edges[he_id];
-        let origin = topo.vertices[he.origin].point;
-        let next = he.next.unwrap();
-        let dest = topo.vertices[topo.half_edges[next].origin].point;
-        he_map.insert((quantize_pt(origin), quantize_pt(dest)), he_id);
-    }
-
-    face_id
+    topo.add_face(loop_id, surf_idx, Orientation::Forward)
 }
 
-fn pair_twin_half_edges(topo: &mut Topology, he_map: &FxHashMap<([i64; 3], [i64; 3]), HalfEdgeId>) {
-    let mut paired = std::collections::HashSet::new();
-
-    for (&(origin_key, dest_key), &he_id) in he_map {
-        if paired.contains(&(dest_key, origin_key)) {
-            continue;
-        }
-
-        if let Some(&twin_id) = he_map.get(&(dest_key, origin_key)) {
-            if topo.half_edges[he_id].twin.is_none() && topo.half_edges[twin_id].twin.is_none() {
-                topo.add_edge(he_id, twin_id);
-                paired.insert((origin_key, dest_key));
-            }
-        }
-    }
+/// Twice the signed area vector. A local origin avoids cancellation at
+/// large translations, both for the initial winding and for cap planes.
+fn area_vector(verts: &[Point3]) -> Vec3 {
+    verts.windows(2).fold(Vec3::zeros(), |sum, edge| {
+        sum + (edge[0] - verts[0]).cross(edge[1] - verts[0])
+    })
 }
 
 /// A plane through a face loop whose normal is the loop's winding normal
@@ -334,16 +300,7 @@ fn compute_polygon_normal(verts: &[Point3]) -> Vec3 {
         return Vec3::z();
     }
 
-    // Newell's method
-    let mut n = Vec3::zeros();
-    for i in 0..verts.len() {
-        let current = verts[i];
-        let next = verts[(i + 1) % verts.len()];
-        n.x += (current.y - next.y) * (current.z + next.z);
-        n.y += (current.z - next.z) * (current.x + next.x);
-        n.z += (current.x - next.x) * (current.y + next.y);
-    }
-
+    let n = area_vector(verts);
     if n.norm() < 1e-12 {
         Vec3::z()
     } else {
@@ -447,7 +404,10 @@ mod tests {
             2.0,
         );
         let solid = loft(&[bottom, top], LoftOptions::default()).unwrap();
-        let patches = solid.geometry.surfaces.iter()
+        let patches = solid
+            .geometry
+            .surfaces
+            .iter()
             .filter(|p| p.as_any().is::<BilinearSurface>())
             .count();
         assert_eq!(patches, 4);

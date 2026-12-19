@@ -43,6 +43,7 @@ pub(super) fn triangulate(
     let mut triangles = Vec::with_capacity(target);
     let mut front = [0u64; 64];
     let mut used = [0u64; 64];
+    let mut bypass = [0u64; 64];
     let mut edges = Vec::new();
     let mut base = 0;
     let mut area = 0.;
@@ -52,6 +53,22 @@ pub(super) fn triangulate(
         }
         for i in 0..ring.len() {
             let (a, b) = (base + i, base + (i + 1) % ring.len());
+            // Do not bridge the neighbors of a nearly straight corner.
+            // Its distance from that diagonal can be below f32 resolution
+            // even though the polygon in the f64 chart has a real bend.
+            // Filling the sliver can then switch winding after a tiny edit.
+            let c = base + (i + 2) % ring.len();
+            let [(x, y), (u, v), (p, q)] = [a, b, c].map(|k| xy[k]);
+            let length2 = (p - x).powi(2) + (q - y).powi(2);
+            let along = (u - x) * (p - x) + (v - y) * (q - y);
+            if ring.len() > 3
+                && along > 0.
+                && along < length2
+                && det(a, b, c).abs() <= f32::EPSILON as f64 * length2
+            {
+                bypass[a] |= 1u64 << c;
+                bypass[c] |= 1u64 << a;
+            }
             front[a] |= 1u64 << b;
             edges.push((a, b));
             area += det(0, a, b);
@@ -89,8 +106,8 @@ pub(super) fn triangulate(
             if det(a, b, c) <= tol
                 || front[c] & (1u64 << b) != 0
                 || front[a] & (1u64 << c) != 0
-                || used[b] & (1u64 << c) != 0
-                || used[c] & (1u64 << a) != 0
+                || (used[b] | bypass[b]) & (1u64 << c) != 0
+                || (used[c] | bypass[c]) & (1u64 << a) != 0
             {
                 return false;
             }

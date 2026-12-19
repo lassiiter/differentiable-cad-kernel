@@ -1,4 +1,4 @@
-# Kernel development targets v1.68
+# Kernel development targets v1.69
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -127,6 +127,8 @@ Version 1.67 records [stable diagonal selection](results/cross-diagonals.md)
 and defines the inclined through-drill protocol.
 Version 1.68 records [inclined through-drills](results/inclined-drill.md)
 and adds tests near both finite ends.
+Version 1.69 records [finite end clearance](results/finite-drill.md)
+and adds blind cuts on round stock.
 
 ## What counts as success
 
@@ -1897,7 +1899,6 @@ offset and tilt signs. Keep the opposite end of the drill
 and volume gates including asymmetric end motion. Record any
 failure without changing this sample.
 
-
 At `9473ca04` the narrow stock-end sweep and some seed
 678259 cases produced open meshes. After a boundary-preserving
 triangulation change, retain all previous cases for regression
@@ -1910,6 +1911,55 @@ every accepted mesh to close with positive volume, compatible
 corner normals and matching STEP. Require the tested contacts,
 negative margins and 10⁻⁹ and 10⁻¹⁰ mm gaps to stay out of the
 complete-ring path.
+
+The [round 69 results](results/finite-drill.md) cover the
+clearance bound, near-cap mesh repair, independent end
+motion and clipped controls. Seeds 678259 and 684903 now
+belong to the regression set.
+
+#### Blind drills on round stock
+
+Start with the [36 blind cuts](results/finite-drill.md#blind-drill-baseline)
+and [measured motion failures](results/finite-drill.md#perpendicular-blind-motion).
+The terminal disk sits strictly inside the stock, and
+the entrance end clears it. Require one complete opening
+and one circular floor for either cutting direction.
+Recover the 24 refused cuts at ±30° and preserve all 12
+perpendicular cuts. Also test the reversed parameterization
+with the start disk interior. Keep both through-drill
+protocols and exclude contact, clipping and unsupported
+partial arcs from any complete-ring route.
+
+1. Prove separation at the entrance and strict containment
+   of the terminal disk before selecting one wall branch.
+   Check both stock caps, the tool limits and finite
+   face bounds. Include explicit margins and controls
+   where either end fails. Verify reciprocal sewn edges,
+   the shared trim and floor circle, with no far-side hole.
+2. Reimport direct and retained STEP with OCCT. Require
+   one valid solid, two cylindrical supports, three
+   planar supports, relative volume error below 10⁻⁸
+   and sampled support errors below 10⁻⁶ mm. Use the
+   half-through integral with signed floor depth, and
+   compare to a separate OCCT cut. Check actual geometry
+   at both zero and small nonzero inclinations. Require
+   closed oriented meshes at 24 and 48 segments with
+   positive signed volume and less than 1% relative error.
+3. Use the [inclined motion gates](#inclined-through-drills-on-round-stock)
+   on stock and tool radii, lateral offset, height, spin,
+   pose, tilt, axial floor station and entrance distance.
+   Include the three [baseline directions](../scripts/probe_blind_motion.py),
+   mixed motion, replay and adjoint checks. Test both
+   fixed-angle rim motion and the moving disk independently.
+   Require zero end motion for a clear entrance. Compare
+   radius, floor and nonzero tilt volume slopes to 1%
+   relative error, with a 10⁻⁴ mm³ per degree absolute
+   tolerance for zero tilt slope. Count layout switches,
+   failed captures and topology refusals separately.
+4. After the fixed cases, freeze a fresh seed, pose and
+   parameter ranges before a new independent evaluation.
+   Keep all earlier failed runs. Report stability, CPU
+   latency and peak memory separately from coverage.
 
 ### Polygon extrusion and cap closure
 

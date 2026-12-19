@@ -3,40 +3,44 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.68 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.69 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 68](inclined-drill.md) tested `998b1edb` after
-`af304547` on `527a07a2`. The shared cylinder frame restores
-the 24 inclined cuts and all 13 near-perpendicular exports.
-All 90 static and 248 moving STEP imports pass, as do 2,232
-directional checks across 124 meshes and 96 signed edits at
-the interior triangle switch. Seeds 420681 and 965037 are now
-regression inputs. See the [manifest](inclined-drill/suites.json)
-and [reproduction commands](inclined-drill.md#reproduction).
-Run `python scripts/check_oblique_motion.py docs/results/inclined-drill`
-and `python scripts/check_drill_span.py docs/results/inclined-drill/span.json.gz`.
+[Round 69](finite-drill.md) tested `26ab305a` after
+`9473ca04` on `4cc56063`. The shared support bound
+recovers all 16 valid 0.05 mm clearance cases. The
+cap strip repair closes all 24 open meshes in the
+margin sweep. All 280 STEP imports, 2,464 derivative
+checks and 4,928 signed edits pass across 56 inputs.
+Seeds 678259 and 684903 are now regression inputs.
+See the [manifest](finite-drill/suites.json) and
+[commands](finite-drill.md#reproduction). Audit with
+`python scripts/check_finite_drill.py docs/results/finite-drill`
+and `python scripts/check_blind_drill.py docs/results/finite-drill`.
+The latter checks the pre-repair failure counts.
 
 ## Next milestone
 
-1. [Finite clearance](../kernel-targets.md#finite-clearance-on-offset-through-drills).
-   The [span study](inclined-drill.md#finite-clearance) found
-   16 valid inclined cuts rejected at 0.05 mm positive clearance.
-   Keep the eight long controls and exclude the 16 clipped
-   controls. The [second diagnostic](inclined-drill.md#isolated-experiments)
-   recovers all 16 on the development screen. Review its
-   [diff](inclined-drill/skip.diff.gz), guard all comparisons in
-   `DrillFrame::spans` including the zero-k case,
-   verify the numerical margin, and check the full mesh, motion
-   and STEP gates. Use `scripts/probe_drill_span.py` and require
-   `scripts/check_drill_span.py` with `--tight` on new data.
-   Keep the original thin-wall, cap and spin controls. Exact
-   contact, seam and cap sampling changes and four coarse
-   separated mesh errors remain open.
+1. [Blind drills](../kernel-targets.md#blind-drills-on-round-stock).
+   Start from the [baseline](finite-drill.md#blind-drill-baseline).
+   All 24 inclined cuts refuse. Perpendicular cuts pass
+   static checks, but the 24 floor stencils and all three
+   comparable radius stencils miss the vertex velocity.
+   Test one strictly interior terminal disk and one clear
+   entrance with the stock ends clear. Exclude the disk's
+   extended plane from the stock split only with proof of
+   containment. Verify one sewn SSI branch and a separate
+   circle on the floor. Keep the latter out of through-drill
+   station matching in `frozen.rs`. Compare small tilts,
+   radius and floor motion to the baseline before expanding
+   the pose and parameter ranges. Keep clipped tools, true
+   contact and both through-drill suites as controls.
+   Six neighbor sampling changes, four coarse volume misses,
+   and refusal of clearances inside the guard remain open.
 2. Keep the optional joined measurements and mesh slopes
    separate. The initial and reserved cohorts are regression
    data. Coarse slope bias, ordinary near-contact misses and
@@ -62,6 +66,10 @@ and `python scripts/check_drill_span.py docs/results/inclined-drill/span.json.gz
 
 ## Earlier results
 
+- [Round 68](inclined-drill.md), code `998b1edb`, restored
+  24 inclined cuts and 13 near-perpendicular exports,
+  passed 338 STEP imports and 2,232 derivative checks.
+  Seeds 420681 and 965037 are regression data.
 - [Round 67](cross-diagonals.md), code `57c93780`, stabilized
   all 96 graded strip edits, retained seam motion and passed
   three 128-placement checks. The inclined baseline refused

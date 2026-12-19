@@ -3528,8 +3528,12 @@ fn tessellate_planar_face_with_holes(
     #[cfg(feature = "joined-bore-study")]
     if inner_2d.len() == 1 && face.inner_loops.len() == 1 {
         if let Some(mesh) = convex_ring::joined::triangulate(
-            topo, geom, face.inner_loops[0], &outer_2d, &inner_2d[0],
-            &outer_verts, &inner_loops[0], reversed,
+            topo,
+            geom,
+            face.inner_loops[0],
+            (&outer_2d, &outer_verts),
+            (&inner_2d[0], &inner_loops[0]),
+            reversed,
         ) {
             if let Some(out) = precise {
                 out.extend_from_slice(&outer_verts);

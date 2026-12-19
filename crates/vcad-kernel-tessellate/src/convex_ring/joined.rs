@@ -2,7 +2,7 @@
 //! The cyclic order comes from the wall junctions and material station IDs.
 //! Positions are used to validate the proposed triangulation, never sorted.
 
-use super::{ordered_edges, sweep, TriangleMesh, PARALLEL, XY};
+use super::{ordered_edges, sweep, TriangleMesh, ANGLE_EPS, XY};
 use std::f64::consts::{PI, TAU};
 use vcad_kernel_geom::{GeometryStore, SurfaceKind};
 use vcad_kernel_math::{Point3, Vec3};
@@ -16,10 +16,20 @@ fn junction(t: &Topology, geom: &GeometryStore, ring: LoopId, inside: &[Point3])
     if n < 8 || !n.is_multiple_of(8) || t.loop_len(ring) != n {
         return None;
     }
+    // Check the length of each wall only once. Traversing a wall for
+    // every sample of the rim would make the recognition quadratic.
     let mut owners = Vec::with_capacity(n);
     for h in t.loop_half_edges(ring) {
         let twin = t.half_edges[h].twin?;
-        let id = t.loops[t.half_edges[twin].loop_id?].face?;
+        owners.push(t.loops[t.half_edges[twin].loop_id?].face?);
+    }
+    let mut switches = (0..n).filter(|&i| owners[i] != owners[(i + n - 1) % n]);
+    let start = switches.next()?;
+    let end = switches.next()?;
+    if end - start != n / 2 || switches.next().is_some() {
+        return None;
+    }
+    for id in [owners[start], owners[end]] {
         let f = &t.faces[id];
         if f.orientation != Orientation::Reversed
             || geom.surfaces[f.surface_index].surface_type() != SurfaceKind::Cylinder
@@ -28,12 +38,6 @@ fn junction(t: &Topology, geom: &GeometryStore, ring: LoopId, inside: &[Point3])
         {
             return None;
         }
-        owners.push(id);
-    }
-    let mut switches = (0..n).filter(|&i| owners[i] != owners[(i + n - 1) % n]);
-    let start = switches.next()?;
-    if switches.next()? != start + n / 2 || switches.next().is_some() {
-        return None;
     }
     let e = t.loop_half_edges(ring).nth(start)?;
     let p = t.vertices[t.half_edges[e].origin].point;
@@ -44,14 +48,16 @@ pub(crate) fn triangulate(
     t: &Topology,
     geom: &GeometryStore,
     ring: LoopId,
-    outer: &[XY],
-    inner: &[XY],
-    outside: &[Point3],
-    inside: &[Point3],
+    (outer, outside): (&[XY], &[Point3]),
+    (inner, inside): (&[XY], &[Point3]),
     reversed: bool,
 ) -> Option<TriangleMesh> {
     let start = junction(t, geom, ring, inside)?;
-    let tris = partition(outer, inner, start)?;
+    // A large radius disparity can put the last cross edge past a
+    // supporting tangent. Then keep a shorter pocket on both sides.
+    let tris = [inside.len() / 8, 3 * inside.len() / 32]
+        .into_iter()
+        .find_map(|depth| partition(outer, inner, start, depth))?;
     let mut mesh = TriangleMesh::new();
     for p in outside.iter().chain(inside) {
         mesh.vertices.extend([p.x as f32, p.y as f32, p.z as f32]);
@@ -77,11 +83,11 @@ pub(crate) fn triangulate(
     Some(mesh)
 }
 
-fn partition(outer: &[XY], inner: &[XY], start: usize) -> Option<Vec<[usize; 3]>> {
+fn partition(outer: &[XY], inner: &[XY], start: usize, depth: usize) -> Option<Vec<[usize; 3]>> {
     let frame = ordered_edges(outer, false, 0)?;
     let n = inner.len();
     let half = n / 2;
-    let depth = half / 4;
+
     let offset = outer.len();
     // Traverse the opening counterclockwise. Two opposite transitions
     // between wall faces delimit the arcs. Their common chord is normal
@@ -96,7 +102,11 @@ fn partition(outer: &[XY], inner: &[XY], start: usize) -> Option<Vec<[usize; 3]>
     };
     let (x, y) = xy(id(0));
     let (u, v) = xy(id(half));
-    let theta = (v - y).atan2(u - x) - PI / 2.;
+    // Register both arcs on one angular grid in the stock frame.
+    // Rounding the phase once avoids a separate ordering switch for
+    // every nearly parallel pair of material and stock edges.
+    let step = PI / (half - 2 * depth) as f64;
+    let theta = (((v - y).atan2(u - x) - PI / 2.) / step).round() * step;
     let mut band = Vec::new();
     let mut triangles = Vec::with_capacity(offset + n);
     let mut emit = |i: usize, j: usize, k: usize| {
@@ -110,7 +120,7 @@ fn partition(outer: &[XY], inner: &[XY], start: usize) -> Option<Vec<[usize; 3]>
     };
     for arc in 0..2 {
         let j = n + arc * half;
-        // Zip the first quarter of the facing chains from the shared
+        // Zip the facing chains from the shared
         // root. Their last cross edge is an edge of the outer strip.
         emit(id(j), id(j - 1), id(j + 1))?;
         for i in 1..depth {
@@ -131,14 +141,7 @@ fn partition(outer: &[XY], inner: &[XY], start: usize) -> Option<Vec<[usize; 3]>
     }
     for (angle, _) in &mut band {
         let a = angle.rem_euclid(TAU);
-        *angle = if TAU - a < PARALLEL {
-            0.
-        } else {
-            frame
-                .iter()
-                .find(|e| (e.0 - a).abs() < PARALLEL)
-                .map_or(a, |e| e.0)
-        };
+        *angle = if TAU - a < ANGLE_EPS { 0. } else { a };
     }
     let first = (0..band.len()).min_by(|&i, &j| band[i].0.total_cmp(&band[j].0))?;
     band.rotate_left(first);

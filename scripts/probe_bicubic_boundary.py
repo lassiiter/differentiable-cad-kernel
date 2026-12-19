@@ -9,12 +9,25 @@ import subprocess
 import numpy as np
 import torch
 
+import dcad as dc
 import dcad._dcad
 from validate_bicubic_block import cases, model, rotation
 
 
-def check(x, count):
-    p = model(x)
+def through_cut(x, circle):
+    m = dc.Model()
+    width, depth, h, *offsets, angle = x
+    stock = m.bicubic_block(width, depth, h, offsets)
+    r = .18*min(width, depth)
+    if circle:
+        tool = m.cylinder(r, 3*h).translate(width/2, depth/2, -h/2)
+    else:
+        tool = m.cube(2*r, 2*r, 3*h).translate(width/2-r, depth/2-r, -h/2)
+    return m.compile(stock.difference(tool).rotate(0, m.param("pose", angle), 0))
+
+
+def check(x, count, circle=None):
+    p = model(x) if circle is None else through_cut(x, circle)
     v, f, n, attr, _, _ = p.forward_with_normals(
         p.initial_theta(dtype=torch.float64, requires_grad=False), circle_segments=count, mesh_dtype=torch.float64)
     points = v.numpy() @ rotation(x[-1])
@@ -39,13 +52,19 @@ def check(x, count):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
+    parser.add_argument("--cuts", action="store_true")
     args = parser.parse_args()
     rows = []
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=rows)
     for i, x in enumerate(cases(True)):
-        rows.append(dict(id=i, x=x, levels=[check(x, n) for n in (24, 48, 96)]))
-        args.output.write_text(json.dumps(report, indent=2, allow_nan=False)+"\n")
+        for circle in ((False, True) if args.cuts else (None,)):
+            row = dict(id=i, x=x)
+            if args.cuts:
+                row.update(circle=circle)
+            row["levels"] = [check(x, n, circle) for n in (24, 48, 96)]
+            rows.append(row)
+            args.output.write_text(json.dumps(report, indent=2, allow_nan=False)+"\n")
     for j in range(3):
         level = [r["levels"][j] for r in rows]
         print(level[0]["segments"], sum(s["bad"] for s in level),

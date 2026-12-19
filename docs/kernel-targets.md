@@ -1,4 +1,4 @@
-# Kernel development targets v1.9
+# Kernel development targets v1.10
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -13,6 +13,8 @@ bicubic STEP exchange. Version 1.6 adds ruled loft safety. Version 1.7
 tracks sensitivity to the local probe step. Version 1.8 adds moving loft
 profiles and a proposed freeform solid authoring gate. Version 1.9 records
 the bicubic block study and adds motion through trimmed roof openings.
+Version 1.10 records the through-cut results and adds a cost target for
+the split normal pullback on sliding samples.
 
 ## What counts as success
 
@@ -36,7 +38,8 @@ establish solid validity, shape fidelity or gradient correctness.
 | Ruled loft safety | Reject interior section collapses on build and export. Preserve regular twists, positive signed volume and height sensitivity. Require 1e-6 relative STEP volume and 1% mesh and derivative accuracy on regular controls. | [Loft results](results/loft-sections.md). Extend beyond parallel pairs and check nonadjacent slabs. |
 | Loft derivatives | On 36 regular bilinear loft calls with moving top-section vertices, require absolute volume gradient discrepancy below 1e-6 at all three probe settings, with zero local probes. Compare analytical corner motion and normal projections to fresh and same-plan differences. | [Loft motion results](results/loft-motion.md) cover 36/36 smooth calls and 24/24 reserved shapes. Planar transitions and numerical refusals are separate. |
 | Freeform authoring | Construct a block under a bicubic Bézier graph from Python, with fixed planar boundary heights and four editable interior heights. Require the bicubic STEP gates after edits, mesh volume within 1% and analytical motion of each height. | [Public authoring](results/bicubic-block.md) passed all 16 independent confirmation shapes. Extend to rational control nets and joined surfaces. |
-| Trimmed spline motion | For through cuts in bicubic graph blocks, require zero local probes and gradient errors below 1% on all 12 clearance calls at 24 and 48 segments. Check both tool types, fresh and frozen motion, split normals and edited STEP. Preserve the existing geometric certification. | [Clearance sweep](results/bicubic-block.md#follow-up-on-curved-through-cuts) exposes four failures. Audit provenance of the support and trim samples under stock and tool changes. |
+| Trimmed spline motion | For through cuts in bicubic graph blocks, require zero local probes and gradient errors below 1% on all 12 clearance calls at 24 and 48 segments. Check both tool types, fresh and frozen motion, split normals and edited STEP. Preserve the existing geometric certification. | [Through-cut motion](results/roof-cuts.md) passed all 12 clearance calls and 16 reserved cuts. Steep outer boundary fans still have orientation errors on 10 of 32 wider-range shapes. |
+| Sliding normals | Preserve all through-cut checks. Compare the analytical reverse pass to forward mode on rational surfaces with moving knots, weights and control points. | Target at least 3× lower median reverse time at each grid and tool than the correct motion implementation at `6275a6d6`. |
 | Modeling breadth | Record supported domains for extrusions, revolutions, curved Booleans, fillets, chamfers, offset shells, sweeps, lofts and freeform NURBS. Separate exact, sampled and unsupported paths. | Audit the Rust operation, Python entry point, derivative path and export for each family. The historical [fidelity matrix](boolean-fidelity-matrix.md) describes representation and cannot certify correctness. |
 | Robustness | Require zero silent invalid successes across deterministic stress cases and held-out edits. Include tangencies, coincident geometry, near-degeneracy, small features, thin walls, scale and pose changes. | Record first divergence, topology events and reproducible minimized examples. |
 | Cost | On fixed hardware and thread counts, measure build, tessellation, capture, replay and reverse time and peak memory. Use warm-ups and at least five repeated trials. Investigate median regressions above 10% on unchanged workloads before accepting them. | No performance parity claim. Establish budgets for parameter counts 1, 8, 32 and 128 and increasing feature depth. Compare only matched outputs. |
@@ -116,3 +119,16 @@ Require errors below 1e-6. Require zero local probes on supported cuts
 and reject parameters that would invalidate tool alignment. Measure
 three processes with one initial and five warm calls per operation on
 the offset development cases.
+
+### Sliding normal performance protocol
+
+Use the through-cut protocol above on all 20 published regression cuts
+and 16 new confirmation cuts from seed 548217. Keep the distributions,
+accuracy thresholds and two resolutions unchanged. Require agreement
+within 1e-8 between forward and reverse projections on regular rational
+patches with and without interior knots. Require a threefold speedup of
+the combined position and split normal reverse pass against `6275a6d6`
+on both tools at both resolutions. Measure three independent processes
+using the offset case and five warm repetitions. Compare medians of the
+three process medians. Measure capture, both replays, one velocity and
+construction with STEP separately. Recheck the earlier 35 reports.

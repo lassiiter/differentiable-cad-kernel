@@ -547,8 +547,8 @@ fn accumulate_row(
 
     // Pull the interpolated angular motion back to both meridian planes.
     if let RowSource::Rim { spin: Some(spin), .. } = *source {
-        for (plane, weight) in spin.weights() {
-            cots.entry(plane).or_default().rotate += spin.arm * (lambda * weight);
+        for (plane, arm) in spin.arms() {
+            cots.entry(plane).or_default().rotate += arm * lambda;
         }
     }
 

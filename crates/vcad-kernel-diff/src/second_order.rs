@@ -299,9 +299,9 @@ fn acceleration_row(
                 let ddu = alpha(i).cross(axis) + w.cross(du);
                 let mut spin_rate = 0.;
                 let mut spin_acc = 0.;
-                for (j, f) in spin.weights() {
-                    spin_rate += f * axis.dot(omega(j));
-                    spin_acc += f * (du.dot(omega(j)) + axis.dot(alpha(j)));
+                for (j, arm, derivative) in spin.axes(axis, du, omega) {
+                    spin_rate += arm.dot(omega(j));
+                    spin_acc += derivative.dot(omega(j)) + arm.dot(alpha(j));
                 }
                 let rate = axis.cross(du) + axis * spin_rate;
                 let accel = axis.cross(ddu) + du * spin_rate + axis * spin_acc;

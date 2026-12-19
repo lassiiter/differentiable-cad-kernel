@@ -19,32 +19,51 @@ struct ThroughDrill {
     half_gap: f64,
 }
 
+// An axial span bounds the entire cylinder only for planar caps
+// perpendicular to the axis. Three faces alone are not sufficient.
+fn capped(brep: &BRepSolid, wall: FaceId, cylinder: &CylinderSurface) -> bool {
+    let axis = *cylinder.axis.as_ref();
+    brep.topology.faces.iter().all(|(id, f)| {
+        if !f.inner_loops.is_empty() {
+            return false;
+        }
+        if id == wall {
+            return true;
+        }
+        brep.geometry.surfaces[f.surface_index]
+            .as_any()
+            .downcast_ref::<vcad_kernel_geom::Plane>()
+            .is_some_and(|p| p.normal_dir.as_ref().cross(axis).norm() < 1e-12)
+    })
+}
+
 fn through_drill(a: &BRepSolid, b: &BRepSolid, op: BooleanOp) -> Option<ThroughDrill> {
     if op != BooleanOp::Difference {
         return None;
     }
     let (stock, lo, hi, wall) = detect_simple_cylinder(a)?;
     let (tool, start, end, drill) = detect_simple_cylinder(b)?;
-    let z = *stock.axis.as_ref();
-    let x = *tool.axis.as_ref();
-    let d = tool.center - stock.center;
-    if z.dot(x).abs() > 1e-12
-        || d.dot(z.cross(x)).abs() + tool.radius >= stock.radius * (1. - 1e-9)
-        || d.dot(z) - tool.radius <= lo
-        || d.dot(z) + tool.radius >= hi
-        || d.dot(x) + start >= -stock.radius
-        || d.dot(x) + end <= stock.radius
+    let frame = vcad_kernel_geom::DrillFrame::new(&stock, &tool)?;
+    if !frame.spans([lo, hi], [start, end]) || !capped(a, wall, &stock) || !capped(b, drill, &tool)
     {
         return None;
     }
-    let side = z.cross(x);
-    let offset = d.dot(side);
+    let side = frame.y;
+    let offset = frame.offset;
     Some(ThroughDrill {
         wall,
         drill,
         lateral: offset.signum() * side,
         half_gap: ((offset.abs() + tool.radius) / stock.radius).acos(),
     })
+}
+
+/// Only the wall pair of a verified through cut may use a complete
+/// inclined intersection. Partial tools and other operations keep
+/// the ordinary face intersection dispatch.
+pub(super) fn wall_pair(a: &BRepSolid, b: &BRepSolid, op: BooleanOp) -> Option<(FaceId, FaceId)> {
+    let cut = through_drill(a, b, op)?;
+    Some((cut.wall, cut.drill))
 }
 
 /// Refine only stock rim intervals near the thin ligament. Half the
@@ -197,8 +216,7 @@ pub(super) fn split_wall(
     let graded = 2. * half_pitch < 0.75 * mean_pitch;
     let guide = if graded {
         let (tool, ..) = detect_simple_cylinder(cutter)?;
-        vcad_kernel_geom::TransverseGuide::new(&cyl, &tool)
-            .map(|g| g.envelope(2. * half_pitch))
+        vcad_kernel_geom::TransverseGuide::new(&cyl, &tool).map(|g| g.envelope(2. * half_pitch))
     } else {
         None
     };
@@ -220,4 +238,47 @@ pub(super) fn split_wall(
     }
     *stock = trial;
     Some(wall)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use vcad_kernel_math::Transform;
+    use vcad_kernel_primitives::make_cylinder;
+
+    #[test]
+    fn only_full_unclipped_difference_gets_two_rings() {
+        let stock = make_cylinder(5., 16., 48);
+        let drill = |tilt: f64, half: f64, y: f64, z: f64| {
+            let mut b = make_cylinder(1.5, 2. * half, 48);
+            let t = Transform::translation(0., 0., -half)
+                .then(&Transform::rotation_y((90. - tilt).to_radians()))
+                .then(&Transform::translation(0., y, z));
+            for (_, v) in &mut b.topology.vertices {
+                v.point = t.apply_point(&v.point);
+            }
+            for s in &mut b.geometry.surfaces {
+                *s = s.transform(&t);
+            }
+            b
+        };
+        for angle in [-30., -0.00001, 0., 0.00001, 30.] {
+            let tool = drill(angle, 10., 0.35, 8.);
+            assert!(wall_pair(&stock, &tool, BooleanOp::Difference).is_some());
+            assert!(wall_pair(&tool, &stock, BooleanOp::Difference).is_none());
+            assert!(wall_pair(&stock, &tool, BooleanOp::Union).is_none());
+            assert!(wall_pair(&stock, &tool, BooleanOp::Intersection).is_none());
+            for clipped in [
+                drill(angle, 3., 0.35, 8.),
+                drill(angle, 10., 0.35, 1.),
+                drill(angle, 10., 0.35, 15.),
+                drill(angle, 10., 3.5, 8.),
+                drill(angle, 10., -3.6, 8.),
+                drill(angle, 10., 7., 8.),
+                drill(90., 10., 0.35, 8.),
+            ] {
+                assert!(wall_pair(&stock, &clipped, BooleanOp::Difference).is_none());
+            }
+        }
+    }
 }

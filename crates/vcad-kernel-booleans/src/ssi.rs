@@ -994,45 +994,25 @@ pub(crate) fn parallel_cylinders(a: &CylinderSurface, b: &CylinderSurface) -> In
     )
 }
 
-/// Perpendicular cylinders of unequal radius where the smaller one passes
-/// wholly through the larger (a radial hole or boss: `d + r ≤ R`, with `d`
-/// the distance between the axes). The intersection is two closed loops,
-/// one where the small cylinder enters the big one and one where it leaves.
-/// On the small cylinder, with `e1` along the big axis and `e2` along the
-/// common perpendicular, `p(φ) = c + r·cosφ·e1 + r·sinφ·e2 ± s(φ)·axis`,
-/// where `(d + r·sinφ)² + s² = R²`.
-///
-/// The marching sampler this replaces returned an unordered point cloud,
-/// which no splitter can follow: a blind radial hole into a cylinder lost
-/// its floor and fell back to a mesh boolean (the K1 counterbore).
-/// Partial overlaps (`d + r > R`) keep the old path.
-fn perpendicular_unequal_cylinders(
+/// Two ordered intersection rings for a smaller cylinder crossing
+/// the stock. For inclined tools the caller must certify both spans
+/// before routing these entire loops to the patch splitter.
+pub(crate) fn crossing_cylinders(
     a: &CylinderSurface,
     b: &CylinderSurface,
 ) -> Option<IntersectionCurve> {
     let (big, small) = if a.radius > b.radius { (a, b) } else { (b, a) };
     let (rr, r) = (big.radius, small.radius);
-    let ax_big = *big.axis.as_ref();
-    let ax_small = *small.axis.as_ref();
-    let e2 = ax_big.cross(ax_small);
-    let e2 = e2 / e2.norm();
-    // Signed offset of the small axis from the big one along e2, and the
-    // point on the small axis closest to the big axis.
-    let delta = small.center - big.center;
-    let d = delta.dot(e2);
-    let s0 = -delta.dot(ax_small);
-    let c = small.center + s0 * ax_small;
-    if d.abs() + r > rr - 1e-9 * rr {
-        return None;
-    }
+    let frame = vcad_kernel_geom::DrillFrame::new(big, small)?;
+    let d = frame.offset;
     // Keep the extrema used by the stock patch and the drill's periodic
     // seam on both analytic branches. Otherwise splitting the profile at
     // u=0 interpolates an axial coordinate between neighbouring samples,
     // leaving the seam vertices on the drill but off the stock.
     let n = ellipse_samples(r).next_multiple_of(4);
     let step = std::f64::consts::TAU / n as f64;
-    let seam = small.ref_dir.as_ref().dot(e2)
-        .atan2(small.ref_dir.as_ref().dot(ax_big))
+    let seam = small.ref_dir.as_ref().dot(frame.y)
+        .atan2(small.ref_dir.as_ref().dot(frame.meridian))
         .rem_euclid(std::f64::consts::TAU);
     // Near the closest approach, the axial half-chord scales as
     // sqrt(2 R (gap + r delta_phi²/2)). Resolve the angular width
@@ -1067,12 +1047,8 @@ fn perpendicular_unequal_cylinders(
     let mut plus = Vec::with_capacity(angles.len());
     let mut minus = Vec::with_capacity(angles.len());
     for phi in angles {
-        let (sin_p, cos_p) = phi.sin_cos();
-        let lateral = d + r * sin_p;
-        let s = (rr * rr - lateral * lateral).max(0.0).sqrt();
-        let ring = c + r * cos_p * ax_big + r * sin_p * e2;
-        plus.push(ring + s * ax_small);
-        minus.push(ring - s * ax_small);
+        plus.push(frame.jet(phi, 1.).0);
+        minus.push(frame.jet(phi, -1.).0);
     }
     Some(IntersectionCurve::TwoSampled(plus, minus))
 }
@@ -1091,7 +1067,7 @@ fn perpendicular_unequal_cylinders(
 ///   `(u = π/2, v = c_b)` and `(u = 3π/2, v = c_b)`.
 ///
 /// - **Perpendicular unequal radii** → two disjoint loops if the smaller
-///   cylinder passes fully through the larger. See [`perpendicular_unequal_cylinders`].
+///   cylinder passes fully through the larger. See [`crossing_cylinders`].
 ///
 /// Other geometries fall through to `marching_ssi`.
 #[allow(clippy::similar_names)]
@@ -1111,7 +1087,7 @@ fn cylinder_cylinder(a: &CylinderSurface, b: &CylinderSurface) -> Option<Interse
     // Two disjoint loops for a fully transverse smaller cylinder.
     // The equal-radius Steinmetz pair is handled separately below.
     if dot_ab.abs() <= 1e-6 && (a.radius - b.radius).abs() > 1e-6 {
-        if let Some(curve) = perpendicular_unequal_cylinders(a, b) {
+        if let Some(curve) = crossing_cylinders(a, b) {
             return Some(curve);
         }
     }
@@ -1378,6 +1354,41 @@ mod tests {
     use vcad_kernel_math::Vec3;
 
     #[test]
+    fn inclined_drill_has_two_closed_ordered_branches_in_a_placed_frame() {
+        let z = Vec3::new(1., -2., 3.).normalize();
+        let x = z.cross(Vec3::y()).normalize();
+        let y = z.cross(x);
+        let o = Point3::new(13., -17., 21.);
+        let stock = CylinderSurface::with_axis(o - z * 8., z, 5.);
+        for tilt in [-0.5_f64, -5e-7, 0., 5e-7, 0.5] {
+            let (s, c) = tilt.sin_cos();
+            let d = x * c + z * s;
+            let tool = CylinderSurface::with_axis(o + y * 0.35 - d * 10., d, 1.5);
+            for (a, b) in [(&stock, &tool), (&tool, &stock)] {
+                let Some(IntersectionCurve::TwoSampled(plus, minus)) = crossing_cylinders(a, b) else {
+                    panic!("missing intersection");
+                };
+                for (ring, sign) in [(plus, 1.), (minus, -1.)] {
+                    assert!((ring[0] - *ring.last().unwrap()).norm() < 1e-10);
+                    let mut turn = 0.;
+                    for p in &ring {
+                        assert!((*p - o).dot(x) * sign > 0.);
+                        assert!((z.cross(*p - stock.center).norm() - 5.).abs() < 1e-10);
+                        assert!((d.cross(*p - tool.center).norm() - 1.5).abs() < 1e-10);
+                    }
+                    for pair in ring.windows(2) {
+                        let [p, q] = [pair[0], pair[1]].map(|u| d.cross(u - tool.center));
+                        let delta = -d.dot(p.cross(q)).atan2(p.dot(q));
+                        assert!(delta > 0. && delta < 0.1);
+                        turn += delta;
+                    }
+                    assert!((turn - std::f64::consts::TAU).abs() < 1e-10);
+                }
+            }
+        }
+    }
+
+    #[test]
     fn thin_transverse_drill_resolves_both_branches_at_fixed_angles() {
         let bar = CylinderSurface::with_axis(Point3::origin(), Vec3::z(), 5.);
         for side in [-1., 1.] {
@@ -1385,7 +1396,7 @@ mod tests {
                 let center = Point3::new(-7., side * 3.4999, 8.);
                 let drill = CylinderSurface::with_axis(center, Vec3::x(), radius);
                 let Some(IntersectionCurve::TwoSampled(a, b)) =
-                    perpendicular_unequal_cylinders(&bar, &drill)
+                    crossing_cylinders(&bar, &drill)
                 else {
                     panic!("missing drill branches");
                 };

@@ -946,8 +946,9 @@ fn drill_stations(brep: &BRepSolid, ci: &CanonicalIndex) -> Option<Vec<Option<Dr
     let barrel = cylinder(stock)?;
     let tool = cylinder(drill)?;
     let axis = *tool.axis.as_ref();
-    let z = *barrel.axis.as_ref();
-    let side = z.cross(axis);
+    let frame = vcad_kernel_geom::DrillFrame::new(barrel, tool)?;
+    let z = frame.meridian;
+    let side = frame.y;
     let mut stations = vec![None; ci.vertices.len()];
     for &face in &ci.faces {
         let face = &topo.faces[face];
@@ -958,7 +959,7 @@ fn drill_stations(brep: &BRepSolid, ci: &CanonicalIndex) -> Option<Vec<Option<Dr
             let slot = ci.vertex_position(id)? as usize;
             let point = topo.vertices[id].point;
             let d = point - tool.center;
-            let x = (point - barrel.center).dot(axis);
+            let x = (point - frame.origin).dot(frame.x);
             let arm = axis.cross(d);
             if !x.is_finite() || x == 0. || (arm.norm() - tool.radius).abs() > 1e-8 {
                 return None;
@@ -967,7 +968,7 @@ fn drill_stations(brep: &BRepSolid, ci: &CanonicalIndex) -> Option<Vec<Option<Dr
                 positive: x > 0.,
                 seam: (arm - tool.y_dir() * tool.radius).norm() <= 1e-9 * tool.radius,
                 phase: Vec2::new(d.dot(z), d.dot(side)) / tool.radius,
-                projection: point - axis * x,
+                projection: point - axis * (point - frame.origin).dot(axis),
             });
         }
     }

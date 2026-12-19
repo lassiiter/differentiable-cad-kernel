@@ -54,7 +54,7 @@ def topology(data):
                 all(sorted(v) == [False, True] for v in uses.values()))
 
 
-def branches(shape, y, r, azimuth=0.):
+def branches(shape, y, r, azimuth=0., *, tilt=0.):
     walls = [(f._geomAdaptor().Cylinder().Radius(), f.Edges())
              for f in shape.Faces() if f.geomType() == "CYLINDER"]
     winding = Counter()
@@ -71,10 +71,12 @@ def branches(shape, y, r, azimuth=0.):
         sign = int(np.sign(x[0]))
         if sign == 0 or not np.all(x*sign > 0):
             return dict(ok=False)
-        angles = np.unwrap(np.arctan2(lateral-y, z-8))
+        beta = math.radians(tilt)
+        height = (z-8)*math.cos(beta)-x*math.sin(beta)
+        angles = np.unwrap(np.arctan2(lateral-y, height))
         winding[sign] += float(abs(np.diff(angles)).sum()/math.tau)
         errs.extend([float(abs(np.hypot(x, lateral)-5).max()),
-                     float(abs(np.hypot(lateral-y, z-8)-r).max())])
+                     float(abs(np.hypot(lateral-y, height)-r).max())])
     expected = set() if abs(y) > 5+r else {-1, 1}
     worst = max(errs, default=0.)
     return dict(turns=dict(winding), max_mm=worst,
@@ -82,14 +84,14 @@ def branches(shape, y, r, azimuth=0.):
                 and worst < 1e-6)
 
 
-def imported(data, path, volume, y, r, azimuth=0.):
+def imported(data, path, volume, y, r, azimuth=0., *, tilt=0.):
     path.write_bytes(data)
     items = cq.importers.importStep(str(path)).vals()
     if len(items) != 1:
         return dict(ok=False, items=len(items))
     shape = items[0]
     record = measure(shape, volume)
-    record.update(shared=topology(data), rings=branches(shape, y, r, azimuth),
+    record.update(shared=topology(data), rings=branches(shape, y, r, azimuth, tilt=tilt),
                   size=len(data), sha256=hashlib.sha256(data).hexdigest())
     record["ok"] &= record["shared"] and record["rings"]["ok"]
     return record

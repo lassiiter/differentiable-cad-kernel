@@ -1817,6 +1817,22 @@ the rim of the stock clear the intersection at these dimensions.
    No parity claim follows from the fixed cylindrical cases.
 
 
+For the first independent motion check use Python
+`random.Random(420681)` as in the [inclined driver](../scripts/validate_oblique_motion.py).
+Freeze code before running all 16 draws at both resolutions.
+Vary stock radius 4.4–5.4 mm, drill radius 1.1–1.65 mm,
+offset magnitude 8–75% of the radius difference, height
+7.25–8.75 mm, spin 8–72°, X rotation −55° to 55°,
+X translation −5 to 5 mm and tilt magnitude 2–32°.
+Alternate direction, offset and inclination signs. Keep the
+tool length at 20 mm. Each state has eight unit directions
+and a mixed edit at two step sizes. Require the same motion
+and volume limits and validate retained STEP before and after
+a 1e−4 mixed edit. Count any refusals, replays or slope
+misses explicitly. This covers an X rotation and translation
+of the assembled part. Rotations about arbitrary axes and
+independent stock and drill poses remain broader targets.
+
 ### Polygon extrusion and cap closure
 
 Use the [24 development programs](results/polygon-extrusion-baseline.md)

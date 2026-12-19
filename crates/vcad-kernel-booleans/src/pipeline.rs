@@ -1544,6 +1544,7 @@ pub(crate) fn brep_boolean(
         std::sync::Mutex::new(split::HoleChordSpans::new()),
         std::sync::Mutex::new(split::HoleChordSpans::new()),
     );
+    let through = transverse::wall_pair(solid_a, solid_b, op);
     let compute_ssi =
         |&(face_a, face_b): &(FaceId, FaceId)| -> Result<Option<SsiPairResult>, BooleanError> {
             if clear_a.contains(&face_a) || clear_b.contains(&face_b) {
@@ -1569,7 +1570,18 @@ pub(crate) fn brep_boolean(
                 return Ok(None);
             }
 
-            let curve = match ssi::intersect_with_mode(surf_a.as_ref(), surf_b.as_ref(), ssi_mode) {
+            let intersection = if through == Some((face_a, face_b)) {
+                surf_a.as_any()
+                    .downcast_ref()
+                    .zip(surf_b.as_any().downcast_ref())
+                    .and_then(|(stock, drill)| ssi::crossing_cylinders(stock, drill))
+            } else {
+                None
+            };
+            let curve = match intersection.map_or_else(
+                || ssi::intersect_with_mode(surf_a.as_ref(), surf_b.as_ref(), ssi_mode),
+                Ok,
+            ) {
                 Err(ssi::SsiError::Uncertified {
                     a: SurfaceKind::Sphere,
                     b: SurfaceKind::Cylinder,
@@ -2007,7 +2019,7 @@ pub(crate) fn brep_boolean(
             // is a profile, one that does not is a patch — and leaves a face
             // a loop misses whole.
             //
-            // * Unequal radii (`ssi::perpendicular_unequal_cylinders`): a
+            // * Unequal radii (`ssi::crossing_cylinders`): a
             //   smaller cylinder through a larger one, one loop where it
             //   enters and one where it leaves.
             // * Equal radii (the Steinmetz pair of ellipses): the two loops
@@ -2406,6 +2418,15 @@ pub(crate) fn brep_boolean(
     );
 
     let drill = transverse::samples(solid_a, solid_b, op, &split_results);
+    // The span proof predicts two complete rings. Losing a branch
+    // in broad-phase filtering or clipping cannot prove disjointness.
+    if through.is_some() && drill.is_none() && matches!(ssi_mode, ssi::SsiMode::Exact) {
+        return Err(ssi::SsiError::Uncertified {
+            a: SurfaceKind::Cylinder,
+            b: SurfaceKind::Cylinder,
+        }
+        .into());
+    }
 
     // Merge results into HashMaps
     let mut splits_a: HashMap<FaceId, FaceSplits> = HashMap::new();

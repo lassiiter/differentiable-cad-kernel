@@ -15,7 +15,7 @@ import dcad as dc
 from check_cross_drill import smooth_volume
 from probe_cross_drill import header, measure
 from probe_cross_drill_motion import analytical, measure as quality, slope, valid, volume
-from validate_cross_drill import topology
+from validate_cross_drill import imported
 
 
 def cases():
@@ -55,8 +55,7 @@ def run(path, tilt, offset, sign):
         row["step"] = dict(error=repr(exc)[:500])
     else:
         try:
-            imported, = cq.importers.importStep(str(path)).vals()
-            row["step"] = dict(**measure(imported, expected), shared=topology(path.read_bytes()))
+            row["step"] = imported(path.read_bytes(), path, expected, offset, 1.5, tilt=tilt)
         except Exception as exc:
             row["step"] = dict(import_error=repr(exc)[:500])
     for n in (24, 48):
@@ -67,6 +66,11 @@ def run(path, tilt, offset, sign):
             mesh = quality(v.detach(), f, normals.detach(), a)
             record.update(mesh=mesh, oriented=valid(mesh), error_rel=abs(mesh["signed_mm3"]/expected-1.),
                           seeding=meta.handle.analytical_seeding_stats())
+            try:
+                data = meta.handle.export_step_bytes()
+                record["step"] = imported(data, path, expected, offset, 1.5, tilt=tilt)
+            except Exception as exc:
+                record["step"] = dict(error=repr(exc)[:500])
             grad, = torch.autograd.grad(volume(v, f), t)
             record.update(analytic=analytical(record["seeding"]), rate=float(grad),
                           slope_error=abs(float(grad)/dv-1.))

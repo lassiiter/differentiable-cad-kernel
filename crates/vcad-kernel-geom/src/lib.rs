@@ -7,7 +7,7 @@
 //! B-rep CAD: planes, cylinders, cones, spheres, lines, and circles.
 
 mod transverse;
-pub use transverse::TransverseGuide;
+pub use transverse::{DrillFrame, TransverseGuide};
 mod rim;
 mod tangent;
 pub use tangent::TangentFrame;

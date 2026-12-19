@@ -801,10 +801,10 @@ pub(crate) fn partial_turn_rows(
             .map(|&s| rim_rhs(s, tangent, offset))
             .sum();
         if let Some(spin) = spin {
-            for (id, weight) in spin.weights() {
+            for (id, arm) in spin.arms() {
                 for seed in seeding.get(id) {
                     if let crate::SurfaceSeed::Rotate { angular_velocity } = seed {
-                        rhs += spin.arm.dot(*angular_velocity) * weight;
+                        rhs += arm.dot(*angular_velocity);
                     }
                 }
             }
@@ -824,7 +824,7 @@ pub(crate) fn partial_turn_rows(
     };
     if radius > 1e-9 {
         let planes = turn.meridians.map(|id| topo.faces[id].surface_index);
-        let spin = MeridianSpin {
+        let spin = MeridianSpin::Blend {
             planes,
             fraction,
             arm: axis * radius,
@@ -850,18 +850,49 @@ pub(crate) fn partial_turn_rows(
 }
 
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct MeridianSpin {
-    planes: [usize; 2],
-    fraction: f64,
-    pub(crate) arm: Vec3,
+pub(crate) enum MeridianSpin {
+    Blend { planes: [usize; 2], fraction: f64, arm: Vec3 },
+    Projected { stock: usize, drill: usize, z: Vec3, arm: Vec3 },
 }
 
 impl MeridianSpin {
-    pub(crate) fn weights(self) -> [(usize, f64); 2] {
-        [
-            (self.planes[0], 1. - self.fraction),
-            (self.planes[1], self.fraction),
-        ]
+    // For the regular drill stations, the meridian is the normalized
+    // projection of stock axis Z onto the plane normal to drill axis D.
+    // Its angular speed about D is A·ω_stock + (D−A)·ω_drill,
+    // where A = (D−μZ)/(1−μ²), μ = Z·D. Differentiate A as well
+    // for the acceleration constraint. A common rotation gives D·ω.
+    pub(crate) fn axes(
+        self, d: Vec3, dd: Vec3, omega: impl Fn(usize) -> Vec3,
+    ) -> [(usize, Vec3, Vec3); 2] {
+        match self {
+            Self::Blend { planes, fraction: f, .. } => [
+                (planes[0], d * (1. - f), dd * (1. - f)),
+                (planes[1], d * f, dd * f),
+            ],
+            Self::Projected { stock, drill, z, .. } => {
+                let dz = omega(stock).cross(z);
+                let mu = z.dot(d);
+                let dm = dz.dot(d) + z.dot(dd);
+                let den = 1. - mu * mu;
+                let a = (d - z * mu) / den;
+                let da = (dd - z * dm - dz * mu + a * (2. * mu * dm)) / den;
+                [(stock, a, da), (drill, d - a, dd - da)]
+            }
+        }
+    }
+
+    pub(crate) fn arms(self) -> [(usize, Vec3); 2] {
+        match self {
+            Self::Blend { planes, fraction: f, arm } => [
+                (planes[0], arm * (1. - f)),
+                (planes[1], arm * f),
+            ],
+            Self::Projected { arm, .. } => {
+                let r = arm.norm();
+                self.axes(arm / r, Vec3::zeros(), |_| Vec3::zeros())
+                    .map(|(i, a, _)| (i, a * r))
+            }
+        }
     }
 }
 
@@ -885,15 +916,19 @@ fn transverse_row(
     let axis = *cyl.axis.as_ref();
     let offset = axis * (*x - cyl.center).dot(axis);
     let tangent = arm.normalize();
-    let carrier = if seam == 1 { drill } else { stock };
-    let spin = MeridianSpin {
-        planes: [carrier; 2],
-        fraction: 0.,
-        arm: axis * arm.norm(),
+    let arm = axis * arm.norm();
+    let spin = if seam == 1 {
+        MeridianSpin::Blend { planes: [drill; 2], fraction: 0., arm }
+    } else {
+        let barrel = brep.geometry.surfaces[stock].as_any()
+            .downcast_ref::<vcad_kernel_geom::CylinderSurface>()?;
+        MeridianSpin::Projected { stock, drill, z: *barrel.axis.as_ref(), arm }
     };
     let rhs = seeding.get(drill).iter()
         .map(|&seed| rim_rhs(seed, tangent, offset))
-        .sum::<f64>() + spin.arm.dot(crate::lift::angular(seeding.get(carrier)));
+        .sum::<f64>() + spin.arms().into_iter()
+        .map(|(i, a)| a.dot(crate::lift::angular(seeding.get(i))))
+        .sum::<f64>();
     Some((
         RowSource::Rim { surface: drill, tangent, offset, spin: Some(spin) },
         ConstraintRow { gradient: tangent, rhs },
@@ -927,7 +962,7 @@ pub(crate) fn rim_row(
         .map(|(plane, _)| {
             let arm = axis * axis.cross(*x - origin).norm();
             rhs += arm.dot(crate::lift::angular(seeding.get(plane)));
-            MeridianSpin { planes: [plane; 2], fraction: 0., arm }
+            MeridianSpin::Blend { planes: [plane; 2], fraction: 0., arm }
         });
     Some((
         RowSource::Rim { surface, tangent, offset, spin },

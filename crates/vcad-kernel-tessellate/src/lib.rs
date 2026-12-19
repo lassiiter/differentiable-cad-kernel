@@ -6115,13 +6115,12 @@ fn tessellate_ruled_two_chain(
         u(i) + u(i + 1)
     };
     let advance_first = |i: usize, j: usize| {
-        // The last interval of a drill rim ends at the extremum
-        // of the opening. Its endpoint can cross a fixed cap station
-        // under an arbitrarily small edit. Uniform caps keep endpoint
-        // order in the interior, where reordering steep rim intervals
-        // on a coarse grid can bias the volume derivative.
-        let rim_end = transverse_stock && (i + 2 == chain_a.len() || j + 2 == chain_b.len());
-        if aligned_columns || rim_end || graded.is_some() {
+        // A moving drill station can cross a cap station even in
+        // the middle of a strip. At a centered cut the seam of the
+        // stock is aligned with the highest and lowest drill samples.
+        // Compare interval centers on uniform caps too. Graded caps
+        // keep using the reference geometry for this comparison.
+        if aligned_columns || transverse_stock {
             midpoint(&chain_a, i, project_a) <= midpoint(&chain_b, j, project_b) + 2.0 * RUN_EPS
         } else {
             // Paired generators have equal longitudes. An edit can

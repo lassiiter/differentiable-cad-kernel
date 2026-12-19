@@ -1,6 +1,100 @@
 use crate::CylinderSurface;
+use vcad_kernel_math::{Point3, Vec3};
 
-/// Angular ordering for a perpendicular through-drill inside a stock cylinder.
+/// Frame of the two intersection branches of a smaller cylinder crossing
+/// a larger one. The axes need not intersect or be perpendicular.
+/// This describes infinite surfaces. Check both finite spans separately.
+#[derive(Clone, Copy, Debug)]
+pub struct DrillFrame {
+    /// Closest point on the stock axis.
+    pub origin: Point3,
+    /// Projected drill direction in the stock cross-section.
+    pub x: Vec3,
+    /// Signed common normal, stock axis crossed with drill axis.
+    pub y: Vec3,
+    /// Stock axis projected onto the plane normal to the drill.
+    pub meridian: Vec3,
+    /// Signed lateral distance from stock to drill.
+    pub offset: f64,
+    z: Vec3,
+    cosine: f64,
+    sine: f64,
+    stock_radius: f64,
+    tool_radius: f64,
+    stock_station: f64,
+    tool_station: f64,
+}
+
+impl DrillFrame {
+    /// Require distinct branches with strict positive lateral clearance.
+    pub fn new(stock: &CylinderSurface, tool: &CylinderSurface) -> Option<Self> {
+        let z = *stock.axis.as_ref();
+        let axis = *tool.axis.as_ref();
+        let cosine = z.dot(axis);
+        let normal = z.cross(axis);
+        let sine = normal.norm();
+        // Use the same parallel-axis exclusion as cylinder SSI.
+        if !(1. - cosine.abs() >= 1e-9 && stock.radius > tool.radius && tool.radius > 0.) {
+            return None;
+        }
+        let y = normal / sine;
+        let x = y.cross(z);
+        let meridian = axis.cross(y);
+        let delta = tool.center - stock.center;
+        let offset = delta.dot(y);
+        if !(offset.abs() + tool.radius < stock.radius * (1. - 1e-9)) {
+            return None;
+        }
+        let tool_station = -delta.dot(x) / sine;
+        let stock_station = delta.dot(z) + tool_station * cosine;
+        Some(Self {
+            origin: stock.center + z * stock_station,
+            x,
+            y,
+            meridian,
+            offset,
+            z,
+            cosine,
+            sine,
+            stock_radius: stock.radius,
+            tool_radius: tool.radius,
+            stock_station,
+            tool_station,
+        })
+    }
+
+    /// Bound the entire overlap of the two infinite solids along each
+    /// axis. With |x| ≤ R and |w| ≤ r, sz = w + μx and st = x + μw.
+    pub fn spans(&self, stock: [f64; 2], tool: [f64; 2]) -> bool {
+        let dz = (self.tool_radius + self.cosine.abs() * self.stock_radius) / self.sine;
+        let dt = (self.stock_radius + self.cosine.abs() * self.tool_radius) / self.sine;
+        self.stock_station - dz > stock[0]
+            && self.stock_station + dz < stock[1]
+            && self.tool_station - dt > tool[0]
+            && self.tool_station + dt < tool[1]
+    }
+
+    /// Position and first two angular derivatives at one material
+    /// angle on a branch. The sign selects the stock half-cylinder.
+    pub fn jet(&self, theta: f64, sign: f64) -> (Point3, Vec3, Vec3) {
+        let (s, c) = theta.sin_cos();
+        let r = self.tool_radius;
+        let big = self.stock_radius;
+        let (y, dy, ddy) = (self.offset + r * s, r * c, -r * s);
+        let x = sign * ((big - y) * (big + y)).sqrt();
+        let dx = -y * dy / x;
+        let ddx = -(dy * dy + y * ddy + dx * dx) / x;
+        let vector =
+            |x, y, w| self.x * x + self.y * y + self.z * ((w + self.cosine * x) / self.sine);
+        (
+            self.origin + vector(x, y, r * c),
+            vector(dx, dy, -r * s),
+            vector(ddx, ddy, -r * c),
+        )
+    }
+}
+
+/// Angular ordering for a through-drill inside a stock cylinder.
 /// Only for discrete decisions on a locally refined grid. Never use the
 /// reference angles to evaluate points, normals, or derivatives.
 #[derive(Clone, Copy)]
@@ -15,16 +109,10 @@ impl TransverseGuide {
     /// Build the guide in stock coordinates.
     pub fn new(stock: &CylinderSurface, drill: &CylinderSurface) -> Option<Self> {
         let axis = *stock.axis.as_ref();
-        if axis.dot(drill.axis.as_ref()).abs() > 1e-12 {
-            return None;
-        }
-        let side = axis.cross(*drill.axis.as_ref());
-        let offset = (drill.center - stock.center).dot(side) / stock.radius;
+        let frame = DrillFrame::new(stock, drill)?;
+        let side = frame.y;
+        let offset = frame.offset / stock.radius;
         let r = drill.radius / stock.radius;
-        let gap = 1. - offset.abs() - r;
-        if !(gap > 0. && r > 0.) {
-            return None;
-        }
         let x = *stock.ref_dir.as_ref();
         Some(Self {
             phase: side.dot(axis.cross(x)).atan2(side.dot(x)),

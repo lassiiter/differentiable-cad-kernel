@@ -1,4 +1,4 @@
-//! Trim of two perpendicular cylinders with the smaller fully inside
+//! Trim of two crossing cylinders with the smaller fully inside
 //! the larger in transverse projection. Each sign gives a separate ring.
 //! Use the topology to identify a monotone interval on ONE ring, then
 //! approximate its analytic parametrization, never the chord polyline.
@@ -14,11 +14,7 @@ use vcad_kernel_topo::FaceId;
 pub(super) struct Ring<'a> {
     stock: &'a CylinderSurface,
     drill: &'a CylinderSurface,
-    x: Vec3,
-    y: Vec3,
-    z: Vec3,
-    center: Point3,
-    offset: f64,
+    frame: vcad_kernel_geom::DrillFrame,
 }
 
 pub(super) fn intersection(solid: &BRepSolid, (a, b): (FaceId, FaceId)) -> Option<Ring<'_>> {
@@ -29,25 +25,11 @@ pub(super) fn intersection(solid: &BRepSolid, (a, b): (FaceId, FaceId)) -> Optio
     };
     let (a, b) = (cylinder(a)?, cylinder(b)?);
     let (stock, drill) = if a.radius > b.radius { (a, b) } else { (b, a) };
-    let x = *drill.axis.as_ref();
-    let z = *stock.axis.as_ref();
-    if x.dot(z).abs() > 1e-6 || drill.radius <= 0. {
-        return None;
-    }
-    let y = z.cross(x);
-    let d = drill.center - stock.center;
-    let offset = d.dot(y);
-    if offset.abs() + drill.radius > stock.radius * (1. - 1e-9) {
-        return None;
-    }
+    let frame = vcad_kernel_geom::DrillFrame::new(stock, drill)?;
     Some(Ring {
         stock,
         drill,
-        x,
-        y,
-        z,
-        center: stock.center + d.dot(z) * z,
-        offset,
+        frame,
     })
 }
 
@@ -79,37 +61,17 @@ fn on_cylinder(points: &[Point3; 6], cylinder: &CylinderSurface) -> bool {
 }
 
 impl Ring<'_> {
-    fn jet(&self, theta: f64, sign: f64) -> (Point3, Vec3, Vec3) {
-        let (s, c) = theta.sin_cos();
-        let r = self.drill.radius;
-        let big = self.stock.radius;
-        let (y, dy, ddy) = (self.offset + r * s, r * c, -r * s);
-        let x = sign * ((big - y) * (big + y)).sqrt();
-        let dx = -y * dy / x;
-        let ddx = -(dy * dy + y * ddy + dx * dx) / x;
-        (
-            self.center + x * self.x + y * self.y + r * c * self.z,
-            dx * self.x + dy * self.y - r * s * self.z,
-            ddx * self.x + ddy * self.y - r * c * self.z,
-        )
-    }
-
     pub(super) fn curve(&self, points: &[Point3]) -> Result<NurbsCurve, StepError> {
-        // SSI also admits nearly perpendicular axes. The closed form
-        // requires orthogonality, so never export those as chords.
-        if self.x.dot(self.z).abs() > 1e-12 {
-            return Err(invalid());
-        }
-        let sign = (points[0] - self.center).dot(self.x).signum();
+        let sign = (points[0] - self.frame.origin).dot(self.frame.x).signum();
         let angle = |p: Point3| {
             let d = p - self.drill.center;
-            d.dot(self.y).atan2(d.dot(self.z))
+            d.dot(self.frame.y).atan2(d.dot(self.frame.meridian))
         };
         let start = angle(points[0]);
         let mut sweep = 0.;
         for &p in points {
             let t = angle(p);
-            if (self.jet(t, sign).0 - p).norm() > 1e-8 {
+            if (self.frame.jet(t, sign).0 - p).norm() > 1e-8 {
                 return Err(invalid());
             }
         }
@@ -128,13 +90,13 @@ impl Ring<'_> {
             points[0],
             *points.last().unwrap(),
             sweep,
-            |u| self.jet(start + u, sign),
+            |u| self.frame.jet(start + u, sign),
             |span| {
                 on_cylinder(span, self.stock)
                     && on_cylinder(span, self.drill)
                     && span
                         .iter()
-                        .all(|p| (*p - self.center).dot(self.x) * sign > 0.)
+                        .all(|p| (*p - self.frame.origin).dot(self.frame.x) * sign > 0.)
             },
         )
     }

@@ -93,13 +93,21 @@ def run(row, path):
         except Exception as exc:
             step["error"] = repr(exc)[:300]
 
+    probe_directions(row, t, (v, f, m, a), meta, sample, NAMES, mix, oracle)
+
+
+def probe_directions(row, t, mesh, meta, sample, names, mix, oracle):
+    """Compare the same mesh contractions, handles and layouts across drill families."""
+    x, sign = row["x"], row["sign"]
+    v, f, m, a = mesh
+    handle = meta.handle
     rng = torch.Generator().manual_seed(289)
     w, z = [torch.randn(q.shape, dtype=t.dtype, generator=rng)/len(q) for q in (v, m)]
     gv, = torch.autograd.grad((v*w).sum(), t, retain_graph=True)
     gn, = torch.autograd.grad((m*z).sum(), t)
     rates = torch.stack([vectors(handle.forward_velocities_bytes(i)) for i in range(len(x))])
     row["probes"] = []
-    for label, direction in zip((*NAMES, "mixed"), (*torch.eye(len(x), dtype=t.dtype), mix), strict=True):
+    for label, direction in zip((*names, "mixed"), (*torch.eye(len(x), dtype=t.dtype), mix), strict=True):
         velocity = (rates*direction[:, None, None]).sum(0)
         ref = oracle(x, sign, v.detach(), velocity, direction.tolist())
         for h in (5e-6, 1e-6):

@@ -131,3 +131,58 @@ fn stock_midpoints_follow_both_ends_to_second_order() {
     }
     assert!(count > 0);
 }
+
+#[test]
+fn inclined_meridian_follows_yaw_and_tilt_at_both_orders() {
+    use vcad_kernel_geom::CylinderSurface;
+    use vcad_kernel_math::{Point3, Vec3};
+
+    for angle in [-30.0_f64, 0., 30.] {
+        let tool = Solid::cylinder(1.5, 20., 48)
+            .translate(0., 0., -10.)
+            .rotate(0., 90. - angle, 0.)
+            .translate(0., 0.35, 8.);
+        let body = Solid::cylinder(5., 16., 48).difference(&tool);
+        let b = body.as_brep().unwrap();
+        let [_, drill] = b.topology.transverse_drill.unwrap();
+        let c = b.geometry.surfaces[drill]
+            .as_any()
+            .downcast_ref::<CylinderSurface>()
+            .unwrap();
+        // Rotate about -Y through the midplane, then about the stock
+        // axis Z. Angles advance together at one radian per unit.
+        let delta = c.center - Point3::new(0., 0., 8.);
+        let w = Vec3::z() - Vec3::y();
+        let alpha = Vec3::x();
+        let mut motion = SecondOrderSeeding::linear(ParamSeeding::new());
+        for (seed, angular_velocity, velocity) in [
+            (&mut motion.velocity, w, w.cross(delta)),
+            (
+                &mut motion.acceleration,
+                alpha,
+                alpha.cross(delta) + w.cross(w.cross(delta)),
+            ),
+        ] {
+            seed.seed(drill, SurfaceSeed::Rotate { angular_velocity });
+            seed.seed(drill, SurfaceSeed::Translate { velocity });
+        }
+        let plan = capture_plan(b, &TessellationParams::from_segments(48)).unwrap();
+        let mesh = evaluate_with_second_derivative(b, &plan, &motion).unwrap();
+        let (s, c) = angle.to_radians().sin_cos();
+        let mut hits = [0, 0];
+        for (i, p) in mesh.positions.iter().enumerate() {
+            let z = p.z - 8.;
+            if ((p.y - 0.35).hypot(z * c - p.x * s) - 1.5).abs() > 1e-9 {
+                continue;
+            }
+            hits[usize::from(p.x > 0.)] += 1;
+            let dz = p.x + z * s / c;
+            let ddz = dz * s / c + z / (c * c);
+            let v = Vec3::new(-p.y, p.x, dz);
+            let a = Vec3::new(-p.x, -p.y, ddz);
+            assert!((mesh.velocities[i] - v).norm() < 1e-9);
+            assert!((mesh.accelerations[i] - a).norm() < 1e-8);
+        }
+        assert_eq!(hits, [88, 88]);
+    }
+}

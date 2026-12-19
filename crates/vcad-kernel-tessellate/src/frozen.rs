@@ -1484,7 +1484,7 @@ fn bore_stations(brep: &BRepSolid, ci: &CanonicalIndex) -> Option<Vec<Option<(u3
     let t = &brep.topology;
     let roof = t.trimmed_patch?;
     let upper = &t.faces[roof].inner_loops;
-    if !matches!(upper.len(), 2 | 3) || !t.trim_stations.is_empty() {
+    if upper.len() < 2 || !t.trim_stations.is_empty() {
         return None;
     }
     let base = ci.faces.iter().copied().find(|&id| {

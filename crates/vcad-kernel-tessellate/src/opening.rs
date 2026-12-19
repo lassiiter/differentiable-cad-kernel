@@ -303,7 +303,7 @@ pub(super) fn opening_grid(
     let holes = &face.inner_loops;
     let shared = topo.trimmed_patch == Some(face_id);
     if holes.len() != 1
-        && !(shared && (holes.len() == 2 || (holes.len() == 3 && topo.trim_stations.is_empty())))
+        && !(shared && (holes.len() == 2 || (holes.len() >= 3 && topo.trim_stations.is_empty())))
     {
         return None;
     }
@@ -435,6 +435,17 @@ pub(super) fn opening_grid(
     }
     let intersects =
         |a: [u32; 4], b: [u32; 4]| a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3];
+    // The moving divider and diagonal patch below describe at most
+    // three windows. Larger patterns use only independent material
+    // cells. Reject overlapping interiors before omitting grid nodes.
+    if boxes.len() > 3
+        && boxes
+            .iter()
+            .enumerate()
+            .any(|(i, &b)| boxes[..i].iter().any(|&a| intersects(a, b)))
+    {
+        return None;
+    }
     let mut dividers = Vec::new();
     let mut separator = None;
     let mut moving_supports = None;
@@ -1419,7 +1430,7 @@ pub(super) fn planar(
 ) -> Option<TriangleMesh> {
     let face = &topo.faces[face_id];
     let circular = topo.trimmed_patch.is_some()
-        && matches!(face.inner_loops.len(), 2 | 3)
+        && face.inner_loops.len() >= 2
         && topo.trim_stations.is_empty();
     if topo.trim_stations.is_empty() && !circular {
         return None;
@@ -1461,7 +1472,7 @@ pub(super) fn planar(
             inner.rotate_left(first);
             points.extend(inner.iter().map(|&id| topo.vertices[id].point));
         }
-        if face.inner_loops.len() == 3 {
+        if face.inner_loops.len() >= 3 {
             // Use an intrinsic diagonal for the sweep so rigid rotations
             // preserve bridge selection even on aligned rows of bores.
             let u = (outer[2] - outer[0]).normalize();
@@ -1474,8 +1485,11 @@ pub(super) fn planar(
                 })
                 .collect();
             let m = topo.loop_len(rings[0]);
-            let ids = earcutr::earcut(&xy, &[4, 4 + m, 4 + 2 * m], 2).ok()?;
-            if ids.len() != 3 * (points.len() + 4) {
+            let offsets: Vec<_> = (0..rings.len()).map(|i| 4 + i * m).collect();
+            let ids = earcutr::earcut(&xy, &offsets, 2).ok()?;
+            // A polygon with H holes and no interior vertices has
+            // V + 2H - 2 triangles. Do not lose collinear rim stations.
+            if ids.len() != 3 * (points.len() + 2 * rings.len() - 2) {
                 return None;
             }
             tris.extend(ids.chunks_exact(3).map(|t| [t[0], t[1], t[2]]));

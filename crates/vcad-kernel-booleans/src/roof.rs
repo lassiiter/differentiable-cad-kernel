@@ -56,7 +56,7 @@ impl Frame {
         if circular {
             // Both circular rims use the same quarter-arc stations.
             // One extra edge is the generator closing the wall.
-            if !(1..=2).contains(&openings)
+            if openings == 0
                 || t.faces.len() != 6 + openings
                 || t.vertices.len() != 8 + openings * 2 * bore::RIM
                 || t.edges.len() != 12 + openings * (1 + 2 * bore::RIM)
@@ -317,7 +317,7 @@ fn pair(t: &mut Topology, a: VertexId, b: VertexId) -> (HalfEdgeId, HalfEdgeId) 
 
 pub(crate) fn through_cut(stock: &BRepSolid, tool: &BRepSolid, op: BooleanOp) -> Option<BRepSolid> {
     if op != BooleanOp::Difference
-        || !matches!(stock.topology.faces.len(), 6 | 7 | 8 | 10)
+        || stock.topology.faces.len() < 6
         || !matches!(tool.topology.faces.len(), 3 | 6)
     {
         return None;

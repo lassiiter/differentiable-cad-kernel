@@ -1,4 +1,4 @@
-//! Preserve the outer fans and junctions of a three-bore base. Inside
+//! Preserve the outer fans and junctions of a multi-bore base. Inside
 //! each two-rim strip, a diagonal is a pair of material rim vertices.
 //! Ordering those pairs by station avoids Earcut's moving sweep ties.
 use std::collections::{BTreeMap, BTreeSet};
@@ -98,27 +98,25 @@ fn strip(
     Some(result)
 }
 
-/// The first four positions are stock corners, followed by three equal
+/// The first four positions are stock corners, followed by equal
 /// length circular rims. Replace a strip only as a complete unit. A
 /// positive triangulation of the same simple boundary covers it once.
 pub(super) fn stabilize(points: &[Point3], m: usize, tris: &mut [Triangle]) {
-    for [u, v] in [[4, 4 + m], [4, 4 + 2 * m], [4 + m, 4 + 2 * m]] {
-        let mut slots = Vec::new();
-        for (i, t) in tris.iter().enumerate() {
-            let mut mask = 0;
-            for &k in t {
-                mask |= if (u..u + m).contains(&k) {
-                    1
-                } else if (v..v + m).contains(&k) {
-                    2
-                } else {
-                    4
-                };
-            }
-            if mask == 3 {
-                slots.push(i);
-            }
+    // Index triangles by the two rims they touch. A stock corner or
+    // three distinct rims indicate a junction and must remain untouched.
+    let mut strips = BTreeMap::<Link, Vec<usize>>::new();
+    for (i, &t) in tris.iter().enumerate() {
+        if t.iter().any(|&k| k < 4) {
+            continue;
         }
+        let mut rims = t.map(|k| 4 + (k - 4) / m * m);
+        rims.sort_unstable();
+        let [u, mid, v] = rims;
+        if u != v && (mid == u || mid == v) {
+            strips.entry([u, v]).or_default().push(i);
+        }
+    }
+    for ([u, v], slots) in strips {
         let Some(rows) = arcs(tris, &slots, v) else {
             continue;
         };

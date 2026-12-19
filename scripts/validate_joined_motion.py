@@ -101,7 +101,7 @@ def probe(row, worker):
                 abs(q["gradient"]-q["exact"]) < .01*max(1., abs(q["exact"])) for q in probes))
 
 
-def run(binary, output, evaluate=probe):
+def run(binary, output, evaluate=probe, generate=programs):
     meta = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                 sha256=hashlib.sha256(binary.read_bytes()).hexdigest(), mantissa=np.finfo(np.longdouble).nmant)
     rows = []
@@ -111,7 +111,7 @@ def run(binary, output, evaluate=probe):
         if saved != meta:
             raise ValueError("changed build")
     with subprocess.Popen([binary.resolve()], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as proc:
-        for i, r in enumerate(q for q in programs() if q["gap"] < 0):
+        for i, r in enumerate(q for q in generate() if q["gap"] < 0):
             if i < len(rows):
                 if any(rows[i][k] != v for k, v in r.items()):
                     raise ValueError("changed input")

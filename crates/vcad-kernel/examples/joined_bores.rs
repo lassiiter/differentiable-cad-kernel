@@ -22,6 +22,9 @@ struct Case {
     #[cfg(feature = "joined-bore-study")]
     #[serde(default)]
     read_back: bool,
+    #[cfg(feature = "joined-bore-study")]
+    #[serde(default)]
+    check_mesh: bool,
 }
 
 impl Case {
@@ -116,7 +119,7 @@ impl Case {
                     .rotate(0., 0., x[8])
                     .translate(u, v, w);
                 if self.read_back {
-                    return fresh::sample(&part);
+                    return fresh::sample(&part, self.check_mesh);
                 }
                 let t = Instant::now();
                 row["step_error"] = json!(part.to_step(&self.path).err().map(|e| e.to_string()));
@@ -281,6 +284,43 @@ mod tests {
                     + p.centers[0].x
                     + p.centers[1].y;
                 assert!((v.z + n.y - rhs).abs() < 1e-10);
+            }
+        }
+    }
+}
+
+#[cfg(all(test, feature = "joined-bore-study"))]
+#[test]
+fn joined_caps_retain_indexed_triangles_under_tool_edits() {
+    let stock = Solid::cube(12., 10., 8.);
+    let make = |a: f64, u: f64, y: f64| {
+        let first = stock.difference(&Solid::cylinder(a, 10., 48).translate(5., 5., -1.));
+        let tool = Solid::cylinder(1., 10., 48).translate(u, y, -1.);
+        let join = vcad_kernel_booleans::joined_bore::construct(
+            first.as_brep().unwrap(),
+            tool.as_brep().unwrap(),
+        )
+        .unwrap();
+        Solid::from_brep(join.body)
+    };
+    for gap in [-0.00001, -0.01, -0.5] {
+        let u = 7. + gap;
+        let nominal = make(1., u, 5.);
+        for trial in [
+            make(1. - 1e-6, u, 5.),
+            make(1., u + 1e-6, 5.),
+            make(1., u, 5. - 1e-6),
+        ] {
+            for n in [24, 48] {
+                let a = nominal.to_mesh(n);
+                let b = trial.to_mesh(n);
+                let q = vcad_kernel_booleans::mesh_report(&b);
+                assert_eq!((q.open_edges, q.overused_edges), (0, 0));
+                assert_eq!(a.vertices.len(), b.vertices.len());
+                assert!(
+                    a.indices == b.indices && a.face_ids == b.face_ids,
+                    "cap connectivity changed at gap {gap}, resolution {n}"
+                );
             }
         }
     }

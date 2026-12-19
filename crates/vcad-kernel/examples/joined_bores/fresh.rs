@@ -4,7 +4,7 @@ use super::*;
 use vcad_kernel_geom::CylinderSurface;
 use vcad_kernel_topo::Orientation;
 
-pub(super) fn sample(part: &Solid) -> Value {
+pub(super) fn sample(part: &Solid, check_mesh: bool) -> Value {
     let b = part.as_brep().unwrap();
     let t = &b.topology;
     let mut walls = Vec::new();
@@ -40,10 +40,23 @@ pub(super) fn sample(part: &Solid) -> Value {
         .collect();
     let mut row = json!({"walls":walls,"caps":caps});
     for n in [24, 48] {
+        let start = Instant::now();
         let m = part.to_mesh(n);
+        let us = start.elapsed().as_secs_f64() * 1e6;
         let q = vcad_kernel_booleans::mesh_report(&m);
         row[n.to_string()] = json!({"xyz":m.vertices,"indices":m.indices,"faces":m.face_ids,
             "vertices":m.vertices.len()/3,"open":q.open_edges,"overused":q.overused_edges,"mass":q.signed_volume});
+        if check_mesh {
+            use vcad_kernel_tessellate::{tessellate_brep_by_face, TessellationParams};
+            let faces = tessellate_brep_by_face(b, &TessellationParams::from_segments(n));
+            let mut stats = display(&m);
+            stats["by_face_cos"] = json!(faces
+                .iter()
+                .map(|(_, _, m)| display(m)["min_cos"].as_f64().unwrap())
+                .fold(1_f64, f64::min));
+            stats["mesh_us"] = json!(us);
+            row[n.to_string()]["checks"] = stats;
+        }
     }
     row
 }

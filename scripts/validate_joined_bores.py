@@ -89,7 +89,7 @@ def assess(row, p, path, study):
             and q["24"]["ok"] and q["48"]["ok"])
 
 
-def run(binary, output, study):
+def run(binary, output, study, generate=programs):
     header = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   cadquery=cq.__version__, study=study, sha256=hashlib.sha256(binary.read_bytes()).hexdigest())
     rows = []
@@ -100,7 +100,7 @@ def run(binary, output, study):
             raise ValueError("changed build")
     with tempfile.TemporaryDirectory() as tmp, subprocess.Popen(
             [binary.resolve()], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as p:
-        for i, row in enumerate(programs()):
+        for i, row in enumerate(generate()):
             if i < len(rows):
                 if any(rows[i][k] != v for k, v in row.items()):
                     raise ValueError("changed input")

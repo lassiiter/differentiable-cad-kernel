@@ -20,12 +20,12 @@ def canonical(m):
     return Counter(triangles())
 
 
-def probe(row, worker):
+def probe(row, worker, *, check_mesh=False):
     x = np.array(row["x"])
     R = matrix([*x[:4], *x[7:9]])
 
     def get(y, read_back=True):
-        request = {**row, "path": "", "x": y.tolist(), "read_back": read_back}
+        request = {**row, "path": "", "x": y.tolist(), "read_back": read_back, "check_mesh": check_mesh}
         print(json.dumps(request), file=worker.stdin, flush=True)
         return json.loads(worker.stdout.readline())
 
@@ -46,6 +46,8 @@ def probe(row, worker):
         return fields
 
     base = get(x)
+    if check_mesh:
+        row["meshes"] = {n: base[n]["checks"] for n in ("24", "48")}
     raw = get(x, False)
     rates = np.array([r["rates"] for r in raw]) @ R.T
     row["base"] = errors(read(base), placed(x))
@@ -68,6 +70,8 @@ def probe(row, worker):
                             and a["vertices"] == m["vertices"])
                     entry[n] = dict(layout=same, same_triangles=same or canonical(a) == canonical(m),
                                     open=m["open"], overused=m["overused"], volume_rel=abs(m["mass"]/volume-1))
+                    if check_mesh:
+                        entry[n]["checks"] = m["checks"]
                 ends.append(entry)
             ordinary = errors(v, (buffers[0]-buffers[1])/(2*h))
             probes.append(dict(parameter=i, h=h, ends=ends, ordinary=ordinary))

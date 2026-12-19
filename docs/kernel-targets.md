@@ -1,4 +1,4 @@
-# Kernel development targets v1.47
+# Kernel development targets v1.48
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -85,6 +85,8 @@ unresolved bore crossings. It defines the first joined opening
 protocol and an independent derivative conditioning check.
 Version 1.47 separates the shared shell and STEP checks from
 production admission of a joined opening.
+Version 1.48 adds independent confirmation of cap correspondence
+and keeps mesh connectivity separate from derivative accuracy.
 
 ## What counts as success
 
@@ -1079,6 +1081,16 @@ pass and motion on all six independent tool inputs retains
 the accuracy and conditioning measurements above. Report
 costs and all unsupported cases. Keep the integrated holdout
 unused until actual capture and replay are available.
+
+For confirmation of the cap algorithm after committing it,
+use a separate seed 619783, 32 new programs in both orders,
+using the draw sequence and ranges specified for seed 364877.
+Keep the integrated seed untouched. Run the same STEP, wall
+motion and two-resolution fresh edit checks. On every edited
+mesh also record exact f32 edge incidence, genus, face-wise
+corner cosines, welded normal cosines and mesh cost. Preserve
+all ordinary difference misses in the combined result. Use
+a separate layout count to decide cap correspondence.
 
 
 ### Polygon extrusion and cap closure

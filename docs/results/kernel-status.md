@@ -1,6 +1,7 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
+The [bore array study](bore-arrays.md) supports 32 well-spaced programs with 4 to 12 cutters. All 64 STEP imports and both resolutions passed. A separate spacing test exposes 22 unsupported captures, eight ordinary meshes with non-manifold seams or other pairing failures and two inverted base triangles.
 The [staggered roof study](staggered-roofs.md) restores all 20 refused captures. Across three samples, 128 captures, 1,152 signed edits and 1,344 derivative checks passed. One earlier spacing case has higher mesh slope errors. A [hole array screen](staggered-roofs/arrays.json) stops at the fourth tool in all eight longer histories.
 The [three-bore base repair](three-bore-base.md) preserves layout for 3,984 edits. A separate staggered roof test has 20 frozen capture refusals despite valid STEP and ordinary meshes.
 The [sliding vertex study](prism-stations.md) restores motion along nearly straight sketch walls. All 147 cases and 600 cap checks passed. That build retained ten flat-base index changes on a separate three-bore stock.

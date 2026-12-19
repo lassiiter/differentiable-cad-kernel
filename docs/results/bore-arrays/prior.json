@@ -1,0 +1,122 @@
+{
+  "rechecks": {
+    "stagger/static": {
+      "source": "../staggered-roofs/static.json",
+      "source_sha256": "0cbec9c9abfa50073a5ed54136fdd8978c443727612c2045d569f2c0ab82e2b5",
+      "after_sha256": "6cd99fa479974156b20a7ee4fd42f166bba1e7c579785511e6b238a698db09c0",
+      "header": {
+        "revision": "dd02e0a72ff3e0487217caf7fabb60d99bc683cb",
+        "sha256": "c41ef6784c4fe05252456e0ddcb0fbcde28b4f240092a728feeecd4aa003cb7f",
+        "binary_hash": "2eed3710930105afe9a1701bab4c1e7508be344331a7e8799b15875c1f77ab90"
+      }
+    },
+    "stagger/reserved": {
+      "source": "../staggered-roofs/reserved.json",
+      "source_sha256": "e8b2c54736879f2a9b9f98f9ac72d85b3ddfc8530f4653718099a6363e5d10ce",
+      "after_sha256": "b4f77b1d7dbabc0283c6804d1400c32fac6810e33d57689bf782393d28aa8bd4",
+      "header": {
+        "revision": "dd02e0a72ff3e0487217caf7fabb60d99bc683cb",
+        "sha256": "c41ef6784c4fe05252456e0ddcb0fbcde28b4f240092a728feeecd4aa003cb7f",
+        "binary_hash": "20f80a41b8a8e5f534e3b8e62dbdf57aaeb0ce099c063e36d81e7bcbe0640717"
+      }
+    },
+    "stagger/confirmation": {
+      "source": "../staggered-roofs/confirmation.json",
+      "source_sha256": "c38df35eb703c4ce922efd7f9476296f58f309c82e19792e1869190e92adb789",
+      "after_sha256": "ed69b7747ec59756f40038605096eaf4bc8f9df8427f796aa2627f4bf34685cf",
+      "header": {
+        "revision": "dd02e0a72ff3e0487217caf7fabb60d99bc683cb",
+        "sha256": "c41ef6784c4fe05252456e0ddcb0fbcde28b4f240092a728feeecd4aa003cb7f",
+        "binary_hash": "20f80a41b8a8e5f534e3b8e62dbdf57aaeb0ce099c063e36d81e7bcbe0640717"
+      }
+    },
+    "stagger/anchors": {
+      "source": "../staggered-roofs/anchors.json",
+      "source_sha256": "94c0a0c19547dc00f4a92315ce64eae142c6859d54de10053e51af9d7597e567",
+      "after_sha256": "5d8221e1c82d059d98694a01e14196260a0e4246abe7ae3ce4cbb0240d724172",
+      "header": {
+        "revision": "dd02e0a72ff3e0487217caf7fabb60d99bc683cb",
+        "sha256": "c41ef6784c4fe05252456e0ddcb0fbcde28b4f240092a728feeecd4aa003cb7f"
+      }
+    },
+    "stagger/guard": {
+      "source": "../staggered-roofs/guard.json",
+      "source_sha256": "ae2a5c39500499a5e274b63f7108afd45220a3c9be8abf768063fbcb64e89e3a",
+      "after_sha256": "7b2e84e29b3d1e1c4b3424d64279f0083c3567f7e3b42d867530b7f53ab700bb",
+      "header": {
+        "revision": "dd02e0a72ff3e0487217caf7fabb60d99bc683cb",
+        "sha256": "c41ef6784c4fe05252456e0ddcb0fbcde28b4f240092a728feeecd4aa003cb7f"
+      },
+      "ms": [
+        2135.1497460054816,
+        149.09419100149535,
+        139.39773799938848,
+        134.83055100368802
+      ]
+    },
+    "stagger/motion": {
+      "source": "../staggered-roofs/motion.json",
+      "source_sha256": "14d4cde0ce4eddfcd3188ea6fb1fdde04172a2e06649ba8b39dd09af7a5ba426",
+      "after_sha256": "fe910cdb0480191a0597d598173393db6b7b30a0983ec5c336d686dc4c0da4f7",
+      "header": {
+        "revision": "dd02e0a72ff3e0487217caf7fabb60d99bc683cb",
+        "sha256": "c41ef6784c4fe05252456e0ddcb0fbcde28b4f240092a728feeecd4aa003cb7f"
+      }
+    },
+    "stagger/reserved-motion": {
+      "source": "../staggered-roofs/reserved-motion.json",
+      "source_sha256": "2179ad06c4040cf3ee57d0a40cd35959e71fd58f4db1815641a2fa7f188a2e45",
+      "after_sha256": "a03ba0605fa4a044a2d29ecd83ec2a242e29b6b2d7b46693f15e7a79a76a4a56",
+      "header": {
+        "revision": "dd02e0a72ff3e0487217caf7fabb60d99bc683cb",
+        "sha256": "c41ef6784c4fe05252456e0ddcb0fbcde28b4f240092a728feeecd4aa003cb7f"
+      }
+    },
+    "stagger/confirmation-motion": {
+      "source": "../staggered-roofs/confirmation-motion.json",
+      "source_sha256": "8a4c9ff3818c12b8b1fa1dd8921ad15766f472a29fae0c9cef88985b59c6aad9",
+      "after_sha256": "7ba55e8f320dee671ea31d521b1dceaf091e0f51d962d3a1e4d52eca7366b168",
+      "header": {
+        "revision": "dd02e0a72ff3e0487217caf7fabb60d99bc683cb",
+        "sha256": "c41ef6784c4fe05252456e0ddcb0fbcde28b4f240092a728feeecd4aa003cb7f"
+      }
+    },
+    "web/after": {
+      "source": "../staggered-roofs/after.json",
+      "source_sha256": "e202af24f9e5ff389f0e135dfdabb054c83ca464767a443a1017ccaae9dfb916",
+      "after_sha256": "11446c89cdd7519abbc94f051f4d1a2cbba73023d02b00b72b71f56292529a45",
+      "header": {
+        "revision": "dd02e0a72ff3e0487217caf7fabb60d99bc683cb",
+        "sha256": "c41ef6784c4fe05252456e0ddcb0fbcde28b4f240092a728feeecd4aa003cb7f"
+      }
+    },
+    "web/spacing": {
+      "source": "../staggered-roofs/spacing.json",
+      "source_sha256": "bb94240a006ba5f1dd004c4e6dca6eb7fc385b76fe6d2ee4b33752c6f2a5b71d",
+      "after_sha256": "9578613a3b8745716ef1e30a28e35bef13dafc409b8cab031a18e36ff2f8b173",
+      "header": {
+        "revision": "dd02e0a72ff3e0487217caf7fabb60d99bc683cb",
+        "sha256": "c41ef6784c4fe05252456e0ddcb0fbcde28b4f240092a728feeecd4aa003cb7f",
+        "native_sha256": "2eed3710930105afe9a1701bab4c1e7508be344331a7e8799b15875c1f77ab90"
+      }
+    },
+    "bores/paired": {
+      "source": "../three-bore-base/paired-control.json",
+      "source_sha256": "927525eb06134839bb588d5d4ab8c0bbd804b7bd5b03ff5c2894a4aa943d2903",
+      "after_sha256": "b611342d0c0299a5b87faadd2561cf26bfba0006e9ee45210b212867bfcc6b8b",
+      "header": {
+        "revision": "dd02e0a72ff3e0487217caf7fabb60d99bc683cb",
+        "sha256": "c41ef6784c4fe05252456e0ddcb0fbcde28b4f240092a728feeecd4aa003cb7f"
+      }
+    },
+    "bores/angles": {
+      "source": "../diagonal-bores/angles.json",
+      "source_sha256": "638e2be8aa0c34f22b6a0e7973e43ea12912fa5299d51d99842d1395bc948e69",
+      "after_sha256": "7c14ee26677964482272eff3036ee4101aa5fdb479368da58dbeb8b7a0dfffaa",
+      "header": {
+        "revision": "dd02e0a72ff3e0487217caf7fabb60d99bc683cb",
+        "sha256": "c41ef6784c4fe05252456e0ddcb0fbcde28b4f240092a728feeecd4aa003cb7f"
+      }
+    }
+  }
+}

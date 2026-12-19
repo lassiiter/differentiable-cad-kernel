@@ -1,0 +1,55 @@
+{
+  "revision": "dd02e0a72ff3e0487217caf7fabb60d99bc683cb",
+  "sha256": "c41ef6784c4fe05252456e0ddcb0fbcde28b4f240092a728feeecd4aa003cb7f",
+  "inspect_square_pair": "2eed3710930105afe9a1701bab4c1e7508be344331a7e8799b15875c1f77ab90",
+  "protocol": "7703853077734ec73e1d4f94469840cfb1be642c",
+  "pose_test": "f8784e4dd4d92da9f22ea394cbd235fb0270cc78",
+  "extension": "python/dcad/_dcad.abi3.so",
+  "baseline": {
+    "revision": "7e13bc27db5ab9faf5a9623d413cb740d7259ffa",
+    "sha256": "484597b91966136bfb05d9d15fe4633294b6420f5ebe6fbc85e8bd381429a059",
+    "inspect_square_pair": "79af11c343e6bf9cbfa24510b7113d7b45c006939aa6061edb48f17e15bb9eef"
+  },
+  "initial": {
+    "revision": "9b6ed52cd7d1951064dd770a4cff8fd48c9cadd2",
+    "sha256": "03837e5205ff8a375c8a4064b51a71fae5cfa588eadd26c4759f751c50f19674",
+    "inspect_square_pair": "a77633df98710863efe9f24cb6a3fb628ae47a31595efee1b24c14f7f1918c93"
+  },
+  "test_binary": "20f80a41b8a8e5f534e3b8e62dbdf57aaeb0ce099c063e36d81e7bcbe0640717",
+  "python": {
+    "summary": "266 passed, 5 skipped in 140.82s (0:02:20)",
+    "skipped": [
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required"
+    ]
+  },
+  "rust": {
+    "passed": 1156,
+    "failed": 0,
+    "ignored": 4
+  },
+  "ignored": [
+    "tests::diag_porkchop_boundary_edges",
+    "tests::diag_porkchop_fillet_trace",
+    "occt_void_reference_files",
+    "flywheel_hits_target_inertia_with_less_mass"
+  ],
+  "focused": {
+    "red": "8 failed, 1 passed in 2.15s",
+    "build": "9 failed, 21 passed in 16.35s",
+    "pose": "1 failed, 9 deselected in 3.61s",
+    "build2": "30 passed in 28.94s"
+  },
+  "pose_errors": [
+    "Mismatched elements: 9184 / 15819 (58.1%)",
+    "Max absolute difference among violations: 0.01308997"
+  ],
+  "negatives": {
+    "previous": "24 longer histories refused the fourth tool",
+    "initial": "all 32 axial rotation motion checks failed",
+    "spacing": "22 refusals, 8 meshes with edge pairing failures, 2 inverted meshes"
+  }
+}

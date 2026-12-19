@@ -3,42 +3,37 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.34 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.35 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 34](staggered-roofs.md), kernel `b0df4c34` against
-`d9e377d2`, first candidate `2371a05f`, protocols `310528a1`
-and `fe72491a`. A moving row and a diagonal patch can now share
-one rim. Matching strips by material order also stops the two
-edit failures exposed after the first candidate. Seeds
-517249 and 870413 are now regression data. All 128 captures,
-64 STEP cases, 76 angular boundaries, 1,152 signed edits and
-1,344 derivative checks passed. Some mesh slope errors increased.
-Keep the 3,984 earlier edits, guard checks and footprint audits.
-Rust passed 1,156 tests with four ignored. Python passed 256
-with five CUDA and nvdiffrast skips.
-See [reproduction](staggered-roofs.md#reproduction) and
-[raw evidence](staggered-roofs/). Audit with
-`python scripts/check_staggered_roofs.py docs/results/staggered-roofs`.
+[Round 35](bore-arrays.md), kernel `dd02e0a7` against
+`7e13bc27`, protocol `77038530`, first candidate `9b6ed52c` and
+rotation test `f8784e4d`. The roof Boolean now accepts longer
+histories and the derivative rule propagates all previous circular
+supports. All 32 well-spaced arrays passed, with 64 STEP imports
+and no numerical seeding. Seed 628341 is now regression data.
+The largest scaled volume derivative error at 48 segments was
+0.001124. Rust passed 1,156 tests with four ignored. Python passed
+266 with five CUDA and nvdiffrast skips.
+See [commands and limitations](bore-arrays.md#reproduction)
+and [raw results](bore-arrays/). Audit committed data with
+`python scripts/check_bore_arrays.py docs/results/bore-arrays`.
 
 ## Next milestone
 
-1. Support [well-spaced hole arrays](../kernel-targets.md#arrays-of-through-bores).
-   Reproduce with `python scripts/probe_bore_arrays.py target/arrays.json`.
-   Two three-tool controls pass. Eight deeper programs refuse
-   tool four for both STEP and capture. Trace the face count
-   filter, stock recognition and separation in
-   `vcad-kernel-booleans/src/roof.rs`, the opening counts in
-   `vcad-kernel-tessellate/src/opening.rs`, the planar base sweep
-   and `bore_stations` in `frozen.rs`. Preserve checks of the
-   complete topology, all prior bores and station identities.
-   Generalize over disjoint windows. Keep unsupported cases
-   explicit. Freeze the full evaluation before implementation
-   and keep seed 628341 unused until a candidate commit.
+1. Repair [four-bore spacing and rim identity](../kernel-targets.md#four-bore-spacing-and-rim-identity).
+   Reproduce with `python scripts/probe_array_spacing.py target/spacing.json`.
+   The 20 STEP imports pass. Eight ordinary meshes lose distinct
+   rim stations in the coarse weld when the grid is unavailable.
+   Two more have a nearly tangent base triangle with reversed f32
+   winding. Check both tessellators, the rounded frozen mesh and
+   edit stability. Preserve well-spaced histories and all earlier
+   passes. Extending frozen coverage to the 22 refused settings
+   requires a separate treatment of interacting grid windows.
 2. Track explicit material correspondence for more general
    surfaces and Boolean features. The line prism flag relies
    on intact plane order and origin motion. Do not infer it
@@ -60,6 +55,20 @@ See [reproduction](staggered-roofs.md#reproduction) and
 
 ## Earlier results
 
+- [Round 34](staggered-roofs.md), kernel `b0df4c34` against
+  `d9e377d2`, first candidate `2371a05f`, protocols `310528a1`
+  and `fe72491a`. A moving row and a diagonal patch can now share
+  one rim. Matching strips by material order also stops the two
+  edit failures exposed after the first candidate. Seeds
+  517249 and 870413 are now regression data. All 128 captures,
+  64 STEP cases, 76 angular boundaries, 1,152 signed edits and
+  1,344 derivative checks passed. Some mesh slope errors increased.
+  Keep the 3,984 earlier edits, guard checks and footprint audits.
+  Rust passed 1,156 tests with four ignored. Python passed 256
+  with five CUDA and nvdiffrast skips.
+  See [reproduction](staggered-roofs.md#reproduction) and
+  [raw evidence](staggered-roofs/). Audit with
+  `python scripts/check_staggered_roofs.py docs/results/staggered-roofs`.
 - [Round 33](three-bore-base.md), kernel `90ed55e0` against
   `7e3d0a20`, tests `7fcfddd9` and `5d872690`, first candidate
   `d7fd40fa` and second protocol `e643eeae`. Fixed opposing

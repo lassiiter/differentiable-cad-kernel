@@ -1,0 +1,908 @@
+{
+  "revision": "9b6ed52cd7d1951064dd770a4cff8fd48c9cadd2",
+  "sha256": "03837e5205ff8a375c8a4064b51a71fae5cfa588eadd26c4759f751c50f19674",
+  "rows": [
+    {
+      "grid": [
+        2,
+        2
+      ],
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        2.5,
+        0.75,
+        9.0,
+        2.5,
+        0.75,
+        3.0,
+        7.5,
+        0.75,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "expected_mm3": 974.2762299482176,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 5.773159728050814e-15,
+        "center_mm": 1.8317359433472373e-12,
+        "wires": [
+          3,
+          3
+        ]
+      },
+      "24": {
+        "vertices": 4136,
+        "triangles": 8280,
+        "signed_mm3": 974.0630729757854,
+        "closed": true,
+        "min_cos": 0.966207028978858,
+        "min_area_mm2": 5.1084012831166404e-06,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 48,
+          "boolean_provenance_steps": 33,
+          "full_fallback_params": 0,
+          "local_probe_steps": 0
+        },
+        "volume_rel": 0.0002187849460758562,
+        "ok": true
+      },
+      "48": {
+        "vertices": 5906,
+        "triangles": 11820,
+        "signed_mm3": 974.2225791206166,
+        "closed": true,
+        "min_cos": 0.9507185985472107,
+        "min_area_mm2": 5.1084012831166404e-06,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 48,
+          "boolean_provenance_steps": 33,
+          "full_fallback_params": 0,
+          "local_probe_steps": 0
+        },
+        "volume_rel": 5.50673679104996e-05,
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "grid": [
+        2,
+        2
+      ],
+      "x": [
+        8.0,
+        1.0,
+        -0.5,
+        1.8,
+        -1.2,
+        3.0,
+        2.5,
+        0.75,
+        9.0,
+        2.5,
+        0.75,
+        3.0,
+        7.5,
+        0.75,
+        27.0,
+        -31.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "expected_mm3": 925.0321599998745,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.3322676295501878e-15,
+        "center_mm": 3.5720573083391256e-13,
+        "wires": [
+          3,
+          3
+        ]
+      },
+      "24": {
+        "vertices": 4136,
+        "triangles": 8280,
+        "signed_mm3": 925.0043258822101,
+        "closed": true,
+        "min_cos": 0.9919188467783012,
+        "min_area_mm2": 5.108401283280581e-06,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 48,
+          "boolean_provenance_steps": 33,
+          "full_fallback_params": 0,
+          "local_probe_steps": 0
+        },
+        "volume_rel": 3.008989186326083e-05,
+        "ok": true
+      },
+      "48": {
+        "vertices": 5906,
+        "triangles": 11820,
+        "signed_mm3": 925.0257284710224,
+        "closed": true,
+        "min_cos": 0.9415897917160804,
+        "min_area_mm2": 5.108401283280581e-06,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 48,
+          "boolean_provenance_steps": 33,
+          "full_fallback_params": 0,
+          "local_probe_steps": 0
+        },
+        "volume_rel": 6.952762433787285e-06,
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "grid": [
+        2,
+        2
+      ],
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        2.5,
+        0.75,
+        9.0,
+        2.5,
+        0.75,
+        3.0,
+        7.5,
+        0.75,
+        9.0,
+        7.5,
+        0.75,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "expected_mm3": 959.0349732642901,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 8.43769498715119e-15,
+        "center_mm": 2.193849959443649e-12,
+        "wires": [
+          4,
+          4
+        ]
+      },
+      "24": {
+        "vertices": 5273,
+        "triangles": 10558,
+        "signed_mm3": 958.8197120461488,
+        "closed": true,
+        "min_cos": 0.966207028978858,
+        "min_area_mm2": 5.44070324948945e-06,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 58,
+          "boolean_provenance_steps": 33,
+          "full_fallback_params": 0,
+          "local_probe_steps": 17
+        },
+        "volume_rel": 0.00022445606692389486,
+        "ok": false
+      },
+      "48": {
+        "vertices": 7009,
+        "triangles": 14030,
+        "signed_mm3": 958.980765799262,
+        "closed": true,
+        "min_cos": 0.9507185985472107,
+        "min_area_mm2": 5.44070324948945e-06,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 58,
+          "boolean_provenance_steps": 33,
+          "full_fallback_params": 0,
+          "local_probe_steps": 17
+        },
+        "volume_rel": 5.652292829694261e-05,
+        "ok": false
+      },
+      "ok": false
+    },
+    {
+      "grid": [
+        2,
+        2
+      ],
+      "x": [
+        8.0,
+        1.0,
+        -0.5,
+        1.8,
+        -1.2,
+        3.0,
+        2.5,
+        0.75,
+        9.0,
+        2.5,
+        0.75,
+        3.0,
+        7.5,
+        0.75,
+        9.0,
+        7.5,
+        0.75,
+        27.0,
+        -31.0
+      ],
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "expected_mm3": 911.0940828768584,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 8.881784197001252e-16,
+        "center_mm": 3.789528008374717e-13,
+        "wires": [
+          4,
+          4
+        ]
+      },
+      "24": {
+        "vertices": 5273,
+        "triangles": 10558,
+        "signed_mm3": 911.0666750983613,
+        "closed": true,
+        "min_cos": 0.9919188467783012,
+        "min_area_mm2": 5.44070324773402e-06,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 58,
+          "boolean_provenance_steps": 33,
+          "full_fallback_params": 0,
+          "local_probe_steps": 17
+        },
+        "volume_rel": 3.0082270329856442e-05,
+        "ok": false
+      },
+      "48": {
+        "vertices": 7009,
+        "triangles": 14030,
+        "signed_mm3": 911.0888199894147,
+        "closed": true,
+        "min_cos": 0.9415897917160804,
+        "min_area_mm2": 5.44070324773402e-06,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 58,
+          "boolean_provenance_steps": 33,
+          "full_fallback_params": 0,
+          "local_probe_steps": 17
+        },
+        "volume_rel": 5.776447836280951e-06,
+        "ok": false
+      },
+      "ok": false
+    },
+    {
+      "grid": [
+        3,
+        2
+      ],
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.5,
+        0.75,
+        6.0,
+        2.5,
+        0.75,
+        10.0,
+        2.5,
+        0.75,
+        2.0,
+        7.5,
+        0.75,
+        6.0,
+        7.5,
+        0.75,
+        10.0,
+        7.5,
+        0.75,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "expected_mm3": 928.9635283980682,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.5765166949677223e-14,
+        "center_mm": 3.632457111843407e-12,
+        "wires": [
+          6,
+          6
+        ]
+      },
+      "24": {
+        "vertices": 7547,
+        "triangles": 15114,
+        "signed_mm3": 928.7454229456639,
+        "closed": true,
+        "min_cos": 0.9641537563966298,
+        "min_area_mm2": 1.3109296128518355e-06,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 78,
+          "boolean_provenance_steps": 33,
+          "full_fallback_params": 0,
+          "local_probe_steps": 60
+        },
+        "volume_rel": 0.0002347836548334259,
+        "ok": false
+      },
+      "48": {
+        "vertices": 9215,
+        "triangles": 18450,
+        "signed_mm3": 928.9084779698036,
+        "closed": true,
+        "min_cos": 0.9500979448857627,
+        "min_area_mm2": 1.3109296128518355e-06,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 78,
+          "boolean_provenance_steps": 33,
+          "full_fallback_params": 0,
+          "local_probe_steps": 60
+        },
+        "volume_rel": 5.926005336243101e-05,
+        "ok": false
+      },
+      "ok": false
+    },
+    {
+      "grid": [
+        3,
+        2
+      ],
+      "x": [
+        8.0,
+        1.0,
+        -0.5,
+        1.8,
+        -1.2,
+        2.0,
+        2.5,
+        0.75,
+        6.0,
+        2.5,
+        0.75,
+        10.0,
+        2.5,
+        0.75,
+        2.0,
+        7.5,
+        0.75,
+        6.0,
+        7.5,
+        0.75,
+        10.0,
+        7.5,
+        0.75,
+        27.0,
+        -31.0
+      ],
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "expected_mm3": 882.572646234262,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.6645352591003757e-15,
+        "center_mm": 8.939978030554125e-13,
+        "wires": [
+          6,
+          6
+        ]
+      },
+      "24": {
+        "vertices": 7547,
+        "triangles": 15114,
+        "signed_mm3": 882.5459426930526,
+        "closed": true,
+        "min_cos": 0.9923353736960513,
+        "min_area_mm2": 1.3109296132739167e-06,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 78,
+          "boolean_provenance_steps": 33,
+          "full_fallback_params": 0,
+          "local_probe_steps": 60
+        },
+        "volume_rel": 3.025647953558419e-05,
+        "ok": false
+      },
+      "48": {
+        "vertices": 9215,
+        "triangles": 18450,
+        "signed_mm3": 882.5683627588719,
+        "closed": true,
+        "min_cos": 0.9095737510591684,
+        "min_area_mm2": 1.3109296132739167e-06,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 78,
+          "boolean_provenance_steps": 33,
+          "full_fallback_params": 0,
+          "local_probe_steps": 60
+        },
+        "volume_rel": 4.853396950887934e-06,
+        "ok": false
+      },
+      "ok": false
+    },
+    {
+      "grid": [
+        3,
+        3
+      ],
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        1.6666666666666667,
+        0.75,
+        6.0,
+        1.6666666666666667,
+        0.75,
+        10.0,
+        1.6666666666666667,
+        0.75,
+        2.0,
+        5.0,
+        0.75,
+        6.0,
+        5.0,
+        0.75,
+        10.0,
+        5.0,
+        0.75,
+        2.0,
+        8.333333333333334,
+        0.75,
+        6.0,
+        8.333333333333334,
+        0.75,
+        10.0,
+        8.333333333333334,
+        0.75,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "expected_mm3": 884.0249695557758,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.375877272697835e-14,
+        "center_mm": 5.9375559063455404e-12,
+        "wires": [
+          9,
+          9
+        ]
+      },
+      "24": {
+        "vertices": 10958,
+        "triangles": 21948,
+        "signed_mm3": 883.8007807457116,
+        "closed": true,
+        "min_cos": 0.9637789855576864,
+        "min_area_mm2": 1.310929613524116e-06,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 108,
+          "boolean_provenance_steps": 33,
+          "full_fallback_params": 0,
+          "local_probe_steps": 147
+        },
+        "volume_rel": 0.00025360008798946954,
+        "ok": false
+      },
+      "48": {
+        "vertices": 12524,
+        "triangles": 25080,
+        "signed_mm3": 883.9686636970752,
+        "closed": true,
+        "min_cos": 0.9475745700295479,
+        "min_area_mm2": 1.310929613524116e-06,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 108,
+          "boolean_provenance_steps": 33,
+          "full_fallback_params": 0,
+          "local_probe_steps": 147
+        },
+        "volume_rel": 6.369261122673997e-05,
+        "ok": false
+      },
+      "ok": false
+    },
+    {
+      "grid": [
+        3,
+        3
+      ],
+      "x": [
+        8.0,
+        1.0,
+        -0.5,
+        1.8,
+        -1.2,
+        2.0,
+        1.6666666666666667,
+        0.75,
+        6.0,
+        1.6666666666666667,
+        0.75,
+        10.0,
+        1.6666666666666667,
+        0.75,
+        2.0,
+        5.0,
+        0.75,
+        6.0,
+        5.0,
+        0.75,
+        10.0,
+        5.0,
+        0.75,
+        2.0,
+        8.333333333333334,
+        0.75,
+        6.0,
+        8.333333333333334,
+        0.75,
+        10.0,
+        8.333333333333334,
+        0.75,
+        27.0,
+        -31.0
+      ],
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "expected_mm3": 839.8136749332106,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.440892098500626e-15,
+        "center_mm": 1.5380790531199412e-12,
+        "wires": [
+          9,
+          9
+        ]
+      },
+      "24": {
+        "vertices": 10958,
+        "triangles": 21948,
+        "signed_mm3": 839.787777909571,
+        "closed": true,
+        "min_cos": 0.9910587258779581,
+        "min_area_mm2": 1.3109296135905098e-06,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 108,
+          "boolean_provenance_steps": 33,
+          "full_fallback_params": 0,
+          "local_probe_steps": 147
+        },
+        "volume_rel": 3.083663009140203e-05,
+        "ok": false
+      },
+      "48": {
+        "vertices": 12524,
+        "triangles": 25080,
+        "signed_mm3": 839.8108618153834,
+        "closed": true,
+        "min_cos": 0.9018788501536152,
+        "min_area_mm2": 1.3109296135905098e-06,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 108,
+          "boolean_provenance_steps": 33,
+          "full_fallback_params": 0,
+          "local_probe_steps": 147
+        },
+        "volume_rel": 3.349692808241045e-06,
+        "ok": false
+      },
+      "ok": false
+    },
+    {
+      "grid": [
+        4,
+        3
+      ],
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        1.5,
+        1.6666666666666667,
+        0.75,
+        4.5,
+        1.6666666666666667,
+        0.75,
+        7.5,
+        1.6666666666666667,
+        0.75,
+        10.5,
+        1.6666666666666667,
+        0.75,
+        1.5,
+        5.0,
+        0.75,
+        4.5,
+        5.0,
+        0.75,
+        7.5,
+        5.0,
+        0.75,
+        10.5,
+        5.0,
+        0.75,
+        1.5,
+        8.333333333333334,
+        0.75,
+        4.5,
+        8.333333333333334,
+        0.75,
+        7.5,
+        8.333333333333334,
+        0.75,
+        10.5,
+        8.333333333333334,
+        0.75,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "expected_mm3": 838.9698109163193,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.1530333899354446e-14,
+        "center_mm": 8.537802521859831e-12,
+        "wires": [
+          12,
+          12
+        ]
+      },
+      "24": {
+        "vertices": 14369,
+        "triangles": 28782,
+        "signed_mm3": 838.7413299045356,
+        "closed": true,
+        "min_cos": 0.9631840319497333,
+        "min_area_mm2": 1.5381140836892473e-06,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 138,
+          "boolean_provenance_steps": 33,
+          "full_fallback_params": 0,
+          "local_probe_steps": 261
+        },
+        "volume_rel": 0.00027233520063618677,
+        "ok": false
+      },
+      "48": {
+        "vertices": 15833,
+        "triangles": 31710,
+        "signed_mm3": 838.9122534519624,
+        "closed": true,
+        "min_cos": 0.9475133227828244,
+        "min_area_mm2": 1.5381140836892473e-06,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 138,
+          "boolean_provenance_steps": 33,
+          "full_fallback_params": 0,
+          "local_probe_steps": 261
+        },
+        "volume_rel": 6.860492905458315e-05,
+        "ok": false
+      },
+      "ok": false
+    },
+    {
+      "grid": [
+        4,
+        3
+      ],
+      "x": [
+        8.0,
+        1.0,
+        -0.5,
+        1.8,
+        -1.2,
+        1.5,
+        1.6666666666666667,
+        0.75,
+        4.5,
+        1.6666666666666667,
+        0.75,
+        7.5,
+        1.6666666666666667,
+        0.75,
+        10.5,
+        1.6666666666666667,
+        0.75,
+        1.5,
+        5.0,
+        0.75,
+        4.5,
+        5.0,
+        0.75,
+        7.5,
+        5.0,
+        0.75,
+        10.5,
+        5.0,
+        0.75,
+        1.5,
+        8.333333333333334,
+        0.75,
+        4.5,
+        8.333333333333334,
+        0.75,
+        7.5,
+        8.333333333333334,
+        0.75,
+        10.5,
+        8.333333333333334,
+        0.75,
+        27.0,
+        -31.0
+      ],
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "expected_mm3": 797.0386711600494,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 5.10702591327572e-15,
+        "center_mm": 2.4371301890060235e-12,
+        "wires": [
+          12,
+          12
+        ]
+      },
+      "24": {
+        "vertices": 14369,
+        "triangles": 28782,
+        "signed_mm3": 797.0138269379213,
+        "closed": true,
+        "min_cos": 0.9896332689065246,
+        "min_area_mm2": 1.5381140843550243e-06,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 138,
+          "boolean_provenance_steps": 33,
+          "full_fallback_params": 0,
+          "local_probe_steps": 261
+        },
+        "volume_rel": 3.1170660881429946e-05,
+        "ok": false
+      },
+      "48": {
+        "vertices": 15833,
+        "triangles": 31710,
+        "signed_mm3": 797.0373289256926,
+        "closed": true,
+        "min_cos": 0.8846205405525089,
+        "min_area_mm2": 1.5381140843550243e-06,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 138,
+          "boolean_provenance_steps": 33,
+          "full_fallback_params": 0,
+          "local_probe_steps": 261
+        },
+        "volume_rel": 1.6840266418016725e-06,
+        "ok": false
+      },
+      "ok": false
+    }
+  ]
+}

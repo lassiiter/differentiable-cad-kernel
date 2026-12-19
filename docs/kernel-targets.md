@@ -1,4 +1,4 @@
-# Kernel development targets v1.34
+# Kernel development targets v1.35
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -58,6 +58,8 @@ Version 1.33 records the base strip results, the rejected angular
 anchor and a test for three staggered openings on one roof.
 Version 1.34 records the staggered roof study and adds a longer
 Boolean history with regular and perturbed arrays of through bores.
+Version 1.35 records those histories and separates ordinary mesh
+quality from grid availability on closely spaced arrays.
 
 ## What counts as success
 
@@ -92,7 +94,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Material coordinates between bores | Preserve a shared moving grid line, fresh and frozen velocities and reverse products on both walls. | [Moving divider](results/moving-divider.md) passed all 192 earlier and 384 planned randomized edits and 112 derivative checks. A separate confirmation passed 373/384. Vertex coordinates agree even on the 11 index changes. |
 | Thin web triangulation | Retain all 960 earlier edits, pass a 1,872-edit sweep and 384 fresh confirmations. Check layout, normals, independent volume and timing. | [Narrow webs](results/narrow-web.md) passed 960/960 and 1,872/1,872. [Fixed base strips](results/three-bore-base.md) resolve all ten base switches and retain 3,984/3,984 edits. The roof volume slope discretization cost remains. |
 | Staggered three-bore roofs | Handle a middle bore sharing grid cells with two others. Preserve the moving roof, base connectivity and material derivatives. | [Staggered roof study](results/staggered-roofs.md) restores all 20 refused captures. All 128 captures, 1,152 edits and 1,344 motion checks passed across three samples. |
-| Bore arrays | Support well-spaced four- to twelve-tool histories with measured geometry, edits and cost. | [Initial screen](results/staggered-roofs/arrays.json) passes two three-bore prefixes. All eight longer programs refuse the fourth tool. |
+| Bore arrays | Support well-spaced four- to twelve-tool histories with measured geometry, edits and cost. | [Bore arrays](results/bore-arrays.md) pass 32 well-spaced histories up to 43 parameters. The extra spacing screen has eight ordinary meshes with edge pairing failures, two inverted meshes and 22 unsupported captures. |
 | Polygon extrusion | Preserve every cap and hole through edits, keep mesh layout stable and propagate plane motion analytically. | [Planar extrusion derivatives](results/prism-motion.md) pass 72/72 programs at all three probe sizes, 144 STEP imports and 3,096 signed edits. [Sliding vertices](results/prism-stations.md) pass all 147 cases after preserving material motion and avoiding cap slivers. |
 | Indexed loss | Reject incompatible trial meshes before evaluating an indexed loss and preserve full steps for stable controls. | [Layout guard](results/bore-switches.md) protected 115 known and 384 independent proposals. Continuous fresh indexing and multi-step recovery remain open. |
 | Open shells | Select a unique planar face, retain the cavity and outward normals during edits, verify volume, centroid and derivatives. | [Open box shells](results/open-shell.md) completed 36/36 checks on each cohort with four local probe steps per capture. [Verified planar offsets](results/shell-planes.md) eliminate those probes and pass 24 moving poses. The independent finite-difference control misses nine corner velocities at 1e-8 mm. |
@@ -563,6 +565,27 @@ per tool in row-major order draw X and Y offsets independently in
 and retain every case including any refusals. The gates apply to
 all eight additional histories. Overlapping grid windows on larger
 arrays and intersecting cylinders need separate experiments.
+
+### Four-bore spacing and rim identity
+
+Check the [20 placements](results/bore-arrays/spacing.json)
+at both resolutions. Keep all 20 valid STEP imports, including the
+four at 0.00002 mm clearance. Require complete provenance, positive
+owner-normal agreement, 4 × (384 + n) shared roof vertices and
+unique opposite incidence on every ordinary mesh edge. Both solid
+tessellators must agree. Retain all 18 accepted captures and test
+positions rounded to f32 as well. Check signed motions of the first,
+middle and last tools, one lift and both angles against the same
+thresholds as the well-spaced arrays. Track layout changes and
+unsupported captures separately. Preserve all prior array passes.
+
+Use a second set of the same placements after committing the first
+repair. With Python random.Random(716493) in generator order,
+draw uniform height in [7, 9], four lifts in [−1, 1] and two angles
+in [−45, 45] degrees. Shuffle tool order after each set of draws.
+Report any already failing cases separately. To extend capture
+coverage later, require support for all 40 original and 40 rotated
+settings without losing pairing, orientation or analytic motion.
 
 ### Polygon extrusion and cap closure
 

@@ -1,0 +1,40 @@
+{
+  "rechecks": {
+    "dev": {
+      "source": "../bore-rows/dev.json",
+      "source_sha256": "0e768ac528aa59acf727f837d089bfde35b2d1d704a69a5c65b3eb4de634ca63",
+      "after_sha256": "4db7deae3218aea93728a23bd6d3db2f7a9d68de4763666d3554c7e4131425c0",
+      "header": {
+        "revision": "dd02e0a72ff3e0487217caf7fabb60d99bc683cb",
+        "sha256": "c41ef6784c4fe05252456e0ddcb0fbcde28b4f240092a728feeecd4aa003cb7f"
+      }
+    },
+    "flat": {
+      "source": "../bore-rows/flat.json",
+      "source_sha256": "5876a62da8922f1398388e9c6d420cbfa7aa27815a188e3d4bb0b25bb15412fc",
+      "after_sha256": "b188abb4cccc90eaafd845324933a457368f9a7018de8a2a9740d255755101fe",
+      "header": {
+        "revision": "dd02e0a72ff3e0487217caf7fabb60d99bc683cb",
+        "sha256": "c41ef6784c4fe05252456e0ddcb0fbcde28b4f240092a728feeecd4aa003cb7f"
+      }
+    },
+    "native": {
+      "source": "../three-bores/single-native.json",
+      "source_sha256": "13a705293fd11cdc98d6cb4a70b04b349d02926fd19184fd49273dc0b6feef37",
+      "after_sha256": "0bb527a59522a972abcb8dfcce8fbc14c40ecd15ed189823016baafc4cb58c1b",
+      "header": {
+        "revision": "dd02e0a72ff3e0487217caf7fabb60d99bc683cb",
+        "sha256": "20f80a41b8a8e5f534e3b8e62dbdf57aaeb0ce099c063e36d81e7bcbe0640717"
+      }
+    },
+    "reserved": {
+      "source": "../bore-rows/reserved.json",
+      "source_sha256": "63e99fe9dadf0606346252d864cf01712c29b3220edf181cb151220f23f476c1",
+      "after_sha256": "3d55d3c665d28dc6e3d67712aa92fc0ccef1ce1713dff43bc6ac8dfec3adf389",
+      "header": {
+        "revision": "dd02e0a72ff3e0487217caf7fabb60d99bc683cb",
+        "sha256": "c41ef6784c4fe05252456e0ddcb0fbcde28b4f240092a728feeecd4aa003cb7f"
+      }
+    }
+  }
+}

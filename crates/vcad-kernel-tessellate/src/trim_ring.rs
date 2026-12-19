@@ -56,7 +56,7 @@ pub(super) fn rings(
         trim.push(q);
     }
     let shared = topo.trimmed_patch == Some(id);
-    let pad = super::opening::band(n, gap, shared)?;
+    let pad = super::opening::band(n, gap, shared, samples.is_some())?;
     // Assign rays in a canonical chart. The assignment depends on
     // station directions, never on the hole centre or its radii. In
     // the true chart the inner endpoints still follow the exact trim.

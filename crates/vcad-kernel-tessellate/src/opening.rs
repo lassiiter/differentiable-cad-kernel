@@ -87,17 +87,18 @@ pub(super) fn outer_band(
 // Select a fixed material band, so small edits do not move grid
 // coordinates without a corresponding derivative. Narrow cuts need
 // room between this band and the rim even at coarse resolution.
-pub(super) fn band(n: usize, gap: f64, shared: bool) -> Option<f64> {
+pub(super) fn band(n: usize, gap: f64, shared: bool, replayable: bool) -> Option<f64> {
     let pad = 1. / ((n + 2) as f64).powi(2);
     if gap > 2. * pad {
         return Some(pad);
     }
-    // Keep several single-precision spacings on unit-scale charts.
-    // Four epsilons stay below the 1e-5 mm through-cut margin for
-    // spans up to 20 mm, even after an inward edit.
-    // Larger spans can still need a smaller dyadic band. Replay
-    // checks the actual signed areas independently of this heuristic.
-    let thin = 4. * f32::EPSILON as f64;
+    // An ordinary f32 mesh can pick its inset afresh. Preserve its
+    // wider separation to limit roundoff. An f64 capture needs room
+    // for a moving rim. Four epsilons stay below the 1e-5 mm cut
+    // margin for spans up to 20 mm. Replay checks signed areas
+    // independently, including on larger spans.
+    let spacings = if replayable { 4. } else { 8. };
+    let thin = spacings * f32::EPSILON as f64;
     shared.then(|| {
         if gap > 1.5 * thin {
             thin
@@ -171,7 +172,12 @@ pub(super) fn opening_grid(
     // and the fixed grid. A grid point on the rim would flip ownership
     // on infinitesimal edits at simple fractions such as one quarter.
     let shared = topo.trimmed_patch == Some(face_id);
-    let inset = band(n as usize, x.min(y).min(1. - r).min(1. - s), shared)?;
+    let inset = band(
+        n as usize,
+        x.min(y).min(1. - r).min(1. - s),
+        shared,
+        samples.is_some(),
+    )?;
     let index = |t: f64| (t - inset) * n as f64 / (1. - 2. * inset);
     let interval = |a, b| {
         let lo = (index(a) - 0.25).floor();

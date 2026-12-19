@@ -17,14 +17,15 @@ SEED = 709251
 BORE_SEED = 391627
 
 
-def run(output, reserved, bores=False):
-    seed = BORE_SEED if bores else SEED
+def run(output, reserved, bores=False, generator=cases, seed=None):
+    if seed is None:
+        seed = BORE_SEED if bores else SEED
     layouts = ("both",) if bores else (0, 1)
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
                   occt=importlib.metadata.version("cadquery-ocp"), seed=seed if reserved else None, rows=[])
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
-        for i, x in enumerate(cases(reserved, seed)):
+        for i, x in enumerate(generator(reserved, seed)):
             for disk, reverse in itertools.product(layouts, (False, True)):
                 row = dict(id=i, disk=disk, reverse=reverse, x=x, ok=False)
                 try:

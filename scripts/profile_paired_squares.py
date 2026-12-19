@@ -14,8 +14,12 @@ from validate_paired_squares import cases, model
 from validate_roof_cuts import model as one_cut
 
 
-def run(output, mixed, bores):
+def run(output, mixed, bores, diagonal=False):
     x = list(cases(False))[-1]
+    if diagonal:
+        from validate_diagonal_bores import layouts
+        x = list(layouts(False, None))[-1]
+        bores = True
     rows = []
     for n in (24, 48):
         if mixed or bores:
@@ -38,5 +42,6 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--mixed", action="store_true")
     mode.add_argument("--bores", action="store_true")
+    mode.add_argument("--diagonal", action="store_true")
     args = parser.parse_args()
-    run(args.output, args.mixed, args.bores)
+    run(args.output, args.mixed, args.bores, args.diagonal)

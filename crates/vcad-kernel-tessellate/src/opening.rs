@@ -190,6 +190,9 @@ fn orient_strip(
         .iter()
         .map(|&uv| *surface.normal(uv) * if reversed { -1. } else { 1. })
         .collect();
+    if normal.iter().any(|n| !n.norm_squared().is_finite()) {
+        return None;
+    }
     let axis =
         (points[1] - points[0]).cross(points[3] - points[0]) * if reversed { -1. } else { 1. };
     let quality = |[a, b, c]: [u32; 3]| {
@@ -199,7 +202,8 @@ fn orient_strip(
             |p: Point3| Point3::new(p.x as f32 as f64, p.y as f32 as f64, p.z as f32 as f64);
         let check = |x: Point3, y: Point3, z: Point3| {
             let n = (y - x).cross(z - x);
-            if n.dot(axis) <= 0. || !n.norm_squared().is_finite() {
+            let area = n.dot(axis);
+            if !area.is_finite() || area <= 0. || !n.norm_squared().is_finite() {
                 return -1.;
             }
             let agreement = ids
@@ -214,9 +218,9 @@ fn orient_strip(
     for i in 0..tris.len() {
         // A nearly tangent triangle can invert on the next edit even
         // when the chart area is positive. Prefer a diagonal that keeps
-        // both triangles within 60 degrees of all corner normals.
+        // both triangles closer to the normal than to the tangent plane.
         let original = quality(tris[i]);
-        if original >= 0.5 {
+        if original >= std::f64::consts::FRAC_1_SQRT_2 {
             continue;
         }
         let mut best = None;
@@ -244,6 +248,20 @@ fn orient_strip(
             return None;
         }
     }
+    // A bridge and a repaired bridge can produce the same oriented
+    // triangles in different slots. Use only local material indices to
+    // choose the first corner and order, before welding split normals.
+    for tri in tris.iter_mut() {
+        let first = if tri[0] < tri[1].min(tri[2]) {
+            0
+        } else if tri[1] < tri[2] {
+            1
+        } else {
+            2
+        };
+        tri.rotate_left(first);
+    }
+    tris.sort_unstable();
     Some(())
 }
 

@@ -55,3 +55,17 @@ Parasolid, ACIS, C3D, CGAL and Manifold remain unmeasured in this matrix.
 Match representations and workloads before adding results. Record versions,
 sources and licensing limits. Mark published claims and inference separately
 from measurements. No ranking follows from an unavailable comparison.
+
+### Loft motion evaluation protocol
+
+Freeze 8 development and 24 reserved shapes (seed 519034 in
+`scripts/validate_loft_motion.py`). Exercise both windings, signed height,
+top translation, scale, twist and two pose angles. For the reserved shapes
+use |r| in [0.4, 2.5], |k| in [0.15, 1.5], |height| in [4, 20] mm, offsets
+within ±4 mm and angles within ±65°. Require absolute volume and gradient
+errors below 1e-6 for probe sizes 1e-4, 1e-6 and 1e-8. Require velocities,
+frozen motion and separate position and normal projections to agree with
+fresh central differences within 1e-6 at steps 1e-5 and 5e-6. After edits
+require one valid STEP solid, bounds within 1e-6 mm and relative volume
+error below 1e-6. Compare first and warm timings across three processes for
+1, 8, 32 and 128 active coefficients. Investigate median regressions ≥10%.

@@ -24,7 +24,8 @@ def check_transitions(rows):
             require(aligned == 12, "rigid motion changed layout")
 
 
-def check(folder, confirmation=False, audit=False):
+def check(folder, confirmation=False, audit=False, verification=False):
+    audit = audit or verification
     layouts = read(folder/"layouts.json")
     require([r["id"] for r in layouts] == list(range(16))
             and all(r["passed"] == 26 and not r["failures"] for r in layouts), "development layouts")
@@ -46,6 +47,8 @@ def check(folder, confirmation=False, audit=False):
     if audit:
         groups.append(("audit", 16, 627841))
         require(all(r["aligned"] for r in read(folder/"transitions.json")), "radius layout changed")
+    if verification:
+        groups.append(("verification", 16, 375219))
     require(len(native) == sum(2*n for _, n, _ in groups), "native cases")
     for group, count, seed in groups:
         report = json.loads((folder/(group+".json")).read_text())
@@ -78,5 +81,6 @@ if __name__ == "__main__":
     parser.add_argument("folder", type=Path)
     parser.add_argument("--confirmation", action="store_true")
     parser.add_argument("--audit", action="store_true")
+    parser.add_argument("--verification", action="store_true")
     args = parser.parse_args()
-    check(args.folder, args.confirmation, args.audit)
+    check(args.folder, args.confirmation, args.audit, args.verification)

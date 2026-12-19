@@ -531,6 +531,16 @@ candidate before opening that set. Keep independent failures
 separate from regressions. A local fixed plan must still reject
 folds and invalid reuse. Do not infer a global fixed layout.
 
+For the next comparison run a broader development screen on seeds
+704000 through 704015 inclusive with the same generator. On all 256
+stocks use the order given by the parity of the stock ID. Compare
+triangle and split-normal index arrays after editing either center
+coordinate or radius by ±1e-5 mm, giving 3,072 edits. Require a
+reduction in layout changes relative to `07587a11` without build
+errors. Keep this development screen separate from the stricter
+52-edit evaluations above. Check both diagonals at the observed
+quality crossings for clearance, area and local objective value.
+
 ### Open box shells
 
 Exercise all six outward faces twice using the [shell validator](../scripts/validate_shell_faces.py)

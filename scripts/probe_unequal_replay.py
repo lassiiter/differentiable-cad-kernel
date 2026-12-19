@@ -88,7 +88,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
     parser.add_argument("--failures", action="store_true", help="diagnose every failed reserved bore case")
-    parser.add_argument("--group", choices=("reserved", "confirmation", "audit"), default="reserved",
+    parser.add_argument("--group", choices=("reserved", "confirmation", "audit", "verification"), default="reserved",
                         help="ordered study to diagnose with --failures")
     args = parser.parse_args()
     if args.group != "reserved" and not args.failures:
@@ -108,7 +108,7 @@ if __name__ == "__main__":
         raise ValueError("run probe_unequal_motion.py first")
     key = "id" if args.failures else "angle_deg"
     for case in cases:
-        rows = list(check(case, args.failures, volumes=args.group in ("confirmation", "audit")))
+        rows = list(check(case, args.failures, volumes=args.group in ("confirmation", "audit", "verification")))
         report["rows"].append({"x": case["x"], "reverse": case["reverse"], key: case[key], "edits": rows})
         output.write_text(json.dumps(report, indent=2, allow_nan=False)+"\n")
         print(case[key], case["reverse"],

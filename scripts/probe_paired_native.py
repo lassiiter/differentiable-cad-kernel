@@ -21,7 +21,7 @@ def valid(result, mixed, bores):
                     for r in result["rows"]))
 
 
-def run(output, binary, mixed, bores, *, spacing=True, confirmation=False, audit=False):
+def run(output, binary, mixed, bores, *, spacing=True, extra=()):
     folder = output.parent
     rows = []
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
@@ -29,10 +29,7 @@ def run(output, binary, mixed, bores, *, spacing=True, confirmation=False, audit
     groups = ["dev", "reserved"]
     if spacing:
         groups.append("spacing")
-    if confirmation:
-        groups.append("confirmation")
-    if audit:
-        groups.append("audit")
+    groups.extend(extra)
     for group in groups:
         cases = json.loads((folder/(group+".json")).read_text())["rows"]
         for i, case in enumerate(cases):
@@ -55,7 +52,7 @@ def run(output, binary, mixed, bores, *, spacing=True, confirmation=False, audit
         print(group, sum(r["ok"] for r in tested), "/", len(tested), flush=True)
     # Spacing probes include cases outside the supported motion protocol.
     main = [r for r in rows if r["group"] != "spacing"]
-    expected = (76 if mixed else 38) + 32*(confirmation+audit)
+    expected = (76 if mixed else 38) + 32*len(extra)
     return int(len(main) != expected or not all(r["ok"] for r in main))
 
 

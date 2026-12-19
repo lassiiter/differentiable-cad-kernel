@@ -59,7 +59,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("directory", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--group", choices=("reserved", "confirmation", "audit"), default="audit")
+    parser.add_argument("--group", choices=("reserved", "confirmation", "audit", "verification"), default="audit")
     args = parser.parse_args()
     result = summarize(args.directory, args.group)
     args.output.write_text(json.dumps(result, indent=2, allow_nan=False)+"\n")

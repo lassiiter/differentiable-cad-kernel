@@ -19,6 +19,7 @@ from validate_paired_squares import check
 SEED = 516293
 CONFIRMATION = 934817
 AUDIT = 627841
+VERIFICATION = 375219
 
 
 def layouts(reserved, seed):
@@ -108,11 +109,18 @@ if __name__ == "__main__":
     mode.add_argument("--native", action="store_true")
     mode.add_argument("--native-all", action="store_true")
     mode.add_argument("--native-audit", action="store_true")
+    mode.add_argument("--verification", action="store_true")
+    mode.add_argument("--native-verification", action="store_true")
     args = parser.parse_args()
+    if args.verification:
+        raise SystemExit(int(not run(args.output, True, True, layouts, VERIFICATION, evaluate)))
+    if args.native_verification:
+        raise SystemExit(native(args.output, Path("target/release/examples/inspect_square_pair"),
+                                False, True, spacing=False, extra=("confirmation", "audit", "verification")))
     if args.native or args.native_all or args.native_audit:
         raise SystemExit(native(args.output, Path("target/release/examples/inspect_square_pair"),
-                                False, True, spacing=False, confirmation=args.native_all or args.native_audit,
-                                audit=args.native_audit))
+                                False, True, spacing=False, extra=("confirmation", "audit") if args.native_audit
+                                else ("confirmation",) if args.native_all else ()))
     seed = AUDIT if args.audit else CONFIRMATION if args.confirmation else SEED
     reserved = args.reserved or args.confirmation or args.audit
     raise SystemExit(int(not run(args.output, reserved, True, layouts, seed, evaluate)))

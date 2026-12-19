@@ -24,7 +24,7 @@ def corners(x, pose, side):
     return np.vstack([outer, outer+x[3]*shift]) @ rotation(pose).T
 
 
-def check(row):
+def check(row, probe_h=1e-6, retain_for_grad=False):
     x, pose, side = row["x"], row["pose"], row["id"] % 6
     p = model(x, pose, side, "name")
     t = p.initial_theta(dtype=torch.float64, requires_grad=False)
@@ -38,10 +38,18 @@ def check(row):
     if len(v) != 16 or idx.unique().numel() != 16 or not valid(measure(v, f, n, a)):
         raise ValueError("expected a closed shell with 16 distinct corners")
     row["corner_mm"] = float((ref-v[idx]).abs().max())
+    # retain_handle alone preserves the frozen plan. Keep the original
+    # full-rebuild diagnostic and measure retained seeding separately.
+    handle = meta.handle
+    if retain_for_grad:
+        handle = p.capture(t, circle_segments=24)
+        if not handle.same_mesh_layout(meta.handle):
+            raise ValueError("retained capture layout differs")
+        row["seeding"] = handle.analytical_seeding_stats(probe_h)
     velocity = []
     for param, e in enumerate(np.eye(4)):
         exact = corners(x+1e-20j*e, pose, side).imag/1e-20
-        actual = vectors(meta.handle.forward_velocities_bytes(param))[idx].numpy()
+        actual = vectors(handle.forward_velocities_bytes(param, probe_h))[idx].numpy()
         velocity.append(float(np.abs(exact-actual).max()))
     row["velocity"] = velocity
     for i, delta in itertools.product(range(4), (1e-5, -1e-5, 5e-6, -5e-6)):
@@ -79,14 +87,17 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
     parser.add_argument("--reserved", action="store_true")
+    parser.add_argument("--probe-h", type=float, default=1e-6)
+    parser.add_argument("--retain-for-grad", action="store_true")
     args = parser.parse_args()
-    report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+    report = dict(probe_h=args.probe_h, retain_for_grad=args.retain_for_grad,
+                  revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
                   reserved=args.reserved, rows=[])
     for i, (x, pose) in enumerate(stocks(args.reserved)):
         row = dict(id=i, x=x, pose=pose, ok=False, edits=[])
         try:
-            row["ok"] = check(row)
+            row["ok"] = check(row, args.probe_h, args.retain_for_grad)
         except Exception as exc:
             row["error"] = repr(exc)[:400]
         report["rows"].append(row)

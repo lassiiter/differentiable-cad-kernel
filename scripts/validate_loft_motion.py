@@ -71,7 +71,7 @@ def exchange(p, params, path):
                 bounds_mm=float(np.max(np.abs(np.array(box.Get())-expected))))
 
 
-def motion_errors(sample, t, v, f, n, meta):
+def motion_errors(sample, t, v, f, n, meta, *, probe_h=1e-6):
     """Compare velocity and both pullbacks with fresh and frozen probes."""
     handle = meta.handle
     rng = torch.Generator().manual_seed(217)
@@ -88,7 +88,7 @@ def motion_errors(sample, t, v, f, n, meta):
                     and torch.equal(f, fa) and torch.equal(f, fc)):
                 raise ValueError(f"topology changed at {delta=} {i=}")
             dv, dn = (a-c)/(2*delta), (b-e)/(2*delta)
-            velocity = vectors(handle.forward_velocities_bytes(i, 1e-6))
+            velocity = vectors(handle.forward_velocities_bytes(i, probe_h))
 
             def frozen(fn):
                 plus, minus = (vectors(fn(u.tolist())) for u in probes)

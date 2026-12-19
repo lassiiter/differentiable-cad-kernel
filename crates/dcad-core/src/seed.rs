@@ -17,7 +17,8 @@
 //!   exact surface provenance lookup from operands `A` and `B` — **zero** Boolean
 //!   rebuilds during backward! (Ambiguous coplanar ties with differing velocities
 //!   fail closed to a local node probe.)
-//! - **Derived feature / generator ops (`Fillet`, `Chamfer`, `Shell`, `ShellOpen`,
+//! - **ShellOpen**: verified planar copies and inward offsets on stable selections.
+//! - **Derived feature / generator ops (`Fillet`, `Chamfer`, `Shell`, other `ShellOpen`,
 //!   `Prism`, `Extrude`, ambiguous lofts and revolutions)**:
 //!   isolated **local-node** incremental `±h` probe on only that node's ancestor
 //!   subgraph (never rebuilding downstream Booleans), whose resulting surface
@@ -46,6 +47,7 @@ use crate::program::{panic_message, NodeOp, Program};
 mod loft;
 mod revolve;
 mod roof;
+mod shell;
 
 type D = Dual<f64>;
 
@@ -1790,6 +1792,26 @@ fn synthesize_param_analytical(
                 }
                 result
             }
+            NodeOp::ShellOpen {
+                target,
+                thickness,
+                open_faces,
+            } => {
+                let result = thickness.eval_dual(theta, k)?.and_then(|t| {
+                    shell::derivatives(
+                        base_solids[*target].as_brep()?,
+                        brep,
+                        node_derivs[*target].as_deref(),
+                        t,
+                        open_faces,
+                        k,
+                    )
+                });
+                if result.is_some() {
+                    stats.analytical_steps += 1;
+                }
+                result
+            }
             // Derived blend/shell/sketch/sweep ops use an isolated local-node probe so
             // downstream Booleans and transforms never rebuild.
             NodeOp::Prism { .. }
@@ -1797,8 +1819,7 @@ fn synthesize_param_analytical(
             | NodeOp::Fillet { .. }
             | NodeOp::Chamfer { .. }
             | NodeOp::EdgeBlend { .. }
-            | NodeOp::Shell { .. }
-            | NodeOp::ShellOpen { .. } => None,
+            | NodeOp::Shell { .. } => None,
         };
 
         let derivs = match computed {

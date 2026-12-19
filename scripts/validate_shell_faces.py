@@ -67,7 +67,7 @@ def model(x, pose, side, mode):
     return m.compile(box.shell_open(t, [selector]))
 
 
-def check(row, path):
+def check(row, path, probe_h=1e-6):
     x, pose, side = row["x"], row["pose"], row["id"] % 6
     p = model(x, pose, side, row["mode"])
     y = [x[0]+.25, x[1]-.1, x[2]+.15, x[3]+.1]
@@ -86,11 +86,11 @@ def check(row, path):
     def sample(u):
         nonlocal base
         v, f, n, a, _, meta = p.forward_with_normals(
-            u, circle_segments=24, mesh_dtype=u.dtype, retain_handle=True)
+            u, circle_segments=24, mesh_dtype=u.dtype, retain_handle=True, probe_h=probe_h)
         if u is t:
             base = meta.handle
             if hasattr(base, "analytical_seeding_stats"):
-                row["seeding"] = base.analytical_seeding_stats()
+                row["seeding"] = base.analytical_seeding_stats(probe_h)
             row["mesh"] = measure(v.detach(), f, n.detach(), a)
             i, j, k = v[f.long()].unbind(1)
             vol = (i*torch.cross(j, k, dim=1)).sum()/6
@@ -101,7 +101,7 @@ def check(row, path):
             raise ValueError("changed position indices, normal indices or face ownership")
         return v, f, n, meta
 
-    row["differences"] = motion_errors(sample, t, *sample(t))
+    row["differences"] = motion_errors(sample, t, *sample(t), probe_h=probe_h)
     return bool(row["step"]["ok"] and row["edit"]["ok"] and valid(row["mesh"])
                 and max(row["volume_rel"], row["gradient_rel"]) < 1e-6
                 and all(v < 1e-6 for d in row["differences"] for k, v in d.items() if k != "delta"))
@@ -111,8 +111,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
     parser.add_argument("--reserved", action="store_true")
+    parser.add_argument("--probe-h", type=float, default=1e-6)
     args = parser.parse_args()
-    report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+    report = dict(probe_h=args.probe_h,
+                  revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
                   occt=importlib.metadata.version("cadquery-ocp"), seed=SEED if args.reserved else None, rows=[])
     with tempfile.TemporaryDirectory(dir=args.output.parent) as tmp:
@@ -120,7 +122,7 @@ if __name__ == "__main__":
             for mode in ("name", "point", "normal"):
                 row = dict(id=i, x=x, pose=pose, mode=mode, face=FACES[i % 6], ok=False)
                 try:
-                    row["ok"] = check(row, Path(tmp)/"box.step")
+                    row["ok"] = check(row, Path(tmp)/"box.step", args.probe_h)
                 except Exception as exc:
                     row["error"] = repr(exc)[:400]
                 report["rows"].append(row)

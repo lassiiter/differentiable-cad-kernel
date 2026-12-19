@@ -51,3 +51,39 @@ def test_capture_seeding_counts():
                          local_probe_steps=0, full_fallback_params=0)
     with pytest.raises(dc.DcadError, match="retain_for_grad"):
         p.capture([12.], retain_for_grad=False).analytical_seeding_stats()
+
+
+@pytest.mark.parametrize("openings", [
+    [{"name": "n0:top"}],
+    [{"name": "n0:top"}, {"name": "n0:bottom"}],
+])
+def test_moving_plane_derivatives(openings):
+    m = dc.Model()
+    angle = m.param("angle", 24.)
+    t = m.param("thickness", 1.5)
+    box = m.cube(30., 24., 12.).rotate(angle, 0., 0.).translate(4., -7., 3.)
+    p = m.compile(box.shell_open(t, openings))
+    x = p.initial_theta(dtype=torch.float64, requires_grad=True)
+    v, _, n, _, _, meta = p.forward_with_normals(x, mesh_dtype=x.dtype, retain_handle=True)
+    stats = meta.handle.analytical_seeding_stats()
+    assert stats["local_probe_steps"] == stats["full_fallback_params"] == 0
+    # Select a wall with a moving normal and check its exact angular velocity.
+    i = n[:, 2].argmax()
+    rate, = torch.autograd.grad(n[i, 1], x)
+    assert rate.tolist() == pytest.approx([-math.pi/180*n[i, 2].item(), 0.], abs=1e-12)
+    for k in range(2):
+        data = meta.handle.forward_velocities_bytes(k, 1e-8)
+        assert data == meta.handle.forward_velocities_bytes(k, 1e-4)
+        velocity = torch.frombuffer(bytearray(data), dtype=x.dtype).reshape_as(v)
+        step = torch.eye(2, dtype=x.dtype)[k]*1e-5
+        plus, minus = [p.forward_with_normals(u, mesh_dtype=x.dtype)[0] for u in (x+step, x-step)]
+        torch.testing.assert_close(velocity, (plus-minus)/2e-5, atol=1e-8, rtol=0.)
+
+
+def test_shell_probes_curves_and_moving_selectors():
+    m = dc.Model()
+    t = m.param("thickness", 1.5)
+    tube = m.cylinder(10., 18.).shell_open(t, [{"normal": [0., 0., 1.]}])
+    assert m.compile(tube).capture([1.5]).analytical_seeding_stats()["local_probe_steps"] == 1
+    box = m.cube(30., 24., 12.).shell_open(t, [{"normal": [0., 0., t]}])
+    assert m.compile(box).capture([1.5]).analytical_seeding_stats()["local_probe_steps"] == 1

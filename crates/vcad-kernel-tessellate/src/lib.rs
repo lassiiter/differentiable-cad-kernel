@@ -3559,9 +3559,25 @@ fn tessellate_planar_face_with_holes(
     // can't close. A bore through a plain box cracked exactly there.
     // Earcut is also near-linear, which is why the big multiply-
     // connected faces (chip-layer islands) were already routed here.
-    if let Some(mesh) =
+    if let Some(mut mesh) =
         earcut_polygon_with_holes(&outer_2d, &inner_2d, &outer_verts, &inner_loops, reversed)
     {
+        // For two verified holes, the common tangent sweep above can
+        // decline a narrow gap. Earcut may visit the same triangles in
+        // a different order after a small edit. Retain each orientation
+        // and every diagonal, but start at the smallest boundary index
+        // before numbering the triangles and their split corners.
+        if topo.rounded_bore.is_some() && inner_2d.len() == 2 {
+            let (triangles, _) = mesh.indices.as_chunks_mut::<3>();
+            for tri in triangles.iter_mut() {
+                if tri[1] < tri[0] && tri[1] < tri[2] {
+                    tri.rotate_left(1);
+                } else if tri[2] < tri[0] {
+                    tri.rotate_left(2);
+                }
+            }
+            triangles.sort_unstable();
+        }
         if let Some(out) = precise {
             out.extend(
                 outer_verts

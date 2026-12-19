@@ -1,0 +1,314 @@
+{
+  "revision": "fcd50719da1a157d6d2782500eab3df36ea1b049",
+  "sha256": "02bbd69f0c508c93c62ee7d880d8e9f62aadb032ec68de80c283c85bc75749b6",
+  "rows": [
+    {
+      "id": 1,
+      "scope": "one",
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        1.25,
+        0.8252336298767633,
+        6.534356367067565,
+        5.557806251794342,
+        -31.226929688749475,
+        -36.03192356380125,
+        0.7174053430111219,
+        5.465643632932435,
+        4.442193748205658
+      ],
+      "shift": [
+        -3.5741494235010443,
+        -0.4752328823744154,
+        -1.2134915127067658
+      ],
+      "gap": 0.0022681978722200046,
+      "segments": 24,
+      "edits": 48,
+      "changes": [
+        {
+          "parameter": 4,
+          "h": 5e-06,
+          "sign": 1,
+          "same_oriented_faces": true,
+          "changed_rows": 70
+        },
+        {
+          "parameter": 4,
+          "h": 5e-06,
+          "sign": -1,
+          "same_oriented_faces": true,
+          "changed_rows": 70
+        },
+        {
+          "parameter": 4,
+          "h": 1e-06,
+          "sign": 1,
+          "same_oriented_faces": true,
+          "changed_rows": 70
+        },
+        {
+          "parameter": 4,
+          "h": 1e-06,
+          "sign": -1,
+          "same_oriented_faces": true,
+          "changed_rows": 70
+        },
+        {
+          "parameter": 6,
+          "h": 5e-06,
+          "sign": 1,
+          "same_oriented_faces": true,
+          "changed_rows": 70
+        },
+        {
+          "parameter": 6,
+          "h": 5e-06,
+          "sign": -1,
+          "same_oriented_faces": true,
+          "changed_rows": 70
+        },
+        {
+          "parameter": 7,
+          "h": 1e-06,
+          "sign": -1,
+          "same_oriented_faces": true,
+          "changed_rows": 70
+        },
+        {
+          "parameter": 8,
+          "h": 1e-06,
+          "sign": 1,
+          "same_oriented_faces": true,
+          "changed_rows": 70
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "scope": "one",
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        1.25,
+        0.8252336298767633,
+        6.534356367067565,
+        5.557806251794342,
+        -31.226929688749475,
+        -36.03192356380125,
+        0.7174053430111219,
+        5.465643632932435,
+        4.442193748205658
+      ],
+      "shift": [
+        -3.5741494235010443,
+        -0.4752328823744154,
+        -1.2134915127067658
+      ],
+      "gap": 0.0022681978722200046,
+      "segments": 48,
+      "edits": 48,
+      "changes": [
+        {
+          "parameter": 4,
+          "h": 5e-06,
+          "sign": 1,
+          "same_oriented_faces": true,
+          "changed_rows": 70
+        },
+        {
+          "parameter": 4,
+          "h": 5e-06,
+          "sign": -1,
+          "same_oriented_faces": true,
+          "changed_rows": 70
+        },
+        {
+          "parameter": 4,
+          "h": 1e-06,
+          "sign": 1,
+          "same_oriented_faces": true,
+          "changed_rows": 70
+        },
+        {
+          "parameter": 4,
+          "h": 1e-06,
+          "sign": -1,
+          "same_oriented_faces": true,
+          "changed_rows": 70
+        },
+        {
+          "parameter": 6,
+          "h": 5e-06,
+          "sign": 1,
+          "same_oriented_faces": true,
+          "changed_rows": 70
+        },
+        {
+          "parameter": 6,
+          "h": 5e-06,
+          "sign": -1,
+          "same_oriented_faces": true,
+          "changed_rows": 70
+        },
+        {
+          "parameter": 7,
+          "h": 1e-06,
+          "sign": -1,
+          "same_oriented_faces": true,
+          "changed_rows": 70
+        },
+        {
+          "parameter": 8,
+          "h": 1e-06,
+          "sign": 1,
+          "same_oriented_faces": true,
+          "changed_rows": 70
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "scope": "all",
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        1.25,
+        1.0297144958489564,
+        5.414580139626565,
+        5.7080933342199645,
+        22.076123650067515,
+        25.49049554935013,
+        0.8075062398627015,
+        6.585419860373435,
+        4.2919066657800355
+      ],
+      "shift": [
+        3.7595864809637423,
+        -3.727594876646628,
+        0.8657863889601103
+      ],
+      "gap": 0.0002912592275836846,
+      "segments": 24,
+      "edits": 48,
+      "changes": [
+        {
+          "parameter": 2,
+          "h": 5e-06,
+          "sign": 1,
+          "same_oriented_faces": true,
+          "changed_rows": 140
+        },
+        {
+          "parameter": 2,
+          "h": 5e-06,
+          "sign": -1,
+          "same_oriented_faces": true,
+          "changed_rows": 140
+        },
+        {
+          "parameter": 2,
+          "h": 1e-06,
+          "sign": 1,
+          "same_oriented_faces": true,
+          "changed_rows": 140
+        },
+        {
+          "parameter": 3,
+          "h": 1e-06,
+          "sign": -1,
+          "same_oriented_faces": true,
+          "changed_rows": 140
+        },
+        {
+          "parameter": 7,
+          "h": 5e-06,
+          "sign": 1,
+          "same_oriented_faces": true,
+          "changed_rows": 140
+        },
+        {
+          "parameter": 7,
+          "h": 1e-06,
+          "sign": -1,
+          "same_oriented_faces": true,
+          "changed_rows": 140
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "scope": "all",
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        1.25,
+        1.0297144958489564,
+        5.414580139626565,
+        5.7080933342199645,
+        22.076123650067515,
+        25.49049554935013,
+        0.8075062398627015,
+        6.585419860373435,
+        4.2919066657800355
+      ],
+      "shift": [
+        3.7595864809637423,
+        -3.727594876646628,
+        0.8657863889601103
+      ],
+      "gap": 0.0002912592275836846,
+      "segments": 48,
+      "edits": 48,
+      "changes": [
+        {
+          "parameter": 2,
+          "h": 5e-06,
+          "sign": 1,
+          "same_oriented_faces": true,
+          "changed_rows": 140
+        },
+        {
+          "parameter": 2,
+          "h": 5e-06,
+          "sign": -1,
+          "same_oriented_faces": true,
+          "changed_rows": 140
+        },
+        {
+          "parameter": 2,
+          "h": 1e-06,
+          "sign": 1,
+          "same_oriented_faces": true,
+          "changed_rows": 140
+        },
+        {
+          "parameter": 3,
+          "h": 1e-06,
+          "sign": -1,
+          "same_oriented_faces": true,
+          "changed_rows": 140
+        },
+        {
+          "parameter": 7,
+          "h": 5e-06,
+          "sign": 1,
+          "same_oriented_faces": true,
+          "changed_rows": 140
+        },
+        {
+          "parameter": 7,
+          "h": 1e-06,
+          "sign": -1,
+          "same_oriented_faces": true,
+          "changed_rows": 140
+        }
+      ]
+    }
+  ]
+}

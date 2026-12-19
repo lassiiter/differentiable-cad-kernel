@@ -195,6 +195,22 @@ impl Capture {
         })
     }
 
+    /// Compare the ordered mesh connectivity of two evaluations of one program.
+    ///
+    /// Parameters, positions and normal values may differ. Matching indices
+    /// alone cannot certify material correspondence or permit handle reuse.
+    /// Use [Self::validate_reuse] before reusing a capture for a forward pass.
+    pub fn same_mesh_layout(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.program, &other.program)
+            && self.tessellation_segments == other.tessellation_segments
+            && self.signature == other.signature
+            && self.positions.len() == other.positions.len()
+            && self.corner_normals.len() == other.corner_normals.len()
+            && self.triangles == other.triangles
+            && self.attr_triangles == other.attr_triangles
+            && self.triangle_faces == other.triangle_faces
+    }
+
     /// Check that a handle represents the requested forward evaluation.
     pub fn validate_reuse(
         &self,

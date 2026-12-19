@@ -24,6 +24,7 @@ class TopologySignature:
     def as_tuple(self) -> tuple[int, int, int, int, int]: ...
 
 class CaptureHandle:
+    def same_mesh_layout(self, other: CaptureHandle) -> bool: ...
     def validate_reuse(
         self, program: Program, theta: Sequence[float], circle_segments: int,
         height_segments: int, retain_for_grad: bool,

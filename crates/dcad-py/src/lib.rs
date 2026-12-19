@@ -115,6 +115,12 @@ impl PyCapture {
             .map_err(core_err_to_py)
     }
 
+    /// Compare program, settings, topology, counts, both index arrays and face ownership.
+    /// This permits changes to geometry values and does not validate capture reuse.
+    fn same_mesh_layout(&self, other: &PyCapture) -> bool {
+        self.inner.same_mesh_layout(&other.inner)
+    }
+
     #[getter]
     fn num_vertices(&self) -> usize {
         self.inner.positions().len()

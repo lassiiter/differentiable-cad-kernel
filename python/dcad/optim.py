@@ -29,6 +29,7 @@ class StepRecord:
     backtracks: int = 0
     forward_ms: float = 0.0
     backward_ms: float = 0.0
+    layout_rejections: int = 0
 
 
 @dataclass
@@ -87,8 +88,19 @@ def _dampen_adam_momentum(opt: torch.optim.Optimizer, factor: float = 0.5) -> No
             st["exp_avg"].mul_(factor)
 
 
+class _MeshLayoutChanged(Exception):
+    """Reject a trial before a loss can use stale mesh indices."""
+
+
 class TrustRegionAdam:
     """State-safe Adam optimizer with B-rep validity/topology backtracking and handle reuse.
+
+    Set `require_same_mesh_layout=True` for losses tied to vertex, triangle
+    or split-normal indices. Each proposed step must preserve the current
+    capture's layout, including its B-rep signature, even when
+    `allow_topology_change` is true. This check also runs with
+    `max_loss_ratio=None`. Equal connectivity cannot guarantee that a
+    moving vertex samples the same material point.
 
     Fixes over naive Adam loops:
     1. Reuses the validated trial `CaptureHandle` on step `t+1` (1x forward cost, not 2x).
@@ -108,6 +120,7 @@ class TrustRegionAdam:
         betas: tuple[float, float] = (0.9, 0.999),
         bounds: Optional[Sequence[Optional[tuple[float, float]]]] = None,
         allow_topology_change: bool = True,
+        require_same_mesh_layout: bool = False,
         max_backtracks: int = 8,
         circle_segments: int = 24,
         height_segments: int = 2,
@@ -122,6 +135,7 @@ class TrustRegionAdam:
         self.betas = betas
         self.bounds = bounds if bounds is not None else program.bounds
         self.allow_topology_change = allow_topology_change
+        self.require_same_mesh_layout = require_same_mesh_layout
         self.max_backtracks = max_backtracks
         self.circle_segments = circle_segments
         self.height_segments = height_segments
@@ -176,7 +190,9 @@ class TrustRegionAdam:
                         expected_signature=expected,
                         mesh_dtype=self.mesh_dtype,
                         pre_captured=cached_cap,
+                        retain_handle=self.require_same_mesh_layout,
                     )
+                    current_cap = meta.handle
                     loss = loss_fn(verts, faces, meta)
                     loss_val = float(loss.detach().cpu().item())
                     loss.backward()
@@ -228,6 +244,7 @@ class TrustRegionAdam:
             clamp_bounds(theta, self.bounds)
 
             backtracks = 0
+            layout_rejections = 0
             accepted_cap: Optional[_dcad.CaptureHandle] = None
             for _ in range(self.max_backtracks):
                 try:
@@ -239,6 +256,9 @@ class TrustRegionAdam:
                         expected_signature=trial_expected,
                         retain_for_grad=True,
                     )
+                    if self.require_same_mesh_layout and not current_cap.same_mesh_layout(trial_cap):
+                        layout_rejections += 1
+                        raise _MeshLayoutChanged
                     # Optional loss-blowup guard without discarding trial_cap.
                     if self.max_loss_ratio is not None and loss_val > 0.0:
                         with torch.no_grad():
@@ -259,7 +279,7 @@ class TrustRegionAdam:
                             best_theta = theta.detach().clone()
                     accepted_cap = trial_cap
                     break
-                except _RECOVERABLE_CAD_ERRORS:
+                except (*_RECOVERABLE_CAD_ERRORS, _MeshLayoutChanged):
                     backtracks += 1
                     total_backtracks += 1
                     with torch.no_grad():
@@ -290,6 +310,7 @@ class TrustRegionAdam:
                     grad_norm=grad_norm,
                     topology_changed=topo_changed,
                     backtracks=backtracks,
+                    layout_rejections=layout_rejections,
                     forward_ms=meta.build_ms + meta.capture_ms,
                     backward_ms=meta.backward_timing_ms.get("total_ms", 0.0),
                 )

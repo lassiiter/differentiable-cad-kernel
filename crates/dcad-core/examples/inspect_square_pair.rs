@@ -1,4 +1,4 @@
-//! Inspect ordinary meshes and derivative provenance on two through cuts.
+//! Inspect ordinary meshes and derivative provenance on repeated through cuts.
 //! Read one program specification and parameter vector per line.
 use dcad_core::{Capture, Program};
 use serde_json::{json, Value};
@@ -84,7 +84,7 @@ fn inspect(case: Case) -> Result<Value, Box<dyn std::error::Error>> {
         rows.push(row);
     }
     Ok(
-        json!({"loops":t.faces.values().filter(|f|f.inner_loops.len()==2).count(),
+        json!({"loops":t.faces.values().filter(|f|f.inner_loops.len()==face.inner_loops.len()).count(),
         "stations":t.trim_stations.len(),"rows":rows}),
     )
 }

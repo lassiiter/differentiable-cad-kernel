@@ -71,20 +71,28 @@ def check(row, path, *, edit=.2, inspect=None):
     x = row["x"]
     disk = row.get("disk")
     p = model(x, row["reverse"], disk=disk)
+    return check_openings(row, path, p, lambda y: reference(y, disk),
+                          7 if row["reverse"] else 10, edit, inspect)
+
+
+def check_openings(row, path, p, moments_for_stock, edited_radius, edit, inspect=None):
+    x = row["x"]
+    radii = range(7, len(x)-2, 3)
+    dims = len(x)-2
     for key, delta in (("step", 0.), ("edit", edit)):
         y = x.copy()
-        y[7 if row["reverse"] else 10] += delta
+        y[edited_radius] += delta
         step = p.export_step(y, path)
-        result = compare(step, *reference(y, disk))
+        result = compare(step, *moments_for_stock(y))
         row[key] = result
         shape = cq.importers.importStep(str(step)).val()
         result["inner_loops"] = sorted(len(f.innerWires()) for f in shape.Faces() if f.innerWires())
-        result["ok"] = result["ok"] and result["inner_loops"] == [2, 2]
+        result["ok"] = result["ok"] and result["inner_loops"] == [len(radii)]*2
 
-    expected = reference(x, disk)[0]
-    grad = np.array([reference(x+1e-20j*e, disk)[0].imag/1e-20 for e in np.eye(13)[:11]])
+    expected = moments_for_stock(x)[0]
+    grad = np.array([moments_for_stock(x+1e-20j*e)[0].imag/1e-20 for e in np.eye(len(x))[:dims]])
     scale = np.array([grad[0], *([120/16]*4),
-                      *[s for i in (7, 10) for s in (2*x[0]*x[i], 2*x[0]*x[i], abs(grad[i]))]])
+                      *[s for i in radii for s in (2*x[0]*x[i], 2*x[0]*x[i], abs(grad[i]))]])
     row.update(expected_mm3=expected, expected_gradient=grad.tolist())
     t = p.initial_theta(dtype=torch.float64, requires_grad=True)
     attrs = {}
@@ -108,7 +116,7 @@ def check(row, path, *, edit=.2, inspect=None):
                 closed=torch.equal(ids.sort().values, rev.sort().values) and len(ids.unique()) == len(ids),
                 min_corner_dot=float((tri[:, None]*n[attr.long()]).sum(-1).min().detach()),
                 mesh_rel=abs(volume.item()/expected-1), gradient=g.tolist(),
-                scaled_grad=(np.abs(g.detach().numpy()[:11]-grad)/scale).tolist(),
+                scaled_grad=(np.abs(g.detach().numpy()[:dims]-grad)/scale).tolist(),
                 pose_abs=g[-2:].abs().max().item())
         elif not torch.equal(attr, attrs[count]):
             raise ValueError("split normal indices changed during a smooth edit")

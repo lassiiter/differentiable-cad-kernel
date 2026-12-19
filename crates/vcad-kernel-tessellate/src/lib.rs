@@ -25,6 +25,7 @@ pub mod manifold;
 pub mod mesh_props;
 pub mod mesh_ray;
 pub use mesh_props::{compute_mesh_properties, MeshBBox, MeshProperties};
+mod planar_cap;
 pub mod placement;
 pub mod probe;
 pub mod query;
@@ -3721,7 +3722,9 @@ fn earcut_polygon_with_holes(
         mesh.vertices.push(v.z as f32);
     }
 
-    if let Some(tris) = trim_ring::cap(outer_2d, inner_2d) {
+    if let Some(tris) = trim_ring::cap(outer_2d, inner_2d).or_else(|| {
+        planar_cap::triangulate(outer_2d, inner_2d, &mesh.vertices, newell_normal(outer_3d))
+    }) {
         for [a, b, c] in tris {
             mesh.indices.extend(if reversed { [a, c, b] } else { [a, b, c] });
         }

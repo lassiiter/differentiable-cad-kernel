@@ -1,4 +1,4 @@
-# Kernel development targets v1.20
+# Kernel development targets v1.21
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -31,6 +31,8 @@ Version 1.19 records diagonal and unequal bores and adds a check
 for correspondence when neighboring features are close.
 Version 1.20 records the partial narrow-gap result, adds a confirmation
 protocol and defines the single-bore wall subdivision checks.
+Version 1.21 records the clearance-aware diagonal study and a new
+discretization boundary exposed by the independent confirmation.
 
 ## What counts as success
 
@@ -60,7 +62,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Lateral clearance | Retain stable indices, accurate shape and pose derivatives and valid edited STEP for accepted through cuts near a stock side. Preserve conservative refusals inside the certification margin. | [Clearance study](results/roof-clearance.md) passed 22 development, 32 regression and 32 independent cuts and retained both required refusals. |
 | Replay near contact | Catch invalid reuse when the moving rim crosses a material band. Preserve derivatives inside each smooth regime. | [Replay study](results/opening-replay.md) eliminated four inversions and passed 256 independent replay directions. Some wider stocks require recapture or differ from a fresh grid. |
 | Rotated f32 grids | Require positive projected roof triangles as well as closure and correct winding after storing coordinates in single precision. | [Rotated mesh study](results/rotated-mesh.md) passed 56/56 published and 64/64 independent meshes. High aspect ratios remain a limitation. |
-| Repeated Boolean features | Add a second separated through cut while preserving the first trim, adjoints and STEP output. | [Two squares](results/paired-squares.md) passed all 38 ordered evaluations. [Mixed openings](results/mixed-openings.md) passed both orders and both spatial assignments on the development stocks. [Two circular openings](results/two-bores.md) passed both orders on all development stocks. [Diagonal bores](results/diagonal-bores.md) passed all 42 angle cases and 32 independent orders. [Rim correspondence](results/bore-correspondence.md) passed 312/312 local edits at 0.001 mm. Two independent orders still require recapture at smaller gaps. |
+| Repeated Boolean features | Add a second separated through cut while preserving the first trim, adjoints and STEP output. | [Two squares](results/paired-squares.md) passed all 38 ordered evaluations. [Mixed openings](results/mixed-openings.md) passed both orders and both spatial assignments on the development stocks. [Two circular openings](results/two-bores.md) passed both orders on all development stocks. [Diagonal bores](results/diagonal-bores.md) passed all 42 angle cases and 32 independent orders. [Rim correspondence](results/bore-correspondence.md) passed 312/312 local edits at 0.001 mm. [Clearance-aware diagonals](results/bore-diagonals.md) resolved four recaptures. A fresh layout can still change on radius edits. |
 | Modeling breadth | Record supported domains for extrusions, revolutions, curved Booleans, fillets, chamfers, offset shells, sweeps, lofts and freeform NURBS. Separate exact, sampled and unsupported paths. | Audit the Rust operation, Python entry point, derivative path and export for each family. The historical [fidelity matrix](boolean-fidelity-matrix.md) describes representation and cannot certify correctness. |
 | Robustness | Require zero silent invalid successes across deterministic stress cases and held-out edits. Include tangencies, coincident geometry, near-degeneracy, small features, thin walls, scale and pose changes. | Record first divergence, topology events and reproducible minimized examples. |
 | Cost | On fixed hardware and thread counts, measure build, tessellation, capture, replay and reverse time and peak memory. Use warm-ups and at least five repeated trials. Investigate median regressions above 10% on unchanged workloads before accepting them. | No performance parity claim. Establish budgets for parameter counts 1, 8, 32 and 128 and increasing feature depth. Compare only matched outputs. |
@@ -460,3 +462,33 @@ Retain the narrow-gap and earlier paired studies, rotated meshes, 49
 historical reports and both full suites. Account explicitly for any
 subdivision changes in the comparisons. General curve intersections,
 deeper feature histories and multi-parameter recovery remain open.
+
+### Discrete costs during a smooth edit
+
+The [clearance study](results/bore-diagonals.md) retains the
+orientation guard and addresses the earlier inverted triangles.
+Keep the diagonal motion gate open until the stock 4 radius changes
+also preserve the layout. Use the observed radius boundary as a
+development case, including offsets on either side and both signs
+of the rounding error. Include uniform scaling and rigid placement.
+Check the induced change in mesh volume and its derivative by
+comparing fresh captures, frozen central differences and the
+analytical solid reference.
+
+A global promise of fixed triangles across arbitrary edits is
+inappropriate. Define the domain for each layout, including what
+happens when the geometry remains smooth but a discretization
+choice changes. Test whether a consistent choice can be made in
+a neighborhood of the reported switch without creating slivers
+or introducing a different transition in the published stocks.
+Retain every orientation guard, the earlier motion limits and
+all prior regression cases. For a new diagonal candidate, freeze
+the generator before changing the code and reserve seed 627841
+for another 16 stocks under the same protocol. Treat seeds 516293
+and 934817 as regressions.
+
+Prioritize the [single-bore wall rows](#single-bore-wall-rows-through-flat-stock)
+next. The current change of subdivision affects both tested
+row counts above one in the zero-lift development set.
+Report any changed single-bore study fields explicitly. Preserve
+the multi-opening results, including the known cost boundary.

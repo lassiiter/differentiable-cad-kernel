@@ -1,7 +1,8 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
-The [rim correspondence study](bore-correspondence.md) fixes all six local motion cases at 0.001 mm clearance. At smaller clearances, 30/32 independent cases passed and four signed edits required recapture.
+The [clearance-aware diagonal study](bore-diagonals.md) resolves all four previous recaptures. In a new confirmation, 30/32 ordered cases passed. The other two changed fresh indices on edits across a cost boundary.
+The [rim correspondence study](bore-correspondence.md) fixes all six local motion cases at 0.001 mm clearance and records the previous failures at smaller gaps.
 The [diagonal study](diagonal-bores.md) resolves all eight disjoint bore refusals and records the earlier motion failures.
 The [two-bore study](two-bores.md) supports independent radii and centers when a stock axis separates the holes.
 The [mixed opening study](mixed-openings.md) adds a disk and a square in either order. Consistent single-bore subdivision through zero lift remains open.

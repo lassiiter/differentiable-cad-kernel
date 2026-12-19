@@ -3,27 +3,37 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 
 
-def compare(directory, name, record, expected):
-    """Recheck evaluated fields while allowing fresh build metadata and timings."""
+def compare(directory, name, record, expected, source=None, output=None):
+    """Allow new build metadata and timings only where previously recorded."""
     path = directory / (name+".json")
-    actual = json.loads(path.read_text())
-    for field in ("revision", "sha256", "extension_sha256", "peak_rss_kib"):
-        if field in record["header"] and field in actual:
-            actual[field] = expected[field]
+    raw = path.read_bytes()
+    actual = json.loads(raw)
+    header = {k: actual[k] for k in ("revision", "sha256", "extension_sha256", "peak_rss_kib")
+              if k in record["header"] and k in actual}
+    expected.update(header)
+    changes = {}
     for field in ("forward_ms", "ms"):
         if field in record:
-            for row, value in zip(actual["rows"], record[field], strict=True):
-                if field in row:
-                    row[field] = value
+            changes[field] = [row[field] for row in actual["rows"]]
+            for row, value in zip(expected["rows"], changes[field], strict=True):
+                row[field] = value
     if actual != expected:
         raise ValueError(f"evaluated fields differ in {path}")
+    if output is not None:
+        rebuilt = (json.dumps(expected, indent=2, allow_nan=False)+"\n").encode()
+        if raw != rebuilt or set(header) != set(record["header"]):
+            raise ValueError(f"cannot reconstruct {path} exactly")
+        return dict(source=os.path.relpath(source, output.parent), source_sha256=record["source_sha256"],
+                    after_sha256=hashlib.sha256(raw).hexdigest(), header=header, **changes)
 
 
-def verify(manifest, directory=None):
+def verify(manifest, directory=None, output=None):
     checks = json.loads(manifest.read_text())["rechecks"]
+    updated = {}
     for name, record in checks.items():
         path = manifest.parent / record["source"]
         raw = path.read_bytes()
@@ -39,7 +49,16 @@ def verify(manifest, directory=None):
         if hashlib.sha256(rebuilt).hexdigest() != record["after_sha256"]:
             raise ValueError(f"{name} reconstructed hash mismatch in {manifest}")
         if directory is not None:
-            compare(directory, name, record, report)
+            updated[name] = compare(directory, name, record, report, path, output)
+    if output is not None:
+        if not updated:
+            raise ValueError("no regenerated reports")
+        # Only the rechecks belong to this run. Never carry forward suite
+        # counts, skipped tests or the revision from an earlier milestone.
+        with output.open("x") as f:
+            json.dump({"rechecks": updated}, f, indent=2, allow_nan=False)
+            f.write("\n")
+        verify(output)
     print(f"{manifest} verified {len(checks)} reports")
 
 
@@ -47,6 +66,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("manifests", type=Path, nargs="+")
     parser.add_argument("--compare", type=Path, help="directory of freshly regenerated JSON reports")
+    parser.add_argument("--record", type=Path, help="write matching new checks to a fresh manifest")
     args = parser.parse_args()
+    if args.record and (not args.compare or len(args.manifests) != 1):
+        parser.error("--record requires --compare and one reference manifest")
     for path in args.manifests:
-        verify(path, args.compare)
+        verify(path, args.compare, args.record)

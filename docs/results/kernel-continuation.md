@@ -3,57 +3,56 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.20 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.21 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 20](bore-correspondence.md), kernel `1aaa96c9`, protocol
-`30f9fac9`. On the six published unequal-radius motion cases,
-2/6 improved to 6/6. All 312 signed edits matched. Frozen replay
-tracks intact paired rims by wall, cap and angular station. Strip
-triangulation uses stock-plane costs with visibility checked on
-the actual geometry. The [reports](bore-correspondence/) include
-76 successful STEP imports and zero fallback or probe seeds.
+[Round 21](bore-diagonals.md), kernel `3bc53da0`, protocol
+`4c8400c2`. All 1,976 signed edits and 38 ordered cases on published
+stocks now pass, including both orders of the former web inversion.
+All 12 pose checks and all 256 nearby replay directions passed.
+All 140 STEP imports were valid. The [study](bore-diagonals/) used
+native seeding with zero local probes or fallback parameters.
 
-**The independent motion gate is open.** Seed 516293 passed
-30/32 ordered cases and 1,660/1,664 signed edits. On stock 10,
-increasing either radius by 1e-5 mm makes the old diagonals invert
-on both caps. Both APIs request recapture in both orders. On a
-separate exact cost tie six fresh index changes appeared, including
-two after a pose change alone. Treat all these inputs as seen.
-The [reproduction commands](bore-correspondence.md#reproduce)
-include the deliberately failing gate, extra controls, timing and
-the [49 earlier reports](bore-correspondence/regressions.json).
-Rust passed 1,148 tests with four ignored. Python passed 175 with
-five skipped because CUDA and nvdiffrast were unavailable.
+**Confirmation is incomplete.** Seed 934817 passed 30/32 complete
+evaluations. All 1,664 signed edits returned valid meshes. Four
+edits on [stock 4](bore-diagonals/confirmation-failures.json) changed
+eight triangles when the larger radius crossed 132.5/64 mm. See the
+[derivative comparison](bore-diagonals.md#a-radius-can-still-change-the-layout),
+[commands](bore-diagonals.md#reproduce) and
+[49 historical reports](bore-diagonals/regressions.json).
+The strict confirmation checker exits nonzero on these two orders.
+Rust passed 1,148 with four ignored. Python passed 181 with five
+GPU skips. Treat all published inputs as regressions.
 
 ## Next milestone
 
-1. Follow the [diagonal stability protocol](../kernel-targets.md#stability-near-a-change-of-diagonal).
-   Freeze a separate generator for confirmation seed 934817 before
-   kernel changes. Reserve it until the next candidate commit.
-   Reproduce with `bash scripts/recheck_bore_correspondence.sh target/review-web`.
-   Inspect [stock 10](bore-correspondence/failures.json) in both orders.
-   In `vcad-kernel-tessellate/src/opening.rs` investigate how
-   `unequal_strip` trades off diagonal length against projected area.
-   Verify if one path can keep a margin in both directions through
-   these four edits. Retain recapture when reuse would be unsafe.
-2. Test [exact ties](bore-correspondence/transitions.json) including
-   the effect of a rigid pose on the projected diameter. Keep
-   placement, positions and motion independent of the rounded
-   cost inputs. Recheck all prior paired and rotated studies, the
-   49 historical reports, full suites and timing controls.
-3. [Single-bore rows](../kernel-targets.md#single-bore-wall-rows-through-flat-stock)
-   pass 8/24 development checks in [the expanded baseline](bore-correspondence/flat-baseline.json).
-   Run `python scripts/validate_bore_rows.py target/rows.json`.
-   Inspect the multi-opening guard on `tessellate_ruled_two_chain`.
-   Preserve seed 842639 until a candidate for this separate issue.
-   Thin axial webs, deeper Boolean histories, multi-parameter
-   recovery, general curved intersections and parity remain open.
-   GPU checks still require CUDA and nvdiffrast.
+1. Prioritize [single-bore rows](../kernel-targets.md#single-bore-wall-rows-through-flat-stock).
+   Only 8/24 [development cases](bore-correspondence/flat-baseline.json)
+   pass. Run `python scripts/validate_bore_rows.py target/rows.json`
+   and `python scripts/probe_flat_bore.py target/flat.json`. The
+   executable protocol is in `ccf53215`. Keep seed 842639 unused
+   until a candidate is committed. Inspect how the multi-opening
+   guard on `tessellate_ruled_two_chain` in
+   `crates/vcad-kernel-tessellate/src/lib.rs` handles matching rim
+   stations, interior velocities and closed seams.
+2. Check the prior mesh studies and full suites. Distinguish intended
+   wall subdivision changes from unexpected geometric differences.
+   Preserve old reports. The strict comparison in
+   `scripts/recheck_openings.sh` may detect changed measurements.
+   Verify the new counts, shapes and derivatives independently.
+   Reproduce the paired cases with
+   `bash scripts/recheck_bore_correspondence.sh target/web-review --confirmation`.
+   Check the two known failures explicitly.
+3. Keep the [cost boundary](../kernel-targets.md#discrete-costs-during-a-smooth-edit)
+   open. Require unchanged fresh layouts without introducing new
+   slivers or losing the orientation guard. Reserve 627841 for that
+   follow-up only. Thin axial webs, deeper histories, multi-parameter
+   recovery, broader Boolean coverage and external parity remain open.
+   GPU tests need CUDA and nvdiffrast.
 
 ## Earlier results
 
@@ -193,3 +192,8 @@ five skipped because CUDA and nvdiffrast were unavailable.
   with 32/32 additional independent orders. Only 2/6 extra narrow
   motion checks passed. Rust passed 1,148 with four ignored. Python
   passed 168 with five GPU skips. See [commands](diagonal-bores.md#reproduce).
+- [Round 20](bore-correspondence.md), kernel `1aaa96c9`, protocol
+  `30f9fac9`. Verified station ownership, fixed 312/312 local edits,
+  passed 30/32 independent ordered cases and identified four
+  orientation refusals. Rust passed 1,148 with four ignored. Python
+  passed 175 with five GPU skips. See [commands](bore-correspondence.md#reproduce).

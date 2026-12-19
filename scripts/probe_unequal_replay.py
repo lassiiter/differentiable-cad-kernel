@@ -23,7 +23,7 @@ def projected_areas(points, faces, theta):
     return (torch.cross(b-a, c-a, dim=1) @ axis)/2
 
 
-def check(case, details=False):
+def check(case, details=False, *, volumes=False):
     p = model(case["x"], case["reverse"], disk="both")
     t = p.initial_theta(dtype=torch.float64, requires_grad=False)
 
@@ -67,6 +67,8 @@ def check(case, details=False):
                         row.update(frozen_station_mm=float((q[indices]-expected).abs().max()),
                                    volume_delta_mm3=fresh["signed_mm3"]-frozen["signed_mm3"],
                                    changed_triangles=int((f != g).any(dim=1).sum()) if f.shape == g.shape else None)
+                        if volumes:
+                            row.update(fresh_mm3=fresh["signed_mm3"], frozen_mm3=frozen["signed_mm3"])
                     if row.get("faces") and row.get("corners"):
                         row.update(position_mm=float((z-q).abs().max()), normal=float((m-h).abs().max()))
                 except Exception as exc:
@@ -86,11 +88,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
     parser.add_argument("--failures", action="store_true", help="diagnose every failed reserved bore case")
+    parser.add_argument("--group", choices=("reserved", "confirmation"), default="reserved",
+                        help="ordered study to diagnose with --failures")
     args = parser.parse_args()
+    if args.group != "reserved" and not args.failures:
+        parser.error("--group requires --failures")
     output = args.output
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=[])
-    source = "reserved.json" if args.failures else "unequal-motion.json"
+    source = args.group+".json" if args.failures else "unequal-motion.json"
     cases = json.loads((output.parent/source).read_text())["rows"]
     if args.failures:
         if len(cases) != 32:
@@ -102,7 +108,7 @@ if __name__ == "__main__":
         raise ValueError("run probe_unequal_motion.py first")
     key = "id" if args.failures else "angle_deg"
     for case in cases:
-        rows = list(check(case, args.failures))
+        rows = list(check(case, args.failures, volumes=args.group == "confirmation"))
         report["rows"].append({"x": case["x"], "reverse": case["reverse"], key: case[key], "edits": rows})
         output.write_text(json.dumps(report, indent=2, allow_nan=False)+"\n")
         print(case[key], case["reverse"],

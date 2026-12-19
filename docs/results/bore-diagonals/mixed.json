@@ -1,0 +1,51 @@
+{
+  "rechecks": {
+    "dev": {
+      "source": "../mixed-openings/dev.json",
+      "source_sha256": "b4a1b740c23563c299f809bba8c9fc545c206ac290c167e7714cd0793f710e33",
+      "after_sha256": "86a212822dd140c1b6b3d7001325c070edc7676119a8507ea788bf7a2c717ef4",
+      "header": {
+        "revision": "3bc53da03b4e969be180b05ba6149a7741406861",
+        "sha256": "4b09ee8bf94a63779e61b855142e0756322b7ce674e67656cda8f9b320ae88e6",
+        "peak_rss_kib": 704852
+      }
+    },
+    "reserved": {
+      "source": "../mixed-openings/reserved.json",
+      "source_sha256": "4379670ac3ea4beab0ae1bb97790bf21300bcb41e98d46f732d082dbfcee94bf",
+      "after_sha256": "1770c8ae12da652d013046798d31a3b1035bacf2f2bae3bf3fe1799b424c3552",
+      "header": {
+        "revision": "3bc53da03b4e969be180b05ba6149a7741406861",
+        "sha256": "4b09ee8bf94a63779e61b855142e0756322b7ce674e67656cda8f9b320ae88e6",
+        "peak_rss_kib": 705464
+      }
+    },
+    "spacing": {
+      "source": "../mixed-openings/spacing.json",
+      "source_sha256": "0a25588b0ca6ddf61fa8227aa064a3659a436e88df4e8a948f25ead41b66bbcf",
+      "after_sha256": "1258e7abfe557927b834d78581164e76b28d5b5f943f13ece7b7819bb66fd61f",
+      "header": {
+        "revision": "3bc53da03b4e969be180b05ba6149a7741406861",
+        "sha256": "4b09ee8bf94a63779e61b855142e0756322b7ce674e67656cda8f9b320ae88e6"
+      }
+    },
+    "flat": {
+      "source": "../mixed-openings/flat.json",
+      "source_sha256": "13a4b24d161f260465d380fe5188c2feae47990525b4647ba1b78b013199be79",
+      "after_sha256": "9295fc15b61aa017a6ec891b1f22057f7a6a334efa27a5ccb1c1f7028f2194d1",
+      "header": {
+        "revision": "3bc53da03b4e969be180b05ba6149a7741406861",
+        "sha256": "4b09ee8bf94a63779e61b855142e0756322b7ce674e67656cda8f9b320ae88e6"
+      }
+    },
+    "native": {
+      "source": "../mixed-openings/native.json",
+      "source_sha256": "1edd83cac4e892e4165fd06a95ec0cfeb37d1dd6be1c454775299454d7181c50",
+      "after_sha256": "2f2d54a4cd0f6b17a11773e1cec01d3851c3533b6c81280059808c0def2a8b35",
+      "header": {
+        "revision": "3bc53da03b4e969be180b05ba6149a7741406861",
+        "sha256": "0aeeec7072c002f3c47aa8a5ba642490596237bd624fe919c8229b76e209e6e7"
+      }
+    }
+  }
+}

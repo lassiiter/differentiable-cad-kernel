@@ -3,34 +3,37 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.57 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.58 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 57](joined-solver.md), solver `aaf27426`, baseline
-`f5268051`. TrustRegionAdam now uses the accepted parent for
-immutable trials when passed an opt-in initial capture. All
-96 controlled fits met their parameter targets and exported
-valid STEP. The default extension is restored.
-See [commands](joined-solver.md#reproduction) and
-[manifest](joined-solver/suites.json). Run
-`python scripts/check_joined_solver.py docs/results/joined-solver`.
-The fits assume known correspondences. Ordinary refusal, 116
-coarse slope misses and near-contact conditioning remain.
+[Round 58](joined-integrated.md), driver and kernel
+`ad945580`, baseline `f3b8a7ab`. The integrated study follows
+the actual initial and best handles through CPU gradients,
+signed replay, STEP, topology, mesh and OCCT mass checks.
+The default extension is restored. See the
+[commands](joined-integrated.md#reproduction) and
+[manifest](joined-integrated/suites.json). Run
+`python scripts/check_joined_integrated.py docs/results/joined-integrated`.
+Height recovery assumes known correspondences and fixed
+priors. Track coarse slope errors, near-contact ordinary
+differences and changes in fresh incidence separately.
 
 ## Next milestone
 
-1. [Rehearse integrated evaluation](../kernel-targets.md#integrated-joined-opening-evaluation)
-   across the real graph, mesh, gradients, optimizer and
-   exchange. Use development data and independent OCCT mass
-   checks. Freeze a reproducible driver and candidate first.
-2. Reserve 364877 until that checkpoint. Follow the specified
-   draw order and both drill orders. Use
-   `--features extension-module,joined-bore-study` for the
-   opt-in path and restore the default after testing.
+1. Run the [frozen integrated candidate](../kernel-targets.md#integrated-joined-opening-evaluation)
+   on the 32 reserved overlaps with seed 364877. Use both
+   orders, both resolutions, unchanged gates and the full
+   driver plus the direct layout comparison. Archive all
+   cases and separate the two drill orders in the report.
+2. Review every failure against the development run. Keep
+   the public refusal and opt-in build separate. Recheck
+   web controls and restore the default extension. If a
+   correction uses the held-out cases, reserve fresh data
+   before another independent claim.
 3. Track explicit material correspondence for more general
    surfaces and Boolean features. The line prism flag relies
    on intact plane order and origin motion. Do not infer it
@@ -52,6 +55,8 @@ coarse slope misses and near-contact conditioning remain.
 
 ## Earlier results
 
+- [Round 57](joined-solver.md), solver `aaf27426`, recovered
+  96 targets on retained handles and exported valid STEP.
 - [Round 56](joined-torch.md), code `b83d8833`, matched
   all 928 PyTorch mesh and gradient states and 232 STEP imports.
 - [Round 55](joined-program.md), code `9b5056f1`, matched

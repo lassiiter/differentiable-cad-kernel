@@ -105,8 +105,8 @@ Version 1.56 records the first-order CPU PyTorch results and
 defines optimizer integration and rollback criteria.
 Version 1.57 records controlled recovery and specifies the
 combined evaluation before the reserved joined-opening run.
-Version 1.58 specifies the integrated measurements and separates
-ordinary replay errors from independent derivative checks.
+Version 1.58 records the [integrated development run](results/joined-integrated.md)
+and separates ordinary replay errors from independent derivative checks.
 
 ## What counts as success
 

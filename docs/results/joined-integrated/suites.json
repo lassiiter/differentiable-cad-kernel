@@ -1,0 +1,44 @@
+{
+  "driver": "ad945580730bb831c386f752041d4c3d7aade0e7",
+  "baseline": "f3b8a7ab685e5a59ef2a220f2fc0da61369dccc0",
+  "extension": "python/dcad/_dcad.abi3.so",
+  "sha256": "15d52cef9f19e31d557e762e4cd3f30f362bcf91b911751e762536964cdd8515",
+  "optin_sha256": "656430b6a773edbdeb034aa4022a9a00041f8a9e77202ede788dfc36250338f0",
+  "default_rust": {
+    "passed": 1165,
+    "ignored": 4
+  },
+  "core_joined": 5,
+  "python": [
+    "SKIPPED [1] tests/test_joined_solver.py:11: requires dcad-py/joined-bore-study",
+    "SKIPPED [1] tests/test_joined_torch.py:14: requires dcad-py/joined-bore-study",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required",
+    "368 passed, 7 skipped in 74.99s (0:01:14)"
+  ],
+  "optin_python": [
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required",
+    "379 passed, 5 skipped in 52.99s"
+  ],
+  "coupled": "16 identical deterministic rows including STEP and solver history",
+  "negative": "Detected injected pairing, mesh, solver, STEP and pullback errors",
+  "workload_utc": [
+    "Sat Dec 19 19:55:22 UTC 2026",
+    "Sat Dec 19 20:01:44 UTC 2026"
+  ],
+  "workers": 4,
+  "threads_per_worker": 1,
+  "artifacts": {
+    "default.json": "4559814a0ee30a0fdeb4b20c3080eb94d25d10919a78f1bf8e31ef92a14c696a",
+    "guards.json": "898ef7f17a8c0dd9421f1da8ae691ad4db04f65c97ee46d8b85ff8a04ff9a201",
+    "runs.json.gz": "85e7a96c5e61bc4f338803fb3bab6672d68781b86f2069b1ddcb3464b19490e3",
+    "summary.json": "bcba85d828582486f52db422d9304a978865691cb57e80a5e581e2648ca37f09"
+  }
+}

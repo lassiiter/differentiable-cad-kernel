@@ -1,6 +1,7 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
+The [integrated joined-bore study](joined-integrated.md) recovers height in 464 development fits. The 928 original and fitted states pass STEP and OCCT mass checks. Ordinary near-contact differences and coarse volume slopes still miss their targets. The reserved run and public admission remain open.
 The [optimizer study](joined-solver.md) recovers 96 controlled targets from known rim correspondences. Each best fit exports valid STEP. Combined held-out evaluation and public admission remain open.
 The [PyTorch study](joined-torch.md) matches all 928 mesh and gradient states on CPU and reimports 232 edited STEP exports. The extension is opt-in.
 The [dcad graph study](joined-program.md) matches all 10,904 parameter fields and passes 1,856 mixed central checks. This earlier study used the Rust binding directly.

@@ -1,0 +1,272 @@
+{
+  "double-motion.json": {
+    "call_ms": [],
+    "count": 72,
+    "header": {
+      "cadquery": "2.8.0",
+      "mode": "motion",
+      "revision": "1b5c82af11c3a81efca39e328c739333b95a49cf",
+      "seed": null,
+      "sha256": "a17f2ab732868e57756db52d18679d043a4c71ca2ba6161208ba6da9abd53768"
+    },
+    "rows_sha256": "af357f6ec5f2996ee44bb7ae3b858dcd3bec3b398e0b053564bf4f22d7b87c22",
+    "source": "two-drilled-rounds/motion.json"
+  },
+  "double-reserved-motion.json": {
+    "call_ms": [],
+    "count": 60,
+    "header": {
+      "cadquery": "2.8.0",
+      "mode": "motion",
+      "revision": "1b5c82af11c3a81efca39e328c739333b95a49cf",
+      "seed": 372911,
+      "sha256": "a17f2ab732868e57756db52d18679d043a4c71ca2ba6161208ba6da9abd53768"
+    },
+    "rows_sha256": "eb4a44da8c76c2b3f8f023eee37881f48a27a4cc10b6dcd058797378aff00714",
+    "source": "two-drilled-rounds/motion-reserved.json"
+  },
+  "double-reserved-static.json": {
+    "call_ms": [],
+    "count": 30,
+    "header": {
+      "cadquery": "2.8.0",
+      "mode": "static",
+      "revision": "1b5c82af11c3a81efca39e328c739333b95a49cf",
+      "seed": 372911,
+      "sha256": "a17f2ab732868e57756db52d18679d043a4c71ca2ba6161208ba6da9abd53768"
+    },
+    "rows_sha256": "d68967bce78106ae909018e515fc9a39d6b74496f0bf79c48cb79daed3e54d19",
+    "source": "two-drilled-rounds/static-reserved.json"
+  },
+  "double-static.json": {
+    "call_ms": [],
+    "count": 36,
+    "header": {
+      "cadquery": "2.8.0",
+      "mode": "static",
+      "revision": "1b5c82af11c3a81efca39e328c739333b95a49cf",
+      "seed": null,
+      "sha256": "a17f2ab732868e57756db52d18679d043a4c71ca2ba6161208ba6da9abd53768"
+    },
+    "rows_sha256": "993eea24f127eb958a313d422d150ef54a540e34f008edd8d95cdfc66bfa933b",
+    "source": "two-drilled-rounds/static.json"
+  },
+  "side-motion.json": {
+    "call_ms": [],
+    "count": 16,
+    "header": {
+      "cadquery": "2.8.0",
+      "mode": "motion",
+      "revision": "1b5c82af11c3a81efca39e328c739333b95a49cf",
+      "seed": null,
+      "sha256": "a17f2ab732868e57756db52d18679d043a4c71ca2ba6161208ba6da9abd53768"
+    },
+    "rows_sha256": "74ce8df48b5e1b74779679272d9fa084300692165f7d426f36822800b575ebbe",
+    "source": "blend-contact/motion.json"
+  },
+  "side-reserved-motion.json": {
+    "call_ms": [],
+    "count": 24,
+    "header": {
+      "cadquery": "2.8.0",
+      "mode": "motion",
+      "revision": "1b5c82af11c3a81efca39e328c739333b95a49cf",
+      "seed": 596213,
+      "sha256": "a17f2ab732868e57756db52d18679d043a4c71ca2ba6161208ba6da9abd53768"
+    },
+    "rows_sha256": "59a01491792fe9644183817c743f99788adeee8756705088912d8093ea850375",
+    "source": "blend-contact/motion-reserved.json"
+  },
+  "side-reserved-static.json": {
+    "call_ms": [
+      76.185768,
+      99.366851,
+      2.8671,
+      6.866747,
+      66.711393,
+      56.000192,
+      7.706863,
+      3.301024,
+      82.656378,
+      79.503958,
+      3.307154,
+      10.999865,
+      67.630558,
+      48.117835,
+      5.081393,
+      4.91319,
+      51.070349,
+      20.006661,
+      3.732441,
+      3.283135,
+      31.119667,
+      53.909569,
+      5.012423,
+      5.075458,
+      57.243975,
+      27.781141,
+      5.07693,
+      5.310261,
+      33.324445,
+      32.21334,
+      4.377059,
+      4.324631,
+      75.418996,
+      73.29583,
+      5.362373,
+      5.347199,
+      32.44306,
+      30.167234,
+      5.232004,
+      3.493735,
+      31.346452,
+      45.768041,
+      3.889581,
+      3.667947,
+      59.69163,
+      29.021308,
+      3.317909,
+      3.462557
+    ],
+    "count": 24,
+    "header": {
+      "cadquery": "2.8.0",
+      "mode": "static",
+      "revision": "1b5c82af11c3a81efca39e328c739333b95a49cf",
+      "seed": 596213,
+      "sha256": "a17f2ab732868e57756db52d18679d043a4c71ca2ba6161208ba6da9abd53768"
+    },
+    "rows_sha256": "8c9a8961eb1034a9d8e5065524e5228ed945df0101e093e64450b5fd16e36447",
+    "source": "blend-contact/static-reserved.json"
+  },
+  "side-static.json": {
+    "call_ms": [
+      45.494995,
+      64.365145,
+      93.709166,
+      56.066755,
+      23.321475,
+      20.47718,
+      23.379933,
+      40.401858,
+      5.111855,
+      4.913277,
+      4.956672,
+      27.987629,
+      5.459429,
+      5.244246,
+      5.331086,
+      5.12114,
+      5.197474,
+      4.582157,
+      4.614195,
+      4.595578,
+      4.659794,
+      27.539212,
+      4.791603,
+      4.668548,
+      35.281545,
+      7.128956,
+      4.728007,
+      5.184085,
+      4.700766,
+      4.622167,
+      23.597381,
+      4.708889,
+      33.51496,
+      48.536113,
+      62.740872,
+      90.839281,
+      90.59574,
+      82.256675,
+      69.583332,
+      45.064917,
+      5.26731,
+      5.237104,
+      5.280235,
+      5.15649,
+      5.374318,
+      5.220646,
+      5.347868,
+      4.976218,
+      3.344449,
+      3.800376,
+      6.980979,
+      3.193412,
+      3.336237,
+      3.646855,
+      4.603417,
+      4.514162,
+      2.935273,
+      2.913891,
+      2.915063,
+      25.832344,
+      5.359105,
+      5.149269,
+      4.56604,
+      4.670948
+    ],
+    "count": 32,
+    "header": {
+      "cadquery": "2.8.0",
+      "mode": "static",
+      "revision": "1b5c82af11c3a81efca39e328c739333b95a49cf",
+      "seed": null,
+      "sha256": "a17f2ab732868e57756db52d18679d043a4c71ca2ba6161208ba6da9abd53768"
+    },
+    "rows_sha256": "92519dcf222cdef5ce1fd124b4fd6c8d92f83f6c66f98aa795773110ed4b2d58",
+    "source": "blend-contact/static.json"
+  },
+  "single-motion.json": {
+    "call_ms": [],
+    "count": 36,
+    "header": {
+      "cadquery": "2.8.0",
+      "mode": "motion",
+      "revision": "1b5c82af11c3a81efca39e328c739333b95a49cf",
+      "seed": null,
+      "sha256": "a17f2ab732868e57756db52d18679d043a4c71ca2ba6161208ba6da9abd53768"
+    },
+    "rows_sha256": "a46171faf0da82bb6f964db1691e8f1d84aa7337f5c5c988222e28f5eeadb2bf",
+    "source": "drilled-rounds/motion.json"
+  },
+  "single-reserved-motion.json": {
+    "call_ms": [],
+    "count": 60,
+    "header": {
+      "cadquery": "2.8.0",
+      "mode": "motion",
+      "revision": "1b5c82af11c3a81efca39e328c739333b95a49cf",
+      "seed": 814327,
+      "sha256": "a17f2ab732868e57756db52d18679d043a4c71ca2ba6161208ba6da9abd53768"
+    },
+    "rows_sha256": "f59ff39b0ad53326c151c719322f7efafca4b1bcd4cce627dc9c8a1f80e59dee",
+    "source": "drilled-rounds/motion-reserved.json"
+  },
+  "single-reserved-static.json": {
+    "call_ms": [],
+    "count": 30,
+    "header": {
+      "cadquery": "2.8.0",
+      "mode": "static",
+      "revision": "1b5c82af11c3a81efca39e328c739333b95a49cf",
+      "seed": 814327,
+      "sha256": "a17f2ab732868e57756db52d18679d043a4c71ca2ba6161208ba6da9abd53768"
+    },
+    "rows_sha256": "38b3021d40d794228573c71f597ae9463c32e69c59d52898a840805e792a3965",
+    "source": "drilled-rounds/static-reserved.json"
+  },
+  "single-static.json": {
+    "call_ms": [],
+    "count": 18,
+    "header": {
+      "cadquery": "2.8.0",
+      "mode": "static",
+      "revision": "1b5c82af11c3a81efca39e328c739333b95a49cf",
+      "seed": null,
+      "sha256": "a17f2ab732868e57756db52d18679d043a4c71ca2ba6161208ba6da9abd53768"
+    },
+    "rows_sha256": "b791ae14aefe6a49870eb5f64f1995dc5c5ab56db311eaa1ada0f5fcedd4c2d9",
+    "source": "drilled-rounds/static.json"
+  }
+}

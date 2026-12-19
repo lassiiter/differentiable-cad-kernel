@@ -1,4 +1,4 @@
-# Kernel development targets v1.45
+# Kernel development targets v1.46
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -80,6 +80,9 @@ Version 1.44 records the paired cuts and adds a near-contact
 protocol for bores reaching a cylindrical blend.
 Version 1.45 records near-contact safety and rim velocities,
 and adds a study of the web between parallel through-holes.
+Version 1.46 records thin web motion and exact refusal of
+unresolved bore crossings. It defines the first joined opening
+protocol and an independent derivative conditioning check.
 
 ## What counts as success
 
@@ -115,7 +118,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Thin web triangulation | Retain all 960 earlier edits, pass a 1,872-edit sweep and 384 fresh confirmations. Check layout, normals, independent volume and timing. | [Narrow webs](results/narrow-web.md) passed 960/960 and 1,872/1,872. [Fixed base strips](results/three-bore-base.md) resolve all ten base switches and retain 3,984/3,984 edits. The roof volume slope discretization cost remains. |
 | Staggered three-bore roofs | Handle a middle bore sharing grid cells with two others. Preserve the moving roof, base connectivity and material derivatives. | [Staggered roof study](results/staggered-roofs.md) restores all 20 refused captures. All 128 captures, 1,152 edits and 1,344 motion checks passed across three samples. |
 | Bore arrays | Support well-spaced four- to twelve-tool histories with measured geometry, edits and cost. | [Bore arrays](results/bore-arrays.md) pass 32 well-spaced histories up to 43 parameters. The [spacing repair](results/array-spacing.md) passes all 80 ordinary meshes. [Independent dividers](results/array-dividers.md) increase frozen coverage from 46/112 to 112/112. The [base study](results/array-base.md) restores three further six-bore histories and passes all 13,696 signed edits over four groups. |
-| Edge treatments | Require compact planar bevels and tangent fillets, valid STEP, native size derivatives and agreement with reference mass properties. | [Selective box chamfers](results/box-blends.md#selective-chamfers-with-native-derivatives) pass 150 STEP imports, 150 native gradient checks and 5,400 signed edits. [All-edge chamfers](results/box-blends.md#all-edge-box-chamfers-with-native-motion) pass 200 imports, 200 native gradients, 7,200 edits and 152 refusal tests. [Whole-box fillets](results/box-blends.md#whole-box-fillets-with-native-motion) pass 152 imports, 152 native gradient calls, 5,472 edits and 104 refusal cases. [Selected fillets](results/box-blends.md#selective-box-fillets-with-native-motion) pass 150 imports, 150 native gradients, 5,400 edits and 85 refusal cases. [Drilled stock](results/drilled-rounds.md) passes 96 imports, 96 native gradients and 3,456 edits with one hole. [Two independent bores](results/two-drilled-rounds.md) pass 132 imports, 132 native gradients and 6,336 edits. [Side blends](results/blend-contact.md) pass 20 clear bores and 1,440 signed edits. Two contacts and 34 crossings are refused. Parallel bores near mutual contact can still produce invalid solids. |
+| Edge treatments | Require compact planar bevels and tangent fillets, valid STEP, native size derivatives and agreement with reference mass properties. | [Selective box chamfers](results/box-blends.md#selective-chamfers-with-native-derivatives) pass 150 STEP imports, 150 native gradient checks and 5,400 signed edits. [All-edge chamfers](results/box-blends.md#all-edge-box-chamfers-with-native-motion) pass 200 imports, 200 native gradients, 7,200 edits and 152 refusal tests. [Whole-box fillets](results/box-blends.md#whole-box-fillets-with-native-motion) pass 152 imports, 152 native gradient calls, 5,472 edits and 104 refusal cases. [Selected fillets](results/box-blends.md#selective-box-fillets-with-native-motion) pass 150 imports, 150 native gradients, 5,400 edits and 85 refusal cases. [Drilled stock](results/drilled-rounds.md) passes 96 imports, 96 native gradients and 3,456 edits with one hole. [Two independent bores](results/two-drilled-rounds.md) pass 132 imports, 132 native gradients and 6,336 edits. [Side blends](results/blend-contact.md) pass 20 clear bores and 1,440 signed edits. Two contacts and 34 crossings are refused. [Parallel through-bores](results/bore-web.md) preserve 56 clear webs through 5,264 signed edits and refuse four tangencies and 56 unresolved crossings on verified stock. |
 | Polygon extrusion | Preserve every cap and hole through edits, keep mesh layout stable and propagate plane motion analytically. | [Planar extrusion derivatives](results/prism-motion.md) pass 72/72 programs at all three probe sizes, 144 STEP imports and 3,096 signed edits. [Sliding vertices](results/prism-stations.md) pass all 147 cases after preserving material motion and avoiding cap slivers. |
 | Indexed loss | Reject incompatible trial meshes before evaluating an indexed loss and preserve full steps for stable controls. | [Layout guard](results/bore-switches.md) protected 115 known and 384 independent proposals. Continuous fresh indexing and multi-step recovery remain open. |
 | Open shells | Select a unique planar face, retain the cavity and outward normals during edits, verify volume, centroid and derivatives. | [Open box shells](results/open-shell.md) completed 36/36 checks on each cohort with four local probe steps per capture. [Verified planar offsets](results/shell-planes.md) eliminate those probes and pass 24 moving poses. The independent finite-difference control misses nine corner velocities at 1e-8 mm. |
@@ -960,6 +963,66 @@ degrees. Center the pair about (6, 5) along that direction,
 separated by the sum of the radii plus g. Then apply Rx and Rz
 drawn in [−45, 45] degrees, followed by three translations drawn
 in [−5, 5] mm. All draws are uniform. Retain every case.
+
+The first reserved run exposed a permutation of otherwise identical
+oriented triangles. After committing the indexing change, repeat the
+full protocol on another 32 programs with seed 967213 and the same
+distributions, order, geometry and motion gates. Keep all results
+including any further correspondence failures.
+
+
+### A joined opening from two overlapping bores
+
+Model a single connected opening with two analytic cylindrical
+walls and two shared generators on box stock. Start with the
+24 overlapping development cuts and the 32 overlaps from seeds
+821493 and 967213 in the [parallel bore study](results/bore-web.md).
+Keep all 56 clear cases, four contact refusals and the previous
+drilling and side-blend controls. Start with the subset where
+both tools span the same two parallel cap planes, the disk
+intersections are transverse, the whole opening is interior to
+both caps and it meets no other trim. Check both drill orders.
+Tangency, containment and a blind cut are different cases.
+Do not silently pass a partial opening through the independent
+rim logic.
+
+Share the two analytic intersection points at each end of the
+stock across both lateral faces and the cap loop. Require one
+valid STEP solid, two circular arcs on each cap (a seam may
+subdivide an arc), two shared straight generators on both
+cylinders, and a paired shell with one inner wire per cap. Test
+both incident supports at 17 fractions per edge to 1e−6 mm.
+Compare the angle sums, centers, radii, endpoints and total
+edge lengths with the disk union to 1e−6 in mm or radians.
+Check volume to 1e−8 relative and mass properties against an
+independent OCCT rebuild. Check six independent bore parameters
+plus stock and pose. Keep both mesh resolutions and the motion,
+slope, replay, orientation, genus and timing gates in the
+[web protocol](#web-between-parallel-through-bores).
+An explicit unsupported result is safe but counts against
+coverage. Keep ordinary geometry, STEP, solver and mesh passes
+separate.
+
+Include a conditioning study for the square-root singularity
+at the contact limit. Retain both original two-sided differences
+and report all misses against 1e−6. Independently test the
+shared-root and station velocities with complex step and an
+extended precision reference. Record maximum absolute and
+relative errors for positions and split normals. Preserve the
+1e−6 absolute derivative target and report reference disagreement
+separately. A reference on an isolated 2D arc does not establish
+a native derivative on a 3D mesh. Check the actual reverse
+contraction and frozen replay against the same material stations.
+No derivative is required at the nonmanifold zero gap.
+
+After committing a candidate, reserve 32 new overlaps using
+Python random.Random(364877). Use the same stock cycle, dimensions,
+placement and draw order as the web protocol. Draw both radii in
+[0.7, 1.1] mm and u uniformly in [−5, −0.5]. Use g = −10**u
+mm on every row. Run each in both tool orders with no resampling.
+Report geometry, motion, time and unsupported counts separately
+for each order. Use the same test set to investigate any failures
+and reserve new data before claiming independent generalization.
 
 
 ### Polygon extrusion and cap closure

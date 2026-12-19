@@ -1,0 +1,272 @@
+[
+  {
+    "best_effort": {
+      "degraded": false,
+      "faces": 8,
+      "inner_loops": [
+        2,
+        2
+      ],
+      "max_wall_vertex_mm": 4.440892098500626e-16,
+      "unpaired": 0
+    },
+    "crossings": [],
+    "exact_error": null,
+    "gap": 0.00001
+  },
+  {
+    "best_effort": {
+      "degraded": false,
+      "faces": 8,
+      "inner_loops": [
+        2,
+        2
+      ],
+      "max_wall_vertex_mm": 4.440892098500626e-16,
+      "unpaired": 0
+    },
+    "crossings": [],
+    "exact_error": "boolean operation failed: uncertified surface-surface intersection for Cylinder × Cylinder",
+    "gap": 0.0
+  },
+  {
+    "best_effort": {
+      "degraded": false,
+      "faces": 8,
+      "inner_loops": [
+        2,
+        2
+      ],
+      "max_wall_vertex_mm": 4.440892098500626e-16,
+      "unpaired": 0
+    },
+    "crossings": [
+      {
+        "chord": [
+          5.999990025375404,
+          5.000225279397462
+        ],
+        "delta": 0.0029369985227554857,
+        "off_wall": 9.949248939378208e-6,
+        "root": [
+          5.999995,
+          5.003162273707258
+        ]
+      },
+      {
+        "chord": [
+          5.9999900253754035,
+          4.999774720602538
+        ],
+        "delta": 0.0029369985227554875,
+        "off_wall": 9.949248940266386e-6,
+        "root": [
+          5.999995,
+          4.996837726292742
+        ]
+      }
+    ],
+    "exact_error": "boolean operation failed: uncertified surface-surface intersection for Cylinder × Cylinder",
+    "gap": -0.00001
+  },
+  {
+    "best_effort": {
+      "degraded": false,
+      "faces": 8,
+      "inner_loops": [
+        2,
+        2
+      ],
+      "max_wall_vertex_mm": 4.440892098500626e-16,
+      "unpaired": 0
+    },
+    "crossings": [
+      {
+        "chord": [
+          5.999902428117679,
+          5.002203685426656
+        ],
+        "delta": 0.007796334711591071,
+        "off_wall": 0.00009514353360129402,
+        "root": [
+          5.99995,
+          5.009999874999208
+        ]
+      },
+      {
+        "chord": [
+          5.999902428117678,
+          4.997796314573344
+        ],
+        "delta": 0.007796334711591076,
+        "off_wall": 0.0000951435336021822,
+        "root": [
+          5.99995,
+          4.990000125000792
+        ]
+      }
+    ],
+    "exact_error": "boolean operation failed: uncertified surface-surface intersection for Cylinder × Cylinder",
+    "gap": -0.0001
+  },
+  {
+    "best_effort": {
+      "degraded": false,
+      "faces": 9,
+      "inner_loops": [
+        2,
+        2
+      ],
+      "max_wall_vertex_mm": 0.0009566106346194925,
+      "unpaired": 568
+    },
+    "crossings": [
+      {
+        "chord": [
+          5.999174019302337,
+          5.018654981156731
+        ],
+        "delta": 0.012967940156848854,
+        "off_wall": 0.0006518478674490957,
+        "root": [
+          5.999499999999999,
+          5.03161882350753
+        ]
+      },
+      {
+        "chord": [
+          5.9991740193023375,
+          4.981345018843269
+        ],
+        "delta": 0.012967940156848832,
+        "off_wall": 0.0006518478674482076,
+        "root": [
+          5.999499999999999,
+          4.96838117649247
+        ]
+      }
+    ],
+    "exact_error": "boolean operation failed: uncertified surface-surface intersection for Cylinder × Cylinder",
+    "gap": -0.001
+  },
+  {
+    "best_effort": {
+      "degraded": false,
+      "faces": 9,
+      "inner_loops": [
+        1,
+        1
+      ],
+      "max_wall_vertex_mm": 4.440892098500626e-16,
+      "unpaired": 0
+    },
+    "crossings": [
+      {
+        "chord": [
+          5.9948087921957205,
+          5.09795131397311
+        ],
+        "delta": 0.0019330875325069498,
+        "off_wall": 0.00038057594954321594,
+        "root": [
+          5.995,
+          5.0998749217771895
+        ]
+      },
+      {
+        "chord": [
+          5.9948087921957205,
+          4.902048686026889
+        ],
+        "delta": 0.001933087532506066,
+        "off_wall": 0.0003805759495431049,
+        "root": [
+          5.995,
+          4.9001250782228105
+        ]
+      }
+    ],
+    "exact_error": "boolean operation failed: uncertified surface-surface intersection for Cylinder × Cylinder",
+    "gap": -0.01
+  },
+  {
+    "best_effort": {
+      "degraded": false,
+      "faces": 9,
+      "inner_loops": [
+        1,
+        1
+      ],
+      "max_wall_vertex_mm": 4.440892098500626e-16,
+      "unpaired": 520
+    },
+    "crossings": [
+      {
+        "chord": [
+          5.949496280719773,
+          5.3107131790485465
+        ],
+        "delta": 0.0016171716513055186,
+        "off_wall": 0.0009575250595521556,
+        "root": [
+          5.95,
+          5.3122498999199195
+        ]
+      },
+      {
+        "chord": [
+          5.949496280719773,
+          4.6892868209514535
+        ],
+        "delta": 0.0016171716513055186,
+        "off_wall": 0.0009575250595521556,
+        "root": [
+          5.95,
+          4.6877501000800805
+        ]
+      }
+    ],
+    "exact_error": "boolean operation failed: uncertified surface-surface intersection for Cylinder × Cylinder",
+    "gap": -0.1
+  },
+  {
+    "best_effort": {
+      "degraded": false,
+      "faces": 9,
+      "inner_loops": [
+        1,
+        1
+      ],
+      "max_wall_vertex_mm": 0.0005425406728496451,
+      "unpaired": 0
+    },
+    "crossings": [
+      {
+        "chord": [
+          5.7496384043348945,
+          5.661027590763742
+        ],
+        "delta": 0.00054685082350319,
+        "off_wall": 0.00054254067284909,
+        "root": [
+          5.75,
+          5.6614378277661475
+        ]
+      },
+      {
+        "chord": [
+          5.749638404334895,
+          4.338972409236258
+        ],
+        "delta": 0.0005468508235026027,
+        "off_wall": 0.0005425406728484239,
+        "root": [
+          5.75,
+          4.3385621722338525
+        ]
+      }
+    ],
+    "exact_error": "boolean operation failed: uncertified surface-surface intersection for Cylinder × Cylinder",
+    "gap": -0.5
+  }
+]

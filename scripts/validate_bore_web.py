@@ -1,25 +1,29 @@
 """Parallel through-bore clearance, tangency and overlap against a disk union."""
 
 import argparse
+from functools import partial
+from itertools import product
 from math import atan2, cos, hypot, pi, radians, sin, sqrt
 from pathlib import Path
 import random
 
 import cadquery as cq
+import numpy as np
 
 from probe_bore_web import GAPS
 from probe_double_drilled_rounds import mass, part
 from validate_blend_contact import inspect, run, steps, trial
 from validate_bore_arrays import motion, RESOLUTIONS
 from validate_box_fillets import mesh
-from validate_drilled_rounds import occt
+from validate_drilled_rounds import compare, matrix, occt, reference as drilled_reference
 
 SEED = 821493
+CONFIRM = 967213
 SCOPES = ("plain", "one", "vertical", "all")
 
 
-def inputs(reserved):
-    draw = random.Random(SEED).uniform
+def inputs(reserved, seed=SEED):
+    draw = random.Random(seed).uniform
     for i in range(32 if reserved else len(SCOPES)*len(GAPS)):
         if reserved:
             scope = SCOPES[i % 4]
@@ -67,8 +71,29 @@ def reference(scope, x, shift):
     return dict(mm3=volume, gradient=active(scope, grad))
 
 
-def cases(mode, reserved):
-    for r in inputs(reserved):
+def placement(scope, x, shift):
+    if scope != "plain":
+        return drilled_reference(scope, x, shift)
+    size = np.array(x[:3])
+    R = matrix([*x[:4], *x[7:9]])
+    volume = np.prod(size)
+    moment = size/2*volume
+    rims = []
+    for i in (4, 9):
+        center = np.array([x[i+1], x[i+2], 0.])
+        amount = pi*x[i]**2*x[2]
+        moment -= amount*(center+[0., 0., x[2]/2])
+        volume -= amount
+        rims.extend([(R @ (center+[0., 0., z])+shift).tolist() for z in (0., x[2])])
+    vertices = np.array(list(product(*[(0., v) for v in size])))
+    return dict(mm3=volume, center_mm=(R @ (moment/volume)+shift).tolist(),
+                axis=R[:, 2].tolist(), rims=rims, vertices=(vertices @ R.T+shift).tolist())
+
+
+def cases(mode, reserved, seed=SEED):
+    for r in inputs(reserved, seed):
+        if mode == "placement" and r["gap"] <= 0:
+            continue
         if mode == "motion":
             if r["gap"] != 0:
                 for n in RESOLUTIONS:
@@ -90,6 +115,12 @@ def evaluate(row, mode, path):
     scope, x, shift, g = row["scope"], row["x"], row["shift"], row["gap"]
     p = part(scope, x, shift)
     params = active(scope, x)
+    if mode == "placement":
+        ref = placement(scope, x, shift)
+        p.export_step(params, path)
+        row["dcad"] = compare(cq.importers.importStep(str(path)).val(), scope, ref, x, shift)
+        row["occt"] = compare(occt(scope, x, shift), scope, ref, x, shift)
+        return row["dcad"]["ok"] and row["occt"]["ok"]
     if mode == "motion":
         if g < 0:
             row["calls"] = trial(p, params, path)
@@ -125,6 +156,11 @@ def evaluate(row, mode, path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
-    parser.add_argument("--mode", choices=("static", "motion", "cost"), default="static")
-    parser.add_argument("--reserved", action="store_true")
-    raise SystemExit(0 if run(parser.parse_args(), generate=cases, test=evaluate, seed=SEED) else 1)
+    parser.add_argument("--mode", choices=("static", "motion", "cost", "placement"), default="static")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--reserved", action="store_true")
+    group.add_argument("--confirm", action="store_true")
+    args = parser.parse_args()
+    seed = CONFIRM if args.confirm else SEED
+    args.reserved |= args.confirm
+    raise SystemExit(0 if run(args, generate=partial(cases, seed=seed), test=evaluate, seed=seed) else 1)

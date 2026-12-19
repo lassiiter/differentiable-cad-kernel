@@ -110,7 +110,7 @@ def occt(scope, x, shift):
 
 
 def compare(s, scope, ref, x, shift):
-    k = dict(one=1, vertical=4, all=12)[scope]
+    k = dict(plain=0, one=1, vertical=4, all=12)[scope]
     radii = [x[4]] if len(x) == 9 else [x[4], x[9]]
     holes = len(radii)
     faces, edges = s.Faces(), s.Edges()
@@ -165,7 +165,7 @@ def compare(s, scope, ref, x, shift):
                 other, = [g for g in faces if not g.isSame(f) and any(a.isSame(e) for a in g.Edges())]
                 p = e.positionAt(.5)
                 normals.append((other.normalAt(p)-f.normalAt(p)).Length)
-    q.update(radius_mm=max(radius), axis=max(axes), normal=max(normals), contacts=len(normals))
+    q.update(radius_mm=max(radius), axis=max(axes), normal=max(normals, default=0.), contacts=len(normals))
     q["ok"] = bool(q["valid"] and q["volume_rel"] < 1e-8 and q["contacts"] == (4 if k == 12 else 2)*k
                    and max(q[t] for t in ("center_mm", "vertex_mm", "bounds_mm", "rim_mm", "arc_mm",
                                           "radius_mm", "axis", "normal")) < 1e-6)

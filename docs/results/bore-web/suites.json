@@ -1,0 +1,47 @@
+{
+  "revision": "1b5c82af11c3a81efca39e328c739333b95a49cf",
+  "sha256": "a17f2ab732868e57756db52d18679d043a4c71ca2ba6161208ba6da9abd53768",
+  "extension": "python/dcad/_dcad.abi3.so",
+  "candidate": "fcd50719da1a157d6d2782500eab3df36ea1b049",
+  "candidate_sha256": "02bbd69f0c508c93c62ee7d880d8e9f62aadb032ec68de80c283c85bc75749b6",
+  "previous": "1e67d9eb9ebde046d18cbe9696a82c785ae0c804",
+  "previous_sha256": "a9835479494ddbf25a4308a19bb16e46530ed49a927ff1af2f38279fdf33ca38",
+  "protocol": "5b2a5aeabc866e2db061302da6e292ea5d96b020",
+  "red": "16 failed in 3.32s",
+  "build": "16 passed in 2.84s",
+  "layoutred": "1 failed, 16 deselected in 3.22s",
+  "build2": "17 passed in 3.83s",
+  "py": "2 failed, 366 passed, 5 skipped in 96.79s (0:01:36)",
+  "candidate_rust": {
+    "passed": 1165,
+    "failed": 0,
+    "ignored": 4,
+    "ignored_names": [
+      "tests::diag_porkchop_boundary_edges",
+      "tests::diag_porkchop_fillet_trace",
+      "occt_void_reference_files",
+      "flywheel_hits_target_inertia_with_less_mass"
+    ]
+  },
+  "rust": {
+    "passed": 1165,
+    "failed": 0,
+    "ignored": 4,
+    "ignored_names": [
+      "tests::diag_porkchop_boundary_edges",
+      "tests::diag_porkchop_fillet_trace",
+      "occt_void_reference_files",
+      "flywheel_hits_target_inertia_with_less_mass"
+    ]
+  },
+  "python": {
+    "summary": "368 passed, 5 skipped in 55.43s",
+    "skipped": [
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required"
+    ]
+  }
+}

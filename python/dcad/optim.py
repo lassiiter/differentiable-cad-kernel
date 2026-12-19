@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import math
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional, Sequence
 
@@ -30,6 +31,8 @@ class StepRecord:
     forward_ms: float = 0.0
     backward_ms: float = 0.0
     layout_rejections: int = 0
+    loss_rejections: int = 0
+    trial_accepted: Optional[bool] = None
 
 
 @dataclass
@@ -40,6 +43,9 @@ class OptimizeResult:
     history: list[StepRecord] = field(default_factory=list)
     topology_transitions: int = 0
     total_backtracks: int = 0
+    final_capture: Any = field(default=None, repr=False)
+    best_capture: Any = field(default=None, repr=False)
+    best_extras: tuple[torch.Tensor, ...] = field(default=(), repr=False)
 
 
 def clamp_bounds(
@@ -90,6 +96,10 @@ def _dampen_adam_momentum(opt: torch.optim.Optimizer, factor: float = 0.5) -> No
 
 class _MeshLayoutChanged(Exception):
     """Reject a trial before a loss can use stale mesh indices."""
+
+
+class _TrialLossRejected(Exception):
+    """The evaluated trial has a nonfinite or excessive loss."""
 
 
 class TrustRegionAdam:
@@ -152,13 +162,30 @@ class TrustRegionAdam:
         *,
         steps: int = 80,
         tol: float = 1e-7,
+        initial_capture: Any = None,
     ) -> OptimizeResult:
+        """Fit a program, optionally using one immutable material plan.
+
+        With an experimental joined capture, supply its exact parameters and
+        settings. Each trial then uses the current accepted parent. This mode
+        fixes topology and layout, evaluates every valid candidate even when
+        the loss-ratio limit is disabled, and returns both retained captures
+        and a snapshot of the auxiliary tensors at the best loss.
+        """
+        persistent = initial_capture is not None
+        if persistent:
+            if not callable(getattr(initial_capture, "trial", None)):
+                raise TypeError("initial_capture must support immutable trials")
+            if steps < 1:
+                raise ValueError("initial_capture requires at least one evaluation")
+        check_layout = persistent or self.require_same_mesh_layout
         theta = theta0.detach().clone().requires_grad_(True)
         clamp_bounds(theta, self.bounds)
         groups: list[dict[str, Any]] = [{"params": [theta], "lr": self.lr}]
         extra_tensors: list[torch.Tensor] = []
         for g in self.extra_param_groups:
-            groups.append(g)
+            # Backtracking changes group learning rates only within this run.
+            groups.append(dict(g))
             for p in g["params"]:
                 extra_tensors.append(p)
         opt = torch.optim.Adam(groups, lr=self.lr, betas=self.betas)
@@ -169,16 +196,19 @@ class TrustRegionAdam:
         history: list[StepRecord] = []
         topo_transitions = 0
         total_backtracks = 0
-        cached_cap: Optional[_dcad.CaptureHandle] = None
+        cached_cap = initial_capture
+        best_cap = None
+        best_extras = ()
+        final_cap = None
 
         for step in range(steps):
             meta: Optional[CaptureMeta] = None
             loss_val: Optional[float] = None
             probe_h = self.probe_h
 
-            # Forward once (reusing validated trial handle when available), then
-            # retry ONLY backward() if ±probe_h clipped a boundary.
-            expected = None if self.allow_topology_change else active_sig
+            # Ordinary captures may retry with a shorter numerical probe.
+            # The persistent pullback has no probes and must keep its plan.
+            expected = active_sig if persistent or not self.allow_topology_change else None
             for attempt in range(4):
                 try:
                     opt.zero_grad(set_to_none=True)
@@ -190,17 +220,19 @@ class TrustRegionAdam:
                         expected_signature=expected,
                         mesh_dtype=self.mesh_dtype,
                         pre_captured=cached_cap,
-                        retain_handle=self.require_same_mesh_layout,
+                        retain_handle=check_layout,
                     )
                     current_cap = meta.handle
                     loss = loss_fn(verts, faces, meta)
                     loss_val = float(loss.detach().cpu().item())
+                    if not math.isfinite(loss_val):
+                        raise FloatingPointError("nonfinite loss at the current parameters")
                     loss.backward()
                     break
                 except _RECOVERABLE_CAD_ERRORS:
-                    cached_cap = None
-                    if attempt == 3:
+                    if persistent or attempt == 3:
                         raise
+                    cached_cap = None
                     probe_h *= 0.25
 
             cached_cap = None
@@ -216,9 +248,18 @@ class TrustRegionAdam:
             grad = theta.grad
             grad_norm = float(grad.norm().item()) if grad is not None else 0.0
 
+            if persistent:
+                final_cap = current_cap
+                if any(p.grad is not None and not torch.isfinite(p.grad).all()
+                       for p in (theta, *extra_tensors)):
+                    raise FloatingPointError("nonfinite gradient at the current parameters")
+
             if loss_val < best_loss:
                 best_loss = loss_val
                 best_theta = theta.detach().clone()
+                if persistent:
+                    best_cap = current_cap
+                    best_extras = tuple(p.detach().clone() for p in extra_tensors)
 
             if loss_val < tol:
                 history.append(
@@ -245,41 +286,53 @@ class TrustRegionAdam:
 
             backtracks = 0
             layout_rejections = 0
-            accepted_cap: Optional[_dcad.CaptureHandle] = None
+            loss_rejections = 0
+            accepted_cap = None
             for _ in range(self.max_backtracks):
                 try:
-                    trial_expected = None if self.allow_topology_change else active_sig
-                    trial_cap = self.program.capture(
-                        theta,
-                        circle_segments=self.circle_segments,
-                        height_segments=self.height_segments,
-                        expected_signature=trial_expected,
-                        retain_for_grad=True,
-                    )
-                    if self.require_same_mesh_layout and not current_cap.same_mesh_layout(trial_cap):
-                        layout_rejections += 1
+                    trial_expected = active_sig if persistent or not self.allow_topology_change else None
+                    if persistent:
+                        trial_cap = current_cap.trial(theta.detach().cpu().tolist())
+                    else:
+                        trial_cap = self.program.capture(
+                            theta,
+                            circle_segments=self.circle_segments,
+                            height_segments=self.height_segments,
+                            expected_signature=trial_expected,
+                            retain_for_grad=True,
+                        )
+                    if check_layout and not current_cap.same_mesh_layout(trial_cap):
                         raise _MeshLayoutChanged
-                    # Optional loss-blowup guard without discarding trial_cap.
-                    if self.max_loss_ratio is not None and loss_val > 0.0:
+                    guard_loss = self.max_loss_ratio is not None and loss_val > 0.0
+                    if persistent or guard_loss:
                         with torch.no_grad():
                             tv, tf, tmeta = self.program.forward(
                                 theta,
                                 circle_segments=self.circle_segments,
                                 height_segments=self.height_segments,
+                                expected_signature=trial_expected,
                                 mesh_dtype=self.mesh_dtype,
+                                retain_handle=persistent,
                                 pre_captured=trial_cap,
                             )
                             trial_loss = float(loss_fn(tv, tf, tmeta).detach().cpu().item())
-                        if not (trial_loss <= self.max_loss_ratio * loss_val + 1e-12):
-                            raise _dcad.CadBuildError(
-                                f"trial loss {trial_loss:.3e} exceeded {self.max_loss_ratio}x {loss_val:.3e}"
-                            )
+                        if not math.isfinite(trial_loss) or (
+                            guard_loss and not (trial_loss <= self.max_loss_ratio * loss_val + 1e-12)
+                        ):
+                            raise _TrialLossRejected
                         if trial_loss < best_loss:
                             best_loss = trial_loss
                             best_theta = theta.detach().clone()
+                            if persistent:
+                                best_cap = trial_cap
+                                best_extras = tuple(p.detach().clone() for p in extra_tensors)
                     accepted_cap = trial_cap
                     break
-                except (*_RECOVERABLE_CAD_ERRORS, _MeshLayoutChanged):
+                except (*_RECOVERABLE_CAD_ERRORS, _MeshLayoutChanged, _TrialLossRejected) as err:
+                    if isinstance(err, (_MeshLayoutChanged, _dcad.TopologyChangedError)):
+                        layout_rejections += 1
+                    elif isinstance(err, _TrialLossRejected):
+                        loss_rejections += 1
                     backtracks += 1
                     total_backtracks += 1
                     with torch.no_grad():
@@ -301,7 +354,13 @@ class TrustRegionAdam:
                 # Step was shortened; restore Adam state so moments don't reflect the rejected full step.
                 _restore_adam_state(opt, adam_snap)
 
-            cached_cap = accepted_cap
+            if persistent:
+                # An exhausted search must reuse the unmodified parent next
+                # time, even when a fresh mesh would have the same signature.
+                final_cap = current_cap if accepted_cap is None else accepted_cap
+                cached_cap = final_cap
+            else:
+                cached_cap = accepted_cap
             history.append(
                 StepRecord(
                     step=step,
@@ -311,6 +370,8 @@ class TrustRegionAdam:
                     topology_changed=topo_changed,
                     backtracks=backtracks,
                     layout_rejections=layout_rejections,
+                    loss_rejections=loss_rejections,
+                    trial_accepted=accepted_cap is not None,
                     forward_ms=meta.build_ms + meta.capture_ms,
                     backward_ms=meta.backward_timing_ms.get("total_ms", 0.0),
                 )
@@ -323,4 +384,7 @@ class TrustRegionAdam:
             history=history,
             topology_transitions=topo_transitions,
             total_backtracks=total_backtracks,
+            final_capture=final_cap,
+            best_capture=best_cap,
+            best_extras=best_extras,
         )

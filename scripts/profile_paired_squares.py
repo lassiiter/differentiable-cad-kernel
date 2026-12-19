@@ -14,14 +14,15 @@ from validate_paired_squares import cases, model
 from validate_roof_cuts import model as one_cut
 
 
-def run(output, mixed):
+def run(output, mixed, bores):
     x = list(cases(False))[-1]
     rows = []
     for n in (24, 48):
-        if mixed:
+        if mixed or bores:
+            disk = "both" if bores else 0
             for reverse in (False, True):
-                rows.append(dict(cuts=2, disk=0, reverse=reverse,
-                                 **profile(x, n, partial(model, disk=0, reverse=reverse))))
+                rows.append(dict(cuts=2, disk=disk, reverse=reverse,
+                                 **profile(x, n, partial(model, disk=disk, reverse=reverse))))
             continue
         rows.append(dict(cuts=1, **profile(x[:8]+x[-2:], n, lambda y: one_cut(y, False))))
         rows.append(dict(cuts=2, **profile(x, n, model)))
@@ -34,6 +35,8 @@ def run(output, mixed):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
-    parser.add_argument("--mixed", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--mixed", action="store_true")
+    mode.add_argument("--bores", action="store_true")
     args = parser.parse_args()
-    run(args.output, args.mixed)
+    run(args.output, args.mixed, args.bores)

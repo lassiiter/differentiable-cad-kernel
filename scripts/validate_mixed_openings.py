@@ -14,15 +14,18 @@ import dcad._dcad
 from validate_paired_squares import cases, check
 
 SEED = 709251
+BORE_SEED = 391627
 
 
-def run(output, reserved):
+def run(output, reserved, bores=False):
+    seed = BORE_SEED if bores else SEED
+    layouts = ("both",) if bores else (0, 1)
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
-                  occt=importlib.metadata.version("cadquery-ocp"), seed=SEED if reserved else None, rows=[])
+                  occt=importlib.metadata.version("cadquery-ocp"), seed=seed if reserved else None, rows=[])
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
-        for i, x in enumerate(cases(reserved, SEED)):
-            for disk, reverse in itertools.product((0, 1), (False, True)):
+        for i, x in enumerate(cases(reserved, seed)):
+            for disk, reverse in itertools.product(layouts, (False, True)):
                 row = dict(id=i, disk=disk, reverse=reverse, x=x, ok=False)
                 try:
                     row["ok"] = check(row, Path(tmp)/"pair.step")
@@ -32,12 +35,13 @@ def run(output, reserved):
                 report["peak_rss_kib"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
                 output.write_text(json.dumps(report, indent=2, allow_nan=False)+"\n")
                 print(i, disk, reverse, row["ok"], row.get("error", ""), flush=True)
-    return len(report["rows"]) == (64 if reserved else 12) and all(r["ok"] for r in report["rows"])
+    return len(report["rows"]) == len(layouts)*(32 if reserved else 6) and all(r["ok"] for r in report["rows"])
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
     parser.add_argument("--reserved", action="store_true")
+    parser.add_argument("--bores", action="store_true")
     args = parser.parse_args()
-    raise SystemExit(int(not run(args.output, args.reserved)))
+    raise SystemExit(int(not run(args.output, args.reserved, args.bores)))

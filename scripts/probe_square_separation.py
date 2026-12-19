@@ -82,6 +82,7 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--sweep", action="store_true")
     mode.add_argument("--mixed", action="store_true")
+    mode.add_argument("--bores", action="store_true")
     args = parser.parse_args()
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=[])
@@ -100,6 +101,8 @@ if __name__ == "__main__":
             if name == "diagonal":
                 x[6], x[9] = 2.5, 7.5
             variants = itertools.product((0, 1), (False, True)) if args.mixed else [(None, False)]
+            if args.bores:
+                variants = [("both", False), ("both", True)]
             for disk, reverse in variants:
                 row = probe(x, name, Path(tmp)/"pair.step", disk, reverse)
                 report["rows"].append(row)

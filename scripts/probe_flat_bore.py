@@ -18,6 +18,8 @@ def check(row):
     x = next(cases(False))
     if row["tools"] == "C":
         p = single(x[:8]+x[-2:], True)
+    elif row["tools"] == "CC":
+        p = model(x, reverse=row["reverse"], disk="both")
     else:
         p = model(x, reverse=row["tools"] == "SC", disk=0)
     t = p.initial_theta(dtype=torch.float64, requires_grad=False)
@@ -34,11 +36,15 @@ def check(row):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
+    parser.add_argument("--bores", action="store_true")
     args = parser.parse_args()
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=[])
-    for tools, height, lift in itertools.product(("C", "CS", "SC"), (1, 2, 4), (-1e-5, 1e-5)):
+    variants = [("CC", False), ("CC", True)] if args.bores else [(s, False) for s in ("C", "CS", "SC")]
+    for (tools, reverse), height, lift in itertools.product(variants, (1, 2, 4), (-1e-5, 1e-5)):
         row = dict(tools=tools, height_segments=height, lift_mm=lift, ok=False)
+        if args.bores:
+            row["reverse"] = reverse
         try:
             row["ok"] = check(row)
         except Exception as exc:
@@ -46,3 +52,5 @@ if __name__ == "__main__":
         report["rows"].append(row)
         args.output.write_text(json.dumps(report, indent=2, allow_nan=False)+"\n")
         print(tools, height, lift, row["ok"], row.get("error", ""), flush=True)
+    if args.bores and not all(row["ok"] for row in report["rows"]):
+        raise SystemExit(1)

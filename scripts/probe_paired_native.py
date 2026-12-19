@@ -9,8 +9,10 @@ import subprocess
 from validate_paired_squares import model
 
 
-def valid(result, mixed):
+def valid(result, mixed, bores):
     stations, rim = (188, 576) if mixed else (376, 384)
+    if bores:
+        stations, rim = 0, 768
     return (result.get("loops") == 2 and result.get("stations") == stations
             and [r["segments"] for r in result["rows"]] == [24, 48]
             and all(r["paired"] and r["same_buffers"] and r["disagree"] == 0
@@ -19,7 +21,7 @@ def valid(result, mixed):
                     for r in result["rows"]))
 
 
-def run(output, binary, mixed):
+def run(output, binary, mixed, bores):
     folder = output.parent
     rows = []
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
@@ -31,7 +33,7 @@ def run(output, binary, mixed):
                 continue
             x = case["x"]
             disk = case.get("disk")
-            if (disk in (0, 1)) != mixed:
+            if (disk in (0, 1)) != mixed or (disk == "both") != bores:
                 raise ValueError("input does not match the selected tool pair")
             p = model(x, case.get("reverse", False), disk=disk)
             try:
@@ -40,7 +42,7 @@ def run(output, binary, mixed):
                 result = json.loads(data.stdout)
             except Exception as exc:
                 result = dict(error=repr(exc)[:400])
-            rows.append(dict(group=group, index=i, result=result, ok=valid(result, mixed)))
+            rows.append(dict(group=group, index=i, result=result, ok=valid(result, mixed, bores)))
             output.write_text(json.dumps(report, indent=2, allow_nan=False)+"\n")
         tested = [r for r in rows if r["group"] == group]
         print(group, sum(r["ok"] for r in tested), "/", len(tested), flush=True)
@@ -53,6 +55,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
     parser.add_argument("--binary", type=Path, default=Path("target/release/examples/inspect_square_pair"))
-    parser.add_argument("--mixed", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--mixed", action="store_true")
+    mode.add_argument("--bores", action="store_true")
     args = parser.parse_args()
-    raise SystemExit(run(args.output, args.binary, args.mixed))
+    raise SystemExit(run(args.output, args.binary, args.mixed, args.bores))

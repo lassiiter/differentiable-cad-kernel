@@ -47,7 +47,7 @@ def model(x, reverse=False, shallow=False, *, disk=None):
     for i, start in enumerate((8, 5) if reverse else (5, 8)):
         a, b, r = p[start:start+3]
         height = 9 if shallow and i else 30
-        if disk == (start-5)//3:
+        if disk == "both" or disk == (start-5)//3:
             tool = m.cylinder(r, height).translate(a, b, -5)
         else:
             tool = m.cube(2*r, 2*r, height).translate(a-r, b-r, -5)
@@ -60,8 +60,8 @@ def reference(x, disk=None):
     def single(xyr, circle=False):
         return moments([*x[:5], *xyr, *x[-2:]], circle)
 
-    (a, u) = single(x[5:8], disk == 0)
-    (b, v) = single(x[8:11], disk == 1)
+    (a, u) = single(x[5:8], disk in (0, "both"))
+    (b, v) = single(x[8:11], disk in (1, "both"))
     full, center = single([0., 0., 0.])
     volume = a+b-full
     return volume, (a*u+b*v-full*center)/volume

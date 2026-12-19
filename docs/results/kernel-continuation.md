@@ -3,43 +3,39 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.46 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.47 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 46](bore-web.md), verified kernel `1b5c82af`,
-candidate `fcd50719`, baseline `1e67d9eb`. The 56 clear pairs
-passed STEP placement, 112 native volume gradient checks and
-5,264 signed edits. Exact mode refused all four tangencies and
-56 unresolved overlaps before capture and STEP. Seed 821493
-exposed 28 permutations on two programs. The repair passed
-that set and the new confirmation with seed 967213. Retain
-both as regression data. Rust passed 1,165 with four ignored.
-Python passed 368 with five GPU skips. See [commands](bore-web.md#reproduction)
-and [suites](bore-web/suites.json). Run
-`python scripts/check_bore_web.py docs/results/bore-web`.
+[Round 47](joined-bores.md), experimental kernel `06b27b0b`,
+final reader `972e0cb5`, baseline `6cc21576`. Behind the
+`joined-bore-study` feature, 112 overlapping cuts passed STEP
+and 672 local bore directions passed complex step, extended
+differences and adjoints. This constructor is separate from
+exact mode. Do not remove the refusal yet. Of 112 ordered
+programs, only 32 passed the combined ordinary differences
+and layout tests. See [commands](joined-bores.md#cost-and-reproduction)
+and [suites](joined-bores/suites.json). Run
+`python scripts/check_joined_bores.py docs/results/joined-bores`.
 
 ## Next milestone
 
-1. Build [one opening from overlapping bores](../kernel-targets.md#a-joined-opening-from-two-overlapping-bores).
-   Start at g = −0.01 mm with the analytic circle intersection.
-   Run `cargo run --release --locked -p vcad-kernel --example inspect_bore_web`.
-   Use the [junction reference](../../scripts/probe_bore_junctions.py)
-   for endpoints, exposed arc lengths and center of mass.
-   Reuse each of the four shared junction vertices on a single
-   cap wire and both walls. Avoid separate chord and generator
-   splitting. Keep the refusal until the full result is certified.
-2. Use the [isolated sampling study](bore-web.md#sampling-a-joined-opening)
-   and `python scripts/probe_arc_motion.py /tmp/arc.json`.
-   Check the range and sag of any station rule. Preserve angular
-   coordinates, their derivative with respect to both tools,
-   the pose, and the transpose in the reverse pass. The normal
-   two-sided tests lose accuracy near contact. Keep their failures
-   visible alongside complex step and higher precision checks.
-   Reserve seed 364877 for a committed joined-opening candidate.
+1. Stabilize the [joined cap triangulation](../kernel-targets.md#joined-cap-correspondence).
+   Start with plain stock at g = −0.00001 mm. Decrease the
+   first radius by 0.000001 mm. Cap 4 replaces 39 triangles.
+   All 272 changed edits preserve the nearest vertex IDs.
+   Design a deterministic, visibility-checked partition for
+   a convex outside loop and a nonconvex two-arc opening.
+   Retain the exact wire and prove orientation on each strip.
+2. Integrate the two-tool material map with forward and
+   reverse synthesis, pose, split normals and frozen replay.
+   All 608 ordinary two-sided misses remain visible next
+   to extended precision checks. Keep the exact refusal until
+   full geometry, motion and compatibility gates are met.
+   Reserve seed 364877 for a committed integrated candidate.
 3. Track explicit material correspondence for more general
    surfaces and Boolean features. The line prism flag relies
    on intact plane order and origin motion. Do not infer it
@@ -61,6 +57,10 @@ and [suites](bore-web/suites.json). Run
 
 ## Earlier results
 
+- [Round 46](bore-web.md), kernel `1b5c82af`, protected
+  56 separate bore pairs through 5,264 signed edits and
+  112 native volume gradient checks. It refused four
+  tangencies and 56 unresolved overlaps before capture and STEP.
 - [Round 45](blend-contact.md), kernel `315cb3ae`, protected
   exact mode from two straight trim chords, corrected native
   velocities on nearby rims and passed 1,440 signed edits.

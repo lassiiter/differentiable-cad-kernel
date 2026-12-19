@@ -1,0 +1,97 @@
+{
+  "kernel": "06b27b0b3cbd7a750328403814faf921d094a233",
+  "reader": "972e0cb54f023506f7f3d6e3463103535f0baf97",
+  "extension": "python/dcad/_dcad.abi3.so",
+  "sha256": "a17f2ab732868e57756db52d18679d043a4c71ca2ba6161208ba6da9abd53768",
+  "baseline": "6cc21576a06df7e6db9ba5b6538b70b16ee2b630",
+  "series": {
+    "before": {
+      "example_source": "bd8701c015998e4d93dcc14bc8aafae0465f171c",
+      "checkout": "6cc21576a06df7e6db9ba5b6538b70b16ee2b630",
+      "sha256": "078b2d447fe1c637e2ddd16fbc0709d7160b3db56d95f484f1cf5b11f3774d4e",
+      "rows": 232,
+      "passed": 232
+    },
+    "first": {
+      "example_source": "bd8701c015998e4d93dcc14bc8aafae0465f171c",
+      "checkout": "09e140dac4f0c1300f3c1d260c1116698af10d03",
+      "sha256": "694f9344b89ca199e12bb30040888a1b641fccab4ed661f458d95e4a81219819",
+      "rows": 232,
+      "passed": 204
+    },
+    "guard": {
+      "example_source": "8fd6dec0fd6fe0cd0dace5bf1c3b9f86f90d5235",
+      "checkout": "bd8701c015998e4d93dcc14bc8aafae0465f171c",
+      "sha256": "c9ad20fe19ba9098dd9ede21de4df7eacd0d6cb97cad5555f347fa8de419810a",
+      "rows": 232,
+      "passed": 232
+    },
+    "geometry": {
+      "example_source": "8fd6dec0fd6fe0cd0dace5bf1c3b9f86f90d5235",
+      "checkout": "bd8701c015998e4d93dcc14bc8aafae0465f171c",
+      "sha256": "9645246957bdf3d0236dcda065b5bea9fa686024d75597f9843853a6a0d6f0f8",
+      "rows": 232,
+      "passed": 232
+    },
+    "static": {
+      "example_source": "06b27b0b3cbd7a750328403814faf921d094a233",
+      "checkout": "06b27b0b3cbd7a750328403814faf921d094a233",
+      "sha256": "b983c807af6331f2203ed083ef840afeb747f60100cf384fa139f0b0ceac4a02",
+      "rows": 232,
+      "passed": 232
+    },
+    "motion": {
+      "example_source": "06b27b0b3cbd7a750328403814faf921d094a233",
+      "checkout": "06b27b0b3cbd7a750328403814faf921d094a233",
+      "sha256": "b983c807af6331f2203ed083ef840afeb747f60100cf384fa139f0b0ceac4a02",
+      "rows": 112,
+      "passed": 112
+    },
+    "fresh": {
+      "example_source": "6ada8682c9813f768f7d65eb5d5894fc60ee858a",
+      "checkout": "6ada8682c9813f768f7d65eb5d5894fc60ee858a",
+      "sha256": "cebe9d746eddedf1865f606864d0f0e3897e42f6b414d5cd985c0a0947f21a82",
+      "rows": 112,
+      "passed": 32
+    },
+    "layout": {
+      "example_source": "972e0cb54f023506f7f3d6e3463103535f0baf97",
+      "checkout": "972e0cb54f023506f7f3d6e3463103535f0baf97",
+      "sha256": "328122f567fd1c4da5d9962b83a86cca7493da853d48c16fcf0751bb38c48f2b",
+      "rows": 112,
+      "passed": 112
+    }
+  },
+  "repeat": {
+    "default_sha256": "14cdada316cc6a3eb384e7fdfdbce06c48262bcf885d8085e123160dd1f57ebe",
+    "feature_sha256": "328122f567fd1c4da5d9962b83a86cca7493da853d48c16fcf0751bb38c48f2b",
+    "checks": [
+      "Repeated exactly except times and build identifiers guard 232",
+      "Repeated exactly except times and build identifiers static 232",
+      "Repeated exactly except times and build identifiers motion 112",
+      "Repeated exactly except times and build identifiers fresh 112"
+    ],
+    "layout_identical": true
+  },
+  "rust": {
+    "passed": 1165,
+    "failed": 0,
+    "ignored": 4,
+    "ignored_names": [
+      "tests::diag_porkchop_boundary_edges",
+      "tests::diag_porkchop_fillet_trace",
+      "occt_void_reference_files",
+      "flywheel_hits_target_inertia_with_less_mass"
+    ]
+  },
+  "python": [
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required",
+    "368 passed, 5 skipped in 52.74s"
+  ],
+  "focused": "17 passed in 2.91s",
+  "feature": "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+}

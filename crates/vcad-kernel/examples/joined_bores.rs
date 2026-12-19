@@ -23,8 +23,11 @@ mod gradients;
 #[cfg(feature = "joined-bore-study")]
 #[path = "joined_bores/placement.rs"]
 mod placement;
+#[cfg(feature = "joined-bore-study")]
+#[path = "joined_bores/stock.rs"]
+mod stock;
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 struct Case {
     scope: String,
     x: [f64; 12],
@@ -48,6 +51,9 @@ struct Case {
     #[cfg(feature = "joined-bore-study")]
     #[serde(default)]
     placement: Option<[f64; 5]>,
+    #[cfg(feature = "joined-bore-study")]
+    #[serde(default)]
+    dimensions: Option<[f64; 4]>,
 }
 
 impl Case {
@@ -82,6 +88,10 @@ impl Case {
     }
 
     fn measure(&self) -> Value {
+        #[cfg(feature = "joined-bore-study")]
+        if let Some(edited) = self.dimensions {
+            return stock::measure(self, edited);
+        }
         #[cfg(feature = "joined-bore-study")]
         if let Some(edited) = self.gradient {
             if let Some(pose) = self.placement {

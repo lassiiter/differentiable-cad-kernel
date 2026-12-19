@@ -4,8 +4,10 @@
 
 mod motion;
 mod placement;
+mod stock;
 pub use motion::{Evaluation, Fields};
 pub use placement::{Parameters, Placed, Placement};
+pub use stock::{Rounds, Stock, StockInputs, StockPlan, StockProgram, StockState};
 
 use crate::{BooleanOp, Solid};
 use std::collections::{HashMap, HashSet};

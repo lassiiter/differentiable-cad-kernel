@@ -68,6 +68,15 @@ impl Plan<'_> {
         source: &'a Evaluation<'a>,
         x: Parameters,
     ) -> Result<Placed<'a>, Refusal> {
+        self.place_with(source, x, |_, p| p)
+    }
+
+    pub(super) fn place_with<'a>(
+        &'a self,
+        source: &'a Evaluation<'a>,
+        x: Parameters,
+        local: impl Fn(usize, Point3) -> Point3,
+    ) -> Result<Placed<'a>, Refusal> {
         self.validate(source, x.tools)?;
         if !x.pose.finite() {
             return Err(Refusal::Context);
@@ -93,6 +102,7 @@ impl Plan<'_> {
             .iter()
             .zip(mesh.vertices.chunks_exact_mut(3))
         {
+            let p = local(positions.len(), p);
             let q = if self.program.angles == pose.angles && self.program.shift == pose.shift {
                 p
             } else {

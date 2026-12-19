@@ -249,13 +249,21 @@ def test_square_and_disk_preserve_both_openings(reverse, vertical):
 
 
 @pytest.mark.parametrize("reverse", [False, True])
-@pytest.mark.parametrize("vertical", [False, True])
-def test_two_bores_preserve_radius_and_center_gradients(reverse, vertical):
+@pytest.mark.parametrize("direction", ["vertical", "horizontal", "rising", "falling"])
+def test_two_bores_preserve_radius_and_center_gradients(reverse, direction):
     m = dc.Model()
     radii = m.param("left", 1.25), m.param("right", 1.5)
-    d = m.param("separation", 5.)
+    diagonal = direction in ("rising", "falling")
+    d = m.param("separation", 2.85 if diagonal else 5.)
     stock = m.bicubic_block(12, 10, 8, [0.]*4)
-    centers = [(6., 2.5), (6., 2.5+d)] if vertical else [(3., 5.), (3.+d, 5.)]
+    if diagonal:
+        delta = d * math.sqrt(.5)
+        sign = 1 if direction == "rising" else -1
+        centers = [(5., 5.-sign), (5.+delta, 5.-sign+sign*delta)]
+    elif direction == "vertical":
+        centers = [(6., 2.5), (6., 2.5+d)]
+    else:
+        centers = [(3., 5.), (3.+d, 5.)]
     for i in ((1, 0) if reverse else (0, 1)):
         stock = stock.difference(m.cylinder(radii[i], 30).translate(*centers[i], -5))
     p = m.compile(stock.rotate(23., -5., 17.))
@@ -271,6 +279,6 @@ def test_two_bores_preserve_radius_and_center_gradients(reverse, vertical):
     torch.testing.assert_close(grad, t.new_tensor([-20*math.pi, -24*math.pi, 0.]),
                                rtol=5e-5, atol=1e-9)
     for fn in (meta.handle.evaluate_frozen_f64_bytes, meta.handle.evaluate_frozen_normals_f64_bytes):
-        for separation in (2.75, 2.5):
+        for separation in (2.750005, 2.75, 2.5):
             with pytest.raises(dc.CadBuildError, match="uncertified"):
                 fn([1.25, 1.5, separation])

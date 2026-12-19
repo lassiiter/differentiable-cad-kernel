@@ -17,10 +17,10 @@ pub(super) fn separated(
     frame: &Frame,
     stock: &BRepSolid,
     host: &Block,
-    base: LoopId,
-    rim: LoopId,
+    [base, rim]: [LoopId; 2],
     low: [f64; 3],
     high: [f64; 3],
+    cylinder: Option<&Bore>,
 ) -> Option<()> {
     let t = &stock.topology;
     let wall = t
@@ -55,6 +55,10 @@ pub(super) fn separated(
                 return None;
             }
         }
+    }
+    if let Some(tool) = cylinder {
+        let distance = (tool.center[0] - center[0]).hypot(tool.center[1] - center[1]);
+        return (distance > c.radius + tool.surface.radius + CLEAR).then_some(());
     }
     (0..2)
         .any(|i| low[i] > center[i] + c.radius + CLEAR || high[i] < center[i] - c.radius - CLEAR)

@@ -381,15 +381,20 @@ mod tests {
 
     #[test]
     fn mixed_through_cuts_keep_the_first_rim_and_periodic_seam() {
-        check_circular_openings(false);
+        check_circular_openings(false, [[3., 5.], [8., 4.]]);
     }
 
     #[test]
     fn two_bores_keep_independent_periodic_seams() {
-        check_circular_openings(true);
+        check_circular_openings(true, [[3., 5.], [8., 4.]]);
     }
 
-    fn check_circular_openings(two_bores: bool) {
+    #[test]
+    fn diagonal_bores_share_both_rims_through_zero_lift() {
+        check_circular_openings(true, [[4.7, 3.7], [7.3, 6.3]]);
+    }
+
+    fn check_circular_openings(two_bores: bool, centers: [[f64; 2]; 2]) {
         let c = Expr::constant;
         let p = Expr::param;
         for left_first in [true, false] {
@@ -416,8 +421,8 @@ mod tests {
                 });
                 nodes.push(NodeOp::Translate {
                     target: stock + 1,
-                    x: c(if left { 3. } else { 8. }),
-                    y: c(if left { 5. } else { 4. }),
+                    x: c(centers[usize::from(!left)][0]),
+                    y: c(centers[usize::from(!left)][1]),
                     z: c(-5.),
                 });
                 nodes.push(NodeOp::Difference {

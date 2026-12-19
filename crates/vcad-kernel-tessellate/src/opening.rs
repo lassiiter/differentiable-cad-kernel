@@ -323,6 +323,7 @@ pub(super) fn opening_grid(
     // allocate a common grid line in the gap. It belongs to both
     // strips, which traverse its intervals in opposite directions.
     let mut separator = None;
+    let mut overlap = None;
     if let [[l, r, b, t], [x, y, u, v]] = boxes.as_slice() {
         if l < y && x < r && b < v && u < t {
             let mut best = None;
@@ -335,22 +336,50 @@ pub(super) fn opening_grid(
                     }
                 }
             }
-            let (axis, i, lo, hi) = best?;
-            // A quantized material coordinate stays fixed under
-            // local edits, just like the other grid lines. A moving
-            // midpoint would require a new velocity recipe.
-            let unit = 2f64.powi((hi - lo).log2().floor() as i32 - 2);
-            let mid = ((lo + hi) * 0.5 / unit).round() * unit;
-            if !(lo < mid && mid < hi) {
-                return None;
+            // Avoid squeezing a grid line into a vanishing projected
+            // gap when the disks are well separated diagonally. Extend
+            // the diagonal layout by one radial station scale.
+            let across = best.is_none_or(|(axis, _, lo, hi)| {
+                let [a, b] = [trims[0].0, trims[1].0];
+                let j = 1 - axis;
+                let span = |v: [f64; 4], k: usize| v[k + 2] - v[k];
+                let delta = (a[j] + a[j + 2] - b[j] - b[j + 2]).abs();
+                delta > span(a, j).max(span(b, j))
+                    && hi - lo < 2. * span(a, axis).min(span(b, axis)) / trims[0].1.len() as f64
+            });
+            if across && trims.iter().all(|r| r.2) && trims[0].1.len() == trims[1].1.len() {
+                // Each axis has an earlier and a later center. Extend
+                // the outside ends if one grid interval contains the
+                // other. This keeps the union boundary in eight runs,
+                // including zero-length runs for coincident sides.
+                let mut lengths = [0usize; 2];
+                for (axis, length) in lengths.iter_mut().enumerate() {
+                    let center = |i: usize| trims[i].0[axis] + trims[i].0[axis + 2];
+                    let i = usize::from(center(0) > center(1));
+                    let j = 2 * axis;
+                    boxes[i][j] = boxes[i][j].min(boxes[1 - i][j]);
+                    boxes[1 - i][j + 1] = boxes[i][j + 1].max(boxes[1 - i][j + 1]);
+                    *length = (boxes[i][j + 1] - boxes[1 - i][j]) as usize;
+                }
+                overlap = Some(lengths);
+            } else {
+                let (axis, i, lo, hi) = best?;
+                // A quantized material coordinate stays fixed under
+                // local edits, just like the other grid lines. A moving
+                // midpoint would require a new velocity recipe.
+                let unit = 2f64.powi((hi - lo).log2().floor() as i32 - 2);
+                let mid = ((lo + hi) * 0.5 / unit).round() * unit;
+                if !(lo < mid && mid < hi) {
+                    return None;
+                }
+                let k = (index(mid).round() as u32).clamp(1, n - 1);
+                let j = 2 * axis;
+                boxes[i][j] = boxes[i][j].min(k - 1);
+                boxes[i][j + 1] = k;
+                boxes[1 - i][j] = k;
+                boxes[1 - i][j + 1] = boxes[1 - i][j + 1].max(k + 1);
+                separator = Some((axis, k, mid));
             }
-            let k = (index(mid).round() as u32).clamp(1, n - 1);
-            let j = 2 * axis;
-            boxes[i][j] = boxes[i][j].min(k - 1);
-            boxes[i][j + 1] = k;
-            boxes[1 - i][j] = k;
-            boxes[1 - i][j + 1] = boxes[1 - i][j + 1].max(k + 1);
-            separator = Some((axis, k, mid));
         }
     }
     let mut points = Vec::new();
@@ -470,7 +499,10 @@ pub(super) fn opening_grid(
         );
         kept = points.len();
     }
-    for (([x, y, r, s], trim, circular), [left, right, bottom, top]) in trims.into_iter().zip(boxes)
+    let first = kept;
+    let mut runs: [[Vec<usize>; 4]; 2] = Default::default();
+    for (h, (([x, y, r, s], trim, circular), [left, right, bottom, top])) in
+        trims.into_iter().zip(boxes.iter().copied()).enumerate()
     {
         let m = trim.len() / 4;
         for (p, w) in trim {
@@ -499,6 +531,10 @@ pub(super) fn opening_grid(
                 };
                 map[(4 + x + y * (n + 1)) as usize]
             };
+            if overlap.is_some() {
+                runs[h][side] = (0..=count).map(|i| outer(i) as usize).collect();
+                continue;
+            }
             let inner = |j: usize| (kept + (side * m + j) % (4 * m)) as u32;
             if circular {
                 // Each box edge sees the corresponding support point.
@@ -543,6 +579,12 @@ pub(super) fn opening_grid(
             }
         }
         kept += 4 * m;
+    }
+    if let Some(lengths) = overlap {
+        for [a, b, c] in diagonal_pair(&points, first, (kept - first) / 8, runs, lengths)? {
+            let tri = if reversed { [a, c, b] } else { [a, b, c] };
+            mesh.indices.extend(tri.map(|i| i as u32));
+        }
     }
     if let Some((p, w)) = samples {
         p.extend(points);
@@ -612,6 +654,96 @@ fn mixed_base(p: &[Point3]) -> Option<Vec<[usize; 3]>> {
     Some(triangles)
 }
 
+// In a frame where the first center is southwest of the second,
+// each disk has two full outside runs and two runs ending at the
+// reentrant corners of the union of the two windows. On the base the
+// windows coincide and those shorter runs have zero length.
+fn diagonal_pair(
+    points: &[Point3],
+    first: usize,
+    m: usize,
+    mut runs: [[Vec<usize>; 4]; 2],
+    overlap: [usize; 2],
+) -> Option<Vec<[usize; 3]>> {
+    let u = (points[1] - points[0]).normalize();
+    let v = (points[3] - points[0]).normalize();
+    let normal = u.cross(v);
+    let positive = |[a, b, c]: [usize; 3]| {
+        (points[b] - points[a])
+            .cross(points[c] - points[a])
+            .dot(normal)
+            > 0.
+    };
+    let rim = |h: usize, i: usize| first + 4 * m * h + i % (4 * m);
+    let d =
+        (points[rim(1, 0)] - points[rim(0, 0)]) + (points[rim(1, 2 * m)] - points[rim(0, 2 * m)]);
+    let axes = [u, v, -u, -v];
+    let shift = (0..4).find(|&s| d.dot(axes[s]) > 0. && d.dot(axes[(s + 1) % 4]) > 0.)?;
+    for (h, ring) in runs.iter_mut().enumerate() {
+        let turn = shift + 2 * h;
+        let end = &mut ring[(turn + 1) % 4];
+        end.truncate(end.len().checked_sub(overlap[(turn + 1) % 2])?);
+        let start = &mut ring[(turn + 2) % 4];
+        start.drain(..overlap[turn % 2]);
+    }
+    // Split the facing arcs at the station closest to the line
+    // of centers in projection. The two passes share this edge.
+    let axis = u * d.dot(u) + v * d.dot(v);
+    let start = (shift + 1) * m;
+    let k = (0..=m).max_by(|&i, &j| {
+        let dot = |t| (points[rim(0, start + t)] - points[rim(0, start)]).dot(axis);
+        dot(i).total_cmp(&dot(j))
+    })?;
+    let mut tris = Vec::new();
+    for h in 0..2 {
+        let turn = shift + 2 * h;
+        let side = |i: usize| &runs[h][(turn + i) % 4];
+        let a = |i| rim(h, turn * m + i);
+        for i in 0..4 {
+            for edge in side(i).windows(2) {
+                tris.push([edge[0], edge[1], a(i * m)]);
+            }
+            if i != 1 {
+                let corner = *side(i).last()?;
+                for j in i * m..(i + 1) * m {
+                    tris.push([corner, a(j + 1), a(j)]);
+                }
+            }
+        }
+        let b = |i| rim(1 - h, (turn + 2) * m + i);
+        let corner = *side(1).last()?;
+        if runs[1 - h][turn % 4].first() != Some(&corner) {
+            return None;
+        }
+        let start = tris.len();
+        // Widen or narrow the strip until both remaining arc
+        // fans are visible from the grid corner. Prefer fixed
+        // fractions to metric ties on symmetric layouts.
+        let limit = k.min(m - k);
+        for count in [m / 5, m / 8, m / 4, m / 3, 0].into_iter().chain(0..=limit) {
+            let count = count.min(limit);
+            tris.truncate(start);
+            for j in 0..count {
+                let i = m + k;
+                let (l, r) = (a(i - j), b(i + j));
+                let (x, y) = (a(i - j - 1), b(i + j + 1));
+                tris.extend([[x, y, r], [x, r, l]]);
+            }
+            tris.push([corner, b(m + k + count), a(m + k - count)]);
+            for j in m..m + k - count {
+                tris.push([corner, a(j + 1), a(j)]);
+            }
+            for j in m + k + count..2 * m {
+                tris.push([corner, b(j + 1), b(j)]);
+            }
+            if tris[start..].iter().copied().all(positive) {
+                break;
+            }
+        }
+    }
+    tris.iter().copied().all(positive).then_some(tris)
+}
+
 // Connect two sampled circles with a strip between their facing
 // quadrants. Work in the separating frame. Fixed station fractions
 // keep connectivity independent of small translations and radii.
@@ -624,8 +756,15 @@ fn circular_base(p: &[Point3]) -> Option<Vec<[usize; 3]>> {
         (p[rim(1, (i + 3) * m)] - p[rim(0, (i + 1) * m)]).dot(axis)
     };
     let shift = (0..4).max_by(|&i, &j| gap(i).total_cmp(&gap(j)))?;
-    if gap(shift) <= 0. {
-        return None;
+    let axis = (p[(shift + 2) % 4] - p[(shift + 1) % 4]).normalize();
+    let diameter = |h| (p[rim(h, 0)] - p[rim(h, 2 * m)]).norm();
+    let delta = (p[rim(1, 0)] - p[rim(0, 0)]) + (p[rim(1, 2 * m)] - p[rim(0, 2 * m)]);
+    if gap(shift) <= 0.
+        || (gap(shift) < diameter(0).min(diameter(1)) / (2 * m) as f64
+            && delta.dot(axis).abs() > diameter(0).max(diameter(1)))
+    {
+        let runs = std::array::from_fn(|_| std::array::from_fn(|i| vec![i, (i + 1) % 4]));
+        return diagonal_pair(p, 4, m, runs, [1, 1]);
     }
     let normal = (p[1] - p[0]).cross(p[3] - p[0]);
     let positive = |[a, b, c]: [usize; 3]| (p[b] - p[a]).cross(p[c] - p[a]).dot(normal) > 0.;

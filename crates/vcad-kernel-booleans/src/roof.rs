@@ -191,6 +191,7 @@ impl Frame {
         host: &Block,
         low: [f64; 3],
         high: [f64; 3],
+        cylinder: Option<&bore::Bore>,
     ) -> Option<()> {
         let t = &stock.topology;
         let &[base] = t.faces[host.bottom].inner_loops.as_slice() else {
@@ -200,7 +201,7 @@ impl Frame {
             return None;
         };
         if t.trim_stations.is_empty() {
-            return bore::separated(self, stock, host, base, rim, low, high);
+            return bore::separated(self, stock, host, [base, rim], low, high, cylinder);
         }
         if t.loop_len(base) != 4 || t.loop_len(rim) != 4 * N {
             return None;
@@ -347,10 +348,9 @@ pub(crate) fn through_cut(stock: &BRepSolid, tool: &BRepSolid, op: BooleanOp) ->
         return None;
     }
     if !f.inner_loops.is_empty() {
-        // The two cutters are prisms along the same axis. Strict
-        // separation of their projected rectangles certifies that
-        // neither the old trims nor any old wall can be crossed.
-        frame.separated(stock, roof, &host, low, high)?;
+        // Both prisms run along the stock normal. Certify the entire
+        // projected footprints independently of chord sampling.
+        frame.separated(stock, roof, &host, low, high, bore.as_ref())?;
     }
     // Convex hull bounds prove clearance throughout the patch. On the
     // perimeter require the existing four straight edges to be exact.

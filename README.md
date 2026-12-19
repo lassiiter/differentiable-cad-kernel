@@ -85,7 +85,9 @@ The [optional joined-opening API](docs/results/joined-api.md#using-the-feature)
 supports an unplaced box or a rotated and translated part. Use
 `program.capture_joined` with the study extension, then pass the
 handle to PyTorch or the solver and export STEP from the accepted
-handle. Ordinary exact capture still refuses these intersections.
+handle. For a volume loss, [program.joined_volume](docs/results/joined-volume.md#using-the-feature)
+differentiates the continuous solid directly. Ordinary exact capture
+still refuses these intersections.
 
 ## Fitting a loss that uses mesh indices
 

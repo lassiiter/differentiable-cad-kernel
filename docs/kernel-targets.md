@@ -1,4 +1,4 @@
-# Kernel development targets v1.60
+# Kernel development targets v1.61
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -111,6 +111,8 @@ Version 1.59 records the [reserved overlaps](results/joined-reserved.md)
 and defines an explicit optional graph capture interface.
 Version 1.60 records [placement subsets](results/joined-api.md)
 and sets the first solid volume gradient gate.
+Version 1.61 records [continuous volume](results/joined-volume.md)
+and a STEP trim failure on perpendicular cross-drills.
 
 ## What counts as success
 
@@ -1486,6 +1488,53 @@ runtime with warmup and at least five repeats, and the
 unchanged mesh errors. Keep the boundary, STEP, web and
 solver controls. Do not infer support for arbitrary solids,
 centroid or inertia derivatives from this gate.
+
+As a controlled downstream check use the fully rounded stock
+on the two ordered 1.875° development programs. Fix every
+other parameter. Compute a target volume from independent
+OCCT cuts with outer radius 1.40 mm. Starting at 1.25 mm,
+use at most eight scalar Newton updates bounded to [1.05,
+1.55] mm, stopping below 1e−9 mm³ residual. Compare the
+continuous and mesh losses at both resolutions on identical
+material plans. Require radius error below 1e−4 mm and
+reimport all fitted STEP files. Report any disagreement
+between volume loss and actual fitted dimensions.
+
+### Perpendicular hole through round stock
+
+Screen a common nonparallel curved intersection using ordinary
+exact dcad. Use a vertical cylinder of radius 5 mm and height
+16 mm with an X-directed through-drill of radius 1.5 mm,
+centered at height 8 mm and Y offsets 0, 0.35, 1.5 and 3.4 mm.
+Extend the drill from −7 to 7 mm. Include a separated control
+at offset 7 mm. Try direct STEP and capture separately at 24
+and 48 circle segments. Test both an independent OCCT cut and
+a one-dimensional integral of the removed volume. Require one
+valid solid, planar and cylindrical supports with trims within
+1e−6 mm at 17 fractions, relative volume error below 1e−8,
+and mesh volume error below 1%. Count refusals as missing
+coverage. Flag any apparent success on wrong geometry.
+Record OCCT reference residuals separately. The old test of
+a decrease in mesh volume cannot establish the target.
+
+The [initial screen](results/joined-volume.md#perpendicular-drilling-screen)
+shows off-support LINE edges on all four intersecting STEP
+exports. Trace shared edges from intersection and splitting
+through STEP reconstruction. Distinguish coarse topology
+samples from the emitted trim model. Require a supported
+curve to follow both cylinders through its interior. Test
+both support equations, continuity, seam use, vertex sharing
+and the two branches of the analytic intersection. Keep the
+original gates, separated control and prior trim controls.
+Do not fit a curve through arbitrary triples of mesh vertices.
+
+First reproduce the four failures and add negative offsets,
+a reversed tool direction, near internal tangency and separated
+cases. Retain both direct and handle STEP checks, ordinary
+exact fidelity and refusal counts. Validate edits and derivatives
+separately before claiming differentiable coverage. If curve
+construction cannot be certified, prevent silent successes
+without disabling unrelated valid intersections.
 
 ### Polygon extrusion and cap closure
 

@@ -1,0 +1,44 @@
+{
+  "joined-integrated": {
+    "sha256": "85e7a96c5e61bc4f338803fb3bab6672d68781b86f2069b1ddcb3464b19490e3",
+    "24": {
+      "states": 464,
+      "max_rel": 0.001673617070324318,
+      "slopes": 6844,
+      "max_abs": 2.242930646873795,
+      "misses_abs": 1972,
+      "misses_one_percent": {
+        "all/3": 116
+      }
+    },
+    "48": {
+      "states": 464,
+      "max_rel": 0.0003953635669471378,
+      "slopes": 6844,
+      "max_abs": 0.5630347440571981,
+      "misses_abs": 1972,
+      "misses_one_percent": {}
+    }
+  },
+  "joined-reserved": {
+    "sha256": "e872181453f71d9fee043e01949f2d9acaf8aae717aecbab8fd900b48f5b9a23",
+    "24": {
+      "states": 128,
+      "max_rel": 0.0016720594573496061,
+      "slopes": 1888,
+      "max_abs": 2.242930646873866,
+      "misses_abs": 544,
+      "misses_one_percent": {
+        "all/3": 32
+      }
+    },
+    "48": {
+      "states": 128,
+      "max_rel": 0.0003931410914331801,
+      "slopes": 1888,
+      "max_abs": 0.5630347440572265,
+      "misses_abs": 544,
+      "misses_one_percent": {}
+    }
+  }
+}

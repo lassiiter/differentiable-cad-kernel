@@ -3,33 +3,37 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.60 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.61 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 60](joined-api.md), code `b9ba0bbc` on `6f250304`,
-added optional `CompiledProgram.capture_joined` and admitted
-all 128 placement variants with 3,136 matching columns.
-All 128 fitted STEP solids passed. The default extension is
-restored. See the [commands](joined-api.md#reproduction)
-and [manifest](joined-api/suites.json). Run
-`python scripts/check_joined_api.py docs/results/joined-api`.
+[Round 61](joined-volume.md), code `b434e382` on `85caa8a0`,
+added continuous volume and its native gradient to the
+optional joined handle. All 17,464 direction checks passed.
+The ordinary mesh contract is unchanged. Read the
+[commands](joined-volume.md#reproduction), [manifest](joined-volume/suites.json)
+and [transverse drilling screen](joined-volume.md#perpendicular-drilling-screen).
+Run `python scripts/check_joined_volume.py docs/results/joined-volume`.
+Default extension restored. The default test suite passed
+in isolation after a timing miss under concurrent load.
 
 ## Next milestone
 
-1. [Continuous volume gradients](../kernel-targets.md#continuous-solid-volume-gradients).
-   Quantify the signed mesh slope bias first. Use the actual
-   accepted geometry, preserve the mesh contract and check
-   the derivative through graph expressions. See
-   `crates/dcad-core/src/joined.rs`, the stock plan and
-   `scripts/validate_bore_web.py`.
-2. Both joined cohorts are regression data now. Keep the
-   ordinary difference misses, 116 development and 32 reserved
-   coarse radius slope misses, and 32 fresh development mesh
-   switches visible. Recheck opt-in and default builds.
+1. [Perpendicular drilling through round stock](../kernel-targets.md#perpendicular-hole-through-round-stock).
+   Reproduce the four silent STEP accuracy failures with
+   `scripts/probe_cross_drill.py`. All four passed validity,
+   but LINE trims between cylindrical supports deviate by
+   up to 0.000978 mm. Trace the SSI, cylinder band splitting
+   and STEP edge reconstruction. Keep the separated control,
+   both resolutions and the new negative-offset and direction
+   checks. Distinguish exact refusal from a correct export.
+2. Keep the optional joined measurements and mesh slopes
+   separate. The initial and reserved cohorts are regression
+   data. Coarse slope bias, ordinary near-contact misses and
+   the 32 fresh mesh switches remain open.
 3. Track explicit material correspondence for more general
    surfaces and Boolean features. The line prism flag relies
    on intact plane order and origin motion. Do not infer it
@@ -51,6 +55,8 @@ and [manifest](joined-api/suites.json). Run
 
 ## Earlier results
 
+- [Round 60](joined-api.md), code `b9ba0bbc`, admitted
+  all 128 placement variants and matched 3,136 columns.
 - [Round 59](joined-reserved.md), frozen candidate `439b926d`,
   passed 128 height fits and 3,776 native direction checks.
 - [Round 58](joined-integrated.md), driver `ad945580`, passed

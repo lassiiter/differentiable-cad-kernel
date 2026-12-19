@@ -1,0 +1,74 @@
+{
+  "candidate": "b434e382c5dfb087b30095f07b1525d1c771694f",
+  "baseline": "85caa8a0c7dc5f6e53f662b014c3431c5a6b98cc",
+  "driver": {
+    "revision": "b434e382c5dfb087b30095f07b1525d1c771694f",
+    "extension": "955f9145716334d7a15b9da92c570e36ef1915d7007ad0254959d83c4104ef87",
+    "torch": "2.16.0+cpu",
+    "driver": "6e62c70050f81ebc08595da4bf30a278f93e15dd7069e0464a8006c5df2a87ca",
+    "cadquery": "2.8.0",
+    "numpy": "2.5.5"
+  },
+  "previous_extension": "06fd5ade0b8dc000492b470dbb503270bd92361731955e021f66c1d2b8450770",
+  "default_sha256": "15d52cef9f19e31d557e762e4cd3f30f362bcf91b911751e762536964cdd8515",
+  "default_rust": {
+    "passed": 1165,
+    "ignored": 4
+  },
+  "study_core": 6,
+  "default_python": [
+    "SKIPPED [1] tests/test_joined_solver.py:11: requires dcad-py/joined-bore-study",
+    "SKIPPED [1] tests/test_joined_torch.py:14: requires dcad-py/joined-bore-study",
+    "SKIPPED [1] tests/test_joined_volume.py:12: requires the joined-bore-study extension",
+    "SKIPPED [8] tests/test_joined_api.py:37: joined-bore-study",
+    "SKIPPED [1] tests/test_joined_api.py:72: joined-bore-study",
+    "SKIPPED [1] tests/test_joined_api.py:104: joined-bore-study",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required",
+    "369 passed, 18 skipped in 46.26s"
+  ],
+  "study_python": [
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required",
+    "392 passed, 5 skipped in 80.33s (0:01:20)"
+  ],
+  "example": [
+    "910.0692859324448 tensor([113.7587, -90.3690], dtype=torch.float64)",
+    "910.0692859324448 910.1062415173946",
+    "113.7586607415556",
+    "[113.7586607415556, -90.36903117754471]"
+  ],
+  "initial_default": [
+    "E       assert 22.853918 < 10.0",
+    "tests/test_gradcheck.py:828: AssertionError",
+    "1 failed, 368 passed, 18 skipped in 109.13s (0:01:49)"
+  ],
+  "workload": [
+    "Sat Dec 19 20:18:28 UTC 2026",
+    "Sat Dec 19 20:25:05 UTC 2026"
+  ],
+  "workers": 4,
+  "threads_per_worker": 1,
+  "focused": "13 passed in 4.78s",
+  "artifacts": {
+    "before.json": "75e7845f8fd64b6ed004dcfdd68ff786d6285bee231a5a25f17e71732f404be1",
+    "cross.json": "c343c7dfacaa28b17bfdf4e1323b090494945ddb7da5e23f979ac9a3151e5d37",
+    "default.json": "6cfe74ac9a2cb7f39f554f611c4788c361bc1cfa7bdc5f6c5135ea41407f5448",
+    "guards.json": "51466f2cf047c153facb893f0d0247d3651df7bc6df4b77ef778fdca5d8ec2dd",
+    "recovery.json": "830acf91016d22d7ebb5b03e6edbd431d58fb385200a475fd84b06d57e26212c",
+    "runs.json.gz": "916fa4596d78e4941b9999df00a8a197131a74e5191871d8ec0ea141d26b7e25",
+    "summary.json": "3326383a1a3dd40874153744d3ea3f9f868cbad5d7935adffb5b074bac5841b7",
+    "time-after.json": "1257676ae9ee9de4aaf9a7806f6608c43728a2fc6c982535051813673d9a34a8",
+    "time-after2.json": "32eaa348398f4986b12dade00bbb5c07fdeb277d1837a7444ae5ae1001c673d0",
+    "time-after3.json": "4460250f9e17131926358f548d58cf325acedcdd2073fc1b9ed7fcf3ec6b1ea8",
+    "time-before.json": "92c93378462070c644ab7f0d04067cda027b4ebc441be7ac8f37047662277812",
+    "time-before2.json": "b44d3cff76168108dd9039a1765ce3f8ddc81b7c1a1ea12f27bc4b5678f93f7a",
+    "time-before3.json": "55317584ae8f7aa2a97510d63f0726ce65e8b05bc97be6fda540db4ea41951be"
+  }
+}

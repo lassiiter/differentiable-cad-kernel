@@ -17,7 +17,7 @@ from validate_box_fillets import mesh
 from validate_drilled_rounds import reference, SCOPES
 
 
-def part(scope, x, shift):
+def part(scope, x, shift, *, variable_shift=False):
     m = dc.Model()
     sx, sy, sz, r, b, u, v, pitch, yaw, b2, u2, v2 = [
         z if scope == "plain" and i == 3 else m.param(f"x{i}", z) for i, z in enumerate(x)
@@ -31,6 +31,8 @@ def part(scope, x, shift):
         stock = stock.fillet(r)
     for radius, a, c in ((b, u, v), (b2, u2, v2)):
         stock = stock.difference(m.cylinder(radius, sz+2., segments=48).translate(a, c, -1.))
+    if variable_shift:
+        shift = [m.param(f"shift{i}", v) for i, v in enumerate(shift)]
     return m.compile(stock.rotate(pitch, 0., 0.).rotate(0., 0., yaw).translate(*shift))
 
 

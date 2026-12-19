@@ -120,3 +120,29 @@ def test_invalid_cotangents_and_ordinary_refusal():
         with pytest.raises(dc.DiffError):
             q.backward_with_normals_bytes(a, b)
     assert q.backward_bytes(v)[0] == [0.]*len(x)
+
+
+def test_directional_and_boundary_on_accepted_solid():
+    p, x = fixture()
+    q = capture(p, x)
+    d = x.new_tensor([.3, -.7, .1, 2.])
+    v, e, f, loops, _ = q.signature.as_tuple()
+    assert v-e+f == 2 and loops == f+2
+    assert q.boundary_report() == dict(paired=True, shells=1, half_edges=2*e, inner=[1, 1],
+                                       reversed_cylinders=2, independent=False)
+    with torch.no_grad():
+        probes = []
+        for sign in (1., -1.):
+            y = x+sign*1e-5*d
+            trial = q.trial(y.tolist(), retain_for_grad=False)
+            assert trial.boundary_report() == q.boundary_report()
+            a, _, b, *_ = forward(p, y, trial)
+            probes.append((a, b))
+    for buf, plus, minus in zip(q.directional_bytes(d.tolist()), *probes, strict=True):
+        rate = torch.frombuffer(bytearray(buf), dtype=x.dtype).view(-1, 3)
+        torch.testing.assert_close(rate, (plus-minus)/2e-5, rtol=0., atol=1e-6)
+    with pytest.raises(dc.DcadError):
+        trial.directional_bytes(d.tolist())
+    for invalid in ([], [0., float("inf"), 0., 0.]):
+        with pytest.raises(dc.DcadError):
+            q.directional_bytes(invalid)

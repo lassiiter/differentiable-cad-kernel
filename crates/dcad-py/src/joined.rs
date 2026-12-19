@@ -194,6 +194,33 @@ impl JoinedHandle {
         self.inner.census().all_analytic()
     }
 
+    /// Inspect the actual B-rep behind this handle, including value-only trials.
+    fn boundary_report<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, pyo3::types::PyDict>> {
+        let b = self.inner.boundary();
+        let d = pyo3::types::PyDict::new(py);
+        d.set_item("paired", b.paired)?;
+        d.set_item("shells", b.shells)?;
+        d.set_item("half_edges", b.half_edges)?;
+        d.set_item("inner", b.inner)?;
+        d.set_item("reversed_cylinders", b.reversed_cylinders)?;
+        d.set_item("independent", b.independent)?;
+        Ok(d)
+    }
+
+    /// Native JVP in the declared parameter order. The two little-endian
+    /// f64 buffers follow the position and split-normal layouts respectively.
+    fn directional_bytes<'py>(
+        &self,
+        py: Python<'py>,
+        direction: Vec<f64>,
+    ) -> PyResult<(Bound<'py, PyBytes>, Bound<'py, PyBytes>)> {
+        let rates = py
+            .allow_threads(|| self.inner.push(&direction))
+            .map_err(error)?;
+        let pack = |v: Vec<Vec3>| bytes(py, v.into_iter().map(|p| vector(p.x, p.y, p.z)));
+        Ok((pack(rates.positions)?, pack(rates.normals)?))
+    }
+
     fn vertices_f64_bytes<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyBytes>> {
         bytes(
             py,

@@ -74,9 +74,25 @@ def fit(row, mode, n, root):
     start = perf_counter()
     q = capture(p, theta(row, base), n)
     build = perf_counter()-start
+    result, stats = solve(row, mode, n, p, q)
+    best = stats["best"]
+    x = best["x"]
+    expected = reference(scope, x, shift)["mm3"]
+    path = root/"best.step"
+    path.write_bytes(result.best_capture.export_step_bytes())
+    shape = geometry(cq.importers.importStep(str(path)).val(), dict(row, x=x, expected=expected))
+    path.unlink()
+    return dict(**stats, step=shape, expected=expected, build=build,
+                peak_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+
+
+def solve(row, mode, n, p, q, *, variable_shift=False):
+    base, shift = row["x"], row["shift"]
     distance, ids = cKDTree(positions(q)).query(points(base, shift))
     require(max(distance) < 1e-7 and len(set(ids)) == len(ids) == 384, row["id"])
     goal, bounds, lr = plan(row, mode)
+    if variable_shift:
+        bounds.extend((v, v) for v in shift)
     target = torch.from_numpy(points(goal, shift))
     slots = torch.from_numpy(ids)
     opt = TrustRegionAdam(p, lr=lr, betas=BETAS, circle_segments=int(n), height_segments=1,
@@ -115,7 +131,7 @@ def fit(row, mode, n, root):
 
     def check(handle, x):
         handle.validate_reuse(p.rust_program, x.tolist(), int(n), 1, True, q.signature)
-        params = physical(row, x)
+        params = physical(row, x[:-3] if variable_shift else x)
         v = positions(handle)[ids]
         error = float(np.max(np.abs(v-points(params, shift))))
         require(error < 1e-7 and all(lo <= a <= hi for a, (lo, hi) in zip(x.tolist(), bounds, strict=True)),
@@ -126,17 +142,10 @@ def fit(row, mode, n, root):
     best = check(result.best_capture, result.best_theta)
     final = check(result.final_capture, result.theta)
     require(abs(best["loss"]-result.best_loss) < 1e-12, "inconsistent best")
-    x = best["x"]
-    expected = reference(scope, x, shift)["mm3"]
-    path = root/"best.step"
-    path.write_bytes(result.best_capture.export_step_bytes())
-    shape = geometry(cq.importers.importStep(str(path)).val(), dict(row, x=x, expected=expected))
-    path.unlink()
-    err = max(abs(a-b) for a, b in zip(goal, x))
-    return dict(goal=goal, best=best, final=final, error=err, reached=err < .001,
-                stopped=history[-1][4] is None, step=shape, expected=expected,
-                history=history, backtracks=result.total_backtracks, build=build, seconds=elapsed,
-                peak_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+    err = max(abs(a-b) for a, b in zip(goal, best["x"], strict=True))
+    return result, dict(goal=goal, best=best, final=final, error=err, reached=err < .001,
+                        stopped=history[-1][4] is None, history=history,
+                        backtracks=result.total_backtracks, seconds=elapsed)
 
 
 def variations():

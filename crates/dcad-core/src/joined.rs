@@ -177,6 +177,16 @@ impl Binding {
     }
 }
 
+/// Structural observations for the joined-opening study.
+pub struct Boundary {
+    pub paired: bool,
+    pub shells: usize,
+    pub half_edges: usize,
+    pub inner: Vec<usize>,
+    pub reversed_cylinders: usize,
+    pub independent: bool,
+}
+
 /// Retains the originating program even when parameters are shared or unused.
 pub struct ProgramCapture {
     binding: Binding,
@@ -199,6 +209,44 @@ impl ProgramCapture {
 
     pub fn census(&self) -> crate::SurfaceCensus {
         crate::SurfaceCensus::from_brep(self.kernel.brep())
+    }
+
+    /// Return shell counts and reciprocal incidence from the accepted
+    /// analytic solid. A topology signature alone does not verify twins.
+    pub fn boundary(&self) -> Boundary {
+        let solid = self.kernel.brep();
+        let t = &solid.topology;
+        let paired = t.half_edges.iter().all(|(id, h)| {
+            h.twin.is_some_and(|other| {
+                let twin = &t.half_edges[other];
+                other != id
+                    && twin.twin == Some(id)
+                    && h.edge.is_some()
+                    && h.edge == twin.edge
+                    && twin.origin == t.half_edge_dest(id)
+            })
+        });
+        Boundary {
+            paired,
+            shells: t.shells.len(),
+            half_edges: t.half_edges.len(),
+            inner: t
+                .faces
+                .values()
+                .map(|face| face.inner_loops.len())
+                .filter(|&n| n > 0)
+                .collect(),
+            reversed_cylinders: t
+                .faces
+                .values()
+                .filter(|face| {
+                    face.orientation == vcad_kernel_topo::Orientation::Reversed
+                        && solid.geometry.surfaces[face.surface_index].surface_type()
+                            == vcad_kernel_geom::SurfaceKind::Cylinder
+                })
+                .count(),
+            independent: t.rounded_bore.is_some() || !t.additional_rounded_bores.is_empty(),
+        }
     }
 
     pub fn parameters(&self) -> &[f64] {

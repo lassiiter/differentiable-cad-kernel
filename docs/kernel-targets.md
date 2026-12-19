@@ -1,4 +1,4 @@
-# Kernel development targets v1.57
+# Kernel development targets v1.58
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -105,6 +105,8 @@ Version 1.56 records the first-order CPU PyTorch results and
 defines optimizer integration and rollback criteria.
 Version 1.57 records controlled recovery and specifies the
 combined evaluation before the reserved joined-opening run.
+Version 1.58 specifies the integrated measurements and separates
+ordinary replay errors from independent derivative checks.
 
 ## What counts as success
 
@@ -1393,6 +1395,23 @@ Retain the harder coupled recovery cases separately. For
 tool motions keep the signed, gap-limited probes, ordinary
 difference misses and independent gradient references.
 Do not infer accuracy near contact from a height fit.
+
+For each accepted state require the analytic centroid within
+1e−6 mm of each OCCT solid. Compare centroidal inertia tensors
+in world axes at unit density to 1e−8 relative Frobenius error
+between reimport and rebuild. Compute volume slopes by reverse
+mode on the actual indexed triangles, using a unit floor for
+relative errors and 1e−6 absolute for rigid motion. Use a mixed
+quadratic loss for the forward/reverse check. Require 1e−7 on
+fields and 1e−6 on native rates, contraction and extended probes.
+Keep both ordinary two-sided errors at 1e−6 as separate outcomes
+for the cosine-law and retained native evaluations. Use the
+existing gap-limited tool steps and 1e−4 and 1e−5 for the stock
+and pose. Compare fresh builds on both signs of the smaller
+first-radius step against trial vertices as sets to 1e−7 mm.
+Track changes of layout separately. Time every phase and record
+per-process high-water memory. Treat concurrent validation
+timings as workload measurements only.
 
 Commit the driver, its gates and the exact candidate before
 drawing seed 364877. Execute the specified 32 overlaps in

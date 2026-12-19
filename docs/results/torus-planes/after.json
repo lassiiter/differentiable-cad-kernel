@@ -1,0 +1,565 @@
+{
+  "revision": "f8baa8bb73f1a04afafb02d5ca15e96145a0c891",
+  "extension_sha256": "49fc1d9d7d9bc5e2116ad333926e691125ee5865a005e5bd16364d2d755a121e",
+  "torch": "2.16.0+cpu",
+  "rows": [
+    {
+      "scale": 0.25,
+      "tilt": 0,
+      "offset": 0,
+      "reverse": false,
+      "control": null,
+      "expected_mm3": 3.0842513753404246,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane"
+    },
+    {
+      "scale": 0.25,
+      "tilt": 1e-05,
+      "offset": 0,
+      "reverse": false,
+      "control": null,
+      "expected_mm3": 3.0842513753404246,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane"
+    },
+    {
+      "scale": 0.25,
+      "tilt": 20,
+      "offset": 0,
+      "reverse": false,
+      "control": null,
+      "expected_mm3": 3.0842513753404246,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane"
+    },
+    {
+      "scale": 0.25,
+      "tilt": 90,
+      "offset": 0,
+      "reverse": false,
+      "control": null,
+      "expected_mm3": 3.0842513753404246,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane"
+    },
+    {
+      "scale": 0.25,
+      "tilt": 0,
+      "offset": -1,
+      "reverse": false,
+      "control": null,
+      "expected_mm3": 1.2059491315754933,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane"
+    },
+    {
+      "scale": 0.25,
+      "tilt": 0,
+      "offset": 1,
+      "reverse": false,
+      "control": null,
+      "expected_mm3": 4.962553619105355,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane"
+    },
+    {
+      "scale": 0.25,
+      "tilt": 20,
+      "offset": -4,
+      "reverse": false,
+      "control": "outside",
+      "expected_mm3": 0.0,
+      "outcome": "volume_match",
+      "triangles": 0,
+      "mesh_mm3": 0.0
+    },
+    {
+      "scale": 0.25,
+      "tilt": 20,
+      "offset": 4,
+      "reverse": false,
+      "control": "contains",
+      "expected_mm3": 6.168502750680849,
+      "outcome": "volume_match",
+      "triangles": 2592,
+      "mesh_mm3": 6.1061221454267764
+    },
+    {
+      "scale": 0.25,
+      "tilt": 0,
+      "offset": 0,
+      "reverse": false,
+      "control": "hole",
+      "expected_mm3": 0.0,
+      "outcome": "volume_match",
+      "triangles": 0,
+      "mesh_mm3": 0.0
+    },
+    {
+      "scale": 0.25,
+      "tilt": 0,
+      "offset": 0,
+      "reverse": true,
+      "control": null,
+      "expected_mm3": 3.0842513753404246,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Plane \u00d7 Torus"
+    },
+    {
+      "scale": 0.25,
+      "tilt": 1e-05,
+      "offset": 0,
+      "reverse": true,
+      "control": null,
+      "expected_mm3": 3.0842513753404246,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Plane \u00d7 Torus"
+    },
+    {
+      "scale": 0.25,
+      "tilt": 20,
+      "offset": 0,
+      "reverse": true,
+      "control": null,
+      "expected_mm3": 3.0842513753404246,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Plane \u00d7 Torus"
+    },
+    {
+      "scale": 0.25,
+      "tilt": 90,
+      "offset": 0,
+      "reverse": true,
+      "control": null,
+      "expected_mm3": 3.0842513753404246,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Plane \u00d7 Torus"
+    },
+    {
+      "scale": 0.25,
+      "tilt": 0,
+      "offset": -1,
+      "reverse": true,
+      "control": null,
+      "expected_mm3": 1.2059491315754933,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Plane \u00d7 Torus"
+    },
+    {
+      "scale": 0.25,
+      "tilt": 0,
+      "offset": 1,
+      "reverse": true,
+      "control": null,
+      "expected_mm3": 4.962553619105355,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Plane \u00d7 Torus"
+    },
+    {
+      "scale": 0.25,
+      "tilt": 20,
+      "offset": -4,
+      "reverse": true,
+      "control": "outside",
+      "expected_mm3": 0.0,
+      "outcome": "volume_match",
+      "triangles": 0,
+      "mesh_mm3": 0.0
+    },
+    {
+      "scale": 0.25,
+      "tilt": 20,
+      "offset": 4,
+      "reverse": true,
+      "control": "contains",
+      "expected_mm3": 6.168502750680849,
+      "outcome": "volume_match",
+      "triangles": 2592,
+      "mesh_mm3": 6.1061221454267764
+    },
+    {
+      "scale": 0.25,
+      "tilt": 0,
+      "offset": 0,
+      "reverse": true,
+      "control": "hole",
+      "expected_mm3": 0.0,
+      "outcome": "volume_match",
+      "triangles": 0,
+      "mesh_mm3": 0.0
+    },
+    {
+      "scale": 1,
+      "tilt": 0,
+      "offset": 0,
+      "reverse": false,
+      "control": null,
+      "expected_mm3": 197.39208802178717,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane"
+    },
+    {
+      "scale": 1,
+      "tilt": 1e-05,
+      "offset": 0,
+      "reverse": false,
+      "control": null,
+      "expected_mm3": 197.39208802178717,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane"
+    },
+    {
+      "scale": 1,
+      "tilt": 20,
+      "offset": 0,
+      "reverse": false,
+      "control": null,
+      "expected_mm3": 197.39208802178717,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane"
+    },
+    {
+      "scale": 1,
+      "tilt": 90,
+      "offset": 0,
+      "reverse": false,
+      "control": null,
+      "expected_mm3": 197.39208802178717,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane"
+    },
+    {
+      "scale": 1,
+      "tilt": 0,
+      "offset": -1,
+      "reverse": false,
+      "control": null,
+      "expected_mm3": 77.18074442083157,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane"
+    },
+    {
+      "scale": 1,
+      "tilt": 0,
+      "offset": 1,
+      "reverse": false,
+      "control": null,
+      "expected_mm3": 317.60343162274273,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane"
+    },
+    {
+      "scale": 1,
+      "tilt": 20,
+      "offset": -4,
+      "reverse": false,
+      "control": "outside",
+      "expected_mm3": 0.0,
+      "outcome": "volume_match",
+      "triangles": 0,
+      "mesh_mm3": 0.0
+    },
+    {
+      "scale": 1,
+      "tilt": 20,
+      "offset": 4,
+      "reverse": false,
+      "control": "contains",
+      "expected_mm3": 394.78417604357435,
+      "outcome": "volume_match",
+      "triangles": 2592,
+      "mesh_mm3": 390.7918173073137
+    },
+    {
+      "scale": 1,
+      "tilt": 0,
+      "offset": 0,
+      "reverse": false,
+      "control": "hole",
+      "expected_mm3": 0.0,
+      "outcome": "volume_match",
+      "triangles": 0,
+      "mesh_mm3": 0.0
+    },
+    {
+      "scale": 1,
+      "tilt": 0,
+      "offset": 0,
+      "reverse": true,
+      "control": null,
+      "expected_mm3": 197.39208802178717,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Plane \u00d7 Torus"
+    },
+    {
+      "scale": 1,
+      "tilt": 1e-05,
+      "offset": 0,
+      "reverse": true,
+      "control": null,
+      "expected_mm3": 197.39208802178717,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Plane \u00d7 Torus"
+    },
+    {
+      "scale": 1,
+      "tilt": 20,
+      "offset": 0,
+      "reverse": true,
+      "control": null,
+      "expected_mm3": 197.39208802178717,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Plane \u00d7 Torus"
+    },
+    {
+      "scale": 1,
+      "tilt": 90,
+      "offset": 0,
+      "reverse": true,
+      "control": null,
+      "expected_mm3": 197.39208802178717,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Plane \u00d7 Torus"
+    },
+    {
+      "scale": 1,
+      "tilt": 0,
+      "offset": -1,
+      "reverse": true,
+      "control": null,
+      "expected_mm3": 77.18074442083157,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Plane \u00d7 Torus"
+    },
+    {
+      "scale": 1,
+      "tilt": 0,
+      "offset": 1,
+      "reverse": true,
+      "control": null,
+      "expected_mm3": 317.60343162274273,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Plane \u00d7 Torus"
+    },
+    {
+      "scale": 1,
+      "tilt": 20,
+      "offset": -4,
+      "reverse": true,
+      "control": "outside",
+      "expected_mm3": 0.0,
+      "outcome": "volume_match",
+      "triangles": 0,
+      "mesh_mm3": 0.0
+    },
+    {
+      "scale": 1,
+      "tilt": 20,
+      "offset": 4,
+      "reverse": true,
+      "control": "contains",
+      "expected_mm3": 394.78417604357435,
+      "outcome": "volume_match",
+      "triangles": 2592,
+      "mesh_mm3": 390.7918173073137
+    },
+    {
+      "scale": 1,
+      "tilt": 0,
+      "offset": 0,
+      "reverse": true,
+      "control": "hole",
+      "expected_mm3": 0.0,
+      "outcome": "volume_match",
+      "triangles": 0,
+      "mesh_mm3": 0.0
+    },
+    {
+      "scale": 10,
+      "tilt": 0,
+      "offset": 0,
+      "reverse": false,
+      "control": null,
+      "expected_mm3": 197392.08802178717,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane"
+    },
+    {
+      "scale": 10,
+      "tilt": 1e-05,
+      "offset": 0,
+      "reverse": false,
+      "control": null,
+      "expected_mm3": 197392.08802178717,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane"
+    },
+    {
+      "scale": 10,
+      "tilt": 20,
+      "offset": 0,
+      "reverse": false,
+      "control": null,
+      "expected_mm3": 197392.08802178717,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane"
+    },
+    {
+      "scale": 10,
+      "tilt": 90,
+      "offset": 0,
+      "reverse": false,
+      "control": null,
+      "expected_mm3": 197392.08802178717,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane"
+    },
+    {
+      "scale": 10,
+      "tilt": 0,
+      "offset": -1,
+      "reverse": false,
+      "control": null,
+      "expected_mm3": 77180.74442083157,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane"
+    },
+    {
+      "scale": 10,
+      "tilt": 0,
+      "offset": 1,
+      "reverse": false,
+      "control": null,
+      "expected_mm3": 317603.43162274273,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Plane"
+    },
+    {
+      "scale": 10,
+      "tilt": 20,
+      "offset": -4,
+      "reverse": false,
+      "control": "outside",
+      "expected_mm3": 0.0,
+      "outcome": "volume_match",
+      "triangles": 0,
+      "mesh_mm3": 0.0
+    },
+    {
+      "scale": 10,
+      "tilt": 20,
+      "offset": 4,
+      "reverse": false,
+      "control": "contains",
+      "expected_mm3": 394784.17604357435,
+      "outcome": "volume_match",
+      "triangles": 2592,
+      "mesh_mm3": 390791.81730731373
+    },
+    {
+      "scale": 10,
+      "tilt": 0,
+      "offset": 0,
+      "reverse": false,
+      "control": "hole",
+      "expected_mm3": 0.0,
+      "outcome": "volume_match",
+      "triangles": 0,
+      "mesh_mm3": 0.0
+    },
+    {
+      "scale": 10,
+      "tilt": 0,
+      "offset": 0,
+      "reverse": true,
+      "control": null,
+      "expected_mm3": 197392.08802178717,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Plane \u00d7 Torus"
+    },
+    {
+      "scale": 10,
+      "tilt": 1e-05,
+      "offset": 0,
+      "reverse": true,
+      "control": null,
+      "expected_mm3": 197392.08802178717,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Plane \u00d7 Torus"
+    },
+    {
+      "scale": 10,
+      "tilt": 20,
+      "offset": 0,
+      "reverse": true,
+      "control": null,
+      "expected_mm3": 197392.08802178717,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Plane \u00d7 Torus"
+    },
+    {
+      "scale": 10,
+      "tilt": 90,
+      "offset": 0,
+      "reverse": true,
+      "control": null,
+      "expected_mm3": 197392.08802178717,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Plane \u00d7 Torus"
+    },
+    {
+      "scale": 10,
+      "tilt": 0,
+      "offset": -1,
+      "reverse": true,
+      "control": null,
+      "expected_mm3": 77180.74442083157,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Plane \u00d7 Torus"
+    },
+    {
+      "scale": 10,
+      "tilt": 0,
+      "offset": 1,
+      "reverse": true,
+      "control": null,
+      "expected_mm3": 317603.43162274273,
+      "outcome": "uncertified",
+      "error": "CAD build failed: node 4 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Plane \u00d7 Torus"
+    },
+    {
+      "scale": 10,
+      "tilt": 20,
+      "offset": -4,
+      "reverse": true,
+      "control": "outside",
+      "expected_mm3": 0.0,
+      "outcome": "volume_match",
+      "triangles": 0,
+      "mesh_mm3": 0.0
+    },
+    {
+      "scale": 10,
+      "tilt": 20,
+      "offset": 4,
+      "reverse": true,
+      "control": "contains",
+      "expected_mm3": 394784.17604357435,
+      "outcome": "volume_match",
+      "triangles": 2592,
+      "mesh_mm3": 390791.81730731373
+    },
+    {
+      "scale": 10,
+      "tilt": 0,
+      "offset": 0,
+      "reverse": true,
+      "control": "hole",
+      "expected_mm3": 0.0,
+      "outcome": "volume_match",
+      "triangles": 0,
+      "mesh_mm3": 0.0
+    }
+  ]
+}

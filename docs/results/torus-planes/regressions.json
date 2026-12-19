@@ -1,0 +1,19 @@
+{
+  "revision": "f8baa8bb73f1a04afafb02d5ca15e96145a0c891",
+  "rust": {
+    "passed": 1119,
+    "failed": 0,
+    "ignored": 4
+  },
+  "python_before": "34 passed, 5 skipped",
+  "python_after": "60 passed, 5 skipped",
+  "revolved": {
+    "before_file": "../revolved-c3ef2c0d.json",
+    "before_sha256": "8dc1d336515d647b1b9862b83081427315e6a4c2bcff2875d0d28df32a4672d1",
+    "after_sha256": "2eb8bdf032acfabe0f0fa15de182711162e31262f5eeb3aff0a1c3567b6f66ca",
+    "only_changed_field": {
+      "extension_sha256": "49fc1d9d7d9bc5e2116ad333926e691125ee5865a005e5bd16364d2d755a121e"
+    },
+    "failures": []
+  }
+}

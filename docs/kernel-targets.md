@@ -1,0 +1,42 @@
+# Kernel development targets v1
+
+Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
+[continuation record](results/kernel-continuation.md). These are proposed
+engineering gates for the first development rounds. They do not establish
+overall parity. Expand the matrix before judging general-purpose coverage.
+Preserve the inputs and results for each version.
+
+## What counts as success
+
+Record attempted, valid, wrong, unsupported, failed and unavailable cases
+per operation. A conservative rejection protects a caller but earns zero
+modeling coverage. A mesh volume check can detect gross failures. It cannot
+establish solid validity, shape fidelity or gradient correctness.
+
+| Area | Scope and first gate | Baseline or open work |
+| --- | --- | --- |
+| Boolean safety | Plane and ring torus, 36 crossings and 18 controls at 0.25×, 1× and 10×. No silently wrong result. Preserve every separated and contained control. | [First development round](results/torus-planes.md) |
+| Solid construction | Start with an axial half-space intersection of a ring torus. Require one valid solid after STEP import, a closed oriented mesh and two correct circular cap boundaries. Check volume within 1e-6 relative and center within 1e-5 mm times scale. | Unsupported. Compare with the circular segment formula and independent Open CASCADE construction. Expand to union, difference, oblique sections and partial trims. |
+| Derivatives | For smooth axial cuts with offset h, require dV/dh = 4πR√(r² − h²) for the retained lower portion. Compare material velocities and reverse products to fresh and frozen differences at two step sizes. Use the existing 1e-6 moving-frame discrepancy gate for unit-scale rigid probes. | Preserve all ten [moving revolutions](results/shallow-cones.md). Establish mesh convergence separately from continuous derivative error. Reject stale captures at topology transitions. |
+| Export and simulation | Keep all 30 geometry cases and 42 derivative rows in the [revolution suite](results/kernel-status.md) within their existing limits. Validate edited and fitted STEP solids, plus consumer loading, mass and joint frames for affected simulation formats. | Extend to composed feature histories and assemblies. |
+| Modeling breadth | Record supported domains for extrusions, revolutions, curved Booleans, fillets, chamfers, offset shells, sweeps, lofts and freeform NURBS. Separate exact, sampled and unsupported paths. | Audit the Rust operation, Python entry point, derivative path and export for each family. The historical [fidelity matrix](boolean-fidelity-matrix.md) describes representation and cannot certify correctness. |
+| Robustness | Require zero silent invalid successes across deterministic stress cases and held-out edits. Include tangencies, coincident geometry, near-degeneracy, small features, thin walls, scale and pose changes. | Record first divergence, topology events and reproducible minimized examples. |
+| Cost | On fixed hardware and thread counts, measure build, tessellation, capture, replay and reverse time and peak memory. Use warm-ups and at least five repeated trials. Investigate median regressions above 10% on unchanged workloads before accepting them. | No performance parity claim. Establish budgets for parameter counts 1, 8, 32 and 128 and increasing feature depth. Compare only matched outputs. |
+| Recovery | Evaluate known dimensions and pose on new mechanical parts, including faithful edits and exports after fitting. | Extend the [controlled recovery experiments](results/occt_inner/README.md). Separate ambiguity and optimization failure from a wrong geometry derivative. |
+
+## Independent evaluation
+
+The development fixtures are public regression cases. Before tuning the next
+construction milestone, freeze a separate generator, criteria and seed. Reserve
+unseen radii, aspect ratios, poses and offsets in the smooth domain. Exclude
+those results from tuning. Report counts, quantiles, worst cases and all
+failures. Once a held-out example informs a fix, move it to regression coverage
+and reserve new cases. Keep performance and derivative measurements separate
+from validity and modeling coverage.
+
+Open CASCADE via CadQuery is available for direct B-rep comparisons. Use
+analytical invariants as a second reference and check integration precision.
+Parasolid, ACIS, C3D, CGAL and Manifold remain unmeasured in this matrix.
+Match representations and workloads before adding results. Record versions,
+sources and licensing limits. Mark published claims and inference separately
+from measurements. No ranking follows from an unavailable comparison.

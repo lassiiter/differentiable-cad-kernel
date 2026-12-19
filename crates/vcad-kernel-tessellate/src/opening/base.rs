@@ -130,3 +130,45 @@ pub(super) fn stabilize(points: &[Point3], m: usize, tris: &mut [Triangle]) {
         }
     }
 }
+
+/// A long diagonal tangent to another hole can put a whole rim segment
+/// inside the f32 rounding envelope. Exchange the longest edge only if
+/// both replacement triangles are safely oriented in the base plane.
+pub(super) fn remove_slivers(p: &[Point3], triangles: &mut [Triangle]) {
+    let n = (p[1] - p[0]).cross(p[3] - p[0]).normalize();
+    let tolerance = 4. * f32::EPSILON as f64 * (p[2] - p[0]).norm();
+    let length = |a: usize, b: usize| (p[b] - p[a]).norm_squared();
+    let safe = |[a, b, c]: Triangle| {
+        let cross = (p[b] - p[a]).cross(p[c] - p[a]).dot(n);
+        let longest_sq = length(a, b).max(length(b, c)).max(length(c, a));
+        // The scale-relative altitude test also catches nearly tangent
+        // triangles before rounding changes sign on a small pose edit.
+        cross > 0. && cross * cross > tolerance * tolerance * longest_sq
+    };
+    for i in 0..triangles.len() {
+        let mut t = triangles[i];
+        if safe(t) {
+            continue;
+        }
+        for _ in 0..2 {
+            if length(t[0], t[1]) >= length(t[1], t[2]).max(length(t[2], t[0])) {
+                break;
+            }
+            t.rotate_left(1);
+        }
+        let [a, b, c] = t;
+        // Only search for a neighbor on demand. A boundary edge
+        // has no reverse and must never be flipped.
+        let Some((j, d)) = triangles.iter().enumerate().find_map(|(j, other)| {
+            let k = (0..3).find(|&k| other[k] == b && other[(k + 1) % 3] == a)?;
+            Some((j, other[(k + 2) % 3]))
+        }) else {
+            continue;
+        };
+        let (l, r) = ([c, a, d], [d, b, c]);
+        if safe(l) && safe(r) {
+            triangles[i] = l;
+            triangles[j] = r;
+        }
+    }
+}

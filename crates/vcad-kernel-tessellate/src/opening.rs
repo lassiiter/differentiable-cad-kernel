@@ -1494,6 +1494,9 @@ pub(super) fn planar(
             }
             tris.extend(ids.chunks_exact(3).map(|t| [t[0], t[1], t[2]]));
             base::stabilize(&points, m, &mut tris);
+            if rings.len() >= 4 {
+                base::remove_slivers(&points, &mut tris);
+            }
         } else if face.inner_loops.len() == 2 {
             tris = if circular {
                 circular_base(&points)?

@@ -703,7 +703,7 @@ pub fn tessellate_solid(brep: &BRepSolid, params: &TessellationParams) -> Triang
     // four boundary edges in the combined mesh instead of two shared ones
     // — the "armpit hole" pattern visible on extruded multi-arc profiles.
     // Weld coincident vertices so the shell is watertight at face seams.
-    let shared = brep.topology.trimmed_patch.is_some() && !interiors.is_empty();
+    let shared = shared_trim_seams(&brep.topology, &interiors);
     weld_face_seams(&mut mesh, &interiors, shared);
 
     // NOTE: we don't run fill_tiny_boundary_loops here because this
@@ -2112,6 +2112,16 @@ fn refill_defective_neighborhoods(mesh: &mut TriangleMesh) {
 /// distinct vertices are dropped (degenerate after weld).
 fn weld_coincident_vertices(mesh: &mut TriangleMesh) {
     weld_face_seams(mesh, &[], false);
+}
+
+// A circular array may outgrow the structured grid. The general
+// trimmed mesher still copies the boundary vertices from the same
+// loops as the walls. Coarse welding can fuse two different rims.
+fn shared_trim_seams(topo: &Topology, interiors: &[std::ops::Range<usize>]) -> bool {
+    topo.trimmed_patch.is_some_and(|id| {
+        !interiors.is_empty()
+            || (topo.trim_stations.is_empty() && topo.faces[id].inner_loops.len() >= 4)
+    })
 }
 
 // Ranges are in merge order. A patch interior cannot participate in
@@ -10701,7 +10711,7 @@ pub fn tessellate_brep_with(brep: &BRepSolid, params: TessellationParams) -> Tri
         mesh.face_ids[pre_face_tris..post_face_tris].fill(face_ordinal);
     }
 
-    let shared = brep.topology.trimmed_patch.is_some() && !interiors.is_empty();
+    let shared = shared_trim_seams(&brep.topology, &interiors);
     weld_face_seams(&mut mesh, &interiors, shared);
     heal_t_junctions(&mut mesh);
     fill_tiny_boundary_loops(&mut mesh, 6, &sphere_vert_keys);

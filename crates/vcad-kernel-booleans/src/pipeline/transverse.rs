@@ -114,6 +114,21 @@ pub(super) fn verify(brep: &BRepSolid, points: &[Point3]) -> Option<[usize; 2]> 
     let t = &brep.topology;
     let mut walls = BTreeMap::new();
     for face in t.faces.values() {
+        // STEP reconstructs shared intersection curves from reciprocal
+        // edges. Unpaired runs would otherwise export as chord chains.
+        for h in t.loop_half_edges(face.outer_loop) {
+            let edge = &t.half_edges[h];
+            let twin = edge.twin?;
+            let other = &t.half_edges[twin];
+            if other.twin != Some(h)
+                || edge.edge.is_none()
+                || edge.edge != other.edge
+                || t.half_edge_dest(h) != other.origin
+                || t.half_edge_dest(twin) != edge.origin
+            {
+                return None;
+            }
+        }
         let idx = face.surface_index;
         let Some(c) = brep.geometry.surfaces[idx]
             .as_any()
@@ -148,8 +163,8 @@ pub(super) fn verify(brep: &BRepSolid, points: &[Point3]) -> Option<[usize; 2]> 
     (ids.len() == points.len() && ids == tool && ids.is_subset(&stock)).then_some(pair)
 }
 
-/// Reserve one cap chord sag outside each extremum so the
-/// partition keeps the same cap vertex through small signed edits.
+/// Leave clearance outside each extremum to stabilize the partition
+/// during small signed edits. Graded caps use the finest local pitch.
 /// Try both branches together before replacing the original wall.
 pub(super) fn split_wall(
     stock: &mut BRepSolid,

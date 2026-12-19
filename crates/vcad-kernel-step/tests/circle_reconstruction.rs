@@ -256,22 +256,24 @@ fn through_hole_reconstructs_full_circles() {
 
 #[test]
 fn transverse_drill_keeps_shared_curved_trims_and_a_straight_seam() {
-    let stock = make_cylinder(5., 16., 48);
-    for (y, sign, spin, radius) in [
-        (0., 1., 0., 1.5),
-        (0.35, -1., 0., 1.5),
-        (1.5, 1., 0., 1.5),
-        (1.5, 1., 0., 1.5 - 5e-6),
-        (1.5, 1., 0., 1.5 + 5e-6),
-        (-1.5, -1., 0., 1.5),
-        (-3.4, -1., 0., 1.5),
-        (0.35, 1., 0.327, 1.5),
+    for (y, sign, spin, radius, scale) in [
+        (0., 1., 0., 1.5, 1.),
+        (0.35, -1., 0., 1.5, 1.),
+        (1.5, 1., 0., 1.5, 1.),
+        (1.5, 1., 0., 1.5 - 5e-6, 1.),
+        (1.5, 1., 0., 1.5 + 5e-6, 1.),
+        (-1.5, -1., 0., 1.5, 1.),
+        (-3.4, -1., 0., 1.5, 1.),
+        (0.35, 1., 0.327, 1.5, 1.),
+        (3.4999, 1., 0., 1.5, 0.25),
+        (-3.4999, -1., 0., 1.5, 0.5),
     ] {
-        let mut tool = make_cylinder(radius, 14., 48);
+        let stock = make_cylinder(5. * scale, 16. * scale, 48);
+        let mut tool = make_cylinder(radius * scale, 14. * scale, 48);
         for t in [
             Transform::rotation_z(spin),
             Transform::rotation_y(sign * std::f64::consts::FRAC_PI_2),
-            Transform::translation(-7. * sign, y, 8.),
+            Transform::translation(-7. * sign * scale, y * scale, 8. * scale),
         ] {
             for (_, v) in &mut tool.topology.vertices {
                 v.point = t.apply_point(&v.point);
@@ -281,7 +283,17 @@ fn transverse_drill_keeps_shared_curved_trims_and_a_straight_seam() {
             }
         }
         let cut = boolean_op(&stock, &tool, BooleanOp::Difference, 48).unwrap();
-        let data = vcad_kernel_step::write_step_to_buffer_checked(cut.as_brep().unwrap()).unwrap();
+        let brep = cut.as_brep().unwrap();
+        // No orphan chord chains, even when local samples are closer
+        // than the coarse weld tolerance on a small stock.
+        assert!(brep.topology.transverse_drill.is_some());
+        for face in brep.topology.faces.values() {
+            for h in brep.topology.loop_half_edges(face.outer_loop) {
+                let other = brep.topology.half_edges[h].twin.unwrap();
+                assert_eq!(brep.topology.half_edges[other].twin, Some(h));
+            }
+        }
+        let data = vcad_kernel_step::write_step_to_buffer_checked(brep).unwrap();
         let text = String::from_utf8(data).unwrap();
         // Only the drill seam is straight. Each opening has three
         // shared trim arcs and four oblique stock partitions, including

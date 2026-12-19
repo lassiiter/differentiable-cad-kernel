@@ -564,11 +564,17 @@ pub fn sew_faces(
     reverse_b: bool,
     tolerance: f64,
 ) -> BRepSolid {
-    sew_split_faces(a, faces_a, b, faces_b, reverse_b, tolerance, false)
+    sew_split_faces(a, faces_a, b, faces_b, reverse_b, tolerance, RimRepair::General)
 }
 
-/// Splitting a contour invalidates its chart. The caller still knows
-/// whether the original stock was a partial turn.
+/// The caller knows how the original rims were sampled, even
+/// after splitting invalidates the input chart.
+pub(crate) enum RimRepair {
+    General,
+    Sector,
+    TransverseDrill,
+}
+
 pub(crate) fn sew_split_faces(
     a: &BRepSolid,
     faces_a: &[FaceId],
@@ -576,7 +582,7 @@ pub(crate) fn sew_split_faces(
     faces_b: &[FaceId],
     reverse_b: bool,
     tolerance: f64,
-    sector_stock: bool,
+    repair_mode: RimRepair,
 ) -> BRepSolid {
     let mut topo = Topology::new();
     let mut geom = GeometryStore::new();
@@ -668,7 +674,13 @@ pub(crate) fn sew_split_faces(
     merge_nearby_vertices(&mut topo, tolerance);
 
     // Repair topology issues after merges
-    if reverse_b && sector_stock {
+    if matches!(repair_mode, RimRepair::TransverseDrill) {
+        // Both sides use identical intersection samples. The reversed
+        // drill still traverses each rim in the same direction as
+        // the stock until pair_cut_rims reorients it. Coarse welding
+        // of those temporarily open edges can erase distinct stations.
+        repair::repair_topology_fine(&mut topo, tolerance);
+    } else if reverse_b && matches!(repair_mode, RimRepair::Sector) {
         let mut candidate = topo.clone();
         if crate::sector::close_cut(&mut candidate, &geom, tolerance) {
             topo = candidate;

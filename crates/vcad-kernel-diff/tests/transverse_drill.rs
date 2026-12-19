@@ -16,7 +16,15 @@ fn cut(offset: f64, spin: f64) -> Solid {
 
 #[test]
 fn radius_keeps_both_branches_at_their_material_angles() {
-    for (y, spin, count) in [(0., 0., 176), (-3.4, 19., 178), (3.49, 0., 176)] {
+    // The base grid has 88 stations per branch. Spinning adds one
+    // seam sample. Local refinement adds 16 and 40 stations at the
+    // two smallest clearances. Check derivatives at every station.
+    for (y, spin, count) in [
+        (0., 0., 176),
+        (-3.4, 19., 178),
+        (3.49, 0., 208),
+        (3.4999, 0., 256),
+    ] {
         let body = cut(y, spin);
         let b = body.as_brep().unwrap();
         let [_, drill] = b.topology.transverse_drill.expect("verified crossing");

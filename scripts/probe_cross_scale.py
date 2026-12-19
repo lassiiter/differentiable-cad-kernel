@@ -1,4 +1,4 @@
-"""Screen cap seam crossings after uniform scaling of both cylinders."""
+"""Screen cap seam crossings or thin walls after uniformly scaling both cylinders."""
 
 import argparse
 from itertools import product
@@ -17,11 +17,12 @@ from validate_cross_drill import topology
 
 def trial(row, folder):
     k, direction, side = row["scale"], row["direction"], row["side"]
+    offset = side*row.get("offset_magnitude", 1.5)
     m = dc.Model()
     r = m.param("radius", 1.5*k)
     stock = m.cylinder(5*k, 16*k, segments=48)
     tool = m.cylinder(r, 14*k, segments=48).rotate(0., direction*90., 0.)
-    p = m.compile(stock-tool.translate(-7*k*direction, side*1.5*k, 8*k))
+    p = m.compile(stock-tool.translate(-7*k*direction, offset*k, 8*k))
     t = p.initial_theta(dtype=torch.float64, requires_grad=True)
 
     def sample(u):
@@ -32,10 +33,13 @@ def trial(row, folder):
     handle = meta.handle
     row["mesh"] = measure(v.detach(), f, normals.detach(), attrs)
     row["seeding"] = handle.analytical_seeding_stats()
-    expected = exact(1.5*side)[0]*k**3
+    if "offset_magnitude" in row:
+        from probe_cross_wall import hits
+        row["section"] = hits(v/k, f, side, 0.)
+    expected = exact(offset)[0]*k**3
     row["mesh_error"] = abs(row["mesh"]["signed_mm3"]/expected-1.)
     grad, = torch.autograd.grad(volume(v, f), t)
-    row["slope_error"] = abs(grad.item()/(slope(1.5*side, 1.5)*k*k)-1.)
+    row["slope_error"] = abs(grad.item()/(slope(offset, 1.5)*k*k)-1.)
     dv = vectors(handle.forward_velocities_bytes(0))
     row["probes"] = []
     for h in (1e-6*k, 5e-6*k):
@@ -76,11 +80,14 @@ def trial(row, folder):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
+    parser.add_argument("--thin", action="store_true", help="use a 0.0001 mm clearance before scaling")
     args = parser.parse_args()
     result = dict(**header(), rows=[])
     with tempfile.TemporaryDirectory() as tmp:
         for scale, sign, side in product((.25, .5, 2., 4.), (1, -1), (1, -1)):
             row = dict(scale=scale, direction=sign, side=side, ok=False)
+            if args.thin:
+                row["offset_magnitude"] = 3.4999
             try:
                 trial(row, Path(tmp))
             except Exception as exc:

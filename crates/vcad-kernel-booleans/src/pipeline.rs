@@ -2814,11 +2814,24 @@ pub(crate) fn brep_boolean(
         &keep_b,
         reverse_b,
         1e-6,
-        solid_a.topology.partial_turn.is_some(),
+        if drill.is_some() {
+            sew::RimRepair::TransverseDrill
+        } else if solid_a.topology.partial_turn.is_some() {
+            sew::RimRepair::Sector
+        } else {
+            sew::RimRepair::General
+        },
     );
 
     if let Some(samples) = drill {
         result.topology.transverse_drill = transverse::verify(&result, &samples);
+        if matches!(ssi_mode, ssi::SsiMode::Exact) && result.topology.transverse_drill.is_none() {
+            return Err(ssi::SsiError::Uncertified {
+                a: SurfaceKind::Cylinder,
+                b: SurfaceKind::Cylinder,
+            }
+            .into());
+        }
     }
 
     // A crossing the clip mis-traced shows as a crack in the sewn shell.

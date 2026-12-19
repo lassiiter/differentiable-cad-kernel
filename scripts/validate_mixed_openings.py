@@ -17,7 +17,7 @@ SEED = 709251
 BORE_SEED = 391627
 
 
-def run(output, reserved, bores=False, generator=cases, seed=None):
+def run(output, reserved, bores=False, generator=cases, seed=None, evaluate=check):
     if seed is None:
         seed = BORE_SEED if bores else SEED
     layouts = ("both",) if bores else (0, 1)
@@ -29,7 +29,7 @@ def run(output, reserved, bores=False, generator=cases, seed=None):
             for disk, reverse in itertools.product(layouts, (False, True)):
                 row = dict(id=i, disk=disk, reverse=reverse, x=x, ok=False)
                 try:
-                    row["ok"] = check(row, Path(tmp)/"pair.step")
+                    row["ok"] = evaluate(row, Path(tmp)/"pair.step")
                 except Exception as exc:
                     row["error"] = repr(exc)[:500]
                 report["rows"].append(row)

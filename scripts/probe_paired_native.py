@@ -21,12 +21,12 @@ def valid(result, mixed, bores):
                     for r in result["rows"]))
 
 
-def run(output, binary, mixed, bores):
+def run(output, binary, mixed, bores, *, spacing=True):
     folder = output.parent
     rows = []
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   sha256=hashlib.sha256(binary.read_bytes()).hexdigest(), rows=rows)
-    for group in ("dev", "reserved", "spacing"):
+    for group in (("dev", "reserved", "spacing") if spacing else ("dev", "reserved")):
         cases = json.loads((folder/(group+".json")).read_text())["rows"]
         for i, case in enumerate(cases):
             if group == "spacing" and "step_error" in case:

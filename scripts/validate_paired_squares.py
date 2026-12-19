@@ -67,11 +67,11 @@ def reference(x, disk=None):
     return volume, (a*u+b*v-full*center)/volume
 
 
-def check(row, path):
+def check(row, path, *, edit=.2, inspect=None):
     x = row["x"]
     disk = row.get("disk")
     p = model(x, row["reverse"], disk=disk)
-    for key, delta in (("step", 0.), ("edit", .2)):
+    for key, delta in (("step", 0.), ("edit", edit)):
         y = x.copy()
         y[7 if row["reverse"] else 10] += delta
         step = p.export_step(y, path)
@@ -92,6 +92,8 @@ def check(row, path):
     def sample(u, count=24):
         v, f, n, attr, _, meta = p.forward_with_normals(
             u, circle_segments=count, mesh_dtype=torch.float64, retain_handle=True)
+        if inspect is not None:
+            inspect(u, count, v, f, n, attr, meta)
         if u is t:
             attrs[count] = attr
             a, b, c = v[f.long()].unbind(1)

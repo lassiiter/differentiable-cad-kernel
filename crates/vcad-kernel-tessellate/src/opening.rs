@@ -39,6 +39,14 @@ pub(super) fn edge_uv(side: usize, i: usize, n: usize) -> Point2 {
     }
 }
 
+pub(super) fn outer_index(base: usize, n: usize, side: usize, i: usize) -> usize {
+    match i {
+        0 => side,
+        k if k == n => (side + 1) % 4,
+        k => base + side * (n - 1) + k - 1,
+    }
+}
+
 /// The outer corners occupy slots 0..4 and the inset grid is already
 /// complete. Append shared samples in side order. Connect corresponding
 /// intervals without choosing a diagonal from the current geometry.
@@ -54,11 +62,7 @@ pub(super) fn outer_band(
         for i in 1..n {
             sample(edge_uv(side, i, n));
         }
-        let outer = |i| match i {
-            0 => side,
-            k if k == n => (side + 1) % 4,
-            k => base + side * (n - 1) + k - 1,
-        };
+        let outer = |i| outer_index(base, n, side, i);
         if rails == n {
             // Preserve both the diagonal and triangle order on matched rows.
             for i in 0..n {
@@ -82,6 +86,70 @@ pub(super) fn outer_band(
             }
         }
     }
+}
+
+/// Triangulate between two ordered rows of a graph mesh. Every step
+/// advances exactly one row, so a monotone path uses every boundary
+/// interval once. Minimize the sum of squared bridge lengths among
+/// paths with positive chart area both before and after f32 storage.
+/// Only ordinary meshes can change their connectivity this way.
+pub(super) fn bridge(
+    points: &[Point3],
+    outer: &[usize],
+    inner: &[usize],
+) -> Option<Vec<[usize; 3]>> {
+    let axis = (points[1] - points[0]).cross(points[3] - points[0]);
+    let rounded = |i: usize| {
+        let p = points[i];
+        Point3::new(p.x as f32 as f64, p.y as f32 as f64, p.z as f32 as f64)
+    };
+    let valid = |a: usize, b: usize, c: usize| {
+        (points[b] - points[a])
+            .cross(points[c] - points[a])
+            .dot(axis)
+            > 0.
+            && (rounded(b) - rounded(a))
+                .cross(rounded(c) - rounded(a))
+                .dot(axis)
+                > 0.
+    };
+    let mut step = vec![false; outer.len() * inner.len()];
+    let mut cost = vec![f64::INFINITY; inner.len()];
+    for (i, &a) in outer.iter().enumerate() {
+        for (j, &b) in inner.iter().enumerate() {
+            if i == 0 && j == 0 {
+                cost[j] = 0.;
+                continue;
+            }
+            let from_outer = i > 0 && valid(outer[i - 1], a, b);
+            let from_inner = j > 0 && valid(a, b, inner[j - 1]);
+            let x = if from_outer { cost[j] } else { f64::INFINITY };
+            let y = if from_inner {
+                cost[j - 1]
+            } else {
+                f64::INFINITY
+            };
+            step[i * inner.len() + j] = x <= y;
+            cost[j] = x.min(y) + (points[a] - points[b]).norm_squared();
+        }
+    }
+    let (mut i, mut j) = (outer.len() - 1, inner.len() - 1);
+    if !cost[j].is_finite() {
+        return None;
+    }
+    let mut triangles = Vec::with_capacity(i + j);
+    while i + j > 0 {
+        let (a, b) = (outer[i], inner[j]);
+        if step[i * inner.len() + j] {
+            i -= 1;
+            triangles.push([outer[i], a, b]);
+        } else {
+            j -= 1;
+            triangles.push([a, b, inner[j]]);
+        }
+    }
+    triangles.reverse();
+    Some(triangles)
 }
 
 // Select a fixed material band, so small edits do not move grid
@@ -192,6 +260,12 @@ pub(super) fn opening_grid(
     let (bottom, top) = interval(y, s)?;
     let mut points = Vec::new();
     let mut coords = Vec::new();
+    // A single small gap must not squeeze the grid against the
+    // other three sides. In ordinary precision reserve half of each
+    // gap, capped at the regular pad. Captures keep a fixed chart.
+    let pad = 1. / ((n + 2) as f64).powi(2);
+    let adaptive = shared && samples.is_none() && inset < pad;
+    let margins = adaptive.then(|| [x, y, 1. - r, 1. - s].map(|g| (g * 0.5).min(pad)));
     let mut mesh = padded_grid(
         surface,
         n + 2,
@@ -199,6 +273,7 @@ pub(super) fn opening_grid(
         Some(&mut points),
         Some(&mut coords),
         inset,
+        margins,
     );
     let mut map = vec![0u32; points.len()];
     let mut kept = 0;
@@ -278,8 +353,9 @@ pub(super) fn opening_grid(
         points.push(p);
         coords.push(w);
     }
-    // Merge each pair of ordered rails by fraction, with fixed tie
-    // breaking. No length or normal comparisons change the diagonals.
+    // Use fixed fractions for every captured strip and for roomy
+    // sides. On a tight side the endpoints of a grid interval can
+    // overhang the rim. Rounding can reverse a long diagonal there.
     for side in 0..4 {
         let count = if side % 2 == 0 {
             right - left
@@ -296,6 +372,15 @@ pub(super) fn opening_grid(
             map[(4 + x + y * (n + 1)) as usize]
         };
         let inner = |j: usize| (kept + (side * m + j) % (4 * m)) as u32;
+        if adaptive && [y, 1. - r, 1. - s, x][side] <= 2. * pad {
+            let row: Vec<_> = (0..=count).map(|i| outer(i) as usize).collect();
+            let rim: Vec<_> = (0..=m).map(|j| inner(j) as usize).collect();
+            for [a, b, c] in bridge(&points, &row, &rim)? {
+                let tri = if reversed { [a, c, b] } else { [a, b, c] };
+                mesh.indices.extend(tri.map(|i| i as u32));
+            }
+            continue;
+        }
         let (mut i, mut j) = (0, 0);
         while i < count || j < m {
             let a = outer(i);

@@ -85,6 +85,12 @@ pub(super) fn rings(
         2 => Point2::new(1., 1.),
         _ => Point2::new(0., 1.),
     };
+    // A fresh f32 grid can split the available clearance equally.
+    let pad = if shared && samples.is_none() && elliptic {
+        (gap * 0.5).min(1. / ((n + 2) as f64).powi(2))
+    } else {
+        pad
+    };
     let inset = |w: Point2| Point2::new(pad + (1. - 2. * pad) * w.x, pad + (1. - 2. * pad) * w.y);
     let start = angle(o, inset(corner(0)));
     let phase = |q| {
@@ -187,6 +193,7 @@ pub(super) fn rings(
             tight && i % steps == steps / 2 && (outer - inner).norm() < NARROW
         })
         .collect();
+    let adaptive = tight && samples.is_none();
     let mut next = 4;
     for j in 0..=last {
         let t = j as f64 / (last as f64 + 0.5);
@@ -196,6 +203,14 @@ pub(super) fn rings(
             if j > 0 && single[i] {
                 continue;
             }
+            // Advance the whole first row by half a radial step.
+            // Using the same fraction on a single-node ray avoids a
+            // dent in this row that an outer edge might span.
+            let t = if adaptive && j == 0 {
+                0.5 / (last as f64 + 0.5)
+            } else {
+                t
+            };
             add(outer + (inner - outer) * t, None);
             nodes[i].push(next);
             next += 1;
@@ -233,7 +248,14 @@ pub(super) fn rings(
         }
     }
     let mut base = next;
-    if shared {
+    if adaptive {
+        for side in 0..4 {
+            for i in 1..n {
+                add(super::opening::edge_uv(side, i, n), None);
+            }
+        }
+        base += 4 * (n - 1);
+    } else if shared {
         super::opening::outer_band(
             base,
             n,
@@ -246,6 +268,15 @@ pub(super) fn rings(
     }
     for (q, p) in trim.into_iter().zip(rim) {
         add(q, Some(p));
+    }
+    if adaptive {
+        for side in 0..4 {
+            let row: Vec<_> = (0..=n)
+                .map(|i| super::opening::outer_index(next, n, side, i))
+                .collect();
+            let rail: Vec<_> = (0..=steps).map(|i| idx(0, side * steps + i)).collect();
+            triangles.extend(super::opening::bridge(&pts, &row, &rail)?);
+        }
     }
     // Walk the two different circular orders once around the hole.
     let offset = if a[0] < TAU - a[m - 1] { 0 } else { m - 1 };

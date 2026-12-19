@@ -213,4 +213,59 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn rotated_thin_graph_strips_keep_positive_projected_area() {
+        use vcad_kernel::Solid;
+        use vcad_kernel_math::{Point2, Point3};
+        use vcad_kernel_tessellate::{tessellate_brep_with, tessellate_solid, TessellationParams};
+        use vcad_kernel_topo::Orientation;
+
+        let stock = super::build(0, [60., 10., 8.], [2.; 4]).unwrap();
+        for tool in [
+            Solid::cube(4., 4., 30.).translate(56. - 1.1e-5, 3., -5.),
+            Solid::cylinder(2., 30., 32).translate(58. - 1.1e-5, 5., -5.),
+        ] {
+            let result = stock.difference(&tool).rotate(25., 0., -30.);
+            let b = result.as_brep().unwrap();
+            let roof = b.topology.trimmed_patch.unwrap();
+            let face = &b.topology.faces[roof];
+            let slot = b
+                .topology
+                .solid_faces(b.solid_id)
+                .position(|f| f == roof)
+                .unwrap() as u32;
+            let surface = &b.geometry.surfaces[face.surface_index];
+            let origin = surface.evaluate(Point2::new(0., 0.));
+            let u = surface.evaluate(Point2::new(1., 0.)) - origin;
+            let v = surface.evaluate(Point2::new(0., 1.)) - origin;
+            let axis = if face.orientation == Orientation::Reversed {
+                v.cross(u)
+            } else {
+                u.cross(v)
+            };
+            for n in [24, 48] {
+                let params = TessellationParams::from_segments(n);
+                let plain = tessellate_solid(b, &params);
+                let mesh = tessellate_brep_with(b, params);
+                assert_eq!(plain.vertices, mesh.vertices);
+                assert_eq!(plain.indices, mesh.indices);
+                assert!(mesh.boundary_edges().is_empty());
+                assert!(mesh.non_manifold_edges().is_empty());
+                let point = |i: u32| {
+                    let p = &mesh.vertices[3 * i as usize..];
+                    Point3::new(p[0] as f64, p[1] as f64, p[2] as f64)
+                };
+                let mut count = 0;
+                for (t, &owner) in mesh.indices.chunks_exact(3).zip(&mesh.face_ids) {
+                    if owner == slot {
+                        let (a, b, c) = (point(t[0]), point(t[1]), point(t[2]));
+                        assert!((b - a).cross(c - a).dot(axis) > 0., "{n}: {t:?}");
+                        count += 1;
+                    }
+                }
+                assert!(count > (n * n) as usize);
+            }
+        }
+    }
 }

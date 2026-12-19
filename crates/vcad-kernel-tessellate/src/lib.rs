@@ -3285,7 +3285,7 @@ fn inset_grid(
     precise: Option<&mut Vec<Point3>>,
     coords: Option<&mut Vec<Point2>>,
 ) -> TriangleMesh {
-    padded_grid(patch, n, reversed, precise, coords, 1.0 / (n as f64).powi(2))
+    padded_grid(patch, n, reversed, precise, coords, 1.0 / (n as f64).powi(2), None)
 }
 
 fn padded_grid(
@@ -3295,6 +3295,7 @@ fn padded_grid(
     mut precise: Option<&mut Vec<Point3>>,
     mut coords: Option<&mut Vec<Point2>>,
     inset: f64,
+    margins: Option<[f64; 4]>,
 ) -> TriangleMesh {
     let ((u0, u1), (v0, v1)) = patch.domain();
     let mut mesh = TriangleMesh::new();
@@ -3324,16 +3325,25 @@ fn padded_grid(
     // Keep the long boundary triangles thin so their error also decreases
     // quadratically. At minimum resolution all four share the patch center.
     let last = n - 2;
-    let coord = |i: u32| {
+    // Only the outermost rows can move independently. Interior cells
+    // retain the spacing used to locate the rectangular opening.
+    let coord = |i: u32, axis: usize| {
         if last == 0 {
-            0.5
-        } else {
-            inset + (1.0 - 2.0 * inset) * i as f64 / last as f64
+            return 0.5;
         }
+        if let Some(m) = margins {
+            if i == 0 {
+                return m[axis];
+            }
+            if i == last {
+                return 1. - m[axis + 2];
+            }
+        }
+        inset + (1.0 - 2.0 * inset) * i as f64 / last as f64
     };
     for j in 0..=last {
         for i in 0..=last {
-            sample(coord(i), coord(j));
+            sample(coord(i, 0), coord(j, 1));
         }
     }
 

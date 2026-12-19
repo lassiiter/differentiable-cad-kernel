@@ -178,6 +178,9 @@ mod tests {
         for tool in [
             Solid::cube(4., 4., 30.).translate(8. - 3e-5, 3., -5.),
             Solid::cylinder(2., 30., 32).translate(10. - 3e-5, 5., -5.),
+            // A small off-center bore used to reverse the rail on
+            // an adjacent side, losing the structured mesh.
+            Solid::cylinder(1.3, 30., 32).translate(1.3 + 8e-5, 4.75, -5.),
         ] {
             let result = stock.difference(&tool);
             let b = result.as_brep().unwrap();

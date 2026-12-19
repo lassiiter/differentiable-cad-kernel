@@ -122,7 +122,15 @@ pub(super) fn rings(
         let lo = corner(i / steps);
         let hi = corner(i / steps + 1);
         let u = (i % steps) as f64 / steps as f64;
-        let mut outer = inset(lo + (hi - lo) * u);
+        // On each half-side interpolate from a fixed corner to the
+        // projection of each station. Both projection and weight move
+        // toward the support point. Interpolating from a moving point
+        // instead can reverse the order for an off-center hole.
+        let mut outer = if tight {
+            inset(if u < 0.5 { lo } else { hi })
+        } else {
+            inset(lo + (hi - lo) * u)
+        };
         let (inner, t, ends, f) = if tight {
             (trim[i], a[i], [i, i], 0.)
         } else {

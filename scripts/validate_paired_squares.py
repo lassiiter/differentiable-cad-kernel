@@ -24,13 +24,13 @@ from validate_spline_exchange import compare
 SEED = 205831
 
 
-def cases(reserved):
+def cases(reserved, seed=SEED):
     if not reserved:
         for lift in (0., 2.):
             yield [8., *([lift]*4), 3., 5., 1.5, 9., 5., 1.25, 0., 0.]
         yield [7.5, -1., 1.2, .3, -1.8, 2.65, 4.65, 1.1, 9.25, 5.32, 1.4, 24., -37.]
         return
-    rng = random.Random(SEED)
+    rng = random.Random(seed)
     for _ in range(16):
         stock = [rng.uniform(6, 10), *(rng.uniform(-2, 2) for _ in range(4))]
         pose = [rng.uniform(-55, 55) for _ in range(2)]
@@ -39,43 +39,50 @@ def cases(reserved):
         yield [*stock, *pose]
 
 
-def model(x, reverse=False, shallow=False):
+def model(x, reverse=False, shallow=False, *, disk=None):
     m = dc.Model()
     names = "h a b c d x1 y1 r1 x2 y2 r2 rx rz".split()
     p = [m.param(k, v) for k, v in zip(names, x, strict=True)]
     part = m.bicubic_block(12, 10, p[0], p[1:5])
     for i, start in enumerate((8, 5) if reverse else (5, 8)):
         a, b, r = p[start:start+3]
-        tool = m.cube(2*r, 2*r, 9 if shallow and i else 30)
-        part = part.difference(tool.translate(a-r, b-r, -5))
+        height = 9 if shallow and i else 30
+        if disk == (start-5)//3:
+            tool = m.cylinder(r, height).translate(a, b, -5)
+        else:
+            tool = m.cube(2*r, 2*r, height).translate(a-r, b-r, -5)
+        part = part.difference(tool)
     return m.compile(part.rotate(p[-2], 0, 0).rotate(0, 0, p[-1]))
 
 
-def reference(x):
+def reference(x, disk=None):
     # Add the two singly trimmed shapes, subtracting one uncut block.
-    def single(xyr):
-        return moments([*x[:5], *xyr, *x[-2:]], False)
+    def single(xyr, circle=False):
+        return moments([*x[:5], *xyr, *x[-2:]], circle)
 
-    (a, u), (b, v), (full, center) = map(single, [x[5:8], x[8:11], [0., 0., 0.]])
+    (a, u) = single(x[5:8], disk == 0)
+    (b, v) = single(x[8:11], disk == 1)
+    full, center = single([0., 0., 0.])
     volume = a+b-full
     return volume, (a*u+b*v-full*center)/volume
 
 
 def check(row, path):
     x = row["x"]
-    p = model(x, row["reverse"])
+    disk = row.get("disk")
+    p = model(x, row["reverse"], disk=disk)
     for key, delta in (("step", 0.), ("edit", .2)):
         y = x.copy()
         y[7 if row["reverse"] else 10] += delta
         step = p.export_step(y, path)
-        result = compare(step, *reference(y))
+        result = compare(step, *reference(y, disk))
         row[key] = result
         shape = cq.importers.importStep(str(step)).val()
         result["inner_loops"] = sorted(len(f.innerWires()) for f in shape.Faces() if f.innerWires())
         result["ok"] = result["ok"] and result["inner_loops"] == [2, 2]
 
-    expected = reference(x)[0]
-    grad = np.array([reference(x+1e-20j*e)[0].imag/1e-20 for e in np.eye(13)[:11]])
+    expected = reference(x, disk)[0]
+    grad = np.array([reference(x+1e-20j*e, disk)[0].imag/1e-20 for e in np.eye(13)[:11]])
     scale = np.array([grad[0], *([120/16]*4),
                       *[s for i in (7, 10) for s in (2*x[0]*x[i], 2*x[0]*x[i], abs(grad[i]))]])
     row.update(expected_mm3=expected, expected_gradient=grad.tolist())

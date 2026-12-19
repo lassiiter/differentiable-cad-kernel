@@ -79,10 +79,9 @@ pub enum IntersectionCurve {
     TwoLines(Line3d, Line3d),
     /// Circle intersection (e.g. plane-sphere, sphere-sphere).
     Circle(Circle3d),
-    /// Two parallel circles — a sphere centred on a cylinder's axis meets the
-    /// cylinder at axial offsets `±√(R² − r²)` from its centre. Both lie on
-    /// both infinite surfaces; the pipeline keeps the ones that lie on both
-    /// FACES and applies each as an ordinary `Circle` split.
+    /// Two circles, e.g. a coaxial cylinder and sphere, or the concentric
+    /// boundaries of a ring torus section perpendicular to its axis.
+    /// These are support curves. A solid cut also requires trimming and sewing.
     TwoCircles(Circle3d, Circle3d),
     /// A circle together with the exact closed polyline (no repeated end
     /// point) the face it splits must realize it on. Never returned by
@@ -126,6 +125,24 @@ pub(crate) fn intersect_with_mode(
             a: a.surface_type(),
             b: b.surface_type(),
         }),
+    };
+    let torus_section = |p: &Plane, t: &TorusSurface| {
+        let reach = crate::bbox::torus_extent(t, *p.normal_dir.as_ref());
+        let distance = p.signed_distance(&t.center).abs();
+        let scale = (t.center - p.origin).norm() + t.major_radius + t.minor_radius;
+        if distance > reach + 32.0 * f64::EPSILON * scale {
+            return Ok(IntersectionCurve::Empty);
+        }
+        match mode {
+            // A closed ring has coincident endpoints. The current toroidal
+            // splitter drops that cut and cannot sew the annular cap. An
+            // oblique sampled crossing is not certified either.
+            SsiMode::Exact => Err(SsiError::Uncertified {
+                a: a.surface_type(),
+                b: b.surface_type(),
+            }),
+            SsiMode::BestEffort => Ok(plane_torus(p, t)),
+        }
     };
     let cylinder_sphere = |c: &CylinderSurface, s: &SphereSurface| {
         if matches!(mode, SsiMode::Exact) {
@@ -201,11 +218,11 @@ pub(crate) fn intersect_with_mode(
         }
         // Torus intersections
         (SurfaceKind::Plane, SurfaceKind::Torus) => match (downcast_plane(a), downcast_torus(b)) {
-            (Some(p), Some(t)) => Ok(plane_torus(p, t)),
+            (Some(p), Some(t)) => torus_section(p, t),
             _ => Err(kind_mismatch(a, b)),
         },
         (SurfaceKind::Torus, SurfaceKind::Plane) => match (downcast_torus(a), downcast_plane(b)) {
-            (Some(t), Some(p)) => Ok(plane_torus(p, t)),
+            (Some(t), Some(p)) => torus_section(p, t),
             _ => Err(kind_mismatch(a, b)),
         },
         (SurfaceKind::Cylinder, SurfaceKind::Torus)
@@ -1119,70 +1136,34 @@ fn cylinder_cylinder(a: &CylinderSurface, b: &CylinderSurface) -> Option<Interse
 // Plane-Torus intersection
 // =============================================================================
 
-/// Intersection of a plane and a torus.
-///
-/// Four cases:
-/// - No intersection: plane doesn't reach the torus
-/// - Tangent: single point or circle (degenerate)
-/// - One circle: plane cuts through the torus once
-/// - Two circles: plane cuts through outer and inner portions (Villarceau circles)
-///
-/// For simplicity, we use sampling for all cases since the analytic solution
-/// involves quartic equations. The most common case (fillet) is plane
-/// perpendicular to axis, which gives two circles.
+/// Best-effort surface query. A perpendicular section of a ring torus
+/// meets the meridian disk at two radial endpoints, or one at tangency.
 fn plane_torus(plane: &Plane, torus: &TorusSurface) -> IntersectionCurve {
-    let dist = plane.signed_distance(&torus.center).abs();
-    let max_dist = torus.major_radius + torus.minor_radius;
+    let normal = *plane.normal_dir.as_ref();
+    if normal.cross(*torus.axis.as_ref()).norm() > 32.0 * f64::EPSILON {
+        return marching_ssi_torus_plane(plane, torus, 64);
+    }
 
-    // Quick rejection: plane too far from torus
-    if dist > max_dist + 1e-9 {
+    let z = plane.signed_distance(&torus.center);
+    let h = z.abs();
+    let r = torus.minor_radius;
+    let major = torus.major_radius;
+    if h > r {
         return IntersectionCurve::Empty;
     }
-
-    // Check if plane is perpendicular to torus axis (common case for fillets)
-    let cos_angle = plane.normal_dir.as_ref().dot(torus.axis.as_ref()).abs();
-
-    if (cos_angle - 1.0).abs() < 1e-12 {
-        // Plane perpendicular to torus axis
-        // The intersection is 0, 1, or 2 circles depending on distance
-        let z = plane.signed_distance(&torus.center);
-        let abs_z = z.abs();
-
-        if abs_z > torus.minor_radius + 1e-9 {
-            return IntersectionCurve::Empty;
-        }
-
-        if (abs_z - torus.minor_radius).abs() < 1e-9 {
-            // Tangent: single circle at R from center
-            let circle_center = torus.center - z * plane.normal_dir.into_inner();
-            return IntersectionCurve::Circle(Circle3d::with_normal(
-                circle_center,
-                torus.major_radius,
-                *plane.normal_dir.as_ref(),
-            ));
-        }
-
-        // Two circles: inner and outer
-        // r_circle = sqrt(r² - z²) is the radius contribution from the tube cross-section
-        let r_offset = (torus.minor_radius * torus.minor_radius - z * z).sqrt();
-        let r_outer = torus.major_radius + r_offset;
-        let _r_inner = (torus.major_radius - r_offset).abs();
-
-        let circle_center = torus.center - z * plane.normal_dir.into_inner();
-
-        // For simplicity, return the outer circle (most relevant for filleting)
-        // A more complete implementation would return both circles
-        return IntersectionCurve::Circle(Circle3d::with_normal(
-            circle_center,
-            r_outer,
-            *plane.normal_dir.as_ref(),
-        ));
+    let center = torus.center - z * normal;
+    let circle = |radius| Circle3d::with_normal(center, radius, normal);
+    if h == r {
+        return IntersectionCurve::Circle(circle(major));
     }
-
-    // General case: sample the intersection
-    // The plane-torus intersection can be complex (Villarceau circles, spiric sections)
-    // We use parameter-space sampling
-    marching_ssi_torus_plane(plane, torus, 64)
+    // Factor the difference of squares to retain the gap near tangency.
+    let delta = ((r - h) * (r + h)).sqrt();
+    let outer = circle(major + delta);
+    if major <= r {
+        // Preserve the historical outer branch for non-ring tori.
+        return IntersectionCurve::Circle(outer);
+    }
+    IntersectionCurve::TwoCircles(outer, circle(major - delta))
 }
 
 /// Sample-based SSI specifically for plane-torus using UV parameter sweep.
@@ -1603,19 +1584,39 @@ mod tests {
 
     #[test]
     fn test_plane_torus_perpendicular() {
-        // Plane through the center of a torus (perpendicular to axis)
-        let plane = Plane::xy();
-        let torus = TorusSurface::new(10.0, 3.0); // R=10, r=3
-
-        let result = plane_torus(&plane, &torus);
-        match result {
-            IntersectionCurve::Circle(circle) => {
-                // Outer circle should have radius R+r = 13
-                assert!((circle.radius - 13.0).abs() < 1e-10);
-                assert!(circle.center.z.abs() < 1e-10);
+        for scale in [0.001, 1.0, 1e3] {
+            let t = TorusSurface::with_axis(
+                Point3::new(4.0, -2.0, 3.0),
+                Vec3::new(1.0, -2.0, 2.0),
+                10.0 * scale,
+                3.0 * scale,
+            );
+            let axis = *t.axis.as_ref();
+            for sign in [-1.0, 1.0] {
+                let center = t.center + 1.8 * scale * axis;
+                let p = Plane::from_normal(center, sign * axis);
+                for result in [intersect_surfaces(&p, &t), intersect_surfaces(&t, &p)] {
+                    let IntersectionCurve::TwoCircles(outer, inner) = result.unwrap() else {
+                        panic!("missing annular boundary");
+                    };
+                    for (circle, radius) in [(outer, 12.4), (inner, 7.6)] {
+                        assert!((circle.center - center).norm() < 1e-10 * scale);
+                        assert!((circle.radius - radius * scale).abs() < 1e-10 * scale);
+                        assert!(circle.normal.as_ref().dot(sign * axis) > 1.0 - 1e-12);
+                    }
+                }
             }
-            _ => panic!("Expected Circle intersection, got {:?}", result),
         }
+    }
+
+    #[test]
+    fn test_plane_torus_near_tangency() {
+        let t = TorusSurface::new(5.0, 2.0);
+        let p = Plane::from_normal(Point3::new(0.0, 0.0, 2.0 - 1e-12), Vec3::z());
+        let IntersectionCurve::TwoCircles(a, b) = intersect_surfaces(&p, &t).unwrap() else {
+            panic!("shallow cut collapsed to tangency");
+        };
+        assert!(a.radius > 5.0 && b.radius < 5.0);
     }
 
     #[test]

@@ -8,6 +8,13 @@ use vcad_kernel_math::{Point3, Vec3};
 use vcad_kernel_primitives::BRepSolid;
 use vcad_kernel_topo::FaceId;
 
+/// Half-width along a unit direction. A torus sweeps a ball around
+/// its major circle, so their projected half-widths add. The cross
+/// product retains small tilts even when the cosine rounds to one.
+pub(crate) fn torus_extent(t: &vcad_kernel_geom::TorusSurface, direction: Vec3) -> f64 {
+    t.major_radius * t.axis.as_ref().cross(direction).norm() + t.minor_radius
+}
+
 /// Axis-aligned bounding box in 3D.
 #[derive(Debug, Clone, Copy)]
 pub struct Aabb3 {
@@ -525,44 +532,12 @@ pub fn face_aabb(brep: &BRepSolid, face_id: FaceId) -> Aabb3 {
                 .downcast_ref::<vcad_kernel_geom::TorusSurface>()
             {
                 let center = torus.center;
-                let axis = torus.axis.into_inner();
-                let r_major = torus.major_radius;
-                let r_minor = torus.minor_radius;
-
-                // The torus extends (R+r) in any direction perpendicular to axis,
-                // and r along the axis direction.
-                // Build tight AABB by finding axis-aligned extents.
-
-                // For a torus centered at C with axis A:
-                // - Along A: extends from C - r*A to C + r*A
-                // - Perpendicular to A: extends R+r in all perpendicular directions
-
-                // The max extent in X, Y, Z depends on how the axis is oriented.
-                // For axis = (ax, ay, az), perpendicular extent factor for X is sqrt(1 - ax^2), etc.
-
-                let outer = r_major + r_minor;
-
-                // Compute extent in each axis direction
-                // Perpendicular extent in X = outer * sqrt(1 - ax^2) + r_minor * |ax|
-                let ax = axis.x;
-                let ay = axis.y;
-                let az = axis.z;
-
-                let extent_x = outer * (1.0 - ax * ax).sqrt() + r_minor * ax.abs();
-                let extent_y = outer * (1.0 - ay * ay).sqrt() + r_minor * ay.abs();
-                let extent_z = outer * (1.0 - az * az).sqrt() + r_minor * az.abs();
-
-                aabb = Aabb3::empty();
-                aabb.include_point(&Point3::new(
-                    center.x - extent_x,
-                    center.y - extent_y,
-                    center.z - extent_z,
-                ));
-                aabb.include_point(&Point3::new(
-                    center.x + extent_x,
-                    center.y + extent_y,
-                    center.z + extent_z,
-                ));
+                let extent = Vec3::new(
+                    torus_extent(torus, Vec3::x()),
+                    torus_extent(torus, Vec3::y()),
+                    torus_extent(torus, Vec3::z()),
+                );
+                aabb = Aabb3::new(center - extent, center + extent);
             } else {
                 // Fallback: conservative expansion
                 let diag = ((aabb.max.x - aabb.min.x).powi(2)
@@ -710,6 +685,24 @@ fn sweep_candidate_face_pairs(
 mod tests {
     use super::*;
     use vcad_kernel_primitives::make_cube;
+
+    #[test]
+    fn tilted_torus_bounds_include_the_tube_extrema() {
+        for tilt in [1e-9_f64, 0.5] {
+            let mut brep = vcad_kernel_primitives::make_torus(5.0, 2.0, 32);
+            let t = vcad_kernel_geom::TorusSurface::with_axis(
+                Point3::origin(),
+                Vec3::new(tilt.sin(), 0.0, tilt.cos()),
+                5.0,
+                2.0,
+            );
+            brep.geometry.surfaces[0] = Box::new(t);
+            let bounds = solid_aabb(&brep);
+            let height = 5.0 * tilt.sin() + 2.0;
+            assert!((bounds.max.z - height).abs() < 1e-14);
+            assert!((bounds.min.z + height).abs() < 1e-14);
+        }
+    }
 
     #[test]
     fn test_aabb_overlap() {

@@ -1483,6 +1483,7 @@ pub(crate) fn brep_boolean(
     // moving generators on a distant cylinder. A polyhedral tool lies
     // in the convex hull of its vertices. If that entire hull fits
     // strictly inside the infinite cylinder, no face can reach its wall.
+    // The same argument applies to the open bore of a ring torus.
     let planar_a = a
         .topology
         .faces
@@ -1508,6 +1509,19 @@ pub(crate) fn brep_boolean(
                         .values()
                         .all(|v| (v.point - cyl.center).cross(axis).norm() < cyl.radius - 1e-6)
                     {
+                        ids.insert(id);
+                    }
+                } else if let Some(t) = walls.geometry.surfaces[face.surface_index]
+                    .as_any()
+                    .downcast_ref::<vcad_kernel_geom::TorusSurface>()
+                {
+                    let bore = t.major_radius - t.minor_radius;
+                    let axis = *t.axis.as_ref();
+                    if tool.topology.vertices.values().all(|v| {
+                        let d = v.point - t.center;
+                        let margin = 32.0 * f64::EPSILON * (d.norm() + t.major_radius);
+                        d.cross(axis).norm() < bore - margin
+                    }) {
                         ids.insert(id);
                     }
                 }
@@ -1570,7 +1584,7 @@ pub(crate) fn brep_boolean(
             let mut results_a = Vec::new();
             let mut results_b = Vec::new();
 
-            // TwoCircles is the coaxial cylinder × sphere result. Both
+            // TwoCircles can also describe concentric torus sections. Both
             // circles lie on both infinite surfaces; only one lying on both
             // FACES is a real crossing (a rod ending inside a ball reaches
             // the near circle and never the far one — splitting the ball

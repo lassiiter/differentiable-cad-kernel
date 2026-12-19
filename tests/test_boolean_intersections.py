@@ -82,3 +82,33 @@ def test_shallow_torus_cylinder_intersection_is_uncertified(scale, reverse):
 
     with pytest.raises(dc.CadBuildError, match="uncertified surface-surface intersection"):
         program.forward(program.initial_theta())
+
+
+@pytest.mark.parametrize("angle", [0, 0.00001, 20, 90])
+@pytest.mark.parametrize("op", ["intersection", "union", "difference"])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_torus_plane_cut_needs_certified_trim(angle, op, reverse):
+    # Every central plane halves the volume. Returning a disk, the entire
+    # torus or an empty solid would silently invalidate the fit and gradients.
+    model = dc.Model()
+    torus = model.torus(5, 2)
+    box = model.cube(30, 30, 20).translate(-15, -15, -20).rotate(angle, 0, 0)
+    a, b = (box, torus) if reverse else (torus, box)
+    result = a - b if op == "difference" else getattr(a, op)(b)
+    program = model.compile(result)
+    with pytest.raises(dc.CadBuildError, match="uncertified surface-surface intersection"):
+        program.forward(program.initial_theta())
+
+
+@pytest.mark.parametrize("inside_bore", [True, False])
+def test_torus_plane_certified_clearance(inside_bore):
+    model = dc.Model()
+    torus = model.torus(5, 2)
+    if inside_bore:
+        box = model.cube(4, 4, 4).translate(-2, -2, -2)
+    else:
+        # Plane offset 4 exceeds the torus extent along this normal.
+        box = model.cube(30, 30, 20).translate(-15, -15, -24).rotate(20, 0, 0)
+    program = model.compile(torus.intersection(box))
+    vertices, faces, _ = program.forward(program.initial_theta())
+    assert len(vertices) == len(faces) == 0

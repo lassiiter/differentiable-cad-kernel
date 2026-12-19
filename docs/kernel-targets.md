@@ -1,4 +1,4 @@
-# Kernel development targets v1.65
+# Kernel development targets v1.66
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -121,6 +121,8 @@ Version 1.64 records [cap crossing stability](results/cross-layout.md)
 and defines thin-wall construction and motion checks.
 Version 1.65 records [thin transverse drilling](results/cross-wall.md)
 and tracks correspondence and finite-difference error separately.
+Version 1.66 records [material correspondence](results/cross-correspondence.md)
+and defines tests of mesh slope and diagonal selection across placements.
 
 ## What counts as success
 
@@ -1697,6 +1699,62 @@ even when the refined arc spacing is below the coarse weld tolerance.
 Require correspondence for all 64 scaled edits. Retain all 32 raw
 velocity stencils. Add the same convergence and weighted derivative
 checks, scaling the probe steps with the part.
+
+#### Volume slope over thin-wall placements
+
+The [edit study](results/cross-correspondence.md) preserves all
+960 signed thin-wall edits and all 64 scaled edits. The corresponding
+mesh slope is still sensitive to the choice of partition and
+diagonals. Freeze the [128-case screen](../scripts/screen_cross_clearance.py)
+with seed 930416 as development data. Keep the two outliers at
+indices 61 and 96. Require 128 valid, closed meshes, positive
+triangle area projected onto each corner normal, no more than 2%
+centerline wall error and less than 1% relative error against the
+independent solid volume derivative at every placement. Test the
+two outliers through all three STEP routes and the complete weighted
+motion protocol at both resolutions, even after their slopes pass.
+Compare native slopes to central differences of actual mesh volume
+and continuous volume separately.
+
+Investigate the contribution of the stock strips to the mesh volume
+derivative across the full refinement interval. Preserve the original
+60 clearances and 16 scaled solids, including all signature, layout,
+orientation, velocity, replay, gradient and export checks. Retain
+the 24 neighbor cases. Reject replay across changes of the material
+grid and count every edit. Retain exact contact as unsupported until
+the intersection is certified. Track vertices, forward time, reverse
+time and retained export cost on the same four CPU programs.
+
+[Round 66](results/cross-correspondence.md#final-placement-results)
+passed 128/128 with the revised rule and 128/128 on a single
+confirmation run with seed 714283. Retain both sets as regressions.
+The scope is local to perpendicular through-drills. General offsets,
+freeform surfaces, arbitrary Boolean sequences and held-out parity
+need separate evidence.
+
+#### Diagonal transitions in a refined strip
+
+The [new boundary cases](results/cross-correspondence.md#a-remaining-diagonal-switch)
+deliberately straddle the 6p decision in a refined cap. Use
+`validate_cross_correspondence.py --transitions` to reproduce
+12 nominal models with 96 signed edits. Keep the layout target
+separate from correct derivatives under the frozen plan. Require
+all 96 signatures, point and triangle layouts, fresh and replayed
+orientation, positions and split normals within 1e−7 and all 12
+fresh and replayed extrapolations within 1e−6. Keep the same
+raw steps and the 1% continuous volume slope limit. Retain every
+wall and placement regression above, including the six changes
+of sampling level among the 24 neighbors. Require safe replay
+rejection at genuine topology changes.
+
+A new discrete threshold can move the same defect to another
+clearance. Check both sides of each new decision. Investigate
+a triangulation held constant over a whole refinement level
+with lower stock-wall flux error, or a separate explicit map of
+the material coordinates carried by a capture. A changed set of
+indices still counts as a switch even if a transfer is available.
+Do not remove stock triangles from the volume derivative. Report
+sample count, memory and cost alongside geometry and gradients.
 
 ### Polygon extrusion and cap closure
 

@@ -9,7 +9,7 @@ from pathlib import Path
 from check_bore_study import require
 from check_cross_wall import check as prior, tip_truncation
 from probe_cross_drill_motion import analytical, slope, valid
-from validate_cross_correspondence import cases
+from validate_cross_correspondence import cases, transitions
 
 
 def check(folder, placements=False):
@@ -83,17 +83,39 @@ def check(folder, placements=False):
         for q in m["probes"]:
             for e in q["ends"]:
                 if "error" in e:
-                    counts["sampling" if e.get("mesh", {}).get("vertices") != m["mesh"]["vertices"]
-                           else "other_error"] += 1
+                    sampling = ("TopologyChangedError" in e["error"] and not e["signature"]
+                                and valid(e["mesh"]) and e["mesh"]["vertices"] != m["mesh"]["vertices"])
+                    counts["sampling" if sampling else "other_error"] += 1
                 elif not e["layout"]:
                     counts["layout"] += 1
                 else:
                     correspondence(e, conf)
                     counts["compatible"] += 1
+    require(counts["built"] == 24 and counts["compatible"] >= 186, counts)
+    require(counts["compatible"] + counts["sampling"] == 192, counts)
     print("neighbor diagnostics", dict(counts))
 
     if placements:
         from screen_cross_clearance import cases as angles, evaluate, SEED, RESERVED
+
+        boundary = load("transitions")
+        require(all(boundary[k] == data[k] for k in ("revision", "extension")), "transition build")
+        switches = Counter()
+        for conf, m in zip(transitions(), boundary["rows"], strict=True):
+            require(conf.items() <= m.items() and valid(m["mesh"]) and analytical(m["seeding"]), conf)
+            require(m["slope_error"] < .01 and m["trim"]["velocity"] < 1e-6, conf)
+            require(max(m["probes"][-1]["richardson"]["frozen"].values()) < 1e-6, conf)
+            for h, q in zip((5e-6, 1e-6, 5e-7, 2.5e-7), m["probes"], strict=True):
+                require(q["h"] == h and [e["sign"] for e in q["ends"]] == [1, -1], conf)
+                for e in q["ends"]:
+                    require(e["signature"] and valid(e["mesh"]) and valid(e["replay"]), conf)
+                    if e["layout"]:
+                        correspondence(e, conf)
+                        switches["same"] += 1
+                    else:
+                        require(not q["ok"] and "fresh" not in q, conf)
+                        switches["changed"] += 1
+        print("diagonal boundaries", dict(switches))
 
         before, initial, after, outliers = map(load, ("baseline", "initial-placement", "placement", "outliers"))
         confirmation = load("confirmation")
@@ -102,13 +124,15 @@ def check(folder, placements=False):
         outcomes = Counter()
         for conf, row in zip(angles(RESERVED), confirmation["rows"], strict=True):
             require(conf.items() <= row.items() and row["outcome"] == evaluate(row), conf)
+            require(row["target"] == slope(conf["side"]*(3.5-conf["gap"]), 1.5), conf)
             outcomes[row["outcome"]] += 1
+        require(outcomes["pass"] == 128, outcomes)
         print("independent placements", dict(outcomes))
         require(outliers["source"] == initial["revision"], "outlier origin")
         for group in (after, outliers):
             for k in ("revision", "extension"):
                 require(group[k] == data[k], k)
-        require(before["seed"] == after["seed"] == SEED, SEED)
+        require(before["seed"] == initial["seed"] == after["seed"] == SEED, SEED)
         changes, misses = Counter(), {}
         for i, (conf, old, trial, new) in enumerate(zip(
                 angles(), before["rows"], initial["rows"], after["rows"], strict=True)):
@@ -143,7 +167,6 @@ def check(folder, placements=False):
                         rate = (a-b)/(2*q["h"])
                         require(rate == q[key+"_slope"] and abs(rate-m["slope"]) < 1e-6, i)
                 require(max(abs(x-m["target"]) for x in m["volume_fd"]) < 1e-6, i)
-
 
 
 if __name__ == "__main__":

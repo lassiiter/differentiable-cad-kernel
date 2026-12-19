@@ -3,40 +3,38 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.65 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.66 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 65](cross-wall.md), code `f26f882f` on `6f0ca7b3`,
-restored the four thin-wall builds. All 60 positive-clearance
-programs and 180 STEP imports pass. The baseline 120 radius
-stencils, 512 mixed probes, 96 cap crossings, 16 scaled programs
-and 172 controls still pass. At the two standard steps the new
-wall sweep passes 72/240 central stencils, with 136 numerical
-misses and 32 missing pairs. At 5e−7 and 2.5e−7 mm all 120
-extrapolated checks pass. Fine sewing also restores eight small
-STEP files. All 16 scaled solids pass but 28 of 32 scaled
-stencils lose correspondence. See the [manifest](cross-wall/suites.json),
-[commands](cross-wall.md#reproduction) and run
-`python scripts/check_cross_wall.py docs/results/cross-wall`.
+[Round 66](cross-correspondence.md) tested `9c095a2d` on
+`ef576dee`. All 960 signed wall edits and 64 scaled edits now
+match the fresh triangle layout and frozen replay. All 120 wall
+and 16 scaled extrapolated checks pass. The original raw velocity
+checks still pass only 72/240 and 0/32 respectively. Preserve the
+exact secant error analysis. An intermediate guide at `2420237f`
+missed the mesh slope criterion on two new placements. The final
+guide passed 128/128 and 128/128 on a separate confirmation set.
+Both sets now count as regression data. See the [manifest](cross-correspondence/suites.json),
+[commands](cross-correspondence.md#reproduction) and run
+`python scripts/check_cross_correspondence.py docs/results/cross-correspondence --placements`.
 
 ## Next milestone
 
-1. [Thin-wall correspondence](../kernel-targets.md#correspondence-on-a-thin-transverse-wall).
-   Inspect `scripts/validate_cross_wall.py` rows 48–59.
-   A radius decrease of 5e−6 mm changes layout at all azimuths
-   for the 0.0001 mm wall. At 17°, increases of 1e−6 and 5e−6
-   mm change layout and signature respectively. Trace the
-   selected partition anchor and strip diagonals. Seek stable
-   material correspondence on all 960 signed edits and on
-   the 64 scaled edits in `probe_cross_scale.py --thin`. Preserve
-   actual feature dimensions and genuine event detection. Keep
-   the raw central differences and report their analytic tip
-   truncation separately. Exact contact and four coarse separated
-   mesh volumes remain open.
+1. [Diagonal transitions](../kernel-targets.md#diagonal-transitions-in-a-refined-strip).
+   Use `scripts/validate_cross_correspondence.py --transitions`.
+   At the new 6p decision, 48/96 signed edits change triangle
+   layout with unchanged B-rep signature. All replayed meshes
+   remain valid. Inspect the stock-wall contribution in
+   `scripts/screen_cross_clearance.py` and [cases 61 and 96](cross-correspondence.md#two-outlying-mesh-slopes).
+   Keep all stock triangles in the mesh derivative. Seek a
+   whole-level rule or material transfer and check every new
+   boundary for displaced switches. Keep genuine sampling
+   changes distinct. Exact contact and four coarse separated
+   mesh volume failures remain open.
 2. Keep the optional joined measurements and mesh slopes
    separate. The initial and reserved cohorts are regression
    data. Coarse slope bias, ordinary near-contact misses and
@@ -62,6 +60,10 @@ stencils lose correspondence. See the [manifest](cross-wall/suites.json),
 
 ## Earlier results
 
+- [Round 65](cross-wall.md), code `f26f882f`, restored the four
+  refused through-drills and eight scaled STEP imports. All 180
+  positive-wall imports passed but 40 signed edits changed
+  triangle indices or B-rep signature.
 - [Round 64](cross-layout.md), code `b3a94578`, stabilized the
   16 aligned radius stencils and restored two refused edits.
 - [Round 63](cross-motion.md), code `51eb0139`, restored motion

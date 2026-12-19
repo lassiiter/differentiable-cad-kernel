@@ -954,6 +954,7 @@ fn push_rotate(seeding: &mut ParamSeeding, index: usize, angular_velocity: Vec3,
 #[derive(Debug, Clone)]
 pub struct PreparedSynthesis {
     base_sig: TopologySignature,
+    rounded_box: bool,
     base_infos: Vec<(usize, SurfInfo)>,
     capped: Option<(usize, Vec3, Vec3)>,
     tols: SynthTols,
@@ -967,6 +968,7 @@ pub fn prepare_synthesis(base: &BRepSolid) -> Result<PreparedSynthesis, DiffErro
     let tols = SynthTols::from_scale(solid_bbox_diag(base));
     Ok(PreparedSynthesis {
         base_sig,
+        rounded_box: base.topology.rounded_box,
         base_infos,
         capped: vcad_kernel_tessellate::frozen::capped_meridian(base),
         tols,
@@ -996,12 +998,18 @@ pub fn synthesize_from_builds(
         }));
     }
 
+    if prepared.rounded_box != plus.topology.rounded_box
+        || prepared.rounded_box != minus.topology.rounded_box
+    {
+        return Err(FrozenError::UnsupportedFace { reason: "changed box fillet frame" }.into());
+    }
     let plus_infos = build_infos(plus)?;
     let minus_infos = build_infos(minus)?;
     let plus_index = patch_index(&plus_infos);
     let minus_index = patch_index(&minus_infos);
 
     let mut seeding = ParamSeeding::new();
+    let mut box_rotation = Vec3::zeros();
     for &(sidx, ref base_info) in &prepared.base_infos {
         let mp = find_match(
             sidx,
@@ -1047,6 +1055,22 @@ pub fn synthesize_from_builds(
                 }
             }
         }
+        if prepared.rounded_box {
+            match (base_info, &mp, &mm) {
+                (SurfInfo::Plane { normal, .. }, SurfInfo::Plane { normal: a, .. },
+                 SurfInfo::Plane { normal: b, .. }) => {
+                    // Sum over all six walls: Σ n × (ω × n) = 4ω.
+                    box_rotation += normal.cross(*a - *b) / (8. * h);
+                }
+                (SurfInfo::Cylinder { axis, .. }, SurfInfo::Cylinder { center: a, .. },
+                 SurfInfo::Cylinder { center: b, .. }) => {
+                    // The regular cylinder extractor drops axial motion.
+                    let velocity = *axis * (axis.dot(*a - *b) / (2. * h));
+                    push_translate(&mut seeding, sidx, velocity, prepared.tols.zero_tol);
+                }
+                _ => {}
+            }
+        }
         extract_seeds(
             &mut seeding,
             sidx,
@@ -1056,6 +1080,16 @@ pub fn synthesize_from_builds(
             h,
             prepared.tols.zero_tol,
         );
+    }
+    if prepared.rounded_box {
+        for &(index, ref info) in &prepared.base_infos {
+            let spin = match info {
+                SurfInfo::Sphere { .. } => box_rotation,
+                SurfInfo::Cylinder { axis, .. } => *axis * axis.dot(box_rotation),
+                _ => continue,
+            };
+            push_rotate(&mut seeding, index, spin, prepared.tols.zero_tol);
+        }
     }
     if let Some((_, axis, tangent)) = prepared.capped {
         // Axis tilt leaves one free component. The shared seam vertex

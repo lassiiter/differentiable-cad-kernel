@@ -18,6 +18,7 @@
 //!   exact surface provenance lookup from operands `A` and `B` — **zero** Boolean
 //!   rebuilds during backward! (Ambiguous coplanar ties with differing velocities
 //!   fail closed to a local node probe.)
+//! - **Fillet**: centered cylinder strips and spherical corners on rigidly placed boxes.
 //! - **Chamfer**, **EdgeBlend**: stable planar chamfers on rigidly placed boxes.
 //! - **ShellOpen**: verified planar copies and inward offsets on stable selections.
 //! - **Derived feature / generator ops (`Fillet`, other `Chamfer`, `Shell`, other `ShellOpen`,
@@ -48,6 +49,7 @@ use crate::program::{panic_message, NodeOp, Program};
 
 pub(crate) mod extrude;
 mod chamfer;
+mod fillet;
 mod loft;
 mod revolve;
 mod roof;
@@ -635,6 +637,14 @@ fn derivs_to_seeding(brep: &BRepSolid, derivs: &[SurfDeriv], boolean: bool, line
                     d.omega -= n * d.omega.dot(n);
                 }
             }
+            // Intact box fillets have a material pole and cylinder
+            // midpoint. Spin and axial translation move actual samples.
+            SurfaceKind::Sphere if brep.topology.rounded_box => {
+                if d.omega.norm() > 1e-15 {
+                    seeding.seed(sidx, SurfaceSeed::Rotate { angular_velocity: d.omega });
+                }
+            }
+            SurfaceKind::Cylinder if brep.topology.rounded_box => {}
             SurfaceKind::Cylinder => {
                 if let Some(c) = surf.as_any().downcast_ref::<CylinderSurface>() {
                     let a = *c.axis.as_ref();
@@ -1824,6 +1834,23 @@ fn synthesize_param_analytical(
                 }
                 result
             }
+            NodeOp::Fillet { target, radius } => {
+                let result = radius.eval_dual(theta, k)?.and_then(|r| {
+                    if !chamfer::rigid_box(program, *target) {
+                        return None;
+                    }
+                    fillet::derivatives(
+                        base_solids[*target].as_brep()?,
+                        brep,
+                        node_derivs[*target].as_deref(),
+                        r,
+                    )
+                });
+                if result.is_some() {
+                    stats.analytical_steps += 1;
+                }
+                result
+            }
             NodeOp::Chamfer { target, distance } => {
                 let result = distance.eval_dual(theta, k)?.and_then(|d| {
                     if !chamfer::rigid_box(program, *target) {
@@ -1845,10 +1872,20 @@ fn synthesize_param_analytical(
                 let mut used = std::collections::BTreeSet::new();
                 query.collect_params(&mut used);
                 shape.collect_params(&mut used);
-                let result = if used.is_empty() && shape.eval(theta)? == 0.
-                    && chamfer::rigid_box(program, *target)
-                {
+                let section = shape.eval(theta)?;
+                let result = if used.is_empty() && chamfer::rigid_box(program, *target) {
                     size.eval_dual(theta, k)?.and_then(|d| {
+                        if section == 1. && matches!(query, crate::program::EdgeQuerySpec::All) {
+                            return fillet::derivatives(
+                                base_solids[*target].as_brep()?,
+                                brep,
+                                node_derivs[*target].as_deref(),
+                                d,
+                            );
+                        }
+                        if section != 0. {
+                            return None;
+                        }
                         chamfer::derivatives(
                             base_solids[*target].as_brep()?,
                             brep,
@@ -1889,7 +1926,6 @@ fn synthesize_param_analytical(
             // Derived blend/shell/sketch/sweep ops use an isolated local-node probe so
             // downstream Booleans and transforms never rebuild.
             NodeOp::Prism { .. }
-            | NodeOp::Fillet { .. }
             | NodeOp::Shell { .. } => None,
         };
 

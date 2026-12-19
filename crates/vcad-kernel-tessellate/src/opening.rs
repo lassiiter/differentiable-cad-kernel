@@ -1,4 +1,5 @@
 //! Shared outer samples for trimmed graph faces and grids around rectangular holes.
+mod base;
 use super::{padded_grid, TessellationParams, TriangleMesh};
 use vcad_kernel_math::{Point2, Point3};
 use vcad_kernel_topo::{FaceId, Topology};
@@ -1409,6 +1410,7 @@ pub(super) fn planar(
                 return None;
             }
             tris.extend(ids.chunks_exact(3).map(|t| [t[0], t[1], t[2]]));
+            base::stabilize(&points, m, &mut tris);
         } else if face.inner_loops.len() == 2 {
             tris = if circular {
                 circular_base(&points)?

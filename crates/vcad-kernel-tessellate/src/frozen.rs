@@ -867,9 +867,15 @@ pub fn transport_uv(
     }
 }
 
-/// Interior samples along one ray of a trimmed spline grid. The
-/// outer point slides along an inset side. The inner point interpolates
-/// two rim stations whose chart coordinates change with the cut.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum ChartMotion {
+    // Interpolate from a sliding outer edge toward a moving rim.
+    Radial([f64; 2]),
+    // The whole row follows one component of the gap midpoint.
+    Divider(usize),
+}
+
+/// Interior samples of a trimmed spline grid driven by two rim stations.
 #[derive(Debug, Clone)]
 pub struct RingRay {
     /// Canonical slot of the trimmed surface.
@@ -880,7 +886,7 @@ pub struct RingRay {
     pub uv: [Point2; 2],
     /// Interpolation weight of the second station.
     pub fraction: f64,
-    pub(crate) slide: [f64; 2],
+    pub(crate) chart: ChartMotion,
     pub(crate) nodes: Vec<usize>,
 }
 
@@ -903,12 +909,15 @@ impl RingRay {
             if face != self.face {
                 return Err(FrozenError::RecipeOutOfRange);
             }
-            let t = i as f64 / (self.nodes.len() as f64 - 0.5);
-            Ok((
-                node,
-                Point2::new(u, v),
-                self.slide.map(|w| t + (1. - t) * w),
-            ))
+            let weights = match self.chart {
+                ChartMotion::Radial(slide) => {
+                    let t = i as f64 / (self.nodes.len() as f64 - 0.5);
+                    slide.map(|w| t + (1. - t) * w)
+                }
+                ChartMotion::Divider(0) => [1., 0.],
+                ChartMotion::Divider(_) => [0., 1.],
+            };
+            Ok((node, Point2::new(u, v), weights))
         })
     }
 }
@@ -2593,8 +2602,17 @@ fn capture_plan_inner(
                 rulings.push((fi_u32, i as usize, a, b, t));
             }
         }
-        let moving_chart = !rays.is_empty();
+        // A divider moves only its own row. Other interior samples
+        // can still use the cheaper fixed-coordinate normal pullback.
+        let moving_chart = rays.iter().any(|r| matches!(r.chart, ChartMotion::Radial(_)));
+        let mut sliding = Vec::new();
         for mut ray in rays {
+            if let ChartMotion::Divider(_) = ray.chart {
+                sliding.resize(local_map.len(), false);
+                for &i in &ray.nodes {
+                    sliding[i] = true;
+                }
+            }
             ray.face = fi_u32;
             for i in ray.nodes.iter_mut().chain(&mut ray.ends) {
                 *i = local_map[*i] as usize;
@@ -2616,7 +2634,9 @@ fn capture_plan_inner(
                     // but its trim vertices slide on the roof during edits.
                     let sliding_trim = !face.inner_loops.is_empty()
                         && matches!(nodes[node_idx as usize], NodeRecipe::TopoVertex { .. });
-                    if !moving_chart && !sliding_trim && !coords.is_empty() {
+                    if !moving_chart && !sliding_trim && !coords.is_empty()
+                        && !sliding.get(local as usize).copied().unwrap_or(false)
+                    {
                         patch_uv.resize(corners.len(), None);
                         patch_uv.push(Some(coords[local as usize]));
                     }
@@ -3138,8 +3158,17 @@ fn evaluate_plan_impl(
         let face = resolve_face(ray.face)?;
         let surface = brep.geometry.surfaces[topo.faces[face].surface_index].as_ref();
         let [a, b] = ray.ends.map(|i| invert_uv(surface, &positions[i]));
-        let da = a? - ray.uv[0];
-        let db = b? - ray.uv[1];
+        let (a, b) = (a?, b?);
+        if let ChartMotion::Divider(axis) = ray.chart {
+            let gap = if axis == 0 { b.x - a.x } else { b.y - a.y };
+            if !gap.is_finite() || gap <= 0. {
+                return Err(FrozenError::UnsupportedFace {
+                    reason: "divider lost ordered rim supports, recapture the mesh",
+                });
+            }
+        }
+        let da = a - ray.uv[0];
+        let db = b - ray.uv[1];
         for sample in ray.samples(plan) {
             let (node, uv, weights) = sample?;
             let p = surface.evaluate(uv + ray.motion([da, db], weights));

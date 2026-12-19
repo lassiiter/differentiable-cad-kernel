@@ -325,7 +325,7 @@ pub(super) fn rings(
                 ends,
                 uv: ends.map(|k| coords[k]),
                 fraction,
-                slide,
+                chart: super::frozen::ChartMotion::Radial(slide),
                 nodes: std::mem::take(&mut nodes[i]),
             });
         }

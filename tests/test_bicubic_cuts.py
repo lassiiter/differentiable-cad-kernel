@@ -527,3 +527,38 @@ def test_third_bore_near_a_neighbor_preserves_positive_triangles(center):
         cross = torch.cross(b-a, c-a, dim=1)
         assert ((cross[:, None]*n[attr.long()]).sum(-1) > 0).all()
         assert meta.handle.analytical_seeding_stats()["local_probe_steps"] == 0
+
+
+@pytest.mark.parametrize("axis", [0, 1])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_thin_web_tracks_both_walls_in_position_and_normal_replay(axis, reverse):
+    m = dc.Model()
+    part = m.bicubic_block(12., 10., 8., [2.]*4)
+    near = [3., 3., m.param("lower_radius", 1.5)]
+    far = [3., 3., m.param("upper_radius", 1.5)]
+    far[axis] = m.param("upper_center", 6.00002)
+    tools = [near, (9., 7., 1.5), far]
+    for x, y, r in (reversed(tools) if reverse else tools):
+        part = part.difference(m.cylinder(r, 30.).translate(x, y, -5.))
+    p = m.compile(part)
+    t, v, normals, handle = sample(p)
+    # A row of graph samples must follow the midpoint of the two supports.
+    row = (v[:, axis] - 4.50001).abs() < 1e-10
+    assert row.sum() >= 4
+    grad, = torch.autograd.grad(v[row, axis].mean(), t)
+    torch.testing.assert_close(grad, t.new_tensor([.5, -.5, .5]), rtol=0., atol=1e-9)
+    stats = handle.analytical_seeding_stats()
+    assert stats["local_probe_steps"] == stats["full_fallback_params"] == 0
+    for i, sign in enumerate((1., -1., 1.)):
+        velocity = vectors(handle.forward_velocities_bytes(i))
+        torch.testing.assert_close(velocity[row, axis], torch.full_like(v[row, axis], sign/2),
+                                   rtol=0., atol=1e-9)
+    u = t.detach().clone()
+    u[2] += 1e-6
+    fresh = p.capture(u, circle_segments=24)
+    assert handle.same_mesh_layout(fresh)
+    for fn, expected in ((handle.evaluate_frozen_f64_bytes, fresh.vertices_f64_bytes),
+                         (handle.evaluate_frozen_normals_f64_bytes, fresh.corner_normals_f64_bytes)):
+        torch.testing.assert_close(vectors(fn(u.tolist())), vectors(expected()), atol=1e-7, rtol=0.)
+        with pytest.raises(dc.CadBuildError, match="uncertified"):
+            fn([1.5, 1.5, 6.000005])

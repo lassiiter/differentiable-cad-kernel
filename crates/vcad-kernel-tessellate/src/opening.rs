@@ -241,6 +241,7 @@ pub(super) fn opening_grid(
     surface: &dyn vcad_kernel_geom::Surface,
     n: u32,
     reversed: bool,
+    rays: Option<&mut Vec<super::frozen::RingRay>>,
     samples: Option<(&mut Vec<Point3>, &mut Vec<Point2>)>,
 ) -> Option<TriangleMesh> {
     let face = &topo.faces[face_id];
@@ -429,6 +430,7 @@ pub(super) fn opening_grid(
     // allocate a common grid line in the gap. It belongs to both
     // strips, which traverse its intervals in opposite directions.
     let mut separator = None;
+    let mut moving_pair = None;
     let mut overlap = None;
     if let [[l, r, b, t], [x, y, u, v], ..] = boxes.as_slice() {
         if l < y && x < r && b < v && u < t {
@@ -470,11 +472,16 @@ pub(super) fn opening_grid(
                 overlap = Some(lengths);
             } else {
                 let (axis, i, lo, hi) = best?;
-                // A quantized material coordinate stays fixed under
-                // local edits, just like the other grid lines. A moving
-                // midpoint would require a new velocity recipe.
-                let unit = 2f64.powi((hi - lo).log2().floor() as i32 - 2);
-                let mid = ((lo + hi) * 0.5 / unit).round() * unit;
+                // The three-window bridge can follow the exact gap
+                // midpoint. Preserve the fixed material grid of the
+                // older two-window fan.
+                let mid = if boxes.len() == 3 {
+                    moving_pair = Some(i);
+                    (lo + hi) * 0.5
+                } else {
+                    let unit = 2f64.powi((hi - lo).log2().floor() as i32 - 2);
+                    ((lo + hi) * 0.5 / unit).round() * unit
+                };
                 if !(lo < mid && mid < hi) {
                     return None;
                 }
@@ -549,7 +556,7 @@ pub(super) fn opening_grid(
             ]);
         }
     }
-    let mut map = vec![0u32; points.len()];
+    let mut map = vec![u32::MAX; points.len()];
     let mut kept = 0;
     for (i, out) in map.iter_mut().enumerate() {
         if i >= 4 {
@@ -728,8 +735,32 @@ pub(super) fn opening_grid(
             mesh.indices.extend(tri.map(|i| i as u32));
         }
     }
-    if boxes.len() == 3 && separator.is_some() {
+    if let (Some(lower), Some((axis, k, _))) = (moving_pair, separator) {
         orient_strip(&mut mesh, &points, &coords, surface, reversed)?;
+        if let Some(out) = rays {
+            // Each rim starts at -Y and runs through +X, +Y, -X.
+            // Track the opposing extremal stations after window rotation.
+            let m = (kept - first) / (4 * boxes.len());
+            let ends = [
+                first + (4 * lower + 1 + axis) * m,
+                first + (4 * (1 - lower) + (3 + axis) % 4) * m,
+            ];
+            let nodes = (0..=n)
+                .filter_map(|h| {
+                    let (x, y) = if axis == 0 { (k, h) } else { (h, k) };
+                    let id = map[(4 + x + y * (n + 1)) as usize];
+                    (id != u32::MAX).then_some(id as usize)
+                })
+                .collect();
+            out.push(super::frozen::RingRay {
+                face: 0, // Remapped along with local nodes during welding.
+                ends,
+                uv: ends.map(|i| coords[i]),
+                fraction: 0.5,
+                chart: super::frozen::ChartMotion::Divider(axis),
+                nodes,
+            });
+        }
     }
     if let Some((p, w)) = samples {
         p.extend(points);

@@ -9849,7 +9849,7 @@ fn whole_spline_grid(
                 topo, geom, face_id, params, n as usize, reversed, rays, samples,
             );
         }
-        return opening::opening_grid(topo, face_id, surface, n, reversed, samples);
+        return opening::opening_grid(topo, face_id, surface, n, reversed, rays, samples);
     }
     if chord.is_none() && angle.is_none() {
         let (points, coords) = samples.unzip();

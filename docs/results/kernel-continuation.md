@@ -3,37 +3,35 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.48 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.49 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 48](joined-caps.md), kernel `35da674f`, baseline
-`13c94936`. The opt-in joined bore study preserved layout on
-all 4,224 signed edits at both resolutions. All 176 STEP
-imports and 1,056 local derivative directions passed. Ordinary
-differences still miss on 968 of 2,112 probes. A separate
-angle test changes 104 layouts. All 104 could keep the same
-triangles at the edited positions. See [commands](joined-caps.md#reproduction)
-and [suites](joined-caps/suites.json). Run
-`python scripts/check_joined_caps.py docs/results/joined-caps`.
+[Round 49](joined-replay.md), kernel `1b20a8c4`, baseline
+`62cf4e3b`. The experimental Rust plan kept indices on 5,568
+edits at 24 and 48 segments and refused 122 known inversions.
+A second oblique test refused 40 of 96 rotations. All 176 STEP
+checks and 1,056 local wall directions repeated. Production
+exact mode still refuses joined openings. See the [suite
+manifest](joined-replay/suites.json) and [commands](joined-replay.md#reproduction).
+Run `python scripts/check_joined_replay.py docs/results/joined-replay`.
 
 ## Next milestone
 
-1. Implement [guarded native cap reuse](../kernel-targets.md#guarded-joined-cap-reuse)
-   on the experimental path. Start with the 1.875° and
-   28.125° switches from [the phase probe](joined-caps/phase.json).
-   Compare against [retained indices](joined-caps/reuse.json).
-   A large step can invert triangles even when the material
-   stations match. Reject before evaluating a loss.
-2. Integrate the two-tool material map with forward and
-   reverse synthesis, stock parameters, pose, split normals
-   and frozen replay. Keep exact refusal until full geometry,
-   motion and compatibility gates are met. Preserve ordinary
-   misses alongside high precision checks. Reserve seed
-   364877 for a committed integrated candidate.
+1. Implement [native motion on the retained mesh](../kernel-targets.md#joined-material-motion-on-a-retained-mesh)
+   behind the feature. Start with [the plan](../../crates/vcad-kernel/src/joined_replay.rs)
+   and [wall station push and pull](../../crates/vcad-kernel-booleans/src/joined_bore.rs).
+   Preserve the two wall normals at shared endpoints. Use
+   double coordinates for derivatives. Differencing rounded
+   fields fails on every one of 2,112 probes. Keep f32
+   orientation checks on actual output.
+2. Then integrate stock, pose and solver checks. Preserve the
+   original 968 ordinary difference misses alongside independent
+   higher precision references. Retain the public refusal and
+   hold seed 364877 for the committed integrated candidate.
 3. Track explicit material correspondence for more general
    surfaces and Boolean features. The line prism flag relies
    on intact plane order and origin motion. Do not infer it
@@ -54,6 +52,10 @@ and [suites](joined-caps/suites.json). Run
    checks.
 
 ## Earlier results
+
+- [Round 48](joined-caps.md), kernel `35da674f`, preserved
+  layout on 4,224 signed edits. A separate angle test still
+  changed 104 layouts, all recoverable with retained indices.
 
 - [Round 47](joined-bores.md), experimental kernel `06b27b0b`,
   reader `972e0cb5`, passed 112 STEP imports and 672 local

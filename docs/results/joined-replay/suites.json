@@ -1,0 +1,59 @@
+{
+  "kernel": "1b20a8c46ee13ac7b057c8a7e854a632eb027cfe",
+  "baseline": "62cf4e3bdb000b1d1a14a5c1da3ae1f7007957e1",
+  "extension": "python/dcad/_dcad.abi3.so",
+  "sha256": "ced45ddd104722f0e8c7e177c8a263eacd4768e127331355855425df22bfd57a",
+  "example_sha256": "a866a686f00ed2d1567f4ff39f5728254e674e5d500910a8fe6e0405c6e9986e",
+  "repeat": {
+    "sha256": "75579fb1fddced6bf6d9cebd4b5d21299442ef6cd952645c2775cadc653318cd",
+    "phase_identical_except_times": 56,
+    "reuse_identical_except_times": 16
+  },
+  "series": {
+    "phase": {
+      "rows": 56,
+      "sha256": "e8e498975ffa6f5d97b8a43d47d0042fa99b75e2c5f85941d48f9fc67ea3e1e7"
+    },
+    "fresh": {
+      "rows": 112,
+      "sha256": "4c09d70372e03da59b52949d225601c9e35fa1a357f6e84fd8860dad313e16b3"
+    },
+    "fresh-confirm": {
+      "rows": 64,
+      "sha256": "3b809f3780053e78693fa68499463b27f7811c49d88674a648d5a08f8988e072"
+    },
+    "pose": {
+      "rows": 8,
+      "sha256": "6f0e75b0ef4d597dd3318875f39dca1d0641b7492df0a9e393419e61b71c3c4c"
+    },
+    "precision": {
+      "rows": 176,
+      "sha256": "c79d2dbe6ad4f45ccf62210bae0ff46ce98ff750795b2312d6550743b4c826af"
+    },
+    "time": {
+      "rows": 8,
+      "sha256": "0a3d34c342d72a04243b8b57c4ad974d170676c9d5093e44a437674f5d728f4f"
+    }
+  },
+  "rust": {
+    "passed": 1165,
+    "failed": 0,
+    "ignored": 4,
+    "ignored_names": [
+      "tests::diag_porkchop_boundary_edges",
+      "tests::diag_porkchop_fillet_trace",
+      "occt_void_reference_files",
+      "flywheel_hits_target_inertia_with_less_mass"
+    ]
+  },
+  "python": [
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required",
+    "368 passed, 5 skipped in 51.95s"
+  ],
+  "focused": "17 passed in 3.28s",
+  "feature": "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s"
+}

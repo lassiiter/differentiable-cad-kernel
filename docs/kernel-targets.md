@@ -1,4 +1,4 @@
-# Kernel development targets v1.14
+# Kernel development targets v1.15
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -20,7 +20,9 @@ Version 1.12 records the outer edge results and adds the lateral
 clearance protocol. Version 1.13 records the clearance results, adds
 frozen replay transitions and identifies separated second cuts as a
 modeling gap. Version 1.14 records replay safety on the tested stock
-and adds signed area checks for rotated f32 graph meshes.
+and adds signed area checks for rotated f32 graph meshes. Version
+1.15 records the ordinary f32 results and defines the first repeated
+through-cut evaluation.
 
 ## What counts as success
 
@@ -49,7 +51,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Outer edges on trimmed splines | Zero split normal disagreements and paired oriented edges at 24, 48 and 96 segments on 32 published cuts and 32 unseen cuts. Preserve motion, exact STEP and connectivity through small pose edits. | [Shared edge study](results/steep-cuts.md) improved from 22/32 to 32/32 and passed 32/32 independent cases. |
 | Lateral clearance | Retain stable indices, accurate shape and pose derivatives and valid edited STEP for accepted through cuts near a stock side. Preserve conservative refusals inside the certification margin. | [Clearance study](results/roof-clearance.md) passed 22 development, 32 regression and 32 independent cuts and retained both required refusals. |
 | Replay near contact | Catch invalid reuse when the moving rim crosses a material band. Preserve derivatives inside each smooth regime. | [Replay study](results/opening-replay.md) eliminated four inversions and passed 256 independent replay directions. Some wider stocks require recapture or differ from a fresh grid. |
-| Rotated f32 grids | Require positive projected roof triangles as well as closure and correct winding after storing coordinates in single precision. | [Ordinary mesh audit](results/opening-replay.md#ordinary-meshes) found nonpositive triangles on 34/56 inputs. |
+| Rotated f32 grids | Require positive projected roof triangles as well as closure and correct winding after storing coordinates in single precision. | [Rotated mesh study](results/rotated-mesh.md) passed 56/56 published and 64/64 independent meshes. High aspect ratios remain a limitation. |
 | Repeated Boolean features | Add a second separated through cut while preserving the first trim, adjoints and STEP output. | [Paired probe](results/roof-clearance.md#a-second-opening) built 4/4 pairs in plain blocks and 0/8 in graph blocks. |
 | Modeling breadth | Record supported domains for extrusions, revolutions, curved Booleans, fillets, chamfers, offset shells, sweeps, lofts and freeform NURBS. Separate exact, sampled and unsupported paths. | Audit the Rust operation, Python entry point, derivative path and export for each family. The historical [fidelity matrix](boolean-fidelity-matrix.md) describes representation and cannot certify correctness. |
 | Robustness | Require zero silent invalid successes across deterministic stress cases and held-out edits. Include tangencies, coincident geometry, near-degeneracy, small features, thin walls, scale and pose changes. | Record first divergence, topology events and reproducible minimized examples. |
@@ -241,3 +243,36 @@ midspan, and the gap log-uniformly from 1.1e-5 to 0.003 mm. Test
 both assemblers on each of the 64 inputs. Keep every failure including
 any case where the input or requested geometry cannot be represented.
 Document rounding limits and any explicit refusals separately.
+
+
+### Two separated square through cuts
+
+Use the [paired probe](results/rotated-mesh/paired.json) as a regression
+set. First support two square cuts in the flat and raised bicubic stocks.
+Keep the six single cuts and the four plain-block pairs. Record the
+remaining six graph cases involving circles separately, including
+explicit refusals. Never erase an existing opening or silently substitute
+a sampled solid. Require the first cut to survive edits to the second.
+
+Before implementation freeze a validation script for 16 independent
+stocks with seed 205831. Use 12 × 10 mm stock, height in [6, 10] mm,
+four lifts in [−2, 2] mm and X and Z angles within ±55° applied after
+both cuts. Use centers within 0.5 mm per axis of (3, 5) and (9, 5)
+and independent half-widths in [1, 1.7] mm. Test both orders and
+increase the second half-width by 0.2 mm for the edit. Keep the tool
+bottom at −5 mm and height at 30 mm. Run the independent set after
+the candidate commit. Add touching, overlapping and shallow tools as
+separate adversarial cases. Distinguish a certified result from an
+explicit unsupported case.
+
+Require two inner loops on roof and base, consistent edge orientation,
+one valid OCCT STEP solid before and after the edit, relative volume
+error below 1e-6 and centroid error below 1e-5 mm. Compute reference
+moments by subtracting the two disjoint integrals. Require positive
+orientation, complete shared boundaries and paired directed edges at
+24 and 48 segments. Use the [through-cut motion protocol](#through-cut-motion-protocol)
+for both centers and sizes, height, lifts and pose. Check for stable
+indices during small edits, native derivatives with no numerical probes,
+and explicit invalidation on loss of correspondence. Measure construction,
+capture, replay, reverse and memory. Preserve the 120 ordinary f32
+checks, the 49 historical reports and the full Rust and Python suites.

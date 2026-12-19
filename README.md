@@ -66,8 +66,9 @@ covers centered cuts. The [clearance study](docs/results/roof-clearance.md)
 checks local motion down to a 0.00003 mm side gap. For tight gaps use
 `mesh_dtype=torch.float64`. If [frozen replay](docs/results/opening-replay.md)
 reports lost orientation, reject the edit or recapture at the new dimensions.
-Check the mesh after any conversion to f32. Thin triangles on rotated parts
-can [lose orientation](docs/results/opening-replay.md#ordinary-meshes).
+The [ordinary f32 mesher](docs/results/rotated-mesh.md) chooses triangles
+using the rounded positions. A direct cast of the differentiable mesh
+skips that check and can [lose orientation](docs/results/opening-replay.md#ordinary-meshes).
 
 ## Historical benchmarks
 

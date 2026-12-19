@@ -1,0 +1,1926 @@
+{
+  "revision": "97003ed43d13fcfb2913c25d2eeb57882927dfde",
+  "sha256": "58122db0049222bea95d89ef9b056416e3dcff5b69d7f8b566518d936c211563",
+  "rows": [
+    {
+      "source": "dev.json",
+      "index": 0,
+      "triangles": 1274,
+      "max_height_error_mm": 5.40250132630149e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9940201948752
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9940214157104492
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 1,
+      "triangles": 4274,
+      "max_height_error_mm": 5.804182823254678e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9969416987382588
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9969565272331238
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 2,
+      "triangles": 10440,
+      "max_height_error_mm": 5.531061990637909e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9960371046616908
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9960057139396667
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 3,
+      "triangles": 19728,
+      "max_height_error_mm": 5.691739488611347e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9974162129263991
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9974161982536316
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 4,
+      "triangles": 1274,
+      "max_height_error_mm": 5.287520679075897e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9830752603808848
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9827730059623718
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 5,
+      "triangles": 4274,
+      "max_height_error_mm": 5.516468455368795e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9870646921095471
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9870683550834656
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 6,
+      "triangles": 10440,
+      "max_height_error_mm": 5.842983554771308e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.996626457551391
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9966264367103577
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 7,
+      "triangles": 19728,
+      "max_height_error_mm": 5.70575389602368e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9977045469358228
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9977045655250549
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 8,
+      "triangles": 1362,
+      "max_height_error_mm": 5.035308507927994e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9968237758856685
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9968346357345581
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 9,
+      "triangles": 4578,
+      "max_height_error_mm": 5.86702677551898e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9983796692746563
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9983797073364258
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 10,
+      "triangles": 10440,
+      "max_height_error_mm": 5.483787735016676e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9081724835356959
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9078512191772461
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 11,
+      "triangles": 19728,
+      "max_height_error_mm": 5.571019254801968e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9963772927322164
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9963773488998413
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 12,
+      "triangles": 1362,
+      "max_height_error_mm": 5.31633892464356e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9925517957065513
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.992586612701416
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 13,
+      "triangles": 4578,
+      "max_height_error_mm": 5.7039362744149e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9941745522747057
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9942807555198669
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 14,
+      "triangles": 10440,
+      "max_height_error_mm": 5.315743898393066e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9954922674632715
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9954922199249268
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 15,
+      "triangles": 19728,
+      "max_height_error_mm": 5.522756367781767e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9966942991020828
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9966943264007568
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 16,
+      "triangles": 1428,
+      "max_height_error_mm": 5.762803443332132e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9937559705847017
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9937703013420105
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 17,
+      "triangles": 4844,
+      "max_height_error_mm": 5.949823389528319e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9978366237207149
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9978365302085876
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 18,
+      "triangles": 10440,
+      "max_height_error_mm": 6.661496385618193e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9802315057054061
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9803059101104736
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 19,
+      "triangles": 19728,
+      "max_height_error_mm": 5.887505842849805e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9958326372525896
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.995832622051239
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 20,
+      "triangles": 1428,
+      "max_height_error_mm": 5.362094732674905e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.908202568433934
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9085255861282349
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 21,
+      "triangles": 4844,
+      "max_height_error_mm": 5.90492263086162e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9909253597723185
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9909358620643616
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 22,
+      "triangles": 10440,
+      "max_height_error_mm": 6.019367475573745e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.994676244549659
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9946762323379517
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 23,
+      "triangles": 19728,
+      "max_height_error_mm": 6.176592979301176e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9958329410061605
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9958328604698181
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 24,
+      "triangles": 1450,
+      "max_height_error_mm": 5.336093451546731e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9956482828678465
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9956240653991699
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 25,
+      "triangles": 4882,
+      "max_height_error_mm": 5.736302313152919e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9968972888227022
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9968972206115723
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 26,
+      "triangles": 10440,
+      "max_height_error_mm": 5.462261700728277e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9944909224526884
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.994490921497345
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 27,
+      "triangles": 19728,
+      "max_height_error_mm": 5.842680828038738e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9875417137863933
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9875564575195312
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 28,
+      "triangles": 1450,
+      "max_height_error_mm": 6.826382978886159e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9716878158080197
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9713129997253418
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 29,
+      "triangles": 4882,
+      "max_height_error_mm": 5.856749947241724e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9878199764721958
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9878199696540833
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 30,
+      "triangles": 10440,
+      "max_height_error_mm": 5.799902709213711e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9944908326232114
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.994490921497345
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 31,
+      "triangles": 19728,
+      "max_height_error_mm": 5.59157014023981e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9953087309420894
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9953086972236633
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 32,
+      "triangles": 1472,
+      "max_height_error_mm": 5.935863534034524e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9972315437616865
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9972315430641174
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 33,
+      "triangles": 4958,
+      "max_height_error_mm": 5.935863534034524e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9986741023251834
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9986740946769714
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 34,
+      "triangles": 10440,
+      "max_height_error_mm": 5.935863534034524e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9223612916370253
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9225521087646484
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 35,
+      "triangles": 19728,
+      "max_height_error_mm": 5.935863534034524e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9920698173770371
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9920653700828552
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 36,
+      "triangles": 1472,
+      "max_height_error_mm": 5.935863534034524e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9410446507045406
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9409647583961487
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 37,
+      "triangles": 4958,
+      "max_height_error_mm": 6.540830312928847e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9880073786314165
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9880361557006836
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 38,
+      "triangles": 10440,
+      "max_height_error_mm": 5.935863534034524e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9943136329237042
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.994313657283783
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 39,
+      "triangles": 19728,
+      "max_height_error_mm": 5.935863534034524e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9953923136526467
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9953922629356384
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 40,
+      "triangles": 1494,
+      "max_height_error_mm": 6.252294237896194e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9790930097030692
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9789911508560181
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 41,
+      "triangles": 4996,
+      "max_height_error_mm": 7.299973727725728e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9959467857211738
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9959468245506287
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 42,
+      "triangles": 10440,
+      "max_height_error_mm": 6.221015578233846e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.5287666319417936
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.5210570096969604
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 43,
+      "triangles": 19728,
+      "max_height_error_mm": 7.05965227609795e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9865089462505894
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9865104556083679
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 44,
+      "triangles": 1494,
+      "max_height_error_mm": 6.010452668903099e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.8647470910100492
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.8650808930397034
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 45,
+      "triangles": 4996,
+      "max_height_error_mm": 7.8316905671727e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9763579149849206
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9763699173927307
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 46,
+      "triangles": 10440,
+      "max_height_error_mm": 6.866627675350401e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9941453092092282
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9941453337669373
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 47,
+      "triangles": 19728,
+      "max_height_error_mm": 7.301416111715753e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9925664902093577
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9925665855407715
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 48,
+      "triangles": 1516,
+      "max_height_error_mm": 9.596015662083346e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9670961532223247
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9669792056083679
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 49,
+      "triangles": 5072,
+      "max_height_error_mm": 9.596015662083346e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9970563896528996
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9970554709434509
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 50,
+      "triangles": 10440,
+      "max_height_error_mm": 9.596015662083346e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9844114571077968
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9843258857727051
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 51,
+      "triangles": 19728,
+      "max_height_error_mm": 9.61006291433364e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9883942571386655
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9883942604064941
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 52,
+      "triangles": 1516,
+      "max_height_error_mm": 9.596015662083346e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.28687925297528927
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.285349577665329
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 53,
+      "triangles": 5072,
+      "max_height_error_mm": 9.845746617997975e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9850821544370796
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9850704669952393
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 54,
+      "triangles": 10440,
+      "max_height_error_mm": 1.0088031121568974e-06,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9939870474987367
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9939870834350586
+      }
+    },
+    {
+      "source": "dev.json",
+      "index": 55,
+      "triangles": 19728,
+      "max_height_error_mm": 9.596015662083346e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9903417923008552
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9903451204299927
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 0,
+      "triangles": 1502,
+      "max_height_error_mm": 5.004813123932195e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9976500498035548
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9976500272750854
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 1,
+      "triangles": 5026,
+      "max_height_error_mm": 5.017976718590944e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9993721080057999
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.999372124671936
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 2,
+      "triangles": 10440,
+      "max_height_error_mm": 5.330319048368892e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9472443409017199
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9471678137779236
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 3,
+      "triangles": 19728,
+      "max_height_error_mm": 5.330319048368892e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9961424396381182
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9961425065994263
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 4,
+      "triangles": 1478,
+      "max_height_error_mm": 5.797578843669271e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9972932800008326
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9972760677337646
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 5,
+      "triangles": 4946,
+      "max_height_error_mm": 6.297822663370312e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9989680777310551
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9989689588546753
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 6,
+      "triangles": 10440,
+      "max_height_error_mm": 6.786630510902114e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9973172345612776
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9973172545433044
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 7,
+      "triangles": 19728,
+      "max_height_error_mm": 6.855504395275602e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9914357465965435
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.991435706615448
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 8,
+      "triangles": 1496,
+      "max_height_error_mm": 5.502788642530732e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9666369415245544
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9667667150497437
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 9,
+      "triangles": 5030,
+      "max_height_error_mm": 5.886992386905376e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9955657979066119
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9955881834030151
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 10,
+      "triangles": 10440,
+      "max_height_error_mm": 6.5526818993078e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9991860755536837
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9991860389709473
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 11,
+      "triangles": 19728,
+      "max_height_error_mm": 5.986389535195258e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9982066149283978
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9982066750526428
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 12,
+      "triangles": 1528,
+      "max_height_error_mm": 8.271825331362948e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.998759706696818
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9987595677375793
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 13,
+      "triangles": 5126,
+      "max_height_error_mm": 9.501913895704206e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9996551154124873
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.99965500831604
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 14,
+      "triangles": 10440,
+      "max_height_error_mm": 8.746702446771337e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9987903973024885
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9987903237342834
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 15,
+      "triangles": 19728,
+      "max_height_error_mm": 1.000484163959925e-06,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.999164742064781
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9991647005081177
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 16,
+      "triangles": 1526,
+      "max_height_error_mm": 9.03729565848721e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9992727878153721
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9992727637290955
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 17,
+      "triangles": 5114,
+      "max_height_error_mm": 9.764945048118534e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9997773591932079
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9997797608375549
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 18,
+      "triangles": 10440,
+      "max_height_error_mm": 9.03729565848721e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.998806072245985
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9988275766372681
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 19,
+      "triangles": 19728,
+      "max_height_error_mm": 9.764945048118534e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9964775238665492
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.996477484703064
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 20,
+      "triangles": 1318,
+      "max_height_error_mm": 4.843259979736558e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9983608977402397
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.998360812664032
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 21,
+      "triangles": 4350,
+      "max_height_error_mm": 5.176648762983405e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9995310630985766
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.999531090259552
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 22,
+      "triangles": 10440,
+      "max_height_error_mm": 5.252486712237214e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9991869409222579
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9991868734359741
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 23,
+      "triangles": 19728,
+      "max_height_error_mm": 5.241752099038877e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.997781677423094
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9977816939353943
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 24,
+      "triangles": 1526,
+      "max_height_error_mm": 7.5568825330663e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9989092123587046
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9989091753959656
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 25,
+      "triangles": 5114,
+      "max_height_error_mm": 7.278198470572761e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9991931709971644
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9991933107376099
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 26,
+      "triangles": 10440,
+      "max_height_error_mm": 6.863433963388843e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.998838889003357
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9988388419151306
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 27,
+      "triangles": 19728,
+      "max_height_error_mm": 7.674098974064236e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9983376630458035
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9983376860618591
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 28,
+      "triangles": 1522,
+      "max_height_error_mm": 9.505856590763528e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9990296540251197
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9990296363830566
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 29,
+      "triangles": 5096,
+      "max_height_error_mm": 1.0337038105490137e-06,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9997358540970834
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9997358322143555
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 30,
+      "triangles": 10440,
+      "max_height_error_mm": 1.011702188691288e-06,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9995702389460002
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9995701909065247
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 31,
+      "triangles": 19728,
+      "max_height_error_mm": 1.0125878109334963e-06,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9995326909678959
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9995326995849609
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 32,
+      "triangles": 1514,
+      "max_height_error_mm": 5.249206145307994e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9985102685784443
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9985103011131287
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 33,
+      "triangles": 5106,
+      "max_height_error_mm": 5.249206145307994e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9995783448644882
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9995784759521484
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 34,
+      "triangles": 10440,
+      "max_height_error_mm": 5.568601810779228e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9982722640567672
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9982722997665405
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 35,
+      "triangles": 19728,
+      "max_height_error_mm": 5.562276479409434e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9985527279631957
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.998552680015564
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 36,
+      "triangles": 1428,
+      "max_height_error_mm": 4.5608976417810254e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9966251680672973
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9966251850128174
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 37,
+      "triangles": 4726,
+      "max_height_error_mm": 4.5608976417810254e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9990341115470078
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.99903404712677
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 38,
+      "triangles": 10440,
+      "max_height_error_mm": 4.504348201095354e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9978190033962416
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9978190660476685
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 39,
+      "triangles": 19728,
+      "max_height_error_mm": 4.6009715504169435e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9985229634834486
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.998522937297821
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 40,
+      "triangles": 1514,
+      "max_height_error_mm": 6.977423616660872e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9887335827843154
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9887341260910034
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 41,
+      "triangles": 5090,
+      "max_height_error_mm": 6.959085112612229e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9987777023009878
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9987776279449463
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 42,
+      "triangles": 10440,
+      "max_height_error_mm": 8.162613713835754e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9983688459039924
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9983460903167725
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 43,
+      "triangles": 19728,
+      "max_height_error_mm": 8.780440072797546e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9987296135906394
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9987292289733887
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 44,
+      "triangles": 1478,
+      "max_height_error_mm": 6.444347340206491e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9975949696991208
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.997594952583313
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 45,
+      "triangles": 5026,
+      "max_height_error_mm": 6.589665142442414e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9993091128208222
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9993091225624084
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 46,
+      "triangles": 10440,
+      "max_height_error_mm": 6.870114264145855e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9984021211568267
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9984020590782166
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 47,
+      "triangles": 19728,
+      "max_height_error_mm": 6.917739368006437e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9987013054164751
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.998701274394989
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 48,
+      "triangles": 1528,
+      "max_height_error_mm": 5.143418260189492e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9993365180475874
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9993364810943604
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 49,
+      "triangles": 5132,
+      "max_height_error_mm": 5.244047756036707e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9997357538198094
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9997356534004211
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 50,
+      "triangles": 10440,
+      "max_height_error_mm": 5.968998584293672e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.7872469212928832
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.7864670157432556
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 51,
+      "triangles": 19728,
+      "max_height_error_mm": 5.88203961093825e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9994023015366339
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9994021654129028
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 52,
+      "triangles": 1502,
+      "max_height_error_mm": 9.82974875718412e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9498652636623328
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9502204656600952
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 53,
+      "triangles": 5066,
+      "max_height_error_mm": 9.82974875718412e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9806644370583656
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9806529879570007
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 54,
+      "triangles": 10440,
+      "max_height_error_mm": 1.004987218777842e-06,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9842230811915641
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9842180013656616
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 55,
+      "triangles": 19728,
+      "max_height_error_mm": 9.986852873566932e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9772085774358034
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9772084355354309
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 56,
+      "triangles": 1478,
+      "max_height_error_mm": 7.929462704225898e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9979407649817508
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9979405403137207
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 57,
+      "triangles": 4986,
+      "max_height_error_mm": 8.579859152035851e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9997906363897507
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.999790608882904
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 58,
+      "triangles": 10440,
+      "max_height_error_mm": 7.747854340323101e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9955143299600043
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9954892992973328
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 59,
+      "triangles": 19728,
+      "max_height_error_mm": 7.754467326037684e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9979277051276
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.997927725315094
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 60,
+      "triangles": 1490,
+      "max_height_error_mm": 4.904241812653254e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.996667133964321
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.996641993522644
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 61,
+      "triangles": 5016,
+      "max_height_error_mm": 4.904241812653254e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.999582903125241
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9995828866958618
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 62,
+      "triangles": 10440,
+      "max_height_error_mm": 4.849678099105859e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.999179333333168
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9991792440414429
+      }
+    },
+    {
+      "source": "reserved.json",
+      "index": 63,
+      "triangles": 19728,
+      "max_height_error_mm": 4.99504292150732e-07,
+      "float64": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9989811192246268
+      },
+      "float32": {
+        "nonpositive": 0,
+        "disagree": 0,
+        "min_cos": 0.9989811778068542
+      }
+    }
+  ]
+}

@@ -3,51 +3,46 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.14 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.15 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 14](opening-replay.md), kernel `554a1360`, protocol `f5e5291b`.
-The four replay failures now pass at 12 mm width. All 256 independent
-directions replayed with accurate positions and normals. On wider
-stock the evaluator refused 16 edits that would invert triangles and
-returned no inverted results. Four inward and 20 outward edits still
-differed from a fresh sampling by more than 1e-7 mm. Recapture after
-a refusal and rebuild correspondence. The ordinary f32 trial regressed
-one case. Restoring the original band for ordinary builds restored the
-[baseline](opening-replay/ordinary-before.json) on all 56 fixtures.
-All [49 reports](opening-replay/regressions.json) matched. Rust passed
-1,143 tests with four ignored. Python passed 145 with five CUDA skips.
-The largest measured median increase was 7.2% on 48-segment square
-position replay. See [commands](opening-replay.md#reproduce) and [raw results](opening-replay/).
-Use published inputs only for regression.
+[Round 15](rotated-mesh.md), kernel `97003ed4`, protocol `47222ad2`.
+Ordinary f32 assembly passed 56/56 published and 64/64 independent
+cases, up from 22 and 32. Both entry points agree. There were no
+nonpositive roof areas among 1,096,018 triangles, down from 3,894,
+and all shared positions and face owners were preserved. The thinnest
+triangles still have aspect ratios above a million. Direct casts of
+the differentiable mesh remain unsafe near contact. All [49 reports](rotated-mesh/regressions.json)
+matched. Rust passed 1,144 with four ignored. Python passed 145 with
+five GPU skips. See the
+[reproduction commands](rotated-mesh.md#reproduce) and
+[raw reports](rotated-mesh/). Treat all published cases as regression
+inputs.
 
 ## Next milestone
 
-1. Resolve [rotated f32 mesh failures](opening-replay.md#ordinary-meshes).
-   Reproduce with `cargo run --release --locked -p dcad-core --example inspect_opening_mesh -- --details`.
-   Of 56 ordinary meshes, 34 contain nonpositive projected roof areas.
-   Both assemblers agree. Of 2,512 bad triangles, 2,498 touch a stock
-   wall and 14 touch a square rim. Inspect projections before and after
-   rounding and compare inset spacing with the spans of triangles
-   connecting mismatched rows in `opening.rs`.
-2. Freeze an executable generator for the [v1.14 gates](../kernel-targets.md#rotated-single-precision-opening-meshes)
-   before tuning. Keep seed 482193 unseen until the candidate commit.
-   Preserve shared boundaries, directed edge pairing, volume and
-   derivative checks. Report ordinary builds and f64 casts separately.
-   Rerun `bash scripts/recheck_openings.sh target/check-15` with a
-   fresh path and the rebuilt extension.
-3. Next, tackle [second through cuts](roof-clearance.md#a-second-opening).
-   Reproduce with `scripts/probe_paired_openings.py`. Plain blocks allow
-   all four pairings. Flat and raised graph blocks refuse all eight.
-   Start with separated rectangular openings. Preserve exact trims and
-   the coverage checks for the original cut. Later priorities include
-   general curved intersections, joined patches, multi-parameter
-   recovery and deeper histories. GPU integration and external kernel
-   parity remain unverified.
+1. Support [two separated square through cuts](../kernel-targets.md#two-separated-square-through-cuts)
+   in a bicubic graph block. Reproduce with
+   `python scripts/probe_paired_openings.py target/paired.json`.
+   The [18 results](rotated-mesh/paired.json) match the earlier
+   baseline. All four plain-block pairs build. All eight graph pairs
+   are refused, including the two square pairs.
+2. Freeze the independent executable protocol before implementation.
+   Keep seed 205831 unseen until the candidate commit. Inspect the
+   six-face stock check in `vcad-kernel-booleans/src/roof.rs`, the
+   single-loop mesh paths in `opening.rs`, and station and seam
+   provenance for both cuts. Prove separation and preserve the first
+   trim through geometry, native motion, replay and edited STEP.
+   Preserve explicit diagnostics outside the certified domain.
+3. Maintain the 49 historical checks, both native assemblers and the
+   tests in [round 15](rotated-mesh.md#reproduce). Follow with mixed
+   and circular openings, general curved intersections, joined patches,
+   multi-parameter recovery and deeper histories. GPU integration and
+   external kernel parity remain unverified.
 
 ## Earlier results
 
@@ -149,3 +144,10 @@ Use published inputs only for regression.
   STEP imports and [42 rechecks](roof-clearance/regressions.json)
   passed. Rust passed 1,143 with four ignored. Python passed 141 with
   five CUDA skips. See [commands](roof-clearance.md#reproduce).
+- [Round 14](opening-replay.md), kernel `554a1360`, protocol `f5e5291b`.
+  Resolved four frozen replay failures on 12 mm stock. All 256
+  independent directions matched. The width sweep produced 16 safe
+  refusals and 24 differences from fresh sampling. The ordinary f32
+  probe exposed 34/56 failures. All [49 rechecks](opening-replay/regressions.json)
+  matched. Rust passed 1,143 with four ignored. Python passed 145
+  with five GPU skips. See [commands](opening-replay.md#reproduce).

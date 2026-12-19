@@ -1,0 +1,146 @@
+[
+  {
+    "case": {
+      "width": 12.0,
+      "depth": 10.0,
+      "height": 8.0,
+      "lifts": [
+        2.0,
+        2.0,
+        2.0,
+        2.0
+      ],
+      "rx": 0.0,
+      "rz": 0.0,
+      "cx": 1.3000800000000001,
+      "cy": 4.75,
+      "radius": 1.3,
+      "gap": 8e-05,
+      "segments": 24,
+      "circle": true
+    },
+    "before": {
+      "vertices": 5848,
+      "triangles": 11696,
+      "same": true
+    },
+    "candidate": {
+      "vertices": 1014,
+      "triangles": 2028,
+      "same": true
+    },
+    "uniform": {
+      "vertices": 5848,
+      "triangles": 11696,
+      "same": true
+    }
+  },
+  {
+    "case": {
+      "width": 12.0,
+      "depth": 10.0,
+      "height": 8.0,
+      "lifts": [
+        2.0,
+        2.0,
+        2.0,
+        2.0
+      ],
+      "rx": 0.0,
+      "rz": 0.0,
+      "cx": 1.3000800000000001,
+      "cy": 4.75,
+      "radius": 1.3,
+      "gap": 8e-05,
+      "segments": 31,
+      "circle": true
+    },
+    "before": {
+      "vertices": 7412,
+      "triangles": 14824,
+      "same": true
+    },
+    "candidate": {
+      "vertices": 1019,
+      "triangles": 2038,
+      "same": true
+    },
+    "uniform": {
+      "vertices": 7412,
+      "triangles": 14824,
+      "same": true
+    }
+  },
+  {
+    "case": {
+      "width": 12.0,
+      "depth": 10.0,
+      "height": 8.0,
+      "lifts": [
+        2.0,
+        2.0,
+        2.0,
+        2.0
+      ],
+      "rx": 0.0,
+      "rz": 0.0,
+      "cx": 1.3000800000000001,
+      "cy": 4.75,
+      "radius": 1.3,
+      "gap": 8e-05,
+      "segments": 48,
+      "circle": true
+    },
+    "before": {
+      "vertices": 10540,
+      "triangles": 21080,
+      "same": true
+    },
+    "candidate": {
+      "vertices": 1132,
+      "triangles": 2264,
+      "same": true
+    },
+    "uniform": {
+      "vertices": 10540,
+      "triangles": 21080,
+      "same": true
+    }
+  },
+  {
+    "case": {
+      "width": 12.0,
+      "depth": 10.0,
+      "height": 8.0,
+      "lifts": [
+        2.0,
+        2.0,
+        2.0,
+        2.0
+      ],
+      "rx": 0.0,
+      "rz": 0.0,
+      "cx": 1.3000800000000001,
+      "cy": 4.75,
+      "radius": 1.3,
+      "gap": 8e-05,
+      "segments": 96,
+      "circle": true
+    },
+    "before": {
+      "vertices": 19924,
+      "triangles": 39848,
+      "same": true
+    },
+    "candidate": {
+      "vertices": 1640,
+      "triangles": 3280,
+      "same": true
+    },
+    "uniform": {
+      "vertices": 19924,
+      "triangles": 39848,
+      "same": true
+    }
+  }
+]

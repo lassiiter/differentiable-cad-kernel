@@ -1,6 +1,7 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
+The [optional joined capture API](joined-api.md) accepts all 128 placement variants, up from 16, with 3,136 matching gradient columns and 128 valid fitted STEP imports. Ordinary exact dispatch is unchanged.
 The [reserved joined-bore study](joined-reserved.md) passes all 128 height fits, 256 STEP imports and 3,776 independent gradient checks across 32 new pairs. Coarse meshes still miss 32 stock radius slopes. Ordinary near-contact differences and public admission remain open.
 The [integrated joined-bore study](joined-integrated.md) recovers height in 464 development fits. The 928 original and fitted states pass STEP and OCCT mass checks. Ordinary near-contact differences and coarse volume slopes still miss their targets. The subsequent reserved run is reported above.
 The [optimizer study](joined-solver.md) recovers 96 controlled targets from known rim correspondences. Each best fit exports valid STEP. Combined held-out evaluation and public admission remain open.

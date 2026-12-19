@@ -79,7 +79,15 @@ The [ordinary f32 mesher](docs/results/rotated-mesh.md) chooses triangles
 using the rounded positions. A direct cast of the differentiable mesh
 skips that check and can [lose orientation](docs/results/opening-replay.md#ordinary-meshes).
 
-### Fitting a loss that uses mesh indices
+## Two overlapping through-bores on box stock
+
+The [optional joined-opening API](docs/results/joined-api.md#using-the-feature)
+supports an unplaced box or a rotated and translated part. Use
+`program.capture_joined` with the study extension, then pass the
+handle to PyTorch or the solver and export STEP from the accepted
+handle. Ordinary exact capture still refuses these intersections.
+
+## Fitting a loss that uses mesh indices
 
 A B-rep can keep the same topology while a fresh mesh changes a
 diagonal. If a loss uses particular mesh indices, enable the

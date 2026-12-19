@@ -1,0 +1,56 @@
+{
+  "candidate": "b9ba0bbc9d8212f588586f210a0ff6027eca7e5e",
+  "baseline": "6f250304ee370c4bfe62736e1f1c8a85327592ab",
+  "default_sha256": "15d52cef9f19e31d557e762e4cd3f30f362bcf91b911751e762536964cdd8515",
+  "study_sha256": "06fd5ade0b8dc000492b470dbb503270bd92361731955e021f66c1d2b8450770",
+  "baseline_study_sha256": "656430b6a773edbdeb034aa4022a9a00041f8a9e77202ede788dfc36250338f0",
+  "focused": "28 passed in 4.59s",
+  "default_rust": {
+    "passed": 1165,
+    "ignored": 4
+  },
+  "study_core": 5,
+  "default_python": [
+    "SKIPPED [1] tests/test_joined_solver.py:11: requires dcad-py/joined-bore-study",
+    "SKIPPED [1] tests/test_joined_torch.py:14: requires dcad-py/joined-bore-study",
+    "SKIPPED [8] tests/test_joined_api.py:37: joined-bore-study",
+    "SKIPPED [1] tests/test_joined_api.py:72: joined-bore-study",
+    "SKIPPED [1] tests/test_joined_api.py:104: joined-bore-study",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required",
+    "369 passed, 17 skipped in 50.13s"
+  ],
+  "study_python": [
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required",
+    "390 passed, 5 skipped in 52.58s"
+  ],
+  "example": [
+    "['height', 'radius'] tensor([2.6667, 0.6460], dtype=torch.float64)",
+    "932.8210180807558 932.8210180807558"
+  ],
+  "metrics": [
+    "Counter({'iterations': 896, 'states': 256, 'programs': 128, 'fitted': 128, 'old': 16, 'backtracks': 0})",
+    "fields [0.0, 0.0] columns 3136 [0.0, 0.0, 0.0, 0.0]",
+    "height [1.3667943218109713e-05, 1.3667943218109713e-05, 1.3667943218109713e-05, 1.3667943218109713e-05]",
+    "volume [0.0, 3.3306690738754696e-16, 6.661338147750939e-16, 7.771561172376096e-16]",
+    "trim [6.661338147750939e-16, 4.0072006679950335e-15, 8.77730782036019e-15, 8.934007196251812e-15]",
+    "center [0.0, 2.6645352591003757e-15, 5.65669253787293e-15, 8.484312441289354e-15]",
+    "explicit_before_s [0.01920678700116696, 0.03216108550259378, 0.07820593014839687, 0.09263818799809087]",
+    "capture_s [0.019438768998952582, 0.028523537497676443, 0.07726155145101074, 0.0992387910009711]",
+    "solver_s [0.041940489994885866, 0.0645809344969166, 0.17111435989827442, 1.1279051270030322]",
+    "peak_kib [791324.0, 793200.0, 798980.0, 799236.0]"
+  ],
+  "artifacts": {
+    "before.json": "0473c846c8f8b8c5074ee956eedc73ddb9402ab1bed2cce5877c92cb22c5a5c2",
+    "after.json": "9df09cd9fdc7102c20b55953753a4cd80186585aedacdc3df807d85d6171ce2f",
+    "default.json": "9c108406a4a4965f1820fd61225745b01baa643347dc9411b3d3e957c9343e5c",
+    "guards.json": "d0fe1fad2b6a21ecd8f6951d57ad0f091e66f0d5870379681826f975bd7bf8dc"
+  }
+}

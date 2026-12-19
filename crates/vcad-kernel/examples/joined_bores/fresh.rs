@@ -32,11 +32,17 @@ pub(super) fn sample(part: &Solid) -> Value {
             .collect();
         walls.push(fields);
     }
-    let mut row = json!({"walls":walls});
+    let caps: Vec<_> = t
+        .solid_faces(b.solid_id)
+        .enumerate()
+        .filter(|(_, id)| !t.faces[*id].inner_loops.is_empty())
+        .map(|(i, _)| i)
+        .collect();
+    let mut row = json!({"walls":walls,"caps":caps});
     for n in [24, 48] {
         let m = part.to_mesh(n);
         let q = vcad_kernel_booleans::mesh_report(&m);
-        row[n.to_string()] = json!({"indices":m.indices,"faces":m.face_ids,
+        row[n.to_string()] = json!({"xyz":m.vertices,"indices":m.indices,"faces":m.face_ids,
             "vertices":m.vertices.len()/3,"open":q.open_edges,"overused":q.overused_edges,"mass":q.signed_volume});
     }
     row

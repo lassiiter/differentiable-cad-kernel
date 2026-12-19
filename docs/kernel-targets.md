@@ -1,4 +1,4 @@
-# Kernel development targets v1.24
+# Kernel development targets v1.25
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -38,6 +38,8 @@ checks at the two-bore cost boundary. Version 1.23 records the
 radius results, an independent index regression and the first
 open-shell comparison. Version 1.24 adds a wider layout comparison
 and a separate solver requirement for losses that use mesh indices.
+Version 1.25 records planar face selection, open rim stability and the
+remaining local probe cost. It adds a moving-pose shell protocol.
 
 ## What counts as success
 
@@ -69,7 +71,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Rotated f32 grids | Require positive projected roof triangles as well as closure and correct winding after storing coordinates in single precision. | [Rotated mesh study](results/rotated-mesh.md) passed 56/56 published and 64/64 independent meshes. High aspect ratios remain a limitation. |
 | Repeated Boolean features | Add a second separated through cut while preserving the first trim, adjoints and STEP output. | [Two squares](results/paired-squares.md) passed all 38 ordered evaluations. [Mixed openings](results/mixed-openings.md) passed both orders and both spatial assignments on the development stocks. [Two circular openings](results/two-bores.md) passed both orders on all development stocks. [Diagonal bores](results/diagonal-bores.md) passed all 42 angle cases and 32 independent orders. [Rim correspondence](results/bore-correspondence.md) passed 312/312 local edits at 0.001 mm. [Clearance-aware diagonals](results/bore-diagonals.md) resolved four recaptures. The [quality cost](results/bore-costs.md) passed 180/180 radius tests but changed 40/1,664 independent edit layouts. |
 | Indexed loss | Reject incompatible trial meshes before evaluating an indexed loss and preserve full steps for stable controls. | [Layout guard](results/bore-switches.md) protected 115 known and 384 independent proposals. Continuous fresh indexing and multi-step recovery remain open. |
-| Open shells | Select a unique planar face, retain the cavity and outward normals during edits, verify volume, centroid and derivatives. | [Initial screen](results/bore-costs.md#development-screen-for-the-next-modeling-task) completed 14/36 checks. A normal alone failed on all 12 boxes. |
+| Open shells | Select a unique planar face, retain the cavity and outward normals during edits, verify volume, centroid and derivatives. | [Open box shells](results/open-shell.md) completed 36/36 checks on each cohort with four local probe steps per capture. Analytical propagation and moving poses remain open. |
 | Modeling breadth | Record supported domains for extrusions, revolutions, curved Booleans, fillets, chamfers, offset shells, sweeps, lofts and freeform NURBS. Separate exact, sampled and unsupported paths. | Audit the Rust operation, Python entry point, derivative path and export for each family. The historical [fidelity matrix](boolean-fidelity-matrix.md) describes representation and cannot certify correctness. |
 | Robustness | Require zero silent invalid successes across deterministic stress cases and held-out edits. Include tangencies, coincident geometry, near-degeneracy, small features, thin walls, scale and pose changes. | Record first divergence, topology events and reproducible minimized examples. |
 | Cost | On fixed hardware and thread counts, measure build, tessellation, capture, replay and reverse time and peak memory. Use warm-ups and at least five repeated trials. Investigate median regressions above 10% on unchanged workloads before accepting them. | No performance parity claim. Establish budgets for parameter counts 1, 8, 32 and 128 and increasing feature depth. Compare only matched outputs. |
@@ -569,6 +571,31 @@ and normal errors below 1e-7. Record seed probes and fallbacks
 separately. Target zero of both for analytical propagation.
 Keep the drilled shell, closed shell and feature screen in the
 regression set. Report the third curved-roof bore independently.
+
+### Analytical open shells with moving planes
+
+Keep both [open box cohorts](#open-box-shells) as regression checks.
+Require zero local probes and zero full fallbacks for stable planar box
+selections with the four dimensions active. Recheck the same thresholds
+at probe sizes 1e-4, 1e-6 and 1e-8. Separately exercise rotations about
+X and Z in degrees and XYZ translation in mm as five active variables
+alongside the four dimensions. Use scoped names for the pose tests.
+A fixed world normal is unsuitable for selecting a rotating face.
+
+Use the 12 development boxes, then 12 new configurations with Python
+`random.Random(952613)` after a candidate commit. Draw the same six
+uniform values per case as [the original generator](../scripts/validate_shell_faces.py)
+followed by three independent coordinates uniform in [−20, 20] mm.
+Cycle all six faces twice. Require all nine position and split-normal
+derivatives, forward where available and reverse, to agree with
+independently transformed box corners and normals and both fresh and
+frozen differences to 1e-6 absolute at the two prior step sizes.
+Require stable layouts, outward normals, the prior STEP and volume
+gates, and no probes or full fallbacks. Include at least one unsupported
+or ambiguous case to check the limits of analytical propagation.
+Compare median reverse and velocity times at the same settings as the
+[open shell study](results/open-shell.md). Target lower median reverse
+time for all three selectors. Investigate any capture slowdown above 10%.
 
 ### Optimizing losses that depend on mesh indices
 

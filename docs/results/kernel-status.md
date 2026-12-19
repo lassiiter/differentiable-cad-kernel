@@ -1,6 +1,7 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
+The [open shell study](open-shell.md) passes all 72 face-selection and motion cases, 384 signed layout checks and 144 STEP imports. Open box gradients still use four local probe steps.
 The [indexed-loss study](bore-switches.md) adds an optional layout check to TrustRegionAdam. It caught all 115 known and 12 independent index changes before evaluating the trial loss. All nine alternative mesh costs regressed earlier cases.
 The [triangle quality study](bore-costs.md) passes all 180 radius cases. On 16 new stocks all 1,664 signed edits retained valid meshes, but 40 changed fresh indices. The [feature screen](bore-costs.md#development-screen-for-the-next-modeling-task) identifies open-shell selection and motion failures.
 The [single-bore study](bore-rows.md) preserves requested wall rows through zero lift. All 168 layout checks, 336 replay directions and 28 STEP imports passed.

@@ -27,8 +27,11 @@ def run(mode):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
+    parser.add_argument("--rounds", type=int, default=1)
     args = parser.parse_args()
-    rows = [run(mode) for mode in ("name", "point", "normal")]
+    if args.rounds < 1:
+        parser.error("--rounds must be positive")
+    rows = [run(mode) for _ in range(args.rounds) for mode in ("name", "point", "normal")]
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
                   system=platform.platform(), python=platform.python_version(),

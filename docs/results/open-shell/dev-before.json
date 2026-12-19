@@ -1,0 +1,1958 @@
+{
+  "revision": "35e81a5cdec86da9742d95954cca18bd71241eb1",
+  "sha256": "b87e873b09c3d1792d0b66d14014decfe12829109bb92f0fd449423a36693be6",
+  "occt": "7.9.3.1.1",
+  "seed": null,
+  "rows": [
+    {
+      "id": 0,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        0.0,
+        0.0
+      ],
+      "mode": "name",
+      "face": "left",
+      "ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 2.6645352591003757e-15
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 5.551115123125783e-16,
+        "center_mm": 5.329070518200751e-15
+      },
+      "expected_mm3": 3253.5,
+      "expected_gradient": [
+        98.99999999999999,
+        103.50000000000003,
+        121.50000000000009,
+        1899.0
+      ],
+      "mesh": {
+        "vertices": 16,
+        "triangles": 28,
+        "signed_mm3": 3253.5,
+        "closed": true,
+        "min_cos": 1.0,
+        "min_area_mm2": 6.75,
+        "disagree": 0
+      },
+      "volume_rel": 0.0,
+      "gradient": [
+        99.0,
+        103.5,
+        121.5,
+        1899.0000000959235
+      ],
+      "gradient_rel": 5.051270512979045e-11,
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 1.1480808526087571e-09,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 1.1299261526431792e-10,
+          "reverse_normal": 0.0,
+          "reverse_frozen_position": 1.1299261526431792e-10,
+          "reverse_frozen_normal": 0.0
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 7.928093737064046e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 9.593958960607551e-11,
+          "reverse_normal": 0.0,
+          "reverse_frozen_position": 9.593958960607551e-11,
+          "reverse_frozen_normal": 0.0
+        }
+      ]
+    },
+    {
+      "id": 0,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        0.0,
+        0.0
+      ],
+      "mode": "point",
+      "face": "left",
+      "ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 2.6645352591003757e-15
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 5.551115123125783e-16,
+        "center_mm": 5.329070518200751e-15
+      },
+      "expected_mm3": 3253.5,
+      "expected_gradient": [
+        98.99999999999999,
+        103.50000000000003,
+        121.50000000000009,
+        1899.0
+      ],
+      "mesh": {
+        "vertices": 16,
+        "triangles": 28,
+        "signed_mm3": 3253.5,
+        "closed": true,
+        "min_cos": 1.0,
+        "min_area_mm2": 6.75,
+        "disagree": 0
+      },
+      "volume_rel": 0.0,
+      "gradient": [
+        99.0,
+        103.5,
+        121.5,
+        1899.0000000959235
+      ],
+      "gradient_rel": 5.051270512979045e-11,
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 1.1480808526087571e-09,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 1.1299261526431792e-10,
+          "reverse_normal": 0.0,
+          "reverse_frozen_position": 1.1299261526431792e-10,
+          "reverse_frozen_normal": 0.0
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 7.928093737064046e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 9.593958960607551e-11,
+          "reverse_normal": 0.0,
+          "reverse_frozen_position": 9.593958960607551e-11,
+          "reverse_frozen_normal": 0.0
+        }
+      ]
+    },
+    {
+      "id": 0,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        0.0,
+        0.0
+      ],
+      "mode": "normal",
+      "face": "left",
+      "ok": false,
+      "step": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+      },
+      "edit": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+      },
+      "expected_mm3": 3253.5,
+      "expected_gradient": [
+        98.99999999999999,
+        103.50000000000003,
+        121.50000000000009,
+        1899.0
+      ],
+      "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+    },
+    {
+      "id": 1,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        0.0,
+        0.0
+      ],
+      "mode": "name",
+      "face": "right",
+      "ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 1.9860273225978185e-15
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 5.551115123125783e-16,
+        "center_mm": 6.646518689688359e-15
+      },
+      "expected_mm3": 3253.5,
+      "expected_gradient": [
+        98.99999999999999,
+        103.50000000000003,
+        121.50000000000009,
+        1899.0
+      ],
+      "mesh": {
+        "vertices": 16,
+        "triangles": 28,
+        "signed_mm3": 3253.5,
+        "closed": true,
+        "min_cos": 1.0,
+        "min_area_mm2": 6.75,
+        "disagree": 0
+      },
+      "volume_rel": 0.0,
+      "gradient": [
+        99.0,
+        103.5,
+        121.5,
+        1898.9999998860912
+      ],
+      "gradient_rel": 5.998357366365781e-11,
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 1.1480808526087571e-09,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 9.950680557313518e-11,
+          "reverse_normal": 0.0,
+          "reverse_frozen_position": 9.950680557313518e-11,
+          "reverse_frozen_normal": 0.0
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 7.928093737064046e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 8.647460525423867e-11,
+          "reverse_normal": 0.0,
+          "reverse_frozen_position": 8.647460525423867e-11,
+          "reverse_frozen_normal": 0.0
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        0.0,
+        0.0
+      ],
+      "mode": "point",
+      "face": "right",
+      "ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 1.9860273225978185e-15
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 5.551115123125783e-16,
+        "center_mm": 6.646518689688359e-15
+      },
+      "expected_mm3": 3253.5,
+      "expected_gradient": [
+        98.99999999999999,
+        103.50000000000003,
+        121.50000000000009,
+        1899.0
+      ],
+      "mesh": {
+        "vertices": 16,
+        "triangles": 28,
+        "signed_mm3": 3253.5,
+        "closed": true,
+        "min_cos": 1.0,
+        "min_area_mm2": 6.75,
+        "disagree": 0
+      },
+      "volume_rel": 0.0,
+      "gradient": [
+        99.0,
+        103.5,
+        121.5,
+        1898.9999998860912
+      ],
+      "gradient_rel": 5.998357366365781e-11,
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 1.1480808526087571e-09,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 9.950680557313518e-11,
+          "reverse_normal": 0.0,
+          "reverse_frozen_position": 9.950680557313518e-11,
+          "reverse_frozen_normal": 0.0
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 7.928093737064046e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 8.647460525423867e-11,
+          "reverse_normal": 0.0,
+          "reverse_frozen_position": 8.647460525423867e-11,
+          "reverse_frozen_normal": 0.0
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        0.0,
+        0.0
+      ],
+      "mode": "normal",
+      "face": "right",
+      "ok": false,
+      "step": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+      },
+      "edit": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+      },
+      "expected_mm3": 3253.5,
+      "expected_gradient": [
+        98.99999999999999,
+        103.50000000000003,
+        121.50000000000009,
+        1899.0
+      ],
+      "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+    },
+    {
+      "id": 2,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        0.0,
+        0.0
+      ],
+      "mode": "name",
+      "face": "front",
+      "ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.3306690738754696e-16,
+        "center_mm": 0.0
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 7.771561172376096e-16,
+        "center_mm": 3.66205343881779e-15
+      },
+      "expected_mm3": 3172.5,
+      "expected_gradient": [
+        85.49999999999997,
+        117.0,
+        112.50000000000006,
+        1863.0000000000002
+      ],
+      "mesh": {
+        "vertices": 16,
+        "triangles": 28,
+        "signed_mm3": 3172.5,
+        "closed": true,
+        "min_cos": 1.0,
+        "min_area_mm2": 6.75,
+        "disagree": 0
+      },
+      "volume_rel": 0.0,
+      "gradient": [
+        85.5,
+        117.0,
+        112.5,
+        1863.000000089928
+      ],
+      "gradient_rel": 4.827049870925748e-11,
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 1.1480808526087571e-09,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 1.1307951797157045e-10,
+          "reverse_normal": 0.0,
+          "reverse_frozen_position": 1.1307951797157045e-10,
+          "reverse_frozen_normal": 0.0
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 7.928093737064046e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 9.602652006890366e-11,
+          "reverse_normal": 0.0,
+          "reverse_frozen_position": 9.602652006890366e-11,
+          "reverse_frozen_normal": 0.0
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        0.0,
+        0.0
+      ],
+      "mode": "point",
+      "face": "front",
+      "ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.3306690738754696e-16,
+        "center_mm": 0.0
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 7.771561172376096e-16,
+        "center_mm": 3.66205343881779e-15
+      },
+      "expected_mm3": 3172.5,
+      "expected_gradient": [
+        85.49999999999997,
+        117.0,
+        112.50000000000006,
+        1863.0000000000002
+      ],
+      "mesh": {
+        "vertices": 16,
+        "triangles": 28,
+        "signed_mm3": 3172.5,
+        "closed": true,
+        "min_cos": 1.0,
+        "min_area_mm2": 6.75,
+        "disagree": 0
+      },
+      "volume_rel": 0.0,
+      "gradient": [
+        85.5,
+        117.0,
+        112.5,
+        1863.000000089928
+      ],
+      "gradient_rel": 4.827049870925748e-11,
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 1.1480808526087571e-09,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 1.1307951797157045e-10,
+          "reverse_normal": 0.0,
+          "reverse_frozen_position": 1.1307951797157045e-10,
+          "reverse_frozen_normal": 0.0
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 7.928093737064046e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 9.602652006890366e-11,
+          "reverse_normal": 0.0,
+          "reverse_frozen_position": 9.602652006890366e-11,
+          "reverse_frozen_normal": 0.0
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        0.0,
+        0.0
+      ],
+      "mode": "normal",
+      "face": "front",
+      "ok": false,
+      "step": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+      },
+      "edit": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+      },
+      "expected_mm3": 3172.5,
+      "expected_gradient": [
+        85.49999999999997,
+        117.0,
+        112.50000000000006,
+        1863.0000000000002
+      ],
+      "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+    },
+    {
+      "id": 3,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        0.0,
+        0.0
+      ],
+      "mode": "name",
+      "face": "back",
+      "ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.3306690738754696e-16,
+        "center_mm": 0.0
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.440892098500626e-16,
+        "center_mm": 3.66205343881779e-15
+      },
+      "expected_mm3": 3172.5,
+      "expected_gradient": [
+        85.49999999999997,
+        117.0,
+        112.50000000000006,
+        1863.0000000000002
+      ],
+      "mesh": {
+        "vertices": 16,
+        "triangles": 28,
+        "signed_mm3": 3172.5,
+        "closed": true,
+        "min_cos": 1.0,
+        "min_area_mm2": 6.75,
+        "disagree": 0
+      },
+      "volume_rel": 0.0,
+      "gradient": [
+        85.5,
+        117.0,
+        112.5,
+        1862.9999998201438
+      ],
+      "gradient_rel": 9.654133048542235e-11,
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 1.1480808526087571e-09,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 7.03859748263369e-11,
+          "reverse_normal": 0.0,
+          "reverse_frozen_position": 7.03859748263369e-11,
+          "reverse_frozen_normal": 0.0
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 7.928093737064046e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 6.636516336477882e-11,
+          "reverse_normal": 0.0,
+          "reverse_frozen_position": 6.636516336477882e-11,
+          "reverse_frozen_normal": 0.0
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        0.0,
+        0.0
+      ],
+      "mode": "point",
+      "face": "back",
+      "ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.3306690738754696e-16,
+        "center_mm": 0.0
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.440892098500626e-16,
+        "center_mm": 3.66205343881779e-15
+      },
+      "expected_mm3": 3172.5,
+      "expected_gradient": [
+        85.49999999999997,
+        117.0,
+        112.50000000000006,
+        1863.0000000000002
+      ],
+      "mesh": {
+        "vertices": 16,
+        "triangles": 28,
+        "signed_mm3": 3172.5,
+        "closed": true,
+        "min_cos": 1.0,
+        "min_area_mm2": 6.75,
+        "disagree": 0
+      },
+      "volume_rel": 0.0,
+      "gradient": [
+        85.5,
+        117.0,
+        112.5,
+        1862.9999998201438
+      ],
+      "gradient_rel": 9.654133048542235e-11,
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 1.1480808526087571e-09,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 7.03859748263369e-11,
+          "reverse_normal": 0.0,
+          "reverse_frozen_position": 7.03859748263369e-11,
+          "reverse_frozen_normal": 0.0
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 7.928093737064046e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 6.636516336477882e-11,
+          "reverse_normal": 0.0,
+          "reverse_frozen_position": 6.636516336477882e-11,
+          "reverse_frozen_normal": 0.0
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        0.0,
+        0.0
+      ],
+      "mode": "normal",
+      "face": "back",
+      "ok": false,
+      "step": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+      },
+      "edit": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+      },
+      "expected_mm3": 3172.5,
+      "expected_gradient": [
+        85.49999999999997,
+        117.0,
+        112.50000000000006,
+        1863.0000000000002
+      ],
+      "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+    },
+    {
+      "id": 4,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        0.0,
+        0.0
+      ],
+      "mode": "name",
+      "face": "bottom",
+      "ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.3306690738754696e-16,
+        "center_mm": 4.440892098500626e-15
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.3306690738754696e-16,
+        "center_mm": 7.377764055609925e-15
+      },
+      "expected_mm3": 2686.5,
+      "expected_gradient": [
+        67.49999999999999,
+        76.50000000000001,
+        153.00000000000003,
+        1574.9999999999998
+      ],
+      "mesh": {
+        "vertices": 16,
+        "triangles": 28,
+        "signed_mm3": 2686.5,
+        "closed": true,
+        "min_cos": 1.0,
+        "min_area_mm2": 15.75,
+        "disagree": 0
+      },
+      "volume_rel": 0.0,
+      "gradient": [
+        67.5,
+        76.5,
+        153.0,
+        1575.0000001818544
+      ],
+      "gradient_rel": 1.1546319456101628e-10,
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 1.1480808526087571e-09,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 4.102176931475299e-11,
+          "reverse_normal": 0.0,
+          "reverse_frozen_position": 4.102176931475299e-11,
+          "reverse_frozen_normal": 0.0
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 7.928093737064046e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 3.288815053625882e-11,
+          "reverse_normal": 0.0,
+          "reverse_frozen_position": 3.288815053625882e-11,
+          "reverse_frozen_normal": 0.0
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        0.0,
+        0.0
+      ],
+      "mode": "point",
+      "face": "bottom",
+      "ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.3306690738754696e-16,
+        "center_mm": 4.440892098500626e-15
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.3306690738754696e-16,
+        "center_mm": 7.377764055609925e-15
+      },
+      "expected_mm3": 2686.5,
+      "expected_gradient": [
+        67.49999999999999,
+        76.50000000000001,
+        153.00000000000003,
+        1574.9999999999998
+      ],
+      "mesh": {
+        "vertices": 16,
+        "triangles": 28,
+        "signed_mm3": 2686.5,
+        "closed": true,
+        "min_cos": 1.0,
+        "min_area_mm2": 15.75,
+        "disagree": 0
+      },
+      "volume_rel": 0.0,
+      "gradient": [
+        67.5,
+        76.5,
+        153.0,
+        1575.0000001818544
+      ],
+      "gradient_rel": 1.1546319456101628e-10,
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 1.1480808526087571e-09,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 4.102176931475299e-11,
+          "reverse_normal": 0.0,
+          "reverse_frozen_position": 4.102176931475299e-11,
+          "reverse_frozen_normal": 0.0
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 7.928093737064046e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 3.288815053625882e-11,
+          "reverse_normal": 0.0,
+          "reverse_frozen_position": 3.288815053625882e-11,
+          "reverse_frozen_normal": 0.0
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        0.0,
+        0.0
+      ],
+      "mode": "normal",
+      "face": "bottom",
+      "ok": false,
+      "step": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+      },
+      "edit": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+      },
+      "expected_mm3": 2686.5,
+      "expected_gradient": [
+        67.49999999999999,
+        76.50000000000001,
+        153.00000000000003,
+        1574.9999999999998
+      ],
+      "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+    },
+    {
+      "id": 5,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        0.0,
+        0.0
+      ],
+      "mode": "name",
+      "face": "top",
+      "ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.3306690738754696e-16,
+        "center_mm": 3.66205343881779e-15
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.3306690738754696e-16,
+        "center_mm": 7.377764055609925e-15
+      },
+      "expected_mm3": 2686.5,
+      "expected_gradient": [
+        67.49999999999999,
+        76.50000000000001,
+        153.00000000000003,
+        1574.9999999999998
+      ],
+      "mesh": {
+        "vertices": 16,
+        "triangles": 28,
+        "signed_mm3": 2686.5,
+        "closed": true,
+        "min_cos": 1.0,
+        "min_area_mm2": 15.75,
+        "disagree": 0
+      },
+      "volume_rel": 0.0,
+      "gradient": [
+        67.5,
+        76.5,
+        153.0,
+        1575.0000005595523
+      ],
+      "gradient_rel": 3.552713678800501e-10,
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 1.1480808526087571e-09,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 1.9278958984791927e-10,
+          "reverse_normal": 0.0,
+          "reverse_frozen_position": 1.9278958984791927e-10,
+          "reverse_frozen_normal": 0.0
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 7.928093737064046e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 1.3298398493510888e-10,
+          "reverse_normal": 0.0,
+          "reverse_frozen_position": 1.3298398493510888e-10,
+          "reverse_frozen_normal": 0.0
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        0.0,
+        0.0
+      ],
+      "mode": "point",
+      "face": "top",
+      "ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.3306690738754696e-16,
+        "center_mm": 3.66205343881779e-15
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.3306690738754696e-16,
+        "center_mm": 7.377764055609925e-15
+      },
+      "expected_mm3": 2686.5,
+      "expected_gradient": [
+        67.49999999999999,
+        76.50000000000001,
+        153.00000000000003,
+        1574.9999999999998
+      ],
+      "mesh": {
+        "vertices": 16,
+        "triangles": 28,
+        "signed_mm3": 2686.5,
+        "closed": true,
+        "min_cos": 1.0,
+        "min_area_mm2": 15.75,
+        "disagree": 0
+      },
+      "volume_rel": 0.0,
+      "gradient": [
+        67.5,
+        76.5,
+        153.0,
+        1575.0000005595523
+      ],
+      "gradient_rel": 3.552713678800501e-10,
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 1.1480808526087571e-09,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 1.9278958984791927e-10,
+          "reverse_normal": 0.0,
+          "reverse_frozen_position": 1.9278958984791927e-10,
+          "reverse_frozen_normal": 0.0
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 7.928093737064046e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 1.3298398493510888e-10,
+          "reverse_normal": 0.0,
+          "reverse_frozen_position": 1.3298398493510888e-10,
+          "reverse_frozen_normal": 0.0
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        0.0,
+        0.0
+      ],
+      "mode": "normal",
+      "face": "top",
+      "ok": false,
+      "step": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+      },
+      "edit": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+      },
+      "expected_mm3": 2686.5,
+      "expected_gradient": [
+        67.49999999999999,
+        76.50000000000001,
+        153.00000000000003,
+        1574.9999999999998
+      ],
+      "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+    },
+    {
+      "id": 6,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        27.0,
+        -43.0
+      ],
+      "mode": "name",
+      "face": "left",
+      "ok": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 1.9640595272370815e-14
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 3.66205343881779e-15
+      },
+      "expected_mm3": 3253.5,
+      "expected_gradient": [
+        98.99999999999999,
+        103.50000000000003,
+        121.50000000000009,
+        1899.0
+      ],
+      "mesh": {
+        "vertices": 16,
+        "triangles": 28,
+        "signed_mm3": 3253.4999999999995,
+        "closed": true,
+        "min_cos": 1.0,
+        "min_area_mm2": 6.7499999999999964,
+        "disagree": 0
+      },
+      "volume_rel": 4.440892098500626e-16,
+      "gradient": [
+        98.99999986099226,
+        103.5000000689999,
+        121.50000001178319,
+        1899.0000003385603
+      ],
+      "gradient_rel": 1.404118377124064e-09,
+      "error": "ValueError('changed position indices, normal indices or face ownership')"
+    },
+    {
+      "id": 6,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        27.0,
+        -43.0
+      ],
+      "mode": "point",
+      "face": "left",
+      "ok": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 1.9640595272370815e-14
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 3.66205343881779e-15
+      },
+      "expected_mm3": 3253.5,
+      "expected_gradient": [
+        98.99999999999999,
+        103.50000000000003,
+        121.50000000000009,
+        1899.0
+      ],
+      "mesh": {
+        "vertices": 16,
+        "triangles": 28,
+        "signed_mm3": 3253.4999999999995,
+        "closed": true,
+        "min_cos": 1.0,
+        "min_area_mm2": 6.7499999999999964,
+        "disagree": 0
+      },
+      "volume_rel": 4.440892098500626e-16,
+      "gradient": [
+        98.99999986099226,
+        103.5000000689999,
+        121.50000001178319,
+        1899.0000003385603
+      ],
+      "gradient_rel": 1.404118377124064e-09,
+      "error": "ValueError('changed position indices, normal indices or face ownership')"
+    },
+    {
+      "id": 6,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        27.0,
+        -43.0
+      ],
+      "mode": "normal",
+      "face": "left",
+      "ok": false,
+      "step": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+      },
+      "edit": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+      },
+      "expected_mm3": 3253.5,
+      "expected_gradient": [
+        98.99999999999999,
+        103.50000000000003,
+        121.50000000000009,
+        1899.0
+      ],
+      "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+    },
+    {
+      "id": 7,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        27.0,
+        -43.0
+      ],
+      "mode": "name",
+      "face": "right",
+      "ok": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 6.661338147750939e-16,
+        "center_mm": 9.576276950461626e-15
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 1.1512108063996359e-14
+      },
+      "expected_mm3": 3253.5,
+      "expected_gradient": [
+        98.99999999999999,
+        103.50000000000003,
+        121.50000000000009,
+        1899.0
+      ],
+      "mesh": {
+        "vertices": 16,
+        "triangles": 28,
+        "signed_mm3": 3253.4999999999986,
+        "closed": true,
+        "min_cos": 1.0,
+        "min_area_mm2": 6.749999999999999,
+        "disagree": 0
+      },
+      "volume_rel": 4.440892098500626e-16,
+      "gradient": [
+        98.99999986099232,
+        103.50000006899995,
+        121.50000001178319,
+        1899.0000003999448
+      ],
+      "gradient_rel": 1.4041178220125516e-09,
+      "error": "ValueError('changed position indices, normal indices or face ownership')"
+    },
+    {
+      "id": 7,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        27.0,
+        -43.0
+      ],
+      "mode": "point",
+      "face": "right",
+      "ok": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 6.661338147750939e-16,
+        "center_mm": 9.576276950461626e-15
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 1.1512108063996359e-14
+      },
+      "expected_mm3": 3253.5,
+      "expected_gradient": [
+        98.99999999999999,
+        103.50000000000003,
+        121.50000000000009,
+        1899.0
+      ],
+      "mesh": {
+        "vertices": 16,
+        "triangles": 28,
+        "signed_mm3": 3253.4999999999986,
+        "closed": true,
+        "min_cos": 1.0,
+        "min_area_mm2": 6.749999999999999,
+        "disagree": 0
+      },
+      "volume_rel": 4.440892098500626e-16,
+      "gradient": [
+        98.99999986099232,
+        103.50000006899995,
+        121.50000001178319,
+        1899.0000003999448
+      ],
+      "gradient_rel": 1.4041178220125516e-09,
+      "error": "ValueError('changed position indices, normal indices or face ownership')"
+    },
+    {
+      "id": 7,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        27.0,
+        -43.0
+      ],
+      "mode": "normal",
+      "face": "right",
+      "ok": false,
+      "step": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+      },
+      "edit": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+      },
+      "expected_mm3": 3253.5,
+      "expected_gradient": [
+        98.99999999999999,
+        103.50000000000003,
+        121.50000000000009,
+        1899.0
+      ],
+      "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+    },
+    {
+      "id": 8,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        27.0,
+        -43.0
+      ],
+      "mode": "name",
+      "face": "front",
+      "ok": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 1.6189472992030383e-14
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.1102230246251565e-16,
+        "center_mm": 4.550560269027492e-15
+      },
+      "expected_mm3": 3172.5,
+      "expected_gradient": [
+        85.49999999999997,
+        117.0,
+        112.50000000000006,
+        1863.0000000000002
+      ],
+      "mesh": {
+        "vertices": 16,
+        "triangles": 28,
+        "signed_mm3": 3172.4999999999995,
+        "closed": true,
+        "min_cos": 1.0,
+        "min_area_mm2": 6.7499999999999964,
+        "disagree": 0
+      },
+      "volume_rel": 4.440892098500626e-16,
+      "gradient": [
+        85.49999987994786,
+        117.00000007799986,
+        112.50000001091041,
+        1863.0000003299615
+      ],
+      "gradient_rel": 1.404118155079459e-09,
+      "error": "ValueError('changed position indices, normal indices or face ownership')"
+    },
+    {
+      "id": 8,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        27.0,
+        -43.0
+      ],
+      "mode": "point",
+      "face": "front",
+      "ok": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 1.6189472992030383e-14
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.1102230246251565e-16,
+        "center_mm": 4.550560269027492e-15
+      },
+      "expected_mm3": 3172.5,
+      "expected_gradient": [
+        85.49999999999997,
+        117.0,
+        112.50000000000006,
+        1863.0000000000002
+      ],
+      "mesh": {
+        "vertices": 16,
+        "triangles": 28,
+        "signed_mm3": 3172.4999999999995,
+        "closed": true,
+        "min_cos": 1.0,
+        "min_area_mm2": 6.7499999999999964,
+        "disagree": 0
+      },
+      "volume_rel": 4.440892098500626e-16,
+      "gradient": [
+        85.49999987994786,
+        117.00000007799986,
+        112.50000001091041,
+        1863.0000003299615
+      ],
+      "gradient_rel": 1.404118155079459e-09,
+      "error": "ValueError('changed position indices, normal indices or face ownership')"
+    },
+    {
+      "id": 8,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        27.0,
+        -43.0
+      ],
+      "mode": "normal",
+      "face": "front",
+      "ok": false,
+      "step": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+      },
+      "edit": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+      },
+      "expected_mm3": 3172.5,
+      "expected_gradient": [
+        85.49999999999997,
+        117.0,
+        112.50000000000006,
+        1863.0000000000002
+      ],
+      "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+    },
+    {
+      "id": 9,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        27.0,
+        -43.0
+      ],
+      "mode": "name",
+      "face": "back",
+      "ok": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 1.970075037577853e-14
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 1.2047838252593955e-14
+      },
+      "expected_mm3": 3172.5,
+      "expected_gradient": [
+        85.49999999999997,
+        117.0,
+        112.50000000000006,
+        1863.0000000000002
+      ],
+      "mesh": {
+        "vertices": 16,
+        "triangles": 28,
+        "signed_mm3": 3172.4999999999995,
+        "closed": true,
+        "min_cos": 1.0,
+        "min_area_mm2": 6.749999999999979,
+        "disagree": 0
+      },
+      "volume_rel": 4.440892098500626e-16,
+      "gradient": [
+        85.4999998799479,
+        117.00000007799987,
+        112.50000001091018,
+        1863.0000001749966
+      ],
+      "gradient_rel": 1.4041178220125516e-09,
+      "error": "ValueError('changed position indices, normal indices or face ownership')"
+    },
+    {
+      "id": 9,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        27.0,
+        -43.0
+      ],
+      "mode": "point",
+      "face": "back",
+      "ok": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 1.970075037577853e-14
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 1.2047838252593955e-14
+      },
+      "expected_mm3": 3172.5,
+      "expected_gradient": [
+        85.49999999999997,
+        117.0,
+        112.50000000000006,
+        1863.0000000000002
+      ],
+      "mesh": {
+        "vertices": 16,
+        "triangles": 28,
+        "signed_mm3": 3172.4999999999995,
+        "closed": true,
+        "min_cos": 1.0,
+        "min_area_mm2": 6.749999999999979,
+        "disagree": 0
+      },
+      "volume_rel": 4.440892098500626e-16,
+      "gradient": [
+        85.4999998799479,
+        117.00000007799987,
+        112.50000001091018,
+        1863.0000001749966
+      ],
+      "gradient_rel": 1.4041178220125516e-09,
+      "error": "ValueError('changed position indices, normal indices or face ownership')"
+    },
+    {
+      "id": 9,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        27.0,
+        -43.0
+      ],
+      "mode": "normal",
+      "face": "back",
+      "ok": false,
+      "step": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+      },
+      "edit": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+      },
+      "expected_mm3": 3172.5,
+      "expected_gradient": [
+        85.49999999999997,
+        117.0,
+        112.50000000000006,
+        1863.0000000000002
+      ],
+      "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+    },
+    {
+      "id": 10,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        27.0,
+        -43.0
+      ],
+      "mode": "name",
+      "face": "bottom",
+      "ok": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 6.661338147750939e-16,
+        "center_mm": 1.637720085286689e-14
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 6.661338147750939e-16,
+        "center_mm": 9.565974336450906e-15
+      },
+      "expected_mm3": 2686.5,
+      "expected_gradient": [
+        67.49999999999999,
+        76.50000000000001,
+        153.00000000000003,
+        1574.9999999999998
+      ],
+      "mesh": {
+        "vertices": 16,
+        "triangles": 28,
+        "signed_mm3": 2686.5,
+        "closed": true,
+        "min_cos": 0.9999999999999999,
+        "min_area_mm2": 15.749999999999984,
+        "disagree": 0
+      },
+      "volume_rel": 6.661338147750939e-16,
+      "gradient": [
+        67.49999990522201,
+        76.50000005099992,
+        153.00000001483806,
+        1575.0000003413097
+      ],
+      "gradient_rel": 1.404118155079459e-09,
+      "error": "ValueError('changed position indices, normal indices or face ownership')"
+    },
+    {
+      "id": 10,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        27.0,
+        -43.0
+      ],
+      "mode": "point",
+      "face": "bottom",
+      "ok": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 6.661338147750939e-16,
+        "center_mm": 1.637720085286689e-14
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 6.661338147750939e-16,
+        "center_mm": 9.565974336450906e-15
+      },
+      "expected_mm3": 2686.5,
+      "expected_gradient": [
+        67.49999999999999,
+        76.50000000000001,
+        153.00000000000003,
+        1574.9999999999998
+      ],
+      "mesh": {
+        "vertices": 16,
+        "triangles": 28,
+        "signed_mm3": 2686.5,
+        "closed": true,
+        "min_cos": 0.9999999999999999,
+        "min_area_mm2": 15.749999999999984,
+        "disagree": 0
+      },
+      "volume_rel": 6.661338147750939e-16,
+      "gradient": [
+        67.49999990522201,
+        76.50000005099992,
+        153.00000001483806,
+        1575.0000003413097
+      ],
+      "gradient_rel": 1.404118155079459e-09,
+      "error": "ValueError('changed position indices, normal indices or face ownership')"
+    },
+    {
+      "id": 10,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        27.0,
+        -43.0
+      ],
+      "mode": "normal",
+      "face": "bottom",
+      "ok": false,
+      "step": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+      },
+      "edit": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+      },
+      "expected_mm3": 2686.5,
+      "expected_gradient": [
+        67.49999999999999,
+        76.50000000000001,
+        153.00000000000003,
+        1574.9999999999998
+      ],
+      "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+    },
+    {
+      "id": 11,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        27.0,
+        -43.0
+      ],
+      "mode": "name",
+      "face": "top",
+      "ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 1.434896150467636e-14
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.440892098500626e-16,
+        "center_mm": 7.755684626330685e-15
+      },
+      "expected_mm3": 2686.5,
+      "expected_gradient": [
+        67.49999999999999,
+        76.50000000000001,
+        153.00000000000003,
+        1574.9999999999998
+      ],
+      "mesh": {
+        "vertices": 16,
+        "triangles": 28,
+        "signed_mm3": 2686.4999999999995,
+        "closed": true,
+        "min_cos": 1.0,
+        "min_area_mm2": 15.750000000000004,
+        "disagree": 0
+      },
+      "volume_rel": 0.0,
+      "gradient": [
+        67.49999990522201,
+        76.50000005099986,
+        153.00000001483798,
+        1575.000000136093
+      ],
+      "gradient_rel": 1.404118155079459e-09,
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 9.185203708739209e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 1.1138952607514518e-10,
+          "reverse_normal": 0.0,
+          "reverse_frozen_position": 1.1138952607514518e-10,
+          "reverse_frozen_normal": 0.0
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 1.273791738753971e-09,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 1.413172981412636e-10,
+          "reverse_normal": 0.0,
+          "reverse_frozen_position": 1.413172981412636e-10,
+          "reverse_frozen_normal": 0.0
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        27.0,
+        -43.0
+      ],
+      "mode": "point",
+      "face": "top",
+      "ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 1.434896150467636e-14
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.440892098500626e-16,
+        "center_mm": 7.755684626330685e-15
+      },
+      "expected_mm3": 2686.5,
+      "expected_gradient": [
+        67.49999999999999,
+        76.50000000000001,
+        153.00000000000003,
+        1574.9999999999998
+      ],
+      "mesh": {
+        "vertices": 16,
+        "triangles": 28,
+        "signed_mm3": 2686.4999999999995,
+        "closed": true,
+        "min_cos": 1.0,
+        "min_area_mm2": 15.750000000000004,
+        "disagree": 0
+      },
+      "volume_rel": 0.0,
+      "gradient": [
+        67.49999990522201,
+        76.50000005099986,
+        153.00000001483798,
+        1575.000000136093
+      ],
+      "gradient_rel": 1.404118155079459e-09,
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 9.185203708739209e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 1.1138952607514518e-10,
+          "reverse_normal": 0.0,
+          "reverse_frozen_position": 1.1138952607514518e-10,
+          "reverse_frozen_normal": 0.0
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 1.273791738753971e-09,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 1.413172981412636e-10,
+          "reverse_normal": 0.0,
+          "reverse_frozen_position": 1.413172981412636e-10,
+          "reverse_frozen_normal": 0.0
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "x": [
+        30.0,
+        24.0,
+        12.0,
+        1.5
+      ],
+      "pose": [
+        27.0,
+        -43.0
+      ],
+      "mode": "normal",
+      "face": "top",
+      "ok": false,
+      "step": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+      },
+      "edit": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+      },
+      "expected_mm3": 2686.5,
+      "expected_gradient": [
+        67.49999999999999,
+        76.50000000000001,
+        153.00000000000003,
+        1574.9999999999998
+      ],
+      "error": "CadBuildError('CAD build failed: node 3 shell_open: shell failed: empty face reference (no name or point)')"
+    }
+  ]
+}

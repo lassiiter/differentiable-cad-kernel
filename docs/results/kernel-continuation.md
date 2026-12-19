@@ -3,39 +3,35 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.24 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.25 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 24](bore-switches.md), evaluation `e01dd3ae` and `f5021f1d`,
-implementation `b870a830`. With `require_same_mesh_layout=True`,
-TrustRegionAdam checks both index arrays and face ownership before
-evaluating a trial loss. All 115 previously unsafe proposals took
-shorter steps with the original layout. On 384 independent proposals,
-12 needed bisection and 372 advanced at full length. The guard is
-optional and each step records the number of layout rejections.
-Equal indices alone cannot certify material correspondence.
-Rust passed 1,149 tests with four ignored. The isolated Python
-suite passed 194 with five GPU skips. A concurrent timing failure
-did not recur in isolation. See [commands](bore-switches.md#reproduce) and [data](bore-switches/).
+[Round 25](open-shell.md), candidate `35e81a5c` against `d29dbeba`.
+A normal alone now picks a unique oriented planar face. The support
+triangulation for quadrilateral frames keeps rim indices stable.
+Development went from 14/36 to 36/36 complete cases and 172/192 to
+192/192 signed edits. Seed 683971 went from 2/36 to 36/36 and 143/192
+to 192/192. All 144 STEP checks passed. Each shell still used four local
+probes and no full fallbacks. Rust passed 1,151 tests with four ignored.
+Python passed 199 tests with five GPU skips. Use [commands](open-shell.md#reproduce)
+and [raw results](open-shell/).
 
 ## Next milestone
 
-1. Prioritize [open shells](../kernel-targets.md#open-box-shells).
-   The public normal selector fails on all 12 development boxes.
-   Run `python scripts/validate_shell_faces.py target/shell.json` and
-   `python scripts/probe_shell_replay.py target/motion.json`. Expect
-   14/36 complete cases and 172/192 stable layouts. Diagnose
-   `resolve_face` in `crates/vcad-kernel/src/lib.rs` and scoping in
-   `crates/dcad-core/src/program.rs`. Support a unique oriented planar
-   face. Handle invalid and ambiguous references explicitly. Fix the
-   misleading public name example. Compare fresh and frozen motion,
-   STEP, derivative sources and cost. Keep selector changes distinct
-   from triangulation stability and local probes in `seed.rs`. Run
-   seed 683971 only after a candidate commit.
+1. Prioritize [analytical shell propagation](../kernel-targets.md#analytical-open-shells-with-moving-planes).
+   Reproduce with `python scripts/validate_shell_faces.py target/shell.json`
+   and inspect `CaptureHandle.analytical_seeding_stats()`. Trace
+   `shell_brep_open` in `crates/vcad-kernel-shell/src/lib.rs`, the plane
+   offset and `NodeOp::ShellOpen` in `crates/dcad-core/src/seed.rs`.
+   Preserve the outer plane derivative. For each kept wall propagate
+   the inward offset and its rotation to the inner plane. Verify source
+   correspondence and retain safe handling of uncertain matches.
+   Include moving normals and timing. Seed 683971 is regression data.
+   Run seed 952613 only after committing a candidate.
 2. [Fresh mesh stability](../kernel-targets.md#fresh-tessellation-and-local-motion)
    remains open. All nine cost alternatives moved switches to
    earlier stocks. The solver guard protects the loss and leaves

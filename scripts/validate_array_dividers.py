@@ -15,15 +15,16 @@ from validate_array_spacing import cases as four
 from validate_bore_arrays import motion, native, parameters, reject, RESOLUTIONS, static
 
 SEED = 285107
+CONFIRMATION = 681229
 
 
-def cases(reserved):
+def cases(reserved, seed=SEED):
     if not reserved:
         for key, group in (("four", four(False)), ("rotated", four(True)), ("six", rows())):
             for i, case in enumerate(group):
                 yield dict(group=key, id=i, **case)
         return
-    rng = random.Random(SEED)
+    rng = random.Random(seed)
     for i, case in enumerate(rows()):
         axis = case["axis"]
         x = case["x"]
@@ -79,8 +80,8 @@ def evaluate(row, mode, binary, path):
     return captured and ordinary
 
 
-def inputs(mode, reserved, shard):
-    for j, r in enumerate(cases(reserved)):
+def inputs(mode, reserved, shard, seed=SEED):
+    for j, r in enumerate(cases(reserved, seed)):
         if j % shard[1] == shard[0]:
             if mode == "motion":
                 for n in RESOLUTIONS:
@@ -91,9 +92,11 @@ def inputs(mode, reserved, shard):
 
 def run(args):
     digest = lambda path: hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    seed = CONFIRMATION if args.confirmation else SEED
+    independent = args.reserved or args.confirmation
     header = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   sha256=digest(dcad._dcad.__file__), mode=args.mode, shard=args.shard,
-                  seed=SEED if args.reserved else None)
+                  seed=seed if independent else None)
     if args.mode in ("screen", "static"):
         header["native_sha256"] = digest(args.binary)
     rows = []
@@ -103,7 +106,7 @@ def run(args):
         if old != header:
             raise ValueError("use a new file for a different build or sample")
     with tempfile.TemporaryDirectory() as folder:
-        for i, case in enumerate(inputs(args.mode, args.reserved, args.shard)):
+        for i, case in enumerate(inputs(args.mode, independent, args.shard, seed)):
             if i < len(rows):
                 if any(rows[i][k] != v for k, v in case.items()):
                     raise ValueError("case changed")
@@ -126,7 +129,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
     parser.add_argument("--mode", choices=("screen", "static", "controls", "motion"), default="static")
-    parser.add_argument("--reserved", action="store_true")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--reserved", action="store_true")
+    group.add_argument("--confirmation", action="store_true")
     parser.add_argument("--binary", type=Path, default=Path("target/release/examples/inspect_square_pair"))
     parser.add_argument("--shard", nargs=2, type=int, default=[0, 1])
     args = parser.parse_args()

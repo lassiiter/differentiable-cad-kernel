@@ -1046,6 +1046,20 @@ from exchange failures. Measure the second cut and export
 separately. This stage cannot establish production or gradient
 coverage. Retain seed 364877 until the integrated candidate.
 
+Before integration, check both directed rails including all
+four endpoint occurrences on the lower cap. At fixed stock
+and pose, compare position and wall normal rates on the six
+bore inputs with complex step, the two ordinary steps, and
+extrapolated long-double differences. Require maximum absolute
+error below 1e−6 against the two independent high-precision
+checks. Record every ordinary miss at that threshold. Check
+a mixed position and normal pullback against the analytic
+forward contraction and the complex-step reference. Check the
+fine polygon mass slope at 1%. Compare opposite normals at a
+crease separately. Keep diagnostics for both split and welded
+mesh normals. These measurements isolate the material map
+ahead of production mesh replay and solver integration.
+
 
 ### Polygon extrusion and cap closure
 

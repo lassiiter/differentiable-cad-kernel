@@ -71,7 +71,11 @@ impl Case {
             );
             row["study_us"] = json!(t.elapsed().as_secs_f64() * 1e6);
             row["built"] = json!(body.is_some());
-            if let Some(body) = body {
+            if let Some(join) = body {
+                if self.path.is_empty() {
+                    return motion(&join);
+                }
+                let body = join.body;
                 let topo = &body.topology;
                 let paired = topo.half_edges.iter().all(|(id, h)| {
                     h.twin.is_some_and(|other| {
@@ -109,7 +113,17 @@ impl Case {
                 row["step_us"] = json!(t.elapsed().as_secs_f64() * 1e6);
                 for n in [24, 48] {
                     let m = part.to_mesh(n);
-                    row[n.to_string()] = display(&m);
+                    let mut info = display(&m);
+                    use vcad_kernel_tessellate::{tessellate_brep_by_face, TessellationParams};
+                    let faces = tessellate_brep_by_face(
+                        part.as_brep().unwrap(),
+                        &TessellationParams::from_segments(n),
+                    );
+                    info["by_face_cos"] = json!(faces
+                        .iter()
+                        .map(|(_, _, m)| display(m)["min_cos"].as_f64().unwrap())
+                        .fold(1_f64, f64::min));
+                    row[n.to_string()] = info;
                 }
             }
         }
@@ -170,4 +184,94 @@ fn display(m: &vcad_kernel_tessellate::TriangleMesh) -> Value {
         .count();
     json!({"open":q.open_edges,"overused":q.overused_edges,"volume":q.signed_volume,
            "triangles":q.triangles,"unique":vs.len(),"unmatched":bad,"min_cos":lowest})
+}
+
+#[cfg(feature = "joined-bore-study")]
+fn motion(join: &vcad_kernel_booleans::joined_bore::JoinedBore) -> Value {
+    use vcad_kernel_booleans::joined_bore::Motion;
+    let zero = Vec3::new(0., 0., 0.);
+    let vec = |v: Vec3| [v.x, v.y, v.z];
+    let mut out = Vec::new();
+    for (index, s) in join.stations().enumerate() {
+        let mut rates = Vec::new();
+        for i in 0..6 {
+            let mut d = Motion {
+                radii: [0.; 2],
+                centers: [zero; 2],
+            };
+            match i % 3 {
+                0 => d.radii[i / 3] = 1.,
+                1 => d.centers[i / 3] = Vec3::x(),
+                _ => d.centers[i / 3] = Vec3::y(),
+            }
+            let (dp, dn) = s.push(d);
+            rates.push([vec(dp), vec(dn)]);
+        }
+        let weight = |j: usize| (((index * 17 + j * 31) % 103) as f64 - 51.) / 512.;
+        let back = s.pull(
+            Vec3::new(weight(0), weight(1), weight(2)),
+            Vec3::new(weight(3), weight(4), weight(5)),
+        );
+        let [a, b] = back.centers;
+        out.push(
+            json!({"point":vec(s.point-Point3::origin()),"normal":vec(s.normal),"rates":rates,
+                "pull":[back.radii[0],a.x,a.y,back.radii[1],b.x,b.y]}),
+        );
+    }
+    json!(out)
+}
+
+#[cfg(all(test, feature = "joined-bore-study"))]
+mod tests {
+    use super::*;
+    use vcad_kernel_booleans::joined_bore::{construct, Motion};
+
+    #[test]
+    fn reject_nontransverse_or_incomplete_openings() {
+        let tool = Solid::cylinder(1., 10., 48);
+        let a = Solid::cube(12., 10., 8.).difference(&tool.translate(5., 5., -1.));
+        let stock = a.as_brep().unwrap();
+        for b in [
+            tool.translate(7., 5., -1.),
+            tool.translate(7.1, 5., -1.),
+            tool.translate(5., 5., -1.),
+            Solid::cylinder(0.5, 10., 48).translate(5.1, 5., -1.),
+            tool.translate(6.9, 5., 1.),
+            tool.rotate(2., 0., 0.).translate(6.9, 5., -1.),
+            Solid::cylinder(3.5, 10., 48).translate(9., 5., -1.),
+        ] {
+            assert!(construct(stock, b.as_brep().unwrap()).is_none());
+        }
+    }
+
+    #[test]
+    fn shared_junctions_match_after_rotating_stock_and_reversing_tool() {
+        let place = |s: Solid| s.rotate(28., -33., 11.).translate(-1., 2., 4.);
+        let tool = Solid::cylinder(1., 10., 48);
+        let first = place(Solid::cube(12., 10., 8.).difference(&tool.translate(5., 5., -1.)));
+        for gap in [-0.5, -0.01, -0.00001] {
+            let b = place(tool.rotate(180., 0., 0.).translate(7. + gap, 5., 9.));
+            let joined = construct(first.as_brep().unwrap(), b.as_brep().unwrap()).unwrap();
+            let s: Vec<_> = joined.stations().collect();
+            let half = s.len() / 2;
+            let d = Motion {
+                radii: [0.25, -0.43],
+                centers: [Vec3::x(), Vec3::y()],
+            };
+            for (i, j) in [(0, s.len() - 1), (half - 1, half)] {
+                assert!((s[i].point - s[j].point).norm() < 1e-10);
+                assert!((s[i].push(d).0 - s[j].push(d).0).norm() < 1e-8);
+                assert!((s[i].normal - s[j].normal).norm() > 1.);
+            }
+            for q in &s {
+                let (v, n) = q.push(d);
+                let p = q.pull(Vec3::z(), Vec3::y());
+                let rhs = p.radii[0] * d.radii[0]
+                    + p.radii[1] * d.radii[1]
+                    + p.centers[0].x
+                    + p.centers[1].y;
+                assert!((v.z + n.y - rhs).abs() < 1e-10);
+            }
+        }
+    }
 }

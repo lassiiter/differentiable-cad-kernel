@@ -1,5 +1,5 @@
 //! Staged construction of a single opening from two transverse parallel bores.
-//! This bypasses neither exact-mode refusal nor the solver's motion checks.
+//! Production Booleans retain the exact-mode refusal.
 //! Only the standalone boundary experiment calls this module.
 
 use std::{collections::BTreeMap, f64::consts::PI};
@@ -16,6 +16,7 @@ const CLEAR: f64 = 1e-8;
 /// independent of the separation. The margin keeps them distinct.
 struct Rail {
     surface: CylinderSurface,
+    separation: f64,
     alpha: f64,
     h: f64,
     delta: f64,
@@ -42,20 +43,25 @@ impl Rail {
         };
         Some(Self {
             surface,
+            separation: d,
             alpha,
             h,
             delta,
         })
     }
 
-    fn point(&self, i: usize) -> Point3 {
+    fn radial(&self, i: usize) -> Vec3 {
         let k = i.min(2 * N - i);
         let sign = if i <= N { 1. } else { -1. };
         let theta = sign * (self.alpha + self.h * k as f64 - self.delta * k.min(N - k) as f64);
         let (s, c) = theta.sin_cos();
         let x = *self.surface.ref_dir.as_ref();
         let y = self.surface.axis.as_ref().cross(x);
-        self.surface.center + self.surface.radius * (c * x + s * y)
+        c * x + s * y
+    }
+
+    fn point(&self, i: usize) -> Point3 {
+        self.surface.center + self.surface.radius * self.radial(i)
     }
 }
 
@@ -118,10 +124,112 @@ impl Sewing {
     }
 }
 
+/// Boundary and material coordinates on its two walls.
+pub struct JoinedBore {
+    /// No independent bore classification is attached to this shell.
+    pub body: BRepSolid,
+    rails: [Rail; 2],
+}
+
+/// Radius and center directions, or their duals, in input order.
+#[derive(Clone, Copy)]
+pub struct Motion {
+    /// Changes to the two radii.
+    pub radii: [f64; 2],
+    /// Translations of the two tool axes. Axial motion has no effect.
+    pub centers: [Vec3; 2],
+}
+
+/// A position and one of its incident normals at the bottom of the wall.
+/// The top station differs only by a constant axial offset for these inputs.
+pub struct Station {
+    /// Material position.
+    pub point: Point3,
+    /// Normal toward the opening.
+    pub normal: Vec3,
+    owner: usize,
+    axis: Vec3,
+    tangent: Vec3,
+    radius: f64,
+    angle_radii: [f64; 2],
+    angle_arm: Vec3,
+}
+
+impl Station {
+    /// Directional derivatives of position and wall normal with stock fixed.
+    pub fn push(&self, motion: Motion) -> (Vec3, Vec3) {
+        let i = self.owner;
+        let v = motion.centers[i];
+        let angle = self.angle_arm.dot(motion.centers[1 - i] - v)
+            + self.angle_radii[0] * motion.radii[i]
+            + self.angle_radii[1] * motion.radii[1 - i];
+        let dn = -self.tangent * angle;
+        (
+            v - self.axis * self.axis.dot(v) - self.normal * motion.radii[i] - dn * self.radius,
+            dn,
+        )
+    }
+
+    /// Transpose the station map without forming one column per input.
+    pub fn pull(&self, position: Vec3, normal: Vec3) -> Motion {
+        let i = self.owner;
+        let torque = self.tangent.dot(position * self.radius - normal);
+        let arm = self.angle_arm * torque;
+        let mut centers = [arm; 2];
+        centers[i] = position - self.axis * self.axis.dot(position) - arm;
+        let mut radii = [self.angle_radii[1] * torque; 2];
+        radii[i] = self.angle_radii[0] * torque - self.normal.dot(position);
+        Motion { centers, radii }
+    }
+}
+
+impl JoinedBore {
+    /// Iterate in wire order with both ends of each arc. The junctions
+    /// have one position but each must retain two distinct wall normals.
+    pub fn stations(&self) -> impl Iterator<Item = Station> + '_ {
+        self.rails
+            .iter()
+            .enumerate()
+            .flat_map(move |(owner, rail)| {
+                let other = &self.rails[1 - owner].surface;
+                let a = rail.surface.radius;
+                let b = other.radius;
+                let d = rail.separation;
+                let axis = *rail.surface.axis.as_ref();
+                let x = *rail.surface.ref_dir.as_ref();
+                let y = axis.cross(x);
+                let (s, c) = rail.alpha.sin_cos();
+                // Differentiate cos(alpha)=(d²+a²-b²)/(2ad). A change of
+                // the arm also rotates the in-plane frame by y·darm/d.
+                let denominator = a * d * s;
+                let delta_alpha = (1. - rail.delta.cos() * rail.h.cos())
+                    / (N as f64 * rail.h.sin() * rail.delta.sin());
+                (0..=2 * N).map(move |i| {
+                    let k = i.min(2 * N - i);
+                    let side = if i <= N { 1. } else { -1. };
+                    let slope = side
+                        * (1. - k as f64 / N as f64 - delta_alpha * k.min(N - k) as f64)
+                        / denominator;
+                    let radial = rail.radial(i);
+                    Station {
+                        point: rail.point(i),
+                        normal: -radial,
+                        owner,
+                        axis,
+                        tangent: axis.cross(radial),
+                        radius: a,
+                        angle_radii: [slope * (d * c - a), slope * b],
+                        angle_arm: y / d + x * (slope * (a * c - d)),
+                    }
+                })
+            })
+    }
+}
+
 /// Attempt the boundary experiment on a box with one certified intact hole.
 /// No general Boolean fallback. Only complete cuts with interior, regular
 /// intersections and the prescribed arc resolution are eligible.
-pub fn construct(stock: &BRepSolid, tool: &BRepSolid) -> Option<BRepSolid> {
+pub fn construct(stock: &BRepSolid, tool: &BRepSolid) -> Option<JoinedBore> {
     let old = &stock.topology;
     let first = old.rounded_bore?;
     if !old.additional_rounded_bores.is_empty() || old.shells.len() != 1 {
@@ -205,12 +313,12 @@ pub fn construct(stock: &BRepSolid, tool: &BRepSolid) -> Option<BRepSolid> {
     // occurs once per cap and belongs to exactly three incident faces.
     lower.push(lower[0]);
     upper.push(upper[0]);
-    for (i, rail) in rails.into_iter().enumerate() {
+    for (i, rail) in rails.iter().enumerate() {
         let index = if i == 0 {
-            geometry.surfaces[first] = Box::new(rail.surface);
+            geometry.surfaces[first] = Box::new(rail.surface.clone());
             first
         } else {
-            geometry.add_surface(Box::new(rail.surface))
+            geometry.add_surface(Box::new(rail.surface.clone()))
         };
         let range = 2 * N * i..=2 * N * (i + 1);
         let vs: Vec<_> = lower[range.clone()]
@@ -227,9 +335,12 @@ pub fn construct(stock: &BRepSolid, tool: &BRepSolid) -> Option<BRepSolid> {
     }
     let shell = t.add_shell(faces, ShellType::Outer);
     let solid_id = t.add_solid(shell);
-    Some(BRepSolid {
-        topology: t,
-        geometry,
-        solid_id,
+    Some(JoinedBore {
+        rails,
+        body: BRepSolid {
+            topology: t,
+            geometry,
+            solid_id,
+        },
     })
 }

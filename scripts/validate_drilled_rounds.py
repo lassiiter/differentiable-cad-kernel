@@ -43,7 +43,43 @@ def inputs(mode, reserved):
             yield dict(id=i, scope=scope, x=[*size, r, *hole, *angles], shift=shift, segments=n)
 
 
+DOUBLE_SEED = 372911
+
+
+def double_inputs(mode, reserved):
+    draw = random.Random(DOUBLE_SEED).uniform
+    for i, (rep, scope) in enumerate(itertools.product(range(10 if reserved else 12), SCOPES)):
+        if reserved:
+            size = [draw(10, 20) for _ in range(3)]
+            r = draw(.04, .18)*min(size)
+            holes = [[draw(.04, .09)*min(size[:2]), draw(lo, hi)*size[0], draw(.38, .62)*size[1]]
+                     for lo, hi in ((.30, .36), (.64, .70))]
+            angles = [draw(-50, 50) for _ in range(2)]
+            shift = [draw(-10, 10) for _ in range(3)]
+        else:
+            size = [12., 10., 8.]
+            holes = [[1., 4., 5.], [1., 8., 5.] if rep < 6 else [.8, 7.75, 5.5]]
+            r = (.25, 1.25, 2.5)[rep % 3]
+            angles = [23., -31.] if rep % 6 >= 3 else [0., 0.]
+            shift = [2., -7., 4.] if rep % 6 >= 3 else [0., 0., 0.]
+        for n in (RESOLUTIONS if mode == "motion" else [None]):
+            yield dict(id=i, scope=scope, x=[*size, r, *holes[0], *angles, *holes[1]], shift=shift, segments=n)
+
+
 def reference(scope, x, shift):
+    if len(x) == 12:
+        q = reference(scope, x[:9], shift)
+        z, b, u, v = x[2], *x[9:]
+        cut = np.pi*b*b*z
+        start = matrix([*x[:4], *x[7:9]]) @ [u, v, 0.] + shift
+        axis = np.array(q["axis"])
+        first = np.array(q["center_mm"])*q["mm3"]-cut*(start+axis*z/2)
+        q["mm3"] -= cut
+        q["center_mm"] = (first/q["mm3"]).tolist()
+        q["rims"].extend([start.tolist(), (start+axis*z).tolist()])
+        q["gradient"][2] -= np.pi*b*b
+        q["gradient"].extend([-2*np.pi*b*z, 0., 0.])
+        return q
     w = [*x[:4], *x[7:], *shift]
     stock = expected(w) if scope == "all" else target(w, 2, [0, 0] if scope == "one" else None)
     z, b, u, v = x[2], *x[4:7]
@@ -65,19 +101,23 @@ def occt(scope, x, shift):
     stock = box.edges(selector).fillet(x[3]).val()
     tool = cq.Solid.makeCylinder(x[4], x[2]+2, (x[5], x[6], -1.))
     solid = stock.cut(tool)
+    if len(x) == 12:
+        solid = solid.cut(cq.Solid.makeCylinder(x[9], x[2]+2, (x[10], x[11], -1.)))
     return solid.rotate((0, 0, 0), (1, 0, 0), x[7]).rotate((0, 0, 0), (0, 0, 1), x[8]).translate(tuple(shift))
 
 
 def compare(s, scope, ref, x, shift):
     k = dict(one=1, vertical=4, all=12)[scope]
+    radii = [x[4]] if len(x) == 9 else [x[4], x[9]]
+    holes = len(radii)
     faces, edges = s.Faces(), s.Edges()
     surfaces = Counter(f.geomType() for f in faces)
     curves = Counter(e.geomType() for e in edges)
     q = dict(valid=s.isValid() and len(s.Solids()) == 1, surfaces=dict(surfaces), curves=dict(curves),
              volume_rel=abs(s.Volume(1e-9)/ref["mm3"]-1),
              center_mm=float(np.linalg.norm(np.array(s.Center().toTuple())-ref["center_mm"])), ok=False)
-    if (surfaces != Counter(PLANE=6, CYLINDER=k+1, SPHERE=8 if k == 12 else 0)
-            or curves != Counter(CIRCLE=2*k+2, LINE=13+k)):
+    if (surfaces != Counter(PLANE=6, CYLINDER=k+holes, SPHERE=8 if k == 12 else 0)
+            or curves != Counter(CIRCLE=2*k+2*holes, LINE=12+k+holes)):
         return q
     points = np.array([v.Center().toTuple() for v in s.Vertices()])
     vertices = np.array(ref["vertices"])
@@ -85,19 +125,25 @@ def compare(s, scope, ref, x, shift):
     q["vertex_mm"] = float(distances.min(0).max())
     # The two bore seam vertices may differ in azimuth between kernels.
     seam = points[distances.min(1) > 1e-6]
-    if len(seam) != 2:
+    if len(seam) != 2*holes:
         return q
-    local = (points-shift) @ matrix([*x[:4], *x[7:]])
+    local = (points-shift) @ matrix([*x[:4], *x[7:9]])
     q["bounds_mm"] = float(max(abs(local.min(0)).max(), abs(local.max(0)-x[:3]).max()))
     circles = [e for e in edges if e.geomType() == "CIRCLE"]
     rims = [e for e in circles if e.IsClosed()]
-    if len(rims) != 2:
+    if len(rims) != 2*holes:
         return q
     centers = np.array([e.arcCenter().toTuple() for e in rims])
     q["rim_mm"] = float(np.linalg.norm(centers[:, None, :]-ref["rims"], axis=2).min(0).max())
-    q["arc_mm"] = max(abs(e.Length()-(2*np.pi*x[4] if e.IsClosed() else np.pi*x[3]/2)) for e in circles)
+    def rim_radius(edge):
+        # Identify a bore geometrically, independently of face or loop order.
+        i = np.linalg.norm(np.array(edge.arcCenter().toTuple())-ref["rims"], axis=1).argmin()
+        return radii[i//2]
+
+    q["arc_mm"] = max(abs(e.Length()-(2*np.pi*rim_radius(e) if e.IsClosed() else np.pi*x[3]/2))
+                      for e in circles)
     radius, normals, axes = [], [], []
-    R = matrix([*x[:4], *x[7:]])
+    R = matrix([*x[:4], *x[7:9]])
     for f in faces:
         if f.geomType() == "SPHERE":
             radius.append(abs(f._geomAdaptor().Sphere().Radius()-x[3]))
@@ -106,7 +152,8 @@ def compare(s, scope, ref, x, shift):
         cyl = f._geomAdaptor().Cylinder()
         axis = np.array(cyl.Axis().Direction().Coord())
         bore = any(e.IsClosed() for e in f.Edges())
-        radius.append(abs(cyl.Radius()-x[4 if bore else 3]))
+        wanted = rim_radius(next(e for e in f.Edges() if e.IsClosed())) if bore else x[3]
+        radius.append(abs(cyl.Radius()-wanted))
         axes.append(float(min(np.linalg.norm(np.cross(axis, d)) for d in (R.T if k == 12 and not bore else [ref["axis"]]))))
         if bore:
             continue
@@ -124,15 +171,19 @@ def compare(s, scope, ref, x, shift):
 
 def evaluate(row, mode, path):
     scope, x, shift = row["scope"], row["x"], row["shift"]
-    p = part(scope, x, shift)
+    if len(x) == 12:
+        from probe_double_drilled_rounds import part as double_part
+        p = double_part(scope, x, shift)
+    else:
+        p = part(scope, x, shift)
     if mode == "cost":
         return cost(row, p, details=True)
     if mode == "motion":
-        return motion(row, p, row["segments"], indices=range(9), check_rounding=True)
+        return motion(row, p, row["segments"], indices=range(len(x)), check_rounding=True)
     ok = True
     for key, edit in (("nominal", 0.), ("edited", .01)):
         y = x.copy()
-        y[4] += edit
+        y[9 if len(x) == 12 else 4] += edit
         ref = reference(scope, y, shift)
         q = row[key] = dict(expected=ref)
         for name, fn in (("occt", lambda: occt(scope, y, shift)),
@@ -152,7 +203,8 @@ def evaluate(row, mode, path):
 
 
 def run(args):
-    meta = dict(mode=args.mode, seed=SEED if args.reserved else None, cadquery=cq.__version__,
+    cases, seed = (double_inputs, DOUBLE_SEED) if args.double else (inputs, SEED)
+    meta = dict(mode=args.mode, seed=seed if args.reserved else None, cadquery=cq.__version__,
                 revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                 sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest())
     rows = []
@@ -162,7 +214,7 @@ def run(args):
         if prev != meta:
             raise ValueError("changed build or settings")
     with tempfile.TemporaryDirectory() as folder:
-        for i, r in enumerate(inputs(args.mode, args.reserved)):
+        for i, r in enumerate(cases(args.mode, args.reserved)):
             if i < len(rows):
                 if any(rows[i][k] != v for k, v in r.items()):
                     raise ValueError("changed inputs")
@@ -183,8 +235,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
     parser.add_argument("--mode", choices=("static", "motion", "cost"), default="static")
+    parser.add_argument("--double", action="store_true")
     parser.add_argument("--reserved", action="store_true")
     args = parser.parse_args()
     if args.mode == "cost" and args.reserved:
-        parser.error("cost is measured on the eighteen development controls")
+        parser.error("cost is measured only on development controls")
     raise SystemExit(0 if run(args) else 1)

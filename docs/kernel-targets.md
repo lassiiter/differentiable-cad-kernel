@@ -1876,6 +1876,28 @@ Separate any other valid clipping path from complete loops.
    the seed and limits before running that cohort. Retain all
    perpendicular and inclined data as regressions.
 
+Use all 24 complete cuts of the finite tool screen for motion.
+Add two independent axial lengths before and after the closest
+axis point to the eight inputs of the inclined study. Require
+zero geometric derivative for either tool end while the cutter
+spans the stock, and reject replay after a true clipping edit.
+Use both resolutions and the same tolerances as the inclined
+study. In addition sweep positive and negative distances to
+the four end planes down to contact, keeping all results.
+
+After the fixed screen, draw 16 new states with Python
+`random.Random(678259)`. Draw R in [4.4, 5.4], r in [1.1, 1.65],
+offset magnitude 50–85% of R − r, tilt magnitude 14–33°,
+spin 8–72°, X rotation −55° to 55°, X translation −5 to 5 mm
+and clearance 0.02–0.12 mm in that order. Use a final 37° Z
+rotation. Cycle the closest end over lower stock, upper stock,
+tool start and tool finish. Alternate tool direction and vary
+offset and tilt signs. Keep the opposite end of the drill
+10 mm from the axis crossing. Check the same motion, export
+and volume gates including asymmetric end motion. Record any
+failure without changing this sample.
+
+
 ### Polygon extrusion and cap closure
 
 Use the [24 development programs](results/polygon-extrusion-baseline.md)

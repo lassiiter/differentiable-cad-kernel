@@ -1547,6 +1547,12 @@ pub(crate) fn brep_boolean(
     let through = transverse::wall_pair(solid_a, solid_b, op);
     let compute_ssi =
         |&(face_a, face_b): &(FaceId, FaceId)| -> Result<Option<SsiPairResult>, BooleanError> {
+            // A complete through-drill has a strict overlap bound
+            // inside both end planes. An intersection with a cap's
+            // extended plane cannot lie on the finite cap itself.
+            if through.is_some_and(|pair| pair != (face_a, face_b)) {
+                return Ok(None);
+            }
             if clear_a.contains(&face_a) || clear_b.contains(&face_b) {
                 return Ok(None);
             }

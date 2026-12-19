@@ -23,6 +23,7 @@ pub struct DrillFrame {
     tool_radius: f64,
     stock_station: f64,
     tool_station: f64,
+    span_guard: f64,
 }
 
 impl DrillFrame {
@@ -47,7 +48,16 @@ impl DrillFrame {
         }
         let tool_station = -delta.dot(x) / sine;
         let stock_station = delta.dot(z) + tool_station * cosine;
+        // Allow for coordinate subtraction, normalization of the
+        // common normal and projection of both axial stations. Work
+        // in sine-scaled axial units and keep a relative contact band
+        // even when the entire model is close to the origin.
+        let scale = (stock.center - Point3::origin()).norm()
+            + (tool.center - Point3::origin()).norm()
+            + stock.radius;
+        let span_guard = 1e-9 * stock.radius + 128. * f64::EPSILON * scale / sine;
         Some(Self {
+            span_guard,
             origin: stock.center + z * stock_station,
             x,
             y,
@@ -63,15 +73,59 @@ impl DrillFrame {
         })
     }
 
-    /// Bound the entire overlap of the two infinite solids along each
-    /// axis. With |x| ≤ R and |w| ≤ r, sz = w + μx and st = x + μw.
+    /// Prove that the entire overlap of the infinite cylinders is
+    /// interior to both finite axial intervals. Relative to the closest
+    /// points, sz = w + μx and st = x + μw. Both signs have the same
+    /// bound, so compare the nearer end in each direction.
     pub fn spans(&self, stock: [f64; 2], tool: [f64; 2]) -> bool {
-        let dz = (self.tool_radius + self.cosine.abs() * self.stock_radius) / self.sine;
-        let dt = (self.stock_radius + self.cosine.abs() * self.tool_radius) / self.sine;
-        self.stock_station - dz > stock[0]
-            && self.stock_station + dz < stock[1]
-            && self.tool_station - dt > tool[0]
-            && self.tool_station + dt < tool[1]
+        if !stock.iter().chain(&tool).all(|x| x.is_finite()) {
+            return false;
+        }
+        let inside = |a, b, station: f64, [lo, hi]: [f64; 2]| {
+            let room = self.sine * (station - lo).min(hi - station);
+            self.fits(a, b, room)
+        };
+        let mu = self.cosine.abs();
+        inside(mu, 1., self.stock_station, stock) && inside(1., mu, self.tool_station, tool)
+    }
+
+    fn fits(&self, a: f64, b: f64, room: f64) -> bool {
+        let (big, r, d) = (self.stock_radius, self.tool_radius, self.offset.abs());
+        let guard = self.span_guard;
+        if !(room.is_finite() && room > guard) {
+            return false;
+        }
+        if a * big + b * r + guard < room {
+            return true;
+        }
+        if d == 0. {
+            return false;
+        }
+
+        // Reflect the common normal so d >= 0. At any lateral y the
+        // two disks give x²+y² <= R² and w²+(d-y)² <= r². For ANY
+        // k >= 0, Cauchy-Schwarz then bounds a|x| + b|w| above by
+        // R hypot(a,k) + r hypot(b,k) - k d. The minimum of this
+        // convex function occurs no later than d/sqrt((R+r)²-d²)
+        // since a,b <= 1. The derivative only guides the search.
+        // Each admission must pass a guarded upper bound on its own.
+        let fraction = d / (big + r);
+        let mut hi = fraction / ((1. - fraction) * (1. + fraction)).sqrt();
+        let mut lo = 0.;
+        for _ in 0..32 {
+            let k = (lo + hi) * 0.5;
+            let h = a.hypot(k);
+            let g = b.hypot(k);
+            if big * h + r * g + guard * (1. + k) < room + k * d {
+                return true;
+            }
+            if big * (k / h) + r * (k / g) < d {
+                lo = k;
+            } else {
+                hi = k;
+            }
+        }
+        false
     }
 
     /// Position and first two angular derivatives at one material

@@ -21,20 +21,33 @@ struct ThroughDrill {
 
 // An axial span bounds the entire cylinder only for planar caps
 // perpendicular to the axis. Three faces alone are not sufficient.
-fn capped(brep: &BRepSolid, wall: FaceId, cylinder: &CylinderSurface) -> bool {
+fn cap_interval(brep: &BRepSolid, wall: FaceId, cylinder: &CylinderSurface) -> Option<[f64; 2]> {
     let axis = *cylinder.axis.as_ref();
-    brep.topology.faces.iter().all(|(id, f)| {
-        if !f.inner_loops.is_empty() {
-            return false;
+    let mut ends = Vec::with_capacity(2);
+    for (id, face) in &brep.topology.faces {
+        if !face.inner_loops.is_empty() {
+            return None;
         }
         if id == wall {
-            return true;
+            continue;
         }
-        brep.geometry.surfaces[f.surface_index]
+        let p = brep.geometry.surfaces[face.surface_index]
             .as_any()
-            .downcast_ref::<vcad_kernel_geom::Plane>()
-            .is_some_and(|p| p.normal_dir.as_ref().cross(axis).norm() < 1e-12)
-    })
+            .downcast_ref::<vcad_kernel_geom::Plane>()?;
+        let n = *p.normal_dir.as_ref();
+        if n.cross(axis).norm() >= 1e-12 {
+            return None;
+        }
+        let t = (p.origin - cylinder.center).dot(n) / axis.dot(n);
+        if !t.is_finite() {
+            return None;
+        }
+        ends.push(t);
+    }
+    let &[a, b] = ends.as_slice() else {
+        return None;
+    };
+    Some([a.min(b), a.max(b)])
 }
 
 fn through_drill(a: &BRepSolid, b: &BRepSolid, op: BooleanOp) -> Option<ThroughDrill> {
@@ -44,8 +57,14 @@ fn through_drill(a: &BRepSolid, b: &BRepSolid, op: BooleanOp) -> Option<ThroughD
     let (stock, lo, hi, wall) = detect_simple_cylinder(a)?;
     let (tool, start, end, drill) = detect_simple_cylinder(b)?;
     let frame = vcad_kernel_geom::DrillFrame::new(&stock, &tool)?;
-    if !frame.spans([lo, hi], [start, end]) || !capped(a, wall, &stock) || !capped(b, drill, &tool)
-    {
+    // Check the actual end planes as well as the lateral trim. An
+    // inconsistent wall interval must never enlarge either operand.
+    let [bottom, top] = cap_interval(a, wall, &stock)?;
+    let [first, last] = cap_interval(b, drill, &tool)?;
+    if !frame.spans(
+        [lo.max(bottom), hi.min(top)],
+        [start.max(first), end.min(last)],
+    ) {
         return None;
     }
     let side = frame.y;

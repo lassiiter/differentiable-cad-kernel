@@ -2529,7 +2529,11 @@ fn capture_plan_inner(
                 *corner_map.entry((node_idx, fi_u32)).or_insert_with(|| {
                     let cid = corners.len() as u32;
                     // Sliding corners need the position term in the normal derivative.
-                    if !moving_chart && !coords.is_empty() {
+                    // A rectangular opening keeps the interior grid fixed,
+                    // but its trim vertices slide on the roof during edits.
+                    let sliding_trim = !face.inner_loops.is_empty()
+                        && matches!(nodes[node_idx as usize], NodeRecipe::TopoVertex { .. });
+                    if !moving_chart && !sliding_trim && !coords.is_empty() {
                         patch_uv.resize(corners.len(), None);
                         patch_uv.push(Some(coords[local as usize]));
                     }

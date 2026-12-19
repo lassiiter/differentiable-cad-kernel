@@ -1,0 +1,95 @@
+"""Motion of trimmed graph stock and the limits of aligned tool edits."""
+
+import math
+
+import numpy as np
+import pytest
+import torch
+
+import dcad as dc
+
+
+def sample(program):
+    t = program.initial_theta(dtype=torch.float64, requires_grad=True)
+    v, _, n, _, _, meta = program.forward_with_normals(
+        t, circle_segments=24, mesh_dtype=t.dtype, retain_handle=True)
+    return t, v, n, meta.handle
+
+
+def vectors(data):
+    return torch.from_numpy(np.frombuffer(data, np.float64).reshape(-1, 3).copy())
+
+
+@pytest.mark.parametrize("bore", [False, True])
+def test_common_rotation_before_cut_carries_rims_and_normals(bore):
+    m = dc.Model()
+    angle = m.param("pose", 25.)
+    stock = m.bicubic_block(12, 10, 8, [2., 1., -1., 2.])
+    tool = (m.cylinder(2., 30).translate(6., 5., -5.) if bore
+            else m.cube(4., 4., 30).translate(4., 3., -5.))
+    cut = stock.rotate(0, 0, angle).difference(tool.rotate(0, 0, angle))
+    t, v, n, handle = sample(m.compile(cut))
+
+    def velocity(points):
+        axis = points.new_tensor([0., 0., math.pi/180])
+        return torch.cross(axis.expand_as(points), points, dim=1)
+
+    dv = vectors(handle.forward_velocities_bytes(0, 1e-4))
+    torch.testing.assert_close(dv, velocity(v), atol=1e-10, rtol=0.)
+    for u in (v, n):
+        w = velocity(u).detach()
+        g, = torch.autograd.grad((w*u).sum(), t, retain_graph=True)
+        torch.testing.assert_close(g[0], w.square().sum(), atol=1e-9, rtol=0.)
+
+
+def test_independent_axial_spin_does_not_move_bore_stations():
+    m = dc.Model()
+    spin = m.param("spin", 17.)
+    stock = m.bicubic_block(12, 10, 8, [2.]*4)
+    tool = m.cylinder(2., 30).rotate(0, 0, spin).translate(6., 5., -5.)
+    t, v, n, handle = sample(m.compile(stock.difference(tool)))
+    assert vectors(handle.forward_velocities_bytes(0, 1e-4)).abs().max() < 1e-12
+    g, = torch.autograd.grad(v.sum()+n.sum(), t)
+    assert g.abs().max() < 1e-10
+
+
+def test_square_rim_normals_follow_the_moving_trim():
+    m = dc.Model()
+    r = m.param("half_width", 2.)
+    stock = m.bicubic_block(12, 10, 8, [2.]*4)
+    tool = m.cube(2*r, 2*r, 30).translate(6-r, 5-r, -5.)
+    p = m.compile(stock.difference(tool))
+    t, _, n, handle = sample(p)
+    h = 1e-5
+    probes = t.detach()+h, t.detach()-h
+    a, b = (p.forward_with_normals(
+        u, circle_segments=24, mesh_dtype=u.dtype)[2] for u in probes)
+    fresh = (a-b)/(2*h)
+    c, d = (vectors(handle.evaluate_frozen_normals_f64_bytes(u.tolist())) for u in probes)
+    assert fresh.abs().max() > .05
+    torch.testing.assert_close((c-d)/(2*h), fresh, atol=1e-8, rtol=0.)
+    g, = torch.autograd.grad((n*fresh).sum(), t)
+    torch.testing.assert_close(g[0], fresh.square().sum(), atol=1e-8, rtol=0.)
+
+
+@pytest.mark.parametrize("bore", [False, True])
+def test_relative_axis_change_has_no_silent_derivative(bore):
+    m = dc.Model()
+    angle = m.param("tilt", 0.)
+    stock = m.bicubic_block(12, 10, 8, [2.]*4)
+    tool = (m.cylinder(2., 30).rotate(angle, 0, 0).translate(6., 5., -5.) if bore
+            else m.cube(4., 4., 30).rotate(0, 0, angle).translate(4., 3., -5.))
+    t, v, _, _ = sample(m.compile(stock.difference(tool)))
+    with pytest.raises(dc.DiffError, match="breaks alignment"):
+        torch.autograd.grad(v.sum(), t)
+
+
+@pytest.mark.parametrize("bore", [False, True])
+def test_cutter_ending_inside_roof_is_refused(bore):
+    m = dc.Model()
+    height = m.param("height", 13.)
+    stock = m.bicubic_block(12, 10, 8, [2.]*4)
+    tool = (m.cylinder(2., height).translate(6., 5., -5.) if bore
+            else m.cube(4., 4., height).translate(4., 3., -5.))
+    with pytest.raises(dc.CadBuildError, match="uncertified"):
+        m.compile(stock.difference(tool)).capture([13.])

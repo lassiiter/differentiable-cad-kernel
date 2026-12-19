@@ -45,6 +45,7 @@ use crate::program::{panic_message, NodeOp, Program};
 
 mod loft;
 mod revolve;
+mod roof;
 
 type D = Dual<f64>;
 
@@ -590,6 +591,7 @@ fn derivs_to_seeding(brep: &BRepSolid, derivs: &[SurfDeriv], boolean: bool) -> P
     let mut seeding = ParamSeeding::new();
     let split = vcad_kernel_tessellate::frozen::split_torus_frames(brep);
     let capped = vcad_kernel_tessellate::frozen::capped_meridian(brep);
+    let roof_bore = roof::bore_wall(brep);
     for (sidx, (surf, d0)) in brep.geometry.surfaces.iter().zip(derivs).enumerate() {
         let mut d = d0.clone();
         // Project out parameterization-gauge components so analytical seeds match
@@ -614,15 +616,15 @@ fn derivs_to_seeding(brep: &BRepSolid, derivs: &[SurfDeriv], boolean: bool) -> P
                     let a = *c.axis.as_ref();
                     d.vel -= a * d.vel.dot(a);
                     let spin = d.omega.dot(a);
-                    // The discrete rim rotates with the seam vertex.
-                    if capped.is_none() {
+                    // Roof bores and capped meridians carry their own rim frames.
+                    if capped.is_none() && roof_bore != Some(sidx) {
                         d.omega -= a * spin;
-                    }
-                    if capped.is_none() && boolean && (spin != 0. || d.tool_spin != 0.) {
-                        // Boolean stations are sampled before the output
-                        // transforms. Only the reference seam also tracks
-                        // the tool's own rotation about its axis.
-                        seeding.seed_cylinder_phase(sidx, spin - d.tool_spin, spin);
+                        if boolean && (spin != 0. || d.tool_spin != 0.) {
+                            // Boolean stations are sampled before the output
+                            // transforms. Only the reference seam also tracks
+                            // the tool's own rotation about its axis.
+                            seeding.seed_cylinder_phase(sidx, spin - d.tool_spin, spin);
+                        }
                     }
                 }
             }
@@ -1425,6 +1427,15 @@ fn synthesize_param_analytical(
                 };
                 let a_derivs = node_derivs[*a].as_deref();
                 let b_derivs = node_derivs[*b].as_deref();
+                if matches!(node, NodeOp::Difference { .. }) {
+                    if let Some(motion) = roof::derivatives(
+                        a_brep, b_brep, brep, a_derivs, b_derivs, k,
+                    ) {
+                        node_derivs[i] = Some(motion?);
+                        stats.boolean_provenance_steps += 1;
+                        continue;
+                    }
+                }
 
                 let live_surfaces: HashSet<usize> = brep
                     .topology

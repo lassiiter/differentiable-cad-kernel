@@ -1,0 +1,393 @@
+{
+  "revision": "7829c2b3c2e125a333da1ab1ba212fc7bd0264df",
+  "sha256": "51f300980d446a905519c31e0698958659a90eada80db0ccc26402c292b9b4a2",
+  "rows": [
+    {
+      "name": "control",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        9.0,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "24": {
+        "vertices": 1033,
+        "triangles": 2070,
+        "signed_mm3": 885.6067634926279,
+        "closed": true,
+        "min_cos": 0.992940059279456,
+        "min_area_mm2": 0.0036872916455709453,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 2651,
+        "triangles": 5306,
+        "signed_mm3": 885.731638642042,
+        "closed": true,
+        "min_cos": 0.999225163974501,
+        "min_area_mm2": 0.0004996000860714589,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 1.9860273225978185e-15
+      },
+      "replay": {
+        "local_positions": "returned",
+        "local_normals": "returned",
+        "crossing_positions": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')",
+        "crossing_normals": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+      }
+    },
+    {
+      "name": "shallow",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        9.0,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "build_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')",
+      "step_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+    },
+    {
+      "name": "touch",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        5.75,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "build_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')",
+      "step_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+    },
+    {
+      "name": "overlap",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        5.25,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "build_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')",
+      "step_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+    },
+    {
+      "name": "submargin",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        5.750005,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "build_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')",
+      "step_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+    },
+    {
+      "name": "near",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        5.75002,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "24": {
+        "vertices": 1008,
+        "triangles": 1270,
+        "signed_mm3": 883.4637462058871,
+        "closed": false,
+        "min_cos": 0.5019719264143303,
+        "min_area_mm2": 5.239028466044705e-07,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 1118,
+        "triangles": 1430,
+        "signed_mm3": 883.4369427001537,
+        "closed": false,
+        "min_cos": 0.5019719264143303,
+        "min_area_mm2": 5.239028466044705e-07,
+        "disagree": 0
+      },
+      "valid": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 2.6645352591003757e-15
+      }
+    },
+    {
+      "name": "thin",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        5.85,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "24": {
+        "vertices": 1010,
+        "triangles": 1268,
+        "signed_mm3": 883.460797156295,
+        "closed": false,
+        "min_cos": 0.9935130447324784,
+        "min_area_mm2": 0.0026148319421674493,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 1123,
+        "triangles": 1434,
+        "signed_mm3": 883.4341184772483,
+        "closed": false,
+        "min_cos": 0.9935130447324784,
+        "min_area_mm2": 0.0026148319421674493,
+        "disagree": 0
+      },
+      "valid": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 1.2560739669470201e-15
+      }
+    },
+    {
+      "name": "medium",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        6.35,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "24": {
+        "vertices": 1023,
+        "triangles": 1294,
+        "signed_mm3": 883.5015512357895,
+        "closed": false,
+        "min_cos": 0.9935130447324784,
+        "min_area_mm2": 0.004142265507448658,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 2664,
+        "triangles": 5332,
+        "signed_mm3": 884.0345328242798,
+        "closed": true,
+        "min_cos": 0.9984898839999092,
+        "min_area_mm2": 0.0004996000860714589,
+        "disagree": 0
+      },
+      "valid": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 8.881784197001252e-16
+      }
+    },
+    {
+      "name": "wide",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        6.95,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "24": {
+        "vertices": 1033,
+        "triangles": 2070,
+        "signed_mm3": 884.060101027679,
+        "closed": true,
+        "min_cos": 0.992940059279456,
+        "min_area_mm2": 0.0036872916455709453,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 2651,
+        "triangles": 5306,
+        "signed_mm3": 884.1834768442804,
+        "closed": true,
+        "min_cos": 0.999225163974501,
+        "min_area_mm2": 0.0004996000860714589,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 1.2560739669470201e-15
+      }
+    },
+    {
+      "name": "vertical",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        6.0,
+        2.5,
+        1.5,
+        6.0,
+        7.25,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "24": {
+        "vertices": 1038,
+        "triangles": 2080,
+        "signed_mm3": 885.3134605705148,
+        "closed": true,
+        "min_cos": 0.9929132175563878,
+        "min_area_mm2": 0.0036872916455709453,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 2651,
+        "triangles": 5306,
+        "signed_mm3": 885.437041979499,
+        "closed": true,
+        "min_cos": 0.9992320613813823,
+        "min_area_mm2": 0.0004996000860714589,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.1102230246251565e-16,
+        "center_mm": 1.2560739669470201e-15
+      }
+    },
+    {
+      "name": "diagonal",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        2.5,
+        1.5,
+        6.75,
+        7.5,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "24": {
+        "vertices": 1026,
+        "triangles": 2056,
+        "signed_mm3": 887.5382471166135,
+        "closed": true,
+        "min_cos": 0.9938436037440637,
+        "min_area_mm2": 0.0036872916455709453,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 2651,
+        "triangles": 5306,
+        "signed_mm3": 887.6678562438301,
+        "closed": true,
+        "min_cos": 0.9993026665626857,
+        "min_area_mm2": 0.0004996000860714589,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.3306690738754696e-16,
+        "center_mm": 2.808666774861361e-15
+      }
+    }
+  ]
+}

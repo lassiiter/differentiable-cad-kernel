@@ -61,7 +61,10 @@ height relative to the rim. The four roof edges remain straight. The
 mesh volume and exports an edited STEP solid. The [validation report](docs/results/bicubic-block.md#boundary-repair-and-verification)
 covers gradients, normals and STEP reimport. For a square or circular hole, see
 [through-cut derivatives](docs/results/roof-cuts.md#using-a-through-cut).
-The tool must stay aligned and clear the control hull. The [steep roof study](docs/results/steep-cuts.md)
+For [two separated square cuts](docs/results/paired-squares.md#using-the-feature),
+apply each difference to the previous result. Pairs containing a disk
+remain unsupported on bicubic stock. Keep each cutter aligned and
+extend it through the control hull. The [steep roof study](docs/results/steep-cuts.md)
 covers centered cuts. The [clearance study](docs/results/roof-clearance.md)
 checks local motion down to a 0.00003 mm side gap. For tight gaps use
 `mesh_dtype=torch.float64`. If [frozen replay](docs/results/opening-replay.md)

@@ -54,12 +54,35 @@ def probe(x, name, path):
     return row
 
 
+def web_sweep(output, report):
+    """Measure admission by resolution. Keep every refusal and failed check."""
+    for gap in (2e-5, 5e-5, 1e-4, 2e-4, 5e-4, .001, .002, .005, .01, .02, .05, .1):
+        x = list(cases(False))[1]
+        x[8] = x[5]+x[7]+x[10]+gap
+        p = model(x)
+        t = p.initial_theta(dtype=torch.float64, requires_grad=False)
+        for n in (24, 48, 96):
+            row = dict(gap_mm=gap, n=n, ok=False)
+            try:
+                mesh = p.forward_with_normals(t, circle_segments=n, mesh_dtype=t.dtype)
+                row["mesh"] = measure(*mesh[:4])
+                row["ok"] = valid(row["mesh"])
+            except Exception as exc:
+                row["error"] = repr(exc)[:400]
+            report["rows"].append(row)
+            output.write_text(json.dumps(report, indent=2, allow_nan=False)+"\n")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
+    parser.add_argument("--sweep", action="store_true")
     args = parser.parse_args()
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=[])
+    if args.sweep:
+        web_sweep(args.output, report)
+        raise SystemExit
     with tempfile.TemporaryDirectory(dir=args.output.parent) as tmp:
         base = list(cases(False))[1]
         for name, gap in [("control", 3.25), ("shallow", 3.25), ("touch", 0.), ("overlap", -.5),

@@ -1,0 +1,10 @@
+{
+  "revision": "8eedd1ef8da996fbc98c2328d37a5d08e3a4aa04",
+  "sha256": "fa3c9de5c83c6ca141ff5873dbd52084f10297717472c3d16202c98825ab9e5e",
+  "command": "python -m pytest -q -rs tests",
+  "failed_test": "tests/test_gradcheck.py::test_sprint4a_sketch_arcs_holes_selective_fillets_patterns_frames",
+  "line": 828,
+  "timing_ms": 26.601021999999997,
+  "required_below_ms": 10,
+  "summary": "1 failed, 147 passed, 5 skipped in 78.97s (0:01:18)"
+}

@@ -1,6 +1,7 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
+The [paired square study](paired-squares.md) verifies two ordered through cuts, native motion and 76 STEP imports. Mixed square and circular pairs remain unsupported on bicubic stock.
 The [rotated mesh study](rotated-mesh.md) fixes the ordinary f32 failures on 56 published cases and passes 64 independent cases. Direct casts of differentiable outputs still need separate checks.
 The [opening replay study](opening-replay.md) resolves four frozen mesh inversions near contact and documents [ordinary f32 failures](opening-replay.md#ordinary-meshes) on rotated parts.
 The [clearance study](roof-clearance.md) verifies local derivatives and edited STEP on narrow through cuts.

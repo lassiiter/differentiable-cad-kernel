@@ -1,0 +1,1057 @@
+{
+  "revision": "8eedd1ef8da996fbc98c2328d37a5d08e3a4aa04",
+  "sha256": "fa3c9de5c83c6ca141ff5873dbd52084f10297717472c3d16202c98825ab9e5e",
+  "occt": "7.9.3.1.1",
+  "rows": [
+    {
+      "stock": "cube",
+      "tools": "C",
+      "x": [
+        8.0,
+        1.5
+      ],
+      "mm3": 903.4513322353839,
+      "expected_gradient": [
+        112.93141652942298,
+        -75.39822368615503
+      ],
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 1.1102230246251565e-16
+      },
+      "edit": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 1.1102230246251565e-16
+      },
+      "24": {
+        "vertices": 269,
+        "triangles": 538,
+        "census": {
+          "plane": 6,
+          "cylinder": 1,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 0
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 5.439692319897382e-05,
+        "gradient": [
+          112.93755965101468,
+          -75.33269705584311
+        ],
+        "gradient_rel": [
+          5.439692319897382e-05,
+          0.0008690739265247993
+        ]
+      },
+      "48": {
+        "vertices": 269,
+        "triangles": 538,
+        "census": {
+          "plane": 6,
+          "cylinder": 1,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 0
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 5.439692319897382e-05,
+        "gradient": [
+          112.93755965101468,
+          -75.33269705584311
+        ],
+        "gradient_rel": [
+          5.439692319897382e-05,
+          0.0008690739265247993
+        ]
+      }
+    },
+    {
+      "stock": "cube",
+      "tools": "S",
+      "x": [
+        8.0,
+        1.5
+      ],
+      "mm3": 888.0000000000002,
+      "expected_gradient": [
+        111.00000000000003,
+        -96.0
+      ],
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16
+      },
+      "edit": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 1.1102230246251565e-16
+      },
+      "24": {
+        "vertices": 16,
+        "triangles": 32,
+        "census": {
+          "plane": 10,
+          "cylinder": 0,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 0
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 2.220446049250313e-16,
+        "gradient": [
+          111.0,
+          -96.0
+        ],
+        "gradient_rel": [
+          2.220446049250313e-16,
+          0.0
+        ]
+      },
+      "48": {
+        "vertices": 16,
+        "triangles": 32,
+        "census": {
+          "plane": 10,
+          "cylinder": 0,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 0
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 2.220446049250313e-16,
+        "gradient": [
+          111.0,
+          -96.0
+        ],
+        "gradient_rel": [
+          2.220446049250313e-16,
+          0.0
+        ]
+      }
+    },
+    {
+      "stock": "cube",
+      "tools": "CC",
+      "x": [
+        8.0,
+        1.5,
+        1.25
+      ],
+      "mm3": 864.1814240655117,
+      "expected_gradient": [
+        108.02267800818896,
+        -75.39822368615503,
+        -62.831853071795855
+      ],
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 4.440892098500626e-16
+      },
+      "edit": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 4.440892098500626e-16
+      },
+      "24": {
+        "vertices": 506,
+        "triangles": 1016,
+        "census": {
+          "plane": 6,
+          "cylinder": 2,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 0
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 0.0001047617986233984,
+        "gradient": [
+          108.03399465822923,
+          -75.33269705584324,
+          -62.7656319076544
+        ],
+        "gradient_rel": [
+          0.00010476179862362045,
+          0.000869073926523134,
+          0.0010539425610411879
+        ]
+      },
+      "48": {
+        "vertices": 506,
+        "triangles": 1016,
+        "census": {
+          "plane": 6,
+          "cylinder": 2,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 0
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 0.0001047617986233984,
+        "gradient": [
+          108.03399465822923,
+          -75.33269705584324,
+          -62.7656319076544
+        ],
+        "gradient_rel": [
+          0.00010476179862362045,
+          0.000869073926523134,
+          0.0010539425610411879
+        ]
+      }
+    },
+    {
+      "stock": "cube",
+      "tools": "SS",
+      "x": [
+        8.0,
+        1.5,
+        1.25
+      ],
+      "mm3": 838.0000000000005,
+      "expected_gradient": [
+        104.75000000000007,
+        -96.0,
+        -80.00000000000003
+      ],
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 6.661338147750939e-16
+      },
+      "edit": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 6.661338147750939e-16
+      },
+      "24": {
+        "vertices": 24,
+        "triangles": 52,
+        "census": {
+          "plane": 14,
+          "cylinder": 0,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 0
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 5.551115123125783e-16,
+        "gradient": [
+          104.74999999999999,
+          -96.0,
+          -80.0
+        ],
+        "gradient_rel": [
+          7.771561172376096e-16,
+          0.0,
+          3.3306690738754696e-16
+        ]
+      },
+      "48": {
+        "vertices": 24,
+        "triangles": 52,
+        "census": {
+          "plane": 14,
+          "cylinder": 0,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 0
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 5.551115123125783e-16,
+        "gradient": [
+          104.74999999999999,
+          -96.0,
+          -80.0
+        ],
+        "gradient_rel": [
+          7.771561172376096e-16,
+          0.0,
+          3.3306690738754696e-16
+        ]
+      }
+    },
+    {
+      "stock": "cube",
+      "tools": "CS",
+      "x": [
+        8.0,
+        1.5,
+        1.25
+      ],
+      "mm3": 853.4513322353841,
+      "expected_gradient": [
+        106.68141652942298,
+        -75.39822368615503,
+        -80.00000000000003
+      ],
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 5.551115123125783e-16
+      },
+      "edit": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 5.551115123125783e-16
+      },
+      "24": {
+        "vertices": 277,
+        "triangles": 558,
+        "census": {
+          "plane": 10,
+          "cylinder": 1,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 0
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 5.758380223608306e-05,
+        "gradient": [
+          106.68755965101472,
+          -75.33269705584325,
+          -79.99999999999999
+        ],
+        "gradient_rel": [
+          5.758380223652715e-05,
+          0.0008690739265229119,
+          5.551115123125783e-16
+        ]
+      },
+      "48": {
+        "vertices": 277,
+        "triangles": 558,
+        "census": {
+          "plane": 10,
+          "cylinder": 1,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 0
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 5.758380223608306e-05,
+        "gradient": [
+          106.68755965101472,
+          -75.33269705584325,
+          -79.99999999999999
+        ],
+        "gradient_rel": [
+          5.758380223652715e-05,
+          0.0008690739265229119,
+          5.551115123125783e-16
+        ]
+      }
+    },
+    {
+      "stock": "cube",
+      "tools": "SC",
+      "x": [
+        8.0,
+        1.5,
+        1.25
+      ],
+      "mm3": 848.730091830128,
+      "expected_gradient": [
+        106.09126147876597,
+        -96.0,
+        -62.831853071795855
+      ],
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 5.551115123125783e-16
+      },
+      "edit": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16
+      },
+      "24": {
+        "vertices": 253,
+        "triangles": 510,
+        "census": {
+          "plane": 10,
+          "cylinder": 1,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 0
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 4.8764887667251955e-05,
+        "gradient": [
+          106.09643500721452,
+          -96.0,
+          -62.7656319076544
+        ],
+        "gradient_rel": [
+          4.876488766791809e-05,
+          0.0,
+          0.0010539425610411879
+        ]
+      },
+      "48": {
+        "vertices": 253,
+        "triangles": 510,
+        "census": {
+          "plane": 10,
+          "cylinder": 1,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 0
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 4.8764887667251955e-05,
+        "gradient": [
+          106.09643500721452,
+          -96.0,
+          -62.7656319076544
+        ],
+        "gradient_rel": [
+          4.876488766791809e-05,
+          0.0,
+          0.0010539425610411879
+        ]
+      }
+    },
+    {
+      "stock": "flat",
+      "tools": "C",
+      "x": [
+        8.0,
+        1.5
+      ],
+      "mm3": 903.4513322353839,
+      "expected_gradient": [
+        112.93141652942298,
+        -75.39822368615503
+      ],
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 1.1102230246251565e-16
+      },
+      "edit": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 1.1102230246251565e-16
+      },
+      "24": {
+        "vertices": 2500,
+        "triangles": 5000,
+        "census": {
+          "plane": 5,
+          "cylinder": 1,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 2.8112984180594935e-06,
+        "gradient": [
+          112.93173401333561,
+          -75.39483719108644
+        ],
+        "gradient_rel": [
+          2.8112984180594935e-06,
+          4.491478582691055e-05
+        ]
+      },
+      "48": {
+        "vertices": 6148,
+        "triangles": 12296,
+        "census": {
+          "plane": 5,
+          "cylinder": 1,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 2.8112984180594935e-06,
+        "gradient": [
+          112.93173401333571,
+          -75.39483719108644
+        ],
+        "gradient_rel": [
+          2.811298418947672e-06,
+          4.491478582691055e-05
+        ]
+      }
+    },
+    {
+      "stock": "flat",
+      "tools": "S",
+      "x": [
+        8.0,
+        1.5
+      ],
+      "mm3": 888.0000000000002,
+      "expected_gradient": [
+        111.00000000000003,
+        -96.0
+      ],
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16
+      },
+      "edit": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 1.1102230246251565e-16
+      },
+      "24": {
+        "vertices": 872,
+        "triangles": 1744,
+        "census": {
+          "plane": 9,
+          "cylinder": 0,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 2.220446049250313e-16,
+        "gradient": [
+          110.99999999999996,
+          -96.00000000000004
+        ],
+        "gradient_rel": [
+          6.661338147750939e-16,
+          4.440892098500626e-16
+        ]
+      },
+      "48": {
+        "vertices": 2598,
+        "triangles": 5196,
+        "census": {
+          "plane": 9,
+          "cylinder": 0,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 3.3306690738754696e-16,
+        "gradient": [
+          111.00000000000009,
+          -96.00000000000004
+        ],
+        "gradient_rel": [
+          4.440892098500626e-16,
+          4.440892098500626e-16
+        ]
+      }
+    },
+    {
+      "stock": "flat",
+      "tools": "CC",
+      "x": [
+        8.0,
+        1.5,
+        1.25
+      ],
+      "mm3": 864.1814240655117,
+      "expected_gradient": [
+        108.02267800818896,
+        -75.39822368615503,
+        -62.831853071795855
+      ],
+      "step": {
+        "error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "edit": {
+        "error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "24": {
+        "error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "48": {
+        "error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      }
+    },
+    {
+      "stock": "flat",
+      "tools": "SS",
+      "x": [
+        8.0,
+        1.5,
+        1.25
+      ],
+      "mm3": 838.0000000000005,
+      "expected_gradient": [
+        104.75000000000007,
+        -96.0,
+        -80.00000000000003
+      ],
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 7.771561172376096e-16
+      },
+      "edit": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 5.551115123125783e-16
+      },
+      "24": {
+        "vertices": 1033,
+        "triangles": 2070,
+        "census": {
+          "plane": 13,
+          "cylinder": 0,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 6.661338147750939e-16,
+        "gradient": [
+          104.74999999999997,
+          -96.00000000000004,
+          -79.99999999999996
+        ],
+        "gradient_rel": [
+          9.992007221626409e-16,
+          4.440892098500626e-16,
+          8.881784197001252e-16
+        ]
+      },
+      "48": {
+        "vertices": 2651,
+        "triangles": 5306,
+        "census": {
+          "plane": 13,
+          "cylinder": 0,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 5.551115123125783e-16,
+        "gradient": [
+          104.75000000000013,
+          -96.00000000000004,
+          -79.99999999999996
+        ],
+        "gradient_rel": [
+          4.440892098500626e-16,
+          4.440892098500626e-16,
+          8.881784197001252e-16
+        ]
+      }
+    },
+    {
+      "stock": "flat",
+      "tools": "CS",
+      "x": [
+        8.0,
+        1.5,
+        1.25
+      ],
+      "mm3": 853.4513322353841,
+      "expected_gradient": [
+        106.68141652942298,
+        -75.39822368615503,
+        -80.00000000000003
+      ],
+      "step": {
+        "error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+      },
+      "edit": {
+        "error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+      },
+      "24": {
+        "error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+      },
+      "48": {
+        "error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+      }
+    },
+    {
+      "stock": "flat",
+      "tools": "SC",
+      "x": [
+        8.0,
+        1.5,
+        1.25
+      ],
+      "mm3": 848.730091830128,
+      "expected_gradient": [
+        106.09126147876597,
+        -96.0,
+        -62.831853071795855
+      ],
+      "step": {
+        "error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "edit": {
+        "error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "24": {
+        "error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "48": {
+        "error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      }
+    },
+    {
+      "stock": "raised",
+      "tools": "C",
+      "x": [
+        8.0,
+        1.5
+      ],
+      "mm3": 957.7437962285701,
+      "expected_gradient": [
+        112.93141652942298,
+        -82.66864834880205
+      ],
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 6.217248937900877e-15
+      },
+      "edit": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 9.769962616701378e-15
+      },
+      "24": {
+        "vertices": 2116,
+        "triangles": 4232,
+        "census": {
+          "plane": 5,
+          "cylinder": 1,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 0.00010665984622604263,
+        "gradient": [
+          112.93173401333563,
+          -82.63806679801557
+        ],
+        "gradient_rel": [
+          2.811298418281538e-06,
+          0.0003699292464229842
+        ]
+      },
+      "48": {
+        "vertices": 5764,
+        "triangles": 11528,
+        "census": {
+          "plane": 5,
+          "cylinder": 1,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 2.5384278452444953e-05,
+        "gradient": [
+          112.93173401333573,
+          -82.65809086808451
+        ],
+        "gradient_rel": [
+          2.8112984191697166e-06,
+          0.00012770839887199514
+        ]
+      }
+    },
+    {
+      "stock": "raised",
+      "tools": "S",
+      "x": [
+        8.0,
+        1.5
+      ],
+      "mm3": 940.838671875,
+      "expected_gradient": [
+        111.00000000000003,
+        -104.98031250000001
+      ],
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 1.1102230246251565e-16
+      },
+      "edit": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 1.1102230246251565e-16
+      },
+      "24": {
+        "vertices": 872,
+        "triangles": 1744,
+        "census": {
+          "plane": 9,
+          "cylinder": 0,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 0.00019607628086881768,
+        "gradient": [
+          110.99999999999996,
+          -104.94482547039316
+        ],
+        "gradient_rel": [
+          6.661338147750939e-16,
+          0.00033803509212126936
+        ]
+      },
+      "48": {
+        "vertices": 2598,
+        "triangles": 5196,
+        "census": {
+          "plane": 9,
+          "cylinder": 0,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 4.9638860767697857e-05,
+        "gradient": [
+          111.00000000000009,
+          -104.96849149499356
+        ],
+        "gradient_rel": [
+          4.440892098500626e-16,
+          0.00011260211295760492
+        ]
+      }
+    },
+    {
+      "stock": "raised",
+      "tools": "CC",
+      "x": [
+        8.0,
+        1.5,
+        1.25
+      ],
+      "mm3": 914.4561516920417,
+      "expected_gradient": [
+        108.02267800818896,
+        -82.66864834880205,
+        -69.0628111268379
+      ],
+      "step": {
+        "error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "edit": {
+        "error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "24": {
+        "error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "48": {
+        "error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      }
+    },
+    {
+      "stock": "raised",
+      "tools": "SS",
+      "x": [
+        8.0,
+        1.5,
+        1.25
+      ],
+      "mm3": 885.774703640408,
+      "expected_gradient": [
+        104.75000000000007,
+        -104.98031250000001,
+        -87.77058919270834
+      ],
+      "step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 0.0
+      },
+      "edit": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16
+      },
+      "24": {
+        "vertices": 1033,
+        "triangles": 2070,
+        "census": {
+          "plane": 13,
+          "cylinder": 0,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 0.00018959691114439625,
+        "gradient": [
+          104.74999999999996,
+          -104.94482547039316,
+          -87.7407474666394
+        ],
+        "gradient_rel": [
+          1.1102230246251565e-15,
+          0.00033803509212126936,
+          0.00033999687530206213
+        ]
+      },
+      "48": {
+        "vertices": 2651,
+        "triangles": 5306,
+        "census": {
+          "plane": 13,
+          "cylinder": 0,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "disagree": 0,
+        "mesh_rel": 4.861845589976266e-05,
+        "gradient": [
+          104.75000000000013,
+          -104.96849149499356,
+          -87.75840342048781
+        ],
+        "gradient_rel": [
+          4.440892098500626e-16,
+          0.00011260211295760492,
+          0.00013883662320846035
+        ]
+      }
+    },
+    {
+      "stock": "raised",
+      "tools": "CS",
+      "x": [
+        8.0,
+        1.5,
+        1.25
+      ],
+      "mm3": 902.679827993978,
+      "expected_gradient": [
+        106.68141652942298,
+        -82.66864834880205,
+        -87.77058919270834
+      ],
+      "step": {
+        "error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+      },
+      "edit": {
+        "error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+      },
+      "24": {
+        "error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+      },
+      "48": {
+        "error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+      }
+    },
+    {
+      "stock": "raised",
+      "tools": "SC",
+      "x": [
+        8.0,
+        1.5,
+        1.25
+      ],
+      "mm3": 897.5510273384716,
+      "expected_gradient": [
+        106.09126147876597,
+        -104.98031250000001,
+        -69.0628111268379
+      ],
+      "step": {
+        "error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "edit": {
+        "error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "24": {
+        "error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "48": {
+        "error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      }
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-# Kernel development targets v1.15
+# Kernel development targets v1.16
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -22,7 +22,8 @@ frozen replay transitions and identifies separated second cuts as a
 modeling gap. Version 1.14 records replay safety on the tested stock
 and adds signed area checks for rotated f32 graph meshes. Version
 1.15 records the ordinary f32 results and defines the first repeated
-through-cut evaluation.
+through-cut evaluation. Version 1.16 records two square through cuts
+and sets the next gates for a square and a disk.
 
 ## What counts as success
 
@@ -52,7 +53,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Lateral clearance | Retain stable indices, accurate shape and pose derivatives and valid edited STEP for accepted through cuts near a stock side. Preserve conservative refusals inside the certification margin. | [Clearance study](results/roof-clearance.md) passed 22 development, 32 regression and 32 independent cuts and retained both required refusals. |
 | Replay near contact | Catch invalid reuse when the moving rim crosses a material band. Preserve derivatives inside each smooth regime. | [Replay study](results/opening-replay.md) eliminated four inversions and passed 256 independent replay directions. Some wider stocks require recapture or differ from a fresh grid. |
 | Rotated f32 grids | Require positive projected roof triangles as well as closure and correct winding after storing coordinates in single precision. | [Rotated mesh study](results/rotated-mesh.md) passed 56/56 published and 64/64 independent meshes. High aspect ratios remain a limitation. |
-| Repeated Boolean features | Add a second separated through cut while preserving the first trim, adjoints and STEP output. | [Paired probe](results/roof-clearance.md#a-second-opening) built 4/4 pairs in plain blocks and 0/8 in graph blocks. |
+| Repeated Boolean features | Add a second separated through cut while preserving the first trim, adjoints and STEP output. | [Two squares](results/paired-squares.md) passed all 38 ordered evaluations. Both mixed orders and two disks remain unsupported on graph stocks. |
 | Modeling breadth | Record supported domains for extrusions, revolutions, curved Booleans, fillets, chamfers, offset shells, sweeps, lofts and freeform NURBS. Separate exact, sampled and unsupported paths. | Audit the Rust operation, Python entry point, derivative path and export for each family. The historical [fidelity matrix](boolean-fidelity-matrix.md) describes representation and cannot certify correctness. |
 | Robustness | Require zero silent invalid successes across deterministic stress cases and held-out edits. Include tangencies, coincident geometry, near-degeneracy, small features, thin walls, scale and pose changes. | Record first divergence, topology events and reproducible minimized examples. |
 | Cost | On fixed hardware and thread counts, measure build, tessellation, capture, replay and reverse time and peak memory. Use warm-ups and at least five repeated trials. Investigate median regressions above 10% on unchanged workloads before accepting them. | No performance parity claim. Establish budgets for parameter counts 1, 8, 32 and 128 and increasing feature depth. Compare only matched outputs. |
@@ -276,3 +277,30 @@ indices during small edits, native derivatives with no numerical probes,
 and explicit invalidation on loss of correspondence. Measure construction,
 capture, replay, reverse and memory. Preserve the 120 ordinary f32
 checks, the 49 historical reports and the full Rust and Python suites.
+
+### A square and a circular opening
+
+Use the [18 published cases](results/paired-squares/paired.json) and
+the [two-square protocol](#two-separated-square-through-cuts).
+First support both orders of a square and a disk. Require the four
+mixed graph cases to pass, preserve both graph square pairs and all
+plain-block and single-cut results. Continue to record both disk
+pairs, even while unsupported. Exercise each tool in both spatial
+positions, independently of construction order. Preserve exact
+circular support and spline traces, periodic seam ownership, tool
+motion, and all previous trim and wall identities.
+
+Freeze the executable generator before changing the kernel. Use seed
+709251 for 16 unseen stocks with the same dimensions, positions,
+shape and pose ranges as the two-square protocol. On each stock
+exercise both assignments of tool to position and both operation
+orders, for 64 evaluations. Keep the seed unseen until the candidate
+commit. Retain the same geometry, derivative, connectivity, STEP and
+performance checks and the 0.2 mm edit to the second tool. Use the
+disk's radius wherever the square protocol uses half-width. Require
+the expected inner wires, one connected solid and no numerical
+derivative probes. Test narrow, touching, overlapping and blind tools
+separately. Report exact export, ordinary meshes, differentiable meshes
+and refusals separately. Recheck the two-square study, all 120 rotated
+cases and 49 historical reports. Reuse published cases only for
+regression.

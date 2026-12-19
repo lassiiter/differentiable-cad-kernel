@@ -1,4 +1,4 @@
-//! Provenance-tracked analytical surface-seed propagation for `O(1)` CAD backward.
+//! Provenance-tracked analytical surface-seed propagation for CAD backward.
 //!
 //! Instead of rebuilding the entire B-rep DAG `2K` times via black-box finite
 //! differences, this module evaluates scalar `Expr` derivatives in forward-mode
@@ -9,6 +9,7 @@
 //!   exact closed-form dual derivatives — zero extra B-rep builds.
 //! - **Revolve**: dual meridian coordinates on stable line profiles, including
 //!   moving frames, generator dimensions and partial sweep angles.
+//! - **Loft**: line-profile vertices on stable planar and bilinear faces.
 //! - **Affine transforms (`Translate`, `Rotate`, `Scale`, `Mirror`)**:
 //!   exact analytical Lie-algebra / chain-rule propagation — zero extra builds.
 //! - **Exact Booleans (`Union`, `Difference`, `Intersection`)**:
@@ -16,7 +17,7 @@
 //!   rebuilds during backward! (Ambiguous coplanar ties with differing velocities
 //!   fail closed to a local node probe.)
 //! - **Derived feature / generator ops (`Fillet`, `Chamfer`, `Shell`, `ShellOpen`,
-//!   `Prism`, `Extrude`, `Loft`, ambiguous revolutions)**:
+//!   `Prism`, `Extrude`, ambiguous lofts and revolutions)**:
 //!   isolated **local-node** incremental `±h` probe on only that node's ancestor
 //!   subgraph (never rebuilding downstream Booleans), whose resulting surface
 //!   seeds then propagate analytically through all downstream transforms & Booleans.
@@ -41,6 +42,7 @@ use crate::error::CoreError;
 use crate::expr::eval_vec3_dual;
 use crate::program::{panic_message, NodeOp, Program};
 
+mod loft;
 mod revolve;
 
 type D = Dual<f64>;
@@ -266,6 +268,13 @@ impl DVec3 {
         self.x * o.x + self.y * o.y + self.z * o.z
     }
 
+    fn cross(self, other: Self) -> Self {
+        Self::from_real_dual(
+            self.real().cross(other.real()),
+            self.dual().cross(other.real()) + self.real().cross(other.dual()),
+        )
+    }
+
     #[inline]
     fn normalize(self) -> Option<Self> {
         let n2 = self.dot(self);
@@ -276,6 +285,47 @@ impl DVec3 {
         let inv_n = Dual::new(1.0 / n, -n2.dual / (2.0 * n * n2.real));
         Some(self.scale(inv_n))
     }
+}
+
+/// Differentiate the normalized sketch frame and its closed polygon.
+/// Require structural continuity so reversing the sketch preserves the
+/// same vertex derivatives as following its original segment starts.
+fn line_vertices(profile: &crate::ProfileSpec, theta: &[f64], k: usize) -> Option<Vec<DVec3>> {
+    use crate::SegmentSpec;
+    let vector = |v| {
+        eval_vec3_dual(v, theta, k)
+            .ok()
+            .flatten()
+            .map(DVec3::from_arr)
+    };
+    let origin = vector(&profile.origin)?;
+    let ex = vector(&profile.x_dir)?.normalize()?;
+    let ey = vector(&profile.y_dir)?.normalize()?;
+    let points: Vec<_> = if profile.segments.is_empty() {
+        profile.points.iter().collect()
+    } else {
+        let segments = &profile.segments;
+        let mut points = Vec::with_capacity(segments.len());
+        for (i, segment) in segments.iter().enumerate() {
+            let SegmentSpec::Line { start, end } = segment else {
+                return None;
+            };
+            let next = &segments[(i + 1) % segments.len()];
+            if !matches!(next, SegmentSpec::Line { start, .. } if start == end) {
+                return None;
+            }
+            points.push(start);
+        }
+        points
+    };
+    points
+        .into_iter()
+        .map(|[u, v]| {
+            let x = u.eval_dual(theta, k).ok().flatten()?;
+            let y = v.eval_dual(theta, k).ok().flatten()?;
+            Some(origin.add(ex.scale(x)).add(ey.scale(y)))
+        })
+        .collect()
 }
 
 type DMat3 = [[D; 3]; 3];
@@ -1699,8 +1749,12 @@ fn synthesize_param_analytical(
                     None
                 }
             }
-            NodeOp::Revolve { .. } => {
-                let result = revolve::derivatives(node, brep, theta, k);
+            NodeOp::Revolve { .. } | NodeOp::Loft { .. } => {
+                let result = if let NodeOp::Loft { profiles, .. } = node {
+                    loft::derivatives(profiles, brep, theta, k)
+                } else {
+                    revolve::derivatives(node, brep, theta, k)
+                };
                 if result.is_some() {
                     stats.analytical_steps += 1;
                 }
@@ -1710,7 +1764,6 @@ fn synthesize_param_analytical(
             // downstream Booleans and transforms never rebuild.
             NodeOp::Prism { .. }
             | NodeOp::Extrude { .. }
-            | NodeOp::Loft { .. }
             | NodeOp::Fillet { .. }
             | NodeOp::Chamfer { .. }
             | NodeOp::EdgeBlend { .. }

@@ -43,3 +43,57 @@ def test_reflection_singular_away_from_midpoint():
     p = m.compile(m.loft([dict(points=pentagon), dict(points=reflected, origin=(1, 2, 3))]))
     with pytest.raises(dc.CadBuildError, match="section collapses"):
         p.forward(p.initial_theta())
+
+
+@pytest.mark.parametrize("r,k,step", [(2., 1e-6, 1e-6), (-2., 1e-4, 1e-4), (2., .5, 1e-8)])
+def test_loft_motion_avoids_nearby_surface_changes(r, k, step):
+    m = dc.Model()
+    scale, twist, height = m.param("r", r), m.param("k", k), m.param("h", 10.)
+    base = [(-3., -2.), (3., -2.), (3., 2.), (-3., 2.)]
+    top = [(scale*x-twist*y, scale*y+twist*x) for x, y in base]
+    p = m.compile(m.loft([dict(points=base), dict(points=top, origin=(0., 0., height))]))
+    t = p.initial_theta(dtype=torch.float64, requires_grad=True)
+    v, f, _ = p.forward(t, circle_segments=32, mesh_dtype=t.dtype, probe_h=step)
+    a, b, c = v[f.long()].unbind(1)
+    volume = (a*torch.cross(b, c, dim=1)).sum()/6
+    g, = torch.autograd.grad(volume, t)
+    expected = [80*(1+2*r), 160*k, 8*(1+r+r*r+k*k)]
+    torch.testing.assert_close(g, t.new_tensor(expected), atol=1e-6, rtol=0.)
+
+
+def test_loft_twist_changes_planar_support():
+    m = dc.Model()
+    k = m.param("k", 0.)
+    base = [(-3., -2.), (3., -2.), (3., 2.), (-3., 2.)]
+    top = [(x-k*y, y+k*x) for x, y in base]
+    p = m.compile(m.loft([dict(points=base), dict(points=top, origin=(0., 0., 5.))]))
+    t = p.initial_theta(dtype=torch.float64, requires_grad=True)
+    v, _, _ = p.forward(t, circle_segments=32, mesh_dtype=t.dtype)
+    with pytest.raises(dc.TopologyChangedError):
+        torch.autograd.grad(v.sum(), t)
+
+
+def test_loft_moving_normalized_frames_across_three_sections():
+    m = dc.Model()
+    tilt = m.param("tilt", .4)
+    base = [(-3., -2.), (3., -2.), (3., 2.), (-3., 2.)]
+    profiles = [dict(points=[(x-k*y, y+k*x) for x, y in base],
+                     x_dir=(2., 0., tilt), y_dir=(0., 3., 0.), origin=(0., 0., h))
+                for k, h in [(0., 0.), (.4, 5.), (-.2, 10.)]]
+    p = m.compile(m.loft(profiles))
+    t = p.initial_theta(dtype=torch.float64, requires_grad=True)
+
+    def sample(u):
+        v, f, n, _, _, _ = p.forward_with_normals(u, circle_segments=32, mesh_dtype=u.dtype)
+        return v, f, n
+
+    v, f, n = sample(t)
+    step = 1e-5
+    a, fa, b = sample(t.detach()+step)
+    c, fc, e = sample(t.detach()-step)
+    assert torch.equal(f, fa) and torch.equal(f, fc)
+    rng = torch.Generator().manual_seed(14)
+    for u, delta in [(v, a-c), (n, b-e)]:
+        w = torch.randn(u.shape, generator=rng, dtype=t.dtype)/len(u)
+        g, = torch.autograd.grad((u*w).sum(), t, retain_graph=True)
+        assert g.item() == pytest.approx((delta*w).sum().item()/(2*step), abs=1e-7)

@@ -1,7 +1,7 @@
 //! First variation of line profiles swept about a moving axis.
 
 use super::{d_atan, eval_vec3_dual, BRepSolid, DVec3, NodeOp, Plane, SurfDeriv, SurfaceKind};
-use crate::{Expr, SegmentSpec};
+use crate::Expr;
 use vcad_kernel_geom::ConeSurface;
 use vcad_kernel_math::Tolerance;
 
@@ -30,9 +30,6 @@ pub(super) fn derivatives(
             .map(DVec3::from_arr)
     };
     let scalar = |v: &Expr| v.eval_dual(theta, k).ok().flatten();
-    let origin = vector(&profile.origin)?;
-    let ex = vector(&profile.x_dir)?.normalize()?;
-    let ey = vector(&profile.y_dir)?.normalize()?;
     let center = vector(axis_origin)?;
     let axis = vector(axis_dir)?.normalize()?;
     let sweep = scalar(angle_deg)?;
@@ -47,31 +44,12 @@ pub(super) fn derivatives(
         }
     }
 
-    let points: Vec<_> = if profile.segments.is_empty() {
-        profile.points.iter().collect()
-    } else {
-        let segments = &profile.segments;
-        let mut points = Vec::with_capacity(segments.len());
-        for (i, segment) in segments.iter().enumerate() {
-            let SegmentSpec::Line { start, end } = segment else {
-                return None;
-            };
-            let next = &segments[(i + 1) % segments.len()];
-            if !matches!(next, SegmentSpec::Line { start, .. } if start == end) {
-                return None;
-            }
-            points.push(start);
-        }
-        points
-    };
+    let points = super::line_vertices(profile, theta, k)?;
     let tol = Tolerance::DEFAULT.linear;
     let mut stations = Vec::with_capacity(points.len());
     let mut reference = None;
-    for [u, v] in points {
-        let local = origin
-            .add(ex.scale(scalar(u)?))
-            .add(ey.scale(scalar(v)?))
-            .sub(center);
+    for point in points {
+        let local = point.sub(center);
         let z = local.dot(axis);
         let ray = local.sub(axis.scale(z));
         let on_axis = ray.real().norm() < tol;
@@ -159,7 +137,7 @@ pub(super) fn derivatives(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Capture, ProfileSpec, Program, ProgramSpec};
+    use crate::{Capture, ProfileSpec, Program, ProgramSpec, SegmentSpec};
     use std::sync::Arc;
 
     fn model(sweep: Expr, cylinder: bool, explicit: bool) -> Arc<Program> {

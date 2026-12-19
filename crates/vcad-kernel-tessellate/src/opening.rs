@@ -687,8 +687,13 @@ fn unequal_strip(
     if !radius.is_finite() || radius <= 0. {
         return None;
     }
-    let unit = 2f64.powi(radius.log2().floor() as i32 - 5);
-    let snap = |t: f64| (t / unit).round();
+    // Reconstructing a diameter in a rotated frame can round either
+    // way at an exact half step (or at a change of grid spacing).
+    // Resolve ties upward within the projection's roundoff scale.
+    let span = (p[1] - p[0]).norm().max((p[3] - p[0]).norm());
+    let tolerance = 64. * f64::EPSILON * span;
+    let unit = 2f64.powi((radius + tolerance).log2().floor() as i32 - 5);
+    let snap = |t: f64| ((t + tolerance) / unit + 0.5).floor();
     let mut cost_points = Vec::with_capacity(8 * quarter + 2);
     for (x, y, r) in circles {
         let (x, y, r) = (snap(x), snap(y), snap(r));
@@ -738,36 +743,64 @@ fn unequal_strip(
     };
     let (ac, ad) = fans(a, true);
     let (bc, bd) = fans(b, false);
-    let mut steps = vec![0u8; (m + 1) * (m + 1)];
-    let mut costs = vec![f64::INFINITY; m + 1];
-    let mut best = f64::INFINITY;
-    let mut end = None;
-    for i in 0..=m {
-        for j in 0..=m {
-            let (x, y) = (a[i], b[j]);
-            let mut value = if positive([c, y, x]) {
-                ac[i] + bc[j]
-            } else {
-                f64::INFINITY
-            };
-            let step = &mut steps[i * (m + 1) + j];
-            if i > 0 && costs[j] < value && positive([a[i - 1], y, x]) {
-                value = costs[j];
-                *step = 1;
+    // A short bridge can leave a triangle almost tangent to a
+    // rim. Compare the opposite station's altitude over the rim
+    // chord to the actual gap. Allow for the chord's sagitta, so
+    // the decision scales with angular resolution. A fixed fraction
+    // of the gap instead introduces a new switch as the gap changes.
+    // If no complete strip meets this preference, fall back to the
+    // original visibility test. Neither path relaxes orientation.
+    let [(x0, y0, r0), (x1, y1, r1)] = circles;
+    let gap = ((x1 - x0).hypot(y1 - y0) - r0 - r1).max(0.);
+    let normal = u.cross(v);
+    let search = |margin: f64| {
+        let visible = |i: usize, j: usize, k: usize| {
+            if !positive([i, k, j]) {
+                return false;
             }
-            if j > 0 && costs[j - 1] < value && positive([x, b[j - 1], y]) {
-                value = costs[j - 1];
-                *step = 2;
+            if margin == 0. {
+                return true;
             }
-            costs[j] = value + distance(x, y);
-            let full = costs[j] + ad[i] + bd[j];
-            if full < best && positive([d, x, y]) {
-                best = full;
-                end = Some((i, j));
+            let chord = p[j] - p[i];
+            let outward = chord.cross(normal);
+            let length = outward.norm();
+            let r = circles[(i - first) / (4 * quarter)].2;
+            // l²/(8r) bounds r - sqrt(r² - l²/4) from below.
+            let slack = length * length / (8. * r);
+            (p[k] - p[i]).dot(outward) >= (margin - slack) * length
+        };
+        let mut steps = vec![0u8; (m + 1) * (m + 1)];
+        let mut costs = vec![f64::INFINITY; m + 1];
+        let mut best = f64::INFINITY;
+        let mut end = None;
+        for i in 0..=m {
+            for j in 0..=m {
+                let (x, y) = (a[i], b[j]);
+                let mut value = if positive([c, y, x]) {
+                    ac[i] + bc[j]
+                } else {
+                    f64::INFINITY
+                };
+                let step = &mut steps[i * (m + 1) + j];
+                if i > 0 && costs[j] < value && visible(a[i - 1], x, y) {
+                    value = costs[j];
+                    *step = 1;
+                }
+                if j > 0 && costs[j - 1] < value && visible(y, b[j - 1], x) {
+                    value = costs[j - 1];
+                    *step = 2;
+                }
+                costs[j] = value + distance(x, y);
+                let full = costs[j] + ad[i] + bd[j];
+                if full < best && positive([d, x, y]) {
+                    best = full;
+                    end = Some((i, j));
+                }
             }
         }
-    }
-    let (mut i, mut j) = end?;
+        end.map(|pair| (pair, steps))
+    };
+    let ((mut i, mut j), steps) = search(gap).or_else(|| search(0.))?;
     let mut tris = vec![[d, a[i], b[j]]];
     tris.extend((i..m).map(|k| [d, a[k + 1], a[k]]));
     tris.extend((j..m).map(|k| [d, b[k], b[k + 1]]));

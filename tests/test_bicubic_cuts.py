@@ -357,3 +357,45 @@ def test_close_square_rims_keep_the_generic_ambiguity_check():
     for fn in (handle.evaluate_frozen_f64_bytes, handle.evaluate_frozen_normals_f64_bytes):
         with pytest.raises(dc.DiffError, match="correspondence"):
             fn([8.00001])
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("r1, r2, gap, edit", [
+    (1.97365545, .65844188, .000203888, 1e-5),
+    (2.07143031, .61386807, .000360570, -1e-5),
+    (2., 38.5/64, .0005, None),
+])
+def test_close_bore_diagonals_keep_orientation_and_pose(r1, r2, gap, edit, reverse):
+    m = dc.Model()
+    radii = [m.param("large", r1), m.param("small", r2)]
+    z = m.param("rotation", -37.)
+    stock = m.bicubic_block(12., 10., 8., [2.]*4)
+    angle = math.radians(45.)
+    x = (r1+r2+gap)*math.cos(angle)/2
+    y = (r1+r2+gap)*math.sin(angle)/2
+    for i in ((1, 0) if reverse else (0, 1)):
+        sign = 2*i-1
+        stock = stock.difference(m.cylinder(radii[i], 30.).translate(6.+sign*x, 5.+sign*y, -5.))
+    p = m.compile(stock.rotate(24., 0., 0.).rotate(0., 0., z))
+    t = p.initial_theta(dtype=torch.float64, requires_grad=False)
+
+    def capture(u):
+        return p.forward_with_normals(u, circle_segments=24, mesh_dtype=t.dtype, retain_handle=True)
+
+    _, faces, _, attrs, _, meta = capture(t)
+    # A half-grid radius is a tie for the connectivity costs. Pose
+    # must not decide that tie. The other pairs test both moving rims.
+    edits = [(2, 1e-5)] if edit is None else [(0, edit), (1, edit)]
+    for index, delta in edits:
+        u = t.clone()
+        u[index] += delta
+        v, f, n, a, _, info = capture(u)
+        assert info.signature == meta.signature
+        assert torch.equal(faces, f) and torch.equal(attrs, a)
+        first, second, third = v[f.long()].unbind(1)
+        cross = torch.cross(second-first, third-first, dim=1)
+        assert ((cross[:, None]*n[a.long()]).sum(-1) > 0.).all()
+        pos = vectors(meta.handle.evaluate_frozen_f64_bytes(u.tolist()))
+        normals = vectors(meta.handle.evaluate_frozen_normals_f64_bytes(u.tolist()))
+        torch.testing.assert_close(pos, v, rtol=0., atol=1e-7)
+        torch.testing.assert_close(normals, n, rtol=0., atol=1e-7)

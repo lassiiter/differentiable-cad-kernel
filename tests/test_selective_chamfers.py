@@ -50,3 +50,23 @@ def test_chamfer_stops_at_transverse_edge_collapse(tmp_path, direction, limit, e
     for action in (lambda: p.capture([limit+extra]), lambda: p.export_step([limit+extra], tmp_path/"bad.step")):
         with pytest.raises(dc.CadBuildError):
             action()
+
+
+@pytest.mark.parametrize("dims", [(10., 10., 10.), (12., 10., 8.)])
+def test_parallel_chamfers_preserve_caps_under_small_edits(dims):
+    m = dc.Model()
+    lengths = [m.param(f"d{i}", d) for i, d in enumerate(dims)]
+    d = m.param("setback", 1.25)
+    angle = m.param("roll", 0.)
+    box = m.cube(*lengths).rotate(angle, 0., 0.)
+    p = m.compile(box.chamfer_edges(d, direction=(0., 0., 1.)))
+    x = [*dims, 1.25, 0.]
+    h = p.capture(x)
+    for i in range(len(x)):
+        for delta in (-5e-6, 5e-6):
+            y = x.copy()
+            y[i] += delta
+            fresh = p.capture(y)
+            assert h.same_mesh_layout(fresh)
+            np.testing.assert_allclose(np.frombuffer(h.evaluate_frozen_f64_bytes(y)),
+                                       np.frombuffer(fresh.vertices_f64_bytes()), rtol=0, atol=1e-7)

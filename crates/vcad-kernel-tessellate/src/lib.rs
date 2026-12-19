@@ -3179,6 +3179,7 @@ fn find_best_fan_center(verts: &[Point3]) -> Option<usize> {
 
     let mut corners = [0; 4];
     let mut corner_count = 0;
+    let mut equiangular_octagon = n == 8;
     for i in 0..n {
         let prev = &verts[(i + n - 1) % n];
         let curr = &verts[i];
@@ -3197,6 +3198,9 @@ fn find_best_fan_center(verts: &[Point3]) -> Option<usize> {
 
         // Compute angle using dot product
         let cos_angle = to_prev.dot(to_next) / (len_prev * len_next);
+        equiangular_octagon = equiangular_octagon
+            && (cos_angle + std::f64::consts::FRAC_1_SQRT_2).abs() < 1e-10
+            && to_next.cross(to_prev).dot(normal) > 0.;
         if corner_count <= 4 && cos_angle > -1. + 1e-13 {
             if corner_count < 4 {
                 corners[corner_count] = i;
@@ -3214,6 +3218,14 @@ fn find_best_fan_center(verts: &[Point3]) -> Option<usize> {
         let score = angle * edge_factor;
 
         candidates.push((i, score));
+    }
+
+    // Four parallel chamfers leave two equiangular octagons. Ranking
+    // their corners by length swaps the fan when the stock crosses a
+    // square or when roundoff breaks a tie. Use the first loop vertex.
+    // The caller still checks coverage and rejects slivers.
+    if equiangular_octagon && candidates.len() == n && is_valid_fan_center(0) {
+        return Some(0);
     }
 
     // A quad with one subdivided straight edge has two equally good

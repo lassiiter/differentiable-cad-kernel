@@ -10,7 +10,7 @@ import numpy as np
 
 from check_bore_study import require
 from probe_chamfer_limits import cases
-from validate_bore_arrays import analytical, RESOLUTIONS
+from validate_bore_arrays import analytical, RESOLUTIONS, STEPS
 from validate_opening_replay import valid
 from validate_selective_chamfers import fixtures, predicted, SEED
 
@@ -95,6 +95,65 @@ def controls(data, baseline):
         require(failures == Counter(collapse=5, overcut=2), failures)
 
 
+def motion(data, reserved=False, before=False):
+    require(data["mode"] == "motion" and data["seed"] == (SEED if reserved else None)
+            and data["shard"] == [0, 1], "motion header")
+    rows = ((j, case, n) for j, case in enumerate(fixtures(reserved)) for n in RESOLUTIONS)
+    errors = {"adjoint", "fresh_velocity", "fresh_position", "fresh_normal",
+              "frozen_velocity", "frozen_position", "frozen_normal"}
+    maxima = Counter()
+    total = Counter()
+    for r, (j, case, n) in zip(data["rows"], rows, strict=True):
+        require(r["id"] == j and r["segments"] == n and all(r[k] == v for k, v in case.items())
+                and valid(r["base"]) and analytical(r["seeding"]), (j, n))
+        probes = ((i, h) for i in range(len(case["x"])) for h in STEPS)
+        failed = False
+        for q, (i, h) in zip(r["probes"], probes, strict=True):
+            require(q["parameter"] == i and q["h"] == h and "error" not in q, (j, n, i, h))
+            layout = True
+            for b, sign in zip(q["ends"], (1, -1), strict=True):
+                require(b["sign"] == sign and b["signature"] and valid(b["mesh"]) and valid(b["replay"])
+                        and min(b["rounded_cos"], b["rounded_replay_cos"]) > 0, (j, n, i, h, sign))
+                require(b["ok"] == b["same_layout"], (j, n, i))
+                total["edits"] += 1
+                if not b["same_layout"]:
+                    require(before and case["side"] is None, j)
+                    layout = False
+                    total["changed"] += 1
+                    total["moved"] += b["position_mm"] >= 1e-7
+                    continue
+                for key in ("position_mm", "normal"):
+                    require(0 <= b[key] < 1e-7, (j, key))
+                    maxima[key] = max(maxima[key], b[key])
+            require(q["ok"] == layout, (j, n, i))
+            if not layout:
+                failed = True
+                continue
+            require(set(q["errors"]) == errors, (j, i))
+            for key, value in q["errors"].items():
+                require(0 <= value < 1e-6, (j, key))
+                maxima[key] = max(maxima[key], value)
+            total["pairs"] += 1
+        require(r["ok"] == (not failed), (j, n))
+    if before:
+        require(total["changed"] == 130 and total["moved"] == 52, total)
+    print("Motion", dict(total), "maxima", dict(maxima))
+
+
+def comparisons(folder, build):
+    for name in ("", "steps-"):
+        old, new = [json.loads((folder/(name+k+".json")).read_bytes()) for k in ("before", "after")]
+        require(new["sha256"] == build, name)
+        for a, b in zip(old["rows"], new["rows"], strict=True):
+            if a["scope"] == "all" or a.get("kind") == "fillet":
+                require(a == b, (name, a["scope"], a["size_mm"]))
+            elif name:
+                require(len(b["trials"]) == 5 and all(q["ok"] for q in b["trials"]), b)
+            else:
+                require(b["step"]["ok"] and all(b[str(n)]["ok"] and analytical(b[str(n)]["seeding"])
+                                                for n in RESOLUTIONS), b["size_mm"])
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("folder", type=Path)
@@ -114,3 +173,10 @@ if __name__ == "__main__":
         require(results["passed"] == 45, results)
         held = json.loads((args.folder/"selection-reserved.json").read_bytes())
         require(held["sha256"] == data["sha256"] and geometry(held, True)["passed"] == 30, "reserved")
+        require(data["revision"] == held["revision"], "reserved build")
+        motion(json.loads((args.folder/"motion-fan.json").read_bytes()), before=True)
+        for reserved, suffix in ((False, ""), (True, "-reserved")):
+            report = json.loads((args.folder/("motion"+suffix+".json")).read_bytes())
+            require(all(report[k] == data[k] for k in ("sha256", "revision")), "motion build")
+            motion(report, reserved)
+        comparisons(args.folder, data["sha256"])

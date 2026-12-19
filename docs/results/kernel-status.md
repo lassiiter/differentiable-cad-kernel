@@ -1,7 +1,8 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
-The [cap alignment study](cross-layout.md) stabilizes all 16 previously failing radius stencils. All 360 expanded STEP imports and 96 motion checks pass. Four thin-wall configurations still refuse construction.
+The [thin-wall study](cross-wall.md) restores all four refused transverse drills and passes 180/180 STEP routes in the sweep. Of 960 signed edits, 40 still change layout or signature. All 120 smaller-step extrapolated checks pass.
+The [cap alignment study](cross-layout.md) stabilizes all 16 previously failing radius stencils. All 360 expanded STEP imports and 96 motion checks pass. At that revision four thin-wall configurations still refused construction.
 The [cross-drill motion study](cross-motion.md) passes all 88 comparable radius stencils and 512 combined gradient checks. At that revision sixteen stencils at exact cap alignment still changed layout or failed construction.
 The [cross-drill study](cross-drill.md) fixes the four original STEP trim failures. All 90 accepted imports pass. At that revision four thin-wall cases refused construction and 88 comparable radius probes showed incorrect motion along the trim.
 The [continuous volume study](joined-volume.md) passes 17,464 native derivative checks and four calibrated radius fits on the optional joined path. The [perpendicular drilling screen](joined-volume.md#perpendicular-drilling-screen) found four ordinary STEP exports with straight trims up to 0.000978 mm off their cylindrical supports.

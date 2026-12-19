@@ -3,36 +3,40 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.64 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.65 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 64](cross-layout.md), code `b3a94578` on `d99a86b7`,
-stabilized all 16 aligned radius stencils and restored two
-refused edits. The 120 built radius stencils, 512 combined
-checks and 172 prior controls pass. The expanded set passes
-360 STEP imports and 96 motion checks. All 16 scaled programs
-pass at 48 segments. The worst original mesh slope discrepancy
-fell to 0.300%. Use the default CPU build and
-[reproduction commands](cross-layout.md#reproduction).
-See the [manifest](cross-layout/suites.json) and run
-`python scripts/check_cross_layout.py docs/results/cross-layout`.
+[Round 65](cross-wall.md), code `f26f882f` on `6f0ca7b3`,
+restored the four thin-wall builds. All 60 positive-clearance
+programs and 180 STEP imports pass. The baseline 120 radius
+stencils, 512 mixed probes, 96 cap crossings, 16 scaled programs
+and 172 controls still pass. At the two standard steps the new
+wall sweep passes 72/240 central stencils, with 136 numerical
+misses and 32 missing pairs. At 5e−7 and 2.5e−7 mm all 120
+extrapolated checks pass. Fine sewing also restores eight small
+STEP files. All 16 scaled solids pass but 28 of 32 scaled
+stencils lose correspondence. See the [manifest](cross-wall/suites.json),
+[commands](cross-wall.md#reproduction) and run
+`python scripts/check_cross_wall.py docs/results/cross-wall`.
 
 ## Next milestone
 
-1. [Thin walls](../kernel-targets.md#thin-walls-on-a-transverse-drill).
-   At |Y| = 3.4999 mm the two opposing openings leave 0.0001 mm
-   of stock. All four cases still hit `WatertightnessSwap`.
-   Inspect the angular gap between extrema and the shared cap
-   stations in `freeze_circle_loops` and `transverse::split_wall`.
-   Reproduce at additional clearances and placements. Measure
-   the mesh ligament and B-rep separately. Keep the original
-   central steps, test convergence and use the analytic velocity
-   where near-tangent curvature magnifies truncation error. Four
-   coarse separated volume checks remain open.
+1. [Thin-wall correspondence](../kernel-targets.md#correspondence-on-a-thin-transverse-wall).
+   Inspect `scripts/validate_cross_wall.py` rows 48–59.
+   A radius decrease of 5e−6 mm changes layout at all azimuths
+   for the 0.0001 mm wall. At 17°, increases of 1e−6 and 5e−6
+   mm change layout and signature respectively. Trace the
+   selected partition anchor and strip diagonals. Seek stable
+   material correspondence on all 960 signed edits and on
+   the 64 scaled edits in `probe_cross_scale.py --thin`. Preserve
+   actual feature dimensions and genuine event detection. Keep
+   the raw central differences and report their analytic tip
+   truncation separately. Exact contact and four coarse separated
+   mesh volumes remain open.
 2. Keep the optional joined measurements and mesh slopes
    separate. The initial and reserved cohorts are regression
    data. Coarse slope bias, ordinary near-contact misses and
@@ -58,6 +62,8 @@ See the [manifest](cross-layout/suites.json) and run
 
 ## Earlier results
 
+- [Round 64](cross-layout.md), code `b3a94578`, stabilized the
+  16 aligned radius stencils and restored two refused edits.
 - [Round 63](cross-motion.md), code `51eb0139`, restored motion
   of 88 comparable radius stencils and passed 512 combined
   gradient checks including 384 previously reserved.

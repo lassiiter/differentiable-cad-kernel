@@ -1,4 +1,4 @@
-# Kernel development targets v1.64
+# Kernel development targets v1.65
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -119,6 +119,8 @@ Version 1.63 records [transverse drill gradients](results/cross-motion.md),
 including mixed and reserved motions, and defines the alignment gate.
 Version 1.64 records [cap crossing stability](results/cross-layout.md)
 and defines thin-wall construction and motion checks.
+Version 1.65 records [thin transverse drilling](results/cross-wall.md)
+and tracks correspondence and finite-difference error separately.
 
 ## What counts as success
 
@@ -1654,6 +1656,47 @@ analytic derivative and a step convergence study to distinguish
 finite difference error from incorrect correspondence. Keep local
 and full fallback counts and all prior alignment and mixed probes,
 blend and parallel controls and the four coarse separated misses.
+
+#### Correspondence on a thin transverse wall
+
+[Round 65](results/cross-wall.md) admits all four previously refused
+0.0001 mm walls. The original 120 passing central stencils must
+remain green. Keep the 16 newly measurable stencils with their
+current 5e−6 and 1e−6 mm steps and 1e−6 absolute velocity and
+pullback thresholds in the historical comparison. The finite
+difference itself can miss this threshold near a square-root
+singularity. Separate errors in the kernel, loss of layout and
+truncation in the comparison. A stable signature by itself does
+not establish correspondence.
+
+Use the [complete clearance sweep](../scripts/validate_cross_wall.py)
+as development data. For all 60 positive walls, both resolutions
+and signed steps 5e−6, 1e−6, 5e−7 and 2.5e−7 mm, require closed
+positively oriented fresh and replayed meshes. Target no changes
+in layout or signature on these 960 edits. Require positions and
+normals within 1e−7, analytic velocities and adjoint contractions
+within 1e−6 and volume derivatives within 1% of the circumference
+integral. Require two-level Richardson comparisons for both fresh
+and replayed velocities and both pullbacks using the two smallest
+steps to pass at 1e−6. Retain both raw central differences.
+Preserve safe rejection at exact contact and explicit detection
+of genuine sampling changes.
+
+Retain all three STEP routes and their prior limits. Require
+centerline thickness after STEP reimport to match the requested
+clearance within 1e−6 mm. Keep positive mesh thickness and limit
+relative centerline thickness error to 2% across these programs.
+Do not trade the existing derivative and STEP checks for this
+local measurement. Audit new placements before claiming coverage
+beyond the tested angles, offsets, radii and clearances.
+
+The [scale screen](../scripts/probe_cross_scale.py) with `--thin`
+checks both directions and offsets after scaling by 0.25, 0.5,
+2 and 4. Preserve all 16 STEP passes and correct shared curves
+even when the refined arc spacing is below the coarse weld tolerance.
+Require correspondence for all 64 scaled edits. Retain all 32 raw
+velocity stencils. Add the same convergence and weighted derivative
+checks, scaling the probe steps with the part.
 
 ### Polygon extrusion and cap closure
 

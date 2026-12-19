@@ -1,0 +1,27 @@
+{
+  "revision": "7e44707a591416b2068f6e5e3b06ff861636614c",
+  "offset": 3.4999,
+  "shape": "5 x 16 stock, 1.5 x 14 drill at z=8, 48 segments. Scale all dimensions before applying the cut.",
+  "runs": [
+    {
+      "flag": null,
+      "stdout": [
+        "k 0.25 tag None v 456 e 261 h 970 odd 204 orphans 408",
+        "k 0.5 tag None v 536 e 329 h 1106 odd 216 orphans 432",
+        "k 1 tag Some([2, 3]) v 650 e 659 h 1318 odd 0 orphans 0",
+        "k 2 tag Some([2, 3]) v 852 e 861 h 1722 odd 0 orphans 0",
+        "k 4 tag Some([2, 3]) v 1108 e 1117 h 2234 odd 0 orphans 0"
+      ]
+    },
+    {
+      "flag": "VCAD_NO_WELD2",
+      "stdout": [
+        "k 0.25 tag Some([2, 3]) v 476 e 485 h 970 odd 0 orphans 0",
+        "k 0.5 tag Some([2, 3]) v 544 e 553 h 1106 odd 0 orphans 0",
+        "k 1 tag Some([2, 3]) v 650 e 659 h 1318 odd 0 orphans 0",
+        "k 2 tag Some([2, 3]) v 852 e 861 h 1722 odd 0 orphans 0",
+        "k 4 tag Some([2, 3]) v 1108 e 1117 h 2234 odd 0 orphans 0"
+      ]
+    }
+  ]
+}

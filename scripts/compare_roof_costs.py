@@ -34,10 +34,20 @@ def batch(prefix):
     return (reference["system"], reference["python"], reference["threads"], workload[0]), times
 
 
-def compare(before, after):
+def compare(before, after, *, mesh_change=False):
     old_work, old = batch(before)
     new_work, new = batch(after)
-    if old_work != new_work:
+    if mesh_change:
+        if old_work[:3] != new_work[:3]:
+            raise ValueError("different host settings")
+        for a, b in zip(old_work[3], new_work[3], strict=True):
+            if any(a[k] != b[k] for k in ("x", "circle", "segments")):
+                raise ValueError("different inputs")
+            print("circle" if a["circle"] else "square", a["segments"],
+                  "vertices", a["vertices"], b["vertices"],
+                  "normals", a["split_normals"], b["split_normals"])
+        print("Descriptive comparison with changed tessellation. The fixed-workload gate does not apply.")
+    elif old_work != new_work:
         raise ValueError("different host settings, inputs or output sizes")
     ok = True
     print("tool segments operation baseline_ms candidate_ms min_ms max_ms speedup")
@@ -50,7 +60,7 @@ def compare(before, after):
                 flag = "investigate" if b > 1.1*a else ""
                 print("circle" if circle else "square", n, k,
                       *(round(v, 4) for v in (a, b, min(new[key]), max(new[key]), speedup)), flag)
-                if k == "reverse" and speedup < 3:
+                if not mesh_change and k == "reverse" and speedup < 3:
                     ok = False
     return ok
 
@@ -59,5 +69,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("before", type=Path, help="baseline file prefix without -1.json")
     parser.add_argument("after", type=Path, help="candidate file prefix without -1.json")
+    parser.add_argument("--mesh-change", action="store_true",
+                        help="report costs at equal inputs when vertex counts change, without scoring speed")
     args = parser.parse_args()
-    raise SystemExit(int(not compare(args.before, args.after)))
+    raise SystemExit(int(not compare(args.before, args.after, mesh_change=args.mesh_change)))

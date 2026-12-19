@@ -1,6 +1,7 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
+The [steep roof study](steep-cuts.md) verifies shared outer edges on trimmed graphs and identifies a remaining [narrow-gap problem](steep-cuts.md#narrow-gaps).
 The [sliding normal study](sliding-normals.md) compares a direct reverse pass with forward derivatives and fresh geometry on moving trims.
 The [through-cut study](roof-cuts.md) checks derivatives, moving normals, rotations and edited STEP on roofs with square and circular openings.
 The [bicubic block study](bicubic-block.md) verifies editable freeform roofs, edge sampling, pose stability and STEP. It also records a through-cut derivative failure.

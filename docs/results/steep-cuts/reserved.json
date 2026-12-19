@@ -1,0 +1,2569 @@
+{
+  "revision": "91a4257ca1f5928775f0a1463c1310aa722da46c",
+  "sha256": "ce989089bd8b7c6b066b3786ea54b95639dce3bb0fb8e550b9f7a5bc63d0f878",
+  "occt": "7.9.3.1.1",
+  "seed": 653117,
+  "rows": [
+    {
+      "id": 0,
+      "circle": false,
+      "x": [
+        11.719228249322963,
+        4.515144490612312,
+        11.460387050742613,
+        -4.020910801087044,
+        3.2036068362510286,
+        -4.087253313190604,
+        10.352928160212048,
+        -23.876534715706462
+      ],
+      "ok": true,
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 1.7763568394002505e-15
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 2.6645352591003757e-15
+      },
+      "volume_mm3": 592.2296039382203,
+      "24": {
+        "vertices": 894,
+        "triangles": 1788,
+        "closed": true,
+        "min_area_mm2": 0.0016259224933347766,
+        "min_cos": 0.7821486082356817,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 9.56514968127875e-05
+      },
+      "48": {
+        "vertices": 2674,
+        "triangles": 5348,
+        "closed": true,
+        "min_area_mm2": 0.00022029880926289634,
+        "min_cos": 0.9234320387323525,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 2.4219150689508417e-05
+      },
+      "96": {
+        "vertices": 9538,
+        "triangles": 19076,
+        "closed": true,
+        "min_area_mm2": 2.8689756164064865e-05,
+        "min_cos": 0.9783385370460831,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 6.093133388840322e-06
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 3.738311049605869e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 6.410547873786365e-12,
+          "reverse_normal": 7.852527222212968e-13,
+          "reverse_frozen_position": 6.410547873786365e-12,
+          "reverse_frozen_normal": 7.852527222212968e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 7.894148945641888e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 7.394891773579437e-12,
+          "reverse_normal": 2.1803139602463197e-12,
+          "reverse_frozen_position": 7.394891773579437e-12,
+          "reverse_frozen_normal": 2.1803139602463197e-12
+        }
+      ]
+    },
+    {
+      "id": 0,
+      "circle": true,
+      "x": [
+        11.719228249322963,
+        4.515144490612312,
+        11.460387050742613,
+        -4.020910801087044,
+        3.2036068362510286,
+        -4.087253313190604,
+        10.352928160212048,
+        -23.876534715706462
+      ],
+      "ok": true,
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.1102230246251565e-15,
+        "center_mm": 4.330166619646728e-12
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 6.661338147750939e-16,
+        "center_mm": 4.4100498948749696e-12
+      },
+      "volume_mm3": 599.1211680748393,
+      "24": {
+        "vertices": 2116,
+        "triangles": 4232,
+        "closed": true,
+        "min_area_mm2": 0.00038716020268196236,
+        "min_cos": 0.8071081302433817,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 2.5231803302383504e-05
+      },
+      "48": {
+        "vertices": 5764,
+        "triangles": 11528,
+        "closed": true,
+        "min_area_mm2": 0.00016538344636848708,
+        "min_cos": 0.9188284662588556,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 5.060918047861129e-06
+      },
+      "96": {
+        "vertices": 19972,
+        "triangles": 39944,
+        "closed": true,
+        "min_area_mm2": 2.146256765102994e-05,
+        "min_cos": 0.9559327402348562,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 1.28935356169535e-07
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 5.793072271886857e-10,
+          "frozen_position": 5.329070518200751e-10,
+          "frozen_normal": 2.359223927328457e-10,
+          "reverse_position": 4.368185934494617e-12,
+          "reverse_normal": 1.9263661575185526e-12,
+          "reverse_frozen_position": 3.0491264894905168e-12,
+          "reverse_frozen_normal": 1.867345958850991e-12
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 1.2188181922057062e-09,
+          "frozen_position": 1.2434497875801753e-09,
+          "frozen_normal": 4.274358644806852e-10,
+          "reverse_position": 6.903745804198724e-12,
+          "reverse_normal": 2.9267725124969973e-12,
+          "reverse_frozen_position": 3.5143945045779112e-12,
+          "reverse_frozen_normal": 1.738729169323272e-12
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "circle": false,
+      "x": [
+        22.60019446462599,
+        11.095502674172822,
+        23.661109888632925,
+        8.283964950448006,
+        23.633199202066574,
+        12.333548025917088,
+        12.86186904870465,
+        50.97791274984169
+      ],
+      "ok": true,
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.3306690738754696e-16,
+        "center_mm": 8.287351963130584e-15
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 5.551115123125783e-16,
+        "center_mm": 1.1063443465468093e-14
+      },
+      "volume_mm3": 6329.52593615154,
+      "24": {
+        "vertices": 876,
+        "triangles": 1752,
+        "closed": true,
+        "min_area_mm2": 0.007705307447009634,
+        "min_cos": 0.8104646273651475,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 0.00043250223238811003
+      },
+      "48": {
+        "vertices": 2640,
+        "triangles": 5280,
+        "closed": true,
+        "min_area_mm2": 0.0010440005656341673,
+        "min_cos": 0.9336605133535553,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 0.00010991383542291455
+      },
+      "96": {
+        "vertices": 9398,
+        "triangles": 18796,
+        "closed": true,
+        "min_area_mm2": 0.00013596131449080464,
+        "min_cos": 0.9813181262897,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 2.7690829850213206e-05
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 1.1327179472164772e-09,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 2.440184859731076e-11,
+          "reverse_normal": 2.415863326445458e-13,
+          "reverse_frozen_position": 2.440184859731076e-11,
+          "reverse_frozen_normal": 2.415863326445458e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 2.0659231964037517e-09,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 3.71630851092597e-11,
+          "reverse_normal": 1.456750301984111e-12,
+          "reverse_frozen_position": 3.71630851092597e-11,
+          "reverse_frozen_normal": 1.456750301984111e-12
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "circle": true,
+      "x": [
+        22.60019446462599,
+        11.095502674172822,
+        23.661109888632925,
+        8.283964950448006,
+        23.633199202066574,
+        12.333548025917088,
+        12.86186904870465,
+        50.97791274984169
+      ],
+      "ok": true,
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.3306690738754696e-16,
+        "center_mm": 8.287038132481987e-13
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 5.551115123125783e-16,
+        "center_mm": 8.233320252563338e-13
+      },
+      "volume_mm3": 6435.2583590165395,
+      "24": {
+        "vertices": 2116,
+        "triangles": 4232,
+        "closed": true,
+        "min_area_mm2": 0.0029587147668446003,
+        "min_cos": 0.8174838609679573,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 0.00011305125705973751
+      },
+      "48": {
+        "vertices": 5764,
+        "triangles": 11528,
+        "closed": true,
+        "min_area_mm2": 0.0007837587221165491,
+        "min_cos": 0.9180005407202775,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 2.6927733054682434e-05
+      },
+      "96": {
+        "vertices": 19972,
+        "triangles": 39944,
+        "closed": true,
+        "min_area_mm2": 0.00010171155702643136,
+        "min_cos": 0.960168699591293,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 4.80127260804597e-06
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 1.6325466256628118e-09,
+          "frozen_position": 1.4210854715202004e-09,
+          "frozen_normal": 3.9690473130349346e-10,
+          "reverse_position": 6.856248208064741e-12,
+          "reverse_normal": 1.3520590354774986e-12,
+          "reverse_frozen_position": 9.639962439411676e-13,
+          "reverse_frozen_normal": 8.900562578628701e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 2.9270522325375303e-09,
+          "frozen_position": 2.1316282072803006e-09,
+          "frozen_normal": 5.551115123125783e-10,
+          "reverse_position": 8.147949329129212e-12,
+          "reverse_normal": 8.315733626869382e-13,
+          "reverse_frozen_position": 9.647875217917018e-12,
+          "reverse_frozen_normal": 1.528747614609749e-12
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "circle": false,
+      "x": [
+        13.112870903450185,
+        9.690895845345894,
+        29.37114758039918,
+        -5.802199635288492,
+        -9.526577397360297,
+        0.640005227543749,
+        22.253529683668418,
+        -56.10903782292298
+      ],
+      "ok": true,
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.440892098500626e-16,
+        "center_mm": 1.9860273225978185e-15
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 2.6645352591003757e-15
+      },
+      "volume_mm3": 3422.8555566377663,
+      "24": {
+        "vertices": 858,
+        "triangles": 1716,
+        "closed": true,
+        "min_area_mm2": 0.003904694431065618,
+        "min_cos": 0.7761513060111993,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 5.1046621035832906e-05
+      },
+      "48": {
+        "vertices": 2572,
+        "triangles": 5144,
+        "closed": true,
+        "min_area_mm2": 0.0005290575335927062,
+        "min_cos": 0.9220055640200416,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 1.2956189318513722e-05
+      },
+      "96": {
+        "vertices": 9048,
+        "triangles": 18096,
+        "closed": true,
+        "min_area_mm2": 6.88997874814678e-05,
+        "min_cos": 0.9780891242107916,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 3.276114320938106e-06
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 8.526120365281997e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 2.8546852381960974e-12,
+          "reverse_normal": 7.80132577461734e-13,
+          "reverse_frozen_position": 2.8546852381960974e-12,
+          "reverse_frozen_normal": 7.80132577461734e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 1.7124666684686929e-09,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 2.3788922220990827e-11,
+          "reverse_normal": 2.9181204978454e-12,
+          "reverse_frozen_position": 2.3788922220990827e-11,
+          "reverse_frozen_normal": 2.9181204978454e-12
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "circle": true,
+      "x": [
+        13.112870903450185,
+        9.690895845345894,
+        29.37114758039918,
+        -5.802199635288492,
+        -9.526577397360297,
+        0.640005227543749,
+        22.253529683668418,
+        -56.10903782292298
+      ],
+      "ok": true,
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.1102230246251565e-16,
+        "center_mm": 2.4035370031308107e-12
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 8.881784197001252e-16,
+        "center_mm": 4.951481176935329e-13
+      },
+      "volume_mm3": 3502.0042695995376,
+      "24": {
+        "vertices": 2116,
+        "triangles": 4232,
+        "closed": true,
+        "min_area_mm2": 0.001936619339274831,
+        "min_cos": 0.8264090688691313,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 8.317605708407783e-06
+      },
+      "48": {
+        "vertices": 5764,
+        "triangles": 11528,
+        "closed": true,
+        "min_area_mm2": 0.00039717474288082795,
+        "min_cos": 0.9221997842710816,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 6.454217547080532e-07
+      },
+      "96": {
+        "vertices": 19972,
+        "triangles": 39944,
+        "closed": true,
+        "min_area_mm2": 5.154334812114806e-05,
+        "min_cos": 0.9613142636790868,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 2.9400995149586606e-06
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 1.169030747205646e-09,
+          "frozen_position": 1.2434497875801753e-09,
+          "frozen_normal": 3.7192471324942744e-10,
+          "reverse_position": 3.1572973402393956e-12,
+          "reverse_normal": 6.20417074919527e-13,
+          "reverse_frozen_position": 3.221034333353301e-12,
+          "reverse_frozen_normal": 2.168087324255774e-12
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 2.6935873809197375e-09,
+          "frozen_position": 2.4868995751603507e-09,
+          "frozen_normal": 7.382983113757291e-10,
+          "reverse_position": 7.03466278284548e-12,
+          "reverse_normal": 4.460683938108806e-12,
+          "reverse_frozen_position": 8.818962921042228e-12,
+          "reverse_frozen_normal": 2.031630560398595e-12
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "circle": false,
+      "x": [
+        28.188253244944118,
+        16.91197153284393,
+        7.445543985241366,
+        -3.593407074206151,
+        -2.003948473056263,
+        -3.2684198744313484,
+        -0.4284434660366954,
+        9.681158055332816
+      ],
+      "ok": true,
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 1.9502118998139442e-15
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.1102230246251565e-16,
+        "center_mm": 7.94721185223203e-15
+      },
+      "volume_mm3": 3042.156844654853,
+      "24": {
+        "vertices": 876,
+        "triangles": 1752,
+        "closed": true,
+        "min_area_mm2": 0.014648315513599646,
+        "min_cos": 0.9970403949436814,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 0.0002720832446807542
+      },
+      "48": {
+        "vertices": 2606,
+        "triangles": 5212,
+        "closed": true,
+        "min_area_mm2": 0.0019847398425435966,
+        "min_cos": 0.9991204223444693,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 6.913812440068057e-05
+      },
+      "96": {
+        "vertices": 9258,
+        "triangles": 18516,
+        "closed": true,
+        "min_area_mm2": 0.00025847501768706604,
+        "min_cos": 0.9998038741820922,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 1.741401613353233e-05
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 6.211247696730204e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 1.920075209937977e-12,
+          "reverse_normal": 1.6658294752294744e-13,
+          "reverse_frozen_position": 1.920075209937977e-12,
+          "reverse_frozen_normal": 1.6658294752294744e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 1.4035257817068825e-09,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 1.41145047038993e-11,
+          "reverse_normal": 1.2394902812462583e-13,
+          "reverse_frozen_position": 1.41145047038993e-11,
+          "reverse_frozen_normal": 1.2394902812462583e-13
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "circle": true,
+      "x": [
+        28.188253244944118,
+        16.91197153284393,
+        7.445543985241366,
+        -3.593407074206151,
+        -2.003948473056263,
+        -3.2684198744313484,
+        -0.4284434660366954,
+        9.681158055332816
+      ],
+      "ok": true,
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 8.881784197001252e-16,
+        "center_mm": 8.44349538782403e-13
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.2212453270876722e-15,
+        "center_mm": 6.661868443174505e-13
+      },
+      "volume_mm3": 3092.1341981291785,
+      "24": {
+        "vertices": 2116,
+        "triangles": 4232,
+        "closed": true,
+        "min_area_mm2": 0.004871392267987826,
+        "min_cos": 0.9957143756980182,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 7.154088694627525e-05
+      },
+      "48": {
+        "vertices": 5764,
+        "triangles": 11528,
+        "closed": true,
+        "min_area_mm2": 0.0014899865344755198,
+        "min_cos": 0.9984104497393849,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 2.026334632199145e-05
+      },
+      "96": {
+        "vertices": 19972,
+        "triangles": 39944,
+        "closed": true,
+        "min_area_mm2": 0.0001933629751458954,
+        "min_cos": 0.9994050425727049,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 7.109749693423595e-06
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 1.1635450589131402e-09,
+          "frozen_position": 7.105427357601002e-10,
+          "frozen_normal": 3.885780586188048e-11,
+          "reverse_position": 9.54411332951266e-12,
+          "reverse_normal": 1.8039226796356944e-13,
+          "reverse_frozen_position": 4.014029126447882e-12,
+          "reverse_frozen_normal": 1.9164997280135543e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 1.6781485853711864e-09,
+          "frozen_position": 1.4210854715202004e-09,
+          "frozen_normal": 7.216449660063518e-11,
+          "reverse_position": 1.5305993451841804e-11,
+          "reverse_normal": 3.8516260493504095e-13,
+          "reverse_frozen_position": 1.195129628941971e-11,
+          "reverse_frozen_normal": 4.331851717609414e-13
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "circle": false,
+      "x": [
+        17.649278889514555,
+        24.54946073636457,
+        8.670152927137313,
+        -3.4156765268102274,
+        7.090553064076376,
+        -3.5699306990470068,
+        7.070851382849627,
+        -49.08550683030513
+      ],
+      "ok": true,
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 5.551115123125783e-16,
+        "center_mm": 4.070144838902081e-15
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 3.794299872214038e-15
+      },
+      "volume_mm3": 3562.8056742532235,
+      "24": {
+        "vertices": 858,
+        "triangles": 1716,
+        "closed": true,
+        "min_area_mm2": 0.013313582211066783,
+        "min_cos": 0.9891814223856464,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 0.00015853530780174374
+      },
+      "48": {
+        "vertices": 2572,
+        "triangles": 5144,
+        "closed": true,
+        "min_area_mm2": 0.0018038904644023122,
+        "min_cos": 0.9971987807914353,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 4.0363188311798304e-05
+      },
+      "96": {
+        "vertices": 9118,
+        "triangles": 18236,
+        "closed": true,
+        "min_area_mm2": 0.00023492276109193916,
+        "min_cos": 0.9992930583577809,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 1.0169093054956946e-05
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 7.460152426363997e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 9.893104564728805e-12,
+          "reverse_normal": 1.6399604113939703e-13,
+          "reverse_frozen_position": 9.893104564728805e-12,
+          "reverse_frozen_normal": 1.6399604113939703e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 1.0026353775005603e-09,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 2.3071067625779484e-12,
+          "reverse_normal": 3.9534174545163836e-13,
+          "reverse_frozen_position": 2.3071067625779484e-12,
+          "reverse_frozen_normal": 3.9534174545163836e-13
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "circle": true,
+      "x": [
+        17.649278889514555,
+        24.54946073636457,
+        8.670152927137313,
+        -3.4156765268102274,
+        7.090553064076376,
+        -3.5699306990470068,
+        7.070851382849627,
+        -49.08550683030513
+      ],
+      "ok": true,
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.5543122344752192e-15,
+        "center_mm": 3.4016973745108087e-12
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 1.5229087501717806e-13
+      },
+      "volume_mm3": 3645.592367894799,
+      "24": {
+        "vertices": 2116,
+        "triangles": 4232,
+        "closed": true,
+        "min_area_mm2": 0.005310205253266563,
+        "min_cos": 0.9865058957436242,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 3.4129033085195104e-05
+      },
+      "48": {
+        "vertices": 5764,
+        "triangles": 11528,
+        "closed": true,
+        "min_area_mm2": 0.001354219045443015,
+        "min_cos": 0.9947890119567435,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 5.928871189664342e-06
+      },
+      "96": {
+        "vertices": 19972,
+        "triangles": 39944,
+        "closed": true,
+        "min_area_mm2": 0.00017574373121683026,
+        "min_cos": 0.9973346883332498,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 1.2928307957515983e-06
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 8.88178404042909e-10,
+          "frozen_position": 7.105427357601002e-10,
+          "frozen_normal": 1.0547118733938987e-10,
+          "reverse_position": 6.220814228324878e-12,
+          "reverse_normal": 3.4120465784368004e-14,
+          "reverse_frozen_position": 4.301963299480072e-12,
+          "reverse_frozen_normal": 1.571819660105972e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 1.5087166550797892e-09,
+          "frozen_position": 1.4210854715202004e-09,
+          "frozen_normal": 1.4432899320127035e-10,
+          "reverse_position": 4.275277180887382e-12,
+          "reverse_normal": 9.028486779808637e-13,
+          "reverse_frozen_position": 4.841323305790346e-12,
+          "reverse_frozen_normal": 1.2040352167976692e-12
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "circle": false,
+      "x": [
+        16.848803048270746,
+        8.476161959097647,
+        22.283082572678612,
+        -11.100485520529121,
+        9.910268671999372,
+        0.6346877072778806,
+        -1.4870028035613119,
+        22.875358206191933
+      ],
+      "ok": true,
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.3306690738754696e-16,
+        "center_mm": 6.4047456679787536e-15
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 1.9860273225978185e-15
+      },
+      "volume_mm3": 2959.1364118353977,
+      "24": {
+        "vertices": 876,
+        "triangles": 1752,
+        "closed": true,
+        "min_area_mm2": 0.004388272701707879,
+        "min_cos": 0.9138261667415717,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 1.9458835384789097e-05
+      },
+      "48": {
+        "vertices": 2640,
+        "triangles": 5280,
+        "closed": true,
+        "min_area_mm2": 0.0005945788954252154,
+        "min_cos": 0.9735368043446598,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 4.821204273808277e-06
+      },
+      "96": {
+        "vertices": 9398,
+        "triangles": 18796,
+        "closed": true,
+        "min_area_mm2": 7.743271213213729e-05,
+        "min_cos": 0.9928526641187754,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 1.2014161439033444e-06
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 7.699409998451756e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 7.971935611639225e-12,
+          "reverse_normal": 1.3905103739449143e-12,
+          "reverse_frozen_position": 7.971935611639225e-12,
+          "reverse_frozen_normal": 1.3905103739449143e-12
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 2.3247827551919897e-09,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 2.9663743683627786e-11,
+          "reverse_normal": 4.00499842708249e-12,
+          "reverse_frozen_position": 2.9663743683627786e-11,
+          "reverse_frozen_normal": 4.00499842708249e-12
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "circle": true,
+      "x": [
+        16.848803048270746,
+        8.476161959097647,
+        22.283082572678612,
+        -11.100485520529121,
+        9.910268671999372,
+        0.6346877072778806,
+        -1.4870028035613119,
+        22.875358206191933
+      ],
+      "ok": true,
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.3306690738754696e-16,
+        "center_mm": 9.789535419469414e-13
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 1.3231098255560396e-12
+      },
+      "volume_mm3": 3003.1469222688092,
+      "24": {
+        "vertices": 2116,
+        "triangles": 4232,
+        "closed": true,
+        "min_area_mm2": 0.001233459263734705,
+        "min_cos": 0.9291297336585297,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 7.415735040261495e-06
+      },
+      "48": {
+        "vertices": 5764,
+        "triangles": 11528,
+        "closed": true,
+        "min_area_mm2": 0.0004463630235144169,
+        "min_cos": 0.9629524706275618,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 3.6903025211199036e-06
+      },
+      "96": {
+        "vertices": 19972,
+        "triangles": 39944,
+        "closed": true,
+        "min_area_mm2": 5.7926756869317424e-05,
+        "min_cos": 0.9845681180683592,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 2.733345573657786e-06
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 1.0243318138147828e-09,
+          "frozen_position": 7.105427357601002e-10,
+          "frozen_normal": 1.9706458687096529e-10,
+          "reverse_position": 2.963423018260969e-12,
+          "reverse_normal": 6.89106432506803e-13,
+          "reverse_frozen_position": 6.775037779058191e-12,
+          "reverse_frozen_normal": 1.2072242077526552e-12
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 2.0669445599530434e-09,
+          "frozen_position": 1.7763568394002505e-09,
+          "frozen_normal": 4.718447854656915e-10,
+          "reverse_position": 5.334853110487703e-12,
+          "reverse_normal": 2.998428870644443e-12,
+          "reverse_frozen_position": 8.637035964903506e-12,
+          "reverse_frozen_normal": 1.9487526826608703e-12
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "circle": false,
+      "x": [
+        24.104649147382087,
+        9.39566836566096,
+        5.138673713016782,
+        -3.049488687846444,
+        2.7895386176367265,
+        1.1617294143340844,
+        1.2000500685792719,
+        22.668271004140678
+      ],
+      "ok": true,
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 4.189529226675416e-15
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 4.189529226675416e-15
+      },
+      "volume_mm3": 1131.5491335116735,
+      "24": {
+        "vertices": 894,
+        "triangles": 1788,
+        "closed": true,
+        "min_area_mm2": 0.006959112370936665,
+        "min_cos": 0.9940082204928743,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 8.273696736771363e-05
+      },
+      "48": {
+        "vertices": 2674,
+        "triangles": 5348,
+        "closed": true,
+        "min_area_mm2": 0.0009429087896431332,
+        "min_cos": 0.9983141236653916,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 2.083830445653856e-05
+      },
+      "96": {
+        "vertices": 9538,
+        "triangles": 19076,
+        "closed": true,
+        "min_area_mm2": 0.00012279612561994353,
+        "min_cos": 0.9995567903341592,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 5.267640515560501e-06
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 5.844169731483717e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 1.6323977759802322e-12,
+          "reverse_normal": 6.070189923629288e-13,
+          "reverse_frozen_position": 1.6323977759802322e-12,
+          "reverse_frozen_normal": 6.070189923629288e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 1.2851902736477072e-09,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 1.1788884105023989e-11,
+          "reverse_normal": 7.514826163689675e-13,
+          "reverse_frozen_position": 1.1788884105023989e-11,
+          "reverse_frozen_normal": 7.514826163689675e-13
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "circle": true,
+      "x": [
+        24.104649147382087,
+        9.39566836566096,
+        5.138673713016782,
+        -3.049488687846444,
+        2.7895386176367265,
+        1.1617294143340844,
+        1.2000500685792719,
+        22.668271004140678
+      ],
+      "ok": true,
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 2.4156436978959483e-12
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.440892098500626e-16,
+        "center_mm": 2.4624138008150225e-12
+      },
+      "volume_mm3": 1144.8230223432317,
+      "24": {
+        "vertices": 2116,
+        "triangles": 4232,
+        "closed": true,
+        "min_area_mm2": 0.001496796476191508,
+        "min_cos": 0.994885789708306,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 2.1448973132609517e-05
+      },
+      "48": {
+        "vertices": 5764,
+        "triangles": 11528,
+        "closed": true,
+        "min_area_mm2": 0.0007078617304747482,
+        "min_cos": 0.9970367573358776,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 4.079780269616862e-06
+      },
+      "96": {
+        "vertices": 19972,
+        "triangles": 39944,
+        "closed": true,
+        "min_area_mm2": 9.186274318396943e-05,
+        "min_cos": 0.9989279120517064,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 3.88936844286647e-07
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 9.474050016722302e-10,
+          "frozen_position": 7.105427357601002e-10,
+          "frozen_normal": 6.730727086790012e-11,
+          "reverse_position": 1.0220874060301588e-11,
+          "reverse_normal": 4.2991174856177317e-13,
+          "reverse_frozen_position": 7.335201890334986e-12,
+          "reverse_frozen_normal": 2.8676979410904857e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 1.8639321266999964e-09,
+          "frozen_position": 2.1316282072803006e-09,
+          "frozen_normal": 1.6792123247455493e-10,
+          "reverse_position": 1.97735740541799e-12,
+          "reverse_normal": 4.1019770045946924e-13,
+          "reverse_frozen_position": 4.991556105081452e-12,
+          "reverse_frozen_normal": 5.734134955054371e-13
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "circle": false,
+      "x": [
+        19.37263683994737,
+        3.940715261641595,
+        16.20635136264076,
+        -0.21069531662147242,
+        -10.237982368851485,
+        12.199938616727831,
+        9.57676221422554,
+        28.0106945597268
+      ],
+      "ok": true,
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.3306690738754696e-16,
+        "center_mm": 2.0471501066083613e-15
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 5.551115123125783e-16,
+        "center_mm": 8.881784197001252e-16
+      },
+      "volume_mm3": 1255.5974927487869,
+      "24": {
+        "vertices": 894,
+        "triangles": 1788,
+        "closed": true,
+        "min_area_mm2": 0.001650333823126341,
+        "min_cos": 0.6904537879157499,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 0.0001426329877863841
+      },
+      "48": {
+        "vertices": 2708,
+        "triangles": 5416,
+        "closed": true,
+        "min_area_mm2": 0.00031783738984061456,
+        "min_cos": 0.8721568979926768,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 3.5943536070282e-05
+      },
+      "96": {
+        "vertices": 9748,
+        "triangles": 19496,
+        "closed": true,
+        "min_area_mm2": 4.139233854164736e-05,
+        "min_cos": 0.9614147990719859,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 8.944569434121696e-06
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 6.121094048294751e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 4.330660829943156e-12,
+          "reverse_normal": 9.347881626750598e-13,
+          "reverse_frozen_position": 4.330660829943156e-12,
+          "reverse_frozen_normal": 9.347881626750598e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 1.3269929044490425e-09,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 1.803186766569098e-11,
+          "reverse_normal": 2.927578860757729e-12,
+          "reverse_frozen_position": 1.803186766569098e-11,
+          "reverse_frozen_normal": 2.927578860757729e-12
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "circle": true,
+      "x": [
+        19.37263683994737,
+        3.940715261641595,
+        16.20635136264076,
+        -0.21069531662147242,
+        -10.237982368851485,
+        12.199938616727831,
+        9.57676221422554,
+        28.0106945597268
+      ],
+      "ok": true,
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 8.881784197001252e-16,
+        "center_mm": 5.2463177583164806e-14
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.440892098500626e-16,
+        "center_mm": 4.3188674561684365e-14
+      },
+      "volume_mm3": 1263.2260305871368,
+      "24": {
+        "vertices": 2116,
+        "triangles": 4232,
+        "closed": true,
+        "min_area_mm2": 0.0003286933596492812,
+        "min_cos": 0.7015945796549996,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 4.3598242912668006e-05
+      },
+      "48": {
+        "vertices": 5764,
+        "triangles": 11528,
+        "closed": true,
+        "min_area_mm2": 0.00017168073961438242,
+        "min_cos": 0.8757551041210843,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 1.0460614726648387e-05
+      },
+      "96": {
+        "vertices": 19972,
+        "triangles": 39944,
+        "closed": true,
+        "min_area_mm2": 3.096526286925926e-05,
+        "min_cos": 0.9247658092125899,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 1.9139916435095827e-06
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 8.546925112096204e-10,
+          "frozen_position": 7.105427357601002e-10,
+          "frozen_normal": 1.071365218763276e-09,
+          "reverse_position": 7.313590705271267e-12,
+          "reverse_normal": 4.3231168428067845e-12,
+          "reverse_frozen_position": 3.05419578516819e-12,
+          "reverse_frozen_normal": 3.0305611806950156e-12
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 2.061261342167775e-09,
+          "frozen_position": 1.7763568394002505e-09,
+          "frozen_normal": 2.4702462297909733e-09,
+          "reverse_position": 2.4631625732129958e-11,
+          "reverse_normal": 8.197587655347713e-12,
+          "reverse_frozen_position": 2.61860663361424e-11,
+          "reverse_frozen_normal": 4.583821820378087e-12
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "circle": false,
+      "x": [
+        23.382963346832142,
+        9.756612814933767,
+        4.758088536896046,
+        -1.2921980700996287,
+        -0.38563273440132884,
+        0.8510610647349917,
+        2.845745693430969,
+        62.05876584585327
+      ],
+      "ok": true,
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 3.972054645195637e-15
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 3.66205343881779e-15
+      },
+      "volume_mm3": 1052.2653620720062,
+      "24": {
+        "vertices": 876,
+        "triangles": 1752,
+        "closed": true,
+        "min_area_mm2": 0.007010095106392455,
+        "min_cos": 0.9945856917794715,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 8.684796837787889e-05
+      },
+      "48": {
+        "vertices": 2674,
+        "triangles": 5348,
+        "closed": true,
+        "min_area_mm2": 0.0009498167105136512,
+        "min_cos": 0.9985635830854387,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 2.164884763045105e-05
+      },
+      "96": {
+        "vertices": 9468,
+        "triangles": 18936,
+        "closed": true,
+        "min_area_mm2": 0.00012369575334584458,
+        "min_cos": 0.9996326151438516,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 5.440432680248186e-06
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 6.075382696923981e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 9.551293783660597e-12,
+          "reverse_normal": 1.1674463479272035e-12,
+          "reverse_frozen_position": 9.551293783660597e-12,
+          "reverse_frozen_normal": 1.1674463479272035e-12
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 8.60266025082268e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 4.35686209332431e-12,
+          "reverse_normal": 1.0576465376242739e-12,
+          "reverse_frozen_position": 4.35686209332431e-12,
+          "reverse_frozen_normal": 1.0576465376242739e-12
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "circle": true,
+      "x": [
+        23.382963346832142,
+        9.756612814933767,
+        4.758088536896046,
+        -1.2921980700996287,
+        -0.38563273440132884,
+        0.8510610647349917,
+        2.845745693430969,
+        62.05876584585327
+      ],
+      "ok": true,
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.440892098500626e-16,
+        "center_mm": 6.448890968268737e-13
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 7.241835606661309e-13
+      },
+      "volume_mm3": 1065.5418882999336,
+      "24": {
+        "vertices": 2116,
+        "triangles": 4232,
+        "closed": true,
+        "min_area_mm2": 0.0016155439215118964,
+        "min_cos": 0.9931023426033396,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 2.1723139078555498e-05
+      },
+      "48": {
+        "vertices": 5764,
+        "triangles": 11528,
+        "closed": true,
+        "min_area_mm2": 0.0007130476050162405,
+        "min_cos": 0.9970445075975,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 4.042199941434177e-06
+      },
+      "96": {
+        "vertices": 19972,
+        "triangles": 39944,
+        "closed": true,
+        "min_area_mm2": 9.253574660339636e-05,
+        "min_cos": 0.9990525557717472,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 5.049975024817854e-07
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 7.180555039454362e-10,
+          "frozen_position": 5.329070518200751e-10,
+          "frozen_normal": 9.159339953157541e-11,
+          "reverse_position": 4.644294280750638e-12,
+          "reverse_normal": 1.655450949933357e-13,
+          "reverse_frozen_position": 5.269849443975683e-12,
+          "reverse_frozen_normal": 2.9328983360867034e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 1.434154350832273e-09,
+          "frozen_position": 1.0658141036401503e-09,
+          "frozen_normal": 2.248201624865942e-10,
+          "reverse_position": 9.38564785786522e-12,
+          "reverse_normal": 8.075909732618847e-13,
+          "reverse_frozen_position": 1.2777513422324027e-11,
+          "reverse_frozen_normal": 8.575794154669358e-13
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "circle": false,
+      "x": [
+        22.91550230526081,
+        23.30491566877606,
+        17.61003898776339,
+        -6.324318148419436,
+        2.315196119374374,
+        13.368296280838342,
+        -7.420102057185541,
+        8.60606096010342
+      ],
+      "ok": true,
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 1.9860273225978185e-15
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.440892098500626e-16,
+        "center_mm": 7.53644380168212e-15
+      },
+      "volume_mm3": 8253.779144318021,
+      "24": {
+        "vertices": 840,
+        "triangles": 1680,
+        "closed": true,
+        "min_area_mm2": 0.01640976751208601,
+        "min_cos": 0.9802587254354739,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 2.1506078246691374e-05
+      },
+      "48": {
+        "vertices": 2504,
+        "triangles": 5008,
+        "closed": true,
+        "min_area_mm2": 0.002223402670661753,
+        "min_cos": 0.9944792380182165,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 5.491723866213327e-06
+      },
+      "96": {
+        "vertices": 8768,
+        "triangles": 17536,
+        "closed": true,
+        "min_area_mm2": 0.00028955634696892473,
+        "min_cos": 0.9985567383356692,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 1.3824224268654817e-06
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 8.04791566721974e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 1.1099104274547855e-11,
+          "reverse_normal": 3.019023019860262e-13,
+          "reverse_frozen_position": 1.1099104274547855e-11,
+          "reverse_frozen_normal": 3.019023019860262e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 1.233024661539961e-09,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 2.952717063908761e-11,
+          "reverse_normal": 1.2552063067324676e-12,
+          "reverse_frozen_position": 2.952717063908761e-11,
+          "reverse_frozen_normal": 1.2552063067324676e-12
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "circle": true,
+      "x": [
+        22.91550230526081,
+        23.30491566877606,
+        17.61003898776339,
+        -6.324318148419436,
+        2.315196119374374,
+        13.368296280838342,
+        -7.420102057185541,
+        8.60606096010342
+      ],
+      "ok": true,
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.440892098500626e-16,
+        "center_mm": 3.341298411553486e-13
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 2.787522182230478e-13
+      },
+      "volume_mm3": 8514.329294584342,
+      "24": {
+        "vertices": 2116,
+        "triangles": 4232,
+        "closed": true,
+        "min_area_mm2": 0.008945847963722673,
+        "min_cos": 0.9826632653699479,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 3.564101915820572e-07
+      },
+      "48": {
+        "vertices": 5764,
+        "triangles": 11528,
+        "closed": true,
+        "min_area_mm2": 0.0016691563451163266,
+        "min_cos": 0.9923994339162368,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 3.841770244372711e-06
+      },
+      "96": {
+        "vertices": 19972,
+        "triangles": 39944,
+        "closed": true,
+        "min_area_mm2": 0.00021661465962404618,
+        "min_cos": 0.9957312186249645,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 4.731332340135452e-06
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 1.0462791188992071e-09,
+          "frozen_position": 7.105427357601002e-10,
+          "frozen_normal": 8.18789480661053e-11,
+          "reverse_position": 7.492528299180012e-12,
+          "reverse_normal": 3.347858557219141e-13,
+          "reverse_frozen_position": 6.3634132685397304e-12,
+          "reverse_frozen_normal": 3.534815127236024e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 1.807401978082268e-09,
+          "frozen_position": 1.7763568394002505e-09,
+          "frozen_normal": 2.1371793224034263e-10,
+          "reverse_position": 6.7014909246876364e-12,
+          "reverse_normal": 5.975626894347275e-13,
+          "reverse_frozen_position": 9.478030122897496e-12,
+          "reverse_frozen_normal": 8.996906409979022e-13
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "circle": false,
+      "x": [
+        28.107944681434333,
+        4.982614765622289,
+        21.94362250442375,
+        11.841388279109493,
+        21.760442821165658,
+        -3.549217159091279,
+        0.28529359008568067,
+        -41.81224414563603
+      ],
+      "ok": true,
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.3306690738754696e-16,
+        "center_mm": 1.9860273225978185e-15
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.440892098500626e-16,
+        "center_mm": 7.17448075233818e-15
+      },
+      "volume_mm3": 3255.061397546446,
+      "24": {
+        "vertices": 894,
+        "triangles": 1788,
+        "closed": true,
+        "min_area_mm2": 0.002648544412684511,
+        "min_cos": 0.5794372902792136,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 0.0002719159048556463
+      },
+      "48": {
+        "vertices": 2742,
+        "triangles": 5484,
+        "closed": true,
+        "min_area_mm2": 0.0005830792486287106,
+        "min_cos": 0.7875436848962029,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 6.778052144829072e-05
+      },
+      "96": {
+        "vertices": 9748,
+        "triangles": 19496,
+        "closed": true,
+        "min_area_mm2": 7.593510031547684e-05,
+        "min_cos": 0.9277396064718278,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 1.705879165048163e-05
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 8.368994490470794e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 2.6271545702782895e-12,
+          "reverse_normal": 2.890649742140483e-12,
+          "reverse_frozen_position": 2.6271545702782895e-12,
+          "reverse_frozen_normal": 2.890649742140483e-12
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 2.3855326464206073e-09,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 2.6189361877065886e-11,
+          "reverse_normal": 4.372163547004815e-12,
+          "reverse_frozen_position": 2.6189361877065886e-11,
+          "reverse_frozen_normal": 4.372163547004815e-12
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "circle": true,
+      "x": [
+        28.107944681434333,
+        4.982614765622289,
+        21.94362250442375,
+        11.841388279109493,
+        21.760442821165658,
+        -3.549217159091279,
+        0.28529359008568067,
+        -41.81224414563603
+      ],
+      "ok": true,
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 6.661338147750939e-16,
+        "center_mm": 2.1654984763528014e-13
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 8.881784197001252e-16,
+        "center_mm": 1.9144417485789642e-13
+      },
+      "volume_mm3": 3272.9081021360007,
+      "24": {
+        "vertices": 2116,
+        "triangles": 4232,
+        "closed": true,
+        "min_area_mm2": 0.0004254391182155986,
+        "min_cos": 0.5922091929284596,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 8.547462075614298e-05
+      },
+      "48": {
+        "vertices": 5764,
+        "triangles": 11528,
+        "closed": true,
+        "min_area_mm2": 0.00021739776714592047,
+        "min_cos": 0.7927485080879546,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 2.129459619382157e-05
+      },
+      "96": {
+        "vertices": 19972,
+        "triangles": 39944,
+        "closed": true,
+        "min_area_mm2": 5.6806417725075584e-05,
+        "min_cos": 0.8970374670339125,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 4.736314694775423e-06
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 1.4526454515998138e-09,
+          "frozen_position": 1.4210854715202004e-09,
+          "frozen_normal": 1.762479051592436e-09,
+          "reverse_position": 3.579333877901103e-12,
+          "reverse_normal": 2.8451864887528433e-12,
+          "reverse_frozen_position": 2.87337796785192e-12,
+          "reverse_frozen_normal": 1.9841190864768044e-12
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 2.9842797955037526e-09,
+          "frozen_position": 2.4868995751603507e-09,
+          "frozen_normal": 3.2862601528904634e-09,
+          "reverse_position": 1.2361491170953531e-11,
+          "reverse_normal": 7.0690762000568536e-12,
+          "reverse_frozen_position": 9.31863180370085e-12,
+          "reverse_frozen_normal": 9.144624375225993e-12
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "circle": false,
+      "x": [
+        13.006834282621067,
+        7.744428226983156,
+        8.924162145248012,
+        4.274729142527788,
+        -5.3827388379380485,
+        -2.0995635976495675,
+        3.0596837538478696,
+        -0.41424077516656155
+      ],
+      "ok": true,
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 1.831026719408895e-15
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.440892098500626e-16,
+        "center_mm": 1.7763568394002505e-15
+      },
+      "volume_mm3": 828.7897835015526,
+      "24": {
+        "vertices": 876,
+        "triangles": 1752,
+        "closed": true,
+        "min_area_mm2": 0.0030951945594227975,
+        "min_cos": 0.9751415976259051,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 3.4632037209103572e-06
+      },
+      "48": {
+        "vertices": 2606,
+        "triangles": 5212,
+        "closed": true,
+        "min_area_mm2": 0.000419374760269927,
+        "min_cos": 0.9926038478833434,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 7.282349834270008e-07
+      },
+      "96": {
+        "vertices": 9258,
+        "triangles": 18516,
+        "closed": true,
+        "min_area_mm2": 5.4615654987835546e-05,
+        "min_cos": 0.9980083800464931,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 2.195331538779044e-07
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 4.685076961802315e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 1.0458359872567158e-11,
+          "reverse_normal": 2.924180401943019e-13,
+          "reverse_frozen_position": 1.0458359872567158e-11,
+          "reverse_frozen_normal": 2.924180401943019e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 7.565876813941941e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 5.108682574195278e-12,
+          "reverse_normal": 3.892498302848768e-13,
+          "reverse_frozen_position": 5.108682574195278e-12,
+          "reverse_frozen_normal": 3.892498302848768e-13
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "circle": true,
+      "x": [
+        13.006834282621067,
+        7.744428226983156,
+        8.924162145248012,
+        4.274729142527788,
+        -5.3827388379380485,
+        -2.0995635976495675,
+        3.0596837538478696,
+        -0.41424077516656155
+      ],
+      "ok": true,
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 6.566998677664663e-12
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.440892098500626e-16,
+        "center_mm": 6.028433687904221e-12
+      },
+      "volume_mm3": 843.6451302271421,
+      "24": {
+        "vertices": 2116,
+        "triangles": 4232,
+        "closed": true,
+        "min_area_mm2": 0.0010174536546159302,
+        "min_cos": 0.9758781849646264,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 3.7460473447659126e-06
+      },
+      "48": {
+        "vertices": 5764,
+        "triangles": 11528,
+        "closed": true,
+        "min_area_mm2": 0.0003148335812104919,
+        "min_cos": 0.9880416095642184,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 3.1121421872892796e-06
+      },
+      "96": {
+        "vertices": 19972,
+        "triangles": 39944,
+        "closed": true,
+        "min_area_mm2": 4.08575097390622e-05,
+        "min_cos": 0.9956168366348139,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 2.949523752793226e-06
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 5.432417016226765e-10,
+          "frozen_position": 4.440892098500626e-10,
+          "frozen_normal": 1.27675647831893e-10,
+          "reverse_position": 1.9417132832155737e-12,
+          "reverse_normal": 1.0575792628794711e-12,
+          "reverse_frozen_position": 1.9026928470278204e-12,
+          "reverse_frozen_normal": 1.1379674329584089e-12
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 1.2894589562773007e-09,
+          "frozen_position": 1.0658141036401503e-09,
+          "frozen_normal": 1.9984014443252818e-10,
+          "reverse_position": 5.782274832555334e-12,
+          "reverse_normal": 2.0649638683006843e-13,
+          "reverse_frozen_position": 5.50659691456179e-12,
+          "reverse_frozen_normal": 6.002926020848287e-13
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "circle": false,
+      "x": [
+        18.57876294337702,
+        7.0292207453380975,
+        8.846445923953336,
+        2.2362496287772853,
+        5.345213922826822,
+        7.388417077170369,
+        -0.7460585660051249,
+        -28.224690304242152
+      ],
+      "ok": true,
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.440892098500626e-16,
+        "center_mm": 2.8435583831733384e-15
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.3306690738754696e-16,
+        "center_mm": 4.070144838902081e-15
+      },
+      "volume_mm3": 1202.5637148788637,
+      "24": {
+        "vertices": 894,
+        "triangles": 1788,
+        "closed": true,
+        "min_area_mm2": 0.00401281705604017,
+        "min_cos": 0.9424992655659663,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 0.0003038911823493029
+      },
+      "48": {
+        "vertices": 2674,
+        "triangles": 5348,
+        "closed": true,
+        "min_area_mm2": 0.0005437072994222385,
+        "min_cos": 0.9828137637211436,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 7.679780043268192e-05
+      },
+      "96": {
+        "vertices": 9538,
+        "triangles": 19076,
+        "closed": true,
+        "min_area_mm2": 7.080764426829314e-05,
+        "min_cos": 0.9953944118204227,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 1.9360954788050222e-05
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 5.428814897623369e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 6.93728061107457e-12,
+          "reverse_normal": 6.450774159630357e-13,
+          "reverse_frozen_position": 6.93728061107457e-12,
+          "reverse_frozen_normal": 6.450774159630357e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 9.049802296434706e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 1.7720156939016185e-12,
+          "reverse_normal": 1.2709388663018073e-12,
+          "reverse_frozen_position": 1.7720156939016185e-12,
+          "reverse_frozen_normal": 1.2709388663018073e-12
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "circle": true,
+      "x": [
+        18.57876294337702,
+        7.0292207453380975,
+        8.846445923953336,
+        2.2362496287772853,
+        5.345213922826822,
+        7.388417077170369,
+        -0.7460585660051249,
+        -28.224690304242152
+      ],
+      "ok": true,
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 8.881784197001252e-16,
+        "center_mm": 8.633063399901672e-13
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 6.661338147750939e-16,
+        "center_mm": 1.1402783266463597e-12
+      },
+      "volume_mm3": 1217.2117812958322,
+      "24": {
+        "vertices": 2116,
+        "triangles": 4232,
+        "closed": true,
+        "min_area_mm2": 0.0009024296429408674,
+        "min_cos": 0.9450912518255782,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 8.450287084182939e-05
+      },
+      "48": {
+        "vertices": 5764,
+        "triangles": 11528,
+        "closed": true,
+        "min_area_mm2": 0.0004081740517815759,
+        "min_cos": 0.9687411060647988,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 2.0189476619414393e-05
+      },
+      "96": {
+        "vertices": 19972,
+        "triangles": 39944,
+        "closed": true,
+        "min_area_mm2": 5.297061259649178e-05,
+        "min_cos": 0.9883639504837131,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 3.6404360636010935e-06
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 7.001017265917397e-10,
+          "frozen_position": 7.105427357601002e-10,
+          "frozen_normal": 1.915134717478395e-10,
+          "reverse_position": 2.931919030474406e-12,
+          "reverse_normal": 1.6783178579532487e-13,
+          "reverse_frozen_position": 3.777480498540209e-12,
+          "reverse_frozen_normal": 3.6883587547012486e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 1.4556838096035918e-09,
+          "frozen_position": 1.4210854715202004e-09,
+          "frozen_normal": 3.774758283725532e-10,
+          "reverse_position": 3.4316171865916845e-12,
+          "reverse_normal": 2.5212113213129994e-13,
+          "reverse_frozen_position": 5.991926139287118e-12,
+          "reverse_frozen_normal": 7.524659606343576e-13
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "circle": false,
+      "x": [
+        21.653433427653365,
+        8.663649439045294,
+        24.201155787562218,
+        -16.00008676539283,
+        0.7684667693624168,
+        -15.928562545659036,
+        -14.985730888437491,
+        34.67946542905025
+      ],
+      "ok": true,
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.3306690738754696e-16,
+        "center_mm": 4.189529226675416e-15
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.1102230246251565e-16,
+        "center_mm": 5.347542221830668e-15
+      },
+      "volume_mm3": 3823.588903080666,
+      "24": {
+        "vertices": 894,
+        "triangles": 1788,
+        "closed": true,
+        "min_area_mm2": 0.005764384554384297,
+        "min_cos": 0.8374693923323889,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 0.0004442776271533777
+      },
+      "48": {
+        "vertices": 2674,
+        "triangles": 5348,
+        "closed": true,
+        "min_area_mm2": 0.0007810320050600942,
+        "min_cos": 0.9475330273597447,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 0.00011223141596850006
+      },
+      "96": {
+        "vertices": 9468,
+        "triangles": 18936,
+        "closed": true,
+        "min_area_mm2": 0.00010171472073921252,
+        "min_cos": 0.9856812207745804,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 2.83156612630453e-05
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 9.740661333079714e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 6.4214432382581066e-12,
+          "reverse_normal": 6.818185339235727e-13,
+          "reverse_frozen_position": 6.4214432382581066e-12,
+          "reverse_frozen_normal": 6.818185339235727e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 1.403616084472148e-09,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 1.7417985456735785e-12,
+          "reverse_normal": 1.14047156050609e-12,
+          "reverse_frozen_position": 1.7417985456735785e-12,
+          "reverse_frozen_normal": 1.14047156050609e-12
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "circle": true,
+      "x": [
+        21.653433427653365,
+        8.663649439045294,
+        24.201155787562218,
+        -16.00008676539283,
+        0.7684667693624168,
+        -15.928562545659036,
+        -14.985730888437491,
+        34.67946542905025
+      ],
+      "ok": true,
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.3306690738754696e-16,
+        "center_mm": 1.8448272368370076e-13
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 1.8512502036845704e-13
+      },
+      "volume_mm3": 3861.850396221045,
+      "24": {
+        "vertices": 2116,
+        "triangles": 4232,
+        "closed": true,
+        "min_area_mm2": 0.0016533775665982864,
+        "min_cos": 0.8477973836024416,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 0.0001265365627536319
+      },
+      "48": {
+        "vertices": 5764,
+        "triangles": 11528,
+        "closed": true,
+        "min_area_mm2": 0.0005863373399074902,
+        "min_cos": 0.9216996433941231,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 3.363758332519673e-05
+      },
+      "96": {
+        "vertices": 19972,
+        "triangles": 39944,
+        "closed": true,
+        "min_area_mm2": 7.609192209152477e-05,
+        "min_cos": 0.9657692298063202,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 9.740084332188204e-06
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 1.4773922085709046e-09,
+          "frozen_position": 1.0658141036401503e-09,
+          "frozen_normal": 2.8033131371785203e-10,
+          "reverse_position": 4.36996337553619e-12,
+          "reverse_normal": 7.202487846587335e-13,
+          "reverse_frozen_position": 3.3079268491054137e-12,
+          "reverse_frozen_normal": 1.61015614090574e-12
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 2.927912579053782e-09,
+          "frozen_position": 2.4868995751603507e-09,
+          "frozen_normal": 5.551115123125782e-10,
+          "reverse_position": 1.0209647363645935e-11,
+          "reverse_normal": 4.833964175124383e-13,
+          "reverse_frozen_position": 1.7182186554630385e-11,
+          "reverse_frozen_normal": 2.006128986889455e-12
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "circle": false,
+      "x": [
+        15.856770686649014,
+        22.787310699684294,
+        23.308198135003398,
+        -15.947860056702064,
+        14.012960717717664,
+        -1.2027189833929488,
+        4.294199923509504,
+        -21.207093550133152
+      ],
+      "ok": true,
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 5.551115123125783e-16,
+        "center_mm": 6.936895214610187e-15
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.440892098500626e-16,
+        "center_mm": 5.617333549722722e-15
+      },
+      "volume_mm3": 7683.652456037222,
+      "24": {
+        "vertices": 858,
+        "triangles": 1716,
+        "closed": true,
+        "min_area_mm2": 0.011102821673464842,
+        "min_cos": 0.9462868543572681,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 1.0854136564542038e-05
+      },
+      "48": {
+        "vertices": 2572,
+        "triangles": 5144,
+        "closed": true,
+        "min_area_mm2": 0.0015043504353283962,
+        "min_cos": 0.9841230190317491,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 2.6356089298795737e-06
+      },
+      "96": {
+        "vertices": 9118,
+        "triangles": 18236,
+        "closed": true,
+        "min_area_mm2": 0.00019591333174171142,
+        "min_cos": 0.99576590754623,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 6.357870161455281e-07
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 8.581169178012438e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 4.156254333753662e-12,
+          "reverse_normal": 2.7139521099200925e-13,
+          "reverse_frozen_position": 4.156254333753662e-12,
+          "reverse_frozen_normal": 2.7139521099200925e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 1.4271753744077298e-09,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 3.579243672280352e-11,
+          "reverse_normal": 4.5402565171034914e-13,
+          "reverse_frozen_position": 3.579243672280352e-11,
+          "reverse_frozen_normal": 4.5402565171034914e-13
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "circle": true,
+      "x": [
+        15.856770686649014,
+        22.787310699684294,
+        23.308198135003398,
+        -15.947860056702064,
+        14.012960717717664,
+        -1.2027189833929488,
+        4.294199923509504,
+        -21.207093550133152
+      ],
+      "ok": true,
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 9.663201609767395e-14
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 5.551115123125783e-16,
+        "center_mm": 1.303687393625738e-13
+      },
+      "volume_mm3": 7847.649446837199,
+      "24": {
+        "vertices": 2116,
+        "triangles": 4232,
+        "closed": true,
+        "min_area_mm2": 0.004518611402243434,
+        "min_cos": 0.9481934622581045,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 1.0356248465459572e-06
+      },
+      "48": {
+        "vertices": 5764,
+        "triangles": 11528,
+        "closed": true,
+        "min_area_mm2": 0.001129348330077843,
+        "min_cos": 0.975094590127722,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 2.8226170449840993e-06
+      },
+      "96": {
+        "vertices": 19972,
+        "triangles": 39944,
+        "closed": true,
+        "min_area_mm2": 0.00014656111035428487,
+        "min_cos": 0.9910115125495127,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 3.280390381998899e-06
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 1.1131974994582627e-09,
+          "frozen_position": 1.0658141036401503e-09,
+          "frozen_normal": 1.887379141862766e-10,
+          "reverse_position": 7.0664880197357505e-12,
+          "reverse_normal": 4.3917750295816016e-13,
+          "reverse_frozen_position": 9.176841578306671e-12,
+          "reverse_frozen_normal": 4.2370919733957305e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 2.2822599452659853e-09,
+          "frozen_position": 1.7763568394002505e-09,
+          "frozen_normal": 2.9976021664879227e-10,
+          "reverse_position": 1.9139517228039526e-11,
+          "reverse_normal": 2.0647937840848757e-12,
+          "reverse_frozen_position": 7.878377420930671e-12,
+          "reverse_frozen_normal": 2.0849552349899193e-12
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "circle": false,
+      "x": [
+        10.428526126145577,
+        22.503507730186737,
+        26.094984461948762,
+        13.536019004130239,
+        -12.672762654046766,
+        10.971846442413987,
+        20.848139215128892,
+        -27.868993308567234
+      ],
+      "ok": true,
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.1102230246251565e-16,
+        "center_mm": 1.7763568394002505e-15
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.440892098500626e-16,
+        "center_mm": 4.171839369083926e-15
+      },
+      "volume_mm3": 6174.104997759288,
+      "24": {
+        "vertices": 876,
+        "triangles": 1752,
+        "closed": true,
+        "min_area_mm2": 0.007211190849502021,
+        "min_cos": 0.8381714034793445,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 0.00023871223585625323
+      },
+      "48": {
+        "vertices": 2640,
+        "triangles": 5280,
+        "closed": true,
+        "min_area_mm2": 0.000977045938451836,
+        "min_cos": 0.9430842227496419,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 6.072985427263422e-05
+      },
+      "96": {
+        "vertices": 9398,
+        "triangles": 18796,
+        "closed": true,
+        "min_area_mm2": 0.00012724167199122219,
+        "min_cos": 0.9838150360115133,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 1.5319466261654036e-05
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 7.655748812673835e-10,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 3.932921696647718e-12,
+          "reverse_normal": 2.7466145135178477e-13,
+          "reverse_frozen_position": 3.932921696647718e-12,
+          "reverse_frozen_normal": 2.7466145135178477e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 1.4069674592054326e-09,
+          "frozen_position": 0.0,
+          "frozen_normal": 0.0,
+          "reverse_position": 2.6885468677739777e-11,
+          "reverse_normal": 8.774736037601982e-13,
+          "reverse_frozen_position": 2.6885468677739777e-11,
+          "reverse_frozen_normal": 8.774736037601982e-13
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "circle": true,
+      "x": [
+        10.428526126145577,
+        22.503507730186737,
+        26.094984461948762,
+        13.536019004130239,
+        -12.672762654046766,
+        10.971846442413987,
+        20.848139215128892,
+        -27.868993308567234
+      ],
+      "ok": true,
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.1102230246251565e-16,
+        "center_mm": 4.844840281037207e-13
+      },
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 8.881784197001252e-16,
+        "center_mm": 4.355051015255006e-13
+      },
+      "volume_mm3": 6265.557988749312,
+      "24": {
+        "vertices": 2116,
+        "triangles": 4232,
+        "closed": true,
+        "min_area_mm2": 0.0020167380260071102,
+        "min_cos": 0.8433888032191839,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 6.259713553535828e-05
+      },
+      "48": {
+        "vertices": 5764,
+        "triangles": 11528,
+        "closed": true,
+        "min_area_mm2": 0.0007334953297607387,
+        "min_cos": 0.930525397585691,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 1.4243436078920091e-05
+      },
+      "96": {
+        "vertices": 19972,
+        "triangles": 39944,
+        "closed": true,
+        "min_area_mm2": 9.518847571924443e-05,
+        "min_cos": 0.9659155979856486,
+        "bad": 0,
+        "positive": true,
+        "mesh_rel": 1.8158073411544962e-06
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 1.4170004614122433e-09,
+          "frozen_position": 1.2434497875801753e-09,
+          "frozen_normal": 3.3584246494910985e-10,
+          "reverse_position": 5.988578556659352e-12,
+          "reverse_normal": 3.1859917807262883e-12,
+          "reverse_frozen_position": 3.228325159282397e-12,
+          "reverse_frozen_normal": 4.036902539680809e-12
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 3.026575545739263e-09,
+          "frozen_position": 2.8421709430404007e-09,
+          "frozen_normal": 6.994405055138486e-10,
+          "reverse_position": 2.881052167669207e-12,
+          "reverse_normal": 9.96086676682828e-13,
+          "reverse_frozen_position": 7.50985818670502e-12,
+          "reverse_frozen_normal": 4.636175070151655e-13
+        }
+      ]
+    }
+  ],
+  "peak_rss_kib": 722356
+}

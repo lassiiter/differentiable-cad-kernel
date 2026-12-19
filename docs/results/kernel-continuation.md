@@ -3,7 +3,7 @@
 Resume on `codex/kernel-development` based on `61c2fb0c`. Check the latest
 remote branch, local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.11 matrix](../kernel-targets.md) and the latest results. Keep all
+the [v1.12 matrix](../kernel-targets.md) and the latest results. Keep all
 checkpoints on the dedicated branch until the owner authorizes a merge.
 
 ## Verified work
@@ -88,29 +88,37 @@ checkpoints on the dedicated branch until the owner authorizes a merge.
   matched, including the wider-range failures. Rust passed 1,141 with
   four ignored. Python passed 137 with five CUDA skips. Treat all
   published shapes as regression cases.
+- [Round 12](steep-cuts.md), kernel `91a4257c`, protocol `06dbfbff`.
+  Outside edges of marked trimmed graph faces now share samples with
+  planar sides. Passed 32/32 regression cuts (previously 22), 32/32
+  new independent cuts and all 36 earlier moderate cuts, including
+  200 STEP imports. All [35 reports](steep-cuts/regressions.json)
+  matched. Rust passed 1,142 with four ignored. Python passed 139
+  with five CUDA skips. Square capture at 24 segments cost 17% more
+  in the repeat. The wider [lateral sweep](steep-cuts.md#narrow-gaps)
+  passed 3/12 on both revisions. Keep all failures and the increased
+  fallback gradient errors visible. See [commands](steep-cuts.md#reproduce).
 
 ## Next milestone
 
-Fix the [outer boundary disagreements](roof-cuts.md#wider-shape-range)
-on steep graph stock with through cuts. Use the
-[outer edge protocol](../kernel-targets.md#outer-edges-on-trimmed-spline-faces).
-First reproduce with
-`python scripts/probe_bicubic_boundary.py target/steep.json --cuts`.
-Stock IDs 8, 9, 11, 12 and 14 fail for both tools at 24, 48 and 96
-segments. Preserve these cases. Freeze the new executable criteria
-before changing the construction and reserve seed 653117 until the
+Make lateral clearance reliable for a single through cut. Follow the
+[v1.12 protocol](../kernel-targets.md#lateral-clearance-on-a-graph-block).
+Use `scripts/probe_roof_clearance.py` with and without `--mesh` first.
+Freeze the new generator before changes. Hold seed 871623 until the
 candidate is committed.
 
-1. Audit `opening.rs`, `trim_ring.rs`, `edge_samples.rs` and `frozen.rs`
-   in `vcad-kernel-tessellate`. The long fan triangles remain when
-   adding a hole clears the intact patch grid flag. Use dedicated
-   recognition for trimmed sides. Preserve synchronized edge positions
-   on both incident faces, the circular ray recipes and differentiable
-   motion. Check the ordinary and frozen tessellators.
-2. Recheck all 36 through cuts, the 35 earlier results, accuracy,
-   performance and refusal behavior. Preserve the original failed
-   boundary report separately. Rust and Python validation commands
-   are in the [latest study](sliding-normals.md#reproduce).
+1. For a 0.12 mm square gap, a height shift of 1e-5 mm changes the
+   mesh indices at 24 segments while the B-rep signature stays fixed.
+   Check the quarter-cell margin in `opening.rs`, the inset in
+   `trim_ring.rs` and fallback in `whole_spline_grid`. Investigate
+   stable boundary strips on narrow intervals, accounting for the
+   derivatives of any moving sample coordinates.
+2. At a 0.00003 mm gap both tools reimport successfully yet backward
+   raises an inconsistent vertex system at center parameter 5.
+   Check vertex matching in `frozen.rs` and the implicit systems in
+   `seam.rs`. Distinguish close independent samples from shared nodes.
+   Preserve the guard inside 1e-5 mm. Recheck ordinary mesh welding,
+   the 100 earlier cuts, 35 other reports and costs.
 3. Later priorities include general curved Booleans, joined patches,
-   multi-parameter recovery and deep feature histories. CUDA tests,
-   renderer integration and external kernel parity remain unverified.
+   multi-parameter recovery and deep histories. CUDA tests, renderer
+   integration and external kernel parity remain unverified.

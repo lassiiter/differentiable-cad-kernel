@@ -1,4 +1,4 @@
-# Kernel development targets v1.11
+# Kernel development targets v1.12
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -16,6 +16,8 @@ the bicubic block study and adds motion through trimmed roof openings.
 Version 1.10 records the through-cut results and adds a cost target for
 the split normal pullback on sliding samples. Version 1.11 adds the
 steep outer boundary regression and confirmation protocol.
+Version 1.12 records the outer edge results and adds the lateral
+clearance protocol.
 
 ## What counts as success
 
@@ -39,9 +41,10 @@ establish solid validity, shape fidelity or gradient correctness.
 | Ruled loft safety | Reject interior section collapses on build and export. Preserve regular twists, positive signed volume and height sensitivity. Require 1e-6 relative STEP volume and 1% mesh and derivative accuracy on regular controls. | [Loft results](results/loft-sections.md). Extend beyond parallel pairs and check nonadjacent slabs. |
 | Loft derivatives | On 36 regular bilinear loft calls with moving top-section vertices, require absolute volume gradient discrepancy below 1e-6 at all three probe settings, with zero local probes. Compare analytical corner motion and normal projections to fresh and same-plan differences. | [Loft motion results](results/loft-motion.md) cover 36/36 smooth calls and 24/24 reserved shapes. Planar transitions and numerical refusals are separate. |
 | Freeform authoring | Construct a block under a bicubic Bézier graph from Python, with fixed planar boundary heights and four editable interior heights. Require the bicubic STEP gates after edits, mesh volume within 1% and analytical motion of each height. | [Public authoring](results/bicubic-block.md) passed all 16 independent confirmation shapes. Extend to rational control nets and joined surfaces. |
-| Trimmed spline motion | For through cuts in bicubic graph blocks, require zero local probes and gradient errors below 1% on all 12 clearance calls at 24 and 48 segments. Check both tool types, fresh and frozen motion, split normals and edited STEP. Preserve the existing geometric certification. | [Through-cut motion](results/roof-cuts.md) passed all 12 clearance calls and 16 reserved cuts. Steep outer boundary fans still have orientation errors on 10 of 32 wider-range shapes. |
+| Trimmed spline motion | For through cuts in bicubic graph blocks, require zero local probes and gradient errors below 1% on all 12 clearance calls at 24 and 48 segments. Check both tool types, fresh and frozen motion, split normals and edited STEP. Preserve the existing geometric certification. | [Through-cut motion](results/roof-cuts.md) passed all 12 clearance calls and 16 reserved cuts. Track steep faces and small lateral gaps separately. |
 | Sliding normals | Preserve all through-cut checks. Compare the analytical reverse pass to forward mode on rational surfaces with moving knots, weights and control points. | [Sliding normal results](results/sliding-normals.md) exceeded the 3× target on both grids and both tools with all 16 confirmation cases passing. |
-| Outer edges on trimmed splines | Zero split normal disagreements and paired oriented edges at 24, 48 and 96 segments on 32 published cuts and 32 unseen cuts. Preserve motion, exact STEP and connectivity through small pose edits. | [Exploratory baseline](results/roof-cuts.md#wider-shape-range) found 10 failures at every resolution. |
+| Outer edges on trimmed splines | Zero split normal disagreements and paired oriented edges at 24, 48 and 96 segments on 32 published cuts and 32 unseen cuts. Preserve motion, exact STEP and connectivity through small pose edits. | [Shared edge study](results/steep-cuts.md) improved from 22/32 to 32/32 and passed 32/32 independent cases. |
+| Lateral clearance | Retain stable indices, accurate shape and pose derivatives and valid edited STEP for accepted through cuts near a stock side. Preserve conservative refusals inside the certification margin. | [Edge probe](results/steep-cuts.md#narrow-gaps) passed 3/12 calls. The generic triangulation can change after a 1e-5 mm height edit. |
 | Modeling breadth | Record supported domains for extrusions, revolutions, curved Booleans, fillets, chamfers, offset shells, sweeps, lofts and freeform NURBS. Separate exact, sampled and unsupported paths. | Audit the Rust operation, Python entry point, derivative path and export for each family. The historical [fidelity matrix](boolean-fidelity-matrix.md) describes representation and cannot certify correctness. |
 | Robustness | Require zero silent invalid successes across deterministic stress cases and held-out edits. Include tangencies, coincident geometry, near-degeneracy, small features, thin walls, scale and pose changes. | Record first divergence, topology events and reproducible minimized examples. |
 | Cost | On fixed hardware and thread counts, measure build, tessellation, capture, replay and reverse time and peak memory. Use warm-ups and at least five repeated trials. Investigate median regressions above 10% on unchanged workloads before accepting them. | No performance parity claim. Establish budgets for parameter counts 1, 8, 32 and 128 and increasing feature depth. Compare only matched outputs. |
@@ -151,3 +154,26 @@ and normal and position rates against fresh and frozen differences for
 pose and lift. Keep the through-cut motion gates on all 36 published
 moderate shapes, the 35 earlier regression reports and cost comparisons.
 Separate refusals from wrong meshes. Keep the original stress evidence.
+
+### Lateral clearance on a graph block
+
+Use the [edge probe](results/steep-cuts/edge-probe.json) and
+[mesh checks](results/steep-cuts/edge-mesh.json) as regression cases.
+Require all ten cuts with gaps at least 3e-5 mm to pass the through-cut
+motion protocol, including the 1% scaled shape gradient limit at 48,
+signatures and identical face indices under both difference steps at
+24, accurate projections, closed oriented meshes and both STEP imports.
+Also check connectivity at 48 under height steps of ±1e-5 mm.
+Preserve both refusals at 5e-6 mm. Record the 0.00003 mm registration
+failure separately from general triangulation changes.
+
+Before tuning, freeze an independent set with seed 871623. Generate
+16 stock and placement cases on 12 × 10 mm blocks and evaluate both
+tools on each. Cycle through all four sides, choose log-uniform gaps
+from 3e-5 to 0.5 mm, height 6–10 mm, four offsets within ±2 mm, radius
+or half-width 1.3–2.2 mm, remaining center coordinate within 1 mm of
+midspan and pose angles as in the through-cut study. When enlarging
+the opening translate the center away from the selected side to
+preserve its gap. Keep all derivative gates, the 64 steep and 36
+moderate cuts, earlier 35 reports and cost measurements. Treat
+unresolved contact and out-of-domain inputs separately.

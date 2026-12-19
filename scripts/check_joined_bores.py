@@ -21,8 +21,8 @@ def headers(folder, key):
     return data
 
 
-def records(data, subset=False):
-    expected = (q for q in programs() if not subset or q["gap"] < 0)
+def records(data, subset=False, generate=programs):
+    expected = (q for q in generate() if not subset or q["gap"] < 0)
     for r, case in zip(data["rows"], expected, strict=True):
         require(all(r[k] == v for k, v in case.items()), case)
         yield r
@@ -44,12 +44,12 @@ def check_shape(s, expected, wrong, detail):
     require(residual == s["max_mm"] and residual < 1e-6, residual)
 
 
-def static(data, key):
+def static(data, key, generate=programs):
     study = key not in ("guard", "before")
     detail = key == "static"
     require(data["study"] == study, key)
     cuts = []
-    for r in records(data):
+    for r in records(data, generate=generate):
         g, q = r["gap"], r["native"]
         wrong = key == "first" and r["scope"] == "one" and g < 0
         require(r["ok"] != wrong and "error" not in r and q["us"] > 0, r["id"])
@@ -92,9 +92,9 @@ def static(data, key):
             print(tag, min(calls), median(calls), max(calls))
 
 
-def motion(data):
+def motion(data, generate=programs):
     columns = []
-    for row in records(data, True):
+    for row in records(data, True, generate):
         require(row["ok"] and max(row["base"]) < 1e-7 and row["junction"] < 1e-6, row["id"])
         ref = reference("plain", row["x"], row["shift"])["gradient"]
         for q, i in zip(row["probes"], PARAMS, strict=True):

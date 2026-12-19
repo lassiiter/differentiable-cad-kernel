@@ -1,6 +1,7 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
+The [joined cap study](joined-caps.md) retains connectivity on 4,224 signed edits with 176 valid STEP imports. A separate phase test still changes 104 layouts. Ordinary differences miss 968 of 2,112 checks near contact. Public exact coverage remains unchanged.
 The [joined opening experiment](joined-bores.md) passes 112 overlapping STEP cuts in both orders and 672 local derivative checks. Fresh builds still change cap connectivity on 272 of 2,688 signed edits. Exact mode continues to refuse these overlaps.
 The [parallel bore study](bore-web.md) protects exact-mode capture and STEP from inconsistent cuts on verified stock. All 56 separated pairs pass STEP placement and the fine volume slope gate. All 112 native gradient checks and 5,264 signed edits pass. Four contacts and 56 overlaps are refused. A [sampling experiment](bore-web.md#sampling-a-joined-opening) identifies a promising station rule for connected openings.
 The [blend contact study](blend-contact.md) protects against straight chords at two unsupported crossings. All 20 clear drills passed STEP and 1,440 signed edits. Exact mode refused two contacts and 34 crossings. That build exposed [invalid solids where two parallel bores meet](blend-contact.md#web-between-two-bores).

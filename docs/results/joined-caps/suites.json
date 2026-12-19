@@ -1,0 +1,127 @@
+{
+  "kernel": "35da674fd4a99a646a23cb249356af19b4760164",
+  "baseline": "13c94936a7648beba7affe416e6e60086e17179d",
+  "extension": "python/dcad/_dcad.abi3.so",
+  "sha256": "5d2d4afb21b16a666887cae7d6f40f27e52fd0800d4e6bccd806c81838071957",
+  "repeat": {
+    "sha256": "328122f567fd1c4da5d9962b83a86cca7493da853d48c16fcf0751bb38c48f2b",
+    "example_source": "972e0cb54f023506f7f3d6e3463103535f0baf97",
+    "fresh_rows_identical": 112,
+    "layout_rows_identical": 112
+  },
+  "series": {
+    "before": {
+      "example_source": "4927d19c464127355eac334eb0c21e177469e3f4",
+      "checkout": "13c94936a7648beba7affe416e6e60086e17179d",
+      "sha256": "03dfe6d44969c720aafa5051520d45f0758a4c8bc98d762c3cc3b7751ebaafbb",
+      "rows": 112,
+      "passed": 32
+    },
+    "fresh-confirm": {
+      "example_source": "35da674fd4a99a646a23cb249356af19b4760164",
+      "checkout": "35da674fd4a99a646a23cb249356af19b4760164",
+      "sha256": "75579fb1fddced6bf6d9cebd4b5d21299442ef6cd952645c2775cadc653318cd",
+      "rows": 64,
+      "passed": 28
+    },
+    "fresh": {
+      "example_source": "35da674fd4a99a646a23cb249356af19b4760164",
+      "checkout": "6d71269ed0a6591eb7077ea4b994d497b7003739",
+      "sha256": "75579fb1fddced6bf6d9cebd4b5d21299442ef6cd952645c2775cadc653318cd",
+      "rows": 112,
+      "passed": 44
+    },
+    "initial": {
+      "example_source": "6d71269ed0a6591eb7077ea4b994d497b7003739",
+      "checkout": "4927d19c464127355eac334eb0c21e177469e3f4",
+      "sha256": "f61d1214af485112d63301c7a3892dae24edc352eaa6029d1c71ce03fc9745d7",
+      "rows": 112,
+      "passed": 42
+    },
+    "motion-confirm": {
+      "example_source": "35da674fd4a99a646a23cb249356af19b4760164",
+      "checkout": "35da674fd4a99a646a23cb249356af19b4760164",
+      "sha256": "75579fb1fddced6bf6d9cebd4b5d21299442ef6cd952645c2775cadc653318cd",
+      "rows": 64,
+      "passed": 64
+    },
+    "motion": {
+      "example_source": "35da674fd4a99a646a23cb249356af19b4760164",
+      "checkout": "35da674fd4a99a646a23cb249356af19b4760164",
+      "sha256": "75579fb1fddced6bf6d9cebd4b5d21299442ef6cd952645c2775cadc653318cd",
+      "rows": 112,
+      "passed": 112
+    },
+    "partition-confirm": {
+      "example_source": "35da674fd4a99a646a23cb249356af19b4760164",
+      "checkout": "35da674fd4a99a646a23cb249356af19b4760164",
+      "sha256": "75579fb1fddced6bf6d9cebd4b5d21299442ef6cd952645c2775cadc653318cd",
+      "rows": 64,
+      "passed": 64
+    },
+    "partition-initial": {
+      "example_source": "6d71269ed0a6591eb7077ea4b994d497b7003739",
+      "checkout": "6d71269ed0a6591eb7077ea4b994d497b7003739",
+      "sha256": "f61d1214af485112d63301c7a3892dae24edc352eaa6029d1c71ce03fc9745d7",
+      "rows": 112,
+      "passed": 106
+    },
+    "partition": {
+      "example_source": "35da674fd4a99a646a23cb249356af19b4760164",
+      "checkout": "6d71269ed0a6591eb7077ea4b994d497b7003739",
+      "sha256": "75579fb1fddced6bf6d9cebd4b5d21299442ef6cd952645c2775cadc653318cd",
+      "rows": 112,
+      "passed": 112
+    },
+    "phase": {
+      "example_source": "35da674fd4a99a646a23cb249356af19b4760164",
+      "checkout": "35da674fd4a99a646a23cb249356af19b4760164",
+      "sha256": "75579fb1fddced6bf6d9cebd4b5d21299442ef6cd952645c2775cadc653318cd",
+      "rows": 56,
+      "passed": 48
+    },
+    "reuse": {
+      "example_source": "35da674fd4a99a646a23cb249356af19b4760164",
+      "checkout": "35da674fd4a99a646a23cb249356af19b4760164",
+      "sha256": "75579fb1fddced6bf6d9cebd4b5d21299442ef6cd952645c2775cadc653318cd",
+      "rows": 16,
+      "passed": 16
+    },
+    "static-confirm": {
+      "example_source": "35da674fd4a99a646a23cb249356af19b4760164",
+      "checkout": "35da674fd4a99a646a23cb249356af19b4760164",
+      "sha256": "75579fb1fddced6bf6d9cebd4b5d21299442ef6cd952645c2775cadc653318cd",
+      "rows": 64,
+      "passed": 64
+    },
+    "static": {
+      "example_source": "35da674fd4a99a646a23cb249356af19b4760164",
+      "checkout": "35da674fd4a99a646a23cb249356af19b4760164",
+      "sha256": "75579fb1fddced6bf6d9cebd4b5d21299442ef6cd952645c2775cadc653318cd",
+      "rows": 232,
+      "passed": 232
+    }
+  },
+  "rust": {
+    "passed": 1165,
+    "failed": 0,
+    "ignored": 4,
+    "ignored_names": [
+      "tests::diag_porkchop_boundary_edges",
+      "tests::diag_porkchop_fillet_trace",
+      "occt_void_reference_files",
+      "flywheel_hits_target_inertia_with_less_mass"
+    ]
+  },
+  "python": [
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required",
+    "368 passed, 5 skipped in 46.48s"
+  ],
+  "focused": "17 passed in 4.12s",
+  "regression": "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.03s",
+  "feature": "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s"
+}

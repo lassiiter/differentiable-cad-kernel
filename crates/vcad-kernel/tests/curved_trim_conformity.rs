@@ -161,7 +161,9 @@ fn a_short_internal_cutter_does_not_reach_the_tangent_generators() {
     use vcad_kernel::BooleanOp;
     let stock = Solid::cube(12., 16., 8.).fillet(2.5).unwrap();
     let cutter = Solid::cylinder(1., 2., 48).translate(3.4999, 8., 3.);
-    let (body, event) = stock.try_boolean_reported_exact(&cutter, BooleanOp::Difference).unwrap();
+    let (body, event) = stock
+        .try_boolean_reported_exact(&cutter, BooleanOp::Difference)
+        .unwrap();
     assert!(event.is_none());
     assert_eq!(body.as_brep().unwrap().topology.faces.len(), 29);
 }

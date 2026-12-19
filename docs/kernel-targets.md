@@ -1,4 +1,4 @@
-# Kernel development targets v1.44
+# Kernel development targets v1.45
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -78,6 +78,8 @@ Version 1.43 records the one-bore repair and adds two independent
 holes after rounding, including their interaction on shared caps.
 Version 1.44 records the paired cuts and adds a near-contact
 protocol for bores reaching a cylindrical blend.
+Version 1.45 records near-contact safety and rim velocities,
+and adds a study of the web between parallel through-holes.
 
 ## What counts as success
 
@@ -113,7 +115,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Thin web triangulation | Retain all 960 earlier edits, pass a 1,872-edit sweep and 384 fresh confirmations. Check layout, normals, independent volume and timing. | [Narrow webs](results/narrow-web.md) passed 960/960 and 1,872/1,872. [Fixed base strips](results/three-bore-base.md) resolve all ten base switches and retain 3,984/3,984 edits. The roof volume slope discretization cost remains. |
 | Staggered three-bore roofs | Handle a middle bore sharing grid cells with two others. Preserve the moving roof, base connectivity and material derivatives. | [Staggered roof study](results/staggered-roofs.md) restores all 20 refused captures. All 128 captures, 1,152 edits and 1,344 motion checks passed across three samples. |
 | Bore arrays | Support well-spaced four- to twelve-tool histories with measured geometry, edits and cost. | [Bore arrays](results/bore-arrays.md) pass 32 well-spaced histories up to 43 parameters. The [spacing repair](results/array-spacing.md) passes all 80 ordinary meshes. [Independent dividers](results/array-dividers.md) increase frozen coverage from 46/112 to 112/112. The [base study](results/array-base.md) restores three further six-bore histories and passes all 13,696 signed edits over four groups. |
-| Edge treatments | Require compact planar bevels and tangent fillets, valid STEP, native size derivatives and agreement with reference mass properties. | [Selective box chamfers](results/box-blends.md#selective-chamfers-with-native-derivatives) pass 150 STEP imports, 150 native gradient checks and 5,400 signed edits. [All-edge chamfers](results/box-blends.md#all-edge-box-chamfers-with-native-motion) pass 200 imports, 200 native gradients, 7,200 edits and 152 refusal tests. [Whole-box fillets](results/box-blends.md#whole-box-fillets-with-native-motion) pass 152 imports, 152 native gradient calls, 5,472 edits and 104 refusal cases. [Selected fillets](results/box-blends.md#selective-box-fillets-with-native-motion) pass 150 imports, 150 native gradients, 5,400 edits and 85 refusal cases. [Drilled stock](results/drilled-rounds.md) passes 96 imports, 96 native gradients and 3,456 edits with one hole. [Two independent bores](results/two-drilled-rounds.md) pass 132 imports, 132 native gradients and 6,336 edits. Near-contact bores can still export straight chords across curved trims. |
+| Edge treatments | Require compact planar bevels and tangent fillets, valid STEP, native size derivatives and agreement with reference mass properties. | [Selective box chamfers](results/box-blends.md#selective-chamfers-with-native-derivatives) pass 150 STEP imports, 150 native gradient checks and 5,400 signed edits. [All-edge chamfers](results/box-blends.md#all-edge-box-chamfers-with-native-motion) pass 200 imports, 200 native gradients, 7,200 edits and 152 refusal tests. [Whole-box fillets](results/box-blends.md#whole-box-fillets-with-native-motion) pass 152 imports, 152 native gradient calls, 5,472 edits and 104 refusal cases. [Selected fillets](results/box-blends.md#selective-box-fillets-with-native-motion) pass 150 imports, 150 native gradients, 5,400 edits and 85 refusal cases. [Drilled stock](results/drilled-rounds.md) passes 96 imports, 96 native gradients and 3,456 edits with one hole. [Two independent bores](results/two-drilled-rounds.md) pass 132 imports, 132 native gradients and 6,336 edits. [Side blends](results/blend-contact.md) pass 20 clear bores and 1,440 signed edits. Two contacts and 34 crossings are refused. Parallel bores near mutual contact can still produce invalid solids. |
 | Polygon extrusion | Preserve every cap and hole through edits, keep mesh layout stable and propagate plane motion analytically. | [Planar extrusion derivatives](results/prism-motion.md) pass 72/72 programs at all three probe sizes, 144 STEP imports and 3,096 signed edits. [Sliding vertices](results/prism-stations.md) pass all 147 cases after preserving material motion and avoiding cap slivers. |
 | Indexed loss | Reject incompatible trial meshes before evaluating an indexed loss and preserve full steps for stable controls. | [Layout guard](results/bore-switches.md) protected 115 known and 384 independent proposals. Continuous fresh indexing and multi-step recovery remain open. |
 | Open shells | Select a unique planar face, retain the cavity and outward normals during edits, verify volume, centroid and derivatives. | [Open box shells](results/open-shell.md) completed 36/36 checks on each cohort with four local probe steps per capture. [Verified planar offsets](results/shell-planes.md) eliminate those probes and pass 24 moving poses. The independent finite-difference control misses nine corner velocities at 1e-8 mm. |
@@ -918,6 +920,46 @@ Rx and Rz drawn uniformly from [−45, 45] degrees then translate
 by three draws in [−5, 5] mm. Keep all cases. Compare timings
 for accepted and refused calls separately and distinguish verified
 nonintersection, tangency, true crossings and numerical uncertainty.
+
+
+### Web between parallel through-bores
+
+Reproduce the [web sweep](results/blend-contact.md#web-between-two-bores)
+on (12, 10, 8) mm boxes. Use no fillet, one vertical fillet, four
+vertical fillets and all twelve edges, with radius 1.25 mm where
+applicable. Cut two local Z bores spanning [−1, 9] mm in sequence.
+Use radii 1 mm, centers (5, 5) and (7+g, 5), and all 13 values
+of g from [the probe](../scripts/probe_bore_web.py) on each stock.
+Distinguish positive clearance, exterior tangency and overlap.
+At zero gap the tangent holes meet along a nonmanifold line.
+Require an explicit failure before exact capture or export. For
+crossings, preserve certified coverage, count explicit refusals
+as unsupported, and allow no silent errors. Do not transfer the
+independent rim parameterization to a joint opening.
+
+Require one valid STEP solid and relative volume error below 1e−8
+against the analytic disk union times the stock thickness, with an
+independent OCCT comparison. Use the trim test above, including
+the cylinder generators where the walls meet. Require closed,
+positively oriented meshes at 24 and 48 segments, including the
+f32 rounding check. With V vertices, expect 2V+4 triangles for
+two separate holes and 2V for a merged opening. Check all active
+dimensions, centers, radii and pose with the two-sided velocity,
+adjoint, normal and replay tests above, steps capped at |g|/10.
+Apply the 1% fine slope test and report coarse errors. No smooth
+motion claim at contact. Keep all positive controls, previous
+drilling studies and side-blend cases. Report timings separately
+for each outcome. Investigate median regressions above 10%.
+
+After committing a candidate, reserve 32 additional programs using
+Python random.Random(821493). Cycle through the four stocks in
+the order above, alternating positive then negative sets of four.
+Draw both radii independently in [0.7, 1.1] mm. Draw u in
+[−5, −1] and use |g| = 10**u mm. Draw an angle in [0, 360]
+degrees. Center the pair about (6, 5) along that direction,
+separated by the sum of the radii plus g. Then apply Rx and Rz
+drawn in [−45, 45] degrees, followed by three translations drawn
+in [−5, 5] mm. All draws are uniform. Retain every case.
 
 
 ### Polygon extrusion and cap closure

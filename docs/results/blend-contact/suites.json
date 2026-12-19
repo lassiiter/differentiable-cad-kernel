@@ -1,0 +1,31 @@
+{
+  "revision": "315cb3aeade891b9994cdf61d91b9def7dcd535f",
+  "sha256": "a9835479494ddbf25a4308a19bb16e46530ed49a927ff1af2f38279fdf33ca38",
+  "extension": "python/dcad/_dcad.abi3.so",
+  "previous": "c1a76cc05cfb113d6202f763cd7f907074520892",
+  "previous_sha256": "ed04196f737df2868dc3feb10da522519c6a904a5080d6f2c852cf3dc69ddc85",
+  "protocol": "7d24ceceeb6c7cd9a11229406c4e39bce891fbff",
+  "red": "8 failed in 2.07s",
+  "build": "8 passed in 1.85s",
+  "rust": {
+    "passed": 1164,
+    "failed": 0,
+    "ignored": 4
+  },
+  "ignored": [
+    "tests::diag_porkchop_boundary_edges",
+    "tests::diag_porkchop_fillet_trace",
+    "occt_void_reference_files",
+    "flywheel_hits_target_inertia_with_less_mass"
+  ],
+  "python": {
+    "summary": "351 passed, 5 skipped in 50.19s",
+    "skipped": [
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required"
+    ]
+  }
+}

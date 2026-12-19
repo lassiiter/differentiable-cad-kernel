@@ -153,6 +153,7 @@ pub(crate) fn rebind(source: &BRepSolid, result: &BRepSolid) -> Option<(usize, V
     order.push(tools.pop()?.surface_index);
     Some((order.remove(0), order))
 }
+
 /// A sampled cylinder intersection can miss a short arc across the
 /// tangent generator of a fillet. Check continuous contact with the
 /// generator before the loop is sampled for trimming. The current

@@ -2027,7 +2027,8 @@ pub(crate) fn brep_boolean(
                     return Err(ssi::SsiError::Uncertified {
                         a: SurfaceKind::Cylinder,
                         b: SurfaceKind::Cylinder,
-                    }.into());
+                    }
+                    .into());
                 }
                 // Both loops lie on both infinite surfaces; only one lying on
                 // both FACES is a real crossing (the far loop of a blind

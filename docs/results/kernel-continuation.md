@@ -3,39 +3,37 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.44 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.45 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 44](two-drilled-rounds.md), verified kernel `d06b3e95`,
-candidate `a8d9583f`, baseline `891fd86c`. All 132 STEP imports,
-132 native volume gradients, 6,336 signed edits and 66 fine
-slope checks passed on two clear holes in rounded stock. The
-22 coarse misses are all whole-box rounds. Seed 372911 is now
-regression data. See [commands](two-drilled-rounds.md#reproduction)
-and [suites](two-drilled-rounds/suites.json). Run
-`python scripts/check_two_drilled_rounds.py docs/results/two-drilled-rounds`.
+[Round 45](blend-contact.md), verified kernel `315cb3ae`,
+baseline `c1a76cc0`. Both baseline chord errors now give explicit
+exact-mode refusals. All 20 clear drills passed STEP, 40 native
+volume gradients and 1,440 signed edits. Two tangencies and
+34 crossings remain unsupported. Seed 596213 is regression data.
+See [commands](blend-contact.md#reproduction) and
+[suites](blend-contact/suites.json). Run
+`python scripts/check_blend_contact.py docs/results/blend-contact`.
 
 ## Next milestone
 
-1. Protect [bores reaching side blends](../kernel-targets.md#bores-meeting-cylindrical-blends)
-   in exact mode. Reproduce with
-   `python scripts/probe_rounded_clearance.py /tmp/wide.json --wide`
-   (exit one) and `python scripts/probe_rounded_trim_edges.py /tmp/edges.json`.
-   At 0.0001 and 0.001 mm penetration the imported STEP has
-   straight chords at x = 2.5. The smaller passes the volume
-   gate but both violate the cylinder constraint. The unmodified
-   16 mm wide stock reproduces both failures on `891fd86c`.
-2. Trace the two sampled loops in `perpendicular_unequal_cylinders`
-   through trimming and STEP. Determine where the short curved
-   span turns into a chord. Check both supports before accepting
-   a split. The sphere clearance proof in `bbox.rs` only helps
-   when the corner is a candidate. Keep the clear-cut coverage
-   and preserve refusals for unsupported intersections. Reserve
-   seed 596213 for a committed candidate.
+1. Protect [parallel through-bores](../kernel-targets.md#web-between-parallel-through-bores).
+   Run `python scripts/probe_bore_web.py /tmp/web.json`. At tangency
+   and two shallow overlaps, all four stocks produce invalid STEP
+   with two separate holes. Two larger overlaps have mesh failures
+   and refuse only at STEP. Another has a valid import with incorrect
+   volume. Preserve the clear cuts and check the 0.01 mm penetration
+   before treating it as supported.
+2. Trace `parallel_cylinders` in `ssi.rs`, the cap split and sewing
+   for both plain and rounded stock. The small-depth shortcut can
+   erase two genuine intersections. Check finite axial spans, both
+   tool orders and common cap ownership. Require consistent capture
+   and export. Preserve the tangent fillet controls. Reserve seed
+   821493 for a committed candidate.
 3. Track explicit material correspondence for more general
    surfaces and Boolean features. The line prism flag relies
    on intact plane order and origin motion. Do not infer it
@@ -56,6 +54,11 @@ and [suites](two-drilled-rounds/suites.json). Run
    checks.
 
 ## Earlier results
+
+- [Round 44](two-drilled-rounds.md), verified kernel `d06b3e95`,
+  passed 132 STEP imports, 132 native gradients and 6,336 signed
+  edits for two separate bores in rounded stock. The wider stock
+  exposed two invalid trims where a bore entered a side blend.
 
 - [Round 43](drilled-rounds.md), candidate `ead54831`, frame
   repair `bfe17df5`, baseline `7579faf0`. All 96 STEP imports,

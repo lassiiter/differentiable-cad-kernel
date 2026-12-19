@@ -1,0 +1,28 @@
+[
+  {
+    "degraded": false,
+    "edges": [],
+    "gap": 0.001
+  },
+  {
+    "degraded": false,
+    "edges": [],
+    "gap": 0.00001
+  },
+  {
+    "gap": 0.0,
+    "refused": "boolean operation failed: uncertified surface-surface intersection for Cylinder × Cylinder"
+  },
+  {
+    "gap": -0.0001,
+    "refused": "boolean operation failed: uncertified surface-surface intersection for Cylinder × Cylinder"
+  },
+  {
+    "gap": -0.001,
+    "refused": "boolean operation failed: uncertified surface-surface intersection for Cylinder × Cylinder"
+  },
+  {
+    "gap": -0.01,
+    "refused": "boolean operation failed: uncertified surface-surface intersection for Cylinder × Cylinder"
+  }
+]

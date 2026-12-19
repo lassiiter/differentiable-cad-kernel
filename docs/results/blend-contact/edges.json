@@ -1,0 +1,218 @@
+{
+  "revision": "315cb3aeade891b9994cdf61d91b9def7dcd535f",
+  "sha256": "a9835479494ddbf25a4308a19bb16e46530ed49a927ff1af2f38279fdf33ca38",
+  "rows": [
+    {
+      "offset": -0.0001,
+      "occt": {
+        "valid": true,
+        "volume_error_mm3": 1.1368683772161603e-12,
+        "counts": {
+          "LINE": 27,
+          "CIRCLE": 28,
+          "BSPLINE": 2
+        },
+        "edges": [
+          {
+            "curve": "CIRCLE",
+            "neighbors": [
+              "PLANE"
+            ],
+            "midpoint": [
+              3.506971067811843,
+              8.999974999687492,
+              8.0
+            ],
+            "radial_error_mm": 5.551115123125783e-16,
+            "height_error_mm": 0.0
+          },
+          {
+            "curve": "BSPLINE",
+            "neighbors": [
+              "CYLINDER"
+            ],
+            "midpoint": [
+              2.4998999999999993,
+              8.0,
+              7.999999997999999
+            ],
+            "radial_error_mm": 4.440892098500626e-16,
+            "height_error_mm": 8.881784197001252e-16
+          },
+          {
+            "curve": "CIRCLE",
+            "neighbors": [
+              "PLANE"
+            ],
+            "midpoint": [
+              3.5069710678118424,
+              7.000025000312507,
+              8.0
+            ],
+            "radial_error_mm": 2.220446049250313e-16,
+            "height_error_mm": 0.0
+          },
+          {
+            "curve": "LINE",
+            "neighbors": [],
+            "midpoint": [
+              4.4999,
+              8.0,
+              4.0
+            ],
+            "radial_error_mm": 4.440892098500626e-16,
+            "height_error_mm": null
+          },
+          {
+            "curve": "CIRCLE",
+            "neighbors": [
+              "PLANE"
+            ],
+            "midpoint": [
+              3.5069710678118424,
+              7.000025000312507,
+              0.0
+            ],
+            "radial_error_mm": 2.220446049250313e-16,
+            "height_error_mm": 0.0
+          },
+          {
+            "curve": "BSPLINE",
+            "neighbors": [
+              "CYLINDER"
+            ],
+            "midpoint": [
+              2.4998999999999993,
+              8.0,
+              1.999999594555242e-09
+            ],
+            "radial_error_mm": 4.440892098500626e-16,
+            "height_error_mm": 5.709254999781691e-16
+          },
+          {
+            "curve": "CIRCLE",
+            "neighbors": [
+              "PLANE"
+            ],
+            "midpoint": [
+              3.506971067811843,
+              8.999974999687492,
+              0.0
+            ],
+            "radial_error_mm": 5.551115123125783e-16,
+            "height_error_mm": 0.0
+          }
+        ]
+      },
+      "dcad": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Cylinder \u00d7 Cylinder"
+      }
+    },
+    {
+      "offset": -0.001,
+      "occt": {
+        "valid": true,
+        "volume_error_mm3": 2.7284841053187847e-12,
+        "counts": {
+          "LINE": 27,
+          "CIRCLE": 28,
+          "BSPLINE": 2
+        },
+        "edges": [
+          {
+            "curve": "CIRCLE",
+            "neighbors": [
+              "PLANE"
+            ],
+            "midpoint": [
+              3.521360679774947,
+              8.999749968742186,
+              8.0
+            ],
+            "radial_error_mm": 2.220446049250313e-16,
+            "height_error_mm": 0.0
+          },
+          {
+            "curve": "BSPLINE",
+            "neighbors": [
+              "CYLINDER"
+            ],
+            "midpoint": [
+              2.4989999999999997,
+              7.999999999999999,
+              7.999999799999992
+            ],
+            "radial_error_mm": 4.440892098500626e-16,
+            "height_error_mm": 4.440892098500626e-16
+          },
+          {
+            "curve": "CIRCLE",
+            "neighbors": [
+              "PLANE"
+            ],
+            "midpoint": [
+              3.5213606797749466,
+              7.0002500312578135,
+              8.0
+            ],
+            "radial_error_mm": 2.220446049250313e-16,
+            "height_error_mm": 0.0
+          },
+          {
+            "curve": "LINE",
+            "neighbors": [],
+            "midpoint": [
+              4.4990000000000006,
+              8.0,
+              4.0
+            ],
+            "radial_error_mm": 4.440892098500626e-16,
+            "height_error_mm": null
+          },
+          {
+            "curve": "CIRCLE",
+            "neighbors": [
+              "PLANE"
+            ],
+            "midpoint": [
+              3.5213606797749466,
+              7.0002500312578135,
+              0.0
+            ],
+            "radial_error_mm": 2.220446049250313e-16,
+            "height_error_mm": 0.0
+          },
+          {
+            "curve": "BSPLINE",
+            "neighbors": [
+              "CYLINDER"
+            ],
+            "midpoint": [
+              2.4989999999999997,
+              7.999999999999999,
+              2.0000000757101693e-07
+            ],
+            "radial_error_mm": 4.440892098500626e-16,
+            "height_error_mm": 5.393622846171442e-16
+          },
+          {
+            "curve": "CIRCLE",
+            "neighbors": [
+              "PLANE"
+            ],
+            "midpoint": [
+              3.521360679774947,
+              8.999749968742186,
+              0.0
+            ],
+            "radial_error_mm": 2.220446049250313e-16,
+            "height_error_mm": 0.0
+          }
+        ]
+      },
+      "dcad": {
+        "refused": "CAD build failed: node 4 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Cylinder \u00d7 Cylinder"
+      }
+    }
+  ]
+}

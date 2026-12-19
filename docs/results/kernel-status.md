@@ -1,7 +1,8 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
-The [clearance study](roof-clearance.md) verifies local derivatives and edited STEP on narrow through cuts. [Frozen replay across a grid transition](roof-clearance.md#where-replay-still-fails) can still invert triangles close to contact.
+The [opening replay study](opening-replay.md) resolves four frozen mesh inversions near contact and documents [ordinary f32 failures](opening-replay.md#ordinary-meshes) on rotated parts.
+The [clearance study](roof-clearance.md) verifies local derivatives and edited STEP on narrow through cuts.
 The [steep roof study](steep-cuts.md) verifies shared outer edges on trimmed graphs.
 The [sliding normal study](sliding-normals.md) compares a direct reverse pass with forward derivatives and fresh geometry on moving trims.
 The [through-cut study](roof-cuts.md) checks derivatives, moving normals, rotations and edited STEP on roofs with square and circular openings.

@@ -3,46 +3,43 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.13 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.14 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 13](roof-clearance.md), kernel `0e84701e`, protocol `62bc6153`
-and confirmation seed `6eebe6eb`. The 22 supported development cuts
-improved from three passes to 22. Two cuts inside the clearance margin
-remained explicit refusals. The first candidate scored 27/32 on seed
-871623. Correcting the order of the circular grid samples restored
-32/32. All 32 independent confirmation cuts passed, including the
-1% scaled derivative gate. The 86 accepted cuts passed 172 STEP imports.
-The [42 rechecks](roof-clearance/regressions.json) include all 100 earlier
-cuts. Rust passed 1,143 tests with four ignored. Python passed 141
-with five CUDA skips. See the [reproduction commands](roof-clearance.md#reproduce) and
-[raw results](roof-clearance/). Use published inputs only for regression.
+[Round 14](opening-replay.md), kernel `554a1360`, protocol `f5e5291b`.
+The four replay failures now pass at 12 mm width. All 256 independent
+directions replayed with accurate positions and normals. On wider
+stock the evaluator refused 16 edits that would invert triangles and
+returned no inverted results. Four inward and 20 outward edits still
+differed from a fresh sampling by more than 1e-7 mm. Recapture after
+a refusal and rebuild correspondence. The ordinary f32 trial regressed
+one case. Restoring the original band for ordinary builds restored the
+[baseline](opening-replay/ordinary-before.json) on all 56 fixtures.
+All [49 reports](opening-replay/regressions.json) matched. Rust passed
+1,143 tests with four ignored. Python passed 145 with five CUDA skips.
+The largest measured median increase was 7.2% on 48-segment square
+position replay. See [commands](opening-replay.md#reproduce) and [raw results](opening-replay/).
+Use published inputs only for regression.
 
 ## Next milestone
 
-Resolve the [replay regression](roof-clearance.md#where-replay-still-fails)
-before widening the modeling domain. Keep all four failures visible.
-Fresh builds are valid at the affected clearances. Frozen replay can
-silently invert triangles with unchanged B-rep signature and indices.
-
-1. Rebuild the release extension, run
-   `python scripts/probe_clearance_transitions.py target/transitions.json`
-   and compare all 16 rows with the [recorded run](roof-clearance/transitions.json).
-   Motion from 3.1e-5 to 1.1e-5 mm leaves the gap narrower than the
-   frozen inset. Squares flip 60 and 68 triangles at 24 and 48, circles
-   two at each resolution. The old binary changed indices more often
-   but showed no inversions in this probe.
-2. Freeze the [v1.13 generator and gates](../kernel-targets.md#frozen-replay-near-a-moving-opening)
-   before tuning. Keep seed 971362 unseen until the candidate commit.
-   Check the relation between material padding in `opening.rs`, the
-   1e-5 mm geometric guard in `roof.rs` and replay in `frozen.rs`.
-   Preserve ordinary f32 mesh quality. Test position and normal entry
-   points separately. Compare a bound based on the certified gap with
-   a replay check that reports when a plan must be recaptured.
+1. Resolve [rotated f32 mesh failures](opening-replay.md#ordinary-meshes).
+   Reproduce with `cargo run --release --locked -p dcad-core --example inspect_opening_mesh -- --details`.
+   Of 56 ordinary meshes, 34 contain nonpositive projected roof areas.
+   Both assemblers agree. Of 2,512 bad triangles, 2,498 touch a stock
+   wall and 14 touch a square rim. Inspect projections before and after
+   rounding and compare inset spacing with the spans of triangles
+   connecting mismatched rows in `opening.rs`.
+2. Freeze an executable generator for the [v1.14 gates](../kernel-targets.md#rotated-single-precision-opening-meshes)
+   before tuning. Keep seed 482193 unseen until the candidate commit.
+   Preserve shared boundaries, directed edge pairing, volume and
+   derivative checks. Report ordinary builds and f64 casts separately.
+   Rerun `bash scripts/recheck_openings.sh target/check-15` with a
+   fresh path and the rebuilt extension.
 3. Next, tackle [second through cuts](roof-clearance.md#a-second-opening).
    Reproduce with `scripts/probe_paired_openings.py`. Plain blocks allow
    all four pairings. Flat and raised graph blocks refuse all eight.
@@ -144,3 +141,11 @@ silently invert triangles with unchanged B-rep signature and indices.
   in the repeat. The wider [lateral sweep](steep-cuts.md#narrow-gaps)
   passed 3/12 on both revisions. Keep all failures and the increased
   fallback gradient errors visible. See [commands](steep-cuts.md#reproduce).
+- [Round 13](roof-clearance.md), kernel `0e84701e`, protocol `62bc6153`
+  and confirmation seed commit `6eebe6eb`. Lateral cuts improved from
+  3/22 to 22/22 with two required refusals. Fixed sample ordering after
+  27/32 on the first reserved run, then passed 32/32 regression and
+  32/32 confirmation cuts including the 1% derivative gate. All 172
+  STEP imports and [42 rechecks](roof-clearance/regressions.json)
+  passed. Rust passed 1,143 with four ignored. Python passed 141 with
+  five CUDA skips. See [commands](roof-clearance.md#reproduce).

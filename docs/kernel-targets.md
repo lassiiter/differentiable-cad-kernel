@@ -1,4 +1,4 @@
-# Kernel development targets v1.13
+# Kernel development targets v1.14
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -19,7 +19,8 @@ steep outer boundary regression and confirmation protocol.
 Version 1.12 records the outer edge results and adds the lateral
 clearance protocol. Version 1.13 records the clearance results, adds
 frozen replay transitions and identifies separated second cuts as a
-modeling gap.
+modeling gap. Version 1.14 records replay safety on the tested stock
+and adds signed area checks for rotated f32 graph meshes.
 
 ## What counts as success
 
@@ -47,7 +48,8 @@ establish solid validity, shape fidelity or gradient correctness.
 | Sliding normals | Preserve all through-cut checks. Compare the analytical reverse pass to forward mode on rational surfaces with moving knots, weights and control points. | [Sliding normal results](results/sliding-normals.md) exceeded the 3× target on both grids and both tools with all 16 confirmation cases passing. |
 | Outer edges on trimmed splines | Zero split normal disagreements and paired oriented edges at 24, 48 and 96 segments on 32 published cuts and 32 unseen cuts. Preserve motion, exact STEP and connectivity through small pose edits. | [Shared edge study](results/steep-cuts.md) improved from 22/32 to 32/32 and passed 32/32 independent cases. |
 | Lateral clearance | Retain stable indices, accurate shape and pose derivatives and valid edited STEP for accepted through cuts near a stock side. Preserve conservative refusals inside the certification margin. | [Clearance study](results/roof-clearance.md) passed 22 development, 32 regression and 32 independent cuts and retained both required refusals. |
-| Replay near contact | Catch invalid reuse when the moving rim crosses a material band. Preserve derivatives inside each smooth regime. | [Transition probe](results/roof-clearance.md#where-replay-still-fails) found four inverted replays and two layout changes on 16 edits with unchanged solid topology. |
+| Replay near contact | Catch invalid reuse when the moving rim crosses a material band. Preserve derivatives inside each smooth regime. | [Replay study](results/opening-replay.md) eliminated four inversions and passed 256 independent replay directions. Some wider stocks require recapture or differ from a fresh grid. |
+| Rotated f32 grids | Require positive projected roof triangles as well as closure and correct winding after storing coordinates in single precision. | [Ordinary mesh audit](results/opening-replay.md#ordinary-meshes) found nonpositive triangles on 34/56 inputs. |
 | Repeated Boolean features | Add a second separated through cut while preserving the first trim, adjoints and STEP output. | [Paired probe](results/roof-clearance.md#a-second-opening) built 4/4 pairs in plain blocks and 0/8 in graph blocks. |
 | Modeling breadth | Record supported domains for extrusions, revolutions, curved Booleans, fillets, chamfers, offset shells, sweeps, lofts and freeform NURBS. Separate exact, sampled and unsupported paths. | Audit the Rust operation, Python entry point, derivative path and export for each family. The historical [fidelity matrix](boolean-fidelity-matrix.md) describes representation and cannot certify correctness. |
 | Robustness | Require zero silent invalid successes across deterministic stress cases and held-out edits. Include tangencies, coincident geometry, near-degeneracy, small features, thin walls, scale and pose changes. | Record first divergence, topology events and reproducible minimized examples. |
@@ -212,3 +214,30 @@ Report coverage and safe refusals separately. Preserve the 86 accepted
 lateral cuts, two construction refusals, earlier 100 cuts, historical
 checks and costs. Keep the [second opening](results/roof-clearance.md#a-second-opening)
 audit separate from replay safety.
+
+
+### Rotated single-precision opening meshes
+
+Keep all [56 existing fixtures](results/opening-replay/ordinary.json).
+The goal is zero nonpositive projected areas on either native f32 path
+for all roof triangles. Preserve outward winding and paired directed
+edges, zero nonmanifold edges, all shared boundary stations and face
+ownership. Compare signed volume with the exact height integral within
+1% at 48 segments. Check that corrections preserve feature dimensions
+within the f32 resolution of the inputs. Record maximum vertex
+displacement, triangle count, minimum projected area and aspect ratio.
+Track ordinary f32 assembly separately from converting differentiable
+output to f32. Preserve f64 derivative and replay checks, support for
+both explicit segment counts, the 86 accepted lateral cases and
+historical rechecks. Compare construction cost on unchanged inputs.
+
+Freeze an executable independent protocol before tuning. Use seed
+482193 for 16 stocks at 24 and 48 segments, each with a disk and a
+square. Sample width uniformly from 8 to 60 mm, depth from 8 to 20 mm,
+height from 6 to 10 mm, four lifts within ±2 mm and X and Z angles
+within ±55°. Cycle the nearest side. Sample radius or half-width
+from 1.3 to 2.2 mm, the other center coordinate within 0.8 mm of
+midspan, and the gap log-uniformly from 1.1e-5 to 0.003 mm. Test
+both assemblers on each of the 64 inputs. Keep every failure including
+any case where the input or requested geometry cannot be represented.
+Document rounding limits and any explicit refusals separately.

@@ -63,9 +63,11 @@ covers gradients, normals and STEP reimport. For a square or circular hole, see
 [through-cut derivatives](docs/results/roof-cuts.md#using-a-through-cut).
 The tool must stay aligned and clear the control hull. The [steep roof study](docs/results/steep-cuts.md)
 covers centered cuts. The [clearance study](docs/results/roof-clearance.md)
-checks local motion down to a 0.00003 mm side gap. Near contact, capture
-a fresh mesh after moving the tool. A frozen plan can [invert triangles](docs/results/roof-clearance.md#where-replay-still-fails)
-even when the solid signature stays the same.
+checks local motion down to a 0.00003 mm side gap. For tight gaps use
+`mesh_dtype=torch.float64`. If [frozen replay](docs/results/opening-replay.md)
+reports lost orientation, reject the edit or recapture at the new dimensions.
+Check the mesh after any conversion to f32. Thin triangles on rotated parts
+can [lose orientation](docs/results/opening-replay.md#ordinary-meshes).
 
 ## Historical benchmarks
 

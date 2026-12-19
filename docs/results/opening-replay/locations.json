@@ -1,0 +1,1010 @@
+[
+  {
+    "boundary": 0,
+    "circle": false,
+    "gap_mm": 0.000031,
+    "min_projected_mm2": 7.774156605747758e-7,
+    "nonmanifold": 0,
+    "nonpositive": 0,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 0,
+      "rim": 0
+    },
+    "roof_triangles": 1274,
+    "same_buffers": true,
+    "segments": 24,
+    "width_mm": 8.0
+  },
+  {
+    "boundary": 0,
+    "circle": false,
+    "gap_mm": 0.000031,
+    "min_projected_mm2": 7.281628793928898e-7,
+    "nonmanifold": 0,
+    "nonpositive": 0,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 0,
+      "rim": 0
+    },
+    "roof_triangles": 4274,
+    "same_buffers": true,
+    "segments": 48,
+    "width_mm": 8.0
+  },
+  {
+    "boundary": 0,
+    "circle": true,
+    "gap_mm": 0.000031,
+    "min_projected_mm2": -5.437056502359401e-7,
+    "nonmanifold": 0,
+    "nonpositive": 9,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 9,
+      "rim": 0
+    },
+    "roof_triangles": 10440,
+    "same_buffers": true,
+    "segments": 24,
+    "width_mm": 8.0
+  },
+  {
+    "boundary": 0,
+    "circle": true,
+    "gap_mm": 0.000031,
+    "min_projected_mm2": -5.437056502359401e-7,
+    "nonmanifold": 0,
+    "nonpositive": 10,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 10,
+      "rim": 0
+    },
+    "roof_triangles": 19728,
+    "same_buffers": true,
+    "segments": 48,
+    "width_mm": 8.0
+  },
+  {
+    "boundary": 0,
+    "circle": false,
+    "gap_mm": 0.000011,
+    "min_projected_mm2": 1.1461997080553998e-7,
+    "nonmanifold": 0,
+    "nonpositive": 0,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 0,
+      "rim": 0
+    },
+    "roof_triangles": 1274,
+    "same_buffers": true,
+    "segments": 24,
+    "width_mm": 8.0
+  },
+  {
+    "boundary": 0,
+    "circle": false,
+    "gap_mm": 0.000011,
+    "min_projected_mm2": 2.400632008944087e-7,
+    "nonmanifold": 0,
+    "nonpositive": 0,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 0,
+      "rim": 0
+    },
+    "roof_triangles": 4274,
+    "same_buffers": true,
+    "segments": 48,
+    "width_mm": 8.0
+  },
+  {
+    "boundary": 0,
+    "circle": true,
+    "gap_mm": 0.000011,
+    "min_projected_mm2": -5.292625659936802e-7,
+    "nonmanifold": 0,
+    "nonpositive": 22,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 22,
+      "rim": 0
+    },
+    "roof_triangles": 10440,
+    "same_buffers": true,
+    "segments": 24,
+    "width_mm": 8.0
+  },
+  {
+    "boundary": 0,
+    "circle": true,
+    "gap_mm": 0.000011,
+    "min_projected_mm2": -4.79315515746148e-7,
+    "nonmanifold": 0,
+    "nonpositive": 21,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 21,
+      "rim": 0
+    },
+    "roof_triangles": 19728,
+    "same_buffers": true,
+    "segments": 48,
+    "width_mm": 8.0
+  },
+  {
+    "boundary": 0,
+    "circle": false,
+    "gap_mm": 0.000031,
+    "min_projected_mm2": 6.055696318776862e-7,
+    "nonmanifold": 0,
+    "nonpositive": 0,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 0,
+      "rim": 0
+    },
+    "roof_triangles": 1362,
+    "same_buffers": true,
+    "segments": 24,
+    "width_mm": 12.0
+  },
+  {
+    "boundary": 0,
+    "circle": false,
+    "gap_mm": 0.000031,
+    "min_projected_mm2": 7.598183226415156e-7,
+    "nonmanifold": 0,
+    "nonpositive": 0,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 0,
+      "rim": 0
+    },
+    "roof_triangles": 4578,
+    "same_buffers": true,
+    "segments": 48,
+    "width_mm": 12.0
+  },
+  {
+    "boundary": 0,
+    "circle": true,
+    "gap_mm": 0.000031,
+    "min_projected_mm2": -9.833962168006232e-7,
+    "nonmanifold": 0,
+    "nonpositive": 28,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 28,
+      "rim": 0
+    },
+    "roof_triangles": 10440,
+    "same_buffers": true,
+    "segments": 24,
+    "width_mm": 12.0
+  },
+  {
+    "boundary": 0,
+    "circle": true,
+    "gap_mm": 0.000031,
+    "min_projected_mm2": -1.0774104808839853e-6,
+    "nonmanifold": 0,
+    "nonpositive": 28,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 28,
+      "rim": 0
+    },
+    "roof_triangles": 19728,
+    "same_buffers": true,
+    "segments": 48,
+    "width_mm": 12.0
+  },
+  {
+    "boundary": 0,
+    "circle": false,
+    "gap_mm": 0.000011,
+    "min_projected_mm2": 1.792421573429161e-7,
+    "nonmanifold": 0,
+    "nonpositive": 0,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 0,
+      "rim": 0
+    },
+    "roof_triangles": 1362,
+    "same_buffers": true,
+    "segments": 24,
+    "width_mm": 12.0
+  },
+  {
+    "boundary": 0,
+    "circle": false,
+    "gap_mm": 0.000011,
+    "min_projected_mm2": 2.1478719815220587e-7,
+    "nonmanifold": 0,
+    "nonpositive": 0,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 0,
+      "rim": 0
+    },
+    "roof_triangles": 4578,
+    "same_buffers": true,
+    "segments": 48,
+    "width_mm": 12.0
+  },
+  {
+    "boundary": 0,
+    "circle": true,
+    "gap_mm": 0.000011,
+    "min_projected_mm2": -1.1758395162472443e-6,
+    "nonmanifold": 0,
+    "nonpositive": 79,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 79,
+      "rim": 0
+    },
+    "roof_triangles": 10440,
+    "same_buffers": true,
+    "segments": 24,
+    "width_mm": 12.0
+  },
+  {
+    "boundary": 0,
+    "circle": true,
+    "gap_mm": 0.000011,
+    "min_projected_mm2": -1.085692690513014e-6,
+    "nonmanifold": 0,
+    "nonpositive": 89,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 89,
+      "rim": 0
+    },
+    "roof_triangles": 19728,
+    "same_buffers": true,
+    "segments": 48,
+    "width_mm": 12.0
+  },
+  {
+    "boundary": 0,
+    "circle": false,
+    "gap_mm": 0.000031,
+    "min_projected_mm2": 2.0626349744571697e-7,
+    "nonmanifold": 0,
+    "nonpositive": 0,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 0,
+      "rim": 0
+    },
+    "roof_triangles": 1428,
+    "same_buffers": true,
+    "segments": 24,
+    "width_mm": 20.0
+  },
+  {
+    "boundary": 0,
+    "circle": false,
+    "gap_mm": 0.000031,
+    "min_projected_mm2": 4.1903374662761705e-7,
+    "nonmanifold": 0,
+    "nonpositive": 0,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 0,
+      "rim": 0
+    },
+    "roof_triangles": 4844,
+    "same_buffers": true,
+    "segments": 48,
+    "width_mm": 20.0
+  },
+  {
+    "boundary": 0,
+    "circle": true,
+    "gap_mm": 0.000031,
+    "min_projected_mm2": -3.0562570082275607e-6,
+    "nonmanifold": 0,
+    "nonpositive": 55,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 55,
+      "rim": 0
+    },
+    "roof_triangles": 10440,
+    "same_buffers": true,
+    "segments": 24,
+    "width_mm": 20.0
+  },
+  {
+    "boundary": 0,
+    "circle": true,
+    "gap_mm": 0.000031,
+    "min_projected_mm2": -2.8761621699045816e-6,
+    "nonmanifold": 0,
+    "nonpositive": 57,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 57,
+      "rim": 0
+    },
+    "roof_triangles": 19728,
+    "same_buffers": true,
+    "segments": 48,
+    "width_mm": 20.0
+  },
+  {
+    "boundary": 0,
+    "circle": false,
+    "gap_mm": 0.000011,
+    "min_projected_mm2": -1.1544441495162164e-7,
+    "nonmanifold": 0,
+    "nonpositive": 1,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 0,
+      "rim": 1
+    },
+    "roof_triangles": 1428,
+    "same_buffers": true,
+    "segments": 24,
+    "width_mm": 20.0
+  },
+  {
+    "boundary": 0,
+    "circle": false,
+    "gap_mm": 0.000011,
+    "min_projected_mm2": 1.4383919188424186e-7,
+    "nonmanifold": 0,
+    "nonpositive": 0,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 0,
+      "rim": 0
+    },
+    "roof_triangles": 4844,
+    "same_buffers": true,
+    "segments": 48,
+    "width_mm": 20.0
+  },
+  {
+    "boundary": 0,
+    "circle": true,
+    "gap_mm": 0.000011,
+    "min_projected_mm2": -3.7467082666998205e-6,
+    "nonmanifold": 0,
+    "nonpositive": 91,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 91,
+      "rim": 0
+    },
+    "roof_triangles": 10440,
+    "same_buffers": true,
+    "segments": 24,
+    "width_mm": 20.0
+  },
+  {
+    "boundary": 0,
+    "circle": true,
+    "gap_mm": 0.000011,
+    "min_projected_mm2": -3.580630799488736e-6,
+    "nonmanifold": 0,
+    "nonpositive": 100,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 100,
+      "rim": 0
+    },
+    "roof_triangles": 19728,
+    "same_buffers": true,
+    "segments": 48,
+    "width_mm": 20.0
+  },
+  {
+    "boundary": 0,
+    "circle": false,
+    "gap_mm": 0.000031,
+    "min_projected_mm2": 5.501683224397774e-7,
+    "nonmanifold": 0,
+    "nonpositive": 0,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 0,
+      "rim": 0
+    },
+    "roof_triangles": 1450,
+    "same_buffers": true,
+    "segments": 24,
+    "width_mm": 24.0
+  },
+  {
+    "boundary": 0,
+    "circle": false,
+    "gap_mm": 0.000031,
+    "min_projected_mm2": 6.952184554970198e-7,
+    "nonmanifold": 0,
+    "nonpositive": 0,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 0,
+      "rim": 0
+    },
+    "roof_triangles": 4882,
+    "same_buffers": true,
+    "segments": 48,
+    "width_mm": 24.0
+  },
+  {
+    "boundary": 0,
+    "circle": true,
+    "gap_mm": 0.000031,
+    "min_projected_mm2": -4.664520203877727e-6,
+    "nonmanifold": 0,
+    "nonpositive": 71,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 71,
+      "rim": 0
+    },
+    "roof_triangles": 10440,
+    "same_buffers": true,
+    "segments": 24,
+    "width_mm": 24.0
+  },
+  {
+    "boundary": 0,
+    "circle": true,
+    "gap_mm": 0.000031,
+    "min_projected_mm2": -4.315229676348278e-6,
+    "nonmanifold": 0,
+    "nonpositive": 81,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 81,
+      "rim": 0
+    },
+    "roof_triangles": 19728,
+    "same_buffers": true,
+    "segments": 48,
+    "width_mm": 24.0
+  },
+  {
+    "boundary": 0,
+    "circle": false,
+    "gap_mm": 0.000011,
+    "min_projected_mm2": 5.17054232964439e-8,
+    "nonmanifold": 0,
+    "nonpositive": 0,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 0,
+      "rim": 0
+    },
+    "roof_triangles": 1450,
+    "same_buffers": true,
+    "segments": 24,
+    "width_mm": 24.0
+  },
+  {
+    "boundary": 0,
+    "circle": false,
+    "gap_mm": 0.000011,
+    "min_projected_mm2": 8.7260811546266e-8,
+    "nonmanifold": 0,
+    "nonpositive": 0,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 0,
+      "rim": 0
+    },
+    "roof_triangles": 4882,
+    "same_buffers": true,
+    "segments": 48,
+    "width_mm": 24.0
+  },
+  {
+    "boundary": 0,
+    "circle": true,
+    "gap_mm": 0.000011,
+    "min_projected_mm2": -4.918177582851656e-6,
+    "nonmanifold": 0,
+    "nonpositive": 116,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 116,
+      "rim": 0
+    },
+    "roof_triangles": 10440,
+    "same_buffers": true,
+    "segments": 24,
+    "width_mm": 24.0
+  },
+  {
+    "boundary": 0,
+    "circle": true,
+    "gap_mm": 0.000011,
+    "min_projected_mm2": -4.700092045428219e-6,
+    "nonmanifold": 0,
+    "nonpositive": 144,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 144,
+      "rim": 0
+    },
+    "roof_triangles": 19728,
+    "same_buffers": true,
+    "segments": 48,
+    "width_mm": 24.0
+  },
+  {
+    "boundary": 0,
+    "circle": false,
+    "gap_mm": 0.000031,
+    "min_projected_mm2": 3.6490067160938345e-7,
+    "nonmanifold": 0,
+    "nonpositive": 0,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 0,
+      "rim": 0
+    },
+    "roof_triangles": 1472,
+    "same_buffers": true,
+    "segments": 24,
+    "width_mm": 30.0
+  },
+  {
+    "boundary": 0,
+    "circle": false,
+    "gap_mm": 0.000031,
+    "min_projected_mm2": 6.094899449942568e-7,
+    "nonmanifold": 0,
+    "nonpositive": 0,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 0,
+      "rim": 0
+    },
+    "roof_triangles": 4958,
+    "same_buffers": true,
+    "segments": 48,
+    "width_mm": 30.0
+  },
+  {
+    "boundary": 0,
+    "circle": true,
+    "gap_mm": 0.000031,
+    "min_projected_mm2": -8.717508811963585e-6,
+    "nonmanifold": 0,
+    "nonpositive": 75,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 75,
+      "rim": 0
+    },
+    "roof_triangles": 10440,
+    "same_buffers": true,
+    "segments": 24,
+    "width_mm": 30.0
+  },
+  {
+    "boundary": 0,
+    "circle": true,
+    "gap_mm": 0.000031,
+    "min_projected_mm2": -8.292595794457797e-6,
+    "nonmanifold": 0,
+    "nonpositive": 92,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 92,
+      "rim": 0
+    },
+    "roof_triangles": 19728,
+    "same_buffers": true,
+    "segments": 48,
+    "width_mm": 30.0
+  },
+  {
+    "boundary": 0,
+    "circle": false,
+    "gap_mm": 0.000011,
+    "min_projected_mm2": -3.421486746284103e-9,
+    "nonmanifold": 0,
+    "nonpositive": 1,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 0,
+      "rim": 1
+    },
+    "roof_triangles": 1472,
+    "same_buffers": true,
+    "segments": 24,
+    "width_mm": 30.0
+  },
+  {
+    "boundary": 0,
+    "circle": false,
+    "gap_mm": 0.000011,
+    "min_projected_mm2": 8.124592868866334e-9,
+    "nonmanifold": 0,
+    "nonpositive": 0,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 0,
+      "rim": 0
+    },
+    "roof_triangles": 4958,
+    "same_buffers": true,
+    "segments": 48,
+    "width_mm": 30.0
+  },
+  {
+    "boundary": 0,
+    "circle": true,
+    "gap_mm": 0.000011,
+    "min_projected_mm2": -6.654594633890425e-6,
+    "nonmanifold": 0,
+    "nonpositive": 111,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 111,
+      "rim": 0
+    },
+    "roof_triangles": 10440,
+    "same_buffers": true,
+    "segments": 24,
+    "width_mm": 30.0
+  },
+  {
+    "boundary": 0,
+    "circle": true,
+    "gap_mm": 0.000011,
+    "min_projected_mm2": -6.433663626573686e-6,
+    "nonmanifold": 0,
+    "nonpositive": 140,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 140,
+      "rim": 0
+    },
+    "roof_triangles": 19728,
+    "same_buffers": true,
+    "segments": 48,
+    "width_mm": 30.0
+  },
+  {
+    "boundary": 0,
+    "circle": false,
+    "gap_mm": 0.000031,
+    "min_projected_mm2": 2.687401985237398e-7,
+    "nonmanifold": 0,
+    "nonpositive": 0,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 0,
+      "rim": 0
+    },
+    "roof_triangles": 1494,
+    "same_buffers": true,
+    "segments": 24,
+    "width_mm": 40.0
+  },
+  {
+    "boundary": 0,
+    "circle": false,
+    "gap_mm": 0.000031,
+    "min_projected_mm2": 3.0104774427308716e-7,
+    "nonmanifold": 0,
+    "nonpositive": 0,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 0,
+      "rim": 0
+    },
+    "roof_triangles": 4996,
+    "same_buffers": true,
+    "segments": 48,
+    "width_mm": 40.0
+  },
+  {
+    "boundary": 0,
+    "circle": true,
+    "gap_mm": 0.000031,
+    "min_projected_mm2": -0.000010225352818570618,
+    "nonmanifold": 0,
+    "nonpositive": 93,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 93,
+      "rim": 0
+    },
+    "roof_triangles": 10440,
+    "same_buffers": true,
+    "segments": 24,
+    "width_mm": 40.0
+  },
+  {
+    "boundary": 0,
+    "circle": true,
+    "gap_mm": 0.000031,
+    "min_projected_mm2": -0.00001063139234325413,
+    "nonmanifold": 0,
+    "nonpositive": 115,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 115,
+      "rim": 0
+    },
+    "roof_triangles": 19728,
+    "same_buffers": true,
+    "segments": 48,
+    "width_mm": 40.0
+  },
+  {
+    "boundary": 0,
+    "circle": false,
+    "gap_mm": 0.000011,
+    "min_projected_mm2": -7.69207083211268e-7,
+    "nonmanifold": 0,
+    "nonpositive": 8,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 2,
+      "rim": 6
+    },
+    "roof_triangles": 1494,
+    "same_buffers": true,
+    "segments": 24,
+    "width_mm": 40.0
+  },
+  {
+    "boundary": 0,
+    "circle": false,
+    "gap_mm": 0.000011,
+    "min_projected_mm2": -3.8460455807229946e-7,
+    "nonmanifold": 0,
+    "nonpositive": 4,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 2,
+      "rim": 2
+    },
+    "roof_triangles": 4996,
+    "same_buffers": true,
+    "segments": 48,
+    "width_mm": 40.0
+  },
+  {
+    "boundary": 0,
+    "circle": true,
+    "gap_mm": 0.000011,
+    "min_projected_mm2": -0.00001542494180262232,
+    "nonmanifold": 0,
+    "nonpositive": 119,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 119,
+      "rim": 0
+    },
+    "roof_triangles": 10440,
+    "same_buffers": true,
+    "segments": 24,
+    "width_mm": 40.0
+  },
+  {
+    "boundary": 0,
+    "circle": true,
+    "gap_mm": 0.000011,
+    "min_projected_mm2": -0.00001542494180262232,
+    "nonmanifold": 0,
+    "nonpositive": 145,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 145,
+      "rim": 0
+    },
+    "roof_triangles": 19728,
+    "same_buffers": true,
+    "segments": 48,
+    "width_mm": 40.0
+  },
+  {
+    "boundary": 0,
+    "circle": false,
+    "gap_mm": 0.000031,
+    "min_projected_mm2": 7.179221136124913e-8,
+    "nonmanifold": 0,
+    "nonpositive": 0,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 0,
+      "rim": 0
+    },
+    "roof_triangles": 1516,
+    "same_buffers": true,
+    "segments": 24,
+    "width_mm": 60.0
+  },
+  {
+    "boundary": 0,
+    "circle": false,
+    "gap_mm": 0.000031,
+    "min_projected_mm2": 3.707523584516782e-7,
+    "nonmanifold": 0,
+    "nonpositive": 0,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 0,
+      "rim": 0
+    },
+    "roof_triangles": 5072,
+    "same_buffers": true,
+    "segments": 48,
+    "width_mm": 60.0
+  },
+  {
+    "boundary": 0,
+    "circle": true,
+    "gap_mm": 0.000031,
+    "min_projected_mm2": -0.0000439331064674008,
+    "nonmanifold": 0,
+    "nonpositive": 98,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 98,
+      "rim": 0
+    },
+    "roof_triangles": 10440,
+    "same_buffers": true,
+    "segments": 24,
+    "width_mm": 60.0
+  },
+  {
+    "boundary": 0,
+    "circle": true,
+    "gap_mm": 0.000031,
+    "min_projected_mm2": -0.000045542091429239646,
+    "nonmanifold": 0,
+    "nonpositive": 123,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 123,
+      "rim": 0
+    },
+    "roof_triangles": 19728,
+    "same_buffers": true,
+    "segments": 48,
+    "width_mm": 60.0
+  },
+  {
+    "boundary": 0,
+    "circle": false,
+    "gap_mm": 0.000011,
+    "min_projected_mm2": -2.0894670917425402e-6,
+    "nonmanifold": 0,
+    "nonpositive": 27,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 23,
+      "rim": 4
+    },
+    "roof_triangles": 1516,
+    "same_buffers": true,
+    "segments": 24,
+    "width_mm": 60.0
+  },
+  {
+    "boundary": 0,
+    "circle": false,
+    "gap_mm": 0.000011,
+    "min_projected_mm2": -1.0447353866200662e-6,
+    "nonmanifold": 0,
+    "nonpositive": 41,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 41,
+      "rim": 0
+    },
+    "roof_triangles": 5072,
+    "same_buffers": true,
+    "segments": 48,
+    "width_mm": 60.0
+  },
+  {
+    "boundary": 0,
+    "circle": true,
+    "gap_mm": 0.000011,
+    "min_projected_mm2": -0.00003175319033913126,
+    "nonmanifold": 0,
+    "nonpositive": 140,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 140,
+      "rim": 0
+    },
+    "roof_triangles": 10440,
+    "same_buffers": true,
+    "segments": 24,
+    "width_mm": 60.0
+  },
+  {
+    "boundary": 0,
+    "circle": true,
+    "gap_mm": 0.000011,
+    "min_projected_mm2": -0.00003175319033913126,
+    "nonmanifold": 0,
+    "nonpositive": 178,
+    "nonpositive_by_boundary": {
+      "both": 0,
+      "interior": 0,
+      "outer": 178,
+      "rim": 0
+    },
+    "roof_triangles": 19728,
+    "same_buffers": true,
+    "segments": 48,
+    "width_mm": 60.0
+  }
+]

@@ -70,13 +70,13 @@ def moments(x, circle, width=12, depth=10):
     return vol, rot @ (np.array(first)/vol)
 
 
-def check(row, path):
+def check(row, path, side="right"):
     x, circle = row["x"], row["circle"]
     p = model(x, circle)
     for key, delta in (("step", 0.), ("edit", .2)):
         y = x.copy()
         y[2] += 2*delta
-        y[5] -= delta
+        y[5 if side in ("left", "right") else 6] += delta if side in ("left", "bottom") else -delta
         y[7] += delta
         row[key] = compare(p.export_step(y, path), *moments(y, circle))
     expected = moments(x, circle)[0]

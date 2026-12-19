@@ -20,6 +20,7 @@ from validate_opening_replay import measure, valid
 from validate_three_bores import model, stocks
 
 SEED = 418753
+CONFIRMATION = 760231
 
 
 def pair(axis, gap, shift):
@@ -31,8 +32,8 @@ def pair(axis, gap, shift):
     return x
 
 
-def cases(reserved):
-    rng = random.Random(SEED)
+def cases(reserved, seed=SEED):
+    rng = random.Random(seed)
     for i in range(16 if reserved else 4):
         axis = i % 2
         if reserved:
@@ -96,13 +97,14 @@ def motion(case, n):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
-    parser.add_argument("--mode", choices=("motion", "reserved", "cost"), default="motion")
+    parser.add_argument("--mode", choices=("motion", "reserved", "confirmation", "cost"), default="motion")
     args = parser.parse_args()
-    reserved = args.mode == "reserved"
+    reserved = args.mode in ("reserved", "confirmation")
+    seed = CONFIRMATION if args.mode == "confirmation" else SEED
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
-                  mode=args.mode, seed=SEED if reserved else None, rows=[])
-    for case in cases(reserved):
+                  mode=args.mode, seed=seed if reserved else None, rows=[])
+    for case in cases(reserved, seed):
         if args.mode == "cost" and case["id"] != 0:
             continue
         for n in (24, 48):

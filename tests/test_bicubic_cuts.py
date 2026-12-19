@@ -562,3 +562,19 @@ def test_thin_web_tracks_both_walls_in_position_and_normal_replay(axis, reverse)
         torch.testing.assert_close(vectors(fn(u.tolist())), vectors(expected()), atol=1e-7, rtol=0.)
         with pytest.raises(dc.CadBuildError, match="uncertified"):
             fn([1.5, 1.5, 6.000005])
+
+
+def test_narrow_divider_keeps_a_safe_diagonal_when_web_shrinks():
+    m = dc.Model()
+    p = m.bicubic_block(12., 10., 8., [2.]*4)
+    x = m.param("center", 6.083970244905388)
+    for a, b in [(3.08276074205612, 3.), (9., 7.), (x, 3.)]:
+        p = p.difference(m.cylinder(1.5, 30.).translate(a, b, -5.))
+    program = m.compile(p)
+    t = program.initial_theta(dtype=torch.float64, requires_grad=False)
+    start = program.capture(t, circle_segments=48)
+    for h in (-5e-6, -1e-6, 1e-6, 5e-6):
+        end = program.capture(t+h, circle_segments=48)
+        assert start.same_mesh_layout(end)
+        torch.testing.assert_close(vectors(start.evaluate_frozen_f64_bytes((t+h).tolist())),
+                                   vectors(end.vertices_f64_bytes()), atol=1e-7, rtol=0.)

@@ -17,13 +17,13 @@ import dcad._dcad
 from validate_coaxial_torus import metrics, program, reference
 
 
-def measurements(reserved):
+def measurements(reserved, subtract=False):
     # Known dimensions and pose are separate from the withheld tool radius.
     if not reserved:
         for u in (-.885, -.5, 0., .5, .75):
             yield (5., 2., 5., 33., -24., .5, 17.), 5. + 2*u
         return
-    rng = random.Random(352631)
+    rng = random.Random(819534 if subtract else 352631)
     for _ in range(12):
         r = rng.uniform(.5, 8.)
         R = r*rng.uniform(1.4, 6.)
@@ -31,10 +31,11 @@ def measurements(reserved):
                r*rng.uniform(-.75, .75), rng.uniform(-150, 150)), R+r*rng.uniform(-.9, .8)
 
 
-def solve(p, known, measured, extrapolate):
+def solve(p, known, measured, extrapolate, subtract=False):
     """Bracketed Newton solve on the same prior for every observation."""
     R, r, c, *pose = known
     low, high = R-.95*r, R+.85*r
+    sign = -1 if subtract else 1
     history = []
     start = time.perf_counter()
     for _ in range(16):
@@ -52,11 +53,11 @@ def solve(p, known, measured, extrapolate):
         residual = value.item()-measured
         derivative = torch.autograd.grad(value, t)[0][2].item()
         history.append([c, residual/measured, derivative])
-        if not (math.isfinite(residual) and math.isfinite(derivative) and derivative > 0):
+        if not (math.isfinite(residual) and math.isfinite(derivative) and sign*derivative > 0):
             raise ValueError("nonfinite or nonmonotone estimate")
         if abs(residual) <= 1e-10*measured:
             break
-        if residual > 0:
+        if sign*residual > 0:
             high = c
         else:
             low = c
@@ -67,7 +68,7 @@ def solve(p, known, measured, extrapolate):
                 converged=abs(history[-1][1]) <= 1e-10)
 
 
-def validate(row, p, known, truth, folder):
+def validate(row, p, known, truth, folder, subtract=False):
     R, r, _, *pose = known
     fitted = row["radius"]
     row["relative_to_tube"] = abs(fitted-truth)/r
@@ -75,8 +76,8 @@ def validate(row, p, known, truth, folder):
         x = (R, r, fitted+change, *pose)
         path = p.export_step(x, folder / (name + ".step"))
         shape = cq.importers.importStep(str(path)).val()
-        result = metrics(shape, x)
-        expected = reference((R, r, truth+change, *pose))[0]
+        result = metrics(shape, x, subtract)
+        expected = reference((R, r, truth+change, *pose), subtract)[0]
         result["target_volume_rel"] = abs(shape.Volume(1e-9)/expected-1)
         row[name] = result
     row["ok"] = (row["converged"] and row["relative_to_tube"] < 1e-4
@@ -87,20 +88,23 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
     parser.add_argument("--reserved", action="store_true")
+    parser.add_argument("--subtract", action="store_true")
     args = parser.parse_args()
     rows = []
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
                   reserved=args.reserved, rows=rows)
+    if args.subtract:
+        report["operation"] = "difference"
     with tempfile.TemporaryDirectory(dir=args.output.parent) as tmp:
-        for known, truth in measurements(args.reserved):
-            measured = reference((*known[:2], truth, *known[3:]))[0]
-            p = program(known, False)
+        for known, truth in measurements(args.reserved, args.subtract):
+            measured = reference((*known[:2], truth, *known[3:]), args.subtract)[0]
+            p = program(known, False, args.subtract)
             for extrapolate in (False, True):
                 row = dict(initial=known, truth=truth, measured=measured, extrapolate=extrapolate, ok=False)
                 try:
-                    row.update(solve(p, known, measured, extrapolate))
-                    validate(row, p, known, truth, Path(tmp))
+                    row.update(solve(p, known, measured, extrapolate, args.subtract))
+                    validate(row, p, known, truth, Path(tmp), args.subtract)
                 except Exception as exc:
                     row.update(error=repr(exc))
                 rows.append(row)

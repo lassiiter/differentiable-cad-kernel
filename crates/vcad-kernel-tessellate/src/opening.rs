@@ -436,6 +436,8 @@ pub(super) fn opening_grid(
     let intersects =
         |a: [u32; 4], b: [u32; 4]| a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3];
     let mut dividers = Vec::new();
+    let mut separator = None;
+    let mut moving_supports = None;
     if boxes.len() == 3 {
         // First split the three windows along existing material lines.
         // A gap between lines can use a fixed dyadic coordinate, as
@@ -474,18 +476,64 @@ pub(super) fn opening_grid(
                 boxes[b][side] = boxes[b][side].max(k);
             }
         }
-        // Keep isolated windows independent. Put the overlapping
-        // windows first so they can share the two-rim strip.
+        // Two overlaps can remain when one bore shares cells with
+        // both neighbors. Give the more nearly aligned pair a moving
+        // divider and leave the staggered pair in one diagonal patch.
+        // Only one row moves, so no grid node needs two motion recipes.
+        let joins = |i: usize, j: usize| intersects(boxes[i], boxes[j]);
+        let middle = (0..3).find(|&i| {
+            let (a, b) = ((i + 1) % 3, (i + 2) % 3);
+            joins(i, a) && joins(i, b) && !joins(a, b)
+        });
+        if let Some(c) = middle {
+            let m = trims[0].1.len();
+            if !trims.iter().all(|t| t.2 && t.1.len() == m) {
+                return None;
+            }
+            let mut best: Option<(f64, usize, usize, usize, f64)> = None;
+            for end in [(c + 1) % 3, (c + 2) % 3] {
+                for axis in 0..2 {
+                    let (u, v) = (trims[c].0, trims[end].0);
+                    let t = 1 - axis;
+                    let overlap = u[t + 2].min(v[t + 2]) - u[t].max(v[t]);
+                    let score = overlap / (u[t + 2] - u[t]).min(v[t + 2] - v[t]);
+                    let (a, b) = if u[axis] < v[axis] {
+                        (c, end)
+                    } else {
+                        (end, c)
+                    };
+                    let (lo, hi) = (trims[a].0[axis + 2], trims[b].0[axis]);
+                    if lo < hi && score > 0. && best.is_none_or(|(s, ..)| score > s) {
+                        best = Some((score, axis, a, b, (lo + hi) * 0.5));
+                    }
+                }
+            }
+            let (_, axis, a, b, mid) = best?;
+            let k = (index(mid).round() as u32).clamp(1, n - 1);
+            if boxes[a][2 * axis] >= k || boxes[b][2 * axis + 1] <= k {
+                return None;
+            }
+            boxes[a][2 * axis + 1] = k;
+            boxes[b][2 * axis] = k;
+            separator = Some((axis, k, mid));
+            moving_supports = Some([a, b]);
+        }
+        // Put the remaining overlapping windows first. Keep the two
+        // divider support identities in the same order as their rims.
         if let Some(i) = (0..3).find(|&i| intersects(boxes[(i + 1) % 3], boxes[(i + 2) % 3])) {
-            boxes.rotate_left((i + 1) % 3);
-            trims.rotate_left((i + 1) % 3);
+            let shift = (i + 1) % 3;
+            boxes.rotate_left(shift);
+            trims.rotate_left(shift);
+            moving_supports = moving_supports.map(|pair| pair.map(|h| (h + 3 - shift) % 3));
+        } else if moving_supports.is_some() {
+            // The cut also removed the second overlap. There is no
+            // diagonal patch, and the two-rim web assumes slots 0, 1.
+            return None;
         }
     }
     // Two disjoint holes may need the same cell. In that case
     // allocate a common grid line in the gap. It belongs to both
     // strips, which traverse its intervals in opposite directions.
-    let mut separator = None;
-    let mut moving_pair = None;
     let mut overlap = None;
     if let [[l, r, b, t], [x, y, u, v], ..] = boxes.as_slice() {
         if l < y && x < r && b < v && u < t {
@@ -502,14 +550,15 @@ pub(super) fn opening_grid(
             // Avoid squeezing a grid line into a vanishing projected
             // gap when the disks are well separated diagonally. Extend
             // the diagonal layout by two radial station scales.
-            let across = best.is_none_or(|(axis, _, lo, hi)| {
-                let [a, b] = [trims[0].0, trims[1].0];
-                let j = 1 - axis;
-                let span = |v: [f64; 4], k: usize| v[k + 2] - v[k];
-                let delta = (a[j] + a[j + 2] - b[j] - b[j + 2]).abs();
-                delta > span(a, j).min(span(b, j))
-                    && hi - lo < 4. * span(a, axis).min(span(b, axis)) / trims[0].1.len() as f64
-            });
+            let across = separator.is_some()
+                || best.is_none_or(|(axis, _, lo, hi)| {
+                    let [a, b] = [trims[0].0, trims[1].0];
+                    let j = 1 - axis;
+                    let span = |v: [f64; 4], k: usize| v[k + 2] - v[k];
+                    let delta = (a[j] + a[j + 2] - b[j] - b[j + 2]).abs();
+                    delta > span(a, j).min(span(b, j))
+                        && hi - lo < 4. * span(a, axis).min(span(b, axis)) / trims[0].1.len() as f64
+                });
             if across && trims.iter().all(|r| r.2) && trims[0].1.len() == trims[1].1.len() {
                 // Each axis has an earlier and a later center. Extend
                 // the outside ends if one grid interval contains the
@@ -531,7 +580,7 @@ pub(super) fn opening_grid(
                 // midpoint. Preserve the fixed material grid of the
                 // older two-window fan.
                 let mid = if boxes.len() == 3 {
-                    moving_pair = Some(i);
+                    moving_supports = Some([i, 1 - i]);
                     (lo + hi) * 0.5
                 } else {
                     let unit = 2f64.powi((hi - lo).log2().floor() as i32 - 2);
@@ -615,6 +664,10 @@ pub(super) fn opening_grid(
     // longer than the gap. For aligned rims, omit the middle of the shared
     // line and join corresponding material stations directly. Use the
     // central half of each facing arc, leaving the ends for the grid.
+    // The omitted web grid nodes are specific to an isolated pair.
+    let moving_pair = moving_supports
+        .filter(|_| overlap.is_none())
+        .map(|pair| pair[0]);
     let web = moving_pair.and_then(|lower| {
         let (axis, k, _) = separator?;
         let along = 1 - axis;
@@ -765,7 +818,7 @@ pub(super) fn opening_grid(
                 continue;
             }
             let inner = |j: usize| (kept + (side * m + j) % (4 * m)) as u32;
-            if circular && boxes.len() == 3 && separator.is_some() && h < 2 {
+            if circular && boxes.len() == 3 && separator.is_some() && (h < 2 || overlap.is_some()) {
                 // A squeezed side cannot safely fan to one tangent point.
                 // Join the side to the arc between the two angular bisectors.
                 let row: Vec<_> = (0..=count).map(|i| outer(i) as usize).collect();
@@ -847,16 +900,17 @@ pub(super) fn opening_grid(
             (kept - first) / (4 * boxes.len()),
             runs,
             lengths,
+            separator.is_some(),
         )? {
             let tri = if reversed { [a, c, b] } else { [a, b, c] };
             mesh.indices.extend(tri.map(|i| i as u32));
         }
     }
-    if let (Some(lower), Some((axis, k, _))) = (moving_pair, separator) {
+    if let (Some([lower, upper]), Some((axis, k, _))) = (moving_supports, separator) {
         if web.is_some() {
             // Both rows run from the same first cap to the same last cap.
-            facing[1 - lower].reverse();
-            let (a, b) = (&facing[lower], &facing[1 - lower]);
+            facing[upper].reverse();
+            let (a, b) = (&facing[lower], &facing[upper]);
             if a.len() != b.len() || a.first() != b.first() || a.last() != b.last() {
                 return None;
             }
@@ -880,7 +934,7 @@ pub(super) fn opening_grid(
             let m = (kept - first) / (4 * boxes.len());
             let ends = [
                 first + (4 * lower + 1 + axis) * m,
-                first + (4 * (1 - lower) + (3 + axis) % 4) * m,
+                first + (4 * upper + (3 + axis) % 4) * m,
             ];
             let nodes = (0..=n)
                 .filter_map(|h| {
@@ -1139,6 +1193,7 @@ fn diagonal_pair(
     m: usize,
     mut runs: [[Vec<usize>; 4]; 2],
     overlap: [usize; 2],
+    squeezed: bool,
 ) -> Option<Vec<[usize; 3]>> {
     let u = (points[1] - points[0]).normalize();
     let v = (points[3] - points[0]).normalize();
@@ -1175,6 +1230,21 @@ fn diagonal_pair(
         let side = |i: usize| &runs[h][(turn + i) % 4];
         let a = |i| rim(h, turn * m + i);
         for i in 0..4 {
+            if squeezed {
+                // A moving divider can pass arbitrarily close to one
+                // of the outer extrema. Bridge the exterior arcs up to
+                // the two supports reserved for the facing quadrant.
+                let half = m / 2;
+                let (lo, hi) = [
+                    (4 * m - half, 4 * m + half),
+                    (half, m),
+                    (2 * m, 2 * m + half),
+                    (2 * m + half, 4 * m - half),
+                ][i];
+                let arc: Vec<_> = (lo..=hi).map(a).collect();
+                tris.extend(bridge(points, side(i), &arc)?);
+                continue;
+            }
             for edge in side(i).windows(2) {
                 tris.push([edge[0], edge[1], a(i * m)]);
             }
@@ -1258,7 +1328,7 @@ fn circular_base(p: &[Point3]) -> Option<Vec<[usize; 3]>> {
             && delta.dot(axis).abs() > diameter(0).min(diameter(1)))
     {
         let runs = std::array::from_fn(|_| std::array::from_fn(|i| vec![i, (i + 1) % 4]));
-        if let Some(tris) = diagonal_pair(p, 4, m, runs, [1, 1]) {
+        if let Some(tris) = diagonal_pair(p, 4, m, runs, [1, 1], false) {
             return Some(tris);
         }
         // On a shared base a large disk may obscure an extremum of

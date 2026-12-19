@@ -1,4 +1,4 @@
-# Kernel development targets v1.46
+# Kernel development targets v1.47
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -83,6 +83,8 @@ and adds a study of the web between parallel through-holes.
 Version 1.46 records thin web motion and exact refusal of
 unresolved bore crossings. It defines the first joined opening
 protocol and an independent derivative conditioning check.
+Version 1.47 separates the shared shell and STEP checks from
+production admission of a joined opening.
 
 ## What counts as success
 
@@ -1023,6 +1025,26 @@ mm on every row. Run each in both tool orders with no resampling.
 Report geometry, motion, time and unsupported counts separately
 for each order. Use the same test set to investigate any failures
 and reserve new data before claiming independent generalization.
+
+
+#### Shared boundary experiment
+
+Test a constructor behind the opt-in Rust feature
+`joined-bore-study`. Keep the exact Boolean refusal active.
+Before using the reserved seed, evaluate the 116 existing
+programs in both drill orders, including 112 overlapping cuts,
+eight tangent contacts and 112 separated controls. Require
+a single reciprocal shell with one hole in each cap, Euler
+characteristic zero after subtracting the two inner loops,
+two reversed cylinder patches and no independent rim marker.
+Only construct a new boundary for transverse interior overlaps.
+Keep ordinary mesh diagnostics at both resolutions, with no
+open or overused edges, positive volume and less than 1%
+relative mass error. Check geometry and STEP against the
+joined opening protocol above. Keep mesh misses distinct
+from exchange failures. Measure the second cut and export
+separately. This stage cannot establish production or gradient
+coverage. Retain seed 364877 until the integrated candidate.
 
 
 ### Polygon extrusion and cap closure

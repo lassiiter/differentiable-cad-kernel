@@ -26,6 +26,7 @@ def inputs(path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("input", type=Path)
+    parser.add_argument("--expect-stable", action="store_true")
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
@@ -35,7 +36,10 @@ if __name__ == "__main__":
         try:
             p = model(r["x"], r["order"])
             ok = evaluate(r, r["guarded"], program=p, segments=r["segments"])
-            r["ok"] = ok and r["full_aligned"] != r["crossing"]
+            if args.expect_stable:
+                r["ok"] = ok and r["full_aligned"] and r["final_aligned"] and all(r["calls"]) and r["backtracks"] == 0
+            else:
+                r["ok"] = ok and r["full_aligned"] != r["crossing"]
         except Exception as exc:
             r.update(ok=False, error=repr(exc)[:360])
         report["rows"].append(r)

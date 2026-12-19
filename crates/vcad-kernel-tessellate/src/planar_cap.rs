@@ -42,6 +42,7 @@ pub(super) fn triangulate(
     let target = n + 2 * holes.len() - 2;
     let mut triangles = Vec::with_capacity(target);
     let mut front = [0u64; 64];
+    let mut used = [0u64; 64];
     let mut edges = Vec::new();
     let mut base = 0;
     let mut area = 0.;
@@ -83,7 +84,14 @@ pub(super) fn triangulate(
             })
         };
         let c = (0..n).find(|&c| {
-            if det(a, b, c) <= tol || front[c] & (1u64 << b) != 0 || front[a] & (1u64 << c) != 0 {
+            // A directed edge can belong to only one triangle. Reject
+            // reversed boundary edges as well as previously filled sides.
+            if det(a, b, c) <= tol
+                || front[c] & (1u64 << b) != 0
+                || front[a] & (1u64 << c) != 0
+                || used[b] & (1u64 << c) != 0
+                || used[c] & (1u64 << a) != 0
+            {
                 return false;
             }
             let empty = (0..n).all(|i| {
@@ -98,6 +106,7 @@ pub(super) fn triangulate(
             empty && (y - x).cross(z - x).dot(normal) > 0. && visible(b, c) && visible(c, a)
         })?;
         for (u, v) in [(a, b), (b, c), (c, a)] {
+            used[u] |= 1u64 << v;
             if front[u] & (1u64 << v) != 0 {
                 front[u] &= !(1u64 << v);
             } else {
@@ -109,4 +118,47 @@ pub(super) fn triangulate(
         covered += det(a, b, c);
     }
     (triangles.len() == target && (covered - area).abs() <= tol * n as f64).then_some(triangles)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn aligned_square_holes_use_each_cap_edge_once_up_to_the_word_limit() {
+        let outer = [(0., 0.), (64., 0.), (64., 6.), (0., 6.)];
+        for count in [1, 2, 5, 15, 16] {
+            let holes: Vec<_> = (0..count)
+                .map(|i| {
+                    let a = 1. + 4. * i as f64;
+                    vec![(a, 2.), (a, 4.), (a + 2., 4.), (a + 2., 2.)]
+                })
+                .collect();
+            let positions: Vec<_> = outer
+                .iter()
+                .chain(holes.iter().flatten())
+                .flat_map(|&(x, y)| [x as f32, y as f32, 0.])
+                .collect();
+            let tris = triangulate(&outer, &holes, &positions, Vec3::new(0., 0., 1.));
+            if count == 16 {
+                assert!(tris.is_none());
+                continue;
+            }
+            let mut edges = std::collections::BTreeSet::new();
+            let tris = tris.unwrap();
+            assert_eq!(tris.len(), 2 + 6 * count);
+            for t in tris {
+                for i in 0..3 {
+                    assert!(edges.insert((t[i], t[(i + 1) % 3])));
+                }
+            }
+            for j in 0..=count as u32 {
+                for i in 0..4 {
+                    let edge = (4 * j + i, 4 * j + (i + 1) % 4);
+                    assert!(edges.remove(&edge));
+                }
+            }
+            assert!(edges.iter().all(|&(a, b)| edges.contains(&(b, a))));
+        }
+    }
 }

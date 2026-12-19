@@ -670,16 +670,13 @@ pub fn tessellate_solid(brep: &BRepSolid, params: &TessellationParams) -> Triang
                     tessellate_face(&brep.topology, &brep.geometry, face_id, params)
                 });
 
-        // Match the display mesh on multi-opening graph blocks.
-        // The extra cap centroids are internal to the bottom plane
-        // and must never replace rim stations in a frozen capture.
-        if brep.topology.trimmed_patch.is_some() {
-            let face = &brep.topology.faces[face_id];
-            if face.inner_loops.len() > 1
-                && brep.geometry.surfaces[face.surface_index].surface_type() == SurfaceKind::Plane
-            {
-                refine_cap_interior(&mut face_mesh, params.circle_segments);
-            }
+        // Both ordinary entry points refine large cap triangles.
+        // A frozen capture retains only the moving boundary stations.
+        let face = &brep.topology.faces[face_id];
+        if face.inner_loops.len() > 1
+            && brep.geometry.surfaces[face.surface_index].surface_type() == SurfaceKind::Plane
+        {
+            refine_cap_interior(&mut face_mesh, params.circle_segments);
         }
 
         // Validate face mesh before merge
@@ -3723,6 +3720,9 @@ fn earcut_polygon_with_holes(
     }
 
     if let Some(tris) = trim_ring::cap(outer_2d, inner_2d).or_else(|| {
+        if inner_2d.is_empty() || mesh.num_vertices() > u64::BITS as usize {
+            return None;
+        }
         planar_cap::triangulate(outer_2d, inner_2d, &mesh.vertices, newell_normal(outer_3d))
     }) {
         for [a, b, c] in tris {

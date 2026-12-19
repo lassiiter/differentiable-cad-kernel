@@ -836,12 +836,11 @@ pub(super) fn opening_grid(
                     facing[h].extend_from_slice(&rim[a..=b]);
                     facing[h].push(row[r]);
                     tails
-                } else if web.is_some() {
-                    // Exterior strips of the same pair also have a fixed
-                    // order, even when opposite diagonals tie in length.
-                    ordered_bridge(&points, &row, &rim)?
                 } else {
-                    bridge(&points, &row, &rim)?
+                    // Use material order even when the facing stations
+                    // are staggered. A shortest diagonal can switch under
+                    // an infinitesimal edit with both triangles valid.
+                    ordered_bridge(&points, &row, &rim)?
                 };
                 for [a, b, c] in triangles {
                     let tri = if reversed { [a, c, b] } else { [a, b, c] };
@@ -1242,7 +1241,7 @@ fn diagonal_pair(
                     (2 * m + half, 4 * m - half),
                 ][i];
                 let arc: Vec<_> = (lo..=hi).map(a).collect();
-                tris.extend(bridge(points, side(i), &arc)?);
+                tris.extend(ordered_bridge(points, side(i), &arc)?);
                 continue;
             }
             for edge in side(i).windows(2) {

@@ -11,6 +11,7 @@ from check_bore_study import require
 from check_cross_correspondence import check
 from check_cross_drill import smooth_volume
 from probe_cross_drill_motion import slope, valid, analytical
+from probe_drill_tilt_limit import angles
 from probe_oblique_drill import cases as oblique
 from screen_cross_clearance import cases as placements, evaluate
 from validate_cross_motion import cases
@@ -28,7 +29,8 @@ def inspect(folder):
     spin = load("spin")
     independent = load("independent")
     inclined = load("oblique")
-    for group in (spin, independent, inclined):
+    tilt = load("tilt")
+    for group in (spin, independent, inclined, tilt):
         require(all(group[k] == ref[k] for k in ("revision", "extension")), "candidate provenance")
 
     errors = Counter()
@@ -54,6 +56,28 @@ def inspect(folder):
                 require(abs(q["mesh"]["signed_mm3"]/expected-1.) < .01
                         and abs(q["rate"]/row["slope"]-1.) < .01, conf)
     print("inclined drill refusals", dict(errors))
+
+    # Count the support misses separately even when export refuses
+    # to certify a sub-tolerance tilt. Keep the zero-angle control.
+    outcomes = Counter()
+    for angle, row in zip(angles(), tilt["rows"], strict=True):
+        require(row["radians"] == angle, row)
+        if "error" in row:
+            require(angle != 0 and "uncertified surface-surface intersection" in row["error"], row)
+            outcomes["refused"] += 1
+            continue
+        require(row["oriented"] and row["positive"] == row["negative"] == 88, row)
+        ok = max(row["stock_mm"], row["drill_mm"]) < 1e-8
+        outcomes["on supports" if ok else "off support"] += 1
+        written = "direct_bytes" in row
+        require(written == ("retained_bytes" in row), row)
+        if written:
+            require(ok and row["direct_bytes"] == row["retained_bytes"] > 0, row)
+            outcomes["both exports"] += 1
+        else:
+            require(angle != 0 and all("cannot verify transverse cylinder trim" in row[key]
+                                       for key in ("direct_error", "retained_error")), row)
+    print("near-perpendicular diagnostics", dict(outcomes))
 
     inputs = ((x, sign, n) for reserved in (False, True)
               for x, sign in cases(reserved) for n in (24, 48))

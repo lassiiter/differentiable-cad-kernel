@@ -1,4 +1,4 @@
-# Kernel development targets v1.66
+# Kernel development targets v1.67
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -123,6 +123,8 @@ Version 1.65 records [thin transverse drilling](results/cross-wall.md)
 and tracks correspondence and finite-difference error separately.
 Version 1.66 records [material correspondence](results/cross-correspondence.md)
 and defines tests of mesh slope and diagonal selection across placements.
+Version 1.67 records [stable diagonal selection](results/cross-diagonals.md)
+and defines the inclined through-drill protocol.
 
 ## What counts as success
 
@@ -1755,6 +1757,65 @@ the material coordinates carried by a capture. A changed set of
 indices still counts as a switch even if a transfer is available.
 Do not remove stock triangles from the volume derivative. Report
 sample count, memory and cost alongside geometry and gradients.
+
+[Round 67](results/cross-diagonals.md) removed all 48 layout
+changes at 6p. Keep all 96 edits, 12 extrapolated checks,
+the two resolutions of the 3.49 mm pure-spin test and the
+additional 128 placements with seed 821056 as regressions.
+The new spin test checks the entire mesh for motion away
+from the two trim seams.
+
+#### Inclined through-drills on round stock
+
+Use the [inclined baseline](results/cross-diagonals.md#inclined-drills)
+and [probe](../scripts/probe_oblique_drill.py). A 5 mm radius
+cylinder spans z = 0 to 16 mm. A 1.5 mm radius, 20 mm long
+tool has midpoint (0, y, 8) mm, axis ±(cos β, 0, sin β),
+and y in {0, 0.35, −2.5} mm. Test β in {0°, ±5°, ±30°}.
+The 24 nonzero inclinations currently refuse exact construction.
+Retain all six zero-angle controls. Both ends of the tool and
+the rim of the stock clear the intersection at these dimensions.
+
+1. Establish the two analytic intersection branches in the
+   stock and drill frames. Require both branches to close with
+   winding magnitude one about the tool. Check points on
+   both cylinders within 1e−8 mm, sampling error between
+   stations and the behavior as β tends to zero. Vary stock
+   and tool radius, tilt, offsets, direction and placement.
+   Exclude partial cuts and contact from any new full-span
+   shortcut. Include end clipping, cap clipping, grazing,
+   disjoint, parallel, nearly perpendicular and reversed
+   operand controls. Never treat a missing branch as a proof
+   of separation.
+2. For all 30 models require direct STEP and both retained
+   exports at 24 and 48 segments, shared oriented edges,
+   one valid OCCT solid, two complete trims, support within
+   1e−6 mm and relative volume error below 1e−8. Compare
+   with independent OCCT cuts and the transverse removed
+   volume divided by cos β. Require closed and consistently
+   oriented meshes, positive signed volume and relative
+   mesh volume error below 1%. Keep the full perpendicular
+   regression suite, including the four separated coarse
+   mesh misses, explicit.
+3. Require native analytical seeds for radius, axis tilt,
+   offset, seam spin, axial placement and a rigid transform.
+   Test fresh and replayed layouts and split normals to 1e−7,
+   position and normal contractions, velocities and independent
+   trim motion to 1e−6 at centered steps 5e−6 and 1e−6 in
+   parameter units. Require mesh radius and nonzero tilt
+   slopes within 1% of the integral derivative, with the
+   degree conversion explicit. For the zero tilt control,
+   verify the continuous derivative is zero and report the
+   absolute mesh residual. Separate discrete sampling changes
+   from derivative defects. Keep unsupported derivatives
+   explicit and record fallback counts.
+4. After the fixed cases, freeze the implementation and test
+   an independent range of fully spanning tools with both
+   axes in general poses. Publish a seed and ranges before
+   the run and keep all attempted results. Measure capture,
+   reverse, export cost, vertex counts and peak memory.
+   No parity claim follows from the fixed cylindrical cases.
+
 
 ### Polygon extrusion and cap closure
 

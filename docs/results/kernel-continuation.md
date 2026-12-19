@@ -3,38 +3,38 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.66 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.67 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 66](cross-correspondence.md) tested `9c095a2d` on
-`ef576dee`. All 960 signed wall edits and 64 scaled edits now
-match the fresh triangle layout and frozen replay. All 120 wall
-and 16 scaled extrapolated checks pass. The original raw velocity
-checks still pass only 72/240 and 0/32 respectively. Preserve the
-exact secant error analysis. An intermediate guide at `2420237f`
-missed the mesh slope criterion on two new placements. The final
-guide passed 128/128 and 128/128 on a separate confirmation set.
-Both sets now count as regression data. See the [manifest](cross-correspondence/suites.json),
-[commands](cross-correspondence.md#reproduction) and run
-`python scripts/check_cross_correspondence.py docs/results/cross-correspondence --placements`.
+[Round 67](cross-diagonals.md) tested `57c93780` and the first
+version `85de2358` on `b43f8974`. All 96 signed edits at the
+previous diagonal switch now keep the same layout, up from 48.
+All 12 extrapolations pass and 9/24 raw large-step stencils
+pass. The first subdivision version moved two extra interior
+vertices under spin on two meshes. Local refinement restored
+two moving seam points on 32/32. All three 128-placement slope
+and thickness screens pass. Preserve the [manifest](cross-diagonals/suites.json)
+and [reproduction commands](cross-diagonals.md#reproduction).
+Run `python scripts/check_cross_diagonals.py docs/results/cross-diagonals`.
 
 ## Next milestone
 
-1. [Diagonal transitions](../kernel-targets.md#diagonal-transitions-in-a-refined-strip).
-   Use `scripts/validate_cross_correspondence.py --transitions`.
-   At the new 6p decision, 48/96 signed edits change triangle
-   layout with unchanged B-rep signature. All replayed meshes
-   remain valid. Inspect the stock-wall contribution in
-   `scripts/screen_cross_clearance.py` and [cases 61 and 96](cross-correspondence.md#two-outlying-mesh-slopes).
-   Keep all stock triangles in the mesh derivative. Seek a
-   whole-level rule or material transfer and check every new
-   boundary for displaced switches. Keep genuine sampling
-   changes distinct. Exact contact and four coarse separated
-   mesh volume failures remain open.
+1. [Inclined through-drills](../kernel-targets.md#inclined-through-drills-on-round-stock).
+   Start with the [two-branch construction](cross-diagonals.md#proposed-frame-for-both-supports).
+   All 24 inclined cuts in `scripts/probe_oblique_drill.py`
+   refused construction, while OCCT built all of them. Check
+   `scripts/probe_drill_tilt_limit.py` first. The perpendicular
+   approximation in `ssi.rs` can produce a closed mesh off the
+   drill surface even when STEP rejects the same trim. Share a
+   frame between intersection and STEP. Verify the finite
+   spans, winding, support and material motion before widening
+   exact dispatch. Preserve the thin-wall, cap alignment and
+   spin controls. Exact contact and four coarse separated
+   mesh errors remain open.
 2. Keep the optional joined measurements and mesh slopes
    separate. The initial and reserved cohorts are regression
    data. Coarse slope bias, ordinary near-contact misses and
@@ -59,6 +59,10 @@ Both sets now count as regression data. See the [manifest](cross-correspondence/
    checks.
 
 ## Earlier results
+
+- [Round 66](cross-correspondence.md), code `9c095a2d`,
+  restored all 960 wall edits and 64 scaled edits. Half
+  of 96 additional edits still switched diagonals.
 
 - [Round 65](cross-wall.md), code `f26f882f`, restored the four
   refused through-drills and eight scaled STEP imports. All 180

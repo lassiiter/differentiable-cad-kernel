@@ -1,7 +1,8 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
-The [thin-wall edit study](cross-correspondence.md) matches all 960 original signed edits and 64 scaled edits. Both 128-case placement screens pass. At a newly tested diagonal choice, 48 of 96 edits change triangle indices despite retaining the B-rep signature.
+The [diagonal study](cross-diagonals.md) restores the layout on 96/96 signed edits, passes all 12 extrapolations and keeps both seam samples moving under spin without moving other nodes in 32/32 cases. All 384 placements pass the mesh slope and thickness limits. The next screen found 24 inclined cuts that dcad refuses and OCCT builds.
+The [thin-wall edit study](cross-correspondence.md) matches all 960 original signed edits and 64 scaled edits. Both 128-case placement screens pass. At that revision, 48 of 96 edits across a diagonal choice changed triangle indices despite retaining the B-rep signature.
 The [thin-wall study](cross-wall.md) restores all four refused transverse drills and passes 180/180 STEP routes in the sweep. At that revision, 40 of 960 signed edits changed layout or signature. All 120 smaller-step extrapolated checks pass.
 The [cap alignment study](cross-layout.md) stabilizes all 16 previously failing radius stencils. All 360 expanded STEP imports and 96 motion checks pass. At that revision four thin-wall configurations still refused construction.
 The [cross-drill motion study](cross-motion.md) passes all 88 comparable radius stencils and 512 combined gradient checks. At that revision sixteen stencils at exact cap alignment still changed layout or failed construction.

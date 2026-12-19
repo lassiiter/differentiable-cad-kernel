@@ -3,7 +3,7 @@
 Resume on `codex/kernel-development` based on `61c2fb0c`. Check the latest
 remote branch, local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.7 matrix](../kernel-targets.md) and the latest results. Keep all
+the [v1.8 matrix](../kernel-targets.md) and the latest results. Keep all
 checkpoints on the dedicated branch until the owner authorizes a merge.
 
 ## Verified work
@@ -50,27 +50,38 @@ checkpoints on the dedicated branch until the owner authorizes a merge.
   translations. Rust passed 1,136 tests with four ignored. Python
   passed 113 with five CUDA skips. All [25 rechecks](loft-sections/regressions.json)
   matched. [Reproduction commands](loft-sections.md#reproduce).
+- [Round 8](loft-motion.md), kernel `916ab007`, validation `e39a3e23`
+  and `85663681`. Stable line-profile lofts use analytical surface
+  motion. Smooth gradients improved from 27/36 to 36/36 with zero
+  probes, preserving three surface transitions and nine construction
+  refusals. All 8 development and 24 reserved shapes passed, including
+  edited STEP, velocities and split normals. Rust passed 1,138 tests
+  with four ignored. Python passed 118 with five skips. All 25 prior
+  reports and 75 section checks retained their expected outcomes.
+  See the [commands](loft-motion.md#reproduce)
+  and [regression record](loft-motion/regressions.json). Treat published
+  cases as seen. CUDA and nvdiffrast tests remain outstanding.
 
 ## Next milestone
 
-Remove unnecessary local parameter probes for smooth ruled lofts.
-[Motion failures](loft-sections.md#remaining-limitations) use upper
-vertices (rx−ky, kx+ry) and base area 24 mm². Reproduce with
-`python scripts/probe_loft_motion.py target/loft/probes.json`. The
-[48 calls](loft-sections/probes.json) include 39 successful base builds,
-six subsequent derivative errors and six inaccurate gradients. Separate
-the three k = 0, r = 2 calls where planar sides can become bilinear.
-Keep refusing the nine initial singular or numerically unresolved calls.
+Expose a differentiable freeform solid through Python and Rust.
+The [bicubic example](../../crates/vcad-kernel-step/examples/spline_exchange.rs)
+and [sensitivity tests](../../crates/vcad-kernel-diff/tests/rational.rs)
+currently replace a cube face directly. Start with a rectangular block
+under one bicubic Bézier height graph. Use a regular XY lattice and a
+constant boundary height H. Four interior control heights H + dᵢ
+support editing while keeping straight, shared boundary edges.
 
-1. Trace `dcad-core/src/seed.rs` and `seed/revolve.rs`, the sketch
-   frame normalization, winding, side corner ordering, cap motion and
-   fresh versus frozen tessellation. Preserve public compatibility.
-2. Freeze a new seed for height, pose, scale and twist derivatives
-   before implementation. Test all three probe sizes and both signs.
-   Require zero local probes for supported smooth cases, absolute volume
-   gradient error below 1e-6 on all 36 smooth calls, and validation of
-   split normals and vertex motion against fresh and frozen differences.
-   Reject undefined changes explicitly. Preserve the collapse guard.
-3. Check STEP after edits, regression suites and multi-parameter cost.
-   Subsequent priorities include general curved cuts, freeform authoring,
-   composed histories and recovery with multiple unknown dimensions.
+1. Audit public model authoring, native program validation, spline
+   capture and replay, STEP and analytical seeds. Reproduce the current
+   gap. Freeze a separate seed, dimensions, pose, error thresholds and
+   performance cases before implementation. Require positive thickness.
+2. Verify V = XY(H + Σdᵢ/16) and dV/ddᵢ = XY/16. Check convergence
+   under refinement, normals and motion against independent differences,
+   analytical pullbacks, a valid edited STEP solid, volume and centroid.
+   Reject unsupported edits explicitly. Follow the v1.8 matrix.
+3. Keep the prior regression commands and extension hashes. Use
+   `scripts/verify_kernel_rechecks.py` to check compact report hashes.
+   Later priorities include general trimmed surfaces and curved cuts,
+   deep feature histories and multi-parameter recovery. General parity
+   and comparisons with proprietary kernels remain unverified.

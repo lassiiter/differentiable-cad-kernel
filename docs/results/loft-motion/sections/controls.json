@@ -1,0 +1,217 @@
+{
+  "revision": "916ab007032ecae9cdf156e83744eb51bd6e867b",
+  "sha256": "f0b2bb9cc921d56fb5645e707a93e1d7acfdcea6d4de413eea92db8fcddfbd26",
+  "occt": "7.9.3.1.1",
+  "rows": [
+    {
+      "case": "aligned",
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "scale": 0.25,
+      "middle_mm2": 1.5,
+      "regular": true,
+      "ok": true,
+      "expected_mm3": 3.75,
+      "expected_dh": 1.5,
+      "mesh_mm3": 3.75,
+      "dh": 1.5,
+      "step_valid": true,
+      "solids": 1,
+      "step_mm3": 3.75
+    },
+    {
+      "case": "quarter",
+      "order": [
+        1,
+        2,
+        3,
+        0
+      ],
+      "scale": 0.25,
+      "middle_mm2": 0.75,
+      "regular": true,
+      "ok": true,
+      "expected_mm3": 2.5,
+      "expected_dh": 1.0,
+      "mesh_mm3": 2.5000000000000004,
+      "dh": 1.0,
+      "step_valid": true,
+      "solids": 1,
+      "step_mm3": 2.499999999999999
+    },
+    {
+      "case": "reversed",
+      "order": [
+        0,
+        3,
+        2,
+        1
+      ],
+      "scale": 0.25,
+      "middle_mm2": 0.0,
+      "regular": false,
+      "ok": true,
+      "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles",
+      "export_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+    },
+    {
+      "case": "half",
+      "order": [
+        2,
+        3,
+        0,
+        1
+      ],
+      "scale": 0.25,
+      "middle_mm2": 0.0,
+      "regular": false,
+      "ok": true,
+      "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles",
+      "export_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+    },
+    {
+      "case": "aligned",
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "scale": 1.0,
+      "middle_mm2": 24.0,
+      "regular": true,
+      "ok": true,
+      "expected_mm3": 240.0,
+      "expected_dh": 24.0,
+      "mesh_mm3": 240.0,
+      "dh": 24.0,
+      "step_valid": true,
+      "solids": 1,
+      "step_mm3": 240.0
+    },
+    {
+      "case": "quarter",
+      "order": [
+        1,
+        2,
+        3,
+        0
+      ],
+      "scale": 1.0,
+      "middle_mm2": 12.0,
+      "regular": true,
+      "ok": true,
+      "expected_mm3": 160.0,
+      "expected_dh": 16.0,
+      "mesh_mm3": 160.00000000000003,
+      "dh": 16.0,
+      "step_valid": true,
+      "solids": 1,
+      "step_mm3": 159.99999999999997
+    },
+    {
+      "case": "reversed",
+      "order": [
+        0,
+        3,
+        2,
+        1
+      ],
+      "scale": 1.0,
+      "middle_mm2": 0.0,
+      "regular": false,
+      "ok": true,
+      "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles",
+      "export_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+    },
+    {
+      "case": "half",
+      "order": [
+        2,
+        3,
+        0,
+        1
+      ],
+      "scale": 1.0,
+      "middle_mm2": 0.0,
+      "regular": false,
+      "ok": true,
+      "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles",
+      "export_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+    },
+    {
+      "case": "aligned",
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "scale": 10.0,
+      "middle_mm2": 2400.0,
+      "regular": true,
+      "ok": true,
+      "expected_mm3": 240000.0,
+      "expected_dh": 2400.0,
+      "mesh_mm3": 240000.0,
+      "dh": 2400.0,
+      "step_valid": true,
+      "solids": 1,
+      "step_mm3": 239999.99999999994
+    },
+    {
+      "case": "quarter",
+      "order": [
+        1,
+        2,
+        3,
+        0
+      ],
+      "scale": 10.0,
+      "middle_mm2": 1200.0,
+      "regular": true,
+      "ok": true,
+      "expected_mm3": 160000.0,
+      "expected_dh": 1600.0,
+      "mesh_mm3": 160000.0,
+      "dh": 1600.0,
+      "step_valid": true,
+      "solids": 1,
+      "step_mm3": 160000.00000000003
+    },
+    {
+      "case": "reversed",
+      "order": [
+        0,
+        3,
+        2,
+        1
+      ],
+      "scale": 10.0,
+      "middle_mm2": 0.0,
+      "regular": false,
+      "ok": true,
+      "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles",
+      "export_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+    },
+    {
+      "case": "half",
+      "order": [
+        2,
+        3,
+        0,
+        1
+      ],
+      "scale": 10.0,
+      "middle_mm2": 0.0,
+      "regular": false,
+      "ok": true,
+      "build_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles",
+      "export_error": "CAD build failed: node 0 loft: invalid profile at index 1: ruled loft from profile 0: section collapses or reverses winding between profiles"
+    }
+  ]
+}

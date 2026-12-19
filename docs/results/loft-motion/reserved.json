@@ -1,0 +1,1424 @@
+{
+  "revision": "916ab007032ecae9cdf156e83744eb51bd6e867b",
+  "sha256": "f0b2bb9cc921d56fb5645e707a93e1d7acfdcea6d4de413eea92db8fcddfbd26",
+  "occt": "7.9.3.1.1",
+  "reserved": true,
+  "rows": [
+    {
+      "id": 0,
+      "x": [
+        2.0587942263589545,
+        1.1713671414590476,
+        12.743807751745045,
+        -0.093372023415772,
+        1.854282091509745,
+        19.540943340228466,
+        34.027441553594684
+      ],
+      "clockwise": false,
+      "ok": true,
+      "edited_step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16,
+        "bounds_mm": 3.552713678800501e-15
+      },
+      "volume": [
+        {
+          "probe": 0.0001,
+          "value_abs": 1.1368683772161603e-13,
+          "grad_abs": 2.842170943040401e-14
+        },
+        {
+          "probe": 1e-08,
+          "value_abs": 1.1368683772161603e-13,
+          "grad_abs": 2.842170943040401e-14
+        },
+        {
+          "probe": 1e-06,
+          "value_abs": 1.1368683772161603e-13,
+          "grad_abs": 2.842170943040401e-14
+        }
+      ],
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 3.008755189437551e-10,
+          "frozen_position": 2.6645352591003757e-10,
+          "frozen_normal": 2.7755575615628914e-11,
+          "reverse_position": 8.059899969659057e-12,
+          "reverse_normal": 5.975515221523509e-13,
+          "reverse_frozen_position": 7.0407499275226826e-12,
+          "reverse_frozen_normal": 1.0310407042024572e-12
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 7.092821987294412e-10,
+          "frozen_position": 7.105427357601002e-10,
+          "frozen_normal": 7.771561172376096e-11,
+          "reverse_position": 1.7336583557625573e-11,
+          "reverse_normal": 1.16997646922197e-12,
+          "reverse_frozen_position": 8.659295502866371e-12,
+          "reverse_frozen_normal": 1.5115998730497182e-12
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "x": [
+        -1.0479322452831694,
+        1.0213989492967483,
+        9.714703976817807,
+        -3.141516718720073,
+        -3.5103446358469794,
+        41.18173657824583,
+        6.638648544358134
+      ],
+      "clockwise": true,
+      "ok": true,
+      "edited_step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 8.881784197001252e-16,
+        "bounds_mm": 5.329070518200751e-15
+      },
+      "volume": [
+        {
+          "probe": 0.0001,
+          "value_abs": 5.684341886080802e-14,
+          "grad_abs": 1.4210854715202004e-14
+        },
+        {
+          "probe": 1e-08,
+          "value_abs": 5.684341886080802e-14,
+          "grad_abs": 1.4210854715202004e-14
+        },
+        {
+          "probe": 1e-06,
+          "value_abs": 5.684341886080802e-14,
+          "grad_abs": 1.4210854715202004e-14
+        }
+      ],
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 3.041862317587629e-10,
+          "frozen_position": 2.6645352591003757e-10,
+          "frozen_normal": 1.27675647831893e-10,
+          "reverse_position": 6.353061306196839e-12,
+          "reverse_normal": 1.3953317667958487e-12,
+          "reverse_frozen_position": 4.301309308729628e-12,
+          "reverse_frozen_normal": 1.2123184400802955e-12
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 4.936442157821297e-10,
+          "frozen_position": 5.329070518200751e-10,
+          "frozen_normal": 2.55351295663786e-10,
+          "reverse_position": 1.1034978486534897e-11,
+          "reverse_normal": 5.080907916621413e-12,
+          "reverse_frozen_position": 6.123122842094375e-12,
+          "reverse_frozen_normal": 1.8191677548032303e-12
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "x": [
+        1.0769669609074768,
+        -1.3332456580730712,
+        6.110827926883598,
+        -3.613870479682526,
+        -2.5179216627616574,
+        -22.795495707273545,
+        36.52024439122988
+      ],
+      "clockwise": false,
+      "ok": true,
+      "edited_step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16,
+        "bounds_mm": 1.7763568394002505e-15
+      },
+      "volume": [
+        {
+          "probe": 0.0001,
+          "value_abs": 5.684341886080802e-14,
+          "grad_abs": 2.842170943040401e-14
+        },
+        {
+          "probe": 1e-08,
+          "value_abs": 5.684341886080802e-14,
+          "grad_abs": 2.842170943040401e-14
+        },
+        {
+          "probe": 1e-06,
+          "value_abs": 5.684341886080802e-14,
+          "grad_abs": 2.842170943040401e-14
+        }
+      ],
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 2.805893017931993e-10,
+          "frozen_position": 2.6645352591003757e-10,
+          "frozen_normal": 4.9960036108132044e-11,
+          "reverse_position": 3.868915604554601e-12,
+          "reverse_normal": 9.827004661400185e-13,
+          "reverse_frozen_position": 2.7960481152611294e-12,
+          "reverse_frozen_normal": 6.827073628645763e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 6.221972936870657e-10,
+          "frozen_position": 5.329070518200751e-10,
+          "frozen_normal": 7.771561172376096e-11,
+          "reverse_position": 1.296584367649345e-11,
+          "reverse_normal": 2.035717081017019e-12,
+          "reverse_frozen_position": 9.602367512240306e-12,
+          "reverse_frozen_normal": 1.6066245556167758e-12
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "x": [
+        -1.91924284269273,
+        -1.0731046014420762,
+        16.734910186050556,
+        1.284597880365049,
+        2.1984666498785312,
+        37.40237990677606,
+        -53.86162367127576
+      ],
+      "clockwise": false,
+      "ok": true,
+      "edited_step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16,
+        "bounds_mm": 7.105427357601002e-15
+      },
+      "volume": [
+        {
+          "probe": 0.0001,
+          "value_abs": 2.2737367544323206e-13,
+          "grad_abs": 2.2737367544323206e-13
+        },
+        {
+          "probe": 1e-08,
+          "value_abs": 2.2737367544323206e-13,
+          "grad_abs": 2.2737367544323206e-13
+        },
+        {
+          "probe": 1e-06,
+          "value_abs": 2.2737367544323206e-13,
+          "grad_abs": 2.2737367544323206e-13
+        }
+      ],
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 4.086723737195541e-10,
+          "frozen_position": 3.552713678800501e-10,
+          "frozen_normal": 1.1657341758564144e-10,
+          "reverse_position": 4.243341789056387e-12,
+          "reverse_normal": 1.7980653858190587e-12,
+          "reverse_frozen_position": 4.67201624609892e-12,
+          "reverse_frozen_normal": 1.696832019511263e-12
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 7.725520778656403e-10,
+          "frozen_position": 7.105427357601002e-10,
+          "frozen_normal": 1.942890293094024e-10,
+          "reverse_position": 1.980841879412054e-11,
+          "reverse_normal": 4.599493041209518e-12,
+          "reverse_frozen_position": 1.7754298031746885e-11,
+          "reverse_frozen_normal": 4.819451099053601e-12
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "x": [
+        0.7173415358635693,
+        0.20435667595058588,
+        -8.255752482614577,
+        2.5946631209595408,
+        0.9013767253546519,
+        -31.166007335363723,
+        7.6406043515235496
+      ],
+      "clockwise": true,
+      "ok": true,
+      "edited_step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16,
+        "bounds_mm": 8.881784197001252e-16
+      },
+      "volume": [
+        {
+          "probe": 0.0001,
+          "value_abs": 0.0,
+          "grad_abs": 3.197442310920451e-14
+        },
+        {
+          "probe": 1e-08,
+          "value_abs": 0.0,
+          "grad_abs": 3.197442310920451e-14
+        },
+        {
+          "probe": 1e-06,
+          "value_abs": 0.0,
+          "grad_abs": 3.197442310920451e-14
+        }
+      ],
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 2.006818045074965e-10,
+          "frozen_position": 1.7763568394002505e-10,
+          "frozen_normal": 2.220446049250313e-11,
+          "reverse_position": 4.339987137030876e-12,
+          "reverse_normal": 8.25964296957693e-13,
+          "reverse_frozen_position": 2.506085616804654e-12,
+          "reverse_frozen_normal": 1.1110973252570489e-12
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 5.876676090199595e-10,
+          "frozen_position": 7.105427357601002e-10,
+          "frozen_normal": 4.9960036108132044e-11,
+          "reverse_position": 7.736145057890553e-12,
+          "reverse_normal": 9.9323999545875e-13,
+          "reverse_frozen_position": 7.739808793871816e-12,
+          "reverse_frozen_normal": 1.6879809724458517e-12
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "x": [
+        -1.9194199563813679,
+        0.9236734932919252,
+        -15.575712630175223,
+        3.714159562896648,
+        3.8518075347741476,
+        7.179248531452089,
+        -43.53873661303825
+      ],
+      "clockwise": false,
+      "ok": true,
+      "edited_step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 0.0,
+        "bounds_mm": 3.552713678800501e-15
+      },
+      "volume": [
+        {
+          "probe": 0.0001,
+          "value_abs": 1.7053025658242404e-13,
+          "grad_abs": 5.684341886080802e-14
+        },
+        {
+          "probe": 1e-08,
+          "value_abs": 1.7053025658242404e-13,
+          "grad_abs": 5.684341886080802e-14
+        },
+        {
+          "probe": 1e-06,
+          "value_abs": 1.7053025658242404e-13,
+          "grad_abs": 5.684341886080802e-14
+        }
+      ],
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 4.2130432476028545e-10,
+          "frozen_position": 3.552713678800501e-10,
+          "frozen_normal": 1.2906342661267445e-10,
+          "reverse_position": 9.483878959937186e-12,
+          "reverse_normal": 1.23874033860355e-12,
+          "reverse_frozen_position": 7.839645599361234e-12,
+          "reverse_frozen_normal": 1.5670532363051826e-12
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 1.3867860193528259e-09,
+          "frozen_position": 1.0658141036401503e-09,
+          "frozen_normal": 2.489328188026718e-10,
+          "reverse_position": 2.258424003365178e-11,
+          "reverse_normal": 2.904749357712788e-12,
+          "reverse_frozen_position": 1.850392061797379e-11,
+          "reverse_frozen_normal": 3.4735883874120743e-12
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "x": [
+        2.366245401658611,
+        -1.0488392508158062,
+        -6.384031246979843,
+        3.3246480355730164,
+        3.667176480359446,
+        -30.164056989073657,
+        44.776653345679065
+      ],
+      "clockwise": false,
+      "ok": true,
+      "edited_step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16,
+        "bounds_mm": 5.329070518200751e-15
+      },
+      "volume": [
+        {
+          "probe": 0.0001,
+          "value_abs": 2.2737367544323206e-13,
+          "grad_abs": 9.947598300641403e-14
+        },
+        {
+          "probe": 1e-08,
+          "value_abs": 2.2737367544323206e-13,
+          "grad_abs": 9.947598300641403e-14
+        },
+        {
+          "probe": 1e-06,
+          "value_abs": 2.2737367544323206e-13,
+          "grad_abs": 9.947598300641403e-14
+        }
+      ],
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 3.737453471708285e-10,
+          "frozen_position": 3.552713678800501e-10,
+          "frozen_normal": 4.0245584642661925e-11,
+          "reverse_position": 7.832233125948385e-12,
+          "reverse_normal": 3.801294402947658e-13,
+          "reverse_frozen_position": 4.800426549322889e-12,
+          "reverse_frozen_normal": 8.341125370698449e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 6.551070796945169e-10,
+          "frozen_position": 7.105427357601002e-10,
+          "frozen_normal": 6.245004513516506e-11,
+          "reverse_position": 1.7139429632495595e-11,
+          "reverse_normal": 9.615416102226604e-13,
+          "reverse_frozen_position": 1.456759365914273e-11,
+          "reverse_frozen_normal": 2.336558491177268e-12
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "x": [
+        -0.5118580698634871,
+        -0.23079659628404628,
+        -5.307443474767538,
+        -3.9105931067722377,
+        2.794880869546488,
+        -20.02069150168478,
+        -24.02813631843334
+      ],
+      "clockwise": true,
+      "ok": true,
+      "edited_step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 3.3306690738754696e-16,
+        "bounds_mm": 4.440892098500626e-16
+      },
+      "volume": [
+        {
+          "probe": 0.0001,
+          "value_abs": 1.4210854715202004e-14,
+          "grad_abs": 1.0658141036401503e-14
+        },
+        {
+          "probe": 1e-08,
+          "value_abs": 1.4210854715202004e-14,
+          "grad_abs": 1.0658141036401503e-14
+        },
+        {
+          "probe": 1e-06,
+          "value_abs": 1.4210854715202004e-14,
+          "grad_abs": 1.0658141036401503e-14
+        }
+      ],
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 1.9334067680176759e-10,
+          "frozen_position": 1.7763568394002505e-10,
+          "frozen_normal": 3.002806336915853e-10,
+          "reverse_position": 3.7853609136107025e-12,
+          "reverse_normal": 5.758467314098681e-11,
+          "reverse_frozen_position": 2.1743995493039847e-12,
+          "reverse_frozen_normal": 5.525357948954479e-11
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 2.880747064504252e-10,
+          "frozen_position": 3.552713678800501e-10,
+          "frozen_normal": 9.575673587391975e-10,
+          "reverse_position": 8.010227897647937e-12,
+          "reverse_normal": 1.485278566804027e-11,
+          "reverse_frozen_position": 5.204428901728342e-12,
+          "reverse_frozen_normal": 1.1674161637387215e-11
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "x": [
+        1.6264845981658858,
+        1.049334298847669,
+        19.260733981854074,
+        -1.8592317302075658,
+        0.5404830164450489,
+        -18.78475065409703,
+        56.78165788523329
+      ],
+      "clockwise": false,
+      "ok": true,
+      "edited_step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 3.3306690738754696e-16,
+        "bounds_mm": 3.552713678800501e-15
+      },
+      "volume": [
+        {
+          "probe": 0.0001,
+          "value_abs": 1.1368683772161603e-13,
+          "grad_abs": 2.2737367544323206e-13
+        },
+        {
+          "probe": 1e-08,
+          "value_abs": 1.1368683772161603e-13,
+          "grad_abs": 2.2737367544323206e-13
+        },
+        {
+          "probe": 1e-06,
+          "value_abs": 1.1368683772161603e-13,
+          "grad_abs": 2.2737367544323206e-13
+        }
+      ],
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 7.281026059846596e-10,
+          "frozen_position": 5.329070518200751e-10,
+          "frozen_normal": 2.7755575615628914e-11,
+          "reverse_position": 6.87008089306218e-12,
+          "reverse_normal": 1.0223798261980999e-12,
+          "reverse_frozen_position": 6.519451645203844e-12,
+          "reverse_frozen_normal": 1.3934683214169435e-12
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 9.164776992864887e-10,
+          "frozen_position": 7.105427357601002e-10,
+          "frozen_normal": 6.661338147750939e-11,
+          "reverse_position": 1.1863621196539498e-11,
+          "reverse_normal": 2.9082727979329315e-12,
+          "reverse_frozen_position": 1.6297623840755282e-11,
+          "reverse_frozen_normal": 2.0329311151146e-12
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "x": [
+        -2.159272543852153,
+        0.9756729627165696,
+        18.766887851838966,
+        1.8984943381773602,
+        3.63591789033347,
+        40.59771544506627,
+        -46.69985840534567
+      ],
+      "clockwise": false,
+      "ok": true,
+      "edited_step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 4.440892098500626e-16,
+        "bounds_mm": 3.552713678800501e-15
+      },
+      "volume": [
+        {
+          "probe": 0.0001,
+          "value_abs": 3.410605131648481e-13,
+          "grad_abs": 1.1368683772161603e-13
+        },
+        {
+          "probe": 1e-08,
+          "value_abs": 3.410605131648481e-13,
+          "grad_abs": 1.1368683772161603e-13
+        },
+        {
+          "probe": 1e-06,
+          "value_abs": 3.410605131648481e-13,
+          "grad_abs": 1.1368683772161603e-13
+        }
+      ],
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 4.940461373337257e-10,
+          "frozen_position": 3.552713678800501e-10,
+          "frozen_normal": 1.4432899320127035e-10,
+          "reverse_position": 1.0170801700848386e-11,
+          "reverse_normal": 2.780359276144395e-12,
+          "reverse_frozen_position": 1.1978477237883922e-11,
+          "reverse_frozen_normal": 1.5049211876672075e-12
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 1.1437802927005691e-09,
+          "frozen_position": 1.4210854715202004e-09,
+          "frozen_normal": 1.9984014443252818e-10,
+          "reverse_position": 2.886716560235314e-11,
+          "reverse_normal": 4.45685757180167e-12,
+          "reverse_frozen_position": 2.296834944459647e-11,
+          "reverse_frozen_normal": 2.9317295119346554e-12
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "x": [
+        2.3560167495778273,
+        -0.5215160068522791,
+        15.872552011707402,
+        1.432092177236692,
+        3.463183955729331,
+        7.307967842919837,
+        63.17061107340504
+      ],
+      "clockwise": true,
+      "ok": true,
+      "edited_step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 0.0,
+        "bounds_mm": 5.329070518200751e-15
+      },
+      "volume": [
+        {
+          "probe": 0.0001,
+          "value_abs": 2.2737367544323206e-13,
+          "grad_abs": 1.4210854715202004e-13
+        },
+        {
+          "probe": 1e-08,
+          "value_abs": 2.2737367544323206e-13,
+          "grad_abs": 1.4210854715202004e-13
+        },
+        {
+          "probe": 1e-06,
+          "value_abs": 2.2737367544323206e-13,
+          "grad_abs": 1.4210854715202004e-13
+        }
+      ],
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 4.0100189835357014e-10,
+          "frozen_position": 3.552713678800501e-10,
+          "frozen_normal": 2.220446049250313e-11,
+          "reverse_position": 1.0098347505427263e-11,
+          "reverse_normal": 9.412045795520463e-13,
+          "reverse_frozen_position": 7.903098314665513e-12,
+          "reverse_frozen_normal": 8.496959646303592e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 9.74840985712433e-10,
+          "frozen_position": 1.0658141036401503e-09,
+          "frozen_normal": 5.551115123125783e-11,
+          "reverse_position": 2.6079076398399792e-11,
+          "reverse_normal": 1.5210804621065832e-12,
+          "reverse_frozen_position": 6.455069118116441e-12,
+          "reverse_frozen_normal": 1.7785698044545106e-12
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "x": [
+        -2.3796627948246263,
+        -1.1855020109732013,
+        10.390233101986398,
+        3.12335344344692,
+        -3.6087028542681105,
+        -41.765293875311606,
+        1.3927950263086046
+      ],
+      "clockwise": false,
+      "ok": true,
+      "edited_step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16,
+        "bounds_mm": 3.552713678800501e-15
+      },
+      "volume": [
+        {
+          "probe": 0.0001,
+          "value_abs": 5.684341886080802e-14,
+          "grad_abs": 5.684341886080802e-14
+        },
+        {
+          "probe": 1e-08,
+          "value_abs": 5.684341886080802e-14,
+          "grad_abs": 5.684341886080802e-14
+        },
+        {
+          "probe": 1e-06,
+          "value_abs": 5.684341886080802e-14,
+          "grad_abs": 5.684341886080802e-14
+        }
+      ],
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 3.506146865894788e-10,
+          "frozen_position": 2.6645352591003757e-10,
+          "frozen_normal": 1.4710455076283324e-10,
+          "reverse_position": 5.246724929519608e-12,
+          "reverse_normal": 1.4671427050680363e-12,
+          "reverse_frozen_position": 4.971582173718403e-12,
+          "reverse_frozen_normal": 1.0628017563241166e-12
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 6.689971909779047e-10,
+          "frozen_position": 5.329070518200751e-10,
+          "frozen_normal": 3.275157922644212e-10,
+          "reverse_position": 1.2730823339968111e-11,
+          "reverse_normal": 4.191509552636807e-12,
+          "reverse_frozen_position": 1.749999450906259e-11,
+          "reverse_frozen_normal": 3.2658420238973473e-12
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "x": [
+        1.6023448475632813,
+        1.3536176574668874,
+        -7.647001483100672,
+        -3.072625600383571,
+        -3.298185052856665,
+        -58.367766429709654,
+        -52.70892693309167
+      ],
+      "clockwise": false,
+      "ok": true,
+      "edited_step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16,
+        "bounds_mm": 8.881784197001252e-16
+      },
+      "volume": [
+        {
+          "probe": 0.0001,
+          "value_abs": 5.684341886080802e-14,
+          "grad_abs": 5.684341886080802e-14
+        },
+        {
+          "probe": 1e-08,
+          "value_abs": 5.684341886080802e-14,
+          "grad_abs": 5.684341886080802e-14
+        },
+        {
+          "probe": 1e-06,
+          "value_abs": 5.684341886080802e-14,
+          "grad_abs": 5.684341886080802e-14
+        }
+      ],
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 3.694955452715476e-10,
+          "frozen_position": 3.552713678800501e-10,
+          "frozen_normal": 2.914335439641036e-11,
+          "reverse_position": 9.640014481115955e-12,
+          "reverse_normal": 9.502216721801737e-13,
+          "reverse_frozen_position": 4.380495965961018e-12,
+          "reverse_frozen_normal": 9.155621139705916e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 8.290879094374759e-10,
+          "frozen_position": 8.881784197001252e-10,
+          "frozen_normal": 4.9960036108132044e-11,
+          "reverse_position": 1.4191897657056529e-11,
+          "reverse_normal": 2.1644171914816934e-12,
+          "reverse_frozen_position": 8.826390139604623e-12,
+          "reverse_frozen_normal": 1.1008971512183052e-12
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "x": [
+        -2.1871249330361713,
+        1.0349299955629425,
+        -15.907024726157744,
+        -3.294487680958005,
+        3.7517631958067774,
+        36.33665862173997,
+        -10.557655772008651
+      ],
+      "clockwise": true,
+      "ok": true,
+      "edited_step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 7.771561172376096e-16,
+        "bounds_mm": 3.552713678800501e-15
+      },
+      "volume": [
+        {
+          "probe": 0.0001,
+          "value_abs": 2.2737367544323206e-13,
+          "grad_abs": 1.7053025658242404e-13
+        },
+        {
+          "probe": 1e-08,
+          "value_abs": 2.2737367544323206e-13,
+          "grad_abs": 1.7053025658242404e-13
+        },
+        {
+          "probe": 1e-06,
+          "value_abs": 2.2737367544323206e-13,
+          "grad_abs": 1.7053025658242404e-13
+        }
+      ],
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 4.5461293063375763e-10,
+          "frozen_position": 5.329070518200751e-10,
+          "frozen_normal": 1.4432899320127035e-10,
+          "reverse_position": 1.1206605088354138e-11,
+          "reverse_normal": 2.4005051418862777e-12,
+          "reverse_frozen_position": 7.320269390653777e-12,
+          "reverse_frozen_normal": 1.936922952756881e-12
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 9.502055808852106e-10,
+          "frozen_position": 7.105427357601002e-10,
+          "frozen_normal": 2.3522850334245504e-10,
+          "reverse_position": 2.06384076495425e-11,
+          "reverse_normal": 4.998306239387129e-12,
+          "reverse_frozen_position": 1.92514199026661e-11,
+          "reverse_frozen_normal": 3.307199783128545e-12
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "x": [
+        0.7160205617079485,
+        -0.4593940978448616,
+        -5.974404150816785,
+        -0.4495917032961305,
+        -2.4294916133040783,
+        34.172599654637025,
+        63.76464833246621
+      ],
+      "clockwise": false,
+      "ok": true,
+      "edited_step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16,
+        "bounds_mm": 4.440892098500626e-16
+      },
+      "volume": [
+        {
+          "probe": 0.0001,
+          "value_abs": 1.4210854715202004e-14,
+          "grad_abs": 1.4210854715202004e-14
+        },
+        {
+          "probe": 1e-08,
+          "value_abs": 1.4210854715202004e-14,
+          "grad_abs": 1.4210854715202004e-14
+        },
+        {
+          "probe": 1e-06,
+          "value_abs": 1.4210854715202004e-14,
+          "grad_abs": 1.4210854715202004e-14
+        }
+      ],
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 2.058280212935415e-10,
+          "frozen_position": 1.7763568394002505e-10,
+          "frozen_normal": 3.885780586188048e-11,
+          "reverse_position": 4.810849635328296e-12,
+          "reverse_normal": 1.0987457688474422e-12,
+          "reverse_frozen_position": 2.762706730052855e-12,
+          "reverse_frozen_normal": 1.2452816555708068e-12
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 3.6075142872959987e-10,
+          "frozen_position": 2.6645352591003757e-10,
+          "frozen_normal": 6.661338147750939e-11,
+          "reverse_position": 3.412229700183733e-12,
+          "reverse_normal": 1.9483243143825213e-12,
+          "reverse_frozen_position": 5.848974082844904e-12,
+          "reverse_frozen_normal": 1.5171487113482818e-12
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "x": [
+        -1.9312705591358408,
+        -1.2219749041353893,
+        -8.983528548865403,
+        -3.910970353961015,
+        -2.7179966163473157,
+        -55.146062693981115,
+        -19.411461556762426
+      ],
+      "clockwise": false,
+      "ok": true,
+      "edited_step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 0.0,
+        "bounds_mm": 1.7763568394002505e-15
+      },
+      "volume": [
+        {
+          "probe": 0.0001,
+          "value_abs": 5.684341886080802e-14,
+          "grad_abs": 8.881784197001252e-15
+        },
+        {
+          "probe": 1e-08,
+          "value_abs": 5.684341886080802e-14,
+          "grad_abs": 8.881784197001252e-15
+        },
+        {
+          "probe": 1e-06,
+          "value_abs": 5.684341886080802e-14,
+          "grad_abs": 8.881784197001252e-15
+        }
+      ],
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 3.702955789219864e-10,
+          "frozen_position": 3.552713678800501e-10,
+          "frozen_normal": 1.915134717478395e-10,
+          "reverse_position": 7.69637869060813e-12,
+          "reverse_normal": 2.1986662707487725e-12,
+          "reverse_frozen_position": 4.551130305952e-12,
+          "reverse_frozen_normal": 2.1730065663527753e-12
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 7.206223395783695e-10,
+          "frozen_position": 7.105427357601002e-10,
+          "frozen_normal": 4.0523140398818214e-10,
+          "reverse_position": 1.2677268956817755e-11,
+          "reverse_normal": 3.7916916785160626e-12,
+          "reverse_frozen_position": 9.374806486661669e-12,
+          "reverse_frozen_normal": 3.3222038401531373e-12
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "x": [
+        1.8252527053803873,
+        1.0687374519695296,
+        7.877890399517218,
+        2.8738804444494557,
+        -2.3601730510826755,
+        60.77933719535278,
+        36.811258967571405
+      ],
+      "clockwise": true,
+      "ok": true,
+      "edited_step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16,
+        "bounds_mm": 1.7763568394002505e-15
+      },
+      "volume": [
+        {
+          "probe": 0.0001,
+          "value_abs": 1.7053025658242404e-13,
+          "grad_abs": 2.842170943040401e-14
+        },
+        {
+          "probe": 1e-08,
+          "value_abs": 1.7053025658242404e-13,
+          "grad_abs": 2.842170943040401e-14
+        },
+        {
+          "probe": 1e-06,
+          "value_abs": 1.7053025658242404e-13,
+          "grad_abs": 2.842170943040401e-14
+        }
+      ],
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 2.654388236988936e-10,
+          "frozen_position": 2.6645352591003757e-10,
+          "frozen_normal": 2.7755575615628914e-11,
+          "reverse_position": 6.536811023027944e-12,
+          "reverse_normal": 6.236851313179415e-13,
+          "reverse_frozen_position": 5.802469615900918e-12,
+          "reverse_frozen_normal": 9.30088471517987e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 5.329073848869825e-10,
+          "frozen_position": 5.329070518200751e-10,
+          "frozen_normal": 5.551115123125783e-11,
+          "reverse_position": 1.0352047561182354e-11,
+          "reverse_normal": 1.66426724831914e-12,
+          "reverse_frozen_position": 6.556213905106745e-12,
+          "reverse_frozen_normal": 1.5726846908092895e-12
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "x": [
+        -1.5589791041956658,
+        0.6032292220333615,
+        11.400500796668823,
+        -3.084643698089005,
+        0.08584555020741469,
+        -16.49120483750316,
+        -61.610825464309315
+      ],
+      "clockwise": false,
+      "ok": true,
+      "edited_step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 4.440892098500626e-16,
+        "bounds_mm": 3.552713678800501e-15
+      },
+      "volume": [
+        {
+          "probe": 0.0001,
+          "value_abs": 8.526512829121202e-14,
+          "grad_abs": 4.263256414560601e-14
+        },
+        {
+          "probe": 1e-08,
+          "value_abs": 8.526512829121202e-14,
+          "grad_abs": 4.263256414560601e-14
+        },
+        {
+          "probe": 1e-06,
+          "value_abs": 8.526512829121202e-14,
+          "grad_abs": 4.263256414560601e-14
+        }
+      ],
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 4.337840642243407e-10,
+          "frozen_position": 3.552713678800501e-10,
+          "frozen_normal": 1.8943180357666733e-10,
+          "reverse_position": 5.415641893269374e-12,
+          "reverse_normal": 2.0844656296176156e-12,
+          "reverse_frozen_position": 5.2939042038957496e-12,
+          "reverse_frozen_normal": 1.4991304638639624e-12
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 6.637255675623344e-10,
+          "frozen_position": 7.105427357601002e-10,
+          "frozen_normal": 4.0523140398818214e-10,
+          "reverse_position": 1.2847722885567237e-11,
+          "reverse_normal": 1.679004157928432e-12,
+          "reverse_frozen_position": 1.0167750322254143e-11,
+          "reverse_frozen_normal": 2.5974656453486844e-12
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "x": [
+        1.654199705560191,
+        -0.18943730741630732,
+        5.783950570894941,
+        1.0468705302991301,
+        1.3271240720827242,
+        -32.060292306439486,
+        -21.340383471209783
+      ],
+      "clockwise": false,
+      "ok": true,
+      "edited_step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 0.0,
+        "bounds_mm": 2.6645352591003757e-15
+      },
+      "volume": [
+        {
+          "probe": 0.0001,
+          "value_abs": 2.842170943040401e-14,
+          "grad_abs": 5.684341886080802e-14
+        },
+        {
+          "probe": 1e-08,
+          "value_abs": 2.842170943040401e-14,
+          "grad_abs": 5.684341886080802e-14
+        },
+        {
+          "probe": 1e-06,
+          "value_abs": 2.842170943040401e-14,
+          "grad_abs": 5.684341886080802e-14
+        }
+      ],
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 2.3303470264579573e-10,
+          "frozen_position": 1.3322676295501878e-10,
+          "frozen_normal": 2.220446049250313e-11,
+          "reverse_position": 4.267849962324988e-12,
+          "reverse_normal": 1.0921354966220154e-12,
+          "reverse_frozen_position": 2.600634985139294e-12,
+          "reverse_frozen_normal": 8.28583729406418e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 3.888510624605601e-10,
+          "frozen_position": 3.552713678800501e-10,
+          "frozen_normal": 5.551115123125783e-11,
+          "reverse_position": 1.3950077204505362e-11,
+          "reverse_normal": 1.2790276650298527e-12,
+          "reverse_frozen_position": 6.84605150347295e-12,
+          "reverse_frozen_normal": 1.583719266839978e-12
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "x": [
+        -1.0155023329610504,
+        -0.41972595785336986,
+        5.582978408524564,
+        -3.351422796821593,
+        -3.7165340905264204,
+        -64.2195055061346,
+        11.542100937499598
+      ],
+      "clockwise": true,
+      "ok": true,
+      "edited_step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16,
+        "bounds_mm": 1.7763568394002505e-15
+      },
+      "volume": [
+        {
+          "probe": 0.0001,
+          "value_abs": 2.842170943040401e-14,
+          "grad_abs": 2.842170943040401e-14
+        },
+        {
+          "probe": 1e-08,
+          "value_abs": 2.842170943040401e-14,
+          "grad_abs": 2.842170943040401e-14
+        },
+        {
+          "probe": 1e-06,
+          "value_abs": 2.842170943040401e-14,
+          "grad_abs": 2.842170943040401e-14
+        }
+      ],
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 3.61704666218543e-10,
+          "frozen_position": 2.6645352591003757e-10,
+          "frozen_normal": 3.9412917374193057e-10,
+          "reverse_position": 2.876698879106243e-12,
+          "reverse_normal": 2.8410582914029092e-11,
+          "reverse_frozen_position": 4.451761875801097e-12,
+          "reverse_frozen_normal": 2.8963886844479703e-11
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 4.3506304114870886e-10,
+          "frozen_position": 5.329070518200751e-10,
+          "frozen_normal": 7.882583474838611e-10,
+          "reverse_position": 8.496675585334401e-12,
+          "reverse_normal": 1.0177511611253465e-11,
+          "reverse_frozen_position": 7.973608752431804e-12,
+          "reverse_frozen_normal": 9.515523785585955e-12
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "x": [
+        1.6335502018830819,
+        0.6385777145090898,
+        -17.869391660726336,
+        -1.3989686124226637,
+        0.9367217090153384,
+        -56.508444612738806,
+        29.855047251090696
+      ],
+      "clockwise": false,
+      "ok": true,
+      "edited_step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 2.220446049250313e-16,
+        "bounds_mm": 7.105427357601002e-15
+      },
+      "volume": [
+        {
+          "probe": 0.0001,
+          "value_abs": 1.1368683772161603e-13,
+          "grad_abs": 1.9895196601282805e-13
+        },
+        {
+          "probe": 1e-08,
+          "value_abs": 1.1368683772161603e-13,
+          "grad_abs": 1.9895196601282805e-13
+        },
+        {
+          "probe": 1e-06,
+          "value_abs": 1.1368683772161603e-13,
+          "grad_abs": 1.9895196601282805e-13
+        }
+      ],
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 3.8443992433911944e-10,
+          "frozen_position": 3.552713678800501e-10,
+          "frozen_normal": 2.7755575615628914e-11,
+          "reverse_position": 9.422861796393178e-12,
+          "reverse_normal": 8.738317686628194e-13,
+          "reverse_frozen_position": 1.0990795079601767e-11,
+          "reverse_frozen_normal": 8.847354272811803e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 9.36401817197563e-10,
+          "frozen_position": 1.0658141036401503e-09,
+          "frozen_normal": 4.440892098500626e-11,
+          "reverse_position": 1.8039458815621856e-11,
+          "reverse_normal": 1.9641574608084134e-12,
+          "reverse_frozen_position": 1.4966264338944768e-11,
+          "reverse_frozen_normal": 2.9319210633534792e-12
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "x": [
+        -2.3187245204157323,
+        1.3285110183195616,
+        -18.218036624743572,
+        -0.1677106249562641,
+        -3.389880328040082,
+        50.368716477013336,
+        -11.180520672697398
+      ],
+      "clockwise": false,
+      "ok": true,
+      "edited_step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 4.440892098500626e-16,
+        "bounds_mm": 7.105427357601002e-15
+      },
+      "volume": [
+        {
+          "probe": 0.0001,
+          "value_abs": 1.1368683772161603e-13,
+          "grad_abs": 1.7053025658242404e-13
+        },
+        {
+          "probe": 1e-08,
+          "value_abs": 1.1368683772161603e-13,
+          "grad_abs": 1.7053025658242404e-13
+        },
+        {
+          "probe": 1e-06,
+          "value_abs": 1.1368683772161603e-13,
+          "grad_abs": 1.7053025658242404e-13
+        }
+      ],
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 5.043399031734452e-10,
+          "frozen_position": 3.552713678800501e-10,
+          "frozen_normal": 1.5959455978986625e-10,
+          "reverse_position": 1.0388505160274786e-11,
+          "reverse_normal": 1.492018314452892e-12,
+          "reverse_frozen_position": 7.395948437016742e-12,
+          "reverse_frozen_normal": 1.5994393309792798e-12
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 1.1590527426719177e-09,
+          "frozen_position": 1.0658141036401503e-09,
+          "frozen_normal": 2.6645352591003757e-10,
+          "reverse_position": 2.6097624061804936e-11,
+          "reverse_normal": 3.478280597574157e-12,
+          "reverse_frozen_position": 2.2495519336196423e-11,
+          "reverse_frozen_normal": 3.0312167706436632e-12
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "x": [
+        0.7902425714448633,
+        -0.8092862913643564,
+        -17.98143538904111,
+        -2.8730674853367315,
+        -0.08760113379193157,
+        -9.543774467313007,
+        -30.18001845268278
+      ],
+      "clockwise": true,
+      "ok": true,
+      "edited_step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 5.551115123125783e-16,
+        "bounds_mm": 1.7763568394002505e-15
+      },
+      "volume": [
+        {
+          "probe": 0.0001,
+          "value_abs": 5.684341886080802e-14,
+          "grad_abs": 1.7053025658242404e-13
+        },
+        {
+          "probe": 1e-08,
+          "value_abs": 5.684341886080802e-14,
+          "grad_abs": 1.7053025658242404e-13
+        },
+        {
+          "probe": 1e-06,
+          "value_abs": 5.684341886080802e-14,
+          "grad_abs": 1.7053025658242404e-13
+        }
+      ],
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 6.686571504821437e-10,
+          "frozen_position": 5.329070518200751e-10,
+          "frozen_normal": 3.3306690738754696e-11,
+          "reverse_position": 1.3686940469881392e-11,
+          "reverse_normal": 1.906097783950511e-12,
+          "reverse_frozen_position": 8.282236008128052e-12,
+          "reverse_frozen_normal": 1.439740687780855e-12
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 8.726877866183091e-10,
+          "frozen_position": 7.105427357601002e-10,
+          "frozen_normal": 6.661338147750939e-11,
+          "reverse_position": 1.5125945634908433e-11,
+          "reverse_normal": 2.112233402507685e-12,
+          "reverse_frozen_position": 1.303144744890794e-11,
+          "reverse_frozen_normal": 1.4897661825951508e-12
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "x": [
+        -1.9875960069345453,
+        -0.9712012638851008,
+        -6.377550470784623,
+        -1.883792760430655,
+        -0.41905686101249984,
+        -8.532281977282778,
+        37.03136514560896
+      ],
+      "clockwise": false,
+      "ok": true,
+      "edited_step": {
+        "valid": true,
+        "solids": 1,
+        "volume_rel": 1.1102230246251565e-16,
+        "bounds_mm": 4.440892098500626e-16
+      },
+      "volume": [
+        {
+          "probe": 0.0001,
+          "value_abs": 2.842170943040401e-14,
+          "grad_abs": 5.684341886080802e-14
+        },
+        {
+          "probe": 1e-08,
+          "value_abs": 2.842170943040401e-14,
+          "grad_abs": 5.684341886080802e-14
+        },
+        {
+          "probe": 1e-06,
+          "value_abs": 2.842170943040401e-14,
+          "grad_abs": 5.684341886080802e-14
+        }
+      ],
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 1.9796791029397243e-10,
+          "frozen_position": 1.7763568394002505e-10,
+          "frozen_normal": 1.609823385706477e-10,
+          "reverse_position": 5.07352753559287e-12,
+          "reverse_normal": 2.8285815530104674e-12,
+          "reverse_frozen_position": 4.537675790672324e-12,
+          "reverse_frozen_normal": 1.905854814243657e-12
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 5.40580136210167e-10,
+          "frozen_position": 4.440892098500626e-10,
+          "frozen_normal": 4.3298697960381105e-10,
+          "reverse_position": 9.071410289607229e-12,
+          "reverse_normal": 3.89356689250997e-12,
+          "reverse_frozen_position": 5.6718570812241964e-12,
+          "reverse_frozen_normal": 3.1349926994661548e-12
+        }
+      ]
+    }
+  ]
+}

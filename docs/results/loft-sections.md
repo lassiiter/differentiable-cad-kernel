@@ -157,9 +157,9 @@ five raised topology errors and ten raised build errors.
   Two additional topology errors came from perturbing a nonzero k
   exactly onto zero. All six accuracy misses used the 1e-8 step.
 
-The [seeding path](../../crates/dcad-core/src/seed.rs) currently
-probes an isolated loft node. Smooth explicit parameter derivatives
-and a documented policy at representation changes are the next work.
+At this revision the [seeding path](../../crates/dcad-core/src/seed.rs)
+probed an isolated loft node. The [follow-up study](loft-motion.md)
+checks analytical derivatives and the policy at representation changes.
 
 ## Cost and regressions
 

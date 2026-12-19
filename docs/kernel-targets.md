@@ -1,4 +1,4 @@
-# Kernel development targets v1.31
+# Kernel development targets v1.32
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -52,6 +52,8 @@ adds an independent corner-motion check and reserves another
 polygon sample for analytical propagation.
 Version 1.31 records the analytical extrusion results and adds
 a protocol for the lost motion of nearly collinear corners.
+Version 1.32 records the material point and display precision
+checks for sliding vertices. It retains the flat base follow-up.
 
 ## What counts as success
 
@@ -85,7 +87,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Three through bores | Keep all three walls, separate rims, 16 derivatives and edited STEP in each of six orders. | [Three bores](results/three-bores.md) completed 18 development and 48 reserved orders. A separate 192-edit screen found eight position discrepancies at the smallest gap despite stable indices. |
 | Material coordinates between bores | Preserve a shared moving grid line, fresh and frozen velocities and reverse products on both walls. | [Moving divider](results/moving-divider.md) passed all 192 earlier and 384 planned randomized edits and 112 derivative checks. A separate confirmation passed 373/384. Vertex coordinates agree even on the 11 index changes. |
 | Thin web triangulation | Retain all 960 earlier edits, pass a 1,872-edit sweep and 384 fresh confirmations. Check layout, normals, independent volume and timing. | [Narrow webs](results/narrow-web.md) passed 960/960 and 1,872/1,872. Ten base switches remain in 384 confirmations. Volume slope consistency improved, but discretization error grew. |
-| Polygon extrusion | Preserve every cap and hole through edits, keep mesh layout stable and propagate plane motion analytically. | [Planar extrusion derivatives](results/prism-motion.md) pass 72/72 programs at all three probe sizes, 144 STEP imports and 3,096 signed edits. An extra test misses sliding motion on 48 of 72 nearly straight profiles. |
+| Polygon extrusion | Preserve every cap and hole through edits, keep mesh layout stable and propagate plane motion analytically. | [Planar extrusion derivatives](results/prism-motion.md) pass 72/72 programs at all three probe sizes, 144 STEP imports and 3,096 signed edits. [Sliding vertices](results/prism-stations.md) pass all 147 cases after preserving material motion and avoiding cap slivers. |
 | Indexed loss | Reject incompatible trial meshes before evaluating an indexed loss and preserve full steps for stable controls. | [Layout guard](results/bore-switches.md) protected 115 known and 384 independent proposals. Continuous fresh indexing and multi-step recovery remain open. |
 | Open shells | Select a unique planar face, retain the cavity and outward normals during edits, verify volume, centroid and derivatives. | [Open box shells](results/open-shell.md) completed 36/36 checks on each cohort with four local probe steps per capture. [Verified planar offsets](results/shell-planes.md) eliminate those probes and pass 24 moving poses. The independent finite-difference control misses nine corner velocities at 1e-8 mm. |
 | Modeling breadth | Record supported domains for extrusions, revolutions, curved Booleans, fillets, chamfers, offset shells, sweeps, lofts and freeform NURBS. Separate exact, sampled and unsupported paths. | Audit the Rust operation, Python entry point, derivative path and export for each family. The historical [fidelity matrix](boolean-fidelity-matrix.md) describes representation and cannot certify correctness. |
@@ -562,6 +564,17 @@ point independently of the incident planes and the adjoint.
   Compare against the same explicit motion and layout gates.
   Keep the 72 original line programs and scaled controls as
   regressions, including STEP, timing, probes and both CPU suites.
+
+[Round 32](results/prism-stations.md) passes all original offsets,
+profiles and both new samples. Seed 683729 exposed a layout
+failure after the derivative change. Keep the successful repair
+on this sample and on seed 462113, reserved before the cap edit,
+as regression data. Require all 600 display and legacy mesh checks
+on the 120 variants, stable indices on edits and both endpoints
+on the 16 changing-frame cases. Preserve the rejection of
+inconsistent origin and plane seeds. This result covers direct
+line extrusions. Material correspondence after trimming, splits
+and Boolean combinations remains open.
 
 ### Diagonal bore separation
 

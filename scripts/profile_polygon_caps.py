@@ -11,12 +11,21 @@ import subprocess
 import sys
 
 
-def worker():
+def ids(stations):
+    return (0, 7, 14) if stations else (14, 18, 20)
+
+
+def worker(mode):
     import dcad._dcad
     from profile_bicubic_block import profile
-    from validate_polygon_extrusion import cases, model
-
-    fixtures = list(cases(False))
+    if mode != "polygon":
+        from functools import partial
+        from validate_station_frames import build, cases
+        model = partial(build, bend=.1 if mode == "bent" else 0.)
+        fixtures = list(cases())
+    else:
+        from validate_polygon_extrusion import cases, model
+        fixtures = list(cases(False))
     print(hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), flush=True)
     for line in sys.stdin:
         case = fixtures[int(line)]
@@ -24,19 +33,24 @@ def worker():
         print(json.dumps(stats, allow_nan=False), flush=True)
 
 
-def compare(output, previous):
+def compare(output, previous, mode="polygon"):
+    stations = mode != "polygon"
     result = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(), rows=[])
+    if stations:
+        result["stations"] = True
+    if mode == "bent":
+        result["bend"] = .1
     with ExitStack() as stack:
         workers = {}
         for name, env in (("old", dict(os.environ, PYTHONPATH=str(previous.resolve()))), ("new", os.environ)):
-            proc = stack.enter_context(subprocess.Popen([sys.executable, __file__, "--worker"], text=True,
+            proc = stack.enter_context(subprocess.Popen([sys.executable, __file__, "--worker", mode], text=True,
                                                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env))
             result[name] = proc.stdout.readline().strip()
             workers[name] = proc
         if result["old"] == result["new"]:
             raise ValueError("identical extensions")
         for batch in range(12):
-            for j, ident in enumerate((14, 18, 20)):
+            for j, ident in enumerate(ids(stations)):
                 row = dict(batch=batch, id=ident)
                 order = list(workers)
                 if (batch+j) % 2:
@@ -53,7 +67,7 @@ def compare(output, previous):
 
 
 def summarize(result):
-    for ident in (14, 18, 20):
+    for ident in ids(result.get("stations", False)):
         rows = [r for r in result["rows"] if r["id"] == ident]
         if [r["batch"] for r in rows] != list(range(12)):
             raise ValueError("incomplete batches")
@@ -64,11 +78,15 @@ def summarize(result):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--worker"]:
-        worker()
+    if sys.argv[1:2] == ["--worker"]:
+        worker(sys.argv[2])
     else:
         parser = argparse.ArgumentParser()
         parser.add_argument("output", type=Path)
         parser.add_argument("previous", type=Path)
+        group = parser.add_mutually_exclusive_group()
+        group.add_argument("--stations", dest="mode", action="store_const", const="straight")
+        group.add_argument("--bent", dest="mode", action="store_const", const="bent")
+        parser.set_defaults(mode="polygon")
         args = parser.parse_args()
-        compare(args.output, args.previous)
+        compare(args.output, args.previous, args.mode)

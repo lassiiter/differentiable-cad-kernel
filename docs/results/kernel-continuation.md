@@ -3,44 +3,45 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.31 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.32 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 31](prism-motion.md), kernel `a446a7f6` against `1716dbfb`,
-protocol `a838e762`. The verified line extrusion path differentiates
-normalized frames, polygon loops, caps and walls. All 72 programs
-passed three settings without probes. At 1e-8 the maximum absolute
-volume gradient error fell from 1.68e-5 to 4.55e-13. All 3,096
-signed edits, 144 STEP imports and 3,816 ordinary mesh checks
-passed. Seed 134259 is now regression data. Arcs still use local
-probes. Two prior historical differences remain unchanged.
-See the [commands](prism-motion.md#regressions-and-reproduction)
-and [reports](prism-motion/). Rust passed 1,155 tests with four
-ignored. Python passed 232 with five CUDA and nvdiffrast skips.
+[Round 32](prism-stations.md), kernel `78659129` against
+`a32443f1`, first fix `0862329d`, tests `e2a9b361` and
+`92cc71b3`. Direct line extrusions now retain plane origin
+motion to locate nearly collinear vertices. The small holed
+cap path excludes diagonals that create slivers at f32 precision.
+All 147 sliding cases and 972 signed edits passed, up from 36
+passing cases. Both endpoints passed independent loads. All
+600 cap checks, 3,096 prior edits, 144 STEP imports and 3,816
+ordinary mesh checks passed. Seeds 683729 and 462113 are now
+regressions. Rust passed 1,156 with four ignored. Python passed
+236 with five CUDA and nvdiffrast skips. See the [commands](prism-stations.md#reproduction)
+and [reports](prism-stations/). To check saved evidence run
+`python scripts/check_prism_stations.py docs/results/prism-stations`.
 
 ## Next milestone
 
-1. Fix the [sliding corner failures](prism-motion.md#lost-motion-on-nearly-straight-walls).
-   Run `python scripts/probe_prism_slide.py target/slide.json`
-   and `python scripts/validate_prism_stations.py target/stations.json`.
-   Expect six of 11 failures and 48 of 72 failures. Nearly parallel
-   walls lose a constraint in `vcad-kernel-diff/src/implicit.rs`.
-   In `seam.rs`, inspect `assemble_vertex_rows` and `carry_rows`.
-   The adjoint in `adjoint.rs` assembles rows with an empty seeding,
-   so any new constraint must use verified geometric provenance
-   independent of the active parameter. Both bottom and top
-   corner velocities are available in `dcad-core/src/seed/extrude.rs`.
-   Preserve material motion through transforms and check the
-   second-order path. Follow [the sliding gates](../kernel-targets.md#sliding-sketch-vertices)
-   and reserve seed 683729 until the candidate commit.
-2. For the separate flat three-bore base in `opening.rs`, all [ten switches](narrow-web/switches.json)
-   have Z = 0. The [narrow web follow-up](../kernel-targets.md#stable-narrow-web-triangulation)
-   retains the entire 3,216 edit matrix. Keep seed 839167 for a
-   new three-bore base candidate.
+1. Resolve the [ten changes](prism-stations/final/switches.json)
+   on the flat base of stock 15 in [the narrow web follow-up](../kernel-targets.md#stable-narrow-web-triangulation).
+   Each replaces four oriented triangles at Z = 0. Frozen and fresh
+   positions agree to 3.56e-15 mm. Inspect the three-loop Earcut
+   projection in `vcad-kernel-tessellate/src/opening.rs`. This is
+   a separate path from the small holed caps. Prefer stable
+   material diagonals with explicit validity checks. Reproduce
+   the 3,216 edits with `bash scripts/recheck_web_edits.sh target/web`.
+   Keep every previous success, 112 motion checks and earlier
+   opening controls. Check full guarded optimizer steps for all
+   ten failed edits. Reserve seed 839167 until the new base
+   candidate commit, then add all 384 signed edits.
+2. Track explicit material correspondence for more general
+   surfaces and Boolean features. The line prism flag relies
+   on intact plane order and origin motion. Do not infer it
+   from locally flat faces alone.
 3. [Fresh mesh stability](../kernel-targets.md#fresh-tessellation-and-local-motion)
    remains open. All nine cost alternatives moved switches to
    earlier stocks. The solver guard protects the loss and leaves
@@ -58,6 +59,17 @@ ignored. Python passed 232 with five CUDA and nvdiffrast skips.
 
 ## Earlier results
 
+- [Round 31](prism-motion.md), kernel `a446a7f6` against `1716dbfb`,
+  protocol `a838e762`. The verified line extrusion path differentiates
+  normalized frames, polygon loops, caps and walls. All 72 programs
+  passed three settings without probes. At 1e-8 the maximum absolute
+  volume gradient error fell from 1.68e-5 to 4.55e-13. All 3,096
+  signed edits, 144 STEP imports and 3,816 ordinary mesh checks
+  passed. Seed 134259 is now regression data. Arcs still use local
+  probes. Two prior historical differences remain unchanged.
+  See the [commands](prism-motion.md#regressions-and-reproduction)
+  and [reports](prism-motion/). Rust passed 1,155 tests with four
+  ignored. Python passed 232 with five CUDA and nvdiffrast skips.
 - [Round 30](polygon-caps.md), kernel `b47a1c7c` against `b29cdeb8`,
   native protocol `7d232295`, chain repair `2c4044b0` and directed
   front `aa3f862b`. All 2,064 signed extrusion edits retain closed

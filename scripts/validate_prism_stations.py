@@ -13,7 +13,7 @@ import torch
 
 import dcad
 import dcad._dcad
-from probe_prism_slide import vectors
+from probe_prism_slide import OFFSETS, vectors
 from validate_opening_replay import measure, valid
 
 
@@ -34,7 +34,12 @@ def cases(confirmation=False, seed=SEED):
         yield dict(id=i, hole=hole, tilted=tilted, reverse=reverse, scale=scale, bend=bend)
 
 
-def check(r):
+def offsets():
+    for i, y in enumerate(OFFSETS):
+        yield dict(id=i, hole=False, tilted=False, reverse=False, scale=1., bend=y)
+
+
+def build(r):
     s = r["scale"]
     x, y = 4*s, r["bend"]*s
     m = dcad.Model()
@@ -49,6 +54,12 @@ def check(r):
     if angle:
         solid = solid.rotate(0., 0., angle)
     p = m.compile(solid)
+    return p, x, y, delta, angle
+
+
+def check(r):
+    s = r["scale"]
+    p, x, y, delta, angle = build(r)
     c, z = np.cos(np.deg2rad(angle)), np.sin(np.deg2rad(angle))
     turn = np.array([[c, z, 0.], [-z, c, 0.], [0., 0., 1.]])
     expected = (np.array([x, y, 0.])+np.stack([np.zeros(3), delta])) @ turn
@@ -106,12 +117,13 @@ if __name__ == "__main__":
     choice = parser.add_mutually_exclusive_group()
     choice.add_argument("--confirmation", dest="seed", action="store_const", const=SEED)
     choice.add_argument("--additional", dest="seed", action="store_const", const=ADDITIONAL)
+    choice.add_argument("--offsets", action="store_true")
     args = parser.parse_args()
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=[])
     if args.seed is not None:
         report["seed"] = args.seed
-    for row in cases(args.seed is not None, args.seed or SEED):
+    for row in offsets() if args.offsets else cases(args.seed is not None, args.seed or SEED):
         try:
             row["ok"] = check(row)
         except Exception as exc:

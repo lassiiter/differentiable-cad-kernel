@@ -1,6 +1,8 @@
 //! Shared outer samples for trimmed graph faces and grids around rectangular holes.
 mod base;
+mod divider;
 use super::{padded_grid, TessellationParams, TriangleMesh};
+use divider::{intersects, Divider};
 use vcad_kernel_math::{Point2, Point3};
 use vcad_kernel_topo::{FaceId, Topology};
 
@@ -433,19 +435,12 @@ pub(super) fn opening_grid(
         let (bottom, top) = interval(y, s)?;
         boxes.push([left, right, bottom, top]);
     }
-    let intersects =
-        |a: [u32; 4], b: [u32; 4]| a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3];
-    // The moving divider and diagonal patch below describe at most
-    // three windows. Larger patterns use only independent material
-    // cells. Reject overlapping interiors before omitting grid nodes.
-    if boxes.len() > 3
-        && boxes
-            .iter()
-            .enumerate()
-            .any(|(i, &b)| boxes[..i].iter().any(|&a| intersects(a, b)))
-    {
-        return None;
-    }
+    let mut moving = if boxes.len() > 3 {
+        let rims: Vec<_> = trims.iter().map(|t| t.0).collect();
+        divider::partition(&mut boxes, &rims, index, n)?
+    } else {
+        Vec::new()
+    };
     let mut dividers = Vec::new();
     let mut separator = None;
     let mut moving_supports = None;
@@ -646,8 +641,16 @@ pub(super) fn opening_grid(
         inset,
         margins,
     );
-    for (axis, k, mid) in dividers.into_iter().chain(separator) {
-        for h in 0..=n {
+    let active = moving
+        .iter()
+        .map(|cut| (cut.axis, cut.line, cut.mid, cut.span.clone()));
+    for (axis, k, mid, span) in dividers
+        .into_iter()
+        .chain(separator)
+        .map(|(axis, k, mid)| (axis, k, mid, 0..=n))
+        .chain(active)
+    {
+        for h in span {
             let (i, j) = if axis == 0 { (k, h) } else { (h, k) };
             let slot = (4 + i + j * (n + 1)) as usize;
             let w = &mut coords[slot];
@@ -676,15 +679,23 @@ pub(super) fn opening_grid(
     // line and join corresponding material stations directly. Use the
     // central half of each facing arc, leaving the ends for the grid.
     // The omitted web grid nodes are specific to an isolated pair.
-    let moving_pair = moving_supports
-        .filter(|_| overlap.is_none())
-        .map(|pair| pair[0]);
-    let web = moving_pair.and_then(|lower| {
-        let (axis, k, _) = separator?;
+    if let (Some(pair), Some((axis, line, mid))) = (moving_supports, separator) {
+        moving.push(Divider {
+            pair,
+            axis,
+            line,
+            mid,
+            span: 0..=n,
+            web: None,
+        });
+    }
+    let web = |cut: &Divider| {
+        let [lower, upper] = cut.pair;
+        let axis = cut.axis;
         let along = 1 - axis;
-        let m = trims[0].1.len() / 4;
+        let m = trims[lower].1.len() / 4;
         let half = m / 4;
-        if half == 0 || trims[1].1.len() != 4 * m {
+        if half == 0 || trims[upper].1.len() != 4 * m {
             return None;
         }
         let start = (1 + axis) * m;
@@ -694,11 +705,11 @@ pub(super) fn opening_grid(
         let mut previous = None;
         for j in 0..=2 * half {
             let a = xy(trims[lower].1[start - half + j].0)[along];
-            let b = xy(trims[1 - lower].1[(opposite + half - j) % (4 * m)].0)[along];
+            let b = xy(trims[upper].1[(opposite + half - j) % (4 * m)].0)[along];
             // The pairs must be strictly ordered in the common projection.
             // For staggered arcs retain the independent bridges.
             let (left, right) = if axis == 0 { (a, b) } else { (-a, -b) };
-            if previous.is_some_and(|p| left.min(right) <= p) {
+            if boxes.len() == 3 && previous.is_some_and(|p| left.min(right) <= p) {
                 return None;
             }
             previous = Some(left.max(right));
@@ -707,18 +718,31 @@ pub(super) fn opening_grid(
         }
         let (l, r) = interval(lo, hi)?;
         let j = 2 * along;
-        (l + 1 < r && boxes[..2].iter().all(|b| b[j] <= l && r <= b[j + 1]))
-            .then_some((axis, k, l, r))
-    });
+        (l + 1 < r
+            && cut
+                .pair
+                .iter()
+                .all(|&h| boxes[h][j] <= l && r <= boxes[h][j + 1]))
+        .then_some((l, r))
+    };
+    let mut owner = vec![None; boxes.len()];
+    if overlap.is_none() {
+        for cut in &mut moving {
+            cut.web = web(cut);
+            for h in cut.pair {
+                owner[h] = Some((cut.axis, h == cut.pair[1], cut.web.is_some()));
+            }
+        }
+    }
     let mut map = vec![u32::MAX; points.len()];
     let mut kept = 0;
     for (i, out) in map.iter_mut().enumerate() {
         if i >= 4 {
             let j = i as u32 - 4;
             let (u, v) = (j % (n + 1), j / (n + 1));
-            if web.is_some_and(|(axis, k, l, r)| {
-                let (line, pos) = if axis == 0 { (u, v) } else { (v, u) };
-                line == k && l < pos && pos < r
+            if moving.iter().any(|cut| {
+                let (line, pos) = if cut.axis == 0 { (u, v) } else { (v, u) };
+                line == cut.line && cut.web.is_some_and(|(l, r)| l < pos && pos < r)
             }) {
                 continue;
             }
@@ -792,7 +816,7 @@ pub(super) fn opening_grid(
         kept = points.len();
     }
     let first = kept;
-    let mut facing: [Vec<usize>; 2] = Default::default();
+    let mut facing = vec![Vec::new(); boxes.len()];
     let mut runs: [[Vec<usize>; 4]; 2] = Default::default();
     for (h, (([x, y, r, s], trim, circular), [left, right, bottom, top])) in
         trims.into_iter().zip(boxes.iter().copied()).enumerate()
@@ -829,13 +853,16 @@ pub(super) fn opening_grid(
                 continue;
             }
             let inner = |j: usize| (kept + (side * m + j) % (4 * m)) as u32;
-            if circular && boxes.len() == 3 && separator.is_some() && (h < 2 || overlap.is_some()) {
+            if circular
+                && (owner[h].is_some()
+                    || (boxes.len() == 3 && separator.is_some() && overlap.is_some()))
+            {
                 // A squeezed side cannot safely fan to one tangent point.
                 // Join the side to the arc between the two angular bisectors.
                 let row: Vec<_> = (0..=count).map(|i| outer(i) as usize).collect();
                 let rim: Vec<_> = (0..=m).map(|j| inner(4 * m - m / 2 + j) as usize).collect();
-                let triangles = if web.is_some_and(|(axis, _, _, _)| {
-                    side == (1 + axis + 2 * usize::from(Some(h) != moving_pair)) % 4
+                let triangles = if owner[h].is_some_and(|(axis, upper, web)| {
+                    web && side == (1 + axis + 2 * usize::from(upper)) % 4
                 }) {
                     let missing = |i: &usize| *i == u32::MAX as usize;
                     let l = row.iter().position(missing)?;
@@ -916,8 +943,9 @@ pub(super) fn opening_grid(
             mesh.indices.extend(tri.map(|i| i as u32));
         }
     }
-    if let (Some([lower, upper]), Some((axis, k, _))) = (moving_supports, separator) {
-        if web.is_some() {
+    for cut in &moving {
+        let [lower, upper] = cut.pair;
+        if cut.web.is_some() {
             // Both rows run from the same first cap to the same last cap.
             facing[upper].reverse();
             let (a, b) = (&facing[lower], &facing[upper]);
@@ -937,8 +965,14 @@ pub(super) fn opening_grid(
                 }
             }
         }
+    }
+    if !moving.is_empty() {
         orient_strip(&mut mesh, &points, &coords, surface, reversed)?;
-        if let Some(out) = rays {
+    }
+    if let Some(out) = rays {
+        for cut in moving {
+            let [lower, upper] = cut.pair;
+            let (axis, k) = (cut.axis, cut.line);
             // Each rim starts at -Y and runs through +X, +Y, -X.
             // Track the opposing extremal stations after window rotation.
             let m = (kept - first) / (4 * boxes.len());
@@ -946,7 +980,8 @@ pub(super) fn opening_grid(
                 first + (4 * lower + 1 + axis) * m,
                 first + (4 * upper + (3 + axis) % 4) * m,
             ];
-            let nodes = (0..=n)
+            let nodes = cut
+                .span
                 .filter_map(|h| {
                     let (x, y) = if axis == 0 { (k, h) } else { (h, k) };
                     let id = map[(4 + x + y * (n + 1)) as usize];

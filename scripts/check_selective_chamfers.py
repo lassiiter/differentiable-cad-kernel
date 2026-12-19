@@ -1,0 +1,116 @@
+"""Audit compactness, mass, gradients and endpoint behavior separately for box bevels."""
+
+import argparse
+from collections import Counter
+import json
+from pathlib import Path
+from statistics import median
+
+import numpy as np
+
+from check_bore_study import require
+from probe_chamfer_limits import cases
+from validate_bore_arrays import analytical, RESOLUTIONS
+from validate_opening_replay import valid
+from validate_selective_chamfers import fixtures, predicted, SEED
+
+
+def reference_ok(q, expected):
+    vertices = len(expected["vertices_mm"])
+    return (q.get("valid") and q["faces"] == expected["faces"] and q["vertices"] == vertices
+            and q["edges"] == vertices+q["faces"]-2 and q["planar"] and q["straight"]
+            and q["center_mm"] < 1e-6 and q["vertex_mm"] < 1e-6 and q["volume_rel"] < 1e-8)
+
+
+def geometry(data, reserved=False):
+    require(data["mode"] == "static" and data["seed"] == (SEED if reserved else None)
+            and data["shard"] == [0, 1], "selection header")
+    totals = Counter()
+    sizes = {1: [], 4: []}
+    for j, (r, case) in enumerate(zip(data["rows"], fixtures(reserved), strict=True)):
+        require(r["id"] == j and all(r[k] == v for k, v in case.items()) and "error" not in r, j)
+        ok = True
+        for label, shift in (("nominal", 0.), ("edited", -.01)):
+            y = r["x"].copy()
+            y[3] += shift
+            expected = predicted(y, r["axis"], r["side"])
+            q = r[label]
+            for field in expected:
+                require(np.allclose(q["expected"][field], expected[field], atol=1e-10, rtol=1e-11), (j, field))
+            require(q["occt"]["ok"] and reference_ok(q["occt"], expected), (j, label))
+            step = q["dcad"]
+            require(step["ok"] == bool(reference_ok(step, expected)), (j, label))
+            totals["compact"] += step["ok"]
+            ok = ok and step["ok"]
+            if "error" not in step:
+                totals["import"] += 1
+                totals["valid_mass"] += (step["valid"] and step["center_mm"] < 1e-6
+                                         and step["volume_rel"] < 1e-8)
+                totals["faces_"+str(step["faces"])] += 1
+                sizes[expected["faces"]-6].append(step["bytes"])
+        for n in RESOLUTIONS:
+            q = r[str(n)]
+            ok = ok and q["ok"]
+            if "error" in q:
+                require(not q["ok"], (j, n))
+                totals["gradient_errors"] += 1
+                continue
+            target = np.array(r["nominal"]["expected"]["gradient"])
+            scaled = np.abs(q["gradient"]-target)/np.maximum(1., abs(target))
+            require(np.allclose(q["scaled"], scaled, rtol=1e-10, atol=1e-11), (j, n))
+            rel = abs(q["mesh"]["signed_mm3"]/r["nominal"]["expected"]["mm3"]-1)
+            require(abs(q["volume_rel"]-rel) < 1e-11, (j, n))
+            accurate = (valid(q["mesh"]) and valid(q["rounded"]) and rel < 1e-8 and max(scaled) < 1e-6)
+            native = analytical(q["seeding"])
+            totals["accurate"] += int(accurate)
+            totals["native"] += native
+            totals["local_probes"] += q["seeding"]["local_probe_steps"]
+            require(q["ok"] == (native and accurate), (j, n))
+        require(r["ok"] == ok, j)
+        totals["programs"] += 1
+        totals["passed"] += r["ok"]
+    print(dict(totals))
+    print("STEP bytes by number of bevels", {k: median(v) for k, v in sizes.items() if v})
+    return totals
+
+
+def controls(data, baseline):
+    failures = Counter()
+    for q, case in zip(data["rows"], cases(), strict=True):
+        require(all(q[k] == v for k, v in case.items()), case)
+        if q["ok"]:
+            require(all(not q[k]["accepted"] and q[k]["ok"] and q[k]["error"]
+                        for k in ("capture", "step")), case)
+        else:
+            require(baseline and all(q[k]["accepted"] for k in ("capture", "step")), case)
+            failed = q["reason"]
+            if failed == "collapse":
+                require(not q["step"]["valid"], case)
+            else:
+                require(failed == "overcut" and q["step"]["valid"]
+                        and all(abs(q[k]["outside_stock_mm"]-.001) < 1e-8 for k in ("capture", "step")), case)
+            failures[failed] += 1
+    print("Limit controls", len(data["rows"]), "unexpected acceptances", dict(failures))
+    if baseline:
+        require(failures == Counter(collapse=5, overcut=2), failures)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("folder", type=Path)
+    parser.add_argument("--baseline", action="store_true")
+    args = parser.parse_args()
+    suffix = "-before" if args.baseline else ""
+    data, limits = [json.loads((args.folder/(name+suffix+".json")).read_bytes())
+                    for name in ("selection", "limits")]
+    require(data["sha256"] == limits["sha256"] and data["revision"] == limits["revision"], "build")
+    controls(limits, args.baseline)
+    results = geometry(data)
+    if args.baseline:
+        require(results == Counter(programs=45, passed=0, compact=0, native=0,
+                                   **{"import": 90}, valid_mass=90, faces_1542=72, faces_6150=18,
+                                   accurate=20, gradient_errors=70, local_probes=180), results)
+    else:
+        require(results["passed"] == 45, results)
+        held = json.loads((args.folder/"selection-reserved.json").read_bytes())
+        require(held["sha256"] == data["sha256"] and geometry(held, True)["passed"] == 30, "reserved")

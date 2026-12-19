@@ -1,0 +1,634 @@
+{
+  "revision": "471177a2aec01f6479fb70b3fbf5f09d7be69b98",
+  "sha256": "0e3a788827baa3689433b866b868e3f363520cc30b0273cf8727e8542c47db19",
+  "rows": [
+    {
+      "axis": 0,
+      "count": 1,
+      "query": {
+        "near": [
+          6.0,
+          0.0,
+          0.0
+        ]
+      },
+      "reason": "negative",
+      "size_mm": -0.5,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got -0.5",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got -0.5",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 0,
+      "count": 1,
+      "query": {
+        "near": [
+          6.0,
+          0.0,
+          0.0
+        ]
+      },
+      "reason": "zero",
+      "size_mm": 0.0,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got 0",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got 0",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 0,
+      "count": 1,
+      "query": {
+        "near": [
+          6.0,
+          0.0,
+          0.0
+        ]
+      },
+      "reason": "collapse",
+      "size_mm": 8.0,
+      "capture": {
+        "accepted": true,
+        "ok": false,
+        "outside_stock_mm": 0.0
+      },
+      "step": {
+        "accepted": true,
+        "ok": false,
+        "valid": false,
+        "solids": 1,
+        "faces": 1542,
+        "mm3": 576.000000000057,
+        "outside_stock_mm": 0.0
+      },
+      "ok": false
+    },
+    {
+      "axis": 0,
+      "count": 1,
+      "query": {
+        "near": [
+          6.0,
+          0.0,
+          0.0
+        ]
+      },
+      "reason": "overcut",
+      "size_mm": 8.001,
+      "capture": {
+        "accepted": true,
+        "ok": false,
+        "outside_stock_mm": 0.0009999999999994458
+      },
+      "step": {
+        "accepted": true,
+        "ok": false,
+        "valid": true,
+        "solids": 1,
+        "faces": 1544,
+        "mm3": 575.9039939999977,
+        "outside_stock_mm": 0.0009999999999994458
+      },
+      "ok": false
+    },
+    {
+      "axis": 0,
+      "count": 4,
+      "query": {
+        "direction": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "reason": "negative",
+      "size_mm": -0.5,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got -0.5",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got -0.5",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 0,
+      "count": 4,
+      "query": {
+        "direction": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "reason": "zero",
+      "size_mm": 0.0,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got 0",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got 0",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 0,
+      "count": 4,
+      "query": {
+        "direction": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "reason": "collapse",
+      "size_mm": 4.0,
+      "capture": {
+        "accepted": true,
+        "ok": false,
+        "outside_stock_mm": 0.0
+      },
+      "step": {
+        "accepted": true,
+        "ok": false,
+        "valid": false,
+        "solids": 1,
+        "faces": 6150,
+        "mm3": 575.9999999999718,
+        "outside_stock_mm": 0.0
+      },
+      "ok": false
+    },
+    {
+      "axis": 0,
+      "count": 4,
+      "query": {
+        "direction": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "reason": "overcut",
+      "size_mm": 4.001,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: blend produced invalid geometry (cracked shell or volume gain)",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: blend produced invalid geometry (cracked shell or volume gain)",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "count": 1,
+      "query": {
+        "near": [
+          0.0,
+          5.0,
+          0.0
+        ]
+      },
+      "reason": "negative",
+      "size_mm": -0.5,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got -0.5",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got -0.5",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "count": 1,
+      "query": {
+        "near": [
+          0.0,
+          5.0,
+          0.0
+        ]
+      },
+      "reason": "zero",
+      "size_mm": 0.0,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got 0",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got 0",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "count": 1,
+      "query": {
+        "near": [
+          0.0,
+          5.0,
+          0.0
+        ]
+      },
+      "reason": "collapse",
+      "size_mm": 8.0,
+      "capture": {
+        "accepted": true,
+        "ok": false,
+        "outside_stock_mm": 0.0
+      },
+      "step": {
+        "accepted": true,
+        "ok": false,
+        "valid": false,
+        "solids": 1,
+        "faces": 1542,
+        "mm3": 639.9999999999275,
+        "outside_stock_mm": 0.0
+      },
+      "ok": false
+    },
+    {
+      "axis": 1,
+      "count": 1,
+      "query": {
+        "near": [
+          0.0,
+          5.0,
+          0.0
+        ]
+      },
+      "reason": "overcut",
+      "size_mm": 8.001,
+      "capture": {
+        "accepted": true,
+        "ok": false,
+        "outside_stock_mm": 0.0009999999999994458
+      },
+      "step": {
+        "accepted": true,
+        "ok": false,
+        "valid": true,
+        "solids": 1,
+        "faces": 1544,
+        "mm3": 639.9199949999629,
+        "outside_stock_mm": 0.0009999999999994458
+      },
+      "ok": false
+    },
+    {
+      "axis": 1,
+      "count": 4,
+      "query": {
+        "direction": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      },
+      "reason": "negative",
+      "size_mm": -0.5,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got -0.5",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got -0.5",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "count": 4,
+      "query": {
+        "direction": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      },
+      "reason": "zero",
+      "size_mm": 0.0,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got 0",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got 0",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "count": 4,
+      "query": {
+        "direction": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      },
+      "reason": "collapse",
+      "size_mm": 4.0,
+      "capture": {
+        "accepted": true,
+        "ok": false,
+        "outside_stock_mm": 0.0
+      },
+      "step": {
+        "accepted": true,
+        "ok": false,
+        "valid": false,
+        "solids": 1,
+        "faces": 6150,
+        "mm3": 639.9999999999593,
+        "outside_stock_mm": 0.0
+      },
+      "ok": false
+    },
+    {
+      "axis": 1,
+      "count": 4,
+      "query": {
+        "direction": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      },
+      "reason": "overcut",
+      "size_mm": 4.001,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: blend produced invalid geometry (cracked shell or volume gain)",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: blend produced invalid geometry (cracked shell or volume gain)",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 2,
+      "count": 1,
+      "query": {
+        "near": [
+          0.0,
+          0.0,
+          4.0
+        ]
+      },
+      "reason": "negative",
+      "size_mm": -0.5,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got -0.5",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got -0.5",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 2,
+      "count": 1,
+      "query": {
+        "near": [
+          0.0,
+          0.0,
+          4.0
+        ]
+      },
+      "reason": "zero",
+      "size_mm": 0.0,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got 0",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got 0",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 2,
+      "count": 1,
+      "query": {
+        "near": [
+          0.0,
+          0.0,
+          4.0
+        ]
+      },
+      "reason": "collapse",
+      "size_mm": 10.0,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: all 1 targeted edge(s) failed: no reason",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: all 1 targeted edge(s) failed: no reason",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 2,
+      "count": 1,
+      "query": {
+        "near": [
+          0.0,
+          0.0,
+          4.0
+        ]
+      },
+      "reason": "overcut",
+      "size_mm": 10.001,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: all 1 targeted edge(s) failed: no reason",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: all 1 targeted edge(s) failed: no reason",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 2,
+      "count": 4,
+      "query": {
+        "direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "reason": "negative",
+      "size_mm": -0.5,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got -0.5",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got -0.5",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 2,
+      "count": 4,
+      "query": {
+        "direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "reason": "zero",
+      "size_mm": 0.0,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got 0",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend requires positive size, got 0",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": 2,
+      "count": 4,
+      "query": {
+        "direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "reason": "collapse",
+      "size_mm": 5.0,
+      "capture": {
+        "accepted": true,
+        "ok": false,
+        "outside_stock_mm": 0.0
+      },
+      "step": {
+        "accepted": true,
+        "ok": false,
+        "valid": false,
+        "solids": 1,
+        "faces": 6150,
+        "mm3": 559.9999999999789,
+        "outside_stock_mm": 0.0
+      },
+      "ok": false
+    },
+    {
+      "axis": 2,
+      "count": 4,
+      "query": {
+        "direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "reason": "overcut",
+      "size_mm": 5.001,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: blend produced invalid geometry (cracked shell or volume gain)",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: blend produced invalid geometry (cracked shell or volume gain)",
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "axis": null,
+      "count": 0,
+      "query": {
+        "direction": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "reason": "no edges",
+      "size_mm": 1.0,
+      "capture": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: no edges were eligible for blending",
+        "ok": true
+      },
+      "step": {
+        "accepted": false,
+        "error": "CAD build failed: node 1 edge_blend: no edges were eligible for blending",
+        "ok": true
+      },
+      "ok": true
+    }
+  ]
+}

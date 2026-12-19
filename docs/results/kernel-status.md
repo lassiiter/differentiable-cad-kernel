@@ -1,6 +1,7 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
+The [planar base repair](array-base.md) restores correspondence in all 42 previously failing edits and passes 13,696 signed edits with rounded orientation checks. In the [selective chamfer baseline](box-blends.md#three-axis-selective-chamfer-baseline), five limit cases exported invalid solids and two extended beyond the stock.
 The [shared roof divider study](array-dividers.md) recovers all 66 missing captures. All 144 STEP imports passed. Two additional six-bore histories changed a diagonal on the base at both resolutions.
 The [box edge screen](box-blends.md) found excess planar faces on selective chamfers, three failing numerical probe builds and one large-cut rejection.
 The [array spacing repair](array-spacing.md) restores pairing and orientation on all 80 ordinary meshes. All 1,728 signed edits on supported captures pass. The remaining gap is frozen capture on 44 of those settings and 22 more in a six-bore screen.

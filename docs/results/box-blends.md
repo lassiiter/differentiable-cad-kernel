@@ -93,3 +93,70 @@ python scripts/probe_chamfer_steps.py target/review-blends/steps-before.json || 
 
 Audit the archive with
 `python scripts/check_box_blends.py docs/results/box-blends`.
+
+## Three-axis selective chamfer baseline
+
+The [expanded protocol](../kernel-targets.md#selective-planar-chamfers)
+at kernel `471177a2` selects each edge individually and all four
+parallel edges in turn along X, Y and Z. Repeat each selection
+at all three sizes. The model now exposes all three lengths,
+setback, two rotations and three translations as nine independent
+parameters. The two rotations and translation precede the chamfer.
+The selected point or direction stays fixed in world coordinates
+during local edits. The separate one-parameter screen above has a
+different graph and fewer ways for a nearby probe to fail.
+
+[All 45 reference shapes and their 45 edits](box-blends/selection-before.json)
+agreed with the predicted vertices, mass properties, edges and
+face counts. OCCT applied the bevel in the original box frame
+before placing the part. The dcad exports all reimported as one
+valid solid with matching volume and centroid. None used the
+minimal planar representation.
+
+| Selection | Exports | Expected faces | Observed faces | Median STEP bytes |
+| --- | ---: | ---: | ---: | ---: |
+| One edge | 72 | 7 | 1,542 | 1,880,536 |
+| Parallel set | 18 | 10 | 6,150 | 7,617,294 |
+
+The vertex check compares both sets of vertices in both directions.
+Extra vertices on planar faces can fail that test even if they lie
+on the intended surface. This is a check on the construction.
+It is not a Hausdorff distance between the two solid boundaries.
+
+Only 10/45 programs returned volume derivatives at both settings.
+Those 20 calls met the accuracy thresholds with nine local probes
+each. The other 70 calls returned a blend geometry error.
+Across all 90 calls, none provided the requested native coverage.
+The [generator](../../scripts/validate_selective_chamfers.py)
+keeps seed 593821 for an independent trial after implementation.
+
+### Limit behavior
+
+The [25 controls](box-blends/limits-before.json) exercise sizes
+outside the regular domain and a direction that selects no edges.
+Both capture and STEP refused 18/25. In five cases the requested
+setback consumes an entire adjacent edge. The exported solids
+failed OCCT validity. The other two acceptances were single
+bevels of 8.001 mm along X or Y on the 8 mm high stock.
+Both showed a **0.001 mm extension beyond the stock**
+in the capture and imported STEP vertices. Both imported solids
+passed OCCT validity, so checking validity alone misses the
+material outside the stock.
+
+An ordinary subtractive bevel should stay inside the stock. At
+edge collapse the support set changes. Decline those queries
+explicitly until a dedicated transition rule is available.
+Preserve the strict refusal of unsupported inputs and avoid
+silently applying a subset. Separate this from the independent
+all-edge size guard described earlier.
+
+```bash
+d=target/review-blends
+mkdir -p "$d"
+python scripts/validate_selective_chamfers.py "$d/selection-before.json" || test $? = 1
+python scripts/probe_chamfer_limits.py "$d/limits-before.json" || test $? = 1
+python scripts/check_selective_chamfers.py "$d" --baseline
+```
+
+Audit the saved baseline with
+`python scripts/check_selective_chamfers.py docs/results/box-blends --baseline`.

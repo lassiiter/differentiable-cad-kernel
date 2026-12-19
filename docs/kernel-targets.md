@@ -1,4 +1,4 @@
-# Kernel development targets v1.37
+# Kernel development targets v1.38
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -63,7 +63,9 @@ quality from grid availability on closely spaced arrays.
 Version 1.36 records the ordinary mesh repair and adds simultaneous
 gaps between pairs of bores on a shared roof. Version 1.37 records
 the multiple-divider results and three base layout failures.
-It also adds a first box edge treatment screen.
+It also adds a first box edge treatment screen. Version 1.38
+adds orientation after rounding edited meshes, records the
+base diagonal study and sets the selective chamfer protocol.
 
 ## What counts as success
 
@@ -98,8 +100,8 @@ establish solid validity, shape fidelity or gradient correctness.
 | Material coordinates between bores | Preserve a shared moving grid line, fresh and frozen velocities and reverse products on both walls. | [Moving divider](results/moving-divider.md) passed all 192 earlier and 384 planned randomized edits and 112 derivative checks. A separate confirmation passed 373/384. Vertex coordinates agree even on the 11 index changes. |
 | Thin web triangulation | Retain all 960 earlier edits, pass a 1,872-edit sweep and 384 fresh confirmations. Check layout, normals, independent volume and timing. | [Narrow webs](results/narrow-web.md) passed 960/960 and 1,872/1,872. [Fixed base strips](results/three-bore-base.md) resolve all ten base switches and retain 3,984/3,984 edits. The roof volume slope discretization cost remains. |
 | Staggered three-bore roofs | Handle a middle bore sharing grid cells with two others. Preserve the moving roof, base connectivity and material derivatives. | [Staggered roof study](results/staggered-roofs.md) restores all 20 refused captures. All 128 captures, 1,152 edits and 1,344 motion checks passed across three samples. |
-| Bore arrays | Support well-spaced four- to twelve-tool histories with measured geometry, edits and cost. | [Bore arrays](results/bore-arrays.md) pass 32 well-spaced histories up to 43 parameters. The [spacing repair](results/array-spacing.md) passes all 80 ordinary meshes. [Independent dividers](results/array-dividers.md) increase frozen coverage from 46/112 to 112/112. Three additional six-bore histories change the base layout on small edits. |
-| Edge treatments | Require compact planar bevels, valid STEP, native size derivatives and agreement with reference mass properties. | [Box screen](results/box-blends.md) passes 17/18 STEP and 14/18 fine mesh and slope checks. All 30 successful differentiation calls use numerical probes. |
+| Bore arrays | Support well-spaced four- to twelve-tool histories with measured geometry, edits and cost. | [Bore arrays](results/bore-arrays.md) pass 32 well-spaced histories up to 43 parameters. The [spacing repair](results/array-spacing.md) passes all 80 ordinary meshes. [Independent dividers](results/array-dividers.md) increase frozen coverage from 46/112 to 112/112. The [base study](results/array-base.md) restores three further six-bore histories and passes all 13,696 signed edits over four groups. |
+| Edge treatments | Require compact planar bevels, valid STEP, native size derivatives and agreement with reference mass properties. | [Box screen](results/box-blends.md) passes 17/18 STEP and 14/18 fine mesh and slope checks. The [three-axis screen](results/box-blends.md#three-axis-selective-chamfer-baseline) passes 90/90 STEP mass checks but none of 90 native derivative checks. Seven unsafe limit queries were accepted. |
 | Polygon extrusion | Preserve every cap and hole through edits, keep mesh layout stable and propagate plane motion analytically. | [Planar extrusion derivatives](results/prism-motion.md) pass 72/72 programs at all three probe sizes, 144 STEP imports and 3,096 signed edits. [Sliding vertices](results/prism-stations.md) pass all 147 cases after preserving material motion and avoiding cap slivers. |
 | Indexed loss | Reject incompatible trial meshes before evaluating an indexed loss and preserve full steps for stable controls. | [Layout guard](results/bore-switches.md) protected 115 known and 384 independent proposals. Continuous fresh indexing and multi-step recovery remain open. |
 | Open shells | Select a unique planar face, retain the cavity and outward normals during edits, verify volume, centroid and derivatives. | [Open box shells](results/open-shell.md) completed 36/36 checks on each cohort with four local probe steps per capture. [Verified planar offsets](results/shell-planes.md) eliminate those probes and pass 24 moving poses. The independent finite-difference control misses nine corner velocities at 1e-8 mm. |
@@ -651,6 +653,56 @@ positions on both fresh and replayed endpoints in the divider
 studies. Use the unchanged six-bore generator with new seed
 827403 only after committing the next repair. Preserve failures
 separately and report any unsupported probes.
+
+### Selective planar chamfers
+
+The [box screen](results/box-blends.md) shows 1,536 STEP faces
+per bevel and three failing derivative sample builds despite
+valid nominal solids. Start with a single straight edge or all
+four parallel edges of a rectangular prism. Use a constant
+equal-distance section. Include rigid placement before selection.
+Keep all-edge corner construction, tapered lofts and circular
+fillets separate.
+
+For a 12 × 10 × 8 mm box run X, Y and Z selections. For each
+direction test all four individual edges by midpoint and the
+full parallel set by direction. Use 0.25, 1.25 and 3.9 mm
+setbacks, giving 45 programs. Pick fixed selectors at the nominal
+configuration. Check a −0.01 mm size edit. Preserve explicit
+refusals for nonpositive sizes, complete removal of an adjacent
+edge, overlapping bevels and empty queries. Include controls
+outside the new domain to detect accidental routing changes.
+
+Require one valid STEP solid after reimport, exactly 6 + k
+planar faces for k bevels, only straight edges, no split coplanar
+patches, and bounds, mass and centroid consistent with the
+construction. The removed prism has volume Ld²/2 for edge length
+L and setback d. Its centroid lies halfway along the edge and
+d/3 inward from each adjacent plane. Check all predicted vertices
+to 1e-6 mm, relative volume to 1e-8 and centroid to 1e-6 mm.
+Compare with independent OpenCASCADE builds and track refusals
+or reference ambiguities separately.
+
+At 24 and 48 segments verify closed directed incidence, positive
+corner orientation including positions rounded to f32, and
+stable material layout for both signs of 1e-6 and 5e-6 edits.
+Check all side lengths, setback and pose. Require no numerical
+probes, position and normal replay discrepancy below 1e-7, forward
+and reverse discrepancies below 1e-6 against fresh and frozen
+differences, and analytic volume derivative agreement to 1e-6
+scaled by max(1, |reference|). Account for selection changes.
+Record STEP size, capture, reverse and replay cost against the
+same six selective chamfer controls. Preserve the existing
+[box edge treatment](results/box-blends.md) results.
+
+After committing a candidate repeat the 15 selections twice.
+Use Python random.Random(593821) in repetition order, then X,
+Y, Z and lexicographic low/high side combinations in the other
+two coordinates followed by the parallel set. For each draw
+three side lengths uniformly in [6, 20] mm, a setback fraction
+in [0.05, 0.4] of the smaller transverse length, Rx and Rz in
+[−45, 45] degrees and three translations in [−10, 10] mm.
+Use the same gates and keep all results.
 
 ### Polygon extrusion and cap closure
 

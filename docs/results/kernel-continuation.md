@@ -3,40 +3,54 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.37 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.38 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 37](array-dividers.md), kernel `56b7eb2b`, protocol
-`1b6cd7ff`, baseline `adc8d927`. Two and three independent
-pairs of vertical bores can now share a grid line on a bicubic
-roof. The 56 original histories passed 112/112 captures, up
-from 46/112. Seed 285107 is now regression data. All 32
-additional captures passed. All 144 original and edited STEP
-imports passed, as did 176 overlap controls. Of 9,088 signed
-edits, 30 switched diagonals and two cycled a triangle. All
-other edits passed. The release suites passed 1,157 Rust tests
-with four ignored and 270 Python tests with five GPU skips.
-See [reproduction](array-dividers.md#reproduction) and
-[raw results](array-dividers/). Run
-`python scripts/check_array_dividers.py docs/results/array-dividers`
-to audit the archive including recorded failures.
+[Round 38](array-base.md), kernel `471177a2`, protocol
+`4315043b`, earlier candidate `237a559a`, first protocol
+`6565c5fb`. After the first repair passed the previous 32
+failures, seed 681229 exposed ten more, including two reversed
+triangles after rounding. The final candidate passed all 42
+reproducers and 13,696 signed edits, 208 STEP imports and
+272 overlap controls. Both 681229 and 827403 are now regression
+data. See [reproduction](array-base.md#reproduction) and the
+[raw data](array-base/). Run
+`python scripts/check_array_base.py docs/results/array-base`.
+The 32 well-spaced programs passed 3,072 signed edits. The
+release suites passed 1,157 Rust tests with four ignored and
+276 Python tests with five CUDA and nvdiffrast skips.
+The six-bore 24-segment run measured 7.5% higher capture
+time and 12.2% higher reverse time. Larger well-spaced arrays
+were faster in the alternating sample. See [cost and regression
+suites](array-base.md#cost-and-regression-suites).
 
 ## Next milestone
 
-1. Stabilize the [base diagonals](array-dividers.md#why-the-base-switched)
-   on six-bore stocks 3, 6 and 15 from seed 285107. Keep the f32
-   safety margin. Preserve all original, additional and previous
-   well-spaced array passes. Check layouts at 24 and 48 segments
-   for every signed edit. Use the same held-out generator with
-   seed 681229 after committing a repair.
-2. Prioritize [selective planar chamfers](box-blends.md) next.
-   The box screen found 1,536 facets per straight bevel and
-   numerical probes failing at valid sizes. Preserve the fillet
-   controls and investigate the separate all-edge refusal.
+1. Implement [selective planar chamfers](../kernel-targets.md#selective-planar-chamfers).
+   The [baseline](box-blends.md#three-axis-selective-chamfer-baseline)
+   has 1,536 facets per bevel, 70 errors in 90 derivative calls
+   and no native coverage. Five edge collapses exported invalid
+   solids and two overcuts extended beyond the original stock.
+   Preserve and repeat both baseline reports with
+   `scripts/check_selective_chamfers.py docs/results/box-blends --baseline`.
+   Start in `vcad-kernel-fillet/src/blend_loft.rs`, which samples
+   even straight sections and processes selected edges in turn.
+   Check the entire set first. Construct planar faces on verified
+   disjoint regular selections and decline overcuts before the
+   general loft path. Preserve the curved and variable-section
+   behavior. Check the new construction's provenance before
+   replacing the local node probes in `dcad-core/src/seed.rs`.
+   Keep seed 593821 unseen until a candidate commit. The
+   [validator](../../scripts/validate_selective_chamfers.py)
+   has static, reference and motion modes.
+2. Investigate the separate all-edge size and volume checks
+   with actual validity and orientation data. Preserve the
+   fillet controls. Keep convergence under refinement distinct
+   from analytic differentiation of a discrete mesh.
 3. Track explicit material correspondence for more general
    surfaces and Boolean features. The line prism flag relies
    on intact plane order and origin motion. Do not infer it
@@ -57,6 +71,13 @@ to audit the archive including recorded failures.
    checks.
 
 ## Earlier results
+
+- [Round 37](array-dividers.md), kernel `56b7eb2b`, protocol
+  `1b6cd7ff`, baseline `adc8d927`. Independent pairs on a shared
+  line now capture on all 112 original settings, up from 46.
+  All 144 STEP imports and 176 overlap controls passed. Of 9,088
+  signed edits, 30 switched diagonals and two cycled a triangle.
+  All failures were in seed 285107. See the [archive](array-dividers/).
 
 - [Round 36](array-spacing.md), merged kernel `f7902ed9`, candidate
   `06cd092b`, protocol `07a819bc`, baseline `dd02e0a7`. Ordinary

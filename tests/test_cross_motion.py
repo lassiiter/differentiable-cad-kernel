@@ -150,3 +150,23 @@ def test_thin_drill_replays_same_material_stations_across_scales(scale, angle):
     # Leave positive clearance but change the adaptive sampling level.
     with pytest.raises(dc.TopologyChangedError):
         handle.evaluate_frozen_f64_bytes((t-.001*scale).tolist())
+
+
+@pytest.mark.parametrize("gap,angle,sign,slope", [
+    (.00434311236206795, -121.71759834110952, -1, -58.92008953577679),
+    (.0042774431557827735, -142.6072466776793, 1, -58.917096707486785),
+])
+def test_graded_strip_volume_rate(gap, angle, sign, slope):
+    # Independent integral of the axial chord over the drill circle.
+    m = dc.Model()
+    r = m.param("drill", 1.5)
+    bar = m.cylinder(5., 16., segments=48)
+    drill = m.cylinder(r, 14., segments=48).rotate(0., sign*90., 0.)
+    drill = drill.translate(-7.*sign, 3.5-gap, 8.).rotate(0., 0., angle)
+    p = m.compile(bar-drill)
+    t = p.initial_theta(dtype=torch.float64, requires_grad=True)
+    v, f, *_ = p.forward_with_normals(t, circle_segments=48, height_segments=1,
+                                      mesh_dtype=t.dtype, retain_handle=True)
+    a, b, c = v[f.long()].unbind(1)
+    rate, = torch.autograd.grad((a*torch.cross(b, c, dim=1)).sum()/6, t)
+    assert abs(float(rate)/slope-1.) < .01

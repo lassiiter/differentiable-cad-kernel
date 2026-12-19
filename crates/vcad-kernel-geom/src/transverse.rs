@@ -46,10 +46,14 @@ impl TransverseGuide {
         }
     }
 
-    /// Compare rail intervals at the middle of that angular range.
+    /// Use the center of the lower or upper half of this range.
+    /// This bounds the angular mismatch of the tip by one cap pitch
+    /// while preserving the same envelope for patch ownership.
     /// Keep the actual chart when no positive reference radius exists.
     pub fn midpoint(self, pitch: f64) -> Self {
-        let radius = (6. * pitch).cos() - self.offset.abs();
+        let tip = (self.offset.abs() + self.radius).acos();
+        let factor = if tip < 6. * pitch { 5. } else { 7. };
+        let radius = (factor * pitch).cos() - self.offset.abs();
         if radius > 0. {
             Self {
                 ratio: radius / self.radius,

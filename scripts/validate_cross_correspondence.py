@@ -3,6 +3,7 @@
 import argparse
 from itertools import product
 import json
+import math
 from pathlib import Path
 import random
 
@@ -24,6 +25,16 @@ def cases(neighbors):
                        azimuth=draw(-180., 180.), spin=draw(-40., 40.), gap=gap)
 
 
+def transitions():
+    # The nominal stock has 158 cap chords before local refinement.
+    # Center edits on the diagonal guide's half-level transition.
+    for depth in range(2, 6):
+        pitch = math.tau/(158*2**depth)
+        gap = 5.*(1.-math.cos(6.*pitch))
+        for angle in (0., 180./158., 17.):
+            yield dict(scale=1., direction=1, side=1, azimuth=angle, spin=0., gap=gap)
+
+
 def run(conf):
     k, side, angle = conf["scale"], conf["side"], conf["azimuth"]
     row = dict(**conf, radius=1.5, offset=side*(3.5-conf["gap"]), segments=48, ok=False)
@@ -37,10 +48,13 @@ def run(conf):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
-    parser.add_argument("--neighbors", action="store_true")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--neighbors", action="store_true")
+    group.add_argument("--transitions", action="store_true")
     args = parser.parse_args()
     result = dict(**header(), rows=[])
-    for i, conf in enumerate(cases(args.neighbors)):
+    inputs = transitions() if args.transitions else cases(args.neighbors)
+    for i, conf in enumerate(inputs):
         row = run(conf)
         result["rows"].append(row)
         tmp = args.output.with_suffix(".tmp")

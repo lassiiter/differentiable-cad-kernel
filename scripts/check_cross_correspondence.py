@@ -12,7 +12,7 @@ from probe_cross_drill_motion import analytical, slope, valid
 from validate_cross_correspondence import cases
 
 
-def check(folder):
+def check(folder, placements=False):
     prior(folder)
 
     def load(name):
@@ -92,8 +92,63 @@ def check(folder):
                     counts["compatible"] += 1
     print("neighbor diagnostics", dict(counts))
 
+    if placements:
+        from screen_cross_clearance import cases as angles, evaluate, SEED, RESERVED
+
+        before, initial, after, outliers = map(load, ("baseline", "initial-placement", "placement", "outliers"))
+        confirmation = load("confirmation")
+        require(confirmation["seed"] == RESERVED, RESERVED)
+        require(all(confirmation[k] == data[k] for k in ("revision", "extension")), RESERVED)
+        outcomes = Counter()
+        for conf, row in zip(angles(RESERVED), confirmation["rows"], strict=True):
+            require(conf.items() <= row.items() and row["outcome"] == evaluate(row), conf)
+            outcomes[row["outcome"]] += 1
+        print("independent placements", dict(outcomes))
+        require(outliers["source"] == initial["revision"], "outlier origin")
+        for group in (after, outliers):
+            for k in ("revision", "extension"):
+                require(group[k] == data[k], k)
+        require(before["seed"] == after["seed"] == SEED, SEED)
+        changes, misses = Counter(), {}
+        for i, (conf, old, trial, new) in enumerate(zip(
+                angles(), before["rows"], initial["rows"], after["rows"], strict=True)):
+            target = slope(conf["side"]*(3.5-conf["gap"]), 1.5)
+            for item in (old, trial, new):
+                require(conf.items() <= item.items() and item["target"] == target, i)
+                require(item["outcome"] == evaluate(item), i)
+            require(valid(new["mesh"]) and new["outcome"] == "pass", i)
+            changes[old["outcome"], trial["outcome"], new["outcome"]] += 1
+            if trial["outcome"] == "slope":
+                misses[i] = conf
+        print("placement changes", dict(changes))
+        require(list(misses) == [61, 96], misses)
+        for (i, conf), row in zip(misses.items(), outliers["rows"], strict=True):
+            require(row["case"] == i and conf.items() <= row.items(), i)
+            for label in ("direct", "24", "48"):
+                step = row[label]
+                require(step["ok"] and step["shared"] and step["rings"]["ok"]
+                        and step["volume_rel"] < 1e-8 and step["max_mm"] < 1e-6, i)
+            for n, m in zip((24, 48), row["motions"], strict=True):
+                require(m["segments"] == n and m["slope_error"] < .01, i)
+                require(valid(m["mesh"]) and analytical(m["seeding"]), i)
+                require(m["trim"]["velocity"] < 1e-6 and m["adjoint"] < 1e-6, i)
+                motion(m, conf["gap"], 1.)
+                flux = m["flux"]
+                require(set(flux) == {"stock", "caps", "drill"} and
+                        sum(f["count"] for f in flux.values()) == m["mesh"]["triangles"], i)
+                require(abs(sum(f["rate"] for f in flux.values())-m["slope"]) < 1e-9, i)
+                for q in m["probes"]:
+                    for key in ("mesh", "replay"):
+                        a, b = (e[key]["signed_mm3"] for e in q["ends"])
+                        rate = (a-b)/(2*q["h"])
+                        require(rate == q[key+"_slope"] and abs(rate-m["slope"]) < 1e-6, i)
+                require(max(abs(x-m["target"]) for x in m["volume_fd"]) < 1e-6, i)
+
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("folder", type=Path)
-    check(parser.parse_args().folder)
+    parser.add_argument("--placements", action="store_true")
+    args = parser.parse_args()
+    check(args.folder, args.placements)

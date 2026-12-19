@@ -6094,7 +6094,7 @@ fn tessellate_ruled_two_chain(
         })
     };
     // The partition uses the widest opening in the refinement level.
-    // Order diagonals at the middle of that level to limit bias on
+    // Order diagonals within each half of that level to limit bias on
     // either side. Keep the actual angles for all geometry
     // and orientation tests, including the winding guard below.
     let graded = guide.and_then(|g| {

@@ -2,6 +2,8 @@
 //! Rebuild the analytic shell but never select a new cap triangulation
 //! during replay. This is intentionally separate from production fitting.
 
+mod capture;
+pub use capture::{Capture, Settings};
 mod motion;
 mod placement;
 mod stock;
@@ -58,9 +60,28 @@ pub struct Sample {
     pub normals: Vec<Vec3>,
 }
 
-/// Bound by an immutable borrow to one program for the entire trial sequence.
+use std::sync::Arc;
+
+// The existing short-lived API can borrow a builder, while a solver handle
+// shares the same immutable records. No cycle points from a plan to a trial.
+enum Source<'a, T> {
+    Borrowed(&'a T),
+    Shared(Arc<T>),
+}
+
+impl<T> std::ops::Deref for Source<'_, T> {
+    type Target = T;
+    fn deref(&self) -> &T {
+        match self {
+            Self::Borrowed(t) => t,
+            Self::Shared(t) => t,
+        }
+    }
+}
+
+/// Bound to one immutable program for the entire trial sequence.
 pub struct Plan<'a> {
-    program: &'a Program,
+    program: Source<'a, Program>,
     segments: u32,
     base: TriangleMesh,
     precise: Vec<Point3>,
@@ -112,10 +133,14 @@ impl Program {
 
     /// Bind each station once by exact f32 equality. Reject any ambiguity.
     pub fn capture(&self, segments: u32) -> Result<Plan<'_>, Refusal> {
+        Self::bind(Source::Borrowed(self), segments)
+    }
+
+    fn bind(program: Source<'_, Self>, segments: u32) -> Result<Plan<'_>, Refusal> {
         if !matches!(segments, 24 | 48) {
             return Err(Refusal::Context);
         }
-        let part = self.build(self.base)?;
+        let part = program.build(program.base)?;
         let brep = part.as_brep().ok_or(Refusal::Opening)?;
         let mut base = part.to_mesh(segments);
         base.normals.clear();
@@ -174,12 +199,12 @@ impl Program {
             }
         }
         let binding =
-            motion::Binding::capture(brep, &base, &owners, &points, &moving, self.angles)?;
+            motion::Binding::capture(brep, &base, &owners, &points, &moving, program.angles)?;
         let precise = precise_points(brep, segments, &points)?;
         let plan = Plan {
             precise,
             binding,
-            program: self,
+            program,
             segments,
             base,
             stations,
@@ -284,7 +309,7 @@ impl Plan<'_> {
         segments: u32,
         tools: Tools,
     ) -> Result<Sample, Refusal> {
-        if !std::ptr::eq(program, self.program) || segments != self.segments {
+        if !std::ptr::eq(program, &*self.program) || segments != self.segments {
             return Err(Refusal::Context);
         }
         Ok(self.trial(program.build(tools)?)?.0)

@@ -6,17 +6,17 @@ use vcad_kernel::joined_replay::{
     StockProgram, StockState,
 };
 
-fn stock([a, b, c, r]: [f64; 4]) -> Stock {
+pub(super) fn stock([a, b, c, r]: [f64; 4]) -> Stock {
     Stock {
         lengths: [a, b, c],
         radius: r,
     }
 }
-fn array(x: Stock) -> [f64; 4] {
+pub(super) fn array(x: Stock) -> [f64; 4] {
     [x.lengths[0], x.lengths[1], x.lengths[2], x.radius]
 }
 
-fn variation(i: usize, h: f64) -> Stock {
+pub(super) fn variation(i: usize, h: f64) -> Stock {
     let mut v = [0.; 4];
     v[i] = h;
     stock(v)

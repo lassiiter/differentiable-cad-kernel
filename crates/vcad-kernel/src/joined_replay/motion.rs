@@ -16,7 +16,7 @@ pub struct Fields {
 
 /// An immutable, guarded evaluation at one set of ordered tool parameters.
 pub struct Evaluation<'a> {
-    plan: &'a Plan<'a>,
+    plan: Source<'a, Plan<'a>>,
     tools: Tools,
     sample: Sample,
     positions: Vec<Point3>,
@@ -125,7 +125,16 @@ impl Plan<'_> {
         segments: u32,
         tools: Tools,
     ) -> Result<Evaluation<'_>, Refusal> {
-        if !std::ptr::eq(program, self.program) || segments != self.segments {
+        Self::evaluate_from(Source::Borrowed(self), program, segments, tools)
+    }
+
+    pub(super) fn evaluate_from<'a>(
+        plan: Source<'a, Plan<'a>>,
+        program: &Program,
+        segments: u32,
+        tools: Tools,
+    ) -> Result<Evaluation<'a>, Refusal> {
+        if !std::ptr::eq(program, &*plan.program) || segments != plan.segments {
             return Err(Refusal::Context);
         }
         let joined = program.joined(tools)?;
@@ -133,9 +142,9 @@ impl Plan<'_> {
         if stations.len() != 2 * ARC {
             return Err(Refusal::Layout);
         }
-        let (mut sample, rim) = self.trial(program.place(joined.body))?;
-        let mut positions = self.precise.clone();
-        for (&i, p) in self.stations.iter().zip(rim) {
+        let (mut sample, rim) = plan.trial(program.place(joined.body))?;
+        let mut positions = plan.precise.clone();
+        for (&i, p) in plan.stations.iter().zip(rim) {
             positions[i] = p;
         }
         // Retain the f32 orientation check above. Also certify the exact
@@ -144,8 +153,8 @@ impl Plan<'_> {
             let p = &sample.mesh.vertices[3 * i as usize..];
             Point3::new(p[0] as f64, p[1] as f64, p[2] as f64)
         };
-        for &(corner, id) in &self.binding.corners {
-            let n = self.binding.rotate.apply_vec(&stations[id].normal);
+        for &(corner, id) in &plan.binding.corners {
+            let n = plan.binding.rotate.apply_vec(&stations[id].normal);
             let tri = corner / 3;
             let [a, b, c] = sample.mesh.indices.as_chunks::<3>().0[tri].map(display);
             let area = (b - a).cross(c - a).dot(n);
@@ -155,7 +164,7 @@ impl Plan<'_> {
             sample.normals[corner] = n;
         }
         Ok(Evaluation {
-            plan: self,
+            plan,
             tools,
             sample,
             positions,
@@ -164,7 +173,7 @@ impl Plan<'_> {
     }
 
     pub(super) fn validate(&self, eval: &Evaluation<'_>, tools: Tools) -> Result<(), Refusal> {
-        if !std::ptr::eq(self, eval.plan) || tools != eval.tools {
+        if !std::ptr::eq(self, &*eval.plan) || tools != eval.tools {
             return Err(Refusal::Context);
         }
         Ok(())

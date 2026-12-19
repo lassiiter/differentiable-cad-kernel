@@ -24,12 +24,12 @@ pub struct Parameters {
 /// Guarded sample at an explicit pose. Borrows the immutable evaluation
 /// of the original tool state, so changing pose requires no Boolean call.
 pub struct Placed<'a> {
-    source: &'a Evaluation<'a>,
+    pub(super) source: Source<'a, Evaluation<'a>>,
     pose: Placement,
     rotation: Transform,
     inverse: Transform,
-    positions: Vec<Point3>,
-    sample: Sample,
+    pub(super) positions: Vec<Point3>,
+    pub(super) sample: Sample,
 }
 
 impl Placed<'_> {
@@ -68,16 +68,16 @@ impl Plan<'_> {
         source: &'a Evaluation<'a>,
         x: Parameters,
     ) -> Result<Placed<'a>, Refusal> {
-        self.place_with(source, x, |_, p| p)
+        self.place_with(Source::Borrowed(source), x, |_, p| p)
     }
 
     pub(super) fn place_with<'a>(
-        &'a self,
-        source: &'a Evaluation<'a>,
+        &self,
+        source: Source<'a, Evaluation<'a>>,
         x: Parameters,
         local: impl Fn(usize, Point3) -> Point3,
     ) -> Result<Placed<'a>, Refusal> {
-        self.validate(source, x.tools)?;
+        self.validate(&source, x.tools)?;
         if !x.pose.finite() {
             return Err(Refusal::Context);
         }
@@ -157,7 +157,7 @@ impl Plan<'_> {
         if !d.pose.finite() {
             return Err(Refusal::Seed);
         }
-        let mut fields = self.push(state.source, x.tools, d.tools)?;
+        let mut fields = self.push(&state.source, x.tools, d.tools)?;
         let [u, v] = x.pose.axes();
         let omega = u * d.pose.angles[0] + v * d.pose.angles[1];
         let origin = Point3::origin() + vector(x.pose.shift);
@@ -189,7 +189,7 @@ impl Plan<'_> {
         if x.pose != state.pose {
             return Err(Refusal::Context);
         }
-        self.validate(state.source, x.tools)?;
+        self.validate(&state.source, x.tools)?;
         if f.positions.len() != state.positions.len()
             || f.normals.len() != state.sample.normals.len()
         {
@@ -217,7 +217,7 @@ impl Plan<'_> {
                 state.inverse.apply_vec(&dn)
             })
             .collect();
-        let tools = self.pull(state.source, x.tools, &Fields { positions, normals })?;
+        let tools = self.pull(&state.source, x.tools, &Fields { positions, normals })?;
         let pose = Placement {
             angles: x.pose.axes().map(|v| torque.dot(v)),
             shift: [force.x, force.y, force.z],

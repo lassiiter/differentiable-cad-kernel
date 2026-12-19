@@ -21,6 +21,9 @@ mod replay;
 #[path = "joined_bores/gradients.rs"]
 mod gradients;
 #[cfg(feature = "joined-bore-study")]
+#[path = "joined_bores/owned.rs"]
+mod owned;
+#[cfg(feature = "joined-bore-study")]
 #[path = "joined_bores/placement.rs"]
 mod placement;
 #[cfg(feature = "joined-bore-study")]
@@ -54,6 +57,9 @@ struct Case {
     #[cfg(feature = "joined-bore-study")]
     #[serde(default)]
     dimensions: Option<[f64; 4]>,
+    #[cfg(feature = "joined-bore-study")]
+    #[serde(default)]
+    owned: bool,
 }
 
 impl Case {
@@ -90,6 +96,9 @@ impl Case {
     fn measure(&self) -> Value {
         #[cfg(feature = "joined-bore-study")]
         if let Some(edited) = self.dimensions {
+            if self.owned {
+                return owned::measure(self, edited);
+            }
             return stock::measure(self, edited);
         }
         #[cfg(feature = "joined-bore-study")]

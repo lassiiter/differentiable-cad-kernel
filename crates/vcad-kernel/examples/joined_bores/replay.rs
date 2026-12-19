@@ -37,17 +37,31 @@ fn cosine(s: &Sample) -> f64 {
     smallest
 }
 
+enum Trial<'a> {
+    Borrowed(vcad_kernel::joined_replay::Evaluation<'a>),
+    Owned(vcad_kernel::joined_replay::Capture),
+}
+
 pub(super) fn measure(case: &Case, trials: &[Tools]) -> Value {
     let p = program(case);
     let mut result = json!({});
     for n in [24, 48] {
         let start = Instant::now();
-        let plan = match p.capture(n) {
-            Ok(q) => q,
-            Err(err) => {
-                result[n.to_string()] = json!({"capture_error":format!("{err:?}")});
-                continue;
-            }
+        let handle = if case.owned {
+            Some(owned::initial(case, n))
+        } else {
+            None
+        };
+        let plan = if handle.is_some() {
+            None
+        } else {
+            Some(match p.capture(n) {
+                Ok(q) => q,
+                Err(err) => {
+                    result[n.to_string()] = json!({"capture_error":format!("{err:?}")});
+                    continue;
+                }
+            })
         };
         let capture = start.elapsed().as_secs_f64() * 1e6;
         let base = p.build(p.base).unwrap().to_mesh(n);
@@ -60,7 +74,19 @@ pub(super) fn measure(case: &Case, trials: &[Tools]) -> Value {
             };
             let replay = || {
                 let t = Instant::now();
-                let trial = plan.evaluate(&p, n, tools);
+                let trial = if let Some(handle) = &handle {
+                    let mut x = handle.inputs();
+                    x.operation.tools = tools;
+                    handle.trial(x, true).map(|q| {
+                        assert!(handle.same_mesh_layout(&q));
+                        Trial::Owned(q)
+                    })
+                } else {
+                    plan.as_ref()
+                        .unwrap()
+                        .evaluate(&p, n, tools)
+                        .map(Trial::Borrowed)
+                };
                 (trial, t.elapsed().as_secs_f64() * 1e6)
             };
             let ((m, ordinary), (trial, us)) = if i % 2 == 0 {
@@ -72,8 +98,11 @@ pub(super) fn measure(case: &Case, trials: &[Tools]) -> Value {
             let mut q = json!({"us":us,"fresh_us":ordinary,"fresh_changed":m.indices!=base.indices || m.face_ids!=base.face_ids});
             match trial {
                 Err(err) => q["error"] = json!(format!("{err:?}")),
-                Ok(e) => {
-                    let s = e.sample();
+                Ok(ref trial) => {
+                    let s = match trial {
+                        Trial::Owned(q) => q.sample(),
+                        Trial::Borrowed(q) => q.sample(),
+                    };
                     let r = &s.mesh;
                     q["layout"] = json!(
                         r.indices == base.indices

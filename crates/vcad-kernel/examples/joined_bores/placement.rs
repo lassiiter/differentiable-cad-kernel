@@ -3,7 +3,7 @@ use super::*;
 use gradients::{forces_at, values};
 use vcad_kernel::joined_replay::{Fields, Parameters, Placed, Placement, Tools};
 
-fn basis(i: usize, v: f64) -> Parameters {
+pub(super) fn basis(i: usize, v: f64) -> Parameters {
     let mut d = Parameters::default();
     match i {
         0..=5 => d.tools[i / 3][i % 3] = v,

@@ -39,21 +39,22 @@ pub struct StockInputs {
 
 /// An immutable construction. No caller-provided solid or inferred edge query.
 pub struct StockProgram {
-    kind: Rounds,
+    pub(super) kind: Rounds,
     stock: Stock,
-    local: Program,
+    pub(super) local: Arc<Program>,
 }
 
 /// The sampling schedule, split normals and vertex identities of this program.
 pub struct StockPlan<'a> {
-    program: &'a StockProgram,
-    plan: Plan<'a>,
+    kind: Rounds,
+    pub(super) stock: Stock,
+    pub(super) plan: Arc<Plan<'a>>,
     coordinates: Vec<Coordinate>,
 }
 
 /// Checked mesh at one full parameter vector.
 pub struct StockState<'a> {
-    placed: Placed<'a>,
+    pub(super) placed: Placed<'a>,
     stock: Stock,
     rotation: Transform,
 }
@@ -76,7 +77,7 @@ impl Stock {
             && (kind != Rounds::Plain || self.radius == 0.)
     }
 
-    fn check(self, kind: Rounds, tools: Tools) -> Result<(), Refusal> {
+    pub(super) fn check(self, kind: Rounds, tools: Tools) -> Result<(), Refusal> {
         let r = self.radius;
         let [w, d, h] = self.lengths;
         // Conservative admission: keep both disks inside the flat core.
@@ -115,7 +116,7 @@ impl Stock {
         Ok(steps(r))
     }
 
-    fn build(self, kind: Rounds) -> Result<Solid, Refusal> {
+    pub(super) fn build(self, kind: Rounds) -> Result<Solid, Refusal> {
         let [w, d, h] = self.lengths;
         let cube = Solid::cube(w, d, h);
         let (query, count) = match kind {
@@ -176,14 +177,21 @@ impl StockProgram {
             angles: [0.; 2],
             shift: [0.; 3],
         };
-        Ok(Self { kind, stock, local })
+        Ok(Self {
+            kind,
+            stock,
+            local: Arc::new(local),
+        })
     }
 
     /// Capture unrounded coordinates of the two rails and each outer patch.
     pub fn capture(&self, segments: u32) -> Result<StockPlan<'_>, Refusal> {
+        self.bind(self.local.capture(segments)?)
+    }
+
+    pub(super) fn bind<'a>(&self, plan: Plan<'a>) -> Result<StockPlan<'a>, Refusal> {
         let stock = self.stock;
-        let steps = stock.subdivisions(self.kind, segments)?;
-        let plan = self.local.capture(segments)?;
+        let steps = stock.subdivisions(self.kind, plan.segments)?;
         let rail: HashSet<_> = plan.stations.iter().copied().collect();
         if steps > 0 {
             let arcs = if self.kind == Rounds::Origin { 1 } else { 4 };
@@ -221,8 +229,9 @@ impl StockProgram {
             });
         }
         Ok(StockPlan {
-            program: self,
-            plan,
+            stock,
+            kind: self.kind,
+            plan: Arc::new(plan),
             coordinates,
         })
     }
@@ -231,9 +240,9 @@ impl StockProgram {
 impl StockPlan<'_> {
     /// Prepare a guarded local tool edit. Reuse this evaluation for stock and pose trials.
     pub fn tools(&self, tools: Tools) -> Result<Evaluation<'_>, Refusal> {
-        self.program.stock.check(self.program.kind, tools)?;
+        self.stock.check(self.kind, tools)?;
         self.plan
-            .evaluate(&self.program.local, self.plan.segments, tools)
+            .evaluate(&self.plan.program, self.plan.segments, tools)
     }
 
     /// Apply a stock edit and pose. Corner normals at constant material angle
@@ -243,8 +252,16 @@ impl StockPlan<'_> {
         eval: &'a Evaluation<'a>,
         x: StockInputs,
     ) -> Result<StockState<'a>, Refusal> {
-        let kind = self.program.kind;
-        let old = self.program.stock;
+        self.evaluate_from(Source::Borrowed(eval), x)
+    }
+
+    pub(super) fn evaluate_from<'a>(
+        &self,
+        eval: Source<'a, Evaluation<'a>>,
+        x: StockInputs,
+    ) -> Result<StockState<'a>, Refusal> {
+        let kind = self.kind;
+        let old = self.stock;
         x.stock.check(kind, x.operation.tools)?;
         if x.stock.subdivisions(kind, self.plan.segments)?
             != old.subdivisions(kind, self.plan.segments)?
@@ -277,7 +294,7 @@ impl StockPlan<'_> {
         if x.stock != state.stock {
             return Err(Refusal::Context);
         }
-        if !d.stock.finite(self.program.kind) {
+        if !d.stock.finite(self.kind) {
             return Err(Refusal::Seed);
         }
         let mut out = self
@@ -314,7 +331,7 @@ impl StockPlan<'_> {
             }
             stock.radius += c.radial.dot(local);
         }
-        if !stock.finite(self.program.kind) {
+        if !stock.finite(self.kind) {
             return Err(Refusal::Seed);
         }
         Ok(StockInputs { stock, operation })

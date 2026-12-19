@@ -12,7 +12,7 @@ import torch
 import dcad._dcad
 from validate_loft_motion import vectors
 from validate_opening_replay import measure, valid
-from validate_polygon_extrusion import cases, model, SEED
+from validate_polygon_extrusion import cases, model, SEED, CONFIRMATION
 
 
 def corners(x, kind):
@@ -117,12 +117,14 @@ def check(r):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
+    parser.add_argument("--confirmation", action="store_true")
     args = parser.parse_args()
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=[])
-    for reserved in (False, True):
-        for r in cases(reserved):
-            r["seed"] = SEED if reserved else None
+    seeds = (CONFIRMATION,) if args.confirmation else (None, SEED)
+    for seed in seeds:
+        for r in cases(seed is not None, seed or SEED):
+            r["seed"] = seed
             try:
                 r["ok"] = check(r)
             except Exception as exc:
@@ -130,4 +132,4 @@ if __name__ == "__main__":
             report["rows"].append(r)
             args.output.write_text(json.dumps(report, indent=2, allow_nan=False)+"\n")
             print(r["seed"], r["id"], r["ok"], r.get("error", ""), flush=True)
-    raise SystemExit(int(len(report["rows"]) != 48 or not all(r["ok"] for r in report["rows"])))
+    raise SystemExit(int(len(report["rows"]) != 24*len(seeds) or not all(r["ok"] for r in report["rows"])))

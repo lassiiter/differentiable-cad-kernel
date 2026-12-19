@@ -14,7 +14,7 @@ import dcad as dc
 import dcad._dcad
 from profile_bicubic_block import profile
 from validate_opening_replay import measure, valid
-from validate_polygon_extrusion import cases, model, SEED
+from validate_polygon_extrusion import cases, model, SEED, CONFIRMATION
 
 
 def controls():
@@ -78,16 +78,17 @@ def inspect(case, binary, extra):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
-    parser.add_argument("--mode", choices=("dev", "reserved", "extra", "cost"), default="dev")
+    parser.add_argument("--mode", choices=("dev", "reserved", "extra", "cost", "confirmation"), default="dev")
     parser.add_argument("--binary", type=Path, default=Path("target/release/examples/inspect_prism"))
     args = parser.parse_args()
+    seed = {"reserved": SEED, "confirmation": CONFIRMATION}.get(args.mode)
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  mode=args.mode, seed=SEED if args.mode == "reserved" else None,
+                  mode=args.mode, seed=seed,
                   sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=[])
     if args.mode != "cost":
         report["binary"] = hashlib.sha256(args.binary.read_bytes()).hexdigest()
     extra = args.mode == "extra"
-    for case in controls() if extra else cases(args.mode == "reserved"):
+    for case in controls() if extra else cases(seed is not None, seed or SEED):
         if args.mode == "cost" and case["id"] not in (14, 18, 20):
             continue
         try:

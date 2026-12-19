@@ -21,11 +21,12 @@ from validate_opening_replay import measure, replay, valid
 from validate_spline_exchange import compare
 
 SEED = 921463
+CONFIRMATION = 134259
 NAMES = "width depth shear_x shear_y height offset tilt rx rz cut hole_x half_side".split()
 
 
-def cases(reserved):
-    rng = random.Random(SEED)
+def cases(reserved, seed=SEED):
+    rng = random.Random(seed)
     for i in range(24):
         kind = ("box", "notch", "one", "two")[i // 6]
         sign = (-1)**i
@@ -161,13 +162,15 @@ def check(row, path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
-    parser.add_argument("--reserved", action="store_true")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--reserved", dest="seed", action="store_const", const=SEED)
+    group.add_argument("--confirmation", dest="seed", action="store_const", const=CONFIRMATION)
     args = parser.parse_args()
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
-                  occt=importlib.metadata.version("cadquery-ocp"), seed=SEED if args.reserved else None, rows=[])
+                  occt=importlib.metadata.version("cadquery-ocp"), seed=args.seed, rows=[])
     with tempfile.TemporaryDirectory() as tmp:
-        for row in cases(args.reserved):
+        for row in cases(args.seed is not None, args.seed or SEED):
             try:
                 row["ok"] = check(row, Path(tmp)/"part.step")
             except Exception as exc:

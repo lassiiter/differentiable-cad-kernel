@@ -10,11 +10,11 @@ from validate_opening_replay import valid
 from validate_polygon_extrusion import cases, SEED
 
 
-def check(path):
+def check(path, seed=SEED):
     report = json.loads(path.read_text())
     rows = report["rows"]
-    require(report["seed"] in (None, SEED) and len(rows) == 24, path)
-    for r, case in zip(rows, cases(report["seed"] is not None), strict=True):
+    require(report["seed"] in (None, seed) and len(rows) == 24, path)
+    for r, case in zip(rows, cases(report["seed"] is not None, seed), strict=True):
         require(all(r[k] == v for k, v in case.items()), r["id"])
         holes = {"one": [1, 1], "two": [2, 2]}.get(r["kind"], [])
         geometry = all(s["valid"] and s["volume_rel"] < 1e-6 and s["center_mm"] < 1e-5

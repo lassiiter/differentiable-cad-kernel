@@ -52,19 +52,23 @@ fn strip(
     if a.len() > m || b.len() > m {
         return None;
     }
-    let center = |s: usize| points[s] + (points[s + m / 2] - points[s]) * 0.5;
-    let support = |s: usize, other: usize| {
-        let c = center(other);
-        let distance = |i: usize| (points[i] - c).norm_squared();
-        (s..s + m).min_by(|&i, &j| distance(i).total_cmp(&distance(j)))
-    };
-    // Anchor only when both facing stations lie in this strip. The
-    // nearest points on the complete circular rims can lie elsewhere.
+    // Both rims start at their negative stock V extremum. Use a
+    // pair of opposite quarter stations, independent of which sample
+    // happens to be closest to the line of centers on this edit.
+    // Decline ambiguous strips rather than changing the anchor by angle.
     let [u, v] = rims;
-    let x = support(u, v)?;
-    let y = support(v, u)?;
-    let i0 = a.iter().position(|&k| k == x)?;
-    let j0 = b.iter().position(|&k| k == y)?;
+    let mut anchors = (0..4).filter_map(|q| {
+        let x = u + q * (m / 4);
+        let y = v + ((q + 2) % 4) * (m / 4);
+        Some((
+            a.iter().position(|&k| k == x)?,
+            b.iter().position(|&k| k == y)?,
+        ))
+    });
+    let (i0, j0) = anchors.next()?;
+    if anchors.next().is_some() {
+        return None;
+    }
     let normal = (points[1] - points[0])
         .cross(points[3] - points[0])
         .normalize();

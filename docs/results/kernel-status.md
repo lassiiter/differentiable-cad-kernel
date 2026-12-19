@@ -1,6 +1,7 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
+The [narrow-web study](narrow-web.md) passes all 960 earlier edits and a 1,872-edit sweep. Ten of 384 independent edits change flat-base indices. Roof volume slope discretization errors increased. The [polygon extrusion screen](polygon-extrusion-baseline.md) found open mesh edges on two of 24 solids despite 48 valid STEP imports.
 The [moving-divider study](moving-divider.md) resolves all eight earlier coordinate discrepancies. All 112 derivative comparisons passed. An additional confirmation exposes 11 diagonal changes in 384 edits. The optional layout check protected all 11 one-step optimizer proposals.
 The [three-bore study](three-bores.md) adds a third through cut on bicubic stock. All 66 ordered cases passed. At 0.00002 mm clearance, eight of 192 extra edits across the spacing screen changed fresh grid coordinates despite matching indices.
 The [moving shell study](shell-planes.md) verifies analytical offsets for unmerged planar walls. All 24 poses passed at three probe sizes. The separate full-rebuild control still misses nine corner velocities at the smallest step.

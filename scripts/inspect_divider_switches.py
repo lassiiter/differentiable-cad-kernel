@@ -27,7 +27,7 @@ def changed_faces(v, f, normals, attr, ids):
         points = v[face]
         i = int(face.argmin())
         key = tuple(torch.roll(face, -i).tolist())
-        result[key] = dict(slot=j, triangle=list(key), min_cos=alignment(points),
+        result[key] = dict(slot=j, triangle=list(key), z_mm=torch.roll(points[:, 2], -i).tolist(), min_cos=alignment(points),
                            rounded_min_cos=alignment(points.float().double()))
     return result
 

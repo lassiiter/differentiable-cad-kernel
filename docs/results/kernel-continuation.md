@@ -3,46 +3,51 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.28 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.29 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 28](moving-divider.md), kernel `c0d61045` against `cf8a7aab`,
-protocol `e4ba38f6`, confirmation protocol `328b94e2`. A squeezed
-three-bore separator follows the midpoint of opposing rim stations.
-All 192 original edits, 112 motion checks and 384 edits of seed
-418753 passed after two repair trials. The additional seed 760231
-improved from 346/384 to 373/384, including 32 gains, six persistent
-failures and five regressions. All 11 failures change connectivity
-despite aligned vertices. The optional layout check protected all
-11 one-step proposals. Both seeds have been used.
-The 66 three-bore cases and 19 historical opening reports passed.
-Rust passed 1,152 tests with four ignored. Python passed 217 with
-five CUDA skips.
-See [commands](moving-divider.md#reproduce) and [reports](moving-divider/).
+[Round 29](narrow-web.md), kernel `0055fe39` against `09e5272e`,
+protocol `21b011bd`, first candidate `6114aba6`. Ordered pairs of
+rim stations replace the center of a thin divider. Match fractional
+progress on the surrounding strips. All 960 earlier edits, 1,872
+sweep edits and 112 derivative comparisons passed. All 44 optimizer
+proposals at the prior switches took full steps. Seed 295817
+improved from 372/384 to 374/384. Ten base switches remain on
+stock 15, all caught by the layout guard. This seed is now
+regression data. The worst mesh volume slope errors against the
+solid increased about 11–12%. See [commands](narrow-web.md#reproduce)
+and [reports](narrow-web/). The 66 ordered
+three-bore tests and 19 earlier reports passed. Rust passed
+1,152 tests with four ignored. Python passed 221 with five GPU
+skips.
 
 ## Next milestone
 
-1. Follow the [narrow web protocol](../kernel-targets.md#stable-narrow-web-triangulation).
-   Run `python scripts/check_divider.py docs/results/moving-divider`.
-   Expect a nonzero exit from the 11 confirmation switches. Inspect
-   [the changed triangles](moving-divider/switches.json), then trace
-   `bridge` and `orient_strip` in
-   `crates/vcad-kernel-tessellate/src/opening.rs`. The recorded
-   threshold trials moved switches between cases. Evaluate connecting
-   the extremal arc station to the spanning grid interval and
-   splitting the strip at that constraint. Check both precisions,
-   triangle normals, replay, all 960 edits and the new 1,872-edit
-   sweep. Freeze the generator before changing code. Keep seed
-   295817 unused until a candidate commit.
-2. Next consider analytical motion for polygon extrusion. The
-   [feature inventory](three-bores/feature-seeds.json) found one
-   local probe step at each of three step sizes for extrusion,
-   fillet, chamfer, drilled fillet, drilled chamfer and closed shell.
-   Inspect `NodeOp::Extrude` in `crates/dcad-core/src/seed.rs`.
+1. Fix open planar caps in the [polygon extrusion screen](polygon-extrusion-baseline.md).
+   Run `python scripts/check_polygon_extrusion.py docs/results/narrow-web/polygon-baseline.json`.
+   Expect nonzero. Stocks 18 and 19 have 56 triangles instead of
+   60 and eight unpaired directed edges each. All 48 STEP imports
+   passed. In `crates/vcad-kernel-tessellate/src/lib.rs`, inspect
+   `earcut_polygon_with_holes` and `conform_planar_bridges`.
+   The latter only splits a bridge when both halves are open.
+   Test chains with multiple collinear stations. Keep topology,
+   winding and directed edge checks explicit. Follow the
+   [three gates](../kernel-targets.md#polygon-extrusion-and-cap-closure).
+   Add ordinary f32 checks and controls before the repair. Keep seed
+   921463 unused until the first candidate commit.
+2. Address cap correspondence and then analytical plane propagation.
+   The [baseline](narrow-web/polygon-baseline.json) contains 323
+   layout changes and 210 local probes at each probe size. Inspect
+   `line_vertices`, `NodeOp::Extrude` and the loft plane derivatives
+   in `crates/dcad-core/src/seed.rs` and `seed/loft.rs`. For the
+   separate flat three-bore base in `opening.rs`, all [ten switches](narrow-web/switches.json)
+   have Z = 0. The [narrow web follow-up](../kernel-targets.md#stable-narrow-web-triangulation)
+   retains the entire 3,216 edit matrix. Keep seed 839167 for a
+   new three-bore base candidate.
 3. [Fresh mesh stability](../kernel-targets.md#fresh-tessellation-and-local-motion)
    remains open. All nine cost alternatives moved switches to
    earlier stocks. The solver guard protects the loss and leaves
@@ -60,6 +65,19 @@ See [commands](moving-divider.md#reproduce) and [reports](moving-divider/).
 
 ## Earlier results
 
+- [Round 28](moving-divider.md), kernel `c0d61045` against `cf8a7aab`,
+  protocol `e4ba38f6`, confirmation protocol `328b94e2`. A squeezed
+  three-bore separator follows the midpoint of opposing rim stations.
+  All 192 original edits, 112 motion checks and 384 edits of seed
+  418753 passed after two repair trials. The additional seed 760231
+  improved from 346/384 to 373/384, including 32 gains, six persistent
+  failures and five regressions. All 11 failures change connectivity
+  despite aligned vertices. The optional layout check protected all
+  11 one-step proposals. Both seeds have been used.
+  The 66 three-bore cases and 19 historical opening reports passed.
+  Rust passed 1,152 tests with four ignored. Python passed 217 with
+  five CUDA skips.
+  See [commands](moving-divider.md#reproduce) and [reports](moving-divider/).
 - [Round 27](three-bores.md), kernel `dd35b50a` against `520ea4e5`,
   protocol `b74c2dde`. A third separate through bore on a bicubic
   block now passes 18/18 ordered development cases, up from 0/18.

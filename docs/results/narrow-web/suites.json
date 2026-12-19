@@ -1,0 +1,39 @@
+{
+  "revision": "0055fe3951d4f0220203e1f5fd173a9e20432c76",
+  "extension": "python/dcad/_dcad.abi3.so",
+  "rust": {
+    "passed": 1152,
+    "failed": 0,
+    "ignored": 4
+  },
+  "ignored": [
+    "tests::diag_porkchop_boundary_edges",
+    "tests::diag_porkchop_fillet_trace",
+    "occt_void_reference_files",
+    "flywheel_hits_target_inertia_with_less_mass"
+  ],
+  "sha256": "72a88358b430c29662f8f68c4a0a6433c98d73f69eaeb203c46934ba2223a7c2",
+  "baseline": {
+    "revision": "09e5272e067c1d00ed5b987440e470e56ea8eb2d",
+    "sha256": "c652c3c6538bdaa688aa9f8c3bf6a213f93d03b5b08c48240a3342debc768615"
+  },
+  "initial": {
+    "revision": "6114aba614a0b212c5b232216e3664136e2a68b8",
+    "sha256": "5efa8d6c20a32d3c1bf50db5200a8d99c51b93376271d7fd286cd38ea02f543e"
+  },
+  "polygon_baseline": {
+    "source": "polygon-baseline.json",
+    "previous_sha256": "acabd07fb58a2e81929255783f8b96de3164b859f9518420d3c497c9d7fc3b15",
+    "same_rows": true
+  },
+  "python": {
+    "summary": "221 passed, 5 skipped in 28.39s",
+    "skipped": [
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required"
+    ]
+  }
+}

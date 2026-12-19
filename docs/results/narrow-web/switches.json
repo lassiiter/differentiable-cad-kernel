@@ -1,0 +1,1385 @@
+{
+  "revision": "0055fe3951d4f0220203e1f5fd173a9e20432c76",
+  "sha256": "72a88358b430c29662f8f68c4a0a6433c98d73f69eaeb203c46934ba2223a7c2",
+  "source_sha256": "5e4b458a00a61187d4b718993f1e9dc80bb60112088f0a79801cfdd4310f604e",
+  "rows": [
+    {
+      "id": 15,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.006825927733687,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.0,
+        6.015914399300346,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "segments": 24,
+      "changes": [
+        {
+          "parameter": 11,
+          "step_mm": 5e-06,
+          "same_layout": false,
+          "same_signature": true,
+          "changed_slots": 4,
+          "removed": [
+            {
+              "slot": 801,
+              "triangle": [
+                102,
+                1065,
+                103
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 798,
+              "triangle": [
+                102,
+                1066,
+                1065
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 819,
+              "triangle": [
+                105,
+                1062,
+                106
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 816,
+              "triangle": [
+                105,
+                1063,
+                1062
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            }
+          ],
+          "added": [
+            {
+              "slot": 798,
+              "triangle": [
+                102,
+                1066,
+                103
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 801,
+              "triangle": [
+                103,
+                1066,
+                1065
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": -1.0
+            },
+            {
+              "slot": 816,
+              "triangle": [
+                105,
+                1063,
+                106
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": -1.0
+            },
+            {
+              "slot": 819,
+              "triangle": [
+                106,
+                1063,
+                1062
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            }
+          ],
+          "position_mm": 3.552713678800501e-15
+        },
+        {
+          "parameter": 12,
+          "step_mm": 5e-06,
+          "same_layout": false,
+          "same_signature": true,
+          "changed_slots": 4,
+          "removed": [
+            {
+              "slot": 801,
+              "triangle": [
+                102,
+                1065,
+                103
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 798,
+              "triangle": [
+                102,
+                1066,
+                1065
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 819,
+              "triangle": [
+                105,
+                1062,
+                106
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 816,
+              "triangle": [
+                105,
+                1063,
+                1062
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            }
+          ],
+          "added": [
+            {
+              "slot": 798,
+              "triangle": [
+                102,
+                1066,
+                103
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 801,
+              "triangle": [
+                103,
+                1066,
+                1065
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 816,
+              "triangle": [
+                105,
+                1063,
+                106
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 819,
+              "triangle": [
+                106,
+                1063,
+                1062
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            }
+          ],
+          "position_mm": 3.552713678800501e-15
+        },
+        {
+          "parameter": 12,
+          "step_mm": 1e-06,
+          "same_layout": false,
+          "same_signature": true,
+          "changed_slots": 4,
+          "removed": [
+            {
+              "slot": 801,
+              "triangle": [
+                102,
+                1065,
+                103
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 798,
+              "triangle": [
+                102,
+                1066,
+                1065
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 819,
+              "triangle": [
+                105,
+                1062,
+                106
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 816,
+              "triangle": [
+                105,
+                1063,
+                1062
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            }
+          ],
+          "added": [
+            {
+              "slot": 798,
+              "triangle": [
+                102,
+                1066,
+                103
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 801,
+              "triangle": [
+                103,
+                1066,
+                1065
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": -1.0
+            },
+            {
+              "slot": 816,
+              "triangle": [
+                105,
+                1063,
+                106
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": -1.0
+            },
+            {
+              "slot": 819,
+              "triangle": [
+                106,
+                1063,
+                1062
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            }
+          ],
+          "position_mm": 3.552713678800501e-15
+        },
+        {
+          "parameter": 13,
+          "step_mm": -5e-06,
+          "same_layout": false,
+          "same_signature": true,
+          "changed_slots": 4,
+          "removed": [
+            {
+              "slot": 801,
+              "triangle": [
+                102,
+                1065,
+                103
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 798,
+              "triangle": [
+                102,
+                1066,
+                1065
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 819,
+              "triangle": [
+                105,
+                1062,
+                106
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 816,
+              "triangle": [
+                105,
+                1063,
+                1062
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            }
+          ],
+          "added": [
+            {
+              "slot": 798,
+              "triangle": [
+                102,
+                1066,
+                103
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 801,
+              "triangle": [
+                103,
+                1066,
+                1065
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 816,
+              "triangle": [
+                105,
+                1063,
+                106
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 819,
+              "triangle": [
+                106,
+                1063,
+                1062
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            }
+          ],
+          "position_mm": 3.552713678800501e-15
+        },
+        {
+          "parameter": 13,
+          "step_mm": -1e-06,
+          "same_layout": false,
+          "same_signature": true,
+          "changed_slots": 4,
+          "removed": [
+            {
+              "slot": 801,
+              "triangle": [
+                102,
+                1065,
+                103
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 798,
+              "triangle": [
+                102,
+                1066,
+                1065
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 819,
+              "triangle": [
+                105,
+                1062,
+                106
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 816,
+              "triangle": [
+                105,
+                1063,
+                1062
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            }
+          ],
+          "added": [
+            {
+              "slot": 798,
+              "triangle": [
+                102,
+                1066,
+                103
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 801,
+              "triangle": [
+                103,
+                1066,
+                1065
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": -1.0
+            },
+            {
+              "slot": 816,
+              "triangle": [
+                105,
+                1063,
+                106
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": -1.0
+            },
+            {
+              "slot": 819,
+              "triangle": [
+                106,
+                1063,
+                1062
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            }
+          ],
+          "position_mm": 3.552713678800501e-15
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.006825927733687,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.0,
+        6.015914399300346,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "segments": 48,
+      "changes": [
+        {
+          "parameter": 11,
+          "step_mm": 5e-06,
+          "same_layout": false,
+          "same_signature": true,
+          "changed_slots": 4,
+          "removed": [
+            {
+              "slot": 801,
+              "triangle": [
+                102,
+                1065,
+                103
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 798,
+              "triangle": [
+                102,
+                1066,
+                1065
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 819,
+              "triangle": [
+                105,
+                1062,
+                106
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 816,
+              "triangle": [
+                105,
+                1063,
+                1062
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            }
+          ],
+          "added": [
+            {
+              "slot": 798,
+              "triangle": [
+                102,
+                1066,
+                103
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 801,
+              "triangle": [
+                103,
+                1066,
+                1065
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": -1.0
+            },
+            {
+              "slot": 816,
+              "triangle": [
+                105,
+                1063,
+                106
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": -1.0
+            },
+            {
+              "slot": 819,
+              "triangle": [
+                106,
+                1063,
+                1062
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            }
+          ],
+          "position_mm": 3.552713678800501e-15
+        },
+        {
+          "parameter": 12,
+          "step_mm": 5e-06,
+          "same_layout": false,
+          "same_signature": true,
+          "changed_slots": 4,
+          "removed": [
+            {
+              "slot": 801,
+              "triangle": [
+                102,
+                1065,
+                103
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 798,
+              "triangle": [
+                102,
+                1066,
+                1065
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 819,
+              "triangle": [
+                105,
+                1062,
+                106
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 816,
+              "triangle": [
+                105,
+                1063,
+                1062
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            }
+          ],
+          "added": [
+            {
+              "slot": 798,
+              "triangle": [
+                102,
+                1066,
+                103
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 801,
+              "triangle": [
+                103,
+                1066,
+                1065
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 816,
+              "triangle": [
+                105,
+                1063,
+                106
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 819,
+              "triangle": [
+                106,
+                1063,
+                1062
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            }
+          ],
+          "position_mm": 3.552713678800501e-15
+        },
+        {
+          "parameter": 12,
+          "step_mm": 1e-06,
+          "same_layout": false,
+          "same_signature": true,
+          "changed_slots": 4,
+          "removed": [
+            {
+              "slot": 801,
+              "triangle": [
+                102,
+                1065,
+                103
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 798,
+              "triangle": [
+                102,
+                1066,
+                1065
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 819,
+              "triangle": [
+                105,
+                1062,
+                106
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 816,
+              "triangle": [
+                105,
+                1063,
+                1062
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            }
+          ],
+          "added": [
+            {
+              "slot": 798,
+              "triangle": [
+                102,
+                1066,
+                103
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 801,
+              "triangle": [
+                103,
+                1066,
+                1065
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": -1.0
+            },
+            {
+              "slot": 816,
+              "triangle": [
+                105,
+                1063,
+                106
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": -1.0
+            },
+            {
+              "slot": 819,
+              "triangle": [
+                106,
+                1063,
+                1062
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            }
+          ],
+          "position_mm": 3.552713678800501e-15
+        },
+        {
+          "parameter": 13,
+          "step_mm": -5e-06,
+          "same_layout": false,
+          "same_signature": true,
+          "changed_slots": 4,
+          "removed": [
+            {
+              "slot": 801,
+              "triangle": [
+                102,
+                1065,
+                103
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 798,
+              "triangle": [
+                102,
+                1066,
+                1065
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 819,
+              "triangle": [
+                105,
+                1062,
+                106
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 816,
+              "triangle": [
+                105,
+                1063,
+                1062
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            }
+          ],
+          "added": [
+            {
+              "slot": 798,
+              "triangle": [
+                102,
+                1066,
+                103
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 801,
+              "triangle": [
+                103,
+                1066,
+                1065
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 816,
+              "triangle": [
+                105,
+                1063,
+                106
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 819,
+              "triangle": [
+                106,
+                1063,
+                1062
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            }
+          ],
+          "position_mm": 3.552713678800501e-15
+        },
+        {
+          "parameter": 13,
+          "step_mm": -1e-06,
+          "same_layout": false,
+          "same_signature": true,
+          "changed_slots": 4,
+          "removed": [
+            {
+              "slot": 801,
+              "triangle": [
+                102,
+                1065,
+                103
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 798,
+              "triangle": [
+                102,
+                1066,
+                1065
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 819,
+              "triangle": [
+                105,
+                1062,
+                106
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 816,
+              "triangle": [
+                105,
+                1063,
+                1062
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            }
+          ],
+          "added": [
+            {
+              "slot": 798,
+              "triangle": [
+                102,
+                1066,
+                103
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            },
+            {
+              "slot": 801,
+              "triangle": [
+                103,
+                1066,
+                1065
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": -1.0
+            },
+            {
+              "slot": 816,
+              "triangle": [
+                105,
+                1063,
+                106
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": -1.0
+            },
+            {
+              "slot": 819,
+              "triangle": [
+                106,
+                1063,
+                1062
+              ],
+              "z_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "min_cos": 1.0,
+              "rounded_min_cos": 1.0
+            }
+          ],
+          "position_mm": 3.552713678800501e-15
+        }
+      ]
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-"""Compare capture on two warm builds, alternating which process runs first."""
+"""Compare capture, replay or STEP generation on two warm builds, alternating which process runs first."""
 
 import argparse
 from contextlib import ExitStack
@@ -11,7 +11,7 @@ import subprocess
 import sys
 
 
-def worker():
+def worker(stage, segments):
     import dcad._dcad
     from profile_loft_motion import measure
     from validate_divider import cases
@@ -24,11 +24,18 @@ def worker():
         p = model(x, case["order"])
 
         def capture(p=p, x=x):
-            return p.capture(x, circle_segments=48, height_segments=2)
+            return p.capture(x, circle_segments=segments, height_segments=2)
 
         h = capture()
         inputs.append(dict(x=x, vertices=h.num_vertices, corners=h.num_corners))
-        programs.append(capture)
+        edited = x.copy()
+        edited[3] += 1e-5
+        programs.append({
+            "capture": capture,
+            "build_step": lambda p=p, x=x: p._rust.export_step_bytes(x),
+            "replay": lambda h=h, u=edited: h.evaluate_frozen_f64_bytes(u),
+            "normals": lambda h=h, u=edited: h.evaluate_frozen_normals_f64_bytes(u),
+        }[stage])
     print(json.dumps(dict(sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
                           inputs=inputs)), flush=True)
     for line in sys.stdin:
@@ -36,18 +43,19 @@ def worker():
         print(json.dumps(measure(lambda: None, lambda _: fn()), allow_nan=False), flush=True)
 
 
-def compare(output, baseline, *, allow_remesh=False):
+def compare(output, baseline, *, allow_remesh=False, stage="capture", segments=48):
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  segments=48, height_segments=2, rows=[])
+                  stage=stage, segments=segments, height_segments=2, rows=[])
     with ExitStack() as stack:
         processes = {}
         for k, env in (("baseline", dict(os.environ, PYTHONPATH=str(baseline.resolve()))),
                        ("current", os.environ)):
-            child = stack.enter_context(subprocess.Popen([sys.executable, __file__, "--worker"],
+            child = stack.enter_context(subprocess.Popen([sys.executable, __file__, "--worker", stage, str(segments)],
                                                          stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                                          text=True, env=env))
             processes[k] = child
             report[k] = json.loads(child.stdout.readline())
+
         def inputs(name):
             rows = report[name]["inputs"]
             return [r["x"] for r in rows] if allow_remesh else rows
@@ -75,13 +83,16 @@ def compare(output, baseline, *, allow_remesh=False):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--worker"]:
-        worker()
+    if sys.argv[1:2] == ["--worker"]:
+        worker(sys.argv[2], int(sys.argv[3]))
     else:
         parser = argparse.ArgumentParser()
         parser.add_argument("output", type=Path)
         parser.add_argument("baseline", type=Path)
+        parser.add_argument("--stage", choices=["capture", "build_step", "replay", "normals"], default="capture")
+        parser.add_argument("--segments", type=int, choices=[24, 48], default=48)
         parser.add_argument("--allow-remesh", action="store_true",
                             help="Match stock inputs only and report both resulting mesh sizes")
         args = parser.parse_args()
-        compare(args.output, args.baseline, allow_remesh=args.allow_remesh)
+        compare(args.output, args.baseline, allow_remesh=args.allow_remesh,
+                stage=args.stage, segments=args.segments)

@@ -26,6 +26,7 @@ def inputs(path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("input", type=Path)
+    parser.add_argument("--crossings-only", action="store_true", help="Do not add opposite-resolution controls")
     parser.add_argument("--expect-stable", action="store_true")
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
@@ -33,6 +34,8 @@ if __name__ == "__main__":
                   sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
                   source_sha256=hashlib.sha256(args.input.read_bytes()).hexdigest(), rows=[])
     for r in inputs(args.input):
+        if args.crossings_only and not r["crossing"]:
+            continue
         try:
             p = model(r["x"], r["order"])
             ok = evaluate(r, r["guarded"], program=p, segments=r["segments"])

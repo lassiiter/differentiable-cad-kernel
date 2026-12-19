@@ -1,0 +1,88 @@
+{
+  "revision": "6114aba614a0b212c5b232216e3664136e2a68b8",
+  "sha256": "5efa8d6c20a32d3c1bf50db5200a8d99c51b93376271d7fd286cd38ea02f543e",
+  "source_sha256": "dc624e3f84fbb71f58cfdd7650147711ddec690ff0dfc9492ef7737a9e233625",
+  "rows": [
+    {
+      "id": 31,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.000136258413812,
+        3.0,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "segments": 48,
+      "changes": [
+        {
+          "parameter": 11,
+          "step_mm": 5e-06,
+          "same_layout": false,
+          "same_signature": true,
+          "changed_slots": 9,
+          "removed": [
+            {
+              "slot": 2022,
+              "triangle": [
+                1477,
+                1478,
+                3567
+              ],
+              "min_cos": 0.999939382688081,
+              "rounded_min_cos": 0.9999393766331989
+            },
+            {
+              "slot": 2033,
+              "triangle": [
+                1477,
+                3567,
+                3566
+              ],
+              "min_cos": 0.9999449215965667,
+              "rounded_min_cos": 0.9999449204185672
+            }
+          ],
+          "added": [
+            {
+              "slot": 2022,
+              "triangle": [
+                1477,
+                1478,
+                3566
+              ],
+              "min_cos": 0.9999382116219229,
+              "rounded_min_cos": 0.9999382060932588
+            },
+            {
+              "slot": 2040,
+              "triangle": [
+                1478,
+                3567,
+                3566
+              ],
+              "min_cos": 0.9999296141294152,
+              "rounded_min_cos": 0.9999296043312395
+            }
+          ],
+          "position_mm": 5.329070518200751e-15
+        }
+      ]
+    }
+  ]
+}

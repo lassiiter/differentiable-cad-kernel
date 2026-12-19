@@ -1,4 +1,4 @@
-# Kernel development targets v1.28
+# Kernel development targets v1.29
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -45,6 +45,8 @@ propagation from the full-probe control, and defines a third-bore gate. Version 
 results and adds a material correspondence check for close cuts.
 Version 1.28 records analytical divider motion, a diagonal switch
 on an additional confirmation and a test across a range of gaps.
+Version 1.29 records stable roof triangulation, ten flat-base index
+changes, a mesh accuracy tradeoff and a polygon extrusion protocol.
 
 ## What counts as success
 
@@ -77,6 +79,8 @@ establish solid validity, shape fidelity or gradient correctness.
 | Repeated Boolean features | Add a second separated through cut while preserving the first trim, adjoints and STEP output. | [Two squares](results/paired-squares.md) passed all 38 ordered evaluations. [Mixed openings](results/mixed-openings.md) passed both orders and both spatial assignments on the development stocks. [Two circular openings](results/two-bores.md) passed both orders on all development stocks. [Diagonal bores](results/diagonal-bores.md) passed all 42 angle cases and 32 independent orders. [Rim correspondence](results/bore-correspondence.md) passed 312/312 local edits at 0.001 mm. [Clearance-aware diagonals](results/bore-diagonals.md) resolved four recaptures. The [quality cost](results/bore-costs.md) passed 180/180 radius tests but changed 40/1,664 independent edit layouts. |
 | Three through bores | Keep all three walls, separate rims, 16 derivatives and edited STEP in each of six orders. | [Three bores](results/three-bores.md) completed 18 development and 48 reserved orders. A separate 192-edit screen found eight position discrepancies at the smallest gap despite stable indices. |
 | Material coordinates between bores | Preserve a shared moving grid line, fresh and frozen velocities and reverse products on both walls. | [Moving divider](results/moving-divider.md) passed all 192 earlier and 384 planned randomized edits and 112 derivative checks. A separate confirmation passed 373/384. Vertex coordinates agree even on the 11 index changes. |
+| Thin web triangulation | Retain all 960 earlier edits, pass a 1,872-edit sweep and 384 fresh confirmations. Check layout, normals, independent volume and timing. | [Narrow webs](results/narrow-web.md) passed 960/960 and 1,872/1,872. Ten base switches remain in 384 confirmations. Volume slope consistency improved, but discretization error grew. |
+| Polygon extrusion | Preserve every cap and hole through edits, keep mesh layout stable and propagate plane motion analytically. | [Baseline](results/polygon-extrusion-baseline.md) passed 48/48 STEP checks and 629/1,032 mesh edits. Two starting meshes have unpaired edges. All 24 use numerical probes. |
 | Indexed loss | Reject incompatible trial meshes before evaluating an indexed loss and preserve full steps for stable controls. | [Layout guard](results/bore-switches.md) protected 115 known and 384 independent proposals. Continuous fresh indexing and multi-step recovery remain open. |
 | Open shells | Select a unique planar face, retain the cavity and outward normals during edits, verify volume, centroid and derivatives. | [Open box shells](results/open-shell.md) completed 36/36 checks on each cohort with four local probe steps per capture. [Verified planar offsets](results/shell-planes.md) eliminate those probes and pass 24 moving poses. The independent finite-difference control misses nine corner velocities at 1e-8 mm. |
 | Modeling breadth | Record supported domains for extrusions, revolutions, curved Booleans, fillets, chamfers, offset shells, sweeps, lofts and freeform NURBS. Separate exact, sampled and unsupported paths. | Audit the Rust operation, Python entry point, derivative path and export for each family. The historical [fidelity matrix](boolean-fidelity-matrix.md) describes representation and cannot certify correctness. |
@@ -442,6 +446,61 @@ kernel. Keep seed 295817 unseen until a candidate commit. Use it
 for 16 placements with the same distribution, both resolutions
 and all 384 signed edits. Report all discrepancies even if they
 leave volume deltas below the solid acceptance threshold.
+
+[Round 29](results/narrow-web.md) completed the previous edits
+and the sweep. Seed 295817 is now regression data. Keep all 3,216
+edits. Eliminate the ten index changes on the planar base of stock
+15 without losing any passes or changing the roof checks. After
+a new base candidate commit add 16 placements with seed 839167
+from the same distribution. Keep all 384 additional edits. Verify
+full guarded steps for the ten previously shortened proposals
+after repair. Preserve the existing two-hole rollback controls.
+For subsequent changes to the roof, report both median and worst
+mesh volume and slope errors against independent integration.
+Aim to recover the earlier worst slope errors of 0.07212 and
+0.03135 mm² at 24 and 48 segments without sacrificing stability.
+
+### Polygon extrusion and cap closure
+
+Use the [24 development programs](results/polygon-extrusion-baseline.md)
+and the [generator](../scripts/validate_polygon_extrusion.py).
+The urgent failure is open mesh edges at the two aligned holes.
+Separate three gates so a repair can be verified independently.
+
+1. **Closure.** Require all 24 bases and all 1,032 edited fresh
+   meshes and replays to be closed with unique opposite edge
+   incidence, positive signed volume and positive corner normal
+   agreement. Preserve the boundary stations on each hole. Check
+   the ordinary f32 path independently, including vertex reuse
+   along cap and wall seams. For 48 original and edited STEP files
+   require one valid solid, correct wire counts, relative volume
+   error below 1e-6 and centroid error below 1e-5 mm. Add controls
+   with staggered edges, more than two holes, rigid transforms and
+   scale changes. Preserve all prior mesh passes.
+2. **Correspondence.** Require all 1,032 signed edits to retain
+   signature and mesh layout with position and normal replay
+   errors below 1e-7. Compare ±1e-5 and ±5e-6 in parameter units
+   along all 258 directions. Check normal and position projections
+   and forward position velocities against both fresh and frozen
+   central differences, absolute discrepancies below 1e-6. Keep
+   the 3,216 narrow-web edits visible and retain the two-hole
+   layout guard tests. Diagnose any remaining planar switches.
+3. **Analytical motion.** For line profiles require zero local
+   probes and full fallback parameters. At probe settings 1e-4,
+   1e-6 and 1e-8 compare volume and each gradient component with
+   the independent prism integral to absolute error below 1e-6.
+   Check mixed directions and adjoint consistency in addition
+   to the per-parameter tests. Include reversed windings,
+   negative depths, editable frames, hole motion and oblique
+   directions. Keep arc panels and other unsupported cases
+   explicit. Preserve the public feature screen and both suites.
+
+Keep seed 921463 unused until a candidate commit. Repeat the
+24-program test with its randomized dimensions, sketch tilts,
+translations and rotations. Report all gate counts separately.
+Time capture, replay, forward and reverse on matching programs,
+using three processes with one initial and five warm calls per
+stage. Include peak RSS and investigate changes above 10%.
 
 ### Diagonal bore separation
 

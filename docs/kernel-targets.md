@@ -1,4 +1,4 @@
-# Kernel development targets v1.49
+# Kernel development targets v1.50
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -89,6 +89,8 @@ Version 1.48 adds independent confirmation of cap correspondence
 and keeps mesh connectivity separate from derivative accuracy.
 Version 1.49 adds guarded replay and distinguishes motion of
 double material coordinates from f32 output differences.
+Version 1.50 tracks native forward and reverse derivatives
+through the indexed wall positions and split normals.
 
 ## What counts as success
 
@@ -124,7 +126,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Thin web triangulation | Retain all 960 earlier edits, pass a 1,872-edit sweep and 384 fresh confirmations. Check layout, normals, independent volume and timing. | [Narrow webs](results/narrow-web.md) passed 960/960 and 1,872/1,872. [Fixed base strips](results/three-bore-base.md) resolve all ten base switches and retain 3,984/3,984 edits. The roof volume slope discretization cost remains. |
 | Staggered three-bore roofs | Handle a middle bore sharing grid cells with two others. Preserve the moving roof, base connectivity and material derivatives. | [Staggered roof study](results/staggered-roofs.md) restores all 20 refused captures. All 128 captures, 1,152 edits and 1,344 motion checks passed across three samples. |
 | Bore arrays | Support well-spaced four- to twelve-tool histories with measured geometry, edits and cost. | [Bore arrays](results/bore-arrays.md) pass 32 well-spaced histories up to 43 parameters. The [spacing repair](results/array-spacing.md) passes all 80 ordinary meshes. [Independent dividers](results/array-dividers.md) increase frozen coverage from 46/112 to 112/112. The [base study](results/array-base.md) restores three further six-bore histories and passes all 13,696 signed edits over four groups. |
-| Joined cylindrical openings | Two shared generators, a single opening per cap, full analytic motion and stable replays in both tool orders. | [Cap partition](results/joined-caps.md) and [guarded replay](results/joined-replay.md) pass 176 STEP imports, 1,056 local bore directions and 5,568 replay edits. All 122 known inversions were refused. Fresh builds still switch 104 layouts and ordinary differences miss 968 of 2,112 probes. Public exact coverage remains zero on these overlaps. |
+| Joined cylindrical openings | Two shared generators, a single opening per cap, full analytic motion and stable replays in both tool orders. | [Guarded replay](results/joined-replay.md) and [mesh derivatives](results/joined-gradients.md) pass 176 STEP imports, 5,568 signed edits and 5,568 directional checks. Ordinary differences miss 968 of 2,784 probes per state and resolution. Fresh builds still switch 104 layouts. Stock, pose and public admission remain open. |
 | Edge treatments | Require compact planar bevels and tangent fillets, valid STEP, native size derivatives and agreement with reference mass properties. | [Selective box chamfers](results/box-blends.md#selective-chamfers-with-native-derivatives) pass 150 STEP imports, 150 native gradient checks and 5,400 signed edits. [All-edge chamfers](results/box-blends.md#all-edge-box-chamfers-with-native-motion) pass 200 imports, 200 native gradients, 7,200 edits and 152 refusal tests. [Whole-box fillets](results/box-blends.md#whole-box-fillets-with-native-motion) pass 152 imports, 152 native gradient calls, 5,472 edits and 104 refusal cases. [Selected fillets](results/box-blends.md#selective-box-fillets-with-native-motion) pass 150 imports, 150 native gradients, 5,400 edits and 85 refusal cases. [Drilled stock](results/drilled-rounds.md) passes 96 imports, 96 native gradients and 3,456 edits with one hole. [Two independent bores](results/two-drilled-rounds.md) pass 132 imports, 132 native gradients and 6,336 edits. [Side blends](results/blend-contact.md) pass 20 clear bores and 1,440 signed edits. Two contacts and 34 crossings are refused. [Parallel through-bores](results/bore-web.md) preserve 56 clear webs through 5,264 signed edits and refuse four tangencies and 56 unresolved crossings on verified stock. |
 | Polygon extrusion | Preserve every cap and hole through edits, keep mesh layout stable and propagate plane motion analytically. | [Planar extrusion derivatives](results/prism-motion.md) pass 72/72 programs at all three probe sizes, 144 STEP imports and 3,096 signed edits. [Sliding vertices](results/prism-stations.md) pass all 147 cases after preserving material motion and avoiding cap slivers. |
 | Indexed loss | Reject incompatible trial meshes before evaluating an indexed loss and preserve full steps for stable controls. | [Layout guard](results/bore-switches.md) protected 115 known and 384 independent proposals. Continuous fresh indexing and multi-step recovery remain open. |
@@ -1146,6 +1148,34 @@ guards, reject stale samples before returning gradients and
 retain STEP, pose and public controls. Stock derivatives, pose
 derivatives and production solver admission remain separate
 gates. Keep seed 364877 unused for this local stage.
+
+
+#### Rigid motion of the retained joined mesh
+
+Extend the [six-input map](results/joined-gradients.md)
+with X then Z rotation in degrees and three translations
+in mm. Retain the originating program and settings. Treat
+an explicit placement edit as a parameter on that plan.
+Recheck orientation and exact f32 incidence after placement.
+Reject stale evaluations and incompatible stock. Preserve
+unrounded moving positions and split normals across the
+entire mesh, including its outside fillets. Measure any loss
+from using quantized fixed slots as the local reference.
+
+Use all 232 programs at 24 and 48 segments and the same
+positive first radius edit. At both states check all eleven
+independent inputs and one mixed loss. Require 1e−7 field
+and 1e−6 rate accuracy on unrounded buffers against independent
+rigid transforms and derivatives. Compare native replay with
+both signs at 1e−4 and 1e−5 degrees or mm. Require zero
+normal motion under translation and zero signed volume rate
+under rigid placement to 1e−6. Keep previous gradient, STEP,
+guard and cost checks. Include a large tilt beyond 90° and
+a translation that collapses vertices at f32 precision.
+Reject the collapsed trial without invalidating the plan.
+Report fresh layout changes and precision disagreements
+separately. Keep seed 364877 reserved for stock, pose and
+production integration.
 
 
 ### Polygon extrusion and cap closure

@@ -3,35 +3,34 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.49 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.50 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 49](joined-replay.md), kernel `1b20a8c4`, baseline
-`62cf4e3b`. The experimental Rust plan kept indices on 5,568
-edits at 24 and 48 segments and refused 122 known inversions.
-A second oblique test refused 40 of 96 rotations. All 176 STEP
-checks and 1,056 local wall directions repeated. Production
-exact mode still refuses joined openings. See the [suite
-manifest](joined-replay/suites.json) and [commands](joined-replay.md#reproduction).
-Run `python scripts/check_joined_replay.py docs/results/joined-replay`.
+[Round 50](joined-gradients.md), kernel `910f4c66`,
+baseline `f6add336`. The opt-in Rust plan differentiates
+six tool parameters at 384 positions and 1,152 wall corners.
+All 5,568 mesh directions passed at base and edited settings.
+All 5,568 signed guards passed. Ordinary differences missed
+968 of 2,784 probes per state and resolution. Public exact
+mode still refuses joined openings. See [reproduction](joined-gradients.md#reproduction)
+and [suites](joined-gradients/suites.json). Run
+`python scripts/check_joined_gradients.py docs/results/joined-gradients`.
 
 ## Next milestone
 
-1. Implement [native motion on the retained mesh](../kernel-targets.md#joined-material-motion-on-a-retained-mesh)
-   behind the feature. Start with [the plan](../../crates/vcad-kernel/src/joined_replay.rs)
-   and [wall station push and pull](../../crates/vcad-kernel-booleans/src/joined_bore.rs).
-   Preserve the two wall normals at shared endpoints. Use
-   double coordinates for derivatives. Differencing rounded
-   fields fails on every one of 2,112 probes. Keep f32
-   orientation checks on actual output.
-2. Then integrate stock, pose and solver checks. Preserve the
-   original 968 ordinary difference misses alongside independent
-   higher precision references. Retain the public refusal and
-   hold seed 364877 for the committed integrated candidate.
+1. Add [rigid placement derivatives](../kernel-targets.md#rigid-motion-of-the-retained-joined-mesh)
+   to the [guarded motion map](../../crates/vcad-kernel/src/joined_replay/motion.rs).
+   The current plan binds fixed pose. Moving stations have
+   double precision but static positions are widened f32.
+   Preserve actual output orientation and stale sample checks.
+2. Then address stock dimensions, edge rounds and solver
+   integration. Retain the public refusal until all geometry,
+   motion and compatibility gates pass. Keep 364877 unused
+   until the committed integrated candidate.
 3. Track explicit material correspondence for more general
    surfaces and Boolean features. The line prism flag relies
    on intact plane order and origin motion. Do not infer it
@@ -52,6 +51,10 @@ Run `python scripts/check_joined_replay.py docs/results/joined-replay`.
    checks.
 
 ## Earlier results
+
+- [Round 49](joined-replay.md), kernel `1b20a8c4`, retained
+  5,568 indexed edits and refused all 122 known inversions.
+  Rounding residuals exceeded the slope target on 2,112 pairs.
 
 - [Round 48](joined-caps.md), kernel `35da674f`, preserved
   layout on 4,224 signed edits. A separate angle test still

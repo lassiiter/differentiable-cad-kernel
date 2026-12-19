@@ -1,6 +1,7 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
+The [joined opening gradient study](joined-gradients.md) passes all 5,568 placed mesh derivative checks on six tool inputs. Ordinary differences still miss 968 of 2,784 probes per state and resolution. Stock, pose and public solver integration remain open.
 The [guarded replay study](joined-replay.md) preserves material indices on all 5,568 edits and rejects 122 inversions. Fresh phase switches and near-contact difference errors remain visible. The plan is experimental and has no public solver path.
 The [joined cap study](joined-caps.md) retains connectivity on 4,224 signed edits with 176 valid STEP imports. A separate phase test still changes 104 layouts. Ordinary differences miss 968 of 2,112 checks near contact. Public exact coverage remains unchanged.
 The [joined opening experiment](joined-bores.md) passes 112 overlapping STEP cuts in both orders and 672 local derivative checks. Fresh builds still change cap connectivity on 272 of 2,688 signed edits. Exact mode continues to refuse these overlaps.

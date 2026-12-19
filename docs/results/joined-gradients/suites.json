@@ -1,0 +1,58 @@
+{
+  "kernel": "910f4c661798682d93705d06470aee9cf5b62166",
+  "baseline": "f6add3363f59fc7893f8b09d3d401d283982cfa4",
+  "extension": "python/dcad/_dcad.abi3.so",
+  "sha256": "ced45ddd104722f0e8c7e177c8a263eacd4768e127331355855425df22bfd57a",
+  "example_sha256": "5518cfeb6d7337259e79c7aae31df0d1a061b32e35859969a9cdf4a94813b8dc",
+  "repeat": {
+    "sha256": "a866a686f00ed2d1567f4ff39f5728254e674e5d500910a8fe6e0405c6e9986e",
+    "identical_precision_rows": 176
+  },
+  "series": {
+    "phase": {
+      "rows": 56,
+      "sha256": "f5ad2c9ff2990f4f0457ab8c66fb10aaed7f8197ed948322eec1da59323936e4"
+    },
+    "fresh": {
+      "rows": 112,
+      "sha256": "698965dc493c5a7447d21dfc768963bacd6363f24ca975417985c4d42aa3602a"
+    },
+    "fresh-confirm": {
+      "rows": 64,
+      "sha256": "c6a2b6f22688b48b2da48d973726a48f5cc89158ccfda80e1e1712658dbd00a7"
+    },
+    "pose": {
+      "rows": 8,
+      "sha256": "d4d6ae436e54e20b6603484c6fc8957059284fc2741ffce8fb9dfa9154ace603"
+    },
+    "gradients": {
+      "rows": 232,
+      "sha256": "d8f4a5381e0e91990743106c844c483d744859f66c99dcdeb0f64812b09a3f97"
+    },
+    "time": {
+      "rows": 8,
+      "sha256": "16434107af899211aa403070e09261a300f48edf9d896b31f5b290372e086b7e"
+    }
+  },
+  "rust": {
+    "passed": 1165,
+    "failed": 0,
+    "ignored": 4,
+    "ignored_names": [
+      "tests::diag_porkchop_boundary_edges",
+      "tests::diag_porkchop_fillet_trace",
+      "occt_void_reference_files",
+      "flywheel_hits_target_inertia_with_less_mass"
+    ]
+  },
+  "python": [
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required",
+    "368 passed, 5 skipped in 49.17s"
+  ],
+  "focused": "17 passed in 3.07s",
+  "feature": "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s"
+}

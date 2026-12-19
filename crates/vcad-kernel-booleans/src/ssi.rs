@@ -184,12 +184,25 @@ pub(crate) fn intersect_with_mode(
                 _ => Err(kind_mismatch(a, b)),
             }
         }
+        // Plane-cone: apex rulings and the perpendicular circle are
+        // analytic, but oblique/axis-parallel conic sections only have
+        // the fixed 64-ruling marching sampler (no sag bound, open seam,
+        // narrow branches can fall between rulings). Exact mode must
+        // refuse those as uncertified; the pipeline's axial-band rescue
+        // (`axial_cone_section`) certifies supported axial band cuts on
+        // the refusal path.
         (SurfaceKind::Plane, SurfaceKind::Cone) => match (downcast_plane(a), downcast_cone(b)) {
-            (Some(p), Some(c)) => Ok(plane_cone(p, c)),
+            (Some(p), Some(c)) => plane_cone(p, c, mode),
             _ => Err(kind_mismatch(a, b)),
         },
         (SurfaceKind::Cone, SurfaceKind::Plane) => match (downcast_cone(a), downcast_plane(b)) {
-            (Some(c), Some(p)) => Ok(plane_cone(p, c)),
+            (Some(c), Some(p)) => plane_cone(p, c, mode).map_err(|e| match e {
+                SsiError::Uncertified { .. } => SsiError::Uncertified {
+                    a: SurfaceKind::Cone,
+                    b: SurfaceKind::Plane,
+                },
+                other => other,
+            }),
             _ => Err(kind_mismatch(a, b)),
         },
         (SurfaceKind::Sphere, SurfaceKind::Sphere) => {
@@ -575,7 +588,11 @@ fn plane_cylinder(plane: &Plane, cyl: &CylinderSurface) -> IntersectionCurve {
 /// - Plane perpendicular to cone axis → Circle (common case for cone base caps)
 /// - Plane parallel to cone axis → Two lines (tangent-like case)
 /// - General angle → Conic section (ellipse, parabola, hyperbola) — use sampling
-fn plane_cone(plane: &Plane, cone: &ConeSurface) -> IntersectionCurve {
+fn plane_cone(
+    plane: &Plane,
+    cone: &ConeSurface,
+    mode: SsiMode,
+) -> Result<IntersectionCurve, SsiError> {
     let n = plane.normal_dir;
     let axis = cone.axis;
 
@@ -595,7 +612,7 @@ fn plane_cone(plane: &Plane, cone: &ConeSurface) -> IntersectionCurve {
         + n.z.abs() * (a.z.abs() + p.z.abs());
     let apex_dist = (p - a).dot(n.as_ref());
     if apex_dist.abs() < 1e-9 + 4. * f64::EPSILON * scale {
-        return plane_through_apex_cone(plane, cone);
+        return Ok(plane_through_apex_cone(plane, cone));
     }
 
     if (cos_angle - 1.0).abs() < 1e-12 {
@@ -613,12 +630,12 @@ fn plane_cone(plane: &Plane, cone: &ConeSurface) -> IntersectionCurve {
 
         if v_param.abs() < 1e-12 {
             // Plane passes through the apex → Point
-            return IntersectionCurve::Point(cone.apex);
+            return Ok(IntersectionCurve::Point(cone.apex));
         }
 
         if v_param < 0.0 {
             // Plane is on the phantom side of the cone (behind apex)
-            return IntersectionCurve::Empty;
+            return Ok(IntersectionCurve::Empty);
         }
 
         // Radius at this height
@@ -627,15 +644,24 @@ fn plane_cone(plane: &Plane, cone: &ConeSurface) -> IntersectionCurve {
         // Circle center is the projection of apex onto the plane along the axis
         let circle_center = cone.apex + apex_to_plane * axis.into_inner();
 
-        IntersectionCurve::Circle(Circle3d::with_normal(circle_center, radius, *n.as_ref()))
-    } else if cos_angle < 1e-12 {
-        // Plane is parallel to cone axis
-        // Use sampling for this case since computing the exact lines is complex.
-        marching_ssi_cone_plane(plane, cone, 64)
+        Ok(IntersectionCurve::Circle(Circle3d::with_normal(
+            circle_center,
+            radius,
+            *n.as_ref(),
+        )))
     } else {
-        // General case → conic section (ellipse, parabola, or hyperbola)
-        // Use sampling with higher density for accuracy
-        marching_ssi_cone_plane(plane, cone, 64)
+        // Axis-parallel and general oblique planes: conic section
+        // (ellipse, parabola, or hyperbola) with no analytic arm here.
+        // The marching sampler is uncertified — fixed ruling count, no
+        // sag bound, open seam — so exact mode refuses instead of
+        // silently substituting sampled geometry.
+        match mode {
+            SsiMode::BestEffort => Ok(marching_ssi_cone_plane(plane, cone, 64)),
+            SsiMode::Exact => Err(SsiError::Uncertified {
+                a: SurfaceKind::Plane,
+                b: SurfaceKind::Cone,
+            }),
+        }
     }
 }
 
@@ -1347,10 +1373,14 @@ mod tests {
             cone.apex = Point3::new(t, -t, t);
             cone.ref_dir = Dir3::new_normalize(Vec3::y());
             let axial = |d| Plane::new(Point3::new(t, -t + d, t), Vec3::x(), Vec3::z());
-            assert!(matches!(plane_cone(&axial(0.), &cone), IntersectionCurve::TwoLines(..)));
+            assert!(matches!(
+                plane_cone(&axial(0.), &cone, SsiMode::BestEffort),
+                Ok(IntersectionCurve::TwoLines(..))
+            ));
             for d in [0.01, 5., -5.] {
                 let plane = axial(d);
-                let IntersectionCurve::Sampled(pts) = plane_cone(&plane, &cone) else {
+                let Ok(IntersectionCurve::Sampled(pts)) = plane_cone(&plane, &cone, SsiMode::BestEffort)
+                else {
                     panic!("displaced plane collapsed to rulings at {t}");
                 };
                 assert!(pts.windows(2).all(|p| p[0].x > p[1].x)
@@ -1642,6 +1672,70 @@ mod tests {
                 assert!((circle.radius - 10.0).abs() < 1e-10);
             }
             _ => panic!("Expected Circle intersection at tangent"),
+        }
+    }
+
+    #[test]
+    fn exact_mode_refuses_sampled_plane_cone_in_both_orders() {
+        // Cone apex at origin, axis +Z, half-angle atan(0.25).
+        let cone = ConeSurface::new(0.25_f64.atan());
+        // Oblique plane (normal tilted from the axis, offset from apex):
+        // the conic section has no analytic arm, only the 64-ruling
+        // marching sampler.
+        let oblique = Plane::from_normal(Point3::new(0.0, 0.0, 40.0), Vec3::new(0.3, 0.0, 1.0));
+        // Axis-parallel plane offset from the axis: hyperbola branch,
+        // also only sampled at SSI level (the pipeline's axial-band
+        // rescue is what certifies supported band cuts).
+        let axial = Plane::new(Point3::new(0.0, 5.0, 0.0), Vec3::x(), Vec3::z());
+        for plane in [&oblique, &axial] {
+            for (a, b, kinds) in [
+                (
+                    plane as &dyn Surface,
+                    &cone as &dyn Surface,
+                    (SurfaceKind::Plane, SurfaceKind::Cone),
+                ),
+                (
+                    &cone as &dyn Surface,
+                    plane as &dyn Surface,
+                    (SurfaceKind::Cone, SurfaceKind::Plane),
+                ),
+            ] {
+                assert_eq!(
+                    intersect_with_mode(a, b, SsiMode::Exact).unwrap_err(),
+                    SsiError::Uncertified {
+                        a: kinds.0,
+                        b: kinds.1
+                    }
+                );
+                // Best-effort still samples the actual surfaces.
+                assert!(matches!(
+                    intersect_with_mode(a, b, SsiMode::BestEffort),
+                    Ok(IntersectionCurve::Sampled(_))
+                ));
+            }
+        }
+    }
+
+    #[test]
+    fn exact_mode_keeps_analytic_plane_cone_branches() {
+        let cone = ConeSurface::new(0.25_f64.atan());
+        // Perpendicular plane above the apex: analytic circle.
+        let cap = Plane::new(Point3::new(0.0, 0.0, 40.0), Vec3::x(), Vec3::y());
+        // Plane through the apex containing the axis: two rulings.
+        let through_apex = Plane::new(Point3::origin(), Vec3::x(), Vec3::z());
+        for (plane, is_circle) in [(&cap, true), (&through_apex, false)] {
+            for (a, b) in [
+                (plane as &dyn Surface, &cone as &dyn Surface),
+                (&cone as &dyn Surface, plane as &dyn Surface),
+            ] {
+                let curve = intersect_with_mode(a, b, SsiMode::Exact)
+                    .expect("analytic plane-cone branch stays exact");
+                if is_circle {
+                    assert!(matches!(curve, IntersectionCurve::Circle(_)), "{curve:?}");
+                } else {
+                    assert!(matches!(curve, IntersectionCurve::TwoLines(..)), "{curve:?}");
+                }
+            }
         }
     }
 }

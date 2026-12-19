@@ -1574,6 +1574,26 @@ pub(crate) fn brep_boolean(
                 }) if bbox::cylinder_faces_are_separated(solid_a, face_a, solid_b, face_b) => {
                     return Ok(None);
                 }
+                // Exact SSI refuses sampled plane-cone sections, but an
+                // axial plane against a constant-height cone band has a
+                // certified adaptive section (`axial_sections`, applied
+                // where sampled curves are expanded below). Keep that
+                // supported path: the placeholder sampled curve is
+                // replaced there, and only there — if the rescue does
+                // not apply, the refusal propagates.
+                Err(ssi::SsiError::Uncertified {
+                    a: SurfaceKind::Plane,
+                    b: SurfaceKind::Cone,
+                })
+                | Err(ssi::SsiError::Uncertified {
+                    a: SurfaceKind::Cone,
+                    b: SurfaceKind::Plane,
+                }) if axial_sections(&a, face_a, surf_b.as_ref())
+                    .or_else(|| axial_sections(&b, face_b, surf_a.as_ref()))
+                    .is_some() =>
+                {
+                    ssi::IntersectionCurve::Sampled(Vec::new())
+                }
                 result => result?,
             };
 

@@ -1,0 +1,60 @@
+{
+  "rechecks": {
+    "dev": {
+      "source": "../two-bores/dev.json",
+      "source_sha256": "74574b054131ef45dd4c2d7882796cd7b788d03bf411f04bdc4422ea36cecbaf",
+      "after_sha256": "d699c4a90a29343c068f76ec6bf4417000111ea6b8fd4f97e60e5e8d64bad72b",
+      "header": {
+        "revision": "c0d61045a0e2d39253ab638c75352dc48695ec3d",
+        "sha256": "c652c3c6538bdaa688aa9f8c3bf6a213f93d03b5b08c48240a3342debc768615",
+        "peak_rss_kib": 706736
+      }
+    },
+    "reserved": {
+      "source": "../two-bores/reserved.json",
+      "source_sha256": "8887c3e725d3bd8d3239d0266fa4dd8a6c67ee5d1e49ff644114d0b5e61a606a",
+      "after_sha256": "82cc836afa71795d0641afdf9000d22809bb575cf71c536fdbbadb58e9283392",
+      "header": {
+        "revision": "c0d61045a0e2d39253ab638c75352dc48695ec3d",
+        "sha256": "c652c3c6538bdaa688aa9f8c3bf6a213f93d03b5b08c48240a3342debc768615",
+        "peak_rss_kib": 707596
+      }
+    },
+    "spacing": {
+      "source": "../two-bores/spacing.json",
+      "source_sha256": "bccd9d90316cf19d97603bfa789275bd0f11d09fe552657d4400bc6256f82097",
+      "after_sha256": "f135cb1f1c33a3cb9e3c7e68b631adaa0262f9e6f25794e4e88d757ad3857e16",
+      "header": {
+        "revision": "c0d61045a0e2d39253ab638c75352dc48695ec3d",
+        "sha256": "c652c3c6538bdaa688aa9f8c3bf6a213f93d03b5b08c48240a3342debc768615"
+      }
+    },
+    "flat": {
+      "source": "../two-bores/flat.json",
+      "source_sha256": "3d951e78bce38b88d2a7c0e9fa314f64b0d50160c66cc4243d6b06506d332456",
+      "after_sha256": "83b7e972ea911b2166da1d80eaeba39de72da4449b114c54140a701332fec69e",
+      "header": {
+        "revision": "c0d61045a0e2d39253ab638c75352dc48695ec3d",
+        "sha256": "c652c3c6538bdaa688aa9f8c3bf6a213f93d03b5b08c48240a3342debc768615"
+      }
+    },
+    "native": {
+      "source": "../two-bores/native.json",
+      "source_sha256": "a1bd3c3fd3ceb1488ac87a5a0db1cdf85d09d7b004d07790e5cdfe27d236d339",
+      "after_sha256": "b4a7128f3786eaee9790f75a21fb3d6d53593689ed3149992f7ac6b3de7eb5ab",
+      "header": {
+        "revision": "c0d61045a0e2d39253ab638c75352dc48695ec3d",
+        "sha256": "ce2e279983743c0bea691454470139a981fbb4cbabf3289896560332c8cd3648"
+      }
+    },
+    "paired": {
+      "source": "../bore-rows/paired.json",
+      "source_sha256": "4e74fa5a16977cfa19520da2e81cb4dc991b3fb17d9cdde5c16003c04013a2c8",
+      "after_sha256": "eb7a539f59a9623b8cab145b027b04f8145a18aec2dd7a0bc82e7cd459421ef0",
+      "header": {
+        "revision": "c0d61045a0e2d39253ab638c75352dc48695ec3d",
+        "sha256": "c652c3c6538bdaa688aa9f8c3bf6a213f93d03b5b08c48240a3342debc768615"
+      }
+    }
+  }
+}

@@ -38,11 +38,11 @@ def same(a, b):
             and a.triangle_faces_u32_bytes() == b.triangle_faces_u32_bytes())
 
 
-def evaluate(r, guarded):
+def evaluate(r, guarded, *, program=None, segments=24):
     x, param, delta = r["x"], r["param"], r["delta"]
-    p = model(x, r["reverse"], disk="both")
+    p = program if program is not None else model(x, r["reverse"], disk="both")
     t = p.initial_theta(dtype=torch.float64, requires_grad=False)
-    base = p.capture(t)
+    base = p.capture(t, circle_segments=segments)
     velocity = vectors(base.forward_velocities_bytes(param)).flatten()
     k = int(velocity.abs().argmax())
     if abs(float(velocity[k])) < .1:
@@ -58,14 +58,15 @@ def evaluate(r, guarded):
 
     opts = dict(require_same_mesh_layout=True) if guarded else {}
     bounds = [(z, z) if i != param else None for i, z in enumerate(x)]
-    opt = dcad.TrustRegionAdam(p, lr=abs(delta), bounds=bounds, allow_topology_change=False, **opts)
+    opt = dcad.TrustRegionAdam(p, lr=abs(delta), bounds=bounds, allow_topology_change=False,
+                               circle_segments=segments, **opts)
     begin = time.perf_counter()
     result = opt.optimize(t, loss, steps=1)
     elapsed = 1000*(time.perf_counter()-begin)
-    end = p.capture(result.theta)
+    end = p.capture(result.theta, circle_segments=segments)
     full = t.clone()
     full[param] += delta
-    trial = p.capture(full)
+    trial = p.capture(full, circle_segments=segments)
     step = float(result.theta[param]-t[param])
     r.update(vertex=k//3, axis=k%3, full_aligned=same(base, trial),
              step=step, final_aligned=same(base, end), calls=calls, backtracks=result.total_backtracks,

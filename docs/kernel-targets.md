@@ -1,4 +1,4 @@
-# Kernel development targets v1.27
+# Kernel development targets v1.28
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -43,6 +43,8 @@ remaining local probe cost. It adds a moving-pose shell protocol.
 Version 1.26 records planar shell derivatives, separates retained
 propagation from the full-probe control, and defines a third-bore gate. Version 1.27 records the three-bore
 results and adds a material correspondence check for close cuts.
+Version 1.28 records analytical divider motion, a diagonal switch
+on an additional confirmation and a test across a range of gaps.
 
 ## What counts as success
 
@@ -74,6 +76,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Rotated f32 grids | Require positive projected roof triangles as well as closure and correct winding after storing coordinates in single precision. | [Rotated mesh study](results/rotated-mesh.md) passed 56/56 published and 64/64 independent meshes. High aspect ratios remain a limitation. |
 | Repeated Boolean features | Add a second separated through cut while preserving the first trim, adjoints and STEP output. | [Two squares](results/paired-squares.md) passed all 38 ordered evaluations. [Mixed openings](results/mixed-openings.md) passed both orders and both spatial assignments on the development stocks. [Two circular openings](results/two-bores.md) passed both orders on all development stocks. [Diagonal bores](results/diagonal-bores.md) passed all 42 angle cases and 32 independent orders. [Rim correspondence](results/bore-correspondence.md) passed 312/312 local edits at 0.001 mm. [Clearance-aware diagonals](results/bore-diagonals.md) resolved four recaptures. The [quality cost](results/bore-costs.md) passed 180/180 radius tests but changed 40/1,664 independent edit layouts. |
 | Three through bores | Keep all three walls, separate rims, 16 derivatives and edited STEP in each of six orders. | [Three bores](results/three-bores.md) completed 18 development and 48 reserved orders. A separate 192-edit screen found eight position discrepancies at the smallest gap despite stable indices. |
+| Material coordinates between bores | Preserve a shared moving grid line, fresh and frozen velocities and reverse products on both walls. | [Moving divider](results/moving-divider.md) passed all 192 earlier and 384 planned randomized edits and 112 derivative checks. A separate confirmation passed 373/384. Vertex coordinates agree even on the 11 index changes. |
 | Indexed loss | Reject incompatible trial meshes before evaluating an indexed loss and preserve full steps for stable controls. | [Layout guard](results/bore-switches.md) protected 115 known and 384 independent proposals. Continuous fresh indexing and multi-step recovery remain open. |
 | Open shells | Select a unique planar face, retain the cavity and outward normals during edits, verify volume, centroid and derivatives. | [Open box shells](results/open-shell.md) completed 36/36 checks on each cohort with four local probe steps per capture. [Verified planar offsets](results/shell-planes.md) eliminate those probes and pass 24 moving poses. The independent finite-difference control misses nine corner velocities at 1e-8 mm. |
 | Modeling breadth | Record supported domains for extrusions, revolutions, curved Booleans, fillets, chamfers, offset shells, sweeps, lofts and freeform NURBS. Separate exact, sampled and unsupported paths. | Audit the Rust operation, Python entry point, derivative path and export for each family. The historical [fidelity matrix](boolean-fidelity-matrix.md) describes representation and cannot certify correctness. |
@@ -408,6 +411,37 @@ up to 0.1 mm, and alternate X and Y separators. Use the same 12 edits
 and two resolutions. Require all 384 comparisons to pass. Record
 layout changes and explicit refusals separately. Keep diagonal
 topology switches and multi-window interference outside this claim.
+
+### Stable narrow web triangulation
+
+The [extra confirmation](results/moving-divider.md#independent-confirmation)
+found 11 index switches on three Y-separated pairs at webs from
+3.19e-5 to 8.47e-5 mm. Retain all 960 edits from the moving-divider
+study, including the failures. Require 960/960 with the same
+orientation, layout, position and split normal criteria. Retain
+the 112 motion checks, all 66 three-bore cases, single- and two-hole
+regressions, stable solver steps and rejection of invalid captures.
+If the former guard crossings disappear, verify full steps and no
+spurious backtracking. Keep the two-hole stock 7 tests exercising
+real layout changes and rollback.
+
+Compare alternatives on a fixed sweep before using an independent
+seed. Take the two axis choices in the divider generator and 13
+logarithmically spaced gaps from 2e-5 to 2e-4 mm inclusive. Use
+translations of −0.06, 0 and 0.06 mm along the axis. For each of
+78 stocks keep both resolutions and all 12 signed edits. Report
+all 1,872 outcomes including refusals. Check one valid STEP solid,
+both sets of wires and positive ordinary f32 roof orientation per
+stock. Require all outcomes and preserve the motion gates above.
+Measure running time and memory on matching inputs. Investigate
+changes above 10% and avoid exchange of earlier passes for new ones.
+
+Prefer a rule anchored in moving wall stations over tuning another
+angle threshold. Freeze the evaluation code before changing the
+kernel. Keep seed 295817 unseen until a candidate commit. Use it
+for 16 placements with the same distribution, both resolutions
+and all 384 signed edits. Report all discrepancies even if they
+leave volume deltas below the solid acceptance threshold.
 
 ### Diagonal bore separation
 

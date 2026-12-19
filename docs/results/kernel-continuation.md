@@ -3,39 +3,41 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.27 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.28 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 27](three-bores.md), kernel `dd35b50a` against `520ea4e5`,
-protocol `b74c2dde`. A third separate through bore on a bicubic
-block now passes 18/18 ordered development cases, up from 0/18.
-The first candidate `602d7ba2` and final revision passed all 48
-orders from seed 871423. Treat it as regression data from now on.
-All 132 edited and original STEP checks and the corresponding direct
-OCCT reference cases passed. No local probes or fallback parameters
-were needed for the 16 motion directions. All eight extra static
-spacing cases passed after fixing the grid. Eight of 192 tight
-edits still move a fresh divider despite stable indices.
-Rust passed 1,152 tests with four ignored. Python passed 212 with
-five CUDA skips. The 71 historical reports include one intentional
-change to the single-bore face count in the native diagnostic.
-See [commands](three-bores.md#reproduce) and [reports](three-bores/).
+[Round 28](moving-divider.md), kernel `c0d61045` against `cf8a7aab`,
+protocol `e4ba38f6`, confirmation protocol `328b94e2`. A squeezed
+three-bore separator follows the midpoint of opposing rim stations.
+All 192 original edits, 112 motion checks and 384 edits of seed
+418753 passed after two repair trials. The additional seed 760231
+improved from 346/384 to 373/384, including 32 gains, six persistent
+failures and five regressions. All 11 failures change connectivity
+despite aligned vertices. The optional layout check protected all
+11 one-step proposals. Both seeds have been used.
+The 66 three-bore cases and 19 historical opening reports passed.
+Rust passed 1,152 tests with four ignored. Python passed 217 with
+five CUDA skips.
+See [commands](moving-divider.md#reproduce) and [reports](moving-divider/).
 
 ## Next milestone
 
-1. Follow the [divider protocol](../kernel-targets.md#moving-grid-lines-between-bores).
-   Run `python scripts/probe_three_bore_replay.py docs/results/three-bores/spacing.json target/replay.json`.
-   Expect 184/192. Trace the rounded separator in
-   `crates/vcad-kernel-tessellate/src/opening.rs` through the frozen
-   chart, motion of surface samples and the two pullbacks. Compare
-   continuous divider motion against fixed material coordinates.
-   Preserve all 66 ordered cases and verify three-bore narrow meshes,
-   velocities, adjoints and refusals. Keep seed 418753 unseen until
-   a candidate commit.
+1. Follow the [narrow web protocol](../kernel-targets.md#stable-narrow-web-triangulation).
+   Run `python scripts/check_divider.py docs/results/moving-divider`.
+   Expect a nonzero exit from the 11 confirmation switches. Inspect
+   [the changed triangles](moving-divider/switches.json), then trace
+   `bridge` and `orient_strip` in
+   `crates/vcad-kernel-tessellate/src/opening.rs`. The recorded
+   threshold trials moved switches between cases. Evaluate connecting
+   the extremal arc station to the spanning grid interval and
+   splitting the strip at that constraint. Check both precisions,
+   triangle normals, replay, all 960 edits and the new 1,872-edit
+   sweep. Freeze the generator before changing code. Keep seed
+   295817 unused until a candidate commit.
 2. Next consider analytical motion for polygon extrusion. The
    [feature inventory](three-bores/feature-seeds.json) found one
    local probe step at each of three step sizes for extrusion,
@@ -57,6 +59,21 @@ See [commands](three-bores.md#reproduce) and [reports](three-bores/).
    checks.
 
 ## Earlier results
+
+- [Round 27](three-bores.md), kernel `dd35b50a` against `520ea4e5`,
+  protocol `b74c2dde`. A third separate through bore on a bicubic
+  block now passes 18/18 ordered development cases, up from 0/18.
+  The first candidate `602d7ba2` and final revision passed all 48
+  orders from seed 871423. Treat it as regression data from now on.
+  All 132 edited and original STEP checks and the corresponding direct
+  OCCT reference cases passed. No local probes or fallback parameters
+  were needed for the 16 motion directions. All eight extra static
+  spacing cases passed after fixing the grid. Eight of 192 tight
+  edits still move a fresh divider despite stable indices.
+  Rust passed 1,152 tests with four ignored. Python passed 212 with
+  five CUDA skips. The 71 historical reports include one intentional
+  change to the single-bore face count in the native diagnostic.
+  See [commands](three-bores.md#reproduce) and [reports](three-bores/).
 
 - [Round 26](shell-planes.md), implementation `6813f061` against
   `923bc532`. Retained open shells with verified planar walls propagate

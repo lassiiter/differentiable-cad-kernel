@@ -1,0 +1,81 @@
+"""Compare capture on two warm builds, alternating which process runs first."""
+
+import argparse
+from contextlib import ExitStack
+import hashlib
+import json
+import os
+from pathlib import Path
+from statistics import median
+import subprocess
+import sys
+
+
+def worker():
+    import dcad._dcad
+    from profile_loft_motion import measure
+    from validate_divider import cases
+    from validate_three_bores import model
+
+    programs = []
+    inputs = []
+    for case in list(cases(False))[:2]:
+        x = case["x"]
+        p = model(x, case["order"])
+
+        def capture(p=p, x=x):
+            return p.capture(x, circle_segments=48, height_segments=2)
+
+        h = capture()
+        inputs.append(dict(x=x, vertices=h.num_vertices, corners=h.num_corners))
+        programs.append(capture)
+    print(json.dumps(dict(sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                          inputs=inputs)), flush=True)
+    for line in sys.stdin:
+        fn = programs[int(line)]
+        print(json.dumps(measure(lambda: None, lambda _: fn()), allow_nan=False), flush=True)
+
+
+def compare(output, baseline):
+    report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+                  segments=48, height_segments=2, rows=[])
+    with ExitStack() as stack:
+        processes = {}
+        for k, env in (("baseline", dict(os.environ, PYTHONPATH=str(baseline.resolve()))),
+                       ("current", os.environ)):
+            child = stack.enter_context(subprocess.Popen([sys.executable, __file__, "--worker"],
+                                                         stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                                         text=True, env=env))
+            processes[k] = child
+            report[k] = json.loads(child.stdout.readline())
+        if (report["baseline"]["sha256"] == report["current"]["sha256"] or
+                report["baseline"]["inputs"] != report["current"]["inputs"]):
+            raise ValueError("expected different builds with matched inputs and mesh sizes")
+        for batch in range(12):
+            for axis in (0, 1):
+                sequence = list(processes)
+                if (batch+axis) % 2:
+                    sequence.reverse()
+                timings = {}
+                for name in sequence:
+                    child = processes[name]
+                    print(axis, file=child.stdin, flush=True)
+                    timings[name] = json.loads(child.stdout.readline())
+                report["rows"].append(dict(batch=batch, axis=axis, ms=timings))
+                output.write_text(json.dumps(report, indent=2, allow_nan=False)+"\n")
+    for axis in (0, 1):
+        rows = [r["ms"] for r in report["rows"] if r["axis"] == axis]
+        old, new = [[median(r[k]["warm"]) for r in rows] for k in processes]
+        ratios = [b/a for a, b in zip(old, new, strict=True)]
+        print(axis, median(old), median(new), median(ratios), min(ratios), max(ratios))
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--worker"]:
+        worker()
+    else:
+        parser = argparse.ArgumentParser()
+        parser.add_argument("output", type=Path)
+        parser.add_argument("baseline", type=Path)
+        args = parser.parse_args()
+        compare(args.output, args.baseline)

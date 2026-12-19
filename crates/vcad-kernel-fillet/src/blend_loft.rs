@@ -571,7 +571,7 @@ pub struct BlendOutcome {
     pub skipped: usize,
 }
 
-/// Apply a keyed blend to matched edges. A constant box chamfer is
+/// Apply a keyed blend to matched edges. A supported box blend is
 /// constructed as one operation or skipped in full. For general lofts:
 ///
 /// Blends are independent per edge, so edges that share a vertex with an
@@ -590,7 +590,7 @@ pub fn apply_edge_blend(
 }
 
 /// Like [`apply_edge_blend`], retaining geometric refusals on a box
-/// chamfer so callers can distinguish collapse from an empty selection.
+/// blend so callers can distinguish collapse from an empty selection.
 pub fn apply_edge_blend_checked(
     brep: &BRepSolid,
     query: &EdgeQuery,

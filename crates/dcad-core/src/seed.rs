@@ -19,9 +19,9 @@
 //!   rebuilds during backward! (Ambiguous coplanar ties with differing velocities
 //!   fail closed to a local node probe.)
 //! - **Fillet**: centered cylinder strips and spherical corners on rigidly placed boxes.
-//! - **Chamfer**, **EdgeBlend**: stable planar chamfers on rigidly placed boxes.
+//! - **Chamfer**, **EdgeBlend**: planar bevels and selected circular rounds on rigid boxes.
 //! - **ShellOpen**: verified planar copies and inward offsets on stable selections.
-//! - **Derived feature / generator ops (`Fillet`, other `Chamfer`, `Shell`, other `ShellOpen`,
+//! - **Derived feature / generator ops (other `Fillet`, other `Chamfer`, `Shell`, other `ShellOpen`,
 //!   `Prism`, curved or ambiguous extrusions, ambiguous lofts and revolutions)**:
 //!   isolated **local-node** incremental `±h` probe on only that node's ancestor
 //!   subgraph (never rebuilding downstream Booleans), whose resulting surface
@@ -1844,6 +1844,7 @@ fn synthesize_param_analytical(
                         brep,
                         node_derivs[*target].as_deref(),
                         r,
+                        12,
                     )
                 });
                 if result.is_some() {
@@ -1875,12 +1876,18 @@ fn synthesize_param_analytical(
                 let section = shape.eval(theta)?;
                 let result = if used.is_empty() && chamfer::rigid_box(program, *target) {
                     size.eval_dual(theta, k)?.and_then(|d| {
-                        if section == 1. && matches!(query, crate::program::EdgeQuerySpec::All) {
+                        if section == 1. {
+                            let stock = base_solids[*target].as_brep()?;
+                            let count = match query {
+                                crate::program::EdgeQuerySpec::All => 12,
+                                _ => chamfer::stable(stock, query, theta)?,
+                            };
                             return fillet::derivatives(
-                                base_solids[*target].as_brep()?,
+                                stock,
                                 brep,
                                 node_derivs[*target].as_deref(),
                                 d,
+                                count,
                             );
                         }
                         if section != 0. {

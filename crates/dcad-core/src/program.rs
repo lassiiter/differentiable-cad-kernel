@@ -1394,7 +1394,11 @@ impl Program {
                                 let resolved = resolve_edge_query(brep, &edge_query);
                                 let edge_ids: Vec<_> =
                                     resolved.iter().map(|r| r.edge_id).collect();
+                                // The checked builder retains exact box arcs and
+                                // rejects collapsed setbacks before sampling.
                                 if !edge_ids.is_empty()
+                                    && !(keys[0].section.shape == 1.
+                                        && vcad_kernel_fillet::uses_box_fillet(brep, &resolved))
                                     && is_plane_plane_chain_set(brep, &edge_ids, sz)
                                 {
                                     let (out_brep, results) =

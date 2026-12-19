@@ -1,5 +1,5 @@
-//! A complete box roundover has six wall frames, twelve centered
-//! cylindrical frames and eight orthogonal spherical corner frames.
+//! Box roundovers have six wall frames and centered cylinder strips.
+//! Only all-edge fillets add spherical corner frames.
 
 use super::{BRepSolid, CylinderSurface, Plane, SphereSurface, SurfDeriv, Vec3, D};
 
@@ -8,10 +8,12 @@ pub(super) fn derivatives(
     result: &BRepSolid,
     previous: Option<&[SurfDeriv]>,
     radius: D,
+    cylinders: usize,
 ) -> Option<Vec<SurfDeriv>> {
     let input = &stock.geometry.surfaces;
     let output = &result.geometry.surfaces;
-    if !result.topology.rounded_box || input.len() != 6 || output.len() != 26 {
+    let corners = if cylinders == 12 { 8 } else { 0 };
+    if !result.topology.rounded_box || input.len() != 6 || output.len() != 6 + cylinders + corners {
         return None;
     }
     let default = SurfDeriv::default();
@@ -99,5 +101,5 @@ pub(super) fn derivatives(
         counts[count] += 1;
         seeds.push(seed);
     }
-    (counts == [0, 6, 12, 8]).then_some(seeds)
+    (counts == [0, 6, cylinders, corners]).then_some(seeds)
 }

@@ -882,7 +882,9 @@ impl<'a> StepWriter<'a> {
             || v.dot(axis).abs() > tol
             || (u.norm() - r).abs() > tol
             || (v.norm() - r).abs() > tol
-            || u.dot(v) <= 0.0
+            // A verified rounded box has quarter arcs, including
+            // near-zero dot products of either sign after placement.
+            || (u.dot(v) <= 0.0 && !(topo.rounded_box && u.dot(v).abs() <= tol * r))
         {
             return None;
         }

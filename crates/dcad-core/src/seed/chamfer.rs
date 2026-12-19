@@ -20,7 +20,7 @@ pub(super) fn rigid_box(program: &Program, mut id: usize) -> bool {
 }
 
 /// Leave ties, moving hints and angular boundaries to the local probe.
-fn stable(source: &BRepSolid, query: &EdgeQuerySpec, theta: &[f64]) -> Option<usize> {
+pub(super) fn stable(source: &BRepSolid, query: &EdgeQuerySpec, theta: &[f64]) -> Option<usize> {
     let t = &source.topology;
     let edges = t.edges.values().map(|edge| {
         let he = &t.half_edges[edge.half_edge];

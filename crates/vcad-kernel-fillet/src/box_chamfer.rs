@@ -5,7 +5,8 @@
 use crate::topology::{extract_edges, EdgeInfo};
 use crate::{BlendKey, EdgeQuery, ResolvedEdge};
 use std::collections::{BTreeMap, BTreeSet};
-use vcad_kernel_geom::{GeometryStore, Line3d, Plane};
+use vcad_kernel_geom::{Circle3d, CylinderSurface, GeometryStore, Line3d, Plane};
+use vcad_kernel_math::Dir3;
 use vcad_kernel_primitives::BRepSolid;
 use vcad_kernel_topo::{FaceId, Orientation, ShellType, Topology, VertexId};
 
@@ -147,14 +148,43 @@ pub(super) fn all_supported(body: &BRepSolid) -> bool {
     })
 }
 
+// Near an angular selection boundary, even nominally parallel
+// families can be split by roundoff. Never infer the axes from count.
+fn parallel_selection(body: &BRepSolid, resolved: &[ResolvedEdge]) -> bool {
+    if !matches!(resolved.len(), 1 | 4) {
+        return false;
+    }
+    let t = &body.topology;
+    let mut reference = None;
+    for edge in resolved {
+        let Some(e) = t.edges.get(edge.edge_id) else {
+            return false;
+        };
+        let a = t.half_edges[e.half_edge].origin;
+        let b = t.half_edge_dest(e.half_edge);
+        let axis = (t.vertices[b].point - t.vertices[a].point).normalize();
+        if axis.cross(*reference.get_or_insert(axis)).norm() > 1e-10 {
+            return false;
+        }
+    }
+    true
+}
+
+/// Use the checked box builder for a single edge or a complete
+/// parallel family. Multi-axis queries retain the chain machinery.
+pub fn uses_box_fillet(body: &BRepSolid, resolved: &[ResolvedEdge]) -> bool {
+    parallel_selection(body, resolved) && walls(body).is_some()
+}
+
 pub(super) fn try_build(
     body: &BRepSolid,
     query: &EdgeQuery,
     keys: &[BlendKey],
     resolved: &[ResolvedEdge],
 ) -> Option<Result<BRepSolid, &'static str>> {
+    let round = keys.len() == 1 && keys[0].section.shape == 1.;
     if keys.len() != 1
-        || keys[0].section.shape != 0.
+        || (keys[0].section.shape != 0. && !(round && parallel_selection(body, resolved)))
         || resolved.is_empty()
         || matches!(query, EdgeQuery::All)
     {
@@ -167,9 +197,16 @@ pub(super) fn try_build(
     let edges = extract_edges(body);
     let selected: Vec<_> = edges.iter().filter(|e| ids.contains(&e.edge_id)).collect();
     if edges.len() != 12 || selected.len() != resolved.len() {
-        return Some(Err("incomplete box chamfer edge incidence"));
+        return Some(Err("incomplete box blend edge incidence"));
     }
-    Some(build(body, &walls, &edges, &selected, keys[0].section.size))
+    Some(build(
+        body,
+        &walls,
+        &edges,
+        &selected,
+        keys[0].section.size,
+        round,
+    ))
 }
 
 fn build(
@@ -178,18 +215,19 @@ fn build(
     edges: &[EdgeInfo],
     selected: &[&EdgeInfo],
     d: f64,
+    round: bool,
 ) -> Result<BRepSolid, &'static str> {
     let old = &body.topology;
     let mut cut = BTreeMap::new();
     for e in selected {
         for v in [e.v_start, e.v_end] {
             if cut.insert(v, [e.face_a, e.face_b]).is_some() {
-                return Err("selected box chamfers share a corner");
+                return Err("selected box blends share a corner");
             }
         }
     }
     if !d.is_finite() || d <= 0. {
-        return Err("box chamfer requires a positive finite setback");
+        return Err("box blend requires a positive finite setback");
     }
     for e in edges {
         if selected.iter().any(|s| s.edge_id == e.edge_id) {
@@ -199,9 +237,12 @@ fn build(
             .iter()
             .filter(|v| cut.contains_key(v))
             .count();
-        let length = (old.vertices[e.v_end].point - old.vertices[e.v_start].point).norm();
-        if length - k as f64 * d <= 64. * f64::EPSILON * length {
-            return Err("chamfer setbacks consume a transverse box edge");
+        let a = old.vertices[e.v_start].point;
+        let b = old.vertices[e.v_end].point;
+        let length = (b - a).norm();
+        let scale = length.max(a.coords().norm()).max(b.coords().norm());
+        if length - k as f64 * d <= 64. * f64::EPSILON * scale {
+            return Err("blend setbacks consume a transverse box edge");
         }
     }
 
@@ -243,11 +284,12 @@ fn build(
         g.add_surface(Box::new(wall.plane.clone()));
         polygons.push(polygon);
     }
+    let mut arcs = BTreeMap::new();
     for e in selected {
         let (u, v) = (e.v_start, e.v_end);
         let (a, b) = (e.face_a, e.face_b);
         // Face A traverses u -> v. The bevel traverses its twin.
-        let row = vec![
+        let mut row = vec![
             station[&(v, a)],
             station[&(u, a)],
             station[&(u, b)],
@@ -255,8 +297,35 @@ fn build(
         ];
         let origin = t.vertices[row[0]].point;
         let axis = old.vertices[u].point - old.vertices[v].point;
-        let n = *walls[&a].plane.normal_dir.as_ref() + *walls[&b].plane.normal_dir.as_ref();
-        g.add_surface(Box::new(Plane::new(origin, axis, n.cross(axis))));
+        let na = *walls[&a].plane.normal_dir.as_ref();
+        let nb = *walls[&b].plane.normal_dir.as_ref();
+        let n = na + nb;
+        if round {
+            // Both end arcs share their stations with the cap. Keep the
+            // cylinder origin on the midsection for material axial motion.
+            let center = |id| old.vertices[id].point - n * d;
+            g.add_surface(Box::new(CylinderSurface {
+                center: center(v) + axis * 0.5,
+                axis: Dir3::new_normalize(axis),
+                ref_dir: Dir3::new_normalize(na),
+                radius: d,
+            }));
+            // Store in the cap half-edge direction (first in the shell).
+            arcs.insert(
+                (row[2], row[1]),
+                Circle3d::with_normal(center(u), d, nb.cross(na)),
+            );
+            arcs.insert(
+                (row[0], row[3]),
+                Circle3d::with_normal(center(v), d, na.cross(nb)),
+            );
+        } else {
+            g.add_surface(Box::new(Plane::new(origin, axis, n.cross(axis))));
+        }
+        // Start on an arc so each sampled rail forms a complete run.
+        if round {
+            row.rotate_left(1);
+        }
         polygons.push(row);
     }
     let mut faces = Vec::new();
@@ -268,10 +337,14 @@ fn build(
             let he = t.add_half_edge(a);
             if let Some(twin) = pending.remove(&(b, a)) {
                 t.add_edge(twin, he);
-                g.add_curve_3d(Box::new(Line3d::from_points(
-                    t.vertices[b].point,
-                    t.vertices[a].point,
-                )));
+                if let Some(arc) = arcs.remove(&(b, a)) {
+                    g.add_curve_3d(Box::new(arc));
+                } else {
+                    g.add_curve_3d(Box::new(Line3d::from_points(
+                        t.vertices[b].point,
+                        t.vertices[a].point,
+                    )));
+                }
             } else if pending.insert((a, b), he).is_some() {
                 return Err("duplicated directed box edge");
             }
@@ -280,11 +353,15 @@ fn build(
         let boundary = t.add_loop(&ring);
         faces.push(t.add_face(boundary, surface, Orientation::Forward));
     }
-    if !pending.is_empty() || t.vertices.len() + faces.len() != t.edges.len() + 2 {
-        return Err("incomplete box chamfer shell");
+    if !arcs.is_empty()
+        || !pending.is_empty()
+        || t.vertices.len() + faces.len() != t.edges.len() + 2
+    {
+        return Err("incomplete box blend shell");
     }
     let shell = t.add_shell(faces, ShellType::Outer);
     let solid_id = t.add_solid(shell);
+    t.rounded_box = round;
     Ok(BRepSolid {
         topology: t,
         geometry: g,

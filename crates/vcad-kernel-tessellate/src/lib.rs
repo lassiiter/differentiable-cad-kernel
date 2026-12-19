@@ -2826,10 +2826,10 @@ fn planar_face_grid(
             }
             m
         } else {
-            tessellate_planar_face_core(&outer_verts, flip, precise)
+            tessellate_planar_face_core(&outer_verts, flip, precise, topo.rounded_box)
         }
     } else {
-        tessellate_planar_face_core(&outer_verts, flip, precise)
+        tessellate_planar_face_core(&outer_verts, flip, precise, topo.rounded_box)
     };
 
     let face_normal = if reversed {
@@ -2895,6 +2895,7 @@ fn tessellate_planar_face_core(
     outer_verts: &[Point3],
     reversed: bool,
     precise: Option<&mut Vec<Point3>>,
+    rounded_box: bool,
 ) -> TriangleMesh {
     // Remove duplicate neighbours once so the fan, clipping and exact
     // position buffers have the same indexing even at repeated corners.
@@ -2907,9 +2908,9 @@ fn tessellate_planar_face_core(
             .filter(|&i| outer_verts[i] != outer_verts[(i + 1) % n])
             .map(|i| outer_verts[i])
             .collect();
-        return tessellate_planar_face_core(&distinct, reversed, precise);
+        return tessellate_planar_face_core(&distinct, reversed, precise, rounded_box);
     }
-    let (mesh, offset) = tessellate_planar_face_fan_or_clip(outer_verts, reversed);
+    let (mesh, offset) = tessellate_planar_face_fan_or_clip(outer_verts, reversed, rounded_box);
     let finish = |mesh: TriangleMesh, offset: usize| {
         if let Some(out) = precise {
             if mesh.num_vertices() == n {
@@ -2991,13 +2992,17 @@ fn planar_triangulation_is_sound(verts: &[Point3], mesh: &TriangleMesh, offset: 
 fn tessellate_planar_face_fan_or_clip(
     outer_verts: &[Point3],
     reversed: bool,
+    rounded_box: bool,
 ) -> (TriangleMesh, usize) {
     // Find the best fan center vertex index.
     // For faces with curved boundaries (like quarter disks), we need to pick a vertex
     // that's at the junction of straight edges, not on the curved portion.
     // Heuristic: find a vertex where consecutive edges form a significant angle (corner vertex).
     // Returns None if the polygon is too concave for fan triangulation.
-    match find_best_fan_center(outer_verts) {
+    // Rounded box caps are convex. Tie-breaking by arc chord length
+    // would change their triangulation during rigid motion.
+    let anchor = if rounded_box { Some(0) } else { find_best_fan_center(outer_verts) };
+    match anchor {
         Some(fan_center) => {
             // Fan triangulation from the chosen vertex
             let mut mesh = TriangleMesh::new();
@@ -11611,7 +11616,7 @@ mod tests {
 
     #[test]
     fn planar_face_with_duplicate_corner_far_from_origin_is_not_empty() {
-        let mesh = tessellate_planar_face_core(&far_sliver_quad(), false, None);
+        let mesh = tessellate_planar_face_core(&far_sliver_quad(), false, None, false);
         assert!(!mesh.indices.is_empty());
     }
 

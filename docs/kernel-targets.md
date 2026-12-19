@@ -1,4 +1,4 @@
-# Kernel development targets v1.39
+# Kernel development targets v1.40
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -68,6 +68,8 @@ adds orientation after rounding edited meshes, records the
 base diagonal study and sets the selective chamfer protocol.
 Version 1.39 records the planar bevel results and adds a
 triangular corner protocol for chamfering every box edge.
+Version 1.40 records the all-edge results and separates mesh
+motion from the continuous volume slope for rounded boxes.
 
 ## What counts as success
 
@@ -103,7 +105,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Thin web triangulation | Retain all 960 earlier edits, pass a 1,872-edit sweep and 384 fresh confirmations. Check layout, normals, independent volume and timing. | [Narrow webs](results/narrow-web.md) passed 960/960 and 1,872/1,872. [Fixed base strips](results/three-bore-base.md) resolve all ten base switches and retain 3,984/3,984 edits. The roof volume slope discretization cost remains. |
 | Staggered three-bore roofs | Handle a middle bore sharing grid cells with two others. Preserve the moving roof, base connectivity and material derivatives. | [Staggered roof study](results/staggered-roofs.md) restores all 20 refused captures. All 128 captures, 1,152 edits and 1,344 motion checks passed across three samples. |
 | Bore arrays | Support well-spaced four- to twelve-tool histories with measured geometry, edits and cost. | [Bore arrays](results/bore-arrays.md) pass 32 well-spaced histories up to 43 parameters. The [spacing repair](results/array-spacing.md) passes all 80 ordinary meshes. [Independent dividers](results/array-dividers.md) increase frozen coverage from 46/112 to 112/112. The [base study](results/array-base.md) restores three further six-bore histories and passes all 13,696 signed edits over four groups. |
-| Edge treatments | Require compact planar bevels, valid STEP, native size derivatives and agreement with reference mass properties. | [Selective box chamfers](results/box-blends.md#selective-chamfers-with-native-derivatives) pass 150 STEP imports, 150 native gradient checks and 5,400 signed edits. The [all-edge screen](results/box-blends.md#all-edge-chamfer-baseline) passes 28/36 STEP imports with no native seeding and accepts two rotated limit cases. The 0.25 mm all-edge fillet slope still misses the 1% gate. |
+| Edge treatments | Require compact planar bevels, valid STEP, native size derivatives and agreement with reference mass properties. | [Selective box chamfers](results/box-blends.md#selective-chamfers-with-native-derivatives) pass 150 STEP imports, 150 native gradient checks and 5,400 signed edits. [All-edge chamfers](results/box-blends.md#all-edge-box-chamfers-with-native-motion) pass 200 imports, 200 native gradients, 7,200 edits and 152 refusal tests. The [fillet screen](results/box-blends.md#whole-box-fillet-refinement) has no native seeding and the 0.25 mm slope misses the 1% gate at 48 segments. |
 | Polygon extrusion | Preserve every cap and hole through edits, keep mesh layout stable and propagate plane motion analytically. | [Planar extrusion derivatives](results/prism-motion.md) pass 72/72 programs at all three probe sizes, 144 STEP imports and 3,096 signed edits. [Sliding vertices](results/prism-stations.md) pass all 147 cases after preserving material motion and avoiding cap slivers. |
 | Indexed loss | Reject incompatible trial meshes before evaluating an indexed loss and preserve full steps for stable controls. | [Layout guard](results/bore-switches.md) protected 115 known and 384 independent proposals. Continuous fresh indexing and multi-step recovery remain open. |
 | Open shells | Select a unique planar face, retain the cavity and outward normals during edits, verify volume, centroid and derivatives. | [Open box shells](results/open-shell.md) completed 36/36 checks on each cohort with four local probe steps per capture. [Verified planar offsets](results/shell-planes.md) eliminate those probes and pass 24 moving poses. The independent finite-difference control misses nine corner velocities at 1e-8 mm. |
@@ -737,6 +739,38 @@ a setback fraction of the shortest side in [0.04, 0.495], Rx
 and Rz in [−55, 55] degrees, then three translations in
 [−10, 10] mm, all uniform and in order. Include a collapse
 and an overcut by 0.001 mm on each stock. Keep failures.
+
+
+### Whole-box fillets
+
+Use a rigidly placed rectangular solid with equal radius r on
+every edge, where 0 < 2r < min(x,y,z). The expected shape is the
+box with sides a, b, c = x−2r, y−2r, z−2r offset outward by r.
+Require one solid with six planar faces, twelve quarter cylinders
+and eight spherical octants. Volume is
+abc + 2r(ab+bc+ca) + πr²(a+b+c) + 4πr³/3. Check the side,
+radius and pose derivatives against that formula and STEP mass,
+center and dimensions against independent OCCT builds. Preserve
+the selective and all-edge chamfer cases.
+
+Start with the [radius screen](results/box-blends.md#whole-box-fillet-refinement).
+Repeat the 18 valid and 12 invalid stocks in the all-edge
+chamfer test with r replacing d. Include both whole-body fillet
+and unqualified edge blend. Use both signs of 1e-6 and 5e-6 mm
+or degrees at 24 and 48 segments for all nine parameters.
+Require stable layout, directed closure, positive orientation
+including rounded positions, no local probes and the selective
+study's discrete motion and STEP tolerances. Require explicit
+refusal of collapse and overcut. Keep the existing 1% continuous
+volume and slope target at 48 segments. Record convergence at
+24, 48, 64 and 96 on the original three radii. Track mesh size,
+capture, replay and reverse cost. Do not substitute a refined
+grid for the requested 48-segment test.
+
+After committing a candidate use 20 additional programs and the
+same sampling order as the all-edge box chamfer protocol with
+seed 256901. Preserve failures and distinguish continuous
+approximation error from a discrepancy on the discrete mesh.
 
 
 ### Polygon extrusion and cap closure

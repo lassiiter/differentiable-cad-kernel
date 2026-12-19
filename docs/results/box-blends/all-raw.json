@@ -1,0 +1,584 @@
+[
+  {
+    "d": 0.4,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 950.7413333333333,
+      "fraction": 0.9903555555555555,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 950.741337872187
+    },
+    "rotated": false,
+    "size": [
+      12.0,
+      10.0,
+      8.0
+    ],
+    "solid_accepted": true
+  },
+  {
+    "d": 2.4,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 688.128,
+      "fraction": 0.7168,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 688.1279945983888
+    },
+    "rotated": false,
+    "size": [
+      12.0,
+      10.0,
+      8.0
+    ],
+    "solid_accepted": true
+  },
+  {
+    "d": 3.9,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 363.7680000000001,
+      "fraction": 0.37892500000000007,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 363.7679927101133
+    },
+    "rotated": false,
+    "size": [
+      12.0,
+      10.0,
+      8.0
+    ],
+    "solid_accepted": true
+  },
+  {
+    "d": 4.0,
+    "refusal": "radius exceeds available edge length — trimmed faces invert",
+    "rotated": false,
+    "size": [
+      12.0,
+      10.0,
+      8.0
+    ],
+    "solid_accepted": false
+  },
+  {
+    "d": 4.001,
+    "refusal": "radius exceeds available edge length — trimmed faces invert",
+    "rotated": false,
+    "size": [
+      12.0,
+      10.0,
+      8.0
+    ],
+    "solid_accepted": false
+  },
+  {
+    "d": 0.4,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 950.7413333333333,
+      "fraction": 0.9903555555555555,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 950.7413444526509
+    },
+    "rotated": true,
+    "size": [
+      12.0,
+      10.0,
+      8.0
+    ],
+    "solid_accepted": true
+  },
+  {
+    "d": 2.4,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 688.128,
+      "fraction": 0.7168,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 688.1279631778589
+    },
+    "rotated": true,
+    "size": [
+      12.0,
+      10.0,
+      8.0
+    ],
+    "solid_accepted": true
+  },
+  {
+    "d": 3.9,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 363.7680000000001,
+      "fraction": 0.37892500000000007,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 363.76799158975206
+    },
+    "rotated": true,
+    "size": [
+      12.0,
+      10.0,
+      8.0
+    ],
+    "solid_accepted": true
+  },
+  {
+    "d": 4.0,
+    "refusal": "radius exceeds available edge length — trimmed faces invert",
+    "rotated": true,
+    "size": [
+      12.0,
+      10.0,
+      8.0
+    ],
+    "solid_accepted": false
+  },
+  {
+    "d": 4.001,
+    "refusal": "radius exceeds available edge length — trimmed faces invert",
+    "rotated": true,
+    "size": [
+      12.0,
+      10.0,
+      8.0
+    ],
+    "solid_accepted": false
+  },
+  {
+    "d": 0.5,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 985.6666666666666,
+      "fraction": 0.9856666666666666,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 985.6666666666666
+    },
+    "rotated": false,
+    "size": [
+      10.0,
+      10.0,
+      10.0
+    ],
+    "solid_accepted": true
+  },
+  {
+    "d": 3.0,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 604.0,
+      "fraction": 0.604,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 604.0
+    },
+    "rotated": false,
+    "size": [
+      10.0,
+      10.0,
+      10.0
+    ],
+    "solid_accepted": true
+  },
+  {
+    "d": 4.875,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 191.96875,
+      "fraction": 0.19196875,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 191.96875
+    },
+    "rotated": false,
+    "size": [
+      10.0,
+      10.0,
+      10.0
+    ],
+    "solid_accepted": true
+  },
+  {
+    "d": 5.0,
+    "refusal": "radius exceeds available edge length — trimmed faces invert",
+    "rotated": false,
+    "size": [
+      10.0,
+      10.0,
+      10.0
+    ],
+    "solid_accepted": false
+  },
+  {
+    "d": 5.001250000000001,
+    "refusal": "radius exceeds available edge length — trimmed faces invert",
+    "rotated": false,
+    "size": [
+      10.0,
+      10.0,
+      10.0
+    ],
+    "solid_accepted": false
+  },
+  {
+    "d": 0.5,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 985.6666666666666,
+      "fraction": 0.9856666666666666,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 985.6666656655485
+    },
+    "rotated": true,
+    "size": [
+      10.0,
+      10.0,
+      10.0
+    ],
+    "solid_accepted": true
+  },
+  {
+    "d": 3.0,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 604.0,
+      "fraction": 0.604,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 604.0000108962838
+    },
+    "rotated": true,
+    "size": [
+      10.0,
+      10.0,
+      10.0
+    ],
+    "solid_accepted": true
+  },
+  {
+    "d": 4.875,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 191.96875,
+      "fraction": 0.19196875,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 191.96872696441096
+    },
+    "rotated": true,
+    "size": [
+      10.0,
+      10.0,
+      10.0
+    ],
+    "solid_accepted": true
+  },
+  {
+    "d": 5.0,
+    "refusal": "radius exceeds available edge length — trimmed faces invert",
+    "rotated": true,
+    "size": [
+      10.0,
+      10.0,
+      10.0
+    ],
+    "solid_accepted": false
+  },
+  {
+    "d": 5.001250000000001,
+    "refusal": "radius exceeds available edge length — trimmed faces invert",
+    "rotated": true,
+    "size": [
+      10.0,
+      10.0,
+      10.0
+    ],
+    "solid_accepted": false
+  },
+  {
+    "d": 0.30000000000000004,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 954.024,
+      "fraction": 0.993775,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 954.023999788285
+    },
+    "rotated": false,
+    "size": [
+      20.0,
+      8.0,
+      6.0
+    ],
+    "solid_accepted": true
+  },
+  {
+    "d": 1.7999999999999998,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 770.7840000000001,
+      "fraction": 0.8029000000000001,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 770.7840019912719
+    },
+    "rotated": false,
+    "size": [
+      20.0,
+      8.0,
+      6.0
+    ],
+    "solid_accepted": true
+  },
+  {
+    "d": 2.925,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 511.6852500000001,
+      "fraction": 0.5330054687500001,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 511.685262720108
+    },
+    "rotated": false,
+    "size": [
+      20.0,
+      8.0,
+      6.0
+    ],
+    "solid_accepted": true
+  },
+  {
+    "d": 3.0,
+    "refusal": "radius exceeds available edge length — trimmed faces invert",
+    "rotated": false,
+    "size": [
+      20.0,
+      8.0,
+      6.0
+    ],
+    "solid_accepted": false
+  },
+  {
+    "d": 3.00075,
+    "refusal": "radius exceeds available edge length — trimmed faces invert",
+    "rotated": false,
+    "size": [
+      20.0,
+      8.0,
+      6.0
+    ],
+    "solid_accepted": false
+  },
+  {
+    "d": 0.30000000000000004,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 954.024,
+      "fraction": 0.993775,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 954.0239923950732
+    },
+    "rotated": true,
+    "size": [
+      20.0,
+      8.0,
+      6.0
+    ],
+    "solid_accepted": true
+  },
+  {
+    "d": 1.7999999999999998,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 770.7840000000001,
+      "fraction": 0.8029000000000001,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 770.7840100385584
+    },
+    "rotated": true,
+    "size": [
+      20.0,
+      8.0,
+      6.0
+    ],
+    "solid_accepted": true
+  },
+  {
+    "d": 2.925,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 511.6852500000001,
+      "fraction": 0.5330054687500001,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 511.6852451222298
+    },
+    "rotated": true,
+    "size": [
+      20.0,
+      8.0,
+      6.0
+    ],
+    "solid_accepted": true
+  },
+  {
+    "d": 3.0,
+    "refusal": "radius exceeds available edge length — trimmed faces invert",
+    "rotated": true,
+    "size": [
+      20.0,
+      8.0,
+      6.0
+    ],
+    "solid_accepted": false
+  },
+  {
+    "d": 3.00075,
+    "refusal": "radius exceeds available edge length — trimmed faces invert",
+    "rotated": true,
+    "size": [
+      20.0,
+      8.0,
+      6.0
+    ],
+    "solid_accepted": false
+  }
+]

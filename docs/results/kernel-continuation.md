@@ -3,42 +3,44 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.39 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.40 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 39](box-blends.md#selective-chamfers-with-native-derivatives),
-kernel `4f62dfe5`, geometry `99f23480`, first analytical build
-`b84fce6a`, protocol `0ebd1e8c`. A single bevel now uses one
-plane. All 150 STEP imports and 150 native volume gradients
-passed. Fixing the fan origin on convex equiangular octagons
-resolved the 130 index changes. All 5,400 signed edits and 25
-refusal controls passed. Seed 593821 is regression data. See
-[commands](box-blends.md#round-39-reproduction), [measurements](box-blends/)
-and [suite metadata](box-blends/suites.json). The release
-suites passed 1,157 Rust tests with four ignored and 288 Python
-tests with five CUDA and nvdiffrast skips. Run
-`python scripts/check_selective_chamfers.py docs/results/box-blends`.
+[Round 40](box-blends.md#all-edge-box-chamfers-with-native-motion),
+kernel `6cf6ef4e`, local guard `88f23378`, protocol `209c2a26`.
+All-edge box chamfers recover the four large cuts and refuse
+both unsafe rotated cuts. Both entry points passed 200 STEP
+imports, 200 native gradients, 7,200 signed edits and 152 refusal
+tests. The 5,400 selective edits passed again. Seed 429743 is
+regression data. The paired median reverse time fell 83.7%.
+Eight of 28 replay measurements were slower. See
+[reproduction](box-blends.md#round-40-reproduction),
+[measurements](box-blends/) and [suite results](box-blends/all-suites.json).
+The release suites passed 1,157 Rust tests with four ignored
+and 298 Python tests with five CUDA and nvdiffrast skips.
+Run `python scripts/check_all_motion.py docs/results/box-blends`.
 
 ## Next milestone
 
-1. Fix [all-edge box chamfers](../kernel-targets.md#all-edge-box-chamfers).
-   Run `python scripts/check_all_chamfers.py docs/results/box-blends/all-before.json`.
-   [Cases 28 and 29](box-blends.md#all-edge-chamfer-baseline)
-   accept a rotated stock at or beyond collapse. The first STEP
-   import is invalid. The second mesh fails directed incidence.
-   Cases 2, 7, 12 and 17 reject valid large cuts. Check the true
-   local lengths before building. Inspect the raw output of
-   `chamfer_all_edges_checked` for shape and incidence. Limit
-   changes to the generic volume guard to proven cases. Add
-   native propagation for wall, edge and triangular corner planes
-   to both entry points. Keep seed 429743 unseen until committing
-   a candidate. Repeat the selective and all fillet controls.
-2. Investigate the all-edge fillet slope discrepancy under
-   refinement. Separate discretization from native derivatives.
+1. Implement [native whole-box fillets](../kernel-targets.md#whole-box-fillets).
+   The [radius screen](box-blends.md#whole-box-fillet-refinement)
+   passes all 48 signed edits on numerical probes. Check it with
+   `python scripts/check_fillet_refinement.py docs/results/box-blends/fillet-before.json`.
+   Start in `vcad-kernel-fillet/src/fillet_planar.rs` and
+   `trim.rs`. Identify the cylinders and spherical octants from
+   the actual support walls and check the corner and rim frames.
+   Verify pose, side lengths and radius separately on both
+   `Fillet` and all-edge `EdgeBlend`. Preserve curved and
+   selective controls. Keep seed 256901 unseen until a candidate
+   commit.
+2. The 0.25 mm fillet misses the continuous slope threshold at
+   48 segments despite agreement on the mesh. Assess sampling
+   and sensitivity separately. Track cost and orientation on
+   refinement. Preserve the original failure and grid settings.
 3. Track explicit material correspondence for more general
    surfaces and Boolean features. The line prism flag relies
    on intact plane order and origin motion. Do not infer it
@@ -59,6 +61,12 @@ tests with five CUDA and nvdiffrast skips. Run
    checks.
 
 ## Earlier results
+
+- [Round 39](box-blends.md#selective-chamfers-with-native-derivatives),
+  kernel `4f62dfe5`, protocol `0ebd1e8c`. All 150 STEP imports,
+  150 native gradients, 5,400 edits and 25 controls passed.
+  Fixing the cap fan resolved 130 index changes. Seed 593821
+  is now regression data. See [results](box-blends/suites.json).
 
 - [Round 38](array-base.md), kernel `471177a2`, protocol
   `4315043b`. All 42 reproducers, 13,696 signed edits,

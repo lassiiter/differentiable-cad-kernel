@@ -3,8 +3,8 @@
 A 12 × 10 × 8 mm rectangular stock exposes two distinct risks.
 The initial selective chamfer exporter divided each planar bevel into
 1,536 faces. Two nominally valid solids failed during
-gradient evaluation. The [selective repair](#selective-chamfers-with-native-derivatives) resolves both. The all-edge chamfer also rejects a large
-valid cut. These are high-value problems for editable parts.
+gradient evaluation. The [selective repair](#selective-chamfers-with-native-derivatives) resolves both. The [all-edge repair](#all-edge-box-chamfers-with-native-motion)
+recovers a large valid cut and checks the local stock limits.
 
 ## Independent references
 
@@ -367,3 +367,198 @@ and run the three checker commands. The 30 reserved programs have
 now been seen. They do not constitute a final independent assessment
 of general modeling, manufacturing suitability or parity with a
 commercial kernel.
+
+## All-edge box chamfers with native motion
+
+Round 40 implements the [triangular corner protocol](../kernel-targets.md#all-edge-box-chamfers).
+We froze the test definitions at `209c2a26`, the guard at `88f23378`
+and the native candidate at `6cf6ef4e` before evaluating the 32
+additional stocks with seed 429743. This is development evidence
+for a regular box under rigid motion. It does not establish general
+polyhedral chamfer coverage.
+
+### Why the two guards failed
+
+The [Rust inspection](../../crates/vcad-kernel/examples/inspect_box_chamfers.rs)
+calls the planar constructor directly to observe its result before
+the high-level volume guard. In the [original run](box-blends/all-raw-before.json)
+the four large valid cuts passed every raw shape check. Each had
+24 vertices, 48 edges and 26 outward planes supporting the entire
+convex solid. A single connected, consistently oriented shell
+matched the predicted volume within 1.21e-7 relative after f32
+tessellation. The remaining fractions were 37.89% and 19.20%,
+both below the previous 50% floor.
+
+A collapse can still have a plausible mesh volume. Case 28 had
+16 vertices and invalid face loops. Case 29 had only 32 paired
+edges and 16 inconsistent mesh edges. Their predicted fractions
+were both above 51%, and the world-axis size bound missed both
+after rotation. The [revised construction](../../crates/vcad-kernel-fillet/src/box_chamfer.rs)
+checks all twelve local lengths against twice the setback, with
+a roundoff margin based on endpoint scale. It retains the existing
+trimming code. It checks the B-rep counts, twins, turns, plane
+incidence and convex support. For these verified boxes only,
+[Solid::chamfer](../../crates/vcad-kernel/src/lib.rs) requires one
+manifold shell, no duplicate triangles and positive signed mesh
+volume within 1e-5 relative of the analytic value. This internal f32
+defect check is separate from the stricter STEP and f64 tests.
+The general volume guard remains in use for other solids.
+In the [new raw inspection](box-blends/all-raw.json), all 18 valid
+outputs matched the original raw measurements and all 12 illegal
+queries failed before returning a raw solid.
+
+### Derivatives and exchange
+
+A stock wall, bevel or corner plane is supported by m = 1, 2 or 3
+mutually perpendicular original walls. If nᵢ and Oᵢ are their
+outward normals and origins, the equation at position P is
+`Σ nᵢ·(P−Oᵢ) + (m−1)d = 0`. Differentiate this equation to obtain
+the normal speed. The normal rate is the sum of the supporting
+normal rates divided by √m. The [native path](../../crates/dcad-core/src/seed/chamfer.rs)
+requires a rigidly placed cube primitive. It recovers the wall
+sets from the output normals and checks their offsets, uniqueness
+and counts. Unrecognized histories retain the local probe path.
+Both `chamfer` and `chamfer_edges` without a selector are tested.
+
+| Measurement | Development | Additional |
+| --- | ---: | ---: |
+| Legal boxes before counting entry points | 18 | 32 |
+| Nominal and edited STEP reimports | 72/72 | 128/128 |
+| Independent OCCT solids | 72/72 | 128/128 |
+| Nine-parameter native volume gradients | 72/72 | 128/128 |
+| Signed edits | 2,592/2,592 | 4,608/4,608 |
+| Illegal queries refused by capture and export | 24/24 | 128/128 |
+
+See [development](box-blends/all-static.json) and [additional](box-blends/all-static-reserved.json)
+static checks. Maximum errors after STEP were below 1.13e-14 mm
+for vertices, 2.02e-14 mm for centroids and 3.11e-15 relative for
+volume. The largest scaled gradient error was below 3.84e-13.
+Each legal box has 24 mesh vertices and 44 triangles at both
+24 and 48 segments. These grids exercise two settings of the same
+planar tessellation.
+
+In the [original motion run](box-blends/all-motion-before.json)
+16 of 72 settings failed at build. The other 56 retained layout
+on 2,016 signed edits but used nine numerical probes each.
+Across the final [development](box-blends/all-motion.json) and
+[additional](box-blends/all-motion-reserved.json) runs, all
+7,200 signed edits kept the layout and reproduced positions and
+normals exactly. All retained positive orientation after f32
+rounding. The largest forward velocity, reverse position and
+reverse normal discrepancies against fresh and frozen central
+differences were below 5.23e-9, 1.35e-9 and 1e-9. These are local
+comparisons at steps 1e-6 and 5e-6 in mm or degrees. They do not
+cover changes of support at a collapsed edge.
+
+The [regression run](box-blends/all-controls/) repeated all 5,400
+selective edits, 150 STEP imports and 25 refusal controls. All
+passed. The nine fillet cases and six selective bevel controls
+kept discrete outcomes and numeric differences below 1e-12.
+All 45 unseeded chamfer trials now build. The one remaining
+failure in the 18-case box screen is the fine slope for the
+smallest all-edge fillet.
+
+### Box chamfer cost
+
+The [baseline](box-blends/all-cost-before.json) and [candidate](box-blends/all-cost.json)
+time six calls per entry point and program. Drop the first trial,
+take the median of the next five and compare only the 28 common successes.
+The other eight entry point and stock combinations failed on the
+baseline. All 36 now complete. Times include Python bindings on
+CPU with two Rayon threads. Replay includes both f64 position and
+normal calls at a −1e-6 mm edit. Reverse uses fixed random weights
+on both buffers. These short separate runs give an initial cost
+estimate, with no end-to-end optimizer or renderer measurement.
+
+| Stage | Baseline median, ms | Candidate median, ms | Median paired change | Slower cases |
+| --- | ---: | ---: | ---: | ---: |
+| Capture | 0.273 | 0.256 | −6.5% | 5/28 |
+| Replay | 0.307 | 0.293 | −3.8% | 8/28 |
+| Reverse | 1.603 | 0.260 | −83.7% | 0/28 |
+
+The worst replay increase was 38.3% on case 20 via
+`chamfer_edges`, from 0.299 to 0.414 ms. The largest capture
+increase was 19.9% on case 0 via the same entry point. These
+samples do not establish an overall capture or replay speedup.
+
+## Whole-box fillet refinement
+
+The [radius benchmark](box-blends/fillet-before.json) separates
+two questions about differentiating a fillet. How closely does
+the gradient follow the chosen mesh, and how closely does the
+mesh follow the intended curved shape? At `6cf6ef4e` all 12
+settings used a local probe. With ±1e-6 and ±5e-6 mm edits,
+the largest relative difference in volume slope against fresh
+and frozen central differences was 2.46e-8 or less. All 48
+signed edits passed layout, orientation, position and normal
+checks. This covers the radius parameter alone.
+
+The independent reference sums an inset core, slabs, quarter
+cylinders and spherical octants. The table shows relative error
+in the continuous volume slope, in percent.
+
+| Radius, mm | 24 segments | 48 | 64 | 96 |
+| --- | ---: | ---: | ---: | ---: |
+| 0.25 | 4.106 | 1.029 | 0.579 | 0.258 |
+| 1.25 | 3.839 | 0.964 | 0.542 | 0.241 |
+| 3.90 | 2.842 | 0.718 | 0.405 | 0.180 |
+
+At 0.25 mm, volume error at 48 segments is only 0.0017%.
+The slope misses the 1% target there. At 96 segments there
+are 10,164 triangles, up from 2,772 at 48. Refinement improves
+accuracy with a cost. Analytic seeding alone is unlikely to
+repair this discretization error. The [next study](../kernel-targets.md#whole-box-fillets)
+retains the 48-segment target.
+
+## Round 40 reproduction
+
+All ten new tests failed on the baseline. All 22 focused chamfer
+tests passed on the candidate. The release suites passed 1,157
+Rust tests with four ignored and 298 Python tests with five
+CUDA and nvdiffrast skips.
+
+Use the CPU setup and scripts from the checkpoint, including the
+[raw Rust inspector](../../crates/vcad-kernel/examples/inspect_box_chamfers.rs).
+For the earlier build use the source at `209c2a26`. Its native
+code is identical to `3d7244bb`. The [suite metadata](box-blends/all-suites.json)
+records the binaries used here. Load a fresh interpreter after
+each rebuild. The old motions and costs and the fillet screen
+are expected to return status 1. Keep results in a new folder.
+
+```bash
+export RAYON_NUM_THREADS=2 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+d=target/review-all
+q="$d/all-controls"
+mkdir -p "$q"
+cp docs/results/box-blends/{all-before,after}.json "$d/"
+# Baseline
+maturin develop --release --locked --uv
+cargo run --release --locked -p vcad-kernel --example inspect_box_chamfers > "$d/all-raw-before.json"
+python scripts/validate_all_chamfers.py "$d/all-cost-before.json" --mode cost || test $? = 1
+python scripts/validate_all_chamfers.py "$d/all-motion-before.json" --mode motion || test $? = 1
+# Candidate 6cf6ef4e with the checkpoint scripts
+maturin develop --release --locked --uv
+cargo run --release --locked -p vcad-kernel --example inspect_box_chamfers > "$d/all-raw.json"
+python -m pytest -q tests/test_{all,selective}_chamfers.py
+for mode in static motion; do
+  python scripts/validate_all_chamfers.py "$d/all-$mode.json" --mode "$mode"
+  python scripts/validate_all_chamfers.py "$d/all-$mode-reserved.json" --mode "$mode" --reserved
+  python scripts/validate_selective_chamfers.py "$q/$mode.json" --mode "$mode"
+  python scripts/validate_selective_chamfers.py "$q/$mode-reserved.json" --mode "$mode" --reserved
+done
+python scripts/probe_box_blends.py "$q/after.json" || test $? = 1
+python scripts/probe_chamfer_steps.py "$q/steps-after.json"
+python scripts/probe_chamfer_limits.py "$q/limits.json"
+python scripts/validate_all_chamfers.py "$d/all-cost.json" --mode cost
+python scripts/probe_fillet_refinement.py "$d/fillet-before.json" || test $? = 1
+python scripts/check_all_motion.py "$d"
+python scripts/check_fillet_refinement.py "$d/fillet-before.json"
+CARGO_BUILD_JOBS=2 cargo test --release --locked --no-fail-fast
+python -m pytest -q -rs tests
+```
+
+Set `d=docs/results/box-blends` to audit the saved data with
+the two checker commands. The 32 additional boxes are now
+regression cases. This evaluation does not cover nonorthogonal
+stock, arbitrary edge chains, large world offsets, GPU workflows
+or a final comparison with commercial CAD kernels.

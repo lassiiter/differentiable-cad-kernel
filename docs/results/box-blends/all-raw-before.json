@@ -1,0 +1,752 @@
+[
+  {
+    "d": 0.4,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 950.7413333333333,
+      "fraction": 0.9903555555555555,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 950.741337872187
+    },
+    "rotated": false,
+    "size": [
+      12.0,
+      10.0,
+      8.0
+    ],
+    "solid_accepted": true
+  },
+  {
+    "d": 2.4,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 688.128,
+      "fraction": 0.7168,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 688.1279945983888
+    },
+    "rotated": false,
+    "size": [
+      12.0,
+      10.0,
+      8.0
+    ],
+    "solid_accepted": true
+  },
+  {
+    "d": 3.9,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 363.7680000000001,
+      "fraction": 0.37892500000000007,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 363.7679927101133
+    },
+    "rotated": false,
+    "size": [
+      12.0,
+      10.0,
+      8.0
+    ],
+    "solid_accepted": false
+  },
+  {
+    "d": 4.0,
+    "raw": {
+      "counts": [
+        16,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 341.3333333333333,
+      "fraction": 0.3555555555555555,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": false,
+      "supported": false,
+      "volume": 341.3333333333333
+    },
+    "rotated": false,
+    "size": [
+      12.0,
+      10.0,
+      8.0
+    ],
+    "solid_accepted": false
+  },
+  {
+    "d": 4.001,
+    "raw": {
+      "counts": [
+        24,
+        32,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 341.10933733866653,
+      "fraction": 0.35532222639444433,
+      "inconsistent": 16,
+      "manifold": false,
+      "outward": true,
+      "supported": false,
+      "volume": 341.2586920755515
+    },
+    "rotated": false,
+    "size": [
+      12.0,
+      10.0,
+      8.0
+    ],
+    "solid_accepted": false
+  },
+  {
+    "d": 0.4,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 950.7413333333333,
+      "fraction": 0.9903555555555555,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 950.7413444526509
+    },
+    "rotated": true,
+    "size": [
+      12.0,
+      10.0,
+      8.0
+    ],
+    "solid_accepted": true
+  },
+  {
+    "d": 2.4,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 688.128,
+      "fraction": 0.7168,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 688.1279631778589
+    },
+    "rotated": true,
+    "size": [
+      12.0,
+      10.0,
+      8.0
+    ],
+    "solid_accepted": true
+  },
+  {
+    "d": 3.9,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 363.7680000000001,
+      "fraction": 0.37892500000000007,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 363.76799158975206
+    },
+    "rotated": true,
+    "size": [
+      12.0,
+      10.0,
+      8.0
+    ],
+    "solid_accepted": false
+  },
+  {
+    "d": 4.0,
+    "raw": {
+      "counts": [
+        16,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 341.3333333333333,
+      "fraction": 0.3555555555555555,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": false,
+      "supported": false,
+      "volume": 341.3333679174598
+    },
+    "rotated": true,
+    "size": [
+      12.0,
+      10.0,
+      8.0
+    ],
+    "solid_accepted": false
+  },
+  {
+    "d": 4.001,
+    "raw": {
+      "counts": [
+        24,
+        32,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 341.10933733866653,
+      "fraction": 0.35532222639444433,
+      "inconsistent": 16,
+      "manifold": false,
+      "outward": true,
+      "supported": false,
+      "volume": 341.2586667906747
+    },
+    "rotated": true,
+    "size": [
+      12.0,
+      10.0,
+      8.0
+    ],
+    "solid_accepted": false
+  },
+  {
+    "d": 0.5,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 985.6666666666666,
+      "fraction": 0.9856666666666666,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 985.6666666666666
+    },
+    "rotated": false,
+    "size": [
+      10.0,
+      10.0,
+      10.0
+    ],
+    "solid_accepted": true
+  },
+  {
+    "d": 3.0,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 604.0,
+      "fraction": 0.604,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 604.0
+    },
+    "rotated": false,
+    "size": [
+      10.0,
+      10.0,
+      10.0
+    ],
+    "solid_accepted": true
+  },
+  {
+    "d": 4.875,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 191.96875,
+      "fraction": 0.19196875,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 191.96875
+    },
+    "rotated": false,
+    "size": [
+      10.0,
+      10.0,
+      10.0
+    ],
+    "solid_accepted": false
+  },
+  {
+    "d": 5.0,
+    "raw": {
+      "counts": [
+        6,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 166.66666666666663,
+      "fraction": 0.16666666666666663,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": false,
+      "supported": false,
+      "volume": 166.66666666666666
+    },
+    "rotated": false,
+    "size": [
+      10.0,
+      10.0,
+      10.0
+    ],
+    "solid_accepted": false
+  },
+  {
+    "d": 5.001250000000001,
+    "raw": {
+      "counts": [
+        24,
+        0,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 166.4166979270832,
+      "fraction": 0.1664166979270832,
+      "inconsistent": 48,
+      "manifold": false,
+      "outward": true,
+      "supported": false,
+      "volume": 166.91665592368437
+    },
+    "rotated": false,
+    "size": [
+      10.0,
+      10.0,
+      10.0
+    ],
+    "solid_accepted": false
+  },
+  {
+    "d": 0.5,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 985.6666666666666,
+      "fraction": 0.9856666666666666,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 985.6666656655485
+    },
+    "rotated": true,
+    "size": [
+      10.0,
+      10.0,
+      10.0
+    ],
+    "solid_accepted": true
+  },
+  {
+    "d": 3.0,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 604.0,
+      "fraction": 0.604,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 604.0000108962838
+    },
+    "rotated": true,
+    "size": [
+      10.0,
+      10.0,
+      10.0
+    ],
+    "solid_accepted": true
+  },
+  {
+    "d": 4.875,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 191.96875,
+      "fraction": 0.19196875,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 191.96872696441096
+    },
+    "rotated": true,
+    "size": [
+      10.0,
+      10.0,
+      10.0
+    ],
+    "solid_accepted": false
+  },
+  {
+    "d": 5.0,
+    "raw": {
+      "counts": [
+        6,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 166.66666666666663,
+      "fraction": 0.16666666666666663,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": false,
+      "supported": false,
+      "volume": 166.66665361033787
+    },
+    "rotated": true,
+    "size": [
+      10.0,
+      10.0,
+      10.0
+    ],
+    "solid_accepted": false
+  },
+  {
+    "d": 5.001250000000001,
+    "raw": {
+      "counts": [
+        24,
+        0,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 166.4166979270832,
+      "fraction": 0.1664166979270832,
+      "inconsistent": 48,
+      "manifold": false,
+      "outward": true,
+      "supported": false,
+      "volume": 166.91671536083544
+    },
+    "rotated": true,
+    "size": [
+      10.0,
+      10.0,
+      10.0
+    ],
+    "solid_accepted": false
+  },
+  {
+    "d": 0.30000000000000004,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 954.024,
+      "fraction": 0.993775,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 954.023999788285
+    },
+    "rotated": false,
+    "size": [
+      20.0,
+      8.0,
+      6.0
+    ],
+    "solid_accepted": true
+  },
+  {
+    "d": 1.7999999999999998,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 770.7840000000001,
+      "fraction": 0.8029000000000001,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 770.7840019912719
+    },
+    "rotated": false,
+    "size": [
+      20.0,
+      8.0,
+      6.0
+    ],
+    "solid_accepted": true
+  },
+  {
+    "d": 2.925,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 511.6852500000001,
+      "fraction": 0.5330054687500001,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 511.685262720108
+    },
+    "rotated": false,
+    "size": [
+      20.0,
+      8.0,
+      6.0
+    ],
+    "solid_accepted": true
+  },
+  {
+    "d": 3.0,
+    "raw": {
+      "counts": [
+        16,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 492.0,
+      "fraction": 0.5125,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": false,
+      "supported": false,
+      "volume": 492.0
+    },
+    "rotated": false,
+    "size": [
+      20.0,
+      8.0,
+      6.0
+    ],
+    "solid_accepted": false
+  },
+  {
+    "d": 3.00075,
+    "raw": {
+      "counts": [
+        24,
+        32,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 491.80198875224994,
+      "fraction": 0.5122937382835937,
+      "inconsistent": 16,
+      "manifold": false,
+      "outward": true,
+      "supported": false,
+      "volume": 491.9340156268175
+    },
+    "rotated": false,
+    "size": [
+      20.0,
+      8.0,
+      6.0
+    ],
+    "solid_accepted": false
+  },
+  {
+    "d": 0.30000000000000004,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 954.024,
+      "fraction": 0.993775,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 954.0239923950732
+    },
+    "rotated": true,
+    "size": [
+      20.0,
+      8.0,
+      6.0
+    ],
+    "solid_accepted": true
+  },
+  {
+    "d": 1.7999999999999998,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 770.7840000000001,
+      "fraction": 0.8029000000000001,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 770.7840100385584
+    },
+    "rotated": true,
+    "size": [
+      20.0,
+      8.0,
+      6.0
+    ],
+    "solid_accepted": true
+  },
+  {
+    "d": 2.925,
+    "raw": {
+      "counts": [
+        24,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 511.6852500000001,
+      "fraction": 0.5330054687500001,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": true,
+      "supported": true,
+      "volume": 511.6852451222298
+    },
+    "rotated": true,
+    "size": [
+      20.0,
+      8.0,
+      6.0
+    ],
+    "solid_accepted": true
+  },
+  {
+    "d": 3.0,
+    "raw": {
+      "counts": [
+        16,
+        48,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 492.0,
+      "fraction": 0.5125,
+      "inconsistent": 0,
+      "manifold": true,
+      "outward": false,
+      "supported": false,
+      "volume": 491.9999540480208
+    },
+    "rotated": true,
+    "size": [
+      20.0,
+      8.0,
+      6.0
+    ],
+    "solid_accepted": true
+  },
+  {
+    "d": 3.00075,
+    "raw": {
+      "counts": [
+        24,
+        32,
+        26
+      ],
+      "duplicates": 0,
+      "expected": 491.80198875224994,
+      "fraction": 0.5122937382835937,
+      "inconsistent": 16,
+      "manifold": false,
+      "outward": true,
+      "supported": false,
+      "volume": 491.9340223118235
+    },
+    "rotated": true,
+    "size": [
+      20.0,
+      8.0,
+      6.0
+    ],
+    "solid_accepted": true
+  }
+]

@@ -43,16 +43,16 @@ def predicted(x):
                 vertices_mm=(np.array(points) @ rotation.T+x[6:]).tolist(), gradient=gradient.tolist())
 
 
-def model(x):
+def model(x, method="chamfer"):
     m = dc.Model()
     t = [m.param(f"x{i}", v) for i, v in enumerate(x)]
     box = m.cube(*t[:3]).rotate(t[4], 0., 0.).rotate(0., 0., t[5]).translate(*t[6:])
-    return m.compile(box.chamfer(t[3]))
+    return m.compile(getattr(box, method)(t[3]))
 
 
 def evaluate(row, path):
     x = row["x"]
-    p = model(x)
+    p = model(x, row.get("method", "chamfer"))
     if row["refuse"]:
         for k, action in (("capture", lambda: p.capture(x)), ("step", lambda: p.export_step(x, path))):
             try:

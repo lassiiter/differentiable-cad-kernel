@@ -1,6 +1,7 @@
 //! STEP file writer: converts BRepSolid to STEP format.
 
 mod bore;
+mod parameter;
 mod planar;
 mod rim;
 mod seam;
@@ -762,8 +763,8 @@ impl<'a> StepWriter<'a> {
         );
 
         // Compress knot vectors
-        let (u_knots, u_mults) = compress_knots(&bspline.knots_u);
-        let (v_knots, v_mults) = compress_knots(&bspline.knots_v);
+        let (u_knots, u_mults) = parameter::surface_knots(&bspline.knots_u, bspline.degree_u);
+        let (v_knots, v_mults) = parameter::surface_knots(&bspline.knots_v, bspline.degree_v);
 
         write_bspline_surface_with_knots(
             "",
@@ -802,8 +803,8 @@ impl<'a> StepWriter<'a> {
                 format!("({})", r.join(","))
             })
             .collect();
-        let (u_knots, u_mults) = compress_knots(&n.knots_u);
-        let (v_knots, v_mults) = compress_knots(&n.knots_v);
+        let (u_knots, u_mults) = parameter::surface_knots(&n.knots_u, n.degree_u);
+        let (v_knots, v_mults) = parameter::surface_knots(&n.knots_v, n.degree_v);
         let join_usize = |v: &[usize]| {
             v.iter()
                 .map(|m| m.to_string())
@@ -1083,18 +1084,25 @@ impl<'a> StepWriter<'a> {
             Some((roof, points, wall, pc))
         };
         let mut pcurves = Vec::new();
+        let write_trim = |writer: &mut Self, idx: usize, mut points: Vec<[f64; 2]>| {
+            // Both the affine trim and the bore roof are in the original UV frame.
+            if let Some(s) = writer.solid.geometry.surfaces[idx].as_any().downcast_ref::<BSplineSurface>() {
+                parameter::trim(s, &mut points);
+            }
+            writer.write_spline(curve, Some(&points))
+        };
         if let Some((roof, points, wall, pc)) = pair(0, 1).or_else(|| pair(1, 0)) {
             let uv: Vec<_> = pc
                 .control_points
                 .iter()
                 .map(|p| [p.point.x, p.point.y])
                 .collect();
-            pcurves.push((roof, self.write_spline(curve, Some(&points))));
+            pcurves.push((roof, write_trim(self, roof, points)));
             pcurves.push((wall, self.write_spline(&pc, Some(&uv))));
         } else if a != b {
             for idx in indices.into_iter().flatten() {
                 if let Some(points) = self.affine_trim(idx, curve) {
-                    pcurves.push((idx, self.write_spline(curve, Some(&points))));
+                    pcurves.push((idx, write_trim(self, idx, points)));
                 }
             }
         }

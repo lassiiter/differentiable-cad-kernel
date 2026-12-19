@@ -43,20 +43,20 @@ pub(super) fn rings(
     let abs = |t: Point2| Point2::new(u0 + t.x * (u1 - u0), v0 + t.y * (v1 - v0));
     let mut trim = Vec::new();
     let mut o = Point2::new(0., 0.);
-    let pad = 1. / ((n + 2) as f64).powi(2);
+    let mut gap = 1f64;
     for p in &rim {
         let w = super::frozen::invert_uv(surface, p).ok()?;
         let q = Point2::new((w.x - u0) / (u1 - u0), (w.y - v0) / (v1 - v0));
-        if (surface.evaluate(w) - p).norm() > 1e-7
-            || q.x.min(q.y) <= 2. * pad
-            || q.x.max(q.y) >= 1. - 2. * pad
-        {
+        gap = gap.min(q.x).min(q.y).min(1. - q.x).min(1. - q.y);
+        if (surface.evaluate(w) - p).norm() > 1e-7 || gap <= 0. {
             return None;
         }
         o.x += q.x / m as f64;
         o.y += q.y / m as f64;
         trim.push(q);
     }
+    let shared = topo.trimmed_patch == Some(id);
+    let pad = super::opening::band(n, gap, shared)?;
     // Assign rays in a canonical chart. The assignment depends on
     // station directions, never on the hole centre or its radii. In
     // the true chart the inner endpoints still follow the exact trim.
@@ -110,36 +110,49 @@ pub(super) fn rings(
     }) {
         return None;
     }
-    let count = 4 * n;
+    // In a tight gap, a chord between two coarse rays can cross the
+    // bore even though both endpoints are outside. Pair every station
+    // of the four quarter arcs with its own ray in that regime.
+    const NARROW: f64 = 1. / 128.;
+    let tight = shared && elliptic && m % 8 == 0 && gap < NARROW;
+    let steps = if tight { m / 4 } else { n };
+    let count = 4 * steps;
     let mut rays = Vec::with_capacity(count);
     for i in 0..count {
-        let lo = corner(i / n);
-        let hi = corner(i / n + 1);
-        let outer = inset(lo + (hi - lo) * ((i % n) as f64 / n as f64));
-        let t = phase(outer);
-        let k = a.partition_point(|&q| q <= t);
-        let (x, y) = (guide[(k + m - 1) % m], guide[k % m]);
-        let (sx, sy) = (det(o, outer, x), det(o, outer, y));
-        let f = sx / (sx - sy);
-        if !(-1e-9..=1. + 1e-9).contains(&f) {
-            return None;
-        }
-        let ends = [(k + m - 1) % m, k % m];
-        let [a, b] = ends.map(|index| trim[index]);
-        let inner = a + (b - a) * f;
-        // A fixed side midpoint can put a ray across the hole when
-        // the cut is close to two sides. Pull the outer point along
-        // its side toward the projection of its own inner point.
-        // The weight vanishes at corners and reaches one at mid-side.
-        let mut outer = outer;
+        let lo = corner(i / steps);
+        let hi = corner(i / steps + 1);
+        let u = (i % steps) as f64 / steps as f64;
+        let mut outer = inset(lo + (hi - lo) * u);
+        let (inner, t, ends, f) = if tight {
+            (trim[i], a[i], [i, i], 0.)
+        } else {
+            let t = phase(outer);
+            let k = a.partition_point(|&q| q <= t);
+            let ends = [(k + m - 1) % m, k % m];
+            let [x, y] = ends.map(|index| guide[index]);
+            let (sx, sy) = (det(o, outer, x), det(o, outer, y));
+            let f = sx / (sx - sy);
+            if !(-1e-9..=1. + 1e-9).contains(&f) {
+                return None;
+            }
+            let [a, b] = ends.map(|index| trim[index]);
+            (a + (b - a) * f, t, ends, f)
+        };
+        // Near a support point align rays with the side normal. Fade
+        // this shift to zero at the corners. Its derivative is the
+        // corresponding component of the rim motion times the weight.
         let mut slide = [0.; 2];
         if elliptic {
-            let weight = 1. - (2. * (i % n) as f64 / n as f64 - 1.).abs();
-            if (i / n) % 2 == 0 {
-                outer.x += weight * (inner.x - 0.5);
+            let weight = if tight {
+                4. * u * (1. - u)
+            } else {
+                1. - (2. * u - 1.).abs()
+            };
+            if (i / steps) % 2 == 0 {
+                outer.x += weight * (inner.x - if tight { outer.x } else { 0.5 });
                 slide[0] = weight;
             } else {
-                outer.y += weight * (inner.y - 0.5);
+                outer.y += weight * (inner.y - if tight { outer.y } else { 0.5 });
                 slide[1] = weight;
             }
         }
@@ -157,8 +170,33 @@ pub(super) fn rings(
     }
     // Unmarked patches retain their original four outer corners.
     let mut triangles = Vec::new();
-    let idx = |row: usize, i: usize| 4 + row * count + i % count;
-    let shared = topo.trimmed_patch == Some(id);
+    let last = n / 2;
+    let mut nodes: Vec<_> = (0..count).map(|_| Vec::with_capacity(last + 1)).collect();
+    let single: Vec<_> = rays
+        .iter()
+        .enumerate()
+        .map(|(i, &(outer, inner, ..))| {
+            tight && i % steps == steps / 2 && (outer - inner).norm() < NARROW
+        })
+        .collect();
+    let mut next = 4;
+    for j in 0..=last {
+        let t = j as f64 / (last as f64 + 0.5);
+        for (i, &(outer, inner, ..)) in rays.iter().enumerate() {
+            // Across the thinnest strip repeated f32 stations would
+            // coincide. Join its single outer node to the rim directly.
+            if j > 0 && single[i] {
+                continue;
+            }
+            add(outer + (inner - outer) * t, None);
+            nodes[i].push(next);
+            next += 1;
+        }
+    }
+    let idx = |row: usize, i: usize| {
+        let ray = &nodes[i % count];
+        ray[row.min(ray.len() - 1)]
+    };
     if !shared {
         for side in 0..4 {
             let next = (side + 1) % 4;
@@ -172,27 +210,27 @@ pub(super) fn rings(
             }
         }
     }
-    let last = n / 2;
-    for j in 0..=last {
-        let t = j as f64 / (last as f64 + 0.5);
-        for (i, &(outer, inner, ..)) in rays.iter().enumerate() {
-            add(outer + (inner - outer) * t, None);
-            if j > 0 {
-                let (x, y, z, w) = (idx(j - 1, i), idx(j - 1, i + 1), idx(j, i + 1), idx(j, i));
-                if (i + j) % 2 == 0 {
-                    triangles.extend([[x, y, z], [x, z, w]]);
-                } else {
-                    triangles.extend([[x, y, w], [y, z, w]]);
-                }
+    for j in 1..=last {
+        for i in 0..count {
+            let (x, y, z, w) = (idx(j - 1, i), idx(j - 1, i + 1), idx(j, i + 1), idx(j, i));
+            if x == w {
+                triangles.push([x, y, z]);
+            } else if y == z {
+                triangles.push([x, y, w]);
+            } else if (i + j) % 2 == 0 {
+                triangles.extend([[x, y, z], [x, z, w]]);
+            } else {
+                triangles.extend([[x, y, w], [y, z, w]]);
             }
         }
     }
-    let mut base = idx(last + 1, 0);
+    let mut base = next;
     if shared {
         super::opening::outer_band(
             base,
             n,
-            |side, i| idx(0, side * n + i),
+            steps,
+            |side, i| idx(0, side * steps + i),
             |w| add(w, None),
             |tri| triangles.push(tri),
         );
@@ -249,7 +287,7 @@ pub(super) fn rings(
                 uv: ends.map(|k| coords[k]),
                 fraction,
                 slide,
-                nodes: (0..=last).map(|j| idx(j, i)).collect(),
+                nodes: std::mem::take(&mut nodes[i]),
             });
         }
     }

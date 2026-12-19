@@ -693,7 +693,8 @@ pub fn tessellate_solid(brep: &BRepSolid, params: &TessellationParams) -> Triang
     // four boundary edges in the combined mesh instead of two shared ones
     // — the "armpit hole" pattern visible on extruded multi-arc profiles.
     // Weld coincident vertices so the shell is watertight at face seams.
-    weld_face_seams(&mut mesh, &interiors);
+    let shared = brep.topology.trimmed_patch.is_some() && !interiors.is_empty();
+    weld_face_seams(&mut mesh, &interiors, shared);
 
     // NOTE: we don't run fill_tiny_boundary_loops here because this
     // path doesn't track sphere-face vertex positions. The primary
@@ -2100,24 +2101,26 @@ fn refill_defective_neighborhoods(mesh: &mut TriangleMesh) {
 /// unchanged. Triangles whose three corners collapse to fewer than three
 /// distinct vertices are dropped (degenerate after weld).
 fn weld_coincident_vertices(mesh: &mut TriangleMesh) {
-    weld_face_seams(mesh, &[]);
+    weld_face_seams(mesh, &[], false);
 }
 
 // Ranges are in merge order. A patch interior cannot participate in
 // a face seam, even if its inset falls inside a corner's weld cell.
-fn weld_face_seams(mesh: &mut TriangleMesh, interiors: &[std::ops::Range<usize>]) {
+fn weld_face_seams(mesh: &mut TriangleMesh, interiors: &[std::ops::Range<usize>], shared: bool) {
     let n = mesh.num_vertices();
     if n == 0 {
         return;
     }
-    // Spatial hash at 0.001 mm resolution — tight enough to only weld
-    // true coincidences, loose enough to absorb float drift between
-    // CylinderSurface::evaluate and our hand-computed arc sample points.
+    // The shared graph grid evaluates both twins at identical stations.
+    // Keep the outer side and the moving rim distinct even in one cell.
+    // Otherwise retain the 0.001 mm spatial hash to absorb float
+    // drift between cylindrical surfaces and sampled arcs.
+    let scale = if shared { 1e8 } else { 1000. };
     let key = |i: usize| -> [i64; 3] {
         [
-            (mesh.vertices[3 * i] as f64 * 1000.0).round() as i64,
-            (mesh.vertices[3 * i + 1] as f64 * 1000.0).round() as i64,
-            (mesh.vertices[3 * i + 2] as f64 * 1000.0).round() as i64,
+            (mesh.vertices[3 * i] as f64 * scale).round() as i64,
+            (mesh.vertices[3 * i + 1] as f64 * scale).round() as i64,
+            (mesh.vertices[3 * i + 2] as f64 * scale).round() as i64,
         ]
     };
     // The welded output copies one normal per surviving vertex, so the input
@@ -3279,8 +3282,19 @@ fn inset_grid(
     patch: &dyn vcad_kernel_geom::Surface,
     n: u32,
     reversed: bool,
+    precise: Option<&mut Vec<Point3>>,
+    coords: Option<&mut Vec<Point2>>,
+) -> TriangleMesh {
+    padded_grid(patch, n, reversed, precise, coords, 1.0 / (n as f64).powi(2))
+}
+
+fn padded_grid(
+    patch: &dyn vcad_kernel_geom::Surface,
+    n: u32,
+    reversed: bool,
     mut precise: Option<&mut Vec<Point3>>,
     mut coords: Option<&mut Vec<Point2>>,
+    inset: f64,
 ) -> TriangleMesh {
     let ((u0, u1), (v0, v1)) = patch.domain();
     let mut mesh = TriangleMesh::new();
@@ -3310,7 +3324,6 @@ fn inset_grid(
     // Keep the long boundary triangles thin so their error also decreases
     // quadratically. At minimum resolution all four share the patch center.
     let last = n - 2;
-    let inset = 1.0 / (n as f64).powi(2);
     let coord = |i: u32| {
         if last == 0 {
             0.5
@@ -10624,7 +10637,8 @@ pub fn tessellate_brep_with(brep: &BRepSolid, params: TessellationParams) -> Tri
         mesh.face_ids[pre_face_tris..post_face_tris].fill(face_ordinal);
     }
 
-    weld_face_seams(&mut mesh, &interiors);
+    let shared = brep.topology.trimmed_patch.is_some() && !interiors.is_empty();
+    weld_face_seams(&mut mesh, &interiors, shared);
     heal_t_junctions(&mut mesh);
     fill_tiny_boundary_loops(&mut mesh, 6, &sphere_vert_keys);
     // NOTE: the heavier `repair_watertightness` pipeline is deliberately

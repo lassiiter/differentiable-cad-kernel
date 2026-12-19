@@ -659,6 +659,12 @@ pub(crate) fn vertex_incident_surfaces(
     x: &Point3,
 ) -> BTreeSet<usize> {
     let mut incident: BTreeSet<usize> = ctx.adjacent.get(&vid).cloned().unwrap_or_default();
+    // The graph through-cut builds both twins of every edge. An
+    // unrelated side within the generic incidence tolerance must not
+    // constrain a moving rim station across a narrow gap.
+    if brep.topology.trimmed_patch.is_some() {
+        return incident;
+    }
     // Intact sectors have paired rims. The opposite meridian at a
     // half turn lies on the same infinite plane with different motion.
     if brep.topology.partial_turn.as_ref().is_some_and(|s| s.stations.contains_key(&vid)) {

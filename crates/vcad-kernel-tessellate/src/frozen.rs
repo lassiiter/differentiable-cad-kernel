@@ -2162,6 +2162,10 @@ fn capture_plan_inner(
     let mut material_strips = vec![false; ci.faces.len()];
     let mut bands = Vec::new();
     let mut split_nodes = Vec::new();
+    // In a marked through-cut the outer side may be closer to a
+    // distinct rim station than the ordinary weld tolerance.
+    let shared_outer = topo.trimmed_patch
+        .and_then(|id| super::opening::outer_steps(topo, id, params)).is_some();
     let mut ring_rays = Vec::new();
     let mut cone_rays = Vec::new();
     let mut fans = Vec::new();
@@ -2248,7 +2252,7 @@ fn capture_plan_inner(
             && topo.loop_len(face.outer_loop) == 3;
         // A cut may add a wall bordering an ordinary f32 pocket floor.
         // Only the sector strips share exact station coordinates.
-        let exact_grid = corner_grid || !rims.is_empty()
+        let exact_grid = shared_outer || corner_grid || !rims.is_empty()
             || (face.bezier_grid.is_none() && !coords.is_empty());
         let vertex_tol = if exact_grid { 1e-8 } else { VERTEX_MATCH_TOL };
         for (v, mapped) in local_map.iter_mut().enumerate() {

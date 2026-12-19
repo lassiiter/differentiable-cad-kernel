@@ -1,5 +1,5 @@
 //! Shared outer samples for trimmed graph faces and grids around rectangular holes.
-use super::{inset_grid, TessellationParams, TriangleMesh};
+use super::{padded_grid, TessellationParams, TriangleMesh};
 use vcad_kernel_math::{Point2, Point3};
 use vcad_kernel_topo::{FaceId, Topology};
 
@@ -45,6 +45,7 @@ pub(super) fn edge_uv(side: usize, i: usize, n: usize) -> Point2 {
 pub(super) fn outer_band(
     base: usize,
     n: usize,
+    rails: usize,
     inner: impl Fn(usize, usize) -> usize,
     mut sample: impl FnMut(Point2),
     mut triangle: impl FnMut([usize; 3]),
@@ -58,13 +59,50 @@ pub(super) fn outer_band(
             k if k == n => (side + 1) % 4,
             k => base + side * (n - 1) + k - 1,
         };
-        for i in 0..n {
-            let (a, b) = (outer(i), outer(i + 1));
-            let (c, d) = (inner(side, i + 1), inner(side, i));
-            triangle([a, b, c]);
-            triangle([a, c, d]);
+        if rails == n {
+            // Preserve both the diagonal and triangle order on matched rows.
+            for i in 0..n {
+                let (a, b) = (outer(i), outer(i + 1));
+                let (c, d) = (inner(side, i + 1), inner(side, i));
+                triangle([a, b, c]);
+                triangle([a, c, d]);
+            }
+            continue;
+        }
+        // Merge the two ordered rows by interval midpoint. Moving rim
+        // stations may slide along the inset, without changing indices.
+        let (mut i, mut j) = (0, 0);
+        while i < n || j < rails {
+            if j == rails || (i < n && (2 * i + 1) * rails < (2 * j + 1) * n) {
+                triangle([outer(i), outer(i + 1), inner(side, j)]);
+                i += 1;
+            } else {
+                triangle([outer(i), inner(side, j + 1), inner(side, j)]);
+                j += 1;
+            }
         }
     }
+}
+
+// Select a fixed material band, so small edits do not move grid
+// coordinates without a corresponding derivative. Narrow cuts need
+// room between this band and the rim even at coarse resolution.
+pub(super) fn band(n: usize, gap: f64, shared: bool) -> Option<f64> {
+    let pad = 1. / ((n + 2) as f64).powi(2);
+    if gap > 2. * pad {
+        return Some(pad);
+    }
+    // Allow several single-precision spacings in the ordinary mesh.
+    // For smaller normalized gaps use a dyadic fraction strictly
+    // inside the gap. Rebuild when crossing a band threshold.
+    let thin = 8. * f32::EPSILON as f64;
+    shared.then(|| {
+        if gap > 1.5 * thin {
+            thin
+        } else {
+            2f64.powi(gap.log2().floor() as i32 - 1)
+        }
+    })
 }
 
 // A rectangular trim at fixed material fractions can connect to a fixed
@@ -127,26 +165,32 @@ pub(super) fn opening_grid(
         }
         trim.push((p, w));
     }
-    // Reserve at least a quarter of a cell between the moving boundary
+    // Away from the shared outer band, reserve a quarter cell between the moving boundary
     // and the fixed grid. A grid point on the rim would flip ownership
     // on infinitesimal edits at simple fractions such as one quarter.
-    let inset = 1. / ((n + 2) as f64).powi(2);
+    let shared = topo.trimmed_patch == Some(face_id);
+    let inset = band(n as usize, x.min(y).min(1. - r).min(1. - s), shared)?;
     let index = |t: f64| (t - inset) * n as f64 / (1. - 2. * inset);
     let interval = |a, b| {
         let lo = (index(a) - 0.25).floor();
         let hi = (index(b) + 0.25).ceil();
-        (lo >= 0. && hi <= n as f64).then_some((lo as u32, hi as u32))
+        if shared {
+            Some((lo.max(0.) as u32, hi.min(n as f64) as u32))
+        } else {
+            (lo >= 0. && hi <= n as f64).then_some((lo as u32, hi as u32))
+        }
     };
     let (left, right) = interval(x, r)?;
     let (bottom, top) = interval(y, s)?;
     let mut points = Vec::new();
     let mut coords = Vec::new();
-    let mut mesh = inset_grid(
+    let mut mesh = padded_grid(
         surface,
         n + 2,
         reversed,
         Some(&mut points),
         Some(&mut coords),
+        inset,
     );
     let mut map = vec![0u32; points.len()];
     let mut kept = 0;
@@ -171,8 +215,7 @@ pub(super) fn opening_grid(
     coords.truncate(kept);
     mesh.vertices.truncate(3 * kept);
     mesh.normals.truncate(3 * kept);
-    // inset_grid emits two triangles per cell followed by the outside fan.
-    let shared = topo.trimmed_patch == Some(face_id);
+    // padded_grid emits two triangles per cell followed by the outside fan.
     if shared {
         mesh.indices.truncate((6 * n * n) as usize);
     }
@@ -199,6 +242,7 @@ pub(super) fn opening_grid(
         };
         outer_band(
             kept,
+            n,
             n,
             inner,
             |w| {

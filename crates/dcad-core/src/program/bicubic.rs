@@ -167,4 +167,45 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn narrow_through_cut_preserves_separate_vertices_in_both_meshes() {
+        use vcad_kernel::Solid;
+        use vcad_kernel_tessellate::{
+            frozen::capture_plan, tessellate_brep_with, tessellate_solid, TessellationParams,
+        };
+        let stock = super::build(0, [12., 10., 8.], [2.; 4]).unwrap();
+        for tool in [
+            Solid::cube(4., 4., 30.).translate(8. - 3e-5, 3., -5.),
+            Solid::cylinder(2., 30., 32).translate(10. - 3e-5, 5., -5.),
+        ] {
+            let result = stock.difference(&tool);
+            let b = result.as_brep().unwrap();
+            for count in [24, 31, 48, 96] {
+                let params = TessellationParams::from_segments(count);
+                let plan = capture_plan(b, &params).unwrap();
+                for mesh in [
+                    tessellate_solid(b, &params),
+                    tessellate_brep_with(b, params),
+                ] {
+                    assert!(mesh.boundary_edges().is_empty());
+                    assert!(mesh.non_manifold_edges().is_empty());
+                    assert_eq!(mesh.num_vertices(), plan.nodes.len());
+                    assert_eq!(mesh.num_triangles(), plan.triangles.len());
+                    for t in mesh.indices.chunks_exact(3) {
+                        let point = |i: u32| {
+                            let k = 3 * i as usize;
+                            let v = &mesh.vertices[k..];
+                            vcad_kernel_math::Point3::new(v[0] as f64, v[1] as f64, v[2] as f64)
+                        };
+                        let (a, b, c) = (point(t[0]), point(t[1]), point(t[2]));
+                        assert!(
+                            (b - a).cross(c - a).norm() > 0.,
+                            "{count}: {a:?} {b:?} {c:?}"
+                        );
+                    }
+                }
+            }
+        }
+    }
 }

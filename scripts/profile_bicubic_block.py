@@ -40,12 +40,16 @@ def profile(x, segments, build=model):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
-    parser.add_argument("--cuts", action="store_true")
+    choice = parser.add_mutually_exclusive_group()
+    choice.add_argument("--cuts", action="store_true")
+    choice.add_argument("--narrow", action="store_true")
     args = parser.parse_args()
-    if args.cuts:
+    if args.cuts or args.narrow:
         from functools import partial
         from validate_roof_cuts import cases, model as cut_model
         x = list(cases(False))[1]
+        if args.narrow:
+            x[5] = 12. - x[7] - 3e-5
         rows = [dict(circle=c, **profile(x, n, partial(cut_model, circle=c)))
                 for c in (False, True) for n in (24, 48)]
     else:

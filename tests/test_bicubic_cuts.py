@@ -120,3 +120,34 @@ def test_steep_cut_shares_moving_outer_edges(bore):
     torch.testing.assert_close(velocity[side], expected, atol=1e-10, rtol=0.)
     g, = torch.autograd.grad(v[side, 0].sum(), t)
     assert abs(g.item()-12.5) < 1e-9
+
+
+@pytest.mark.parametrize("bore", [False, True])
+def test_narrow_clearance_keeps_wall_and_moving_rim_separate(bore):
+    m = dc.Model()
+    cx = m.param("cx", 10. - 3e-5)
+    stock = m.bicubic_block(12, 10, 8, [2.]*4)
+    tool = (m.cylinder(2., 30).translate(cx, 5., -5.) if bore
+            else m.cube(4., 4., 30).translate(cx-2, 3., -5.))
+    p = m.compile(stock.difference(tool))
+    t = p.initial_theta(dtype=torch.float64, requires_grad=True)
+
+    def evaluate(u):
+        v, f, _, _, _, meta = p.forward_with_normals(
+            u, circle_segments=24, mesh_dtype=t.dtype, retain_handle=True)
+        return v, f, meta.handle
+
+    v, f, handle = evaluate(t)
+    h = 1e-5
+    a, fa, _ = evaluate(t.detach()+h)
+    b, fb, _ = evaluate(t.detach()-h)
+    assert torch.equal(f, fa) and torch.equal(f, fb)
+    dv = vectors(handle.forward_velocities_bytes(0, 1e-4))
+    torch.testing.assert_close(dv, (a-b)/(2*h), atol=1e-7, rtol=0.)
+    wall = (v[:, 0]-12).abs() < 1e-10
+    rim = (v[:, 0]-t[0]-2).abs() < 1e-10
+    assert wall.sum() >= 25 and rim.sum() >= 2
+    assert dv[wall].abs().max() < 1e-10
+    assert (dv[rim, 0]-1).abs().max() < 1e-10
+    g, = torch.autograd.grad(v[rim, 0].mean()-v[wall, 0].mean(), t)
+    assert abs(g[0]-1.) < 1e-10

@@ -3154,6 +3154,8 @@ fn find_best_fan_center(verts: &[Point3]) -> Option<usize> {
     // First, find candidates with good geometry (sharp angles, long edges)
     let mut candidates: Vec<(usize, f64)> = Vec::new();
 
+    let mut corners = [0; 4];
+    let mut corner_count = 0;
     for i in 0..n {
         let prev = &verts[(i + n - 1) % n];
         let curr = &verts[i];
@@ -3172,6 +3174,12 @@ fn find_best_fan_center(verts: &[Point3]) -> Option<usize> {
 
         // Compute angle using dot product
         let cos_angle = to_prev.dot(to_next) / (len_prev * len_next);
+        if corner_count <= 4 && cos_angle > -1. + 1e-13 {
+            if corner_count < 4 {
+                corners[corner_count] = i;
+            }
+            corner_count += 1;
+        }
         let angle = cos_angle.clamp(-1.0, 1.0).acos();
 
         // Also consider edge lengths - prefer vertices adjacent to longer edges
@@ -3183,6 +3191,22 @@ fn find_best_fan_center(verts: &[Point3]) -> Option<usize> {
         let score = angle * edge_factor;
 
         candidates.push((i, score));
+    }
+
+    // A quad with one subdivided straight edge has two equally good
+    // anchors on the opposite edge. Tiny pose changes can swap their
+    // scores and reorder the entire fan. Pick by loop order instead.
+    // The winding and area checks still guard against invalid fans.
+    if corner_count == 4 && candidates.len() == n {
+        for i in 0..4 {
+            let span = (corners[(i + 1) % 4] + n - corners[i]) % n;
+            if span == n - 3 {
+                let opposite = corners[(i + 2) % 4];
+                if is_valid_fan_center(opposite) {
+                    return Some(opposite);
+                }
+            }
+        }
     }
 
     // Sort candidates by score (lower is better)

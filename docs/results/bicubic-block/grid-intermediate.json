@@ -1,0 +1,376 @@
+{
+  "revision": "7a495497f7a13aa84685a7471263918c39b54f87",
+  "sha256": "6b6f70c47712449e243ec53841dbd747ff860d6c8aba4ca1da816f9a657f5859",
+  "occt": "7.9.3.1.1",
+  "reserved": false,
+  "seed": null,
+  "rows": [
+    {
+      "id": 0,
+      "x": [
+        3.0,
+        2.5,
+        2.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ok": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 3.1401849173675503e-16
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 7.021666937153402e-16
+      },
+      "24": {
+        "vertices": 629,
+        "triangles": 1254,
+        "closed": true,
+        "oriented": true,
+        "volume_rel": 8.881784197001252e-16,
+        "dimension_grad_rel": 4.440892098500626e-16,
+        "offset_grad_rel": [
+          0.0034692081404319453,
+          0.003469208140431501,
+          0.003469208140431168,
+          0.0034692081404323893
+        ],
+        "pose_grad_abs": 8.673617379884035e-17,
+        "roof_mm": 1.3322676295501878e-15,
+        "roof_normal": 9.126380207113983e-16
+      },
+      "48": {
+        "vertices": 2405,
+        "triangles": 4806,
+        "closed": true,
+        "oriented": true,
+        "volume_rel": 2.886579864025407e-15,
+        "dimension_grad_rel": 2.4424906541753444e-15,
+        "offset_grad_rel": [
+          0.0008678671754434042,
+          0.0008678671754439593,
+          0.0008678671754458467,
+          0.0008678671754451805
+        ],
+        "pose_grad_abs": 1.0581813203458523e-15,
+        "roof_mm": 1.3322676295501878e-15,
+        "roof_normal": 9.126380207113983e-16
+      },
+      "error": "ValueError('topology changed at delta=5e-06 i=7')"
+    },
+    {
+      "id": 1,
+      "x": [
+        3.0,
+        2.5,
+        2.0,
+        0.5,
+        -0.25,
+        1.0,
+        -0.75,
+        32.0
+      ],
+      "ok": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 2.8609792490763985e-16
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 3.189627710442956e-16
+      },
+      "24": {
+        "vertices": 629,
+        "triangles": 1254,
+        "closed": true,
+        "oriented": true,
+        "volume_rel": 5.337243292991012e-05,
+        "dimension_grad_rel": 5.337243293035421e-05,
+        "offset_grad_rel": [
+          0.0034692081404322783,
+          0.0034692081404322783,
+          0.0034692081404318342,
+          0.003469208140431612
+        ],
+        "pose_grad_abs": 2.6020852139652106e-16,
+        "roof_mm": 1.3322676295501878e-15,
+        "roof_normal": 1.0547118733938987e-15
+      },
+      "48": {
+        "vertices": 2405,
+        "triangles": 4806,
+        "closed": true,
+        "oriented": true,
+        "volume_rel": 1.3351802699124171e-05,
+        "dimension_grad_rel": 1.335180270001235e-05,
+        "offset_grad_rel": [
+          0.0008678671754442924,
+          0.0008678671754436262,
+          0.0008678671754419609,
+          0.0008678671754412948
+        ],
+        "pose_grad_abs": 4.544975507059235e-16,
+        "roof_mm": 1.5543122344752192e-15,
+        "roof_normal": 1.0547118733938987e-15
+      },
+      "error": "ValueError('topology changed at delta=1e-05 i=0')"
+    },
+    {
+      "id": 2,
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ok": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 8.881784197001252e-16
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 2.6645352591003757e-15
+      },
+      "24": {
+        "vertices": 629,
+        "triangles": 1254,
+        "closed": true,
+        "oriented": true,
+        "volume_rel": 8.881784197001252e-16,
+        "dimension_grad_rel": 4.440892098500626e-16,
+        "offset_grad_rel": [
+          0.0034692081404319453,
+          0.003469208140431501,
+          0.003469208140431168,
+          0.0034692081404323893
+        ],
+        "pose_grad_abs": 5.551115123125783e-15,
+        "roof_mm": 5.329070518200751e-15,
+        "roof_normal": 9.126380207113983e-16
+      },
+      "48": {
+        "vertices": 2405,
+        "triangles": 4806,
+        "closed": true,
+        "oriented": true,
+        "volume_rel": 2.886579864025407e-15,
+        "dimension_grad_rel": 2.4424906541753444e-15,
+        "offset_grad_rel": [
+          0.0008678671754434042,
+          0.0008678671754439593,
+          0.0008678671754458467,
+          0.0008678671754451805
+        ],
+        "pose_grad_abs": 6.772360450213455e-14,
+        "roof_mm": 5.329070518200751e-15,
+        "roof_normal": 9.126380207113983e-16
+      },
+      "error": "ValueError('topology changed at delta=5e-06 i=7')"
+    },
+    {
+      "id": 3,
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        2.0,
+        -1.0,
+        4.0,
+        -3.0,
+        32.0
+      ],
+      "ok": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 1.1443916996305594e-15
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 1.2563805882055718e-15
+      },
+      "24": {
+        "vertices": 629,
+        "triangles": 1254,
+        "closed": true,
+        "oriented": true,
+        "volume_rel": 5.337243292991012e-05,
+        "dimension_grad_rel": 5.337243293035421e-05,
+        "offset_grad_rel": [
+          0.0034692081404322783,
+          0.0034692081404322783,
+          0.0034692081404318342,
+          0.003469208140431612
+        ],
+        "pose_grad_abs": 1.6653345369377348e-14,
+        "roof_mm": 5.329070518200751e-15,
+        "roof_normal": 1.0547118733938987e-15
+      },
+      "48": {
+        "vertices": 2405,
+        "triangles": 4806,
+        "closed": true,
+        "oriented": true,
+        "volume_rel": 1.3351802699124171e-05,
+        "dimension_grad_rel": 1.335180270001235e-05,
+        "offset_grad_rel": [
+          0.0008678671754442924,
+          0.0008678671754436262,
+          0.0008678671754419609,
+          0.0008678671754412948
+        ],
+        "pose_grad_abs": 2.90878432451791e-14,
+        "roof_mm": 6.217248937900877e-15,
+        "roof_normal": 1.0547118733938987e-15
+      },
+      "error": "ValueError('topology changed at delta=1e-05 i=0')"
+    },
+    {
+      "id": 4,
+      "x": [
+        120.0,
+        100.0,
+        80.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ok": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 7.105427357601002e-15
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 1.0048591735576161e-14
+      },
+      "24": {
+        "vertices": 629,
+        "triangles": 1254,
+        "closed": true,
+        "oriented": true,
+        "volume_rel": 0.0,
+        "dimension_grad_rel": 6.661338147750939e-16,
+        "offset_grad_rel": [
+          0.003469208140431279,
+          0.00346920814043139,
+          0.0034692081404326114,
+          0.0034692081404322783
+        ],
+        "pose_grad_abs": 1.0686562745831907e-11,
+        "roof_mm": 5.684341886080802e-14,
+        "roof_normal": 1.0330625244137081e-15
+      },
+      "48": {
+        "vertices": 2405,
+        "triangles": 4806,
+        "closed": true,
+        "oriented": true,
+        "volume_rel": 6.661338147750939e-16,
+        "dimension_grad_rel": 1.5543122344752192e-15,
+        "offset_grad_rel": [
+          0.0008678671754461798,
+          0.0008678671754457357,
+          0.0008678671754470679,
+          0.0008678671754466238
+        ],
+        "pose_grad_abs": 1.9554136088117957e-11,
+        "roof_mm": 7.105427357601002e-14,
+        "roof_normal": 1.0330625244137081e-15
+      },
+      "error": "ValueError('topology changed at delta=5e-06 i=7')"
+    },
+    {
+      "id": 5,
+      "x": [
+        120.0,
+        100.0,
+        80.0,
+        20.0,
+        -10.0,
+        40.0,
+        -30.0,
+        32.0
+      ],
+      "ok": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 7.229248575812844e-15
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 1.0862044427137904e-14
+      },
+      "24": {
+        "vertices": 629,
+        "triangles": 1254,
+        "closed": true,
+        "oriented": true,
+        "volume_rel": 5.337243292991012e-05,
+        "dimension_grad_rel": 5.3372432929799096e-05,
+        "offset_grad_rel": [
+          0.0034692081404321673,
+          0.00346920814043139,
+          0.0034692081404320563,
+          0.003469208140431612
+        ],
+        "pose_grad_abs": 2.0463630789890885e-11,
+        "roof_mm": 4.263256414560601e-14,
+        "roof_normal": 8.326672684688674e-16
+      },
+      "48": {
+        "vertices": 2405,
+        "triangles": 4806,
+        "closed": true,
+        "oriented": true,
+        "volume_rel": 1.3351802699235193e-05,
+        "dimension_grad_rel": 1.3351802699235193e-05,
+        "offset_grad_rel": [
+          0.0008678671754438483,
+          0.0008678671754442924,
+          0.0008678671754454026,
+          0.0008678671754445144
+        ],
+        "pose_grad_abs": 1.1596057447604835e-11,
+        "roof_mm": 5.684341886080802e-14,
+        "roof_normal": 1.0130785099704553e-15
+      },
+      "error": "ValueError('topology changed at delta=1e-05 i=7')"
+    }
+  ],
+  "peak_rss_kib": 700320
+}

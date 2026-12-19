@@ -96,3 +96,17 @@ def test_steep_roof_boundary_shares_samples_with_sides(segments):
     reverse = edges[:, 1]*len(v)+edges[:, 0]
     assert torch.equal(directed.sort().values, reverse.sort().values)
     assert len(torch.unique(directed)) == len(directed)
+
+
+def test_side_triangles_keep_correspondence_under_small_pose_changes():
+    m = dc.Model()
+    angle = m.param("angle", 32.)
+    p = m.compile(m.bicubic_block(3., 2.5, 2., [.5, -.25, 1., -.75]).rotate(0., angle, 0.))
+    t = p.initial_theta(dtype=torch.float64)
+    v, f, n, a, ids, meta = p.forward_with_normals(t, mesh_dtype=t.dtype)
+    for delta in [-1e-5, -5e-6, 5e-6, 1e-5]:
+        u, g, normals, b, other, _ = p.forward_with_normals(
+            t+delta, mesh_dtype=t.dtype, expected_signature=meta.signature)
+        assert torch.equal(f, g) and torch.equal(a, b) and torch.equal(ids, other)
+        assert (v-u).abs().max() < 1e-6
+        assert (n-normals).abs().max() < 1e-6

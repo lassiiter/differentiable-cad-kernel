@@ -1,0 +1,51 @@
+{
+  "revision": "90ed55e0dc5eb5be89fd0c71ced9863656d92f51",
+  "protocol": "7fcfddd91a2f4b6562bcf691b545105a9f92f1c6",
+  "tie": "5d8726909f9e4ec26f7e7f4ac0a94bc9af795016",
+  "extra": "e643eeae0f3347f6939213a968f3029489028a6c",
+  "extension": "python/dcad/_dcad.abi3.so",
+  "sha256": "6cead2d14611feda3e4314ffee166811410b64b5f3c06f44040124948598a11b",
+  "baseline": {
+    "revision": "7e3d0a206d3471bb68039ccfc2f2dee580c6ea68",
+    "sha256": "54de6016638820d2ac745a7d0913fb211dffdfb44a92ec0fa2ef9080d08e8781"
+  },
+  "initial": {
+    "revision": "d7fd40fa0fda5b5b74ef6bec449e2902c1f08729",
+    "sha256": "c52f2570f57a6cfbacd2b1b2dc1461213803ea39a9dea329c7d5223dca576d89",
+    "inspect_square_pair": "f60fd1b75ac645c8395c7987ccf7ac6a7ff9e0107832e5ab1635f52fd00e6c0c"
+  },
+  "inspect_square_pair": "57cbc975298e40dbf92fb46a9a59689e6de1abbb1f85410d79a12ce097e5f754",
+  "test_binary": "0fededcfbbfe9f67c628ec87f8ce6276d9243c760e27faa402ea3b9296b7a760",
+  "python": {
+    "summary": "239 passed, 5 skipped in 28.23s",
+    "skipped": [
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required"
+    ]
+  },
+  "rust": {
+    "passed": 1156,
+    "failed": 0,
+    "ignored": 4
+  },
+  "ignored": [
+    "tests::diag_porkchop_boundary_edges",
+    "tests::diag_porkchop_fillet_trace",
+    "occt_void_reference_files",
+    "flywheel_hits_target_inertia_with_less_mass"
+  ],
+  "negative_controls": {
+    "previous base tests": "2 failed",
+    "first build after adding angular test": "1 failed, 2 passed",
+    "previous independent": "10 switches",
+    "previous extra": "4 switches",
+    "all bisectors": "2 roof captures unavailable on each build",
+    "initial bisectors": "74 additional layout switches",
+    "staggered roofs": "20 roof captures unavailable in 64 attempts",
+    "paired": "historical native square mesh counts",
+    "bores": "historical cube SS height derivative"
+  }
+}

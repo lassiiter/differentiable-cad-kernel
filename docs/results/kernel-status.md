@@ -1,7 +1,8 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
-The [sliding vertex study](prism-stations.md) restores motion along nearly straight sketch walls. All 147 cases and 600 cap checks passed. Ten flat-base index changes remain on a separate three-bore stock.
+The [three-bore base repair](three-bore-base.md) preserves layout for 3,984 edits. A separate staggered roof test has 20 frozen capture refusals despite valid STEP and ordinary meshes.
+The [sliding vertex study](prism-stations.md) restores motion along nearly straight sketch walls. All 147 cases and 600 cap checks passed. That build retained ten flat-base index changes on a separate three-bore stock.
 The [planar extrusion study](prism-motion.md) passes 72 programs at three probe sizes without numerical seeding. That build lost sliding motion on 48 of 72 profiles with nearly collinear edges.
 The [polygon cap repair](polygon-caps.md) passes 2,064 signed edits and 2,760 ordinary mesh checks. That checkpoint used numerical probes for extrusion. Two historical comparisons changed by one derivative rounding step and one triangle subdivision respectively.
 The [narrow-web study](narrow-web.md) passes all 960 earlier edits and a 1,872-edit sweep. Ten of 384 independent edits change flat-base indices. Roof volume slope discretization errors increased. The [polygon extrusion screen](polygon-extrusion-baseline.md) found open mesh edges on two of 24 solids despite 48 valid STEP imports.

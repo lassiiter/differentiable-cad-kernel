@@ -1,0 +1,1299 @@
+{
+  "revision": "90ed55e0dc5eb5be89fd0c71ced9863656d92f51",
+  "sha256": "6cead2d14611feda3e4314ffee166811410b64b5f3c06f44040124948598a11b",
+  "binary_hash": null,
+  "rows": [
+    {
+      "axis": 0,
+      "station": 15,
+      "sign": -1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.01,
+        3.731946842166265,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "captures": [
+        {
+          "segments": 24,
+          "vertices": 4042,
+          "triangles": 8092
+        },
+        {
+          "segments": 48,
+          "vertices": 5498,
+          "triangles": 11004
+        }
+      ],
+      "ok": true
+    },
+    {
+      "axis": 0,
+      "station": 15,
+      "sign": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.01,
+        3.731948842166265,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "captures": [
+        {
+          "segments": 24,
+          "vertices": 4042,
+          "triangles": 8092
+        },
+        {
+          "segments": 48,
+          "vertices": 5498,
+          "triangles": 11004
+        }
+      ],
+      "ok": true
+    },
+    {
+      "axis": 0,
+      "station": 16,
+      "sign": -1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.01,
+        3.7832733736629507,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "captures": [
+        {
+          "segments": 24,
+          "vertices": 4042,
+          "triangles": 8092
+        },
+        {
+          "segments": 48,
+          "vertices": 5498,
+          "triangles": 11004
+        }
+      ],
+      "ok": true
+    },
+    {
+      "axis": 0,
+      "station": 16,
+      "sign": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.01,
+        3.783275373662951,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "captures": [
+        {
+          "segments": 24,
+          "vertices": 4042,
+          "triangles": 8092
+        },
+        {
+          "segments": 48,
+          "vertices": 5498,
+          "triangles": 11004
+        }
+      ],
+      "ok": true
+    },
+    {
+      "axis": 0,
+      "station": 17,
+      "sign": -1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.01,
+        3.835257665884458,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "captures": [
+        {
+          "segments": 24,
+          "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+        },
+        {
+          "segments": 48,
+          "vertices": 5498,
+          "triangles": 11004
+        }
+      ],
+      "ok": false
+    },
+    {
+      "axis": 0,
+      "station": 17,
+      "sign": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.01,
+        3.8352596658844584,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "captures": [
+        {
+          "segments": 24,
+          "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+        },
+        {
+          "segments": 48,
+          "vertices": 5498,
+          "triangles": 11004
+        }
+      ],
+      "ok": false
+    },
+    {
+      "axis": 0,
+      "station": 18,
+      "sign": -1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.01,
+        3.887933071449558,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "captures": [
+        {
+          "segments": 24,
+          "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+        },
+        {
+          "segments": 48,
+          "vertices": 5510,
+          "triangles": 11028
+        }
+      ],
+      "ok": false
+    },
+    {
+      "axis": 0,
+      "station": 18,
+      "sign": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.01,
+        3.8879350714495584,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "captures": [
+        {
+          "segments": 24,
+          "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+        },
+        {
+          "segments": 48,
+          "vertices": 5510,
+          "triangles": 11028
+        }
+      ],
+      "ok": false
+    },
+    {
+      "axis": 0,
+      "station": 19,
+      "sign": -1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.01,
+        3.9413345596224616,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "captures": [
+        {
+          "segments": 24,
+          "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+        },
+        {
+          "segments": 48,
+          "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+        }
+      ],
+      "ok": false
+    },
+    {
+      "axis": 0,
+      "station": 19,
+      "sign": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.01,
+        3.941336559622462,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "captures": [
+        {
+          "segments": 24,
+          "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+        },
+        {
+          "segments": 48,
+          "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+        }
+      ],
+      "ok": false
+    },
+    {
+      "axis": 0,
+      "station": 20,
+      "sign": -1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.01,
+        3.9954988259302056,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "captures": [
+        {
+          "segments": 24,
+          "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+        },
+        {
+          "segments": 48,
+          "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+        }
+      ],
+      "ok": false
+    },
+    {
+      "axis": 0,
+      "station": 20,
+      "sign": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.01,
+        3.995500825930206,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "captures": [
+        {
+          "segments": 24,
+          "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+        },
+        {
+          "segments": 48,
+          "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+        }
+      ],
+      "ok": false
+    },
+    {
+      "axis": 0,
+      "station": 21,
+      "sign": -1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.01,
+        4.050464410546826,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "captures": [
+        {
+          "segments": 24,
+          "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+        },
+        {
+          "segments": 48,
+          "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+        }
+      ],
+      "ok": false
+    },
+    {
+      "axis": 0,
+      "station": 21,
+      "sign": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.01,
+        4.050466410546826,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "captures": [
+        {
+          "segments": 24,
+          "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+        },
+        {
+          "segments": 48,
+          "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+        }
+      ],
+      "ok": false
+    },
+    {
+      "axis": 0,
+      "station": 22,
+      "sign": -1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.01,
+        4.106271826280964,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "captures": [
+        {
+          "segments": 24,
+          "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+        },
+        {
+          "segments": 48,
+          "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+        }
+      ],
+      "ok": false
+    },
+    {
+      "axis": 0,
+      "station": 22,
+      "sign": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.01,
+        4.106273826280964,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "captures": [
+        {
+          "segments": 24,
+          "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+        },
+        {
+          "segments": 48,
+          "error": "DiffError('differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid')"
+        }
+      ],
+      "ok": false
+    },
+    {
+      "axis": 1,
+      "station": 15,
+      "sign": -1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.731946842166265,
+        6.01,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "captures": [
+        {
+          "segments": 24,
+          "vertices": 4034,
+          "triangles": 8076
+        },
+        {
+          "segments": 48,
+          "vertices": 5481,
+          "triangles": 10970
+        }
+      ],
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "station": 15,
+      "sign": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.731948842166265,
+        6.01,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "captures": [
+        {
+          "segments": 24,
+          "vertices": 4034,
+          "triangles": 8076
+        },
+        {
+          "segments": 48,
+          "vertices": 5481,
+          "triangles": 10970
+        }
+      ],
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "station": 16,
+      "sign": -1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.7832733736629507,
+        6.01,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "captures": [
+        {
+          "segments": 24,
+          "vertices": 4034,
+          "triangles": 8076
+        },
+        {
+          "segments": 48,
+          "vertices": 5481,
+          "triangles": 10970
+        }
+      ],
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "station": 16,
+      "sign": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.783275373662951,
+        6.01,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "captures": [
+        {
+          "segments": 24,
+          "vertices": 4034,
+          "triangles": 8076
+        },
+        {
+          "segments": 48,
+          "vertices": 5481,
+          "triangles": 10970
+        }
+      ],
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "station": 17,
+      "sign": -1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.835257665884458,
+        6.01,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "captures": [
+        {
+          "segments": 24,
+          "vertices": 4034,
+          "triangles": 8076
+        },
+        {
+          "segments": 48,
+          "vertices": 5495,
+          "triangles": 10998
+        }
+      ],
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "station": 17,
+      "sign": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.8352596658844584,
+        6.01,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "captures": [
+        {
+          "segments": 24,
+          "vertices": 4034,
+          "triangles": 8076
+        },
+        {
+          "segments": 48,
+          "vertices": 5495,
+          "triangles": 10998
+        }
+      ],
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "station": 18,
+      "sign": -1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.887933071449558,
+        6.01,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "captures": [
+        {
+          "segments": 24,
+          "vertices": 4027,
+          "triangles": 8062
+        },
+        {
+          "segments": 48,
+          "vertices": 5495,
+          "triangles": 10998
+        }
+      ],
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "station": 18,
+      "sign": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.8879350714495584,
+        6.01,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "captures": [
+        {
+          "segments": 24,
+          "vertices": 4027,
+          "triangles": 8062
+        },
+        {
+          "segments": 48,
+          "vertices": 5495,
+          "triangles": 10998
+        }
+      ],
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "station": 19,
+      "sign": -1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.9413345596224616,
+        6.01,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "captures": [
+        {
+          "segments": 24,
+          "vertices": 4027,
+          "triangles": 8062
+        },
+        {
+          "segments": 48,
+          "vertices": 5481,
+          "triangles": 10970
+        }
+      ],
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "station": 19,
+      "sign": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.941336559622462,
+        6.01,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "captures": [
+        {
+          "segments": 24,
+          "vertices": 4027,
+          "triangles": 8062
+        },
+        {
+          "segments": 48,
+          "vertices": 5481,
+          "triangles": 10970
+        }
+      ],
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "station": 20,
+      "sign": -1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.9954988259302056,
+        6.01,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "captures": [
+        {
+          "segments": 24,
+          "vertices": 4027,
+          "triangles": 8062
+        },
+        {
+          "segments": 48,
+          "vertices": 5481,
+          "triangles": 10970
+        }
+      ],
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "station": 20,
+      "sign": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.995500825930206,
+        6.01,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "captures": [
+        {
+          "segments": 24,
+          "vertices": 4027,
+          "triangles": 8062
+        },
+        {
+          "segments": 48,
+          "vertices": 5481,
+          "triangles": 10970
+        }
+      ],
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "station": 21,
+      "sign": -1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        4.050464410546826,
+        6.01,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "captures": [
+        {
+          "segments": 24,
+          "vertices": 4027,
+          "triangles": 8062
+        },
+        {
+          "segments": 48,
+          "vertices": 5481,
+          "triangles": 10970
+        }
+      ],
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "station": 21,
+      "sign": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        4.050466410546826,
+        6.01,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "captures": [
+        {
+          "segments": 24,
+          "vertices": 4027,
+          "triangles": 8062
+        },
+        {
+          "segments": 48,
+          "vertices": 5481,
+          "triangles": 10970
+        }
+      ],
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "station": 22,
+      "sign": -1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        4.106271826280964,
+        6.01,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "captures": [
+        {
+          "segments": 24,
+          "vertices": 4027,
+          "triangles": 8062
+        },
+        {
+          "segments": 48,
+          "vertices": 5495,
+          "triangles": 10998
+        }
+      ],
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "station": 22,
+      "sign": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        4.106273826280964,
+        6.01,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "captures": [
+        {
+          "segments": 24,
+          "vertices": 4027,
+          "triangles": 8062
+        },
+        {
+          "segments": 48,
+          "vertices": 5495,
+          "triangles": 10998
+        }
+      ],
+      "ok": true
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-# Kernel development targets v1.32
+# Kernel development targets v1.33
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -54,6 +54,8 @@ Version 1.31 records the analytical extrusion results and adds
 a protocol for the lost motion of nearly collinear corners.
 Version 1.32 records the material point and display precision
 checks for sliding vertices. It retains the flat base follow-up.
+Version 1.33 records the base strip results, the rejected angular
+anchor and a test for three staggered openings on one roof.
 
 ## What counts as success
 
@@ -86,7 +88,8 @@ establish solid validity, shape fidelity or gradient correctness.
 | Repeated Boolean features | Add a second separated through cut while preserving the first trim, adjoints and STEP output. | [Two squares](results/paired-squares.md) passed all 38 ordered evaluations. [Mixed openings](results/mixed-openings.md) passed both orders and both spatial assignments on the development stocks. [Two circular openings](results/two-bores.md) passed both orders on all development stocks. [Diagonal bores](results/diagonal-bores.md) passed all 42 angle cases and 32 independent orders. [Rim correspondence](results/bore-correspondence.md) passed 312/312 local edits at 0.001 mm. [Clearance-aware diagonals](results/bore-diagonals.md) resolved four recaptures. The [quality cost](results/bore-costs.md) passed 180/180 radius tests but changed 40/1,664 independent edit layouts. |
 | Three through bores | Keep all three walls, separate rims, 16 derivatives and edited STEP in each of six orders. | [Three bores](results/three-bores.md) completed 18 development and 48 reserved orders. A separate 192-edit screen found eight position discrepancies at the smallest gap despite stable indices. |
 | Material coordinates between bores | Preserve a shared moving grid line, fresh and frozen velocities and reverse products on both walls. | [Moving divider](results/moving-divider.md) passed all 192 earlier and 384 planned randomized edits and 112 derivative checks. A separate confirmation passed 373/384. Vertex coordinates agree even on the 11 index changes. |
-| Thin web triangulation | Retain all 960 earlier edits, pass a 1,872-edit sweep and 384 fresh confirmations. Check layout, normals, independent volume and timing. | [Narrow webs](results/narrow-web.md) passed 960/960 and 1,872/1,872. Ten base switches remain in 384 confirmations. Volume slope consistency improved, but discretization error grew. |
+| Thin web triangulation | Retain all 960 earlier edits, pass a 1,872-edit sweep and 384 fresh confirmations. Check layout, normals, independent volume and timing. | [Narrow webs](results/narrow-web.md) passed 960/960 and 1,872/1,872. [Fixed base strips](results/three-bore-base.md) resolve all ten base switches and retain 3,984/3,984 edits. The roof volume slope discretization cost remains. |
+| Staggered three-bore roofs | Handle a middle bore sharing grid cells with two others. Preserve the moving roof, base connectivity and material derivatives. | [Baseline](results/three-bore-base.md#staggered-roofs) passes 32 STEP and 64 display checks but only 44/64 frozen captures. |
 | Polygon extrusion | Preserve every cap and hole through edits, keep mesh layout stable and propagate plane motion analytically. | [Planar extrusion derivatives](results/prism-motion.md) pass 72/72 programs at all three probe sizes, 144 STEP imports and 3,096 signed edits. [Sliding vertices](results/prism-stations.md) pass all 147 cases after preserving material motion and avoiding cap slivers. |
 | Indexed loss | Reject incompatible trial meshes before evaluating an indexed loss and preserve full steps for stable controls. | [Layout guard](results/bore-switches.md) protected 115 known and 384 independent proposals. Continuous fresh indexing and multi-step recovery remain open. |
 | Open shells | Select a unique planar face, retain the cavity and outward normals during edits, verify volume, centroid and derivatives. | [Open box shells](results/open-shell.md) completed 36/36 checks on each cohort with four local probe steps per capture. [Verified planar offsets](results/shell-planes.md) eliminate those probes and pass 24 moving poses. The independent finite-difference control misses nine corner velocities at 1e-8 mm. |
@@ -466,6 +469,47 @@ For subsequent changes to the roof, report both median and worst
 mesh volume and slope errors against independent integration.
 Aim to recover the earlier worst slope errors of 0.07212 and
 0.03135 mm² at 24 and 48 segments without sacrificing stability.
+
+[Round 33](results/three-bore-base.md) completes the 3,216 previous
+edits and 768 more from seeds 839167 and 638021. Keep both samples,
+the [angular bisectors](results/three-bore-base/anchors.json),
+the [384 footprints](results/three-bore-base/strips.json) and
+all 72 full optimizer proposals as regression data. Reject changes
+that move an index switch to a previously stable bisector. Keep
+the low resolution refusals in the denominator.
+
+### Staggered three-bore roofs
+
+Use the [32 staggered stocks](results/three-bore-base/stagger.json).
+Require 64/64 valid fresh captures at 24 and 48 segments, up
+from 44. Preserve the paired ordinary meshes, positive orientation,
+384 shared stations per bore, the full outer edge and both sets
+of three inner wires on one valid STEP solid. Require relative
+volume error below 1e-6 and centroid error below 1e-5 mm against
+integrated geometry. Require no local probes or full fallbacks.
+Resolve the remaining two refused bisector pairs and keep all
+74 prior passes, including the f32 rounding checks.
+
+For both axes at every station 15 through 22 in the [generator](../scripts/probe_staggered_roofs.py)
+test edits about the central placement in X, Y and radius of
+the moving tool. Use both signs of 1e-6 and 5e-6 mm at both
+resolutions, giving 384 signed edits. Require stable layout,
+mesh validity and discrepancies below 1e-7 in positions and
+split normals versus replay. Compare the three velocity fields
+and projected reverse and split normal gradients with fresh and
+frozen central differences to 1e-6 absolute. Include also the first
+bore and the fixed mixed direction from the [motion baseline](results/three-bore-base/stagger-motion.json),
+for 448 total checks, up from 308. Keep guard rejection
+for invalid uses. Recheck the full narrow web matrix, all orders,
+the independent volume slopes and the cost checks above.
+
+Keep seed 517249 unused until a candidate commit. Generate 16
+new placements using Python random.Random, alternating axes
+starting at X. Use the [prior pair](../scripts/validate_divider.py)
+with gap uniform in [0.002, 0.03] mm and zero shift. Increase
+the third center's transverse coordinate by a second independent
+draw uniform in [0.70, 1.15] mm. Run all 384 edits, both resolutions
+and the same geometry and motion gates. Report every failure.
 
 ### Polygon extrusion and cap closure
 

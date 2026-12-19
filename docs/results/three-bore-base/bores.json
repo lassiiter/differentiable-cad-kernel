@@ -1,0 +1,51 @@
+{
+  "rechecks": {
+    "dev": {
+      "source": "../two-bores/dev.json",
+      "source_sha256": "74574b054131ef45dd4c2d7882796cd7b788d03bf411f04bdc4422ea36cecbaf",
+      "after_sha256": "0f4d75366b0656cd651e5f3c940ee638a29a96cfafc11989678f367ef6f71a0c",
+      "header": {
+        "revision": "90ed55e0dc5eb5be89fd0c71ced9863656d92f51",
+        "sha256": "6cead2d14611feda3e4314ffee166811410b64b5f3c06f44040124948598a11b",
+        "peak_rss_kib": 706244
+      }
+    },
+    "reserved": {
+      "source": "../two-bores/reserved.json",
+      "source_sha256": "8887c3e725d3bd8d3239d0266fa4dd8a6c67ee5d1e49ff644114d0b5e61a606a",
+      "after_sha256": "eb91e20af4ceb9c5f0ba75f69ff6ed4f647526f4dc59f5e19267fbaed637f03f",
+      "header": {
+        "revision": "90ed55e0dc5eb5be89fd0c71ced9863656d92f51",
+        "sha256": "6cead2d14611feda3e4314ffee166811410b64b5f3c06f44040124948598a11b",
+        "peak_rss_kib": 708736
+      }
+    },
+    "spacing": {
+      "source": "../two-bores/spacing.json",
+      "source_sha256": "bccd9d90316cf19d97603bfa789275bd0f11d09fe552657d4400bc6256f82097",
+      "after_sha256": "7b42267700f77bfd7b363150f6c68ed2a9febf6f4473d49b9048307b488a5b6f",
+      "header": {
+        "revision": "90ed55e0dc5eb5be89fd0c71ced9863656d92f51",
+        "sha256": "6cead2d14611feda3e4314ffee166811410b64b5f3c06f44040124948598a11b"
+      }
+    },
+    "flat": {
+      "source": "../two-bores/flat.json",
+      "source_sha256": "3d951e78bce38b88d2a7c0e9fa314f64b0d50160c66cc4243d6b06506d332456",
+      "after_sha256": "96e4c2f743fe8599a70fe9c3109a1f2aebbb67328a72232be86dbf5e063caad2",
+      "header": {
+        "revision": "90ed55e0dc5eb5be89fd0c71ced9863656d92f51",
+        "sha256": "6cead2d14611feda3e4314ffee166811410b64b5f3c06f44040124948598a11b"
+      }
+    },
+    "native": {
+      "source": "../two-bores/native.json",
+      "source_sha256": "a1bd3c3fd3ceb1488ac87a5a0db1cdf85d09d7b004d07790e5cdfe27d236d339",
+      "after_sha256": "e029ef714e5cb4f83fb2ff259bd5f3059e270ba23be91d6c1d3d47ff574cc8fd",
+      "header": {
+        "revision": "90ed55e0dc5eb5be89fd0c71ced9863656d92f51",
+        "sha256": "0fededcfbbfe9f67c628ec87f8ce6276d9243c760e27faa402ea3b9296b7a760"
+      }
+    }
+  }
+}

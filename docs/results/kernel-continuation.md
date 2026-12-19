@@ -3,41 +3,52 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.32 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.33 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 32](prism-stations.md), kernel `78659129` against
-`a32443f1`, first fix `0862329d`, tests `e2a9b361` and
-`92cc71b3`. Direct line extrusions now retain plane origin
-motion to locate nearly collinear vertices. The small holed
-cap path excludes diagonals that create slivers at f32 precision.
-All 147 sliding cases and 972 signed edits passed, up from 36
-passing cases. Both endpoints passed independent loads. All
-600 cap checks, 3,096 prior edits, 144 STEP imports and 3,816
-ordinary mesh checks passed. Seeds 683729 and 462113 are now
-regressions. Rust passed 1,156 with four ignored. Python passed
-236 with five CUDA and nvdiffrast skips. See the [commands](prism-stations.md#reproduction)
-and [reports](prism-stations/). To check saved evidence run
-`python scripts/check_prism_stations.py docs/results/prism-stations`.
+[Round 33](three-bore-base.md), kernel `90ed55e0` against
+`7e3d0a20`, tests `7fcfddd9` and `5d872690`, first candidate
+`d7fd40fa` and second protocol `e643eeae`. Fixed opposing
+quarter stations stabilize the sampled planar base. The nearest
+station alternative introduced 74 switches across 76 angular
+bisectors. The final version restored all prior layout passes
+and left two pre-existing roof refusals. All 3,984 signed edits,
+112 derivative probes and 72 optimizer trials passed. All 384
+footprints retained identical positions and non-base geometry.
+Seeds 839167 and 638021 are now regression samples. Rust passed 1,156 tests
+with 4 ignored. Python passed 239 with five CUDA and nvdiffrast
+skips.
+See [commands and environment](three-bore-base.md#reproduction)
+and [raw evidence](three-bore-base/). Check committed results
+with `python scripts/check_three_bore_base.py docs/results/three-bore-base`.
 
 ## Next milestone
 
-1. Resolve the [ten changes](prism-stations/final/switches.json)
-   on the flat base of stock 15 in [the narrow web follow-up](../kernel-targets.md#stable-narrow-web-triangulation).
-   Each replaces four oriented triangles at Z = 0. Frozen and fresh
-   positions agree to 3.56e-15 mm. Inspect the three-loop Earcut
-   projection in `vcad-kernel-tessellate/src/opening.rs`. This is
-   a separate path from the small holed caps. Prefer stable
-   material diagonals with explicit validity checks. Reproduce
-   the 3,216 edits with `bash scripts/recheck_web_edits.sh target/web`.
-   Keep every previous success, 112 motion checks and earlier
-   opening controls. Check full guarded optimizer steps for all
-   ten failed edits. Reserve seed 839167 until the new base
-   candidate commit, then add all 384 signed edits.
+1. Handle [staggered three-bore roofs](../kernel-targets.md#staggered-three-bore-roofs).
+   Run `python scripts/probe_staggered_roofs.py target/stagger.json`
+   with the matching release `inspect_square_pair` example and
+   `python scripts/validate_staggered_motion.py target/motion.json`.
+   Expect 20 unavailable captures out of 64 static attempts.
+   All 32 STEP imports and 64 ordinary mesh checks passed.
+   The [central placements](three-bore-base/stagger-motion.json)
+   pass 264/384 edits and 308/448 derivative probes. Ten missing
+   captures account for all remaining attempts.
+   The moving bore's box can overlap both neighboring windows.
+   Inspect the initial half-cell split, remaining overlap and
+   divider validation in `vcad-kernel-tessellate/src/opening.rs`.
+   Multiple windows can share a row or need two different
+   separation directions. Preserve material grid motion, rim
+   identity and signed areas on fresh and replay meshes.
+   Keep seed 517249 unused until the candidate commit, then
+   run the motion script with `--reserved`. Retain all failed
+   cases. The round 33 checker records the exact baseline
+   refusals and should stay usable on the historical reports.
+   The [three-bore script](../../scripts/recheck_three_bore_base.sh)
+   reproduces the current matrix on a rebuilt extension.
 2. Track explicit material correspondence for more general
    surfaces and Boolean features. The line prism flag relies
    on intact plane order and origin motion. Do not infer it
@@ -59,6 +70,19 @@ and [reports](prism-stations/). To check saved evidence run
 
 ## Earlier results
 
+- [Round 32](prism-stations.md), kernel `78659129` against
+  `a32443f1`, first fix `0862329d`, tests `e2a9b361` and
+  `92cc71b3`. Direct line extrusions now retain plane origin
+  motion to locate nearly collinear vertices. The small holed
+  cap path excludes diagonals that create slivers at f32 precision.
+  All 147 sliding cases and 972 signed edits passed, up from 36
+  passing cases. Both endpoints passed independent loads. All
+  600 cap checks, 3,096 prior edits, 144 STEP imports and 3,816
+  ordinary mesh checks passed. Seeds 683729 and 462113 are now
+  regressions. Rust passed 1,156 with four ignored. Python passed
+  236 with five CUDA and nvdiffrast skips. See the [commands](prism-stations.md#reproduction)
+  and [reports](prism-stations/). To check saved evidence run
+  `python scripts/check_prism_stations.py docs/results/prism-stations`.
 - [Round 31](prism-motion.md), kernel `a446a7f6` against `1716dbfb`,
   protocol `a838e762`. The verified line extrusion path differentiates
   normalized frames, polygon loops, caps and walls. All 72 programs

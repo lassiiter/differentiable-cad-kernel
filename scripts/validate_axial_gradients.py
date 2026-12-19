@@ -22,24 +22,29 @@ def max_abs(t):
     return t.detach().abs().max().item()
 
 
-def volume_error(x, theta, v, f, count):
+def volume_error(x, theta, v, f, count, height_sign):
     a, b, c = v[f.long()].unbind(1)
     volume = (a * torch.cross(b, c, dim=1)).sum() / 6
     grad, = torch.autograd.grad(volume, theta, retain_graph=True)
     # The meridian polygon is symmetric about R. Its swept volume equals
     # the area times the first-moment factor for a polygonal revolution.
     R, r, h = x[:3]
+    h *= height_sign
     alpha = math.acos(-h/r)
     width = math.sqrt((r-h)*(r+h))
     sweep = count * math.sin(2*math.pi/count) * R
     mesh = sweep * r*r/2 * (count * math.sin(2*alpha/count) - math.sin(2*alpha))
     dh = sweep * r*r * (math.cos(2*alpha/count) - math.cos(2*alpha)) / width
-    expected = theta.new_tensor([mesh/R, (2*mesh-h*dh)/r, dh, 0, 0])
-    return max_abs(grad - expected), abs(grad[2].item() / (4*math.pi*R*width) - 1)
+    expected = theta.new_tensor([mesh/R, (2*mesh-h*dh)/r, height_sign*dh, 0, 0])
+    return max_abs(grad - expected), abs(grad[2].item() / (height_sign*4*math.pi*R*width) - 1)
 
 
 def check(x, reverse):
-    p = model(x, reverse)
+    return check_program(model(x, reverse), x, 1)
+
+
+def check_program(p, x, height_sign):
+    """Use -1 for the complement of the portion inside the tool."""
     theta = p.initial_theta(dtype=torch.float64, requires_grad=True)
 
     def sample(t, count=32):
@@ -49,8 +54,8 @@ def check(x, reverse):
 
     v, f, n, meta = sample(theta)
     handle = meta.handle
-    vol32, dh32 = volume_error(x, theta, v, f, 32)
-    vol64, dh64 = volume_error(x, theta, *sample(theta, 64)[:2], 64)
+    vol32, dh32 = volume_error(x, theta, v, f, 32, height_sign)
+    vol64, dh64 = volume_error(x, theta, *sample(theta, 64)[:2], 64, height_sign)
     gen = torch.Generator().manual_seed(8)
     w, k = [torch.randn(u.shape, dtype=u.dtype, generator=gen)/len(u) for u in (v, n)]
 

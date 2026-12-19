@@ -58,9 +58,12 @@ def reference(x):
 
 
 def check(x, reverse, folder):
-    p = model(x, reverse)
+    return check_program(model(x, reverse), x, reverse, folder, reference(x))
+
+
+def check_program(p, x, reverse, folder, analytic):
     theta = p.initial_theta(requires_grad=False)
-    expected, center, radii = reference(x)
+    expected, center, radii = analytic
     row = dict(x=x, reverse=reverse, expected_mm3=expected, ok=False)
     times = []
     for _ in range(6):

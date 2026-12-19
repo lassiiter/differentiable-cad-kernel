@@ -1,4 +1,4 @@
-# Kernel development targets v1.16
+# Kernel development targets v1.17
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -23,7 +23,9 @@ modeling gap. Version 1.14 records replay safety on the tested stock
 and adds signed area checks for rotated f32 graph meshes. Version
 1.15 records the ordinary f32 results and defines the first repeated
 through-cut evaluation. Version 1.16 records two square through cuts
-and sets the next gates for a square and a disk.
+and sets the next gates for a square and a disk. Version 1.17 records
+mixed cuts, identifies a single-bore subdivision change through zero
+lift and defines the next two-bore evaluation.
 
 ## What counts as success
 
@@ -53,7 +55,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Lateral clearance | Retain stable indices, accurate shape and pose derivatives and valid edited STEP for accepted through cuts near a stock side. Preserve conservative refusals inside the certification margin. | [Clearance study](results/roof-clearance.md) passed 22 development, 32 regression and 32 independent cuts and retained both required refusals. |
 | Replay near contact | Catch invalid reuse when the moving rim crosses a material band. Preserve derivatives inside each smooth regime. | [Replay study](results/opening-replay.md) eliminated four inversions and passed 256 independent replay directions. Some wider stocks require recapture or differ from a fresh grid. |
 | Rotated f32 grids | Require positive projected roof triangles as well as closure and correct winding after storing coordinates in single precision. | [Rotated mesh study](results/rotated-mesh.md) passed 56/56 published and 64/64 independent meshes. High aspect ratios remain a limitation. |
-| Repeated Boolean features | Add a second separated through cut while preserving the first trim, adjoints and STEP output. | [Two squares](results/paired-squares.md) passed all 38 ordered evaluations. Both mixed orders and two disks remain unsupported on graph stocks. |
+| Repeated Boolean features | Add a second separated through cut while preserving the first trim, adjoints and STEP output. | [Two squares](results/paired-squares.md) passed all 38 ordered evaluations. [Mixed openings](results/mixed-openings.md) passed both orders and both spatial assignments on the development stocks. Two disks remain unsupported on graph stocks. |
 | Modeling breadth | Record supported domains for extrusions, revolutions, curved Booleans, fillets, chamfers, offset shells, sweeps, lofts and freeform NURBS. Separate exact, sampled and unsupported paths. | Audit the Rust operation, Python entry point, derivative path and export for each family. The historical [fidelity matrix](boolean-fidelity-matrix.md) describes representation and cannot certify correctness. |
 | Robustness | Require zero silent invalid successes across deterministic stress cases and held-out edits. Include tangencies, coincident geometry, near-degeneracy, small features, thin walls, scale and pose changes. | Record first divergence, topology events and reproducible minimized examples. |
 | Cost | On fixed hardware and thread counts, measure build, tessellation, capture, replay and reverse time and peak memory. Use warm-ups and at least five repeated trials. Investigate median regressions above 10% on unchanged workloads before accepting them. | No performance parity claim. Establish budgets for parameter counts 1, 8, 32 and 128 and increasing feature depth. Compare only matched outputs. |
@@ -304,3 +306,29 @@ separately. Report exact export, ordinary meshes, differentiable meshes
 and refusals separately. Recheck the two-square study, all 120 rotated
 cases and 49 historical reports. Reuse published cases only for
 regression.
+
+### Two circular openings
+
+Follow the [mixed opening protocol](#a-square-and-a-circular-opening)
+with circular tools in both positions. Reproduce the two remaining
+failures in the [18-case probe](results/mixed-openings/paired.json)
+on flat and raised roofs. Require both to pass. Preserve the other 16
+cases. Freeze the generator before implementation. Test both orders
+on the same three development stocks. Keep seed 391627 unseen until
+the candidate commit. Use it for 16 independent stocks in the same
+ranges, testing both orders for 32 evaluations. Enlarge the second
+radius by 0.2 mm in the edited STEP test.
+
+Retain all of the mixed protocol's error thresholds, independent
+moments, checks at 24 and 48 segments, two probe sizes, 13 motion
+directions and cost measurements. Certify clearance against the actual
+supports and disclose conservative refusals. Check both periodic
+seams, both trims on each cap, all shared samples and zero local
+probes or fallback parameters. Include thin, touching, overlapping,
+diagonally separated, vertical and blind cases. Require matching
+indices, valid orientation and agreement with a fresh build within
+1e-7 for both directions of the [zero-lift probe](results/mixed-openings/flat.json)
+on the new pairs. Retain the single-bore failures as open cases until
+their subdivision is consistent across zero lift. Check all published
+square and mixed orders, the rotated meshes, 49 historical reports
+and full Rust and Python tests.

@@ -62,9 +62,10 @@ mesh volume and exports an edited STEP solid. The [validation report](docs/resul
 covers gradients, normals and STEP reimport. For a square or circular hole, see
 [through-cut derivatives](docs/results/roof-cuts.md#using-a-through-cut).
 For [two separated square cuts](docs/results/paired-squares.md#using-the-feature),
-apply each difference to the previous result. Pairs containing a disk
-remain unsupported on bicubic stock. Keep each cutter aligned and
-extend it through the control hull. The [steep roof study](docs/results/steep-cuts.md)
+apply each difference to the previous result. You can also combine
+[a square and a circular bore](docs/results/mixed-openings.md#using-the-feature)
+in either order. Two circular bores on bicubic stock remain unsupported.
+Keep each cutter aligned and extend it through the control hull. The [steep roof study](docs/results/steep-cuts.md)
 covers centered cuts. The [clearance study](docs/results/roof-clearance.md)
 checks local motion down to a 0.00003 mm side gap. For tight gaps use
 `mesh_dtype=torch.float64`. If [frozen replay](docs/results/opening-replay.md)

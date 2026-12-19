@@ -1,0 +1,13 @@
+{
+  "revision": "8de486afd90e68a4ce3fcd3fd138a5bad67eb083",
+  "command": "cargo test --release --locked --no-fail-fast",
+  "exit_code": 101,
+  "completed": {
+    "passed": 1145,
+    "failed": 0,
+    "ignored": 4
+  },
+  "failed_target": "-p vcad-kernel --doc",
+  "error": "error: extern location for vcad_kernel_booleans does not exist: target/release/build/vcad-kernel-booleans/4046c3349ba44a8c/out/libvcad_kernel_booleans-4046c3349ba44a8c.rlib",
+  "concurrent_build": "cargo build --locked --release -p dcad-core --example inspect_square_pair"
+}

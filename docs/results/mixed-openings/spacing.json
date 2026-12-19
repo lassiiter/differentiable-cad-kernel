@@ -1,0 +1,1570 @@
+{
+  "revision": "8de486afd90e68a4ce3fcd3fd138a5bad67eb083",
+  "sha256": "2d379044b81880167671b247690c56e9abe6459c995603b7b8f2bddc0029e05d",
+  "rows": [
+    {
+      "name": "control",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        9.0,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 0,
+      "reverse": false,
+      "24": {
+        "vertices": 1989,
+        "triangles": 3982,
+        "signed_mm3": 902.4758292935852,
+        "closed": true,
+        "min_cos": 0.8509631637521582,
+        "min_area_mm2": 0.002385513494172132,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3607,
+        "triangles": 7218,
+        "signed_mm3": 902.6140275173428,
+        "closed": true,
+        "min_cos": 0.8940879240249325,
+        "min_area_mm2": 0.0004996000860714589,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.0880185641326534e-14,
+        "center_mm": 7.719085064724353e-12
+      },
+      "replay": {
+        "local_positions": "returned",
+        "local_normals": "returned",
+        "crossing_positions": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')",
+        "crossing_normals": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+      }
+    },
+    {
+      "name": "control",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        9.0,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 0,
+      "reverse": true,
+      "24": {
+        "vertices": 1989,
+        "triangles": 3982,
+        "signed_mm3": 902.4758292935853,
+        "closed": true,
+        "min_cos": 0.8509631637521582,
+        "min_area_mm2": 0.002385513494172132,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3607,
+        "triangles": 7218,
+        "signed_mm3": 902.6140275173426,
+        "closed": true,
+        "min_cos": 0.8940879240249325,
+        "min_area_mm2": 0.0004996000860714589,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.0880185641326534e-14,
+        "center_mm": 7.719561744026366e-12
+      },
+      "replay": {
+        "local_positions": "returned",
+        "local_normals": "returned",
+        "crossing_positions": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')",
+        "crossing_normals": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      }
+    },
+    {
+      "name": "control",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        9.0,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 1,
+      "reverse": false,
+      "24": {
+        "vertices": 1989,
+        "triangles": 3982,
+        "signed_mm3": 897.3595470344222,
+        "closed": true,
+        "min_cos": 0.9097621750093418,
+        "min_area_mm2": 0.0025602208359849386,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3607,
+        "triangles": 7218,
+        "signed_mm3": 897.4927534825888,
+        "closed": true,
+        "min_cos": 0.9425457412957735,
+        "min_area_mm2": 0.0004996000860714589,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 5.10702591327572e-15,
+        "center_mm": 5.896949569168706e-13
+      },
+      "replay": {
+        "local_positions": "returned",
+        "local_normals": "returned",
+        "crossing_positions": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')",
+        "crossing_normals": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      }
+    },
+    {
+      "name": "control",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        9.0,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 1,
+      "reverse": true,
+      "24": {
+        "vertices": 1989,
+        "triangles": 3982,
+        "signed_mm3": 897.3595470344222,
+        "closed": true,
+        "min_cos": 0.9097621750093418,
+        "min_area_mm2": 0.0025602208359849386,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3607,
+        "triangles": 7218,
+        "signed_mm3": 897.4927534825888,
+        "closed": true,
+        "min_cos": 0.9425457412957735,
+        "min_area_mm2": 0.0004996000860714589,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 5.10702591327572e-15,
+        "center_mm": 5.888194223606766e-13
+      },
+      "replay": {
+        "local_positions": "returned",
+        "local_normals": "returned",
+        "crossing_positions": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')",
+        "crossing_normals": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+      }
+    },
+    {
+      "name": "shallow",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        9.0,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 0,
+      "reverse": false,
+      "build_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')",
+      "step_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+    },
+    {
+      "name": "shallow",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        9.0,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 0,
+      "reverse": true,
+      "build_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')",
+      "step_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+    },
+    {
+      "name": "shallow",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        9.0,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 1,
+      "reverse": false,
+      "build_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')",
+      "step_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+    },
+    {
+      "name": "shallow",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        9.0,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 1,
+      "reverse": true,
+      "build_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')",
+      "step_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+    },
+    {
+      "name": "touch",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        5.75,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 0,
+      "reverse": false,
+      "build_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')",
+      "step_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+    },
+    {
+      "name": "touch",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        5.75,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 0,
+      "reverse": true,
+      "build_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')",
+      "step_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+    },
+    {
+      "name": "touch",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        5.75,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 1,
+      "reverse": false,
+      "build_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')",
+      "step_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+    },
+    {
+      "name": "touch",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        5.75,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 1,
+      "reverse": true,
+      "build_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')",
+      "step_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+    },
+    {
+      "name": "overlap",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        5.25,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 0,
+      "reverse": false,
+      "build_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')",
+      "step_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+    },
+    {
+      "name": "overlap",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        5.25,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 0,
+      "reverse": true,
+      "build_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')",
+      "step_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+    },
+    {
+      "name": "overlap",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        5.25,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 1,
+      "reverse": false,
+      "build_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')",
+      "step_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+    },
+    {
+      "name": "overlap",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        5.25,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 1,
+      "reverse": true,
+      "build_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')",
+      "step_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+    },
+    {
+      "name": "submargin",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        5.750005,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 0,
+      "reverse": false,
+      "build_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')",
+      "step_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+    },
+    {
+      "name": "submargin",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        5.750005,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 0,
+      "reverse": true,
+      "build_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')",
+      "step_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+    },
+    {
+      "name": "submargin",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        5.750005,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 1,
+      "reverse": false,
+      "build_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')",
+      "step_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+    },
+    {
+      "name": "submargin",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        5.750005,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 1,
+      "reverse": true,
+      "build_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')",
+      "step_error": "CadBuildError('CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Plane')"
+    },
+    {
+      "name": "near",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        5.75002,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 0,
+      "reverse": false,
+      "build_error": "DiffError('differentiation failed: capture_plan: trimmed graph triangle 2113 lost orientation, recapture the mesh at the new parameters')",
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 7.105427357601002e-15,
+        "center_mm": 6.871763881620481e-12
+      }
+    },
+    {
+      "name": "near",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        5.75002,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 0,
+      "reverse": true,
+      "build_error": "DiffError('differentiation failed: capture_plan: trimmed graph triangle 1699 lost orientation, recapture the mesh at the new parameters')",
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 7.549516567451064e-15,
+        "center_mm": 6.8705371040653216e-12
+      }
+    },
+    {
+      "name": "near",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        5.75002,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 1,
+      "reverse": false,
+      "build_error": "DiffError('differentiation failed: capture_plan: trimmed graph triangle 1585 lost orientation, recapture the mesh at the new parameters')",
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.1102230246251565e-16,
+        "center_mm": 3.0315001051547434e-13
+      }
+    },
+    {
+      "name": "near",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        5.75002,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 1,
+      "reverse": true,
+      "build_error": "DiffError('differentiation failed: capture_plan: trimmed graph triangle 1838 lost orientation, recapture the mesh at the new parameters')",
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.1102230246251565e-16,
+        "center_mm": 3.021190823160669e-13
+      }
+    },
+    {
+      "name": "thin",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        5.85,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 0,
+      "reverse": false,
+      "24": {
+        "vertices": 1996,
+        "triangles": 3996,
+        "signed_mm3": 900.7777610077941,
+        "closed": true,
+        "min_cos": 0.3895281704191428,
+        "min_area_mm2": 0.001210518297091666,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3635,
+        "triangles": 7274,
+        "signed_mm3": 900.9053139212589,
+        "closed": true,
+        "min_cos": 0.3879542222532998,
+        "min_area_mm2": 0.00044308954284677597,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 7.549516567451064e-15,
+        "center_mm": 6.90160622670708e-12
+      }
+    },
+    {
+      "name": "thin",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        5.85,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 0,
+      "reverse": true,
+      "24": {
+        "vertices": 1996,
+        "triangles": 3996,
+        "signed_mm3": 900.7777610077941,
+        "closed": true,
+        "min_cos": 0.3895281704191428,
+        "min_area_mm2": 0.001210518297091666,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3635,
+        "triangles": 7274,
+        "signed_mm3": 900.9053139212589,
+        "closed": true,
+        "min_cos": 0.3879542222532998,
+        "min_area_mm2": 0.00044308954284677597,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 7.549516567451064e-15,
+        "center_mm": 6.9009934886766164e-12
+      }
+    },
+    {
+      "name": "thin",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        5.85,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 1,
+      "reverse": false,
+      "24": {
+        "vertices": 1996,
+        "triangles": 3996,
+        "signed_mm3": 896.0006196981541,
+        "closed": true,
+        "min_cos": 0.46263606935521734,
+        "min_area_mm2": 0.0010258224555522912,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3635,
+        "triangles": 7274,
+        "signed_mm3": 896.1411556779814,
+        "closed": true,
+        "min_cos": 0.5181006872074106,
+        "min_area_mm2": 0.00044308954284677597,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 6.661338147750939e-16,
+        "center_mm": 2.5714567621765616e-13
+      }
+    },
+    {
+      "name": "thin",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        5.85,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 1,
+      "reverse": true,
+      "24": {
+        "vertices": 1996,
+        "triangles": 3996,
+        "signed_mm3": 896.000619698154,
+        "closed": true,
+        "min_cos": 0.46263606935521734,
+        "min_area_mm2": 0.0010258224555522912,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3635,
+        "triangles": 7274,
+        "signed_mm3": 896.1411556779814,
+        "closed": true,
+        "min_cos": 0.5181006872074106,
+        "min_area_mm2": 0.00044308954284677597,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 5.551115123125783e-16,
+        "center_mm": 2.5626833440859303e-13
+      }
+    },
+    {
+      "name": "medium",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        6.35,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 0,
+      "reverse": false,
+      "24": {
+        "vertices": 1989,
+        "triangles": 3982,
+        "signed_mm3": 900.787108405847,
+        "closed": true,
+        "min_cos": 0.8520243418797385,
+        "min_area_mm2": 0.0022216854026077004,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3620,
+        "triangles": 7244,
+        "signed_mm3": 900.9169216995807,
+        "closed": true,
+        "min_cos": 0.8940879240249325,
+        "min_area_mm2": 0.0004996000860714589,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 7.771561172376096e-15,
+        "center_mm": 7.047690387594546e-12
+      }
+    },
+    {
+      "name": "medium",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        6.35,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 0,
+      "reverse": true,
+      "24": {
+        "vertices": 1989,
+        "triangles": 3982,
+        "signed_mm3": 900.787108405847,
+        "closed": true,
+        "min_cos": 0.8520243418797385,
+        "min_area_mm2": 0.0022216854026077004,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3620,
+        "triangles": 7244,
+        "signed_mm3": 900.9169216995807,
+        "closed": true,
+        "min_cos": 0.8940879240249325,
+        "min_area_mm2": 0.0004996000860714589,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 7.771561172376096e-15,
+        "center_mm": 7.047650147985618e-12
+      }
+    },
+    {
+      "name": "medium",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        6.35,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 1,
+      "reverse": false,
+      "24": {
+        "vertices": 1989,
+        "triangles": 3982,
+        "signed_mm3": 896.0067353022351,
+        "closed": true,
+        "min_cos": 0.9365176829991921,
+        "min_area_mm2": 0.0022216854026077004,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3620,
+        "triangles": 7244,
+        "signed_mm3": 896.1553836840458,
+        "closed": true,
+        "min_cos": 0.7643367402233975,
+        "min_area_mm2": 0.0004996000860714589,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.220446049250313e-16,
+        "center_mm": 6.87635969528554e-14
+      }
+    },
+    {
+      "name": "medium",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        6.35,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 1,
+      "reverse": true,
+      "24": {
+        "vertices": 1989,
+        "triangles": 3982,
+        "signed_mm3": 896.0067353022351,
+        "closed": true,
+        "min_cos": 0.9365176829991921,
+        "min_area_mm2": 0.0022216854026077004,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3620,
+        "triangles": 7244,
+        "signed_mm3": 896.1553836840458,
+        "closed": true,
+        "min_cos": 0.7643367402233975,
+        "min_area_mm2": 0.0004996000860714589,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 0.0,
+        "center_mm": 6.532792279910386e-14
+      }
+    },
+    {
+      "name": "wide",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        6.95,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 0,
+      "reverse": false,
+      "24": {
+        "vertices": 1989,
+        "triangles": 3982,
+        "signed_mm3": 900.9291668286365,
+        "closed": true,
+        "min_cos": 0.8509631637521582,
+        "min_area_mm2": 0.002385513494172132,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3607,
+        "triangles": 7218,
+        "signed_mm3": 901.0658657195813,
+        "closed": true,
+        "min_cos": 0.8940879240249325,
+        "min_area_mm2": 0.0004996000860714589,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 8.659739592076221e-15,
+        "center_mm": 7.213265288773424e-12
+      }
+    },
+    {
+      "name": "wide",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        6.95,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 0,
+      "reverse": true,
+      "24": {
+        "vertices": 1989,
+        "triangles": 3982,
+        "signed_mm3": 900.9291668286365,
+        "closed": true,
+        "min_cos": 0.8509631637521582,
+        "min_area_mm2": 0.002385513494172132,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3607,
+        "triangles": 7218,
+        "signed_mm3": 901.0658657195813,
+        "closed": true,
+        "min_cos": 0.8940879240249325,
+        "min_area_mm2": 0.0004996000860714589,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 8.215650382226158e-15,
+        "center_mm": 7.212557678529163e-12
+      }
+    },
+    {
+      "name": "wide",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        6.95,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 1,
+      "reverse": false,
+      "24": {
+        "vertices": 1989,
+        "triangles": 3982,
+        "signed_mm3": 896.1345464121888,
+        "closed": true,
+        "min_cos": 0.8613706231475714,
+        "min_area_mm2": 0.0022736978214703404,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3607,
+        "triangles": 7218,
+        "signed_mm3": 896.2677507607292,
+        "closed": true,
+        "min_cos": 0.9096167172640144,
+        "min_area_mm2": 0.0004996000860714589,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.9984014443252818e-15,
+        "center_mm": 1.092459456231154e-13
+      }
+    },
+    {
+      "name": "wide",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        5.0,
+        1.5,
+        6.95,
+        5.0,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 1,
+      "reverse": true,
+      "24": {
+        "vertices": 1989,
+        "triangles": 3982,
+        "signed_mm3": 896.1345464121888,
+        "closed": true,
+        "min_cos": 0.8613706231475714,
+        "min_area_mm2": 0.0022736978214703404,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3607,
+        "triangles": 7218,
+        "signed_mm3": 896.2677507607295,
+        "closed": true,
+        "min_cos": 0.9096167172640144,
+        "min_area_mm2": 0.0004996000860714589,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.9984014443252818e-15,
+        "center_mm": 1.1280914911045718e-13
+      }
+    },
+    {
+      "name": "vertical",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        6.0,
+        2.5,
+        1.5,
+        6.0,
+        7.25,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 0,
+      "reverse": false,
+      "24": {
+        "vertices": 1994,
+        "triangles": 3992,
+        "signed_mm3": 902.1711379311149,
+        "closed": true,
+        "min_cos": 0.8221906192230396,
+        "min_area_mm2": 0.0021763519225884154,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3607,
+        "triangles": 7218,
+        "signed_mm3": 902.3082955780927,
+        "closed": true,
+        "min_cos": 0.8811844329007756,
+        "min_area_mm2": 0.0004996000860714589,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 9.103828801926284e-15,
+        "center_mm": 3.360358464590503e-12
+      }
+    },
+    {
+      "name": "vertical",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        6.0,
+        2.5,
+        1.5,
+        6.0,
+        7.25,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 0,
+      "reverse": true,
+      "24": {
+        "vertices": 1994,
+        "triangles": 3992,
+        "signed_mm3": 902.171137931115,
+        "closed": true,
+        "min_cos": 0.8221906192230396,
+        "min_area_mm2": 0.0021763519225884154,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3607,
+        "triangles": 7218,
+        "signed_mm3": 902.3082955780927,
+        "closed": true,
+        "min_cos": 0.8811844329007756,
+        "min_area_mm2": 0.0004996000860714589,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 9.325873406851315e-15,
+        "center_mm": 3.359663517971128e-12
+      }
+    },
+    {
+      "name": "vertical",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        6.0,
+        2.5,
+        1.5,
+        6.0,
+        7.25,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 1,
+      "reverse": false,
+      "24": {
+        "vertices": 1994,
+        "triangles": 3992,
+        "signed_mm3": 897.1393501742727,
+        "closed": true,
+        "min_cos": 0.9316716773042591,
+        "min_area_mm2": 0.0017323940791075867,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3607,
+        "triangles": 7218,
+        "signed_mm3": 897.2622689677737,
+        "closed": true,
+        "min_cos": 0.9299139284638608,
+        "min_area_mm2": 0.0004996000860714589,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.884981308350689e-15,
+        "center_mm": 1.6681232139217845e-12
+      }
+    },
+    {
+      "name": "vertical",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        6.0,
+        2.5,
+        1.5,
+        6.0,
+        7.25,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 1,
+      "reverse": true,
+      "24": {
+        "vertices": 1994,
+        "triangles": 3992,
+        "signed_mm3": 897.1393501742726,
+        "closed": true,
+        "min_cos": 0.9316716773042591,
+        "min_area_mm2": 0.0017323940791075867,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3607,
+        "triangles": 7218,
+        "signed_mm3": 897.2622689677737,
+        "closed": true,
+        "min_cos": 0.9299139284638608,
+        "min_area_mm2": 0.0004996000860714589,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.884981308350689e-15,
+        "center_mm": 1.6681232139217845e-12
+      }
+    },
+    {
+      "name": "diagonal",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        2.5,
+        1.5,
+        6.75,
+        7.5,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 0,
+      "reverse": false,
+      "24": {
+        "vertices": 1982,
+        "triangles": 3968,
+        "signed_mm3": 904.0282500743803,
+        "closed": true,
+        "min_cos": 0.8227293624280695,
+        "min_area_mm2": 0.002012010916007904,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3607,
+        "triangles": 7218,
+        "signed_mm3": 904.1679948535138,
+        "closed": true,
+        "min_cos": 0.8788358270546933,
+        "min_area_mm2": 0.0004996000860714589,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.3988810110276972e-14,
+        "center_mm": 9.938993879820599e-12
+      }
+    },
+    {
+      "name": "diagonal",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        2.5,
+        1.5,
+        6.75,
+        7.5,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 0,
+      "reverse": true,
+      "24": {
+        "vertices": 1982,
+        "triangles": 3968,
+        "signed_mm3": 904.0282500743805,
+        "closed": true,
+        "min_cos": 0.8227293624280695,
+        "min_area_mm2": 0.002012010916007904,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3607,
+        "triangles": 7218,
+        "signed_mm3": 904.1679948535135,
+        "closed": true,
+        "min_cos": 0.8788358270546933,
+        "min_area_mm2": 0.0004996000860714589,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.3988810110276972e-14,
+        "center_mm": 9.937626354562749e-12
+      }
+    },
+    {
+      "name": "diagonal",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        2.5,
+        1.5,
+        6.75,
+        7.5,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 1,
+      "reverse": false,
+      "24": {
+        "vertices": 1982,
+        "triangles": 3968,
+        "signed_mm3": 899.2540458628272,
+        "closed": true,
+        "min_cos": 0.9674559200502345,
+        "min_area_mm2": 0.0036872916455709453,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3607,
+        "triangles": 7218,
+        "signed_mm3": 899.4068560691968,
+        "closed": true,
+        "min_cos": 0.9388827507388906,
+        "min_area_mm2": 0.0004996000860714589,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 5.773159728050814e-15,
+        "center_mm": 1.6559681126520007e-12
+      }
+    },
+    {
+      "name": "diagonal",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        2.5,
+        1.5,
+        6.75,
+        7.5,
+        1.25,
+        0.0,
+        0.0
+      ],
+      "disk": 1,
+      "reverse": true,
+      "24": {
+        "vertices": 1982,
+        "triangles": 3968,
+        "signed_mm3": 899.2540458628272,
+        "closed": true,
+        "min_cos": 0.9674559200502345,
+        "min_area_mm2": 0.0036872916455709453,
+        "disagree": 0
+      },
+      "48": {
+        "vertices": 3607,
+        "triangles": 7218,
+        "signed_mm3": 899.4068560691968,
+        "closed": true,
+        "min_cos": 0.9388827507388906,
+        "min_area_mm2": 0.0004996000860714589,
+        "disagree": 0
+      },
+      "valid": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 5.773159728050814e-15,
+        "center_mm": 1.6567194229187396e-12
+      }
+    }
+  ]
+}

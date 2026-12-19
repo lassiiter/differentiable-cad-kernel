@@ -3,7 +3,7 @@
 Resume on `codex/kernel-development` based on `61c2fb0c`. Check the latest
 remote branch, local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.10 matrix](../kernel-targets.md) and the latest results. Keep all
+the [v1.11 matrix](../kernel-targets.md) and the latest results. Keep all
 checkpoints on the dedicated branch until the owner authorizes a merge.
 
 ## Verified work
@@ -80,16 +80,37 @@ checkpoints on the dedicated branch until the owner authorizes a merge.
   with four ignored. Python passed 137 with five CUDA and nvdiffrast
   skips. See [commands](roof-cuts.md#reproduce). Wider-range stress
   found outer boundary disagreements on 10 of 32 cuts.
+- [Round 11](sliding-normals.md), kernel `b19a6ea9`, protocol `ca9768c4`.
+  The analytical normal pullback now transposes the projection once
+  per corner. Combined reverse times improved by 12.0–54.5× against
+  `6275a6d6` across the four measured workloads. All 20 regression
+  and 16 new confirmation shapes passed. All [36 reports](sliding-normals/regressions.json)
+  matched, including the wider-range failures. Rust passed 1,141 with
+  four ignored. Python passed 137 with five CUDA skips. Treat all
+  published shapes as regression cases.
 
 ## Next milestone
 
-Reduce the cost of the split normal reverse pass for sliding samples.
-The [cost table](roof-cuts.md#cost-of-the-motion-repair) records about
-160 ms per square and 3.9 seconds per circular trim at 48 segments.
-Use the [protocol](../kernel-targets.md#sliding-normal-performance-protocol)
-frozen in `ca9768c4`. Transpose the projection through the reciprocal
-tangent frame, compare to forward motion of rational knots, weights
-and poles and rerun the 35 earlier reports. Keep all motion gates
-and the new confirmation seed. Next examine [steep outer boundaries](roof-cuts.md#wider-shape-range).
-General curved Booleans, joined patches, multi-parameter recovery,
-deep histories, GPU checks and external parity remain open.
+Fix the [outer boundary disagreements](roof-cuts.md#wider-shape-range)
+on steep graph stock with through cuts. Use the
+[outer edge protocol](../kernel-targets.md#outer-edges-on-trimmed-spline-faces).
+First reproduce with
+`python scripts/probe_bicubic_boundary.py target/steep.json --cuts`.
+Stock IDs 8, 9, 11, 12 and 14 fail for both tools at 24, 48 and 96
+segments. Preserve these cases. Freeze the new executable criteria
+before changing the construction and reserve seed 653117 until the
+candidate is committed.
+
+1. Audit `opening.rs`, `trim_ring.rs`, `edge_samples.rs` and `frozen.rs`
+   in `vcad-kernel-tessellate`. The long fan triangles remain when
+   adding a hole clears the intact patch grid flag. Use dedicated
+   recognition for trimmed sides. Preserve synchronized edge positions
+   on both incident faces, the circular ray recipes and differentiable
+   motion. Check the ordinary and frozen tessellators.
+2. Recheck all 36 through cuts, the 35 earlier results, accuracy,
+   performance and refusal behavior. Preserve the original failed
+   boundary report separately. Rust and Python validation commands
+   are in the [latest study](sliding-normals.md#reproduce).
+3. Later priorities include general curved Booleans, joined patches,
+   multi-parameter recovery and deep feature histories. CUDA tests,
+   renderer integration and external kernel parity remain unverified.

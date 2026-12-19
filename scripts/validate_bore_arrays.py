@@ -75,9 +75,9 @@ def analytical(stats):
     return stats["local_probe_steps"] == stats["full_fallback_params"] == 0
 
 
-def static(row, p, path):
+def static(row, p, path, *, edit=.1):
     x, order = row["x"], row["order"]
-    for name, increment in (("step", 0.), ("edit", .1)):
+    for name, increment in (("step", 0.), ("edit", edit)):
         y = x.copy()
         y[7+3*order[-1]] += increment
         step = p.export_step(y, path)
@@ -125,7 +125,7 @@ def parameters(order):
     yield from (1, 5+3*len(order), 6+3*len(order))
 
 
-def motion(row, p, n):
+def motion(row, p, n, *, indices=None):
     t = p.initial_theta(dtype=torch.float64, requires_grad=True)
 
     def sample(u):
@@ -141,7 +141,7 @@ def motion(row, p, n):
     gv, = torch.autograd.grad((v*w).sum(), t, retain_graph=True)
     gn, = torch.autograd.grad((m*z).sum(), t)
     row["probes"] = []
-    for i in parameters(row["order"]):
+    for i in parameters(row["order"]) if indices is None else indices:
         velocity = vectors(handle.forward_velocities_bytes(i))
         for h in STEPS:
             q = dict(parameter=i, h=h, ends=[], ok=False)

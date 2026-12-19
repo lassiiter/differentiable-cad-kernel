@@ -3525,6 +3525,20 @@ fn tessellate_planar_face_with_holes(
     // that together form a full circle at the same position).
     merge_overlapping_holes(&mut inner_2d, &mut inner_loops);
 
+    #[cfg(feature = "joined-bore-study")]
+    if inner_2d.len() == 1 && face.inner_loops.len() == 1 {
+        if let Some(mesh) = convex_ring::joined::triangulate(
+            topo, geom, face.inner_loops[0], &outer_2d, &inner_2d[0],
+            &outer_verts, &inner_loops[0], reversed,
+        ) {
+            if let Some(out) = precise {
+                out.extend_from_slice(&outer_verts);
+                out.extend_from_slice(&inner_loops[0]);
+            }
+            return mesh;
+        }
+    }
+
     // A moving hole can change the bridge chosen by earcut. For a
     // verified rounded box use a common sweep of the two convex loops.
     // Both loops retain their original vertex buffers.

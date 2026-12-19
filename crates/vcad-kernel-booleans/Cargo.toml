@@ -13,7 +13,7 @@ repository.workspace = true
 [features]
 default = []
 debug-boolean = []
-joined-bore-study = []
+joined-bore-study = ["vcad-kernel-tessellate/joined-bore-study"]
 
 [dependencies]
 vcad-kernel-math = { workspace = true }

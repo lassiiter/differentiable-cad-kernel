@@ -3,6 +3,9 @@
 //! inside it, and each inner edge sees the outer support point beyond it.
 //! Translations or changes in radii leave this ordering intact.
 
+#[cfg(feature = "joined-bore-study")]
+pub(super) mod joined;
+
 use super::TriangleMesh;
 use vcad_kernel_math::Point3;
 

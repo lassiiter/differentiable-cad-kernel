@@ -10,6 +10,9 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 
+[features]
+joined-bore-study = []
+
 [dependencies]
 earcutr = "0.4"
 rayon = "1.10"

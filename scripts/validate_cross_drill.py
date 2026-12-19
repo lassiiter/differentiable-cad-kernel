@@ -54,7 +54,7 @@ def topology(data):
                 all(sorted(v) == [False, True] for v in uses.values()))
 
 
-def branches(shape, y, r, azimuth=0., *, tilt=0.):
+def branches(shape, y, r, azimuth=0., *, tilt=0., stock=5., center=8.):
     walls = [(f._geomAdaptor().Cylinder().Radius(), f.Edges())
              for f in shape.Faces() if f.geomType() == "CYLINDER"]
     winding = Counter()
@@ -72,12 +72,12 @@ def branches(shape, y, r, azimuth=0., *, tilt=0.):
         if sign == 0 or not np.all(x*sign > 0):
             return dict(ok=False)
         beta = math.radians(tilt)
-        height = (z-8)*math.cos(beta)-x*math.sin(beta)
+        height = (z-center)*math.cos(beta)-x*math.sin(beta)
         angles = np.unwrap(np.arctan2(lateral-y, height))
         winding[sign] += float(abs(np.diff(angles)).sum()/math.tau)
-        errs.extend([float(abs(np.hypot(x, lateral)-5).max()),
+        errs.extend([float(abs(np.hypot(x, lateral)-stock).max()),
                      float(abs(np.hypot(lateral-y, height)-r).max())])
-    expected = set() if abs(y) > 5+r else {-1, 1}
+    expected = set() if abs(y) > stock+r else {-1, 1}
     worst = max(errs, default=0.)
     return dict(turns=dict(winding), max_mm=worst,
                 ok=set(winding) == expected and all(abs(w-1) < 1e-8 for w in winding.values())

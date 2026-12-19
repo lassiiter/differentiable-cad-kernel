@@ -64,6 +64,13 @@ def target(x):
     c, s = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
     assert abs(y)+r < big and (big*abs(s)+r)/c < min(z, 16.-z) and (big+r*abs(s))/c < 10
 
+    return integral(big, r, y, tilt)
+
+
+def integral(big, r, y, tilt):
+    """Remaining volume and slopes after verifying complete overlap."""
+    c, s = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
+
     def chord(t):
         return math.sqrt(big**2-(y+r*math.sin(t))**2)
 

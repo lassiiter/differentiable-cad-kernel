@@ -1898,6 +1898,19 @@ and volume gates including asymmetric end motion. Record any
 failure without changing this sample.
 
 
+At `9473ca04` the narrow stock-end sweep and some seed
+678259 cases produced open meshes. After a boundary-preserving
+triangulation change, retain all previous cases for regression
+and draw a further 16 with `random.Random(684903)`, identical
+ranges and sign schedule. Keep all tolerances. For the small
+margin sweep use both directions at 30° magnitude and 2.5 mm
+offset magnitude. For each of four ends use zero and both signs
+of 0.05, 0.01 and 10⁻³ through 10⁻¹⁰ mm by decade. Require
+every accepted mesh to close with positive volume, compatible
+corner normals and matching STEP. Require the tested contacts,
+negative margins and 10⁻⁹ and 10⁻¹⁰ mm gaps to stay out of the
+complete-ring path.
+
 ### Polygon extrusion and cap closure
 
 Use the [24 development programs](results/polygon-extrusion-baseline.md)

@@ -85,3 +85,70 @@ def test_uniform_cap_diagonal_at_equal_angular_midpoints(tilt, sign):
             frozen = meta.handle.evaluate_frozen_f64_bytes(u.tolist())
             replay = torch.frombuffer(bytearray(frozen), dtype=t.dtype).reshape_as(w)
             torch.testing.assert_close(replay, w, atol=1e-7, rtol=0.)
+
+
+@pytest.mark.parametrize("tilt,sign", [(30., 1), (-30., -1)])
+def test_finite_ends_do_not_move_the_cut_until_contact(tilt, sign):
+    # True extrema from independent 1D section maxima. Both the
+    # lower stock end and the two drill ends are inside the old
+    # independent-radius bound, with a positive 0.05 mm margin.
+    z_limit, tool_limit = 4.290485398952377, 6.163658128758524
+    m = dc.Model()
+    z = m.param("height", z_limit+.05)
+    start = m.param("start", tool_limit+.05)
+    finish = m.param("finish", tool_limit+.05)
+    bar = m.cylinder(5., 16., segments=48)
+    tool = m.cylinder(1.5, start+finish, segments=48).translate(0., 0., -start)
+    tool = tool.rotate(0., sign*90.-tilt, 19.).translate(0., 2.5, z)
+    p = m.compile(bar-tool)
+    t = p.initial_theta(dtype=torch.float64)
+    v, f, n, _, _, meta = p.forward_with_normals(
+        t, circle_segments=48, height_segments=1, mesh_dtype=t.dtype, retain_handle=True)
+    handle = meta.handle
+    assert b"B_SPLINE_CURVE_WITH_KNOTS" in handle.export_step_bytes()
+    assert handle.all_analytic()
+    grad, = torch.autograd.grad(v.square().sum()+n.sum(), t)
+    assert grad[1:].abs().max() < 1e-8
+    for i in (1, 2):
+        speed = torch.frombuffer(bytearray(handle.forward_velocities_bytes(i)), dtype=t.dtype)
+        assert speed.abs().max() < 1e-9
+        u = t.detach().clone()
+        u[i] -= .04
+        w, g, *_ = p.forward_with_normals(u, circle_segments=48, height_segments=1, mesh_dtype=t.dtype)
+        torch.testing.assert_close(w, v, atol=1e-8, rtol=0.)
+        assert torch.equal(g, f)
+    for i in range(3):
+        u = t.detach().clone()
+        u[i] -= .06
+        with pytest.raises(dc.CadBuildError, match="uncertified surface-surface intersection"):
+            p.capture(u, circle_segments=48, height_segments=1)
+        with pytest.raises(dc.DcadError):
+            handle.evaluate_frozen_f64_bytes(u.tolist())
+        with pytest.raises(dc.DcadError):
+            handle.evaluate_frozen_normals_f64_bytes(u.tolist())
+
+
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize("gap", [.001, 1e-6])
+def test_cap_near_drill_preserves_shared_edges(sign, gap):
+    m = dc.Model()
+    extent = 4.290485398952377
+    z = m.param("height", extent+gap if sign > 0 else 16.-extent-gap)
+    bar = m.cylinder(5., 16., segments=48)
+    tool = m.cylinder(1.5, 20., segments=48).translate(0., 0., -10.)
+    tool = tool.rotate(0., sign*60., 19.).translate(0., sign*2.5, z)
+    p = m.compile((bar-tool).rotate(13., 0., 0.).translate(-2., 0., 0.))
+    t = p.initial_theta(dtype=torch.float64)
+    v, f, normals, attr, _, meta = p.forward_with_normals(
+        t, circle_segments=48, height_segments=1, mesh_dtype=t.dtype, retain_handle=True)
+    assert len(v) == meta.signature.vertices == 494
+    directed = torch.cat([f[:, [i, (i+1) % 3]] for i in range(3)]).long()
+    ids = directed[:, 0]*len(v)+directed[:, 1]
+    opposite = directed[:, 1]*len(v)+directed[:, 0]
+    assert len(ids.unique()) == len(ids)
+    assert torch.equal(ids.sort().values, opposite.sort().values)
+    a, b, c = v[f.long()].unbind(1)
+    area = torch.cross(b-a, c-a, dim=1)
+    assert ((area[:, None]*normals[attr.long()]).sum(-1) > 0.).all()
+    rate, = torch.autograd.grad((a*area).sum()/6, t)
+    assert rate.isfinite().all()

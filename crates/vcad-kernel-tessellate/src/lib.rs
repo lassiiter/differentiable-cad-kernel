@@ -6247,7 +6247,60 @@ fn tessellate_ruled_two_chain(
     }
     let _ = grid;
     // Rounding-level areas of either sign are collinear runs, not folds.
-    if most_positive.min(-most_negative) > 1e-9 * most_positive.max(-most_negative) {
+    // A steep rim close to a flat cap may hide the preferred
+    // diagonal. Keep both boundary chains verbatim. For each rim
+    // segment find the rightmost visible cap station from which the
+    // remaining segments can still be triangulated in order.
+    let folded = most_positive.min(-most_negative) > 1e-9 * most_positive.max(-most_negative);
+    if folded && graded.is_none() && ordering.is_some() {
+        let (trim, it, ic) = if cap_first {
+            (&chain_b, &ib, &ia)
+        } else {
+            (&chain_a, &ia, &ib)
+        };
+        let side = (trim[0].1 - cap[0].1).signum();
+        if !trim.iter().all(|p| (p.1 - cap[0].1) * side > 0.) {
+            return None;
+        }
+        let visible = |i: usize, j: usize| {
+            if signed_area(trim[i], trim[i + 1], cap[j]) * side >= 0. {
+                return false;
+            }
+            let [a, b, c] = [it[i], it[i + 1], ic[j]].map(|k| points[k as usize]);
+            let normal = (b - a).cross(c - a) * -side;
+            [a, b, c].iter().all(|p| normal.dot(radial_normal(p)) > 0.)
+        };
+        let mut limit = vec![0; trim.len() - 1];
+        let mut j = cap.len() - 1;
+        for i in (0..limit.len()).rev() {
+            while !visible(i, j) {
+                j = j.checked_sub(1)?;
+            }
+            limit[i] = j;
+        }
+        // Keep the preferred ordering wherever feasible. There is
+        // always a visible choice at limit[i] by construction.
+        mesh.indices.clear();
+        let mut j = 0;
+        for (i, last) in limit.into_iter().enumerate() {
+            let prefer_cap = |j| {
+                if cap_first {
+                    advance_first(j, i)
+                } else {
+                    !advance_first(i, j)
+                }
+            };
+            while j < last && (prefer_cap(j) || !visible(i, j)) {
+                mesh.indices.extend([ic[j], ic[j + 1], it[i]]);
+                j += 1;
+            }
+            mesh.indices.extend([it[i], ic[j], it[i + 1]]);
+        }
+        while j + 1 < ic.len() {
+            mesh.indices.extend([ic[j], ic[j + 1], *it.last()?]);
+            j += 1;
+        }
+    } else if folded {
         return None;
     }
 

@@ -600,3 +600,16 @@ def test_facing_rims_keep_correspondence_across_tiny_edits(y, other, count):
         assert start.same_mesh_layout(fresh)
         torch.testing.assert_close(vectors(start.evaluate_frozen_f64_bytes(u.tolist())),
                                    vectors(fresh.vertices_f64_bytes()), atol=1e-7, rtol=0.)
+
+
+def test_aligned_rims_keep_outer_strip_at_nearly_equal_diagonal_lengths():
+    m = dc.Model()
+    stock = m.bicubic_block(12., 10., 8., [2.]*4)
+    x = m.param("x", 6.000136258413812)
+    for a, b in [(3., 3.), (9., 7.), (x, 3.)]:
+        stock = stock.difference(m.cylinder(1.5, 30.).translate(a, b, -5.))
+    p = m.compile(stock)
+    t = p.initial_theta(dtype=torch.float64, requires_grad=False)
+    start = p.capture(t, circle_segments=48)
+    for h in (-5e-6, 5e-6):
+        assert start.same_mesh_layout(p.capture(t+h, circle_segments=48))

@@ -92,11 +92,32 @@ pub(super) fn outer_band(
 /// advances exactly one row, so a monotone path uses every boundary
 /// interval once. Minimize the sum of squared bridge lengths among
 /// paths with positive chart area both before and after f32 storage.
-/// Only ordinary meshes can change their connectivity this way.
+/// Use this metric for unconstrained rows.
 pub(super) fn bridge(
     points: &[Point3],
     outer: &[usize],
     inner: &[usize],
+) -> Option<Vec<[usize; 3]>> {
+    bridge_by(points, outer, inner, |i, j| {
+        (points[outer[i]] - points[inner[j]]).norm_squared()
+    })
+}
+
+/// Match fractions along ordered rows. Use the numerator of the
+/// difference so equal costs stay equal during edits. Keep the same
+/// signed area constraints as the minimum-length path.
+fn ordered_bridge(points: &[Point3], outer: &[usize], inner: &[usize]) -> Option<Vec<[usize; 3]>> {
+    bridge_by(points, outer, inner, |i, j| {
+        let offset = (i * (inner.len() - 1)).abs_diff(j * (outer.len() - 1)) as f64;
+        offset * offset
+    })
+}
+
+fn bridge_by(
+    points: &[Point3],
+    outer: &[usize],
+    inner: &[usize],
+    weight: impl Fn(usize, usize) -> f64,
 ) -> Option<Vec<[usize; 3]>> {
     let axis = (points[1] - points[0]).cross(points[3] - points[0]);
     let rounded = |i: usize| {
@@ -130,7 +151,7 @@ pub(super) fn bridge(
                 f64::INFINITY
             };
             step[i * inner.len() + j] = x <= y;
-            cost[j] = x.min(y) + (points[a] - points[b]).norm_squared();
+            cost[j] = x.min(y) + weight(i, j);
         }
     }
     let (mut i, mut j) = (outer.len() - 1, inner.len() - 1);
@@ -755,12 +776,16 @@ pub(super) fn opening_grid(
                     let l = row.iter().position(missing)?;
                     let r = row.iter().rposition(missing)? + 1;
                     let (a, b) = (m / 2 - m / 4, m / 2 + m / 4);
-                    let mut tails = bridge(&points, &row[..l], &rim[..=a])?;
-                    tails.extend(bridge(&points, &row[r..], &rim[b..])?);
+                    let mut tails = ordered_bridge(&points, &row[..l], &rim[..=a])?;
+                    tails.extend(ordered_bridge(&points, &row[r..], &rim[b..])?);
                     facing[h].push(row[l - 1]);
                     facing[h].extend_from_slice(&rim[a..=b]);
                     facing[h].push(row[r]);
                     tails
+                } else if web.is_some() {
+                    // Exterior strips of the same pair also have a fixed
+                    // order, even when opposite diagonals tie in length.
+                    ordered_bridge(&points, &row, &rim)?
                 } else {
                     bridge(&points, &row, &rim)?
                 };

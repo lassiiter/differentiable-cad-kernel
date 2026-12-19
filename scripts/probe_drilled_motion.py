@@ -11,7 +11,7 @@ import dcad._dcad
 from validate_bore_arrays import motion
 
 
-def part(scope, x):
+def part(scope, x, shift=None):
     m = dc.Model()
     sx, sy, sz, r, b, u, v, pitch, yaw = [m.param(f"x{i}", z) for i, z in enumerate(x)]
     stock = m.cube(sx, sy, sz)
@@ -23,6 +23,8 @@ def part(scope, x):
         stock = stock.fillet(r)
     tool = m.cylinder(b, sz+2., segments=48).translate(u, v, -1.)
     result = stock.difference(tool).rotate(pitch, 0., 0.).rotate(0., 0., yaw)
+    if shift is not None:
+        result = result.translate(*shift)
     return m.compile(result)
 
 

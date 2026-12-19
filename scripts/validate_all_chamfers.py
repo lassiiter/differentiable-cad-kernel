@@ -43,7 +43,7 @@ def inputs(mode, reserved):
                 yield dict(id=j, x=x, refuse=refuse, method=method, segments=n)
 
 
-def cost(r, p):
+def cost(r, p, *, details=False):
     x = r["x"]
     y = x.copy()
     y[3] -= 1e-6
@@ -55,6 +55,8 @@ def cost(r, p):
             start = perf_counter_ns()
             h = p.capture(x, circle_segments=48)
             q["capture_ms"] = (perf_counter_ns()-start)/1e6
+            if details:
+                q.update(build_ms=h.build_ms, plan_ms=h.capture_ms, vertices=h.num_vertices, triangles=h.num_triangles)
             rng = np.random.default_rng(473)
             w, z = [rng.standard_normal(len(b)//8).tobytes() for b in
                     (h.vertices_f64_bytes(), h.corner_normals_f64_bytes())]

@@ -1,0 +1,263 @@
+{
+  "native_revision": "c25635043890b46f0ca7ff4d34ec13269c90482f",
+  "extension": "python/dcad/_dcad.abi3.so",
+  "sha256": "6ae2b64d7d684d12e630bac7008f5a5d2ef9e2c9f4cf2e1364bd2f8d6cf24c11",
+  "rechecks": {
+    "planes": {
+      "source": "../torus-difference/recheck-planes.json",
+      "source_sha256": "6bb7df5431f1708d9daf879896b112c0ae34d93bc307f3719996393e7dfd721d",
+      "after_sha256": "58197bb0ad72cc208a976a9674db153a21fc8e30b51300c73df90014d4eb5590",
+      "header": {
+        "revision": "c25635043890b46f0ca7ff4d34ec13269c90482f",
+        "extension_sha256": "6ae2b64d7d684d12e630bac7008f5a5d2ef9e2c9f4cf2e1364bd2f8d6cf24c11"
+      }
+    },
+    "edits": {
+      "source": "../torus-difference/recheck-edits.json",
+      "source_sha256": "3c4004adafaa09b024d80a46fecdeac58edc65fb13635011faabeb442a752ef5",
+      "after_sha256": "c310a4ae18045c3b36a3459ea3e29cf8f312cae5cc3ebde27d278b349765ceab",
+      "header": {
+        "revision": "c25635043890b46f0ca7ff4d34ec13269c90482f",
+        "sha256": "6ae2b64d7d684d12e630bac7008f5a5d2ef9e2c9f4cf2e1364bd2f8d6cf24c11"
+      }
+    },
+    "stress": {
+      "source": "../torus-difference/stress-after.json",
+      "source_sha256": "37c341d476a0bd8a88d379c3fddd8a3b5494a206710cfb011432b2fb432191c8",
+      "after_sha256": "d6c61b989bf732ce59259baf41303ed1d3fa34d836b88016d6627a7423a67d96",
+      "header": {
+        "revision": "c25635043890b46f0ca7ff4d34ec13269c90482f",
+        "sha256": "6ae2b64d7d684d12e630bac7008f5a5d2ef9e2c9f4cf2e1364bd2f8d6cf24c11"
+      }
+    },
+    "dev-intersection": {
+      "source": "../torus-difference/recheck-dev-intersection.json",
+      "source_sha256": "d54d75759aa022b23a06a6d26393e1aec6408524b70f4e7d215beb6ae4fb74c5",
+      "after_sha256": "60527aa0e1ff6ddc630163c2d7c3ad58d195968f35fadf9dca8afb26301845a8",
+      "header": {
+        "revision": "c25635043890b46f0ca7ff4d34ec13269c90482f",
+        "sha256": "6ae2b64d7d684d12e630bac7008f5a5d2ef9e2c9f4cf2e1364bd2f8d6cf24c11",
+        "peak_rss_kib": 693408
+      },
+      "forward_ms": [
+        0.7782319999023457,
+        0.8009160001165583,
+        0.767285000620177,
+        0.854726999932609,
+        0.8395950007979991,
+        0.86861899944779,
+        0.9187340001517441,
+        0.7179710000855266,
+        0.8562689999962458,
+        0.8901500004867557,
+        0.8519930006514187,
+        0.7810970000718953,
+        0.7229290004033828,
+        0.9191939998345333,
+        0.8960590002971003,
+        1.1415890003263485,
+        1.2847340003645513,
+        0.8598849999543745,
+        0.8994139998321771,
+        0.9143770002992824
+      ]
+    },
+    "held-intersection": {
+      "source": "../torus-difference/recheck-held-intersection.json",
+      "source_sha256": "3ca89e37398d02d9afd437a3e8f9608012a9cd0e1d7790b72ed8fd0e5c594430",
+      "after_sha256": "4cf4a9919cae8827b9f3c1c06de453347430ba8f717adfb8045316775e942d08",
+      "header": {
+        "revision": "c25635043890b46f0ca7ff4d34ec13269c90482f",
+        "sha256": "6ae2b64d7d684d12e630bac7008f5a5d2ef9e2c9f4cf2e1364bd2f8d6cf24c11",
+        "peak_rss_kib": 692412
+      },
+      "forward_ms": [
+        0.8765399998083012,
+        0.9346180004285998,
+        0.9103010006583645,
+        0.7331140004680492,
+        0.7433800001308555,
+        0.7453719999830355,
+        0.7526030003646156,
+        0.7511009998779627,
+        0.744521999877179,
+        0.8231490000980557,
+        0.8237900001404341,
+        0.8182530000340194,
+        0.7509219994972227,
+        0.87059199995565,
+        0.8789249995970749,
+        0.7230999999592314,
+        0.8746189996600151,
+        0.797722000243084,
+        0.7299500002773129,
+        0.7198349994723685,
+        0.7122139995772159,
+        0.7139760000427486,
+        0.762140000006184,
+        0.7150980000005802,
+        0.8685990005687927,
+        0.7061639998937608,
+        0.7863450000513694,
+        0.8941579999373062,
+        0.7361299994954607,
+        0.7462659996235743,
+        0.7319229998756782,
+        1.0047750001831446,
+        0.8747470001253532,
+        0.7237900008476572,
+        0.754987000618712,
+        0.750289999814413,
+        0.7826290002412861,
+        0.7287080006790347,
+        0.7162179999795626,
+        0.7317210001929197,
+        1.133437000135018,
+        0.9344469999632565,
+        0.7673850004721317,
+        0.7594329999847105,
+        0.8921139997255523,
+        0.8443010001428775,
+        0.7220369998321985,
+        0.8713420002095518
+      ]
+    },
+    "dev-grad": {
+      "source": "../torus-difference/recheck-dev-grad.json",
+      "source_sha256": "a8229c2dd825a681e1cc29619042c190e556c8052b0f3fcae727f517891e1748",
+      "after_sha256": "411f6e265740dd68650a2c58fc8930c5ebb6032bd302433495bdd2a28b2824b1",
+      "header": {
+        "revision": "c25635043890b46f0ca7ff4d34ec13269c90482f",
+        "sha256": "6ae2b64d7d684d12e630bac7008f5a5d2ef9e2c9f4cf2e1364bd2f8d6cf24c11"
+      }
+    },
+    "held-grad": {
+      "source": "../torus-difference/recheck-held-grad.json",
+      "source_sha256": "cf91f60c95929b3451e5f32e4a9f4539cbefc4b111bf0d0bd570fefce681cec7",
+      "after_sha256": "e6a992f6afe2bab3fd581125df2c8f1569e622eddae2ca1dc887f3b9808e17ac",
+      "header": {
+        "revision": "d1ba157a9b59954da244680e089eed6ba360b7bc",
+        "sha256": "6ae2b64d7d684d12e630bac7008f5a5d2ef9e2c9f4cf2e1364bd2f8d6cf24c11"
+      }
+    },
+    "dev-difference": {
+      "source": "../torus-difference/dev.json",
+      "source_sha256": "1be11cf6e5c238ee5446b0f94d02dcc6ec5b2bd11303d9a82fec8d7b825e8133",
+      "after_sha256": "30bf577b4a67d63acf22402321146d698699d4e05d4bae569c32b509377b9807",
+      "header": {
+        "revision": "c25635043890b46f0ca7ff4d34ec13269c90482f",
+        "sha256": "6ae2b64d7d684d12e630bac7008f5a5d2ef9e2c9f4cf2e1364bd2f8d6cf24c11",
+        "peak_rss_kib": 700772
+      },
+      "forward_ms": [
+        0.8785130003161612,
+        0.7454830001734081,
+        0.9565910004312173,
+        0.8761789995332947,
+        0.7555279998996411,
+        0.8955989997048164,
+        0.7181119999586372,
+        0.8864849996825797,
+        0.9124440002779011,
+        0.8993239998744684,
+        0.7247209996421589,
+        0.7281070002136403,
+        0.8503899998686393,
+        0.7380110000667628,
+        0.7351070007644012,
+        0.7614570004079724,
+        0.744762000067567,
+        0.7804449996910989,
+        0.9824199996728566,
+        0.7229399998323061
+      ]
+    },
+    "held-difference": {
+      "source": "../torus-difference/held.json",
+      "source_sha256": "fd184e7d08e85d372a2e3fc68e079aad05744feae680166638b83065f9a2d5c2",
+      "after_sha256": "d3dfb5f260e0269df98ac39af27c3a9b7bc51f6103f382cb91e1b714ef92aa8c",
+      "header": {
+        "revision": "d1ba157a9b59954da244680e089eed6ba360b7bc",
+        "sha256": "6ae2b64d7d684d12e630bac7008f5a5d2ef9e2c9f4cf2e1364bd2f8d6cf24c11",
+        "peak_rss_kib": 701548
+      },
+      "forward_ms": [
+        0.8643010005471297,
+        0.8574610001232941,
+        0.8829499993225909,
+        0.8858639994286932,
+        0.726934999875084,
+        0.7280460004039924,
+        0.7759589998386218,
+        0.8847229992170469,
+        0.9768520003490266,
+        0.812843999483448,
+        0.8776509994277149,
+        1.1242930004300433,
+        0.7302999993044068,
+        0.9564609999870299,
+        0.8277659999293974,
+        0.8745979994273512,
+        0.8877969994500745,
+        0.8596549996582326,
+        0.927586999750929,
+        0.9009570003399858,
+        0.9026300003824872,
+        0.8794949999355595,
+        0.8124329997372115,
+        0.7163279997257632,
+        0.8697699995536823,
+        0.8081469995886437,
+        0.8442609996563988,
+        0.8443010001428775,
+        0.7448719998137676,
+        0.9108820004257723,
+        0.9321939996880246,
+        0.8895400005712872,
+        0.9094200004255981,
+        0.8844620006129844,
+        0.8756580000408576,
+        0.9400259996255045,
+        0.8775509995757602,
+        0.920806999602064,
+        0.8854629995767027,
+        0.872564000019338,
+        0.905143000636599,
+        0.960235999627912,
+        0.9384940003656084,
+        0.8586439998907736,
+        0.8643519995530369,
+        0.8514119999745162,
+        0.8688690004419186,
+        0.7405650003420305
+      ]
+    },
+    "revolved": {
+      "source": "../revolved-c3ef2c0d.json",
+      "source_sha256": "8dc1d336515d647b1b9862b83081427315e6a4c2bcff2875d0d28df32a4672d1",
+      "after_sha256": "7532fca90fe4e3b38688869a6f81d56ed112de5d0fced293235ed25e06283be2",
+      "header": {
+        "extension_sha256": "6ae2b64d7d684d12e630bac7008f5a5d2ef9e2c9f4cf2e1364bd2f8d6cf24c11"
+      }
+    }
+  },
+  "rust": {
+    "passed": 1126,
+    "failed": 0,
+    "ignored": 4
+  },
+  "ignored": [
+    "tests::diag_porkchop_boundary_edges",
+    "tests::diag_porkchop_fillet_trace",
+    "occt_void_reference_files",
+    "flywheel_hits_target_inertia_with_less_mass"
+  ],
+  "python": "92 passed, 5 skipped in 20.35s",
+  "skipped": [
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required"
+  ]
+}

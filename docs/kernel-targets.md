@@ -1,10 +1,12 @@
-# Kernel development targets v1.1
+# Kernel development targets v1.2
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
 engineering gates for the first development rounds. They do not establish
 overall parity. Expand the matrix before judging general-purpose coverage.
-The [v1 matrix](https://github.com/lassiiter/differentiable-cad-kernel/blob/73112fc6/docs/kernel-targets.md) remains available. Version 1.1 adds complementary trims and near-tangency checks.
+The [v1 matrix](https://github.com/lassiiter/differentiable-cad-kernel/blob/73112fc6/docs/kernel-targets.md) remains available. [Version 1.1](https://github.com/lassiiter/differentiable-cad-kernel/blob/20604be8/docs/kernel-targets.md)
+added complementary trims and near-tangency checks. Version 1.2 adds the
+coaxial cylinder intersection and a calibrated inverse problem.
 
 ## What counts as success
 
@@ -19,11 +21,13 @@ establish solid validity, shape fidelity or gradient correctness.
 | Solid construction | Start with an axial half-space intersection of a ring torus. Require one valid solid after STEP import, a closed oriented mesh and two correct circular cap boundaries. Check volume within 1e-6 relative and center within 1e-5 mm times scale. | [Axial sections](results/axial-torus.md) compared with the circular segment formula and independent Open CASCADE construction. Expand to union, reverse subtraction, oblique sections and partial trims. |
 | Complementary cuts | Torus minus one axial box face in both tool orientations. Apply the solid limits above and require correct normals and bounds, partition volume error below 1e-6 and derivative −4πR√(r² − h²) along the outward tool normal. | [Subtraction results](results/torus-difference.md). Verify that local finite differences are unnecessary for the tool frame. Keep reverse subtraction separate. |
 | Near tangency | Test both operations on both retained arcs at ten gaps from 1 mm to zero. At 64 columns require mesh volume and height derivative errors below 1% for every accepted case. Count explicit refusals separately. | [Stress results](results/torus-difference.md#near-tangency) include the 2,048-row limit and a derivative step sweep. Expand beyond axial pose and test float32 consumers. |
+| Curved tools | Intersect an intact ring torus with a coaxial cylinder spanning the tube. Apply the solid gates, verify both rims and the cylindrical wall area to 1e-6 relative, and check dV/dC = 4πC√(r²−(C−R)²) at 64 columns to 1%. | [Coaxial study](results/coaxial-torus.md). Keep offset, oblique and short tools outside this domain. |
 | Derivatives | For smooth axial cuts with offset h, require dV/dh = 4πR√(r² − h²) for the retained lower portion. Compare material velocities and reverse products to fresh and frozen differences at two step sizes. Use the existing 1e-6 moving-frame discrepancy gate for unit-scale rigid probes. | Preserve all ten [moving revolutions](results/shallow-cones.md). Track [mesh convergence](results/axial-torus.md) separately from continuous derivative error. Reject stale captures at topology transitions. |
 | Export and simulation | Keep all 30 geometry cases and 42 derivative rows in the [revolution suite](results/kernel-status.md) within their existing limits. Validate edited and fitted STEP solids, plus consumer loading, mass and joint frames for affected simulation formats. | Extend to composed feature histories and assemblies. |
 | Modeling breadth | Record supported domains for extrusions, revolutions, curved Booleans, fillets, chamfers, offset shells, sweeps, lofts and freeform NURBS. Separate exact, sampled and unsupported paths. | Audit the Rust operation, Python entry point, derivative path and export for each family. The historical [fidelity matrix](boolean-fidelity-matrix.md) describes representation and cannot certify correctness. |
 | Robustness | Require zero silent invalid successes across deterministic stress cases and held-out edits. Include tangencies, coincident geometry, near-degeneracy, small features, thin walls, scale and pose changes. | Record first divergence, topology events and reproducible minimized examples. |
 | Cost | On fixed hardware and thread counts, measure build, tessellation, capture, replay and reverse time and peak memory. Use warm-ups and at least five repeated trials. Investigate median regressions above 10% on unchanged workloads before accepting them. | No performance parity claim. Establish budgets for parameter counts 1, 8, 32 and 128 and increasing feature depth. Compare only matched outputs. |
+| Calibrated radius fit | Recover C given exact volume, known R, r and pose. Require absolute error below 1e-4 r, a valid fitted STEP and a valid edit increasing C by 0.05 r. | [One and two resolution comparison](results/coaxial-torus.md#radius-recovery). Extend to noisy measurements and multiple unknown dimensions. |
 | Recovery | Evaluate known dimensions and pose on new mechanical parts, including faithful edits and exports after fitting. | Extend the [controlled recovery experiments](results/occt_inner/README.md). Separate ambiguity and optimization failure from a wrong geometry derivative. |
 
 ## Independent evaluation

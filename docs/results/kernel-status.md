@@ -1,6 +1,7 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
+The [coaxial cylinder study](coaxial-torus.md) checks curved trims and radius recovery from measured volume.
 The [subtraction study](torus-difference.md) adds complementary cuts, near-tangent limits and a comparison of mesh derivatives with analytical velocities.
 The [axial torus evaluation](axial-torus.md) covers construction, moving rims, STEP and held-out checks.
 The [plane and torus evaluation](torus-planes.md) tracks wrong solids, explicit refusals and supported operations separately.

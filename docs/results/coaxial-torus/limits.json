@@ -1,0 +1,406 @@
+{
+  "revision": "c25635043890b46f0ca7ff4d34ec13269c90482f",
+  "sha256": "6ae2b64d7d684d12e630bac7008f5a5d2ef9e2c9f4cf2e1364bd2f8d6cf24c11",
+  "rows": [
+    {
+      "gap": 1.0,
+      "inner": true,
+      "reverse": false,
+      "outcome": "pass",
+      "vertices": 4160,
+      "triangles": 8320,
+      "mesh_rel": 0.001888785403797999,
+      "dc_rel": 0.0019231409222000284,
+      "dc_ref": 87.06236948324245,
+      "dc": 86.89493627770553
+    },
+    {
+      "gap": 1.0,
+      "inner": true,
+      "reverse": true,
+      "outcome": "pass",
+      "vertices": 4160,
+      "triangles": 8320,
+      "mesh_rel": 0.001888785403797999,
+      "dc_rel": 0.0019231409222000284,
+      "dc_ref": 87.06236948324245,
+      "dc": 86.89493627770553
+    },
+    {
+      "gap": 1.0,
+      "inner": false,
+      "reverse": false,
+      "outcome": "pass",
+      "vertices": 4160,
+      "triangles": 8320,
+      "mesh_rel": 0.0021347599520976646,
+      "dc_rel": 0.002741453640371483,
+      "dc_ref": 130.59355422486368,
+      "dc": 130.23553805022487
+    },
+    {
+      "gap": 1.0,
+      "inner": false,
+      "reverse": true,
+      "outcome": "pass",
+      "vertices": 4160,
+      "triangles": 8320,
+      "mesh_rel": 0.0021347599520976646,
+      "dc_rel": 0.002741453640371483,
+      "dc_ref": 130.59355422486368,
+      "dc": 130.23553805022487
+    },
+    {
+      "gap": 0.1,
+      "inner": true,
+      "reverse": false,
+      "outcome": "pass",
+      "vertices": 4160,
+      "triangles": 8320,
+      "mesh_rel": 0.0018521720320302526,
+      "dc_rel": 0.0018541075643218052,
+      "dc_ref": 24.327857393479707,
+      "dc": 24.282750929062715
+    },
+    {
+      "gap": 0.1,
+      "inner": true,
+      "reverse": true,
+      "outcome": "pass",
+      "vertices": 4160,
+      "triangles": 8320,
+      "mesh_rel": 0.0018521720320302526,
+      "dc_rel": 0.0018541075643218052,
+      "dc_ref": 24.327857393479707,
+      "dc": 24.282750929062715
+    },
+    {
+      "gap": 0.1,
+      "inner": false,
+      "reverse": false,
+      "outcome": "pass",
+      "vertices": 8256,
+      "triangles": 16512,
+      "mesh_rel": 0.0018865361934718994,
+      "dc_rel": 0.005567910567081724,
+      "dc_ref": 54.14910194032569,
+      "dc": 53.84760458343417
+    },
+    {
+      "gap": 0.1,
+      "inner": false,
+      "reverse": true,
+      "outcome": "pass",
+      "vertices": 8256,
+      "triangles": 16512,
+      "mesh_rel": 0.0018865361934718994,
+      "dc_rel": 0.005567910567081724,
+      "dc_ref": 54.14910194032569,
+      "dc": 53.84760458343417
+    },
+    {
+      "gap": 0.01,
+      "inner": true,
+      "reverse": false,
+      "outcome": "pass",
+      "vertices": 4160,
+      "triangles": 8320,
+      "mesh_rel": 0.001849627438860968,
+      "dc_rel": 0.00184980923616207,
+      "dc_ref": 7.555492998436441,
+      "dc": 7.541516777704175
+    },
+    {
+      "gap": 0.01,
+      "inner": true,
+      "reverse": true,
+      "outcome": "pass",
+      "vertices": 4160,
+      "triangles": 8320,
+      "mesh_rel": 0.001849627438860968,
+      "dc_rel": 0.00184980923616207,
+      "dc_ref": 7.555492998436441,
+      "dc": 7.541516777704175
+    },
+    {
+      "gap": 0.01,
+      "inner": false,
+      "reverse": false,
+      "outcome": "pass",
+      "vertices": 32832,
+      "triangles": 65664,
+      "mesh_rel": 0.0016280556037787663,
+      "dc_rel": 0.004445218023679476,
+      "dc_ref": 17.545812644209544,
+      "dc": 17.4678176816034
+    },
+    {
+      "gap": 0.01,
+      "inner": false,
+      "reverse": true,
+      "outcome": "pass",
+      "vertices": 32832,
+      "triangles": 65664,
+      "mesh_rel": 0.0016280556037787663,
+      "dc_rel": 0.004445218023679476,
+      "dc_ref": 17.545812644209544,
+      "dc": 17.4678176816034
+    },
+    {
+      "gap": 0.001,
+      "inner": true,
+      "reverse": false,
+      "outcome": "pass",
+      "vertices": 4160,
+      "triangles": 8320,
+      "mesh_rel": 0.0018493826830516813,
+      "dc_rel": 0.0018494007467549922,
+      "dc_ref": 2.384797795222448,
+      "dc": 2.380387348399104
+    },
+    {
+      "gap": 0.001,
+      "inner": true,
+      "reverse": true,
+      "outcome": "pass",
+      "vertices": 4160,
+      "triangles": 8320,
+      "mesh_rel": 0.0018493826830516813,
+      "dc_rel": 0.0018494007467549922,
+      "dc_ref": 2.384797795222448,
+      "dc": 2.380387348399104
+    },
+    {
+      "gap": 0.001,
+      "inner": false,
+      "reverse": false,
+      "outcome": "pass",
+      "vertices": 131136,
+      "triangles": 262272,
+      "mesh_rel": 0.0016071201882916775,
+      "dc_rel": 0.0034655017314688674,
+      "dc_ref": 5.5618792964897095,
+      "dc": 5.5426045941575035
+    },
+    {
+      "gap": 0.001,
+      "inner": false,
+      "reverse": true,
+      "outcome": "pass",
+      "vertices": 131136,
+      "triangles": 262272,
+      "mesh_rel": 0.0016071201882916775,
+      "dc_rel": 0.0034655017314688674,
+      "dc_ref": 5.5618792964897095,
+      "dc": 5.5426045941575035
+    },
+    {
+      "gap": 0.0001,
+      "inner": true,
+      "reverse": false,
+      "outcome": "pass",
+      "vertices": 4160,
+      "triangles": 8320,
+      "mesh_rel": 0.0018493582993568403,
+      "dc_rel": 0.0018493601080616928,
+      "dc_ref": 0.7539979444525471,
+      "dc": 0.7526035307325161
+    },
+    {
+      "gap": 0.0001,
+      "inner": true,
+      "reverse": true,
+      "outcome": "pass",
+      "vertices": 4160,
+      "triangles": 8320,
+      "mesh_rel": 0.0018493582993568403,
+      "dc_rel": 0.0018493601080616928,
+      "dc_ref": 0.7539979444525471,
+      "dc": 0.7526035307325161
+    },
+    {
+      "gap": 0.0001,
+      "inner": false,
+      "reverse": false,
+      "outcome": "refused",
+      "error": "differentiation failed: capture_plan: frozen capture unsupported for face: axial torus too close to tangency for reliable mesh derivatives"
+    },
+    {
+      "gap": 0.0001,
+      "inner": false,
+      "reverse": true,
+      "outcome": "refused",
+      "error": "differentiation failed: capture_plan: frozen capture unsupported for face: axial torus too close to tangency for reliable mesh derivatives"
+    },
+    {
+      "gap": 1e-05,
+      "inner": true,
+      "reverse": false,
+      "outcome": "pass",
+      "vertices": 4160,
+      "triangles": 8320,
+      "mesh_rel": 0.0018493558814828281,
+      "dc_rel": 0.0018493560435854928,
+      "dc_ref": 0.23843061510812097,
+      "dc": 0.23798967200909496
+    },
+    {
+      "gap": 1e-05,
+      "inner": true,
+      "reverse": true,
+      "outcome": "pass",
+      "vertices": 4160,
+      "triangles": 8320,
+      "mesh_rel": 0.0018493558814828281,
+      "dc_rel": 0.0018493560435854928,
+      "dc_ref": 0.23843061510812097,
+      "dc": 0.23798967200909496
+    },
+    {
+      "gap": 1e-05,
+      "inner": false,
+      "reverse": false,
+      "outcome": "refused",
+      "error": "differentiation failed: capture_plan: frozen capture unsupported for face: axial torus too close to tangency for reliable mesh derivatives"
+    },
+    {
+      "gap": 1e-05,
+      "inner": false,
+      "reverse": true,
+      "outcome": "refused",
+      "error": "differentiation failed: capture_plan: frozen capture unsupported for face: axial torus too close to tangency for reliable mesh derivatives"
+    },
+    {
+      "gap": 1e-06,
+      "inner": true,
+      "reverse": false,
+      "outcome": "pass",
+      "vertices": 4160,
+      "triangles": 8320,
+      "mesh_rel": 0.0018493552516329892,
+      "dc_rel": 0.0018493556727359195,
+      "dc_ref": 0.07539823939938409,
+      "dc": 0.07525880123763654
+    },
+    {
+      "gap": 1e-06,
+      "inner": true,
+      "reverse": true,
+      "outcome": "pass",
+      "vertices": 4160,
+      "triangles": 8320,
+      "mesh_rel": 0.0018493552516329892,
+      "dc_rel": 0.0018493556727359195,
+      "dc_ref": 0.07539823939938409,
+      "dc": 0.07525880123763654
+    },
+    {
+      "gap": 1e-06,
+      "inner": false,
+      "reverse": false,
+      "outcome": "refused",
+      "error": "differentiation failed: capture_plan: frozen capture unsupported for face: axial torus too close to tangency for reliable mesh derivatives"
+    },
+    {
+      "gap": 1e-06,
+      "inner": false,
+      "reverse": true,
+      "outcome": "refused",
+      "error": "differentiation failed: capture_plan: frozen capture unsupported for face: axial torus too close to tangency for reliable mesh derivatives"
+    },
+    {
+      "gap": 1e-07,
+      "inner": true,
+      "reverse": false,
+      "outcome": "pass",
+      "vertices": 4160,
+      "triangles": 8320,
+      "mesh_rel": 0.0018493550140373793,
+      "dc_rel": 0.0018493554504781518,
+      "dc_ref": 0.023843012315129558,
+      "dc": 0.023798918110348757
+    },
+    {
+      "gap": 1e-07,
+      "inner": true,
+      "reverse": true,
+      "outcome": "pass",
+      "vertices": 4160,
+      "triangles": 8320,
+      "mesh_rel": 0.0018493550140373793,
+      "dc_rel": 0.0018493554504781518,
+      "dc_ref": 0.023843012315129558,
+      "dc": 0.023798918110348757
+    },
+    {
+      "gap": 1e-07,
+      "inner": false,
+      "reverse": false,
+      "outcome": "refused",
+      "error": "differentiation failed: capture_plan: frozen capture unsupported for face: axial torus too close to tangency for reliable mesh derivatives"
+    },
+    {
+      "gap": 1e-07,
+      "inner": false,
+      "reverse": true,
+      "outcome": "refused",
+      "error": "differentiation failed: capture_plan: frozen capture unsupported for face: axial torus too close to tangency for reliable mesh derivatives"
+    },
+    {
+      "gap": 1e-08,
+      "inner": true,
+      "reverse": false,
+      "outcome": "refused",
+      "error": "CAD build failed: node 8 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Cylinder"
+    },
+    {
+      "gap": 1e-08,
+      "inner": true,
+      "reverse": true,
+      "outcome": "refused",
+      "error": "CAD build failed: node 8 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Cylinder \u00d7 Torus"
+    },
+    {
+      "gap": 1e-08,
+      "inner": false,
+      "reverse": false,
+      "outcome": "refused",
+      "error": "CAD build failed: node 8 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Cylinder"
+    },
+    {
+      "gap": 1e-08,
+      "inner": false,
+      "reverse": true,
+      "outcome": "refused",
+      "error": "CAD build failed: node 8 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Cylinder \u00d7 Torus"
+    },
+    {
+      "gap": 0.0,
+      "inner": true,
+      "reverse": false,
+      "outcome": "refused",
+      "error": "CAD build failed: node 8 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Cylinder"
+    },
+    {
+      "gap": 0.0,
+      "inner": true,
+      "reverse": true,
+      "outcome": "refused",
+      "error": "CAD build failed: node 8 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Cylinder \u00d7 Torus"
+    },
+    {
+      "gap": 0.0,
+      "inner": false,
+      "reverse": false,
+      "outcome": "refused",
+      "error": "CAD build failed: node 8 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Torus \u00d7 Cylinder"
+    },
+    {
+      "gap": 0.0,
+      "inner": false,
+      "reverse": true,
+      "outcome": "refused",
+      "error": "CAD build failed: node 8 boolean Intersection: boolean operation failed: uncertified surface-surface intersection for Cylinder \u00d7 Torus"
+    }
+  ]
+}

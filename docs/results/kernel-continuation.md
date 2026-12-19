@@ -1,51 +1,49 @@
 # Kernel development checkpoint
 
 Resume on `codex/kernel-development` based on `61c2fb0c`. Check the latest
-remote branch, local diff and installed extension before editing.
-Read [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md) and
-the [v1.1 matrix](../kernel-targets.md). Keep checkpoints on the dedicated
-branch until the owner explicitly authorizes a merge.
+remote branch, local diff and installed extension before editing. Read
+[KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
+the [v1.2 matrix](../kernel-targets.md) and the latest results. Keep all
+checkpoints on the dedicated branch until the owner authorizes a merge.
 
 ## Verified work
 
 - [Round 1](torus-planes.md), code `f8baa8bb`, stopped silent wrong solids
-  on 36 unresolved torus crossings and preserved 18 controls.
+  on 36 unresolved plane crossings and preserved 18 controls.
 - [Round 2](axial-torus.md), code `cbb43772`, added intersection of a ring
   torus and a box with one reachable perpendicular face.
-- [Round 3](torus-difference.md), kernel `8bdcfd5f`, validation `9273dff5`,
-  adds torus minus box and a structured grid with shared rim indices.
-  Intersection and subtraction each passed 20 development and 48 reserved
-  evaluations. Treat those cases as seen. See [raw evidence](torus-difference/)
-  and [commands](torus-difference.md#reproduce). Keep the two historical
-  comparisons and the unmodified performance limits.
-- Both operations refuse very near tangencies. The stress set has 24 passes,
-  16 explicit refusals and zero inaccurate returns. Four of six supplemental
-  derivative sweeps miss the coarse difference threshold. Analytical velocities
-  and refined steps agree. Rerun GPU inverse tests when CUDA and nvdiffrast
-  are available. General parity and recovery remain open.
+- [Round 3](torus-difference.md), kernel `8bdcfd5f`, added torus minus box
+  and an indexed grid. Both operations passed 20 development and 48
+  reserved evaluations each. The 40 stress cases included 16 refusals.
+  Keep the coarse derivative failures and the refined analytical results.
+- [Round 4](coaxial-torus.md), kernel `c2563504`, validation `43228da4`,
+  derivative optimization `9ffe7b14`,
+  adds coaxial cylinder intersection in both orders. All 20 development
+  and 48 reserved evaluations passed. The radial stress set had 24 passes
+  and 16 explicit refusals. Volume-based radius recovery succeeded on
+  12/12 reserved shapes using two grids and 0/12 with one. See the
+  [commands](coaxial-torus.md#reproduce) and [evidence](coaxial-torus/).
+  Treat published inputs as seen. Run GPU inverse tests when CUDA and
+  nvdiffrast are available. General parity remains open.
 
 ## Next milestone
 
-Target **coaxial cylinder and ring torus**. This replaces an unsupported
-curved tool with an analytical construction, a building block for grooves
-and shoulders. Reproduce the existing rejection in
-`tests/test_boolean_intersections.py::test_shallow_torus_cylinder_intersection_is_uncertified`.
-The generic dispatch in `vcad-kernel-booleans/src/ssi.rs` uses the fallback
-for this pair. Keep exact mode conservative outside the validated domain.
+Support **ring torus minus a coaxial cylinder** in the same long-tool domain.
+Complete this complementary trim before moving to the broader curved
+surface and freeform audit. Preserve exact-mode rejection for unvalidated
+operations. In particular, cylinder minus torus needs different topology.
 
-1. Record baseline outcomes and cost. Freeze fresh reference cases and a new
-   reserved seed before tuning. Require both cylinder caps to clear the
-   entire torus, coincident axes, R > r > 0 and |C−R| < r away from tangency,
-   where C is cylinder radius. Include C = 3.23 for R = 5, r = 2. Exercise
-   both intersection orders. Keep short tools, lateral shifts and oblique
-   axes as controls. Review subtraction separately.
-2. The shared circles have radius C and axial positions ±d about the torus
-   center with d = √(r²−u²) and u = C−R. The inner circular segment has
-   area A = r² acos(−u/r) + ud. Integrating the radial first moment gives
-   V = 2π(RA − 2d³/3) and dV/dC = 4πCd. Verify these independently.
-3. Apply v1.1 solid, derivative, convergence, export and cost gates. Check
-   material spin, axial shifts of a long tool, changing C and tangencies.
-   Investigate reusing the periodic grid and cylindrical strip with separate
-   motion laws for the curved tool. Preserve clipping results, the explicit
-   failures and the broader CPU suites. Subsequent priorities include
-   oblique trims, freeform geometry and composed feature histories.
+1. Reproduce with R = 5, r = 2, C = 3.23 and 6.5 mm and both cap directions.
+   Measure the baseline. Freeze fresh criteria, reference cases and an unseen
+   seed before tuning. Inspect `torus_clip.rs`, `torus_band.rs`, `axial_grid.rs`,
+   `vcad-kernel-diff/src/band.rs`, STEP seam handling and material frames.
+2. The cylinder is now an inward face. Keep its material frame and derivative
+   mapping intact. Check both seam directions, split normals, independent spin,
+   tool travel, stale captures, edited STEP reimport and negative controls.
+   The complementary volume equals 2π²Rr² minus the inner segment volume in
+   round 4. Its radius derivative is −4πC√(r²−(C−R)²).
+3. Apply the v1.2 gates, partition volumes, repeat both radial contact
+   sweeps and measure unchanged work. Rerun earlier geometry and derivative
+   suites. Separate timing-sensitive Python tests from compilation.
+   Subsequent priorities include off-axis curved trims, B-spline and NURBS
+   coverage, composed histories and recovery with multiple unknowns.

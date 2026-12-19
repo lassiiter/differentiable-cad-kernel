@@ -35,6 +35,9 @@ fn inspect(case: Case) -> Result<Value, Box<dyn std::error::Error>> {
         1.
     };
     let axis = u.cross(v).normalize() * sign;
+    let b_surfaces = &b.geometry.surfaces;
+    let faces: Vec<_> = t.solid_faces(b.solid_id).collect();
+    let array = face.inner_loops.len() >= 4;
     let mut rows = vec![];
     for n in [24, 48] {
         let params = TessellationParams::from_segments(n);
@@ -48,17 +51,44 @@ fn inspect(case: Case) -> Result<Value, Box<dyn std::error::Error>> {
         let mut area = f64::INFINITY;
         let mut disagree = 0;
         let mut edges = HashSet::new();
+        let mut min_cos = 1_f64;
+        let mut seen = HashSet::new();
         let mut paired = true;
         for (tri, &owner) in mesh.indices.chunks_exact(3).zip(&mesh.face_ids) {
             for i in 0..3 {
                 paired &= edges.insert((tri[i], tri[(i + 1) % 3]));
                 shared[usize::from(owner == slot)].insert(tri[i]);
             }
+            let (a, b, c) = (point(tri[0]), point(tri[1]), point(tri[2]));
+            let cross = (b - a).cross(c - a);
+            if array {
+                // Compare each corner to its own surface on the unmodified
+                // f32 mesh. One normal per welded position loses hard edges.
+                seen.insert(owner);
+                let f = &t.faces[*faces.get(owner as usize).ok_or("missing owner")?];
+                let surf = &b_surfaces[f.surface_index];
+                let sense = if f.orientation == Orientation::Reversed {
+                    -1.
+                } else {
+                    1.
+                };
+                for q in [a, b, c] {
+                    let uv = if owner == slot {
+                        let r = q - origin;
+                        Point2::new(r.dot(u) / u.norm_squared(), r.dot(v) / v.norm_squared())
+                    } else {
+                        vcad_kernel_tessellate::frozen::invert_uv(surf.as_ref(), &q)?
+                    };
+                    let cosine = cross.dot(*surf.normal(uv)) * sense / cross.norm();
+                    if !cosine.is_finite() {
+                        return Err("invalid corner".into());
+                    }
+                    min_cos = min_cos.min(cosine);
+                }
+            }
             if owner != slot {
                 continue;
             }
-            let (a, b, c) = (point(tri[0]), point(tri[1]), point(tri[2]));
-            let cross = (b - a).cross(c - a);
             area = area.min(cross.dot(axis) / 2.);
             if [a, b, c].into_iter().any(|q| {
                 let r = q - origin;
@@ -73,6 +103,11 @@ fn inspect(case: Case) -> Result<Value, Box<dyn std::error::Error>> {
         let mut row = json!({"segments":n,"vertices":mesh.num_vertices(),"triangles":mesh.num_triangles(),
             "paired":paired,"same_buffers":mesh.indices==plain.indices && mesh.vertices==plain.vertices,
             "shared":boundary,"min_area_mm2":area,"disagree":disagree});
+        if array {
+            row["min_cos"] = json!(min_cos);
+            row["faces"] = json!(seen.len());
+            row["complete"] = json!(mesh.face_ids.len() * 3 == mesh.indices.len());
+        }
         match Capture::new(p.clone(), case.x.clone(), n, 2, None) {
             Ok(cap) => {
                 let stats = cap.analytical_seeding_stats(1e-6)?;

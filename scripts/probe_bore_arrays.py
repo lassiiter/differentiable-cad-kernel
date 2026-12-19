@@ -29,13 +29,13 @@ def cases():
                 yield dict(grid=[nx, ny], x=x, order=list(range(count)))
 
 
-def model(x, order):
+def model(x, order, *, blind=False):
     m = dc.Model()
     p = [m.param(f"p{i}", v) for i, v in enumerate(x)]
     part = m.bicubic_block(12., 10., p[0], p[1:5])
     for i in order:
         a, b, r = p[5+3*i:8+3*i]
-        part = part.difference(m.cylinder(r, 30.).translate(a, b, -5.))
+        part = part.difference(m.cylinder(r, 9. if blind and i == order[-1] else 30.).translate(a, b, -5.))
     return m.compile(part.rotate(p[-2], 0., 0.).rotate(0., 0., p[-1]))
 
 

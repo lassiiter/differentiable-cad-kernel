@@ -1,4 +1,4 @@
-# Kernel development targets v1.69
+# Kernel development targets v1.70
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -129,6 +129,8 @@ Version 1.68 records [inclined through-drills](results/inclined-drill.md)
 and adds tests near both finite ends.
 Version 1.69 records [finite end clearance](results/finite-drill.md)
 and adds blind cuts on round stock.
+Version 1.70 records [blind drilling](results/blind-drill.md)
+and adds tests of floor clearance and contact.
 
 ## What counts as success
 
@@ -1981,6 +1983,45 @@ that order. Lengths are mm. Alternate direction each case,
 offset sign every two and tilt sign every four. Apply an
 additional 37° Z rotation after translation. Use both
 parameterizations with identical checks. Keep failures.
+
+The [round 70 results](results/blind-drill.md) cover the
+single-opening construction, material floor, centered edits
+and inclined motion. Keep seed 705341 as regression data.
+
+#### Blind floor clearance and contact
+
+Start with [the 120-case depth screen](results/blind-drill.md#depth-limits)
+at `4ce9ab0d`. The first safety priority is to prevent the
+general perpendicular route from returning off-support STEP
+edges at contact. Preserve every verified positive case.
+Keep the full disk requirement for a single-opening hole.
+
+1. On simple cylinder differences, establish which ends
+   clear the infinite overlap and which disks are strictly
+   interior. Require a guarded comparison using the actual
+   disk constraint. Derive bounds over all material angles,
+   including the zero offset limit. Avoid using guessed
+   extrema or a few samples to certify containment.
+2. Keep contact, a clipped disk and a strictly interior
+   floor distinct. For the 24 nominal contacts and 24
+   partial controls, require explicit refusal in exact
+   mode unless a separate construction proves the output.
+   Exercise direct export, fresh capture and both replay
+   paths. A valid imported solid alone does not certify
+   shared trim geometry. Keep the two previous contact
+   support errors and the two partial captures visible.
+3. Recover all 32 previously refused inclined interiors.
+   Require the full [blind drill gates](#blind-drills-on-round-stock)
+   on all 72 positive depth cases. Include shallow and
+   deep cuts in both cutter parameterizations. Verify
+   local angular motion, disk orientation and both walls
+   even when the rim comes close to the floor. Retain all
+   baseline, tiny tilt and through-cut checks.
+4. Test each end independently. Sweep margins toward zero
+   at several scales and include interactions with a
+   nearby stock cap. Predeclare an independent cohort
+   after the fixed cases. Record every refused positive,
+   every partial build and any gate misses separately.
 
 ### Polygon extrusion and cap closure
 

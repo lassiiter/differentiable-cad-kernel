@@ -3,44 +3,44 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.69 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.70 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 69](finite-drill.md) tested `26ab305a` after
-`9473ca04` on `4cc56063`. The shared support bound
-recovers all 16 valid 0.05 mm clearance cases. The
-cap strip repair closes all 24 open meshes in the
-margin sweep. All 280 STEP imports, 2,464 derivative
-checks and 4,928 signed edits pass across 56 inputs.
-Seeds 678259 and 684903 are now regression inputs.
-See the [manifest](finite-drill/suites.json) and
-[commands](finite-drill.md#reproduction). Audit with
-`python scripts/check_finite_drill.py docs/results/finite-drill`
-and `python scripts/check_blind_drill.py docs/results/finite-drill`.
-The latter checks the pre-repair failure counts.
+[Round 70](blind-drill.md) tested `4ce9ab0d` on
+`2de21041`. One shared entrance and a material floor
+restore all 24 inclined cuts. All 252 baseline STEP
+imports, 72 perpendicular speed checks, 520 posed
+STEP imports and 4,576 combined directional checks
+pass. All 9,152 posed signed edits retain layout and
+signature. Seed 705341 is now regression data.
+See the [manifest](blind-drill/suites.json) and
+[reproduction](blind-drill.md#reproduction). Audit
+`docs/results/blind-drill` with
+`python scripts/check_blind_motion.py`,
+`python scripts/check_blind_limits.py` and
+`python scripts/check_finite_drill.py`, passing that
+directory to each command.
 
 ## Next milestone
 
-1. [Blind drills](../kernel-targets.md#blind-drills-on-round-stock).
-   Start from the [baseline](finite-drill.md#blind-drill-baseline).
-   All 24 inclined cuts refuse. Perpendicular cuts pass
-   static checks, but the 24 floor stencils and all three
-   comparable radius stencils miss the vertex velocity.
-   Test one strictly interior terminal disk and one clear
-   entrance with the stock ends clear. Exclude the disk's
-   extended plane from the stock split only with proof of
-   containment. Verify one sewn SSI branch and a separate
-   circle on the floor. Keep the latter out of through-drill
-   station matching in `frozen.rs`. Compare small tilts,
-   radius and floor motion to the baseline before expanding
-   the pose and parameter ranges. Keep clipped tools, true
-   contact and both through-drill suites as controls.
-   Six neighbor sampling changes, four coarse volume misses,
-   and refusal of clearances inside the guard remain open.
+1. [Floor clearance and contact](../kernel-targets.md#blind-floor-clearance-and-contact).
+   Reproduce the [depth screen](blind-drill.md#depth-limits)
+   with `scripts/probe_blind_limits.py`. At perpendicular
+   shallow contact the general path can still export trims
+   off their supports by 0.000956 mm. First guard against
+   invalid exact output. Keep the 40 passing positives
+   and recover the 32 refused positive inclined floors.
+   Try the [quadratic bound](blind-drill.md#next-boundary-check)
+   in `DrillFrame::blind_end`. Test both signs, radii,
+   scale, near-contact and clipped controls. Recheck STEP,
+   both cutter parameterizations and the full motion suite.
+   Preserve the 24 contact and 24 partial outcomes as separate
+   controls. Through-cut sampling changes and four coarse
+   mesh volume misses remain open.
 2. Keep the optional joined measurements and mesh slopes
    separate. The initial and reserved cohorts are regression
    data. Coarse slope bias, ordinary near-contact misses and
@@ -66,6 +66,10 @@ The latter checks the pre-repair failure counts.
 
 ## Earlier results
 
+- [Round 69](finite-drill.md), code `26ab305a`, restored
+  16 finite through-cuts and closed 24 open meshes. All 280
+  STEP imports and 2,464 derivative checks passed. Seeds
+  678259 and 684903 are regression data.
 - [Round 68](inclined-drill.md), code `998b1edb`, restored
   24 inclined cuts and 13 near-perpendicular exports,
   passed 338 STEP imports and 2,232 derivative checks.

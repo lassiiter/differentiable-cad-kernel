@@ -29,8 +29,7 @@ impl Evaluation<'_> {
         &self.sample
     }
 
-    /// Posed positions with native f64 precision at the moving stations.
-    /// Fixed stock slots retain their displayed coordinates.
+    /// Posed positions at native f64 precision, including the fixed stock.
     pub fn positions(&self) -> &[Point3] {
         &self.positions
     }
@@ -113,7 +112,7 @@ impl Binding {
     }
 }
 
-fn finite(v: &Vec3) -> bool {
+pub(super) fn finite(v: &Vec3) -> bool {
     v.x.is_finite() && v.y.is_finite() && v.z.is_finite()
 }
 
@@ -135,14 +134,7 @@ impl Plan<'_> {
             return Err(Refusal::Layout);
         }
         let (mut sample, rim) = self.trial(program.place(joined.body))?;
-        let mut positions: Vec<_> = sample
-            .mesh
-            .vertices
-            .as_chunks::<3>()
-            .0
-            .iter()
-            .map(|p| Point3::new(p[0] as f64, p[1] as f64, p[2] as f64))
-            .collect();
+        let mut positions = self.precise.clone();
         for (&i, p) in self.stations.iter().zip(rim) {
             positions[i] = p;
         }
@@ -171,7 +163,7 @@ impl Plan<'_> {
         })
     }
 
-    fn validate(&self, eval: &Evaluation<'_>, tools: Tools) -> Result<(), Refusal> {
+    pub(super) fn validate(&self, eval: &Evaluation<'_>, tools: Tools) -> Result<(), Refusal> {
         if !std::ptr::eq(self, eval.plan) || tools != eval.tools {
             return Err(Refusal::Context);
         }

@@ -20,6 +20,9 @@ mod replay;
 #[cfg(feature = "joined-bore-study")]
 #[path = "joined_bores/gradients.rs"]
 mod gradients;
+#[cfg(feature = "joined-bore-study")]
+#[path = "joined_bores/placement.rs"]
+mod placement;
 
 #[derive(Deserialize)]
 struct Case {
@@ -42,6 +45,9 @@ struct Case {
     #[cfg(feature = "joined-bore-study")]
     #[serde(default)]
     timing: bool,
+    #[cfg(feature = "joined-bore-study")]
+    #[serde(default)]
+    placement: Option<[f64; 5]>,
 }
 
 impl Case {
@@ -78,6 +84,9 @@ impl Case {
     fn measure(&self) -> Value {
         #[cfg(feature = "joined-bore-study")]
         if let Some(edited) = self.gradient {
+            if let Some(pose) = self.placement {
+                return placement::measure(self, edited, pose);
+            }
             return gradients::measure(self, edited, self.timing);
         }
         #[cfg(feature = "joined-bore-study")]

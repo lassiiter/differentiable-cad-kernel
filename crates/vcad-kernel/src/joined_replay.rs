@@ -3,7 +3,9 @@
 //! during replay. This is intentionally separate from production fitting.
 
 mod motion;
+mod placement;
 pub use motion::{Evaluation, Fields};
+pub use placement::{Parameters, Placed, Placement};
 
 use crate::{BooleanOp, Solid};
 use std::collections::{HashMap, HashSet};
@@ -59,6 +61,7 @@ pub struct Plan<'a> {
     program: &'a Program,
     segments: u32,
     base: TriangleMesh,
+    precise: Vec<Point3>,
     // Contiguous material chains from the two cap wires, in shell order.
     stations: Vec<usize>,
     owners: Owners,
@@ -170,7 +173,9 @@ impl Program {
         }
         let binding =
             motion::Binding::capture(brep, &base, &owners, &points, &moving, self.angles)?;
+        let precise = precise_points(brep, segments, &points)?;
         let plan = Plan {
+            precise,
             binding,
             program: self,
             segments,
@@ -181,6 +186,35 @@ impl Program {
         plan.check(brep, plan.base.clone())?;
         Ok(plan)
     }
+}
+
+fn precise_points(
+    brep: &BRepSolid,
+    segments: u32,
+    points: &HashMap<[u32; 3], usize>,
+) -> Result<Vec<Point3>, Refusal> {
+    let mut out: Vec<Option<Point3>> = vec![None; points.len()];
+    let collect = |out: &mut [Option<Point3>], p: Point3| -> Result<(), Refusal> {
+        if let Some(&i) = points.get(&key(xyz(p))) {
+            if let Some(q) = out[i] {
+                if (p - q).norm() > 1e-9 {
+                    return Err(Refusal::Layout);
+                }
+            } else {
+                out[i] = Some(p);
+            }
+        }
+        Ok(())
+    };
+    for v in brep.topology.vertices.values() {
+        collect(&mut out, v.point)?;
+    }
+    if out.iter().any(Option::is_none) {
+        for p in vcad_kernel_tessellate::frozen::joined_samples(brep, segments) {
+            collect(&mut out, p)?;
+        }
+    }
+    out.into_iter().map(|p| p.ok_or(Refusal::Layout)).collect()
 }
 
 fn xyz(p: Point3) -> [f32; 3] {
@@ -283,7 +317,14 @@ impl Plan<'_> {
             let s = b.geometry.surfaces[face.surface_index].as_ref();
             let [a, b, c] = tri.map(point);
             let cross = (b - a).cross(c - a);
-            for p in [a, b, c] {
+            for &id in tri {
+                let p = if self.owners.walls.contains(&mesh.face_ids[k])
+                    || self.owners.caps.contains(&mesh.face_ids[k])
+                {
+                    point(id)
+                } else {
+                    self.precise[id as usize]
+                };
                 let uv = invert_uv(s, &p).map_err(|_| Refusal::Layout)?;
                 let mut n = *s.normal(uv);
                 if face.orientation == Orientation::Reversed {

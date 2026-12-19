@@ -8,16 +8,17 @@ fn weight(i: usize, offset: usize) -> Vec3 {
 }
 
 fn forces(e: &Evaluation<'_>) -> Fields {
+    forces_at(e.positions(), &e.sample().normals)
+}
+
+pub(super) fn forces_at(p: &[Point3], n: &[Vec3]) -> Fields {
     Fields {
-        positions: e
-            .positions()
+        positions: p
             .iter()
             .enumerate()
             .map(|(i, p)| weight(i, 0) + (*p - Point3::origin()) / 2048.)
             .collect(),
-        normals: e
-            .sample()
-            .normals
+        normals: n
             .iter()
             .enumerate()
             .map(|(i, &n)| weight(i, 11) + n / 16.)
@@ -25,7 +26,7 @@ fn forces(e: &Evaluation<'_>) -> Fields {
     }
 }
 
-fn values(v: &[Vec3]) -> Vec<[f64; 3]> {
+pub(super) fn values(v: &[Vec3]) -> Vec<[f64; 3]> {
     v.iter().map(|p| [p.x, p.y, p.z]).collect()
 }
 

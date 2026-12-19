@@ -1971,6 +1971,31 @@ fn tessellate_face_for_capture(
     crate::tessellate_face(topo, &brep.geometry, face_id, params)
 }
 
+/// Unrounded samples for the outer faces of a joined drill study.
+/// Topology vertices cover the two inner wires. The caller pairs samples
+/// with the welded output by exact equality at the display precision.
+#[cfg(feature = "joined-bore-study")]
+pub fn joined_samples(brep: &BRepSolid, segments: u32) -> Vec<Point3> {
+    let t = &brep.topology;
+    let params = TessellationParams::from_segments(segments);
+    let mut out = Vec::new();
+    for face_id in t.solid_faces(brep.solid_id) {
+        let f = &t.faces[face_id];
+        if f.orientation == Orientation::Reversed || !f.inner_loops.is_empty() {
+            continue;
+        }
+        let mut precise = Vec::new();
+        let mesh = tessellate_face_for_capture(
+            brep, face_id, &params, &mut precise, &mut Vec::new(),
+            &mut Vec::new(), &mut Vec::new(), &mut false, &mut Vec::new(),
+        );
+        if mesh.num_vertices() == precise.len() {
+            out.extend(precise);
+        }
+    }
+    out
+}
+
 /// A uniform spatial hash over `quantum`-sized cells for O(1)-amortized
 /// nearest-point-within-tolerance queries — the accelerator for the capture-
 /// and evaluation-time matches flagged as `O(n²)`-ish since M0–M2.

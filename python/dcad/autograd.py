@@ -10,6 +10,7 @@ import torch
 from torch.autograd.function import once_differentiable
 
 from . import _dcad
+from ._joined import JoinedCapture
 
 
 @dataclass
@@ -32,9 +33,9 @@ def _capture_for_forward(
     circle_segments: int,
     height_segments: int,
     expected_signature: Optional[_dcad.TopologySignature],
-    pre_captured: Optional[_dcad.CaptureHandle],
+    pre_captured: Optional[_dcad.CaptureHandle | JoinedCapture],
     retain_for_grad: bool,
-) -> _dcad.CaptureHandle:
+) -> _dcad.CaptureHandle | JoinedCapture:
     theta_list = theta.detach().to(device="cpu", dtype=torch.float64).tolist()
     # Callers sample grad mode outside Function.apply.
     keep_solids = bool(retain_for_grad and theta.requires_grad)
@@ -76,7 +77,7 @@ class BRepDiffFunction(torch.autograd.Function):
         meta: CaptureMeta,
         mesh_dtype: Optional[torch.dtype] = None,
         retain_handle: bool = False,
-        pre_captured: Optional[_dcad.CaptureHandle] = None,
+        pre_captured: Optional[_dcad.CaptureHandle | JoinedCapture] = None,
         retain_for_grad: bool = True,
     ) -> tuple[torch.Tensor, torch.Tensor]:
         if theta.ndim != 1:
@@ -207,7 +208,7 @@ class BRepDiffNormalsFunction(torch.autograd.Function):
         meta: CaptureMeta,
         mesh_dtype: Optional[torch.dtype] = None,
         retain_handle: bool = False,
-        pre_captured: Optional[_dcad.CaptureHandle] = None,
+        pre_captured: Optional[_dcad.CaptureHandle | JoinedCapture] = None,
         retain_for_grad: bool = True,
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         if theta.ndim != 1:

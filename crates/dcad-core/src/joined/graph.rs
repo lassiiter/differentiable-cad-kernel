@@ -48,40 +48,40 @@ static ZERO: Expr = Expr::Const { value: 0. };
 
 pub(super) fn match_graph(spec: &ProgramSpec) -> Result<Graph<'_>, Error> {
     let nodes = &spec.nodes;
-    let Op::Translate {
-        target: yaw,
-        x,
-        y,
-        z,
-    } = &nodes[spec.output]
-    else {
-        return Err(Error::Graph(spec.output));
+    // Walk the permitted suffix backwards. Missing components have no
+    // parameters. Only literal zeros can certify inactive axes, since a
+    // zero-valued parameter could still have a nonzero derivative.
+    let (mut body, x, y, z) = match &nodes[spec.output] {
+        Op::Translate { target, x, y, z } => (*target, x, y, z),
+        _ => (spec.output, &ZERO, &ZERO, &ZERO),
     };
-    let Op::Rotate {
-        target: pitch,
-        x_deg: a,
-        y_deg: b,
-        z_deg: rz,
-    } = &nodes[*yaw]
-    else {
-        return Err(Error::Graph(*yaw));
+    let rz = match &nodes[body] {
+        Op::Rotate {
+            target,
+            x_deg,
+            y_deg,
+            z_deg,
+        } if literal(x_deg, 0.) && literal(y_deg, 0.) => {
+            body = *target;
+            z_deg
+        }
+        _ => &ZERO,
     };
-    if !literal(a, 0.) || !literal(b, 0.) {
-        return Err(Error::Graph(*yaw));
-    }
-    let Op::Rotate {
-        target: body,
-        x_deg: rx,
-        y_deg: c,
-        z_deg: d,
-    } = &nodes[*pitch]
-    else {
-        return Err(Error::Graph(*pitch));
+    let rx = match &nodes[body] {
+        Op::Rotate {
+            target,
+            x_deg,
+            y_deg,
+            z_deg,
+        } if literal(y_deg, 0.) && literal(z_deg, 0.) => {
+            body = *target;
+            x_deg
+        }
+        _ => &ZERO,
     };
-    if !literal(c, 0.) || !literal(d, 0.) {
-        return Err(Error::Graph(*pitch));
-    }
-    let second = cut(nodes, *body)?;
+    // Any additional or incompatible transform is left at the head of
+    // the graph and must fail the Difference match.
+    let second = cut(nodes, body)?;
     let first = cut(nodes, second.stock)?;
     let (cube, kind, r, near_z) = match &nodes[first.stock] {
         Op::Cube { .. } => (first.stock, Rounds::Plain, &ZERO, None),

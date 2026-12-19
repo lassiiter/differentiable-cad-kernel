@@ -10,6 +10,7 @@ from typing import Any, Optional, Sequence
 import torch
 
 from . import _dcad
+from ._joined import JoinedCapture
 from .autograd import BRepDiffFunction, BRepDiffNormalsFunction, CaptureMeta, _SignedDistance
 from .expr import Expr, ScalarLike, as_expr
 
@@ -1105,7 +1106,7 @@ class CompiledProgram:
         expected_signature: Optional[_dcad.TopologySignature] = None,
         mesh_dtype: Optional[torch.dtype] = None,
         retain_handle: bool = False,
-        pre_captured: Optional[_dcad.CaptureHandle] = None,
+        pre_captured: Optional[_dcad.CaptureHandle | JoinedCapture] = None,
     ) -> tuple[torch.Tensor, torch.Tensor, CaptureMeta]:
         """Evaluate B-rep mesh `(verts, faces)` connected to `theta` via PyTorch autograd."""
         meta = CaptureMeta()
@@ -1169,6 +1170,8 @@ class CompiledProgram:
             raise ValueError("points and theta must be on the same device")
         if points.dtype not in (torch.float32, torch.float64):
             raise TypeError("points must be float32 or float64")
+        if pre_captured is not None and not callable(getattr(pre_captured, "distance_samples", None)):
+            raise TypeError("signed_distance requires a capture supporting distance_samples")
         vertices, _, meta = self.forward(
             theta, circle_segments=circle_segments, height_segments=height_segments,
             probe_h=probe_h, expected_signature=expected_signature,
@@ -1186,7 +1189,7 @@ class CompiledProgram:
         expected_signature: Optional[_dcad.TopologySignature] = None,
         mesh_dtype: Optional[torch.dtype] = None,
         retain_handle: bool = False,
-        pre_captured: Optional[_dcad.CaptureHandle] = None,
+        pre_captured: Optional[_dcad.CaptureHandle | JoinedCapture] = None,
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, CaptureMeta]:
         """Evaluate watertight `(verts, faces)` PLUS differentiable split-corner
         analytical `(normals, attr_faces, face_ids)` for RGB/shading `nvdiffrast`.
@@ -1218,7 +1221,7 @@ class CompiledProgram:
         expected_signature: Optional[_dcad.TopologySignature] = None,
         mesh_dtype: Optional[torch.dtype] = None,
         retain_handle: bool = False,
-        pre_captured: Optional[_dcad.CaptureHandle] = None,
+        pre_captured: Optional[_dcad.CaptureHandle | JoinedCapture] = None,
     ) -> tuple[torch.Tensor, torch.Tensor, CaptureMeta]:
         return self.forward(
             theta,
@@ -1248,6 +1251,39 @@ class CompiledProgram:
             int(height_segments),
             expected_signature,
             bool(retain_for_grad),
+        )
+
+    def capture_joined(
+        self,
+        theta: torch.Tensor | Sequence[float],
+        *,
+        circle_segments: int = 24,
+        height_segments: int = 1,
+        expected_signature: Optional[_dcad.TopologySignature] = None,
+        retain_for_grad: bool = True,
+    ) -> JoinedCapture:
+        """Capture two overlapping parallel through-bores on box stock.
+
+        Requires the experimental joined-bore-study extension. Use two
+        48-segment cylinders of height h + 2 translated to z = -1. Optional
+        stock rotations about X then Z and a final translation are supported.
+        Use 24 or 48 circle segments and one height segment for the mesh.
+
+        Pass the handle to forward or forward_with_normals as pre_captured
+        with the same settings, or to TrustRegionAdam as initial_capture.
+        Use handle.trial for edits and the accepted handle's export_step_bytes
+        for STEP. A value-only capture cannot differentiate or start trials.
+        """
+        capture = getattr(_dcad, "capture_joined", None)
+        if capture is None:
+            raise _dcad.CadBuildError(
+                "capture_joined requires the optional dcad extension built with "
+                "--features extension-module,joined-bore-study"
+            )
+        values = theta.detach().cpu().tolist() if isinstance(theta, torch.Tensor) else [float(x) for x in theta]
+        return capture(
+            self._rust, values, circle_segments, height_segments,
+            expected_signature, bool(retain_for_grad),
         )
 
     def export_step(

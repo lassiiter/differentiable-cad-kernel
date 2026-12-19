@@ -895,7 +895,12 @@ fn axial_torus_moving_rims_second_order() {
     let seeding = |_: &BRepSolid| {
         let mut s = ParamSeeding::new();
         s.seed(0, SurfaceSeed::TorusMinorRadius { rate: 0.2 });
-        s.seed(1, SurfaceSeed::Translate { velocity: Vec3::z() });
+        s.seed(
+            1,
+            SurfaceSeed::Translate {
+                velocity: Vec3::z(),
+            },
+        );
         s
     };
     for h in [-1., 0., 1.] {
@@ -909,24 +914,32 @@ fn axial_torus_moving_rims_second_order() {
 #[test]
 fn coaxial_cylinder_moving_rims_second_order() {
     let params = torus_params();
-    let build = |c: f64| {
-        vcad_kernel_primitives::TorusBand::inside_cylinder(
-            &vcad_kernel_geom::TorusSurface::new(5. + 0.1 * c, 2. + 0.05 * c),
-            &CylinderSurface::new(c),
-        )
-        .unwrap()
-    };
-    let seeding = |_: &BRepSolid| {
-        let mut s = ParamSeeding::new();
-        s.seed(0, SurfaceSeed::TorusMajorRadius { rate: 0.1 });
-        s.seed(0, SurfaceSeed::TorusMinorRadius { rate: 0.05 });
-        s.seed(1, SurfaceSeed::CylinderRadius { rate: 1. });
-        s
-    };
-    for c in [3.5, 5., 7.] {
-        let (_, dv, d2v) = second_order_volume(&build, &seeding, c, &params);
-        let fd = fd_of_analytic_dv(&build, &seeding, c, 1e-5, &params);
-        assert!((dv - analytic_dv(&build, &seeding, c, &params)).abs() < 1e-9);
-        assert!((d2v - fd).abs() < 1e-6, "c={c} analytic={d2v} fd={fd}");
+    use vcad_kernel_primitives::TorusBand;
+    for bore in [false, true] {
+        let build = |c: f64| {
+            let trim = if bore {
+                TorusBand::outside_cylinder
+            } else {
+                TorusBand::inside_cylinder
+            };
+            trim(
+                &vcad_kernel_geom::TorusSurface::new(5. + 0.1 * c, 2. + 0.05 * c),
+                &CylinderSurface::new(c),
+            )
+            .unwrap()
+        };
+        let seeding = |_: &BRepSolid| {
+            let mut s = ParamSeeding::new();
+            s.seed(0, SurfaceSeed::TorusMajorRadius { rate: 0.1 });
+            s.seed(0, SurfaceSeed::TorusMinorRadius { rate: 0.05 });
+            s.seed(1, SurfaceSeed::CylinderRadius { rate: 1. });
+            s
+        };
+        for c in [3.5, 5., 7.] {
+            let (_, dv, d2v) = second_order_volume(&build, &seeding, c, &params);
+            let fd = fd_of_analytic_dv(&build, &seeding, c, 1e-5, &params);
+            assert!((dv - analytic_dv(&build, &seeding, c, &params)).abs() < 1e-9);
+            assert!((d2v - fd).abs() < 1e-6, "c={c} analytic={d2v} fd={fd}");
+        }
     }
 }

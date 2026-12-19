@@ -114,12 +114,13 @@ pub(super) fn cylinder_strip(chart: TorusBand<'_>, params: &TessellationParams) 
     let mut mesh = TriangleMesh::new();
     let n = Grid::new(chart, params).columns;
     let axis = *chart.wall.axis.as_ref();
+    let sign = if chart.is_bore() { -1. } else { 1. };
     for fraction in [1., -1.] {
         for i in 0..n {
             let u = std::f64::consts::TAU * f64::from(i) / f64::from(n);
             let p = chart.wall.evaluate(chart.uv(u, fraction));
             let d = p - chart.wall.center;
-            let normal = (d - axis * axis.dot(d)).normalize();
+            let normal = (d - axis * axis.dot(d)).normalize() * sign;
             mesh.vertices.extend([p.x as f32, p.y as f32, p.z as f32]);
             mesh.normals
                 .extend([normal.x as f32, normal.y as f32, normal.z as f32]);
@@ -156,20 +157,34 @@ mod tests {
         };
         let cylinder =
             vcad_kernel_geom::CylinderSurface::with_axis(Point3::new(0., 0., 8.), -Vec3::z(), 6.5);
-        let b = TorusBand::inside_cylinder(&TorusSurface::new(5., 2.), &cylinder).unwrap();
-        let plan = frozen::capture_plan(&b, &params).unwrap();
-        let mesh = tessellate_brep_with(&b, params);
-        let parts = tessellate_brep_by_face(&b, &params);
-        assert_eq!(parts[1].1, SurfaceKind::Cylinder);
-        assert_eq!(parts[1].2.num_vertices(), 64);
-        assert_eq!(
-            parts.iter().map(|p| p.2.indices.len()).sum::<usize>(),
-            mesh.indices.len()
-        );
-        assert_eq!(mesh.face_ids, plan.triangle_faces);
-        assert_eq!(plan.corners.len(), plan.nodes.len() + 64);
-        let tag = FaceKindTag::from(SurfaceKind::Cylinder) as u8;
-        assert_eq!(mesh.face_kinds.iter().filter(|&&k| k == tag).count(), 64);
+        let wall = TorusSurface::new(5., 2.);
+        for (sign, b) in [
+            (1., TorusBand::inside_cylinder(&wall, &cylinder)),
+            (-1., TorusBand::outside_cylinder(&wall, &cylinder)),
+        ] {
+            let b = b.unwrap();
+            let plan = frozen::capture_plan(&b, &params).unwrap();
+            let mesh = tessellate_brep_with(&b, params);
+            let parts = tessellate_brep_by_face(&b, &params);
+            assert_eq!(parts[1].1, SurfaceKind::Cylinder);
+            assert_eq!(parts[1].2.num_vertices(), 64);
+            let strip = &parts[1].2;
+            for (p, n) in strip
+                .vertices
+                .chunks_exact(3)
+                .zip(strip.normals.chunks_exact(3))
+            {
+                assert!((p[0] * n[0] + p[1] * n[1] - sign * 6.5).abs() < 1e-5);
+            }
+            assert_eq!(
+                parts.iter().map(|p| p.2.indices.len()).sum::<usize>(),
+                mesh.indices.len()
+            );
+            assert_eq!(mesh.face_ids, plan.triangle_faces);
+            assert_eq!(plan.corners.len(), plan.nodes.len() + 64);
+            let tag = FaceKindTag::from(SurfaceKind::Cylinder) as u8;
+            assert_eq!(mesh.face_kinds.iter().filter(|&&k| k == tag).count(), 64);
+        }
     }
 
     #[test]

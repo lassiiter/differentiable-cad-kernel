@@ -9,7 +9,7 @@ pub(super) fn apply(a: &BRepSolid, b: &BRepSolid, op: BooleanOp) -> Option<BRepS
     let (ring, block) = match (op, a.topology.faces.len(), b.topology.faces.len()) {
         (BooleanOp::Intersection | BooleanOp::Difference, 1, 6) => (a, b),
         (BooleanOp::Intersection, 6, 1) => (b, a),
-        (BooleanOp::Intersection, 1, 3) => (a, b),
+        (BooleanOp::Intersection | BooleanOp::Difference, 1, 3) => (a, b),
         (BooleanOp::Intersection, 3, 1) => (b, a),
         _ => return None,
     };
@@ -29,7 +29,7 @@ pub(super) fn apply(a: &BRepSolid, b: &BRepSolid, op: BooleanOp) -> Option<BRepS
         .as_any()
         .downcast_ref::<TorusSurface>()?;
     if block.topology.faces.len() == 3 {
-        return cylinder_intersection(wall, block);
+        return cylinder_trim(wall, block, op);
     }
     let t = &block.topology;
     if t.shells.len() != 1 || t.solids.len() != 1 || t.vertices.len() != 8 || t.edges.len() != 12 {
@@ -80,7 +80,7 @@ pub(super) fn apply(a: &BRepSolid, b: &BRepSolid, op: BooleanOp) -> Option<BRepS
     }
 }
 
-fn cylinder_intersection(wall: &TorusSurface, tool: &BRepSolid) -> Option<BRepSolid> {
+fn cylinder_trim(wall: &TorusSurface, tool: &BRepSolid, op: BooleanOp) -> Option<BRepSolid> {
     let t = &tool.topology;
     if t.shells.len() != 1 || t.solids.len() != 1 || t.vertices.len() != 2 || t.edges.len() != 3 {
         return None;
@@ -112,5 +112,9 @@ fn cylinder_intersection(wall: &TorusSurface, tool: &BRepSolid) -> Option<BRepSo
     if !ends[0] || !ends[1] {
         return None;
     }
-    TorusBand::inside_cylinder(wall, side?)
+    if op == BooleanOp::Difference {
+        TorusBand::outside_cylinder(wall, side?)
+    } else {
+        TorusBand::inside_cylinder(wall, side?)
+    }
 }

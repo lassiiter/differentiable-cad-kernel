@@ -284,7 +284,7 @@ impl Motion {
 #[derive(Clone, Copy)]
 enum ClosureMotion {
     Plane { n: Vec3, offset: Vec3 },
-    Cylinder,
+    Cylinder { sign: f64 },
 }
 
 /// Shared by all nodes of one evaluation. Resolve the supporting faces,
@@ -313,7 +313,9 @@ impl AxialFrame {
                 n: *p.normal_dir.as_ref(),
                 offset: p.origin - t.center,
             },
-            BandClosure::Cylinder(_) => ClosureMotion::Cylinder,
+            BandClosure::Cylinder(_) => ClosureMotion::Cylinder {
+                sign: if c.is_bore() { -1. } else { 1. },
+            },
         };
         Some(Self {
             closure,
@@ -338,10 +340,10 @@ impl AxialFrame {
             .sum()
     }
 
-    // h = -r cos(alpha). For a cylindrical closure h = C - R.
+    // h = -r cos(alpha). For a cylindrical closure h = ±(C - R).
     fn rate(&self, s: &ParamSeeding) -> f64 {
         let dh = match self.closure {
-            ClosureMotion::Cylinder => {
+            ClosureMotion::Cylinder { sign } => {
                 let mut speed = 0.;
                 for seed in s.get(self.cap) {
                     if let SurfaceSeed::CylinderRadius { rate } = seed {
@@ -353,7 +355,7 @@ impl AxialFrame {
                         speed -= *rate;
                     }
                 }
-                speed
+                sign * speed
             }
             ClosureMotion::Plane { n, offset } => {
                 n.dot(translation(s, self.cap) - translation(s, self.wall))
@@ -394,9 +396,9 @@ impl AxialMotion<'_> {
         let g = self.fraction * force.dot(self.tangent) / self.frame.span;
         let cap = cots.entry(self.frame.cap).or_default();
         match self.frame.closure {
-            ClosureMotion::Cylinder => {
-                cap.radius += g;
-                cots.entry(self.frame.wall).or_default().torus_major -= g;
+            ClosureMotion::Cylinder { sign } => {
+                cap.radius += sign * g;
+                cots.entry(self.frame.wall).or_default().torus_major -= sign * g;
             }
             ClosureMotion::Plane { n, offset } => {
                 cap.translate += n * g;
@@ -410,7 +412,7 @@ impl AxialMotion<'_> {
 
     pub(crate) fn second(&self, vel: &ParamSeeding, acc: &ParamSeeding) -> Vec3 {
         let curvature = match self.frame.closure {
-            ClosureMotion::Cylinder => 0.,
+            ClosureMotion::Cylinder { .. } => 0.,
             ClosureMotion::Plane { n, offset } => {
                 let omega = rotation(vel, self.frame.cap);
                 let dn = omega.cross(n);

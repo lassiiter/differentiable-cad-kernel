@@ -66,7 +66,8 @@ def test_rim_resolution_keeps_sampling_stable_but_rejects_open_edge_cut():
 
 @pytest.mark.parametrize("scale", [1.0, 10.0])
 @pytest.mark.parametrize("reverse", [False, True])
-def test_shallow_coaxial_torus_cylinder_intersection(scale, reverse):
+@pytest.mark.parametrize("subtract", [False, True])
+def test_shallow_coaxial_torus_cylinder_trim(scale, reverse, subtract):
     major, minor, radius = 5.0 * scale, 2.0 * scale, 3.23 * scale
     half_height = 3.0 * scale
     # At rho=radius the torus equation has two real roots on the cylinder
@@ -80,7 +81,11 @@ def test_shallow_coaxial_torus_cylinder_intersection(scale, reverse):
     c = model.param("radius", radius)
     cylinder = model.cylinder(c, 2.0 * half_height).translate(0, 0, -half_height)
     left, right = (cylinder, torus) if reverse else (torus, cylinder)
-    program = model.compile(left.intersection(right))
+    if subtract:
+        result = torus - cylinder.rotate(180 if reverse else 0, 0, 0)
+    else:
+        result = left.intersection(right)
+    program = model.compile(result)
     theta = program.initial_theta(dtype=torch.float64, requires_grad=True)
     v, f, meta = program.forward(theta, circle_segments=64, mesh_dtype=torch.float64)
     assert meta.all_analytic and meta.census["cylinder"] == meta.census["torus"] == 1
@@ -91,8 +96,10 @@ def test_shallow_coaxial_torus_cylinder_intersection(scale, reverse):
     u = radius-major
     area = minor**2*math.acos(-u/minor) + u*span
     expected = 2*math.pi*(major*area - 2*span**3/3)
+    if subtract:
+        expected = 2*math.pi**2*major*minor**2 - expected
     assert volume.item() == pytest.approx(expected, rel=0.01)
-    assert grad.item() == pytest.approx(4*math.pi*radius*span, rel=0.01)
+    assert grad.item() == pytest.approx((-4 if subtract else 4)*math.pi*radius*span, rel=0.01)
 
 
 @pytest.mark.parametrize("angle", [0, 0.00001, 20, 90])
@@ -256,28 +263,44 @@ def test_thin_axial_remnant_volume_and_gradient(height):
     assert grad.item() == pytest.approx(-20*math.pi*math.sqrt(4-height**2), rel=0.01)
 
 
-@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("op", ["intersection", "reverse", "difference"])
 @pytest.mark.parametrize("radius, length, shift, tilt, z", [
     (5., 2., 0., 0., 0.), (5., 6., 0.01, 0., 0.), (5., 6., 0., 1e-5, 0.),
     (3., 6., 0., 0., 0.), (7., 6., 0., 0., 0.), (5., 6., 0., 0., 2.),
     (5., 6., 0., 0., -2.), (5., 6., 0., 0., 1.),
 ])
-def test_uncertified_cylinder_torus_cuts(radius, length, shift, tilt, z, reverse):
+def test_uncertified_cylinder_torus_cuts(radius, length, shift, tilt, z, op):
     m = dc.Model()
     tool = m.cylinder(radius, length).translate(shift, 0, z-length/2).rotate(tilt, 0, 0)
     ring = m.torus(5, 2)
-    p = m.compile(tool.intersection(ring) if reverse else ring.intersection(tool))
+    if op == "difference":
+        result = ring - tool
+    else:
+        result = tool.intersection(ring) if op == "reverse" else ring.intersection(tool)
+    p = m.compile(result)
     with pytest.raises(dc.CadBuildError, match="uncertified"):
         p.forward(p.initial_theta())
 
 
+@pytest.mark.parametrize("op", ["reverse_difference", "union"])
+def test_out_of_scope_coaxial_topology(op):
+    m = dc.Model()
+    tool = m.cylinder(5., 12.).translate(0, 0, -6.)
+    ring = m.torus(5., 2.)
+    p = m.compile(tool - ring if op == "reverse_difference" else ring.union(tool))
+    with pytest.raises(dc.CadBuildError, match="uncertified"):
+        p.forward(p.initial_theta())
+
+
+@pytest.mark.parametrize("subtract", [False, True])
 @pytest.mark.parametrize("tilt", [False, True])
-def test_coaxial_intersection_rejects_axis_breaking_derivatives(tilt):
+def test_coaxial_trim_rejects_axis_breaking_derivatives(tilt, subtract):
     m = dc.Model()
     t = m.param("motion", 0.)
     tool = m.cylinder(4., 12.).translate(0, 0, -6.)
     tool = tool.rotate(t, 0, 0) if tilt else tool.translate(t, 0, 0)
-    p = m.compile(m.torus(5., 2.).intersection(tool))
+    ring = m.torus(5., 2.)
+    p = m.compile(ring - tool if subtract else ring.intersection(tool))
     v, _, meta = p.forward(p.initial_theta(requires_grad=True), retain_handle=True)
     error = "tilts the cylinder" if tilt else "moves the cylinder off"
     with pytest.raises(dc.DiffError, match=error):
@@ -286,8 +309,9 @@ def test_coaxial_intersection_rejects_axis_breaking_derivatives(tilt):
         v.sum().backward()
 
 
+@pytest.mark.parametrize("subtract", [False, True])
 @pytest.mark.parametrize("flip", [0., 180.])
-def test_coaxial_strip_follows_ring_under_edits(flip, tmp_path):
+def test_coaxial_strip_follows_ring_under_edits(flip, subtract, tmp_path):
     cq = pytest.importorskip("cadquery")
     m = dc.Model()
     C = m.param("C", 4.)
@@ -295,19 +319,29 @@ def test_coaxial_strip_follows_ring_under_edits(flip, tmp_path):
     spin = m.param("spin", 17.)
     torus = m.torus(5., 2.).rotate(0, 0, 32.)
     tool = m.cylinder(C, 12.).translate(0, 0, shift-6).rotate(flip, 0, 0).rotate(0, 0, spin)
-    p = m.compile(tool.intersection(torus))
+    p = m.compile(torus - tool if subtract else tool.intersection(torus))
     theta = p.initial_theta(dtype=torch.float64, requires_grad=True)
-    v, _, n, _, _, meta = p.forward_with_normals(theta, mesh_dtype=torch.float64)
+    v, f, n, nf, ids, meta = p.forward_with_normals(
+        theta, mesh_dtype=torch.float64, retain_handle=True)
+    # Two triangles per column of the closing strip, each with radial corner normals.
+    side = ids == ids[-1]
+    assert side.sum().item() == 48
+    radial = v[f[side].long(), :2]/4
+    torch.testing.assert_close(n[nf[side].long(), :2], -radial if subtract else radial)
     loss = v[::3].sum() + n[1::4].sum()
     grad, = torch.autograd.grad(loss, theta)
     assert grad[1:].abs().max().item() < 1e-9
-    # Cross from the short arc to the long arc then check the exported wall.
+    # Cross the center of the tube then check the exported wall.
     edit = theta.detach().new_tensor([6.5, -1., 121.])
+    with pytest.raises(dc.DcadError, match="theta differs"):
+        p.forward_with_normals(edit, pre_captured=meta.handle)
     p.forward(edit, expected_signature=meta.signature)
     path = p.export_step(edit, tmp_path / "long.step")
     shape = cq.importers.importStep(str(path)).val()
     assert shape.isValid() and len(shape.Solids()) == 1
     side, = (face for face in shape.Faces() if face.geomType() == "CYLINDER")
     assert side.Area() == pytest.approx(4*math.pi*6.5*math.sqrt(4-1.5**2), rel=1e-6)
+    normal, point = side.normalAt(.5, .5)
+    assert normal.dot(point) == pytest.approx(-6.5 if subtract else 6.5)
     rings = [edge for edge in side.Edges() if edge.IsClosed()]
     assert len(rings) == 2 and all(e.radius() == pytest.approx(6.5) for e in rings)

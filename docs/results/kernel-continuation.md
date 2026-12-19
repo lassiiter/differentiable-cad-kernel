@@ -330,3 +330,48 @@ with `python scripts/check_three_bore_base.py docs/results/three-bore-base`.
   cases, with four changed layouts on stock 4. Rust passed 1,148 with
   four ignored. Python passed 181 with five GPU skips. See
   [commands](bore-diagonals.md#reproduce).
+
+
+## Muse session 1 (2026-12-19): bilinear SSI exact-mode gate
+
+Branch: `muse/kernel-dev`. Session started from
+`codex/kernel-development` at `35b1ed45` (rounds 1-12, no open PR);
+during the session the owner published round 13 to both branches at
+`b152423f`, and this work was rebased onto that checkpoint. Tristan's
+instruction for the Muse loop: dedicated branch, pull requests only,
+never push or merge to `main`. This session does not touch
+`opening.rs`, `trim_ring.rs`, `frozen.rs`, or `seam.rs`.
+
+Baseline audit (parallel, read-only): capability matrix and gap ranking
+are summarized in [bilinear-ssi.md](bilinear-ssi.md). Headline gaps, in
+order: general curved-surface SSI/trimmed-boundary differentiation;
+topology/tessellation stability; modeling breadth (general freeform,
+audited fillet/shell/offset/sweep domains); native derivative
+completeness (probe-based seeding, first-order-only Python); held-out
+real-world recovery/export validation. Competitor comparison beyond
+OCCT correctness checks is unavailable/unmeasured; no parity claim.
+
+Chosen milestone: close the bilinear-SSI exact-mode bypass. In
+`crates/vcad-kernel-booleans/src/ssi.rs`, a `Bilinear` face was
+approximated as a plane (`to_approximate_plane`, no planarity check) and
+recursed with the same SSI mode, so exact-mode Booleans silently used a
+wrong intersection curve for twisted bilinear faces instead of refusing
+as uncertified, unlike torus/BSpline/cone pairs.
+
+Acceptance criteria, frozen before implementation: exact mode refuses
+non-planar bilinear pairs with `SsiError::Uncertified` in both operand
+orders; planar bilinear keeps analytic plane SSI; best-effort mode
+samples the actual surface; regression tests at unit, pipeline, and
+Python levels; existing suites pass with no tolerance loosening;
+CUDA/nvdiffrast checks remain outstanding (CPU-only session).
+
+Outcome: implemented and verified on the rebased checkpoint. Non-planar
+bilinear patches now refuse in exact SSI (`SsiError::Uncertified`) and
+sample in best-effort mode; planar patches keep analytic plane SSI.
+Twisted-loft reproducer changed from a downstream
+`DifferenceRemovedNothing` degradation to an explicit
+`uncertified surface-surface intersection for Bilinear × Plane`; planar
+control volume unchanged at 232.0 mm3. Evidence:
+[bilinear-ssi.md](bilinear-ssi.md). Next concrete action: review/merge
+decision on the draft PR from `muse/kernel-dev`; frozen-replay
+regression remains the next kernel milestone above.

@@ -97,3 +97,24 @@ def test_loft_moving_normalized_frames_across_three_sections():
         w = torch.randn(u.shape, generator=rng, dtype=t.dtype)/len(u)
         g, = torch.autograd.grad((u*w).sum(), t, retain_graph=True)
         assert g.item() == pytest.approx((delta*w).sum().item()/(2*step), abs=1e-7)
+
+
+def test_twisted_loft_boolean_refuses_uncertified_bilinear_ssi():
+    # Exact Booleans must not approximate a twisted bilinear loft side as a
+    # plane: the cut is refused explicitly instead of sewing around a moved
+    # intersection curve. The planar (untwisted) control still succeeds.
+    def cut(k):
+        m = dc.Model()
+        base = [(-3., -2.), (3., -2.), (3., 2.), (-3., 2.)]
+        top = [(x - k * y, y + k * x) for x, y in base]
+        loft = m.loft([dict(points=base), dict(points=top, origin=(0., 0., 10.))])
+        tool = m.cube(4., 2., 4.).translate(2., -1., 3.)
+        p = m.compile(loft.difference(tool))
+        return p.forward(p.initial_theta(dtype=torch.float64))
+
+    with pytest.raises(dc.CadBuildError, match="uncertified.*Bilinear"):
+        cut(.5)
+    v, f, _ = cut(0.)
+    a, b, c = v[f.long()].unbind(1)
+    volume = float(((a * torch.cross(b, c, dim=1)).sum() / 6).detach())
+    assert volume == pytest.approx(232.)

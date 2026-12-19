@@ -6,8 +6,10 @@
 //! through the whole 4-stage pipeline (AABB filter → SSI → classification →
 //! sewing) instead of unwinding.
 
-use vcad_kernel_booleans::{boolean_op, BooleanError, BooleanOp, SsiError};
-use vcad_kernel_geom::{SphereSurface, Surface, SurfaceKind};
+use vcad_kernel_booleans::{
+    boolean_op, boolean_op_reported_exact, BooleanError, BooleanOp, SsiError,
+};
+use vcad_kernel_geom::{BilinearSurface, SphereSurface, Surface, SurfaceKind};
 use vcad_kernel_math::{Dir3, Point2, Point3, Transform, Vec3};
 use vcad_kernel_primitives::{make_cube, BRepSolid};
 
@@ -104,4 +106,33 @@ fn healthy_pairs_still_succeed() {
 
     let result = boolean_op(&a, &b, BooleanOp::Union, 16).expect("healthy union succeeds");
     assert!(result.as_brep().is_some());
+}
+
+#[test]
+fn exact_boolean_refuses_twisted_bilinear_face() {
+    // A twisted bilinear face must not be approximated as a plane in exact
+    // mode: the pipeline surfaces SsiError::Uncertified instead of sewing
+    // a solid around a moved intersection curve.
+    let mut a = make_cube(10.0, 10.0, 10.0);
+    let mut b = make_cube(10.0, 10.0, 10.0);
+    translate(&mut b, 5.0, 5.0, 5.0);
+    for s in &mut a.geometry.surfaces {
+        *s = Box::new(BilinearSurface::new(
+            Point3::new(0.0, 0.0, 0.0),
+            Point3::new(10.0, 0.0, 0.0),
+            Point3::new(0.0, 10.0, 0.0),
+            Point3::new(10.0, 10.0, 5.0),
+        ));
+    }
+    let result = boolean_op_reported_exact(&a, &b, BooleanOp::Difference, 16);
+    assert!(
+        matches!(
+            result,
+            Err(BooleanError::Ssi(SsiError::Uncertified {
+                a: SurfaceKind::Bilinear,
+                ..
+            }))
+        ),
+        "exact difference should refuse twisted bilinear, got {result:?}"
+    );
 }

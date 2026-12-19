@@ -134,20 +134,36 @@ pub(super) fn stabilize(points: &[Point3], m: usize, tris: &mut [Triangle]) {
 /// A long diagonal tangent to another hole can put a whole rim segment
 /// inside the f32 rounding envelope. Exchange the longest edge only if
 /// both replacement triangles are safely oriented in the base plane.
-pub(super) fn remove_slivers(p: &[Point3], triangles: &mut [Triangle]) {
+pub(super) fn remove_slivers(p: &[Point3], m: usize, triangles: &mut [Triangle]) {
     let n = (p[1] - p[0]).cross(p[3] - p[0]).normalize();
     let tolerance = 4. * f32::EPSILON as f64 * (p[2] - p[0]).norm();
     let length = |a: usize, b: usize| (p[b] - p[a]).norm_squared();
-    let safe = |[a, b, c]: Triangle| {
+    // The polyline approximates each circle to its chord sagitta.
+    // A near-tangent diagonal within this band can move from one
+    // side of the rounding guard to the other on a tiny edit. For
+    // each rim use r * (1 - cos(pi/m)), evaluated without cancellation.
+    let factor = (std::f64::consts::FRAC_PI_2 / m as f64).sin().powi(2);
+    let sagitta: Vec<_> = (4..p.len())
+        .step_by(m)
+        .map(|i| (p[i + m / 2] - p[i]).norm() * factor)
+        .collect();
+    let envelope = |t: Triangle| {
+        t.into_iter()
+            .filter(|&k| k >= 4)
+            .map(|k| sagitta[(k - 4) / m])
+            .fold(tolerance, f64::max)
+    };
+    let clears = |[a, b, c]: Triangle, margin: f64| {
         let cross = (p[b] - p[a]).cross(p[c] - p[a]).dot(n);
         let longest_sq = length(a, b).max(length(b, c)).max(length(c, a));
         // The scale-relative altitude test also catches nearly tangent
         // triangles before rounding changes sign on a small pose edit.
-        cross > 0. && cross * cross > tolerance * tolerance * longest_sq
+        cross > 0. && cross * cross > margin * margin * longest_sq
     };
     for i in 0..triangles.len() {
         let mut t = triangles[i];
-        if safe(t) {
+        let margin = envelope(t);
+        if clears(t, margin) {
             continue;
         }
         for _ in 0..2 {
@@ -166,7 +182,16 @@ pub(super) fn remove_slivers(p: &[Point3], triangles: &mut [Triangle]) {
             continue;
         };
         let (l, r) = ([c, a, d], [d, b, c]);
-        if safe(l) && safe(r) {
+        // Keep the mandatory rounding repair even when the tighter
+        // geometric target cannot be reached. For an optional flip,
+        // both new triangles must clear the original and their own
+        // chord envelopes. This also keeps us from flipping back.
+        let required = if clears(t, tolerance) {
+            margin.max(envelope(l)).max(envelope(r))
+        } else {
+            tolerance
+        };
+        if clears(l, required) && clears(r, required) {
             triangles[i] = l;
             triangles[j] = r;
         }

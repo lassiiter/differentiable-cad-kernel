@@ -282,3 +282,27 @@ def test_two_bores_preserve_radius_and_center_gradients(reverse, direction):
         for separation in (2.750005, 2.75, 2.5):
             with pytest.raises(dc.CadBuildError, match="uncertified"):
                 fn([1.25, 1.5, separation])
+
+
+@pytest.mark.parametrize("angle, gap", [(15., .1), (45., .00002), (60., .001), (75., .1)])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_unequal_bores_share_every_edge(angle, gap, reverse):
+    m = dc.Model()
+    stock = m.bicubic_block(12, 10, m.param("height", 8.), [2.]*4)
+    theta = math.radians(angle)
+    x = (2.6+gap)*math.cos(theta)/2
+    y = (2.6+gap)*math.sin(theta)/2
+    tools = [(2., 6.-x, 5.-y), (.6, 6.+x, 5.+y)]
+    for radius, cx, cy in reversed(tools) if reverse else tools:
+        stock = stock.difference(m.cylinder(radius, 30).translate(cx, cy, -5))
+    p = m.compile(stock.rotate(24., 0., 0.).rotate(0., 0., -37.))
+    t = p.initial_theta(dtype=torch.float64, requires_grad=True)
+    for n in (24, 48):
+        v, f, normals, attr, *_ = p.forward_with_normals(t, circle_segments=n, mesh_dtype=t.dtype)
+        a, b, c = v[f.long()].unbind(1)
+        tri = torch.cross(b-a, c-a, dim=1)
+        assert ((tri[:, None]*normals[attr.long()]).sum(-1) > 0).all()
+        edges = f.long()*len(v) + f.long().roll(-1, 1)
+        opposite = f.long().roll(-1, 1)*len(v) + f.long()
+        assert edges.unique().numel() == edges.numel()
+        assert torch.equal(edges.flatten().sort().values, opposite.flatten().sort().values)

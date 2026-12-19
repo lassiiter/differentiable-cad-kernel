@@ -2201,6 +2201,15 @@ fn capture_plan_inner(
             &mut material_strips[fi],
             &mut rays,
         );
+        // A generic face mesh can lose shared rim indices after a
+        // two-opening grid fails. Never freeze that open boundary.
+        if topo.trimmed_patch == Some(face_id) && face.inner_loops.len() == 2
+            && (coords.is_empty() || coords.len() != mesh.num_vertices())
+        {
+            return Err(FrozenError::UnsupportedFace {
+                reason: "paired openings require a conforming trimmed graph grid",
+            });
+        }
         debug_assert!(precise.is_empty() || precise.len() == mesh.num_vertices());
         if mesh.indices.is_empty() {
             // A degenerate-cap loop that carries holes needs the CDT path

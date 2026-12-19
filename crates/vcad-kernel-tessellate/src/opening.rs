@@ -338,14 +338,14 @@ pub(super) fn opening_grid(
             }
             // Avoid squeezing a grid line into a vanishing projected
             // gap when the disks are well separated diagonally. Extend
-            // the diagonal layout by one radial station scale.
+            // the diagonal layout by two radial station scales.
             let across = best.is_none_or(|(axis, _, lo, hi)| {
                 let [a, b] = [trims[0].0, trims[1].0];
                 let j = 1 - axis;
                 let span = |v: [f64; 4], k: usize| v[k + 2] - v[k];
                 let delta = (a[j] + a[j + 2] - b[j] - b[j + 2]).abs();
-                delta > span(a, j).max(span(b, j))
-                    && hi - lo < 2. * span(a, axis).min(span(b, axis)) / trims[0].1.len() as f64
+                delta > span(a, j).min(span(b, j))
+                    && hi - lo < 4. * span(a, axis).min(span(b, axis)) / trims[0].1.len() as f64
             });
             if across && trims.iter().all(|r| r.2) && trims[0].1.len() == trims[1].1.len() {
                 // Each axis has an earlier and a later center. Extend
@@ -654,6 +654,98 @@ fn mixed_base(p: &[Point3]) -> Option<Vec<[usize; 3]>> {
     Some(triangles)
 }
 
+// For very different radii the closest stations need not see one
+// another. A path through pairs of rim indices represents a strip.
+// Each step advances just one arc. Allow both ends of the path to
+// slide so long as the remaining fans see their grid corners.
+fn unequal_strip(
+    p: &[Point3],
+    a: &[usize],
+    b: &[usize],
+    [c, d]: [usize; 2],
+    positive: impl Fn([usize; 3]) -> bool,
+) -> Option<Vec<[usize; 3]>> {
+    let m = a.len() - 1;
+    let distance = |i: usize, j: usize| (p[i] - p[j]).norm_squared();
+    // Prefix/suffix costs include the fan spokes. An invisible edge
+    // invalidates the rest of that fan.
+    let fans = |rim: &[usize], ccw: bool| {
+        let mut left = vec![distance(c, rim[0]); m + 1];
+        let mut right = vec![distance(d, rim[m]); m + 1];
+        let sees = |i: usize, x| {
+            let [a, b] = [rim[i], rim[i + 1]];
+            positive(if ccw { [x, b, a] } else { [x, a, b] })
+        };
+        for i in 0..m {
+            left[i + 1] = if sees(i, c) {
+                left[i] + distance(c, rim[i + 1])
+            } else {
+                f64::INFINITY
+            };
+        }
+        for i in (0..m).rev() {
+            right[i] = if sees(i, d) {
+                right[i + 1] + distance(d, rim[i])
+            } else {
+                f64::INFINITY
+            };
+        }
+        (left, right)
+    };
+    let (ac, ad) = fans(a, true);
+    let (bc, bd) = fans(b, false);
+    let mut steps = vec![0u8; (m + 1) * (m + 1)];
+    let mut costs = vec![f64::INFINITY; m + 1];
+    let mut best = f64::INFINITY;
+    let mut end = None;
+    for i in 0..=m {
+        for j in 0..=m {
+            let (x, y) = (a[i], b[j]);
+            let mut value = if positive([c, y, x]) {
+                ac[i] + bc[j]
+            } else {
+                f64::INFINITY
+            };
+            let step = &mut steps[i * (m + 1) + j];
+            if i > 0 && costs[j] < value && positive([a[i - 1], y, x]) {
+                value = costs[j];
+                *step = 1;
+            }
+            if j > 0 && costs[j - 1] < value && positive([x, b[j - 1], y]) {
+                value = costs[j - 1];
+                *step = 2;
+            }
+            costs[j] = value + distance(x, y);
+            let full = costs[j] + ad[i] + bd[j];
+            if full < best && positive([d, x, y]) {
+                best = full;
+                end = Some((i, j));
+            }
+        }
+    }
+    let (mut i, mut j) = end?;
+    let mut tris = vec![[d, a[i], b[j]]];
+    tris.extend((i..m).map(|k| [d, a[k + 1], a[k]]));
+    tris.extend((j..m).map(|k| [d, b[k], b[k + 1]]));
+    loop {
+        match steps[i * (m + 1) + j] {
+            1 => {
+                tris.push([a[i - 1], b[j], a[i]]);
+                i -= 1;
+            }
+            2 => {
+                tris.push([a[i], b[j - 1], b[j]]);
+                j -= 1;
+            }
+            _ => break,
+        }
+    }
+    tris.push([c, b[j], a[i]]);
+    tris.extend((0..i).map(|k| [c, a[k + 1], a[k]]));
+    tris.extend((0..j).map(|k| [c, b[k], b[k + 1]]));
+    Some(tris)
+}
+
 // In a frame where the first center is southwest of the second,
 // each disk has two full outside runs and two runs ending at the
 // reentrant corners of the union of the two windows. On the base the
@@ -710,11 +802,17 @@ fn diagonal_pair(
                 }
             }
         }
-        let b = |i| rim(1 - h, (turn + 2) * m + i);
         let corner = *side(1).last()?;
         if runs[1 - h][turn % 4].first() != Some(&corner) {
             return None;
         }
+    }
+    let outside = tris.len();
+    for h in 0..2 {
+        let turn = shift + 2 * h;
+        let a = |i| rim(h, turn * m + i);
+        let b = |i| rim(1 - h, (turn + 2) * m + i);
+        let corner = *runs[h][(turn + 1) % 4].last()?;
         let start = tris.len();
         // Widen or narrow the strip until both remaining arc
         // fans are visible from the grid corner. Prefer fixed
@@ -740,7 +838,20 @@ fn diagonal_pair(
                 break;
             }
         }
+        if !tris[start..].iter().copied().all(positive) {
+            tris.truncate(start);
+            break;
+        }
+        if h == 1 {
+            return tris.iter().copied().all(positive).then_some(tris);
+        }
     }
+    tris.truncate(outside);
+    let a: Vec<_> = (0..=m).map(|j| rim(0, (shift + 1) * m + j)).collect();
+    let b: Vec<_> = (0..=m).map(|j| rim(1, (shift + 4) * m - j)).collect();
+    let c = *runs[0][(shift + 1) % 4].last()?;
+    let d = *runs[1][(shift + 3) % 4].last()?;
+    tris.extend(unequal_strip(points, &a, &b, [c, d], positive)?);
     tris.iter().copied().all(positive).then_some(tris)
 }
 
@@ -760,8 +871,8 @@ fn circular_base(p: &[Point3]) -> Option<Vec<[usize; 3]>> {
     let diameter = |h| (p[rim(h, 0)] - p[rim(h, 2 * m)]).norm();
     let delta = (p[rim(1, 0)] - p[rim(0, 0)]) + (p[rim(1, 2 * m)] - p[rim(0, 2 * m)]);
     if gap(shift) <= 0.
-        || (gap(shift) < diameter(0).min(diameter(1)) / (2 * m) as f64
-            && delta.dot(axis).abs() > diameter(0).max(diameter(1)))
+        || (gap(shift) < diameter(0).min(diameter(1)) / m as f64
+            && delta.dot(axis).abs() > diameter(0).min(diameter(1)))
     {
         let runs = std::array::from_fn(|_| std::array::from_fn(|i| vec![i, (i + 1) % 4]));
         return diagonal_pair(p, 4, m, runs, [1, 1]);

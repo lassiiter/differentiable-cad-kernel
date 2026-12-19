@@ -96,3 +96,23 @@ boundary. Move those 16 cases into the regression set. Keep all gates
 and the same distribution for 16 new cases with seed 940271, selected
 by `--confirmation`. On the original draw, also require zero triangle
 and split normal disagreements at 96 segments. Retain the original run.
+
+### Through-cut motion protocol
+
+Keep the [clearance checks](results/bicubic-block/clearance.json) and
+test 4 development and 16 independent cuts (seed 829347). Pair the
+same 8 reserved stock shapes with a square and a disk. Use a 12 × 10 mm
+block, height 6–10 mm, independent interior offsets ±2 mm, center
+within 1 mm per axis of the middle, radius or half-width 1.3–2.2 mm,
+and X and Z pose angles within ±55°. Require one valid original and
+edited STEP solid, relative volume within 1e-6 and centroid within
+1e-5 mm. At 24 and 48 segments require closed meshes and zero corner
+normal disagreements. At 48 require volume and shape gradient errors
+below 1%, with absolute pose derivatives below 1e-6. Normalize height
+and radius gradients by their exact magnitudes, lift errors by 120/16
+mm² and center errors by 2rH. At 24 compare ten directions with fresh
+and frozen differences at 1e-5 and 5e-6, including normal projections.
+Require errors below 1e-6. Require zero local probes on supported cuts
+and reject parameters that would invalidate tool alignment. Measure
+three processes with one initial and five warm calls per operation on
+the offset development cases.

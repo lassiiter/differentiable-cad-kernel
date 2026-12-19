@@ -16,8 +16,8 @@ from profile_loft_motion import measure
 from validate_bicubic_block import model
 
 
-def profile(x, segments):
-    p = model(x)
+def profile(x, segments, build=model):
+    p = build(x)
 
     def capture():
         return p.capture(x, circle_segments=segments)
@@ -40,12 +40,21 @@ def profile(x, segments):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
+    parser.add_argument("--cuts", action="store_true")
     args = parser.parse_args()
+    if args.cuts:
+        from functools import partial
+        from validate_roof_cuts import cases, model as cut_model
+        x = list(cases(False))[1]
+        rows = [dict(circle=c, **profile(x, n, partial(cut_model, circle=c)))
+                for c in (False, True) for n in (24, 48)]
+    else:
+        rows = [profile([12., 10., 8., 2., -1., 4., -3., 32.], n) for n in (24, 48)]
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
                   system=platform.platform(), python=platform.python_version(),
                   threads={k: os.environ.get(k) for k in
                            ("RAYON_NUM_THREADS", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS")},
-                  rows=[profile([12., 10., 8., 2., -1., 4., -3., 32.], n) for n in (24, 48)],
+                  rows=rows,
                   peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
     args.output.write_text(json.dumps(report, indent=2, allow_nan=False)+"\n")

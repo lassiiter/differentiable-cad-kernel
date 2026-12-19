@@ -18,9 +18,9 @@
 //!   exact surface provenance lookup from operands `A` and `B` — **zero** Boolean
 //!   rebuilds during backward! (Ambiguous coplanar ties with differing velocities
 //!   fail closed to a local node probe.)
-//! - **EdgeBlend**: stable selective planar chamfers on rigidly placed boxes.
+//! - **Chamfer**, **EdgeBlend**: stable planar chamfers on rigidly placed boxes.
 //! - **ShellOpen**: verified planar copies and inward offsets on stable selections.
-//! - **Derived feature / generator ops (`Fillet`, `Chamfer`, `Shell`, other `ShellOpen`,
+//! - **Derived feature / generator ops (`Fillet`, other `Chamfer`, `Shell`, other `ShellOpen`,
 //!   `Prism`, curved or ambiguous extrusions, ambiguous lofts and revolutions)**:
 //!   isolated **local-node** incremental `±h` probe on only that node's ancestor
 //!   subgraph (never rebuilding downstream Booleans), whose resulting surface
@@ -1824,6 +1824,23 @@ fn synthesize_param_analytical(
                 }
                 result
             }
+            NodeOp::Chamfer { target, distance } => {
+                let result = distance.eval_dual(theta, k)?.and_then(|d| {
+                    if !chamfer::rigid_box(program, *target) {
+                        return None;
+                    }
+                    chamfer::all_derivatives(
+                        base_solids[*target].as_brep()?,
+                        brep,
+                        node_derivs[*target].as_deref(),
+                        d,
+                    )
+                });
+                if result.is_some() {
+                    stats.analytical_steps += 1;
+                }
+                result
+            }
             NodeOp::EdgeBlend { target, query, size, shape } => {
                 let mut used = std::collections::BTreeSet::new();
                 query.collect_params(&mut used);
@@ -1873,7 +1890,6 @@ fn synthesize_param_analytical(
             // downstream Booleans and transforms never rebuild.
             NodeOp::Prism { .. }
             | NodeOp::Fillet { .. }
-            | NodeOp::Chamfer { .. }
             | NodeOp::Shell { .. } => None,
         };
 

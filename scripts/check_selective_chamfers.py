@@ -99,11 +99,15 @@ def motion(data, reserved=False, before=False):
     require(data["mode"] == "motion" and data["seed"] == (SEED if reserved else None)
             and data["shard"] == [0, 1], "motion header")
     rows = ((j, case, n) for j, case in enumerate(fixtures(reserved)) for n in RESOLUTIONS)
+    audit_motion(data["rows"], rows, before)
+
+
+def audit_motion(observed, rows, before=False):
     errors = {"adjoint", "fresh_velocity", "fresh_position", "fresh_normal",
               "frozen_velocity", "frozen_position", "frozen_normal"}
     maxima = Counter()
     total = Counter()
-    for r, (j, case, n) in zip(data["rows"], rows, strict=True):
+    for r, (j, case, n) in zip(observed, rows, strict=True):
         require(r["id"] == j and r["segments"] == n and all(r[k] == v for k, v in case.items())
                 and valid(r["base"]) and analytical(r["seeding"]), (j, n))
         probes = ((i, h) for i in range(len(case["x"])) for h in STEPS)

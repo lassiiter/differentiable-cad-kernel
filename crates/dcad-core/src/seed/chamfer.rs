@@ -1,4 +1,4 @@
-//! Exact plane motion for constant, non-intersecting box chamfers.
+//! Exact plane motion for constant box chamfers.
 
 use super::{surfaces_identical, BRepSolid, NodeOp, Plane, Point3, Program, SurfDeriv, Vec3, D};
 use crate::expr::eval_vec3;
@@ -75,6 +75,9 @@ pub(super) fn derivatives(
     query: &EdgeQuerySpec,
     theta: &[f64],
 ) -> Option<Vec<SurfDeriv>> {
+    if matches!(query, EdgeQuerySpec::All) {
+        return all_derivatives(source, result, previous, setback);
+    }
     let stock = &source.geometry.surfaces;
     let out = &result.geometry.surfaces;
     let t = &result.topology;
@@ -145,4 +148,77 @@ pub(super) fn derivatives(
         });
     }
     (seeds.len() == out.len()).then_some(seeds)
+}
+
+/// Every face of the fully chamfered box has a unique set of supporting
+/// stock walls. For m = 1, 2, 3 (wall, bevel, corner) the equation is
+///   sum_i n_i · (P - O_i) + (m - 1) d = 0.
+/// The wall normals are orthonormal. Recover the supports from the
+/// actual oriented planes, including their offsets, independently of
+/// how the corner loops were ordered or where their origins were placed.
+pub(super) fn all_derivatives(
+    source: &BRepSolid,
+    result: &BRepSolid,
+    previous: Option<&[SurfDeriv]>,
+    setback: D,
+) -> Option<Vec<SurfDeriv>> {
+    let stock = &source.geometry.surfaces;
+    let out = &result.geometry.surfaces;
+    let t = &result.topology;
+    if stock.len() != 6
+        || out.len() != 26
+        || t.faces.len() != 26
+        || t.vertices.len() != 24
+        || t.edges.len() != 48
+    {
+        return None;
+    }
+    let mut seen = [false; 64];
+    let mut counts = [0; 4];
+    let mut seeds = Vec::with_capacity(26);
+    for surface in out {
+        let plane = surface.as_any().downcast_ref::<Plane>()?;
+        let n = *plane.normal_dir.as_ref();
+        let mut mask = 0usize;
+        let mut sum = Vec3::zeros();
+        let mut rate = Vec3::zeros();
+        let mut residual = 0.;
+        let mut speed = 0.;
+        for (i, parent) in stock.iter().enumerate() {
+            let wall = parent.as_any().downcast_ref::<Plane>()?;
+            let a = *wall.normal_dir.as_ref();
+            // The smallest nonzero positive projection is 1/sqrt(3).
+            if n.dot(a) < 0.5 {
+                continue;
+            }
+            mask |= 1 << i;
+            let delta = plane.origin - wall.origin;
+            sum += a;
+            residual += a.dot(delta);
+            if let Some(ds) = previous {
+                let d = ds.get(i)?;
+                speed += a.dot(d.vel + d.omega.cross(delta));
+                rate += d.omega.cross(a);
+            }
+        }
+        let m = mask.count_ones() as usize;
+        if !(1..=3).contains(&m) || seen[mask] {
+            return None;
+        }
+        let scale = (m as f64).sqrt();
+        let offsets = (m - 1) as f64;
+        if (sum / scale - n).norm() > 1e-10
+            || (residual + offsets * setback.real).abs() > 1e-10 * (1. + setback.real)
+        {
+            return None;
+        }
+        seen[mask] = true;
+        counts[m] += 1;
+        seeds.push(SurfDeriv {
+            vel: n * ((speed - offsets * setback.dual) / scale),
+            omega: n.cross(rate / scale),
+            ..Default::default()
+        });
+    }
+    (counts == [0, 6, 12, 8]).then_some(seeds)
 }

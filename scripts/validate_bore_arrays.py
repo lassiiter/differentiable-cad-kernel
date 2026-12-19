@@ -125,7 +125,15 @@ def parameters(order):
     yield from (1, 5+3*len(order), 6+3*len(order))
 
 
-def motion(row, p, n, *, indices=None):
+def rounded_cosine(v, f, normals, attrs):
+    """Reuse edge incidence and check the actual per-corner rounded orientation."""
+    a, b, c = v.float().double()[f.long()].unbind(1)
+    cross = torch.cross(b-a, c-a, dim=1)
+    unit = cross/cross.norm(dim=1, keepdim=True).clamp_min(1e-300)
+    return float((unit[:, None]*normals[attrs.long()]).sum(-1).min())
+
+
+def motion(row, p, n, *, indices=None, check_rounding=False):
     t = p.initial_theta(dtype=torch.float64, requires_grad=True)
 
     def sample(u):
@@ -164,6 +172,10 @@ def motion(row, p, n, *, indices=None):
                         b.update(position_mm=float((fresh[0]-fv).abs().max()), normal=float((fresh[2]-fn).abs().max()))
                     b["ok"] = (b["same_layout"] and b["signature"] and valid(b["mesh"]) and valid(b["replay"])
                                and max(b["position_mm"], b["normal"]) < 1e-7)
+                    if check_rounding:
+                        b["rounded_cos"] = rounded_cosine(*fresh[:4])
+                        b["rounded_replay_cos"] = rounded_cosine(fv, f, fn, a)
+                        b["ok"] = b["ok"] and min(b["rounded_cos"], b["rounded_replay_cos"]) > 0
                     ends.append((fresh[0], fresh[2], fv, fn))
                 if not all(b["ok"] for b in q["ends"]):
                     continue

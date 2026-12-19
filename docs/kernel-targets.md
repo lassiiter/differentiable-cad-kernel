@@ -639,6 +639,19 @@ rounding guard. Repeat the same independent generator with seed
 above on all 16 confirmation programs and the existing well-spaced
 histories. Track any changes in cost, orientation or mesh quality.
 
+### Grazing diagonals under edits
+
+The chord-based candidate revealed two additional cases on
+seed 681229. Stock 9 still changes the diagonal. A rounded
+edited triangle reverses orientation on the base. Stock 11
+cycles the indices of a single triangle. Test both reduced
+programs. Keep the same incidence, order, geometry and derivative
+checks. Also require positive corner cosines after rounding
+positions on both fresh and replayed endpoints in the divider
+studies. Use the unchanged six-bore generator with new seed
+827403 only after committing the next repair. Preserve failures
+separately and report any unsupported probes.
+
 ### Polygon extrusion and cap closure
 
 Use the [24 development programs](results/polygon-extrusion-baseline.md)

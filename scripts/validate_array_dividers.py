@@ -16,6 +16,7 @@ from validate_bore_arrays import motion, native, parameters, reject, RESOLUTIONS
 
 SEED = 285107
 CONFIRMATION = 681229
+VERIFICATION = 827403
 
 
 def cases(reserved, seed=SEED):
@@ -70,7 +71,7 @@ def controls(row, path):
 def evaluate(row, mode, binary, path):
     p = model(row["x"], row["order"])
     if mode == "motion":
-        return motion(row, p, row["segments"], indices=directions(row))
+        return motion(row, p, row["segments"], indices=directions(row), check_rounding=True)
     if mode == "controls":
         return controls(row, path)
     ordinary = native(row, p, binary)
@@ -93,7 +94,9 @@ def inputs(mode, reserved, shard, seed=SEED):
 def run(args):
     digest = lambda path: hashlib.sha256(Path(path).read_bytes()).hexdigest()
     seed = CONFIRMATION if args.confirmation else SEED
-    independent = args.reserved or args.confirmation
+    if args.verification:
+        seed = VERIFICATION
+    independent = args.reserved or args.confirmation or args.verification
     header = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   sha256=digest(dcad._dcad.__file__), mode=args.mode, shard=args.shard,
                   seed=seed if independent else None)
@@ -132,6 +135,7 @@ if __name__ == "__main__":
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--reserved", action="store_true")
     group.add_argument("--confirmation", action="store_true")
+    group.add_argument("--verification", action="store_true")
     parser.add_argument("--binary", type=Path, default=Path("target/release/examples/inspect_square_pair"))
     parser.add_argument("--shard", nargs=2, type=int, default=[0, 1])
     args = parser.parse_args()

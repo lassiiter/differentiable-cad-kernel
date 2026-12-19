@@ -69,3 +69,40 @@ def test_near_tangent_base_diagonal(tools, segments):
         np.testing.assert_allclose(np.frombuffer(base.evaluate_frozen_f64_bytes([x+h]), np.float64),
                                    np.frombuffer(trial.vertices_f64_bytes(), np.float64),
                                    atol=1e-7, rtol=0.)
+
+
+@pytest.mark.parametrize("tools, pose, tool, delta", [
+    ([(2.0, 3.966271617180439, 0.7529918997986107),
+      (6.0, 6.043866874396108, 0.7907100010834264),
+      (10.0, 4.04485474583511, 0.7801042915723556),
+      (2.0, 6.018126189343916, 0.7988626723648669),
+      (6.0, 4.005376656799817, 0.7477802165128643),
+      (10.0, 6.039008849950802, 0.7140498125433365)],
+     (26.152314073467707, -26.635450559495773), 0, -5e-06),
+    ([(6.0, 5.821125069305771, 0.7438361094995888),
+      (2.0, 4.092218986346119, 0.7397880286627883),
+      (10.0, 5.884261041411565, 0.723310745549105),
+      (10.0, 4.268459253581623, 0.692491042280837),
+      (6.0, 4.209482494210757, 0.6678064655954257),
+      (2.0, 5.773224535921126, 0.7412175209122183)],
+     (-4.855122633480562, -44.56305859400687), 0, 5e-06),
+])
+def test_grazing_rim_edit_preserves_rounded_winding_and_order(tools, pose, tool, delta):
+    model = dc.Model()
+    part = model.bicubic_block(12., 10., 8., [1., -.5, 1.8, -1.2])
+    for i, (x, y, radius) in enumerate(tools):
+        r = model.param("r", radius) if i == tool else radius
+        part = part.difference(model.cylinder(r, 30.).translate(x, y, -5.))
+    p = model.compile(part.rotate(pose[0], 0., 0.).rotate(0., 0., pose[1]))
+    radius = tools[tool][2]
+    base = p.capture([radius])
+    trial = p.capture([radius+delta])
+    vertices = np.frombuffer(trial.vertices_f64_bytes(), np.float64).reshape(-1, 3)
+    faces = np.frombuffer(trial.triangles_u32_bytes(), np.uint32).reshape(-1, 3)
+
+    def areas(v):
+        a, b, c = v[faces].transpose(1, 0, 2)
+        return np.cross(b-a, c-a)
+
+    assert (np.einsum("ij,ij->i", areas(vertices), areas(vertices.astype(np.float32).astype(float))) > 0).all()
+    assert base.same_mesh_layout(trial)

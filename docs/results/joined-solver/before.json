@@ -1,0 +1,383 @@
+{
+  "revision": "f5268051efed36603c11d075f4a6694a130c0527",
+  "extension": "00649b04e5ad64393d7f1267527a7996b7a0ba2d1fe0211b4bd016604988ab5d",
+  "torch": "2.16.0+cpu",
+  "rows": [
+    {
+      "id": 8,
+      "scope": "plain",
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        1.25,
+        1.0,
+        5.050508641897452,
+        4.968916871319313,
+        0.0,
+        0.0,
+        1.0,
+        6.949491358102548,
+        5.031083128680687
+      ],
+      "shift": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gap": -0.1,
+      "angle": 1.875,
+      "reverse": false,
+      "seed": null,
+      "result": {
+        "24": {
+          "error": "CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Cylinder \u00d7 Cylinder",
+          "ordinary": 0.006547386001329869,
+          "built": 0.020209613001497928,
+          "trial": 0.006210299005033448,
+          "fresh": false,
+          "retained": true,
+          "signature": true
+        },
+        "48": {
+          "error": "CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Cylinder \u00d7 Cylinder",
+          "ordinary": 0.0061266830016393214,
+          "built": 0.020691977995738853,
+          "trial": 0.00623283299501054,
+          "fresh": false,
+          "retained": true,
+          "signature": true
+        }
+      }
+    },
+    {
+      "id": 8,
+      "scope": "plain",
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        1.25,
+        1.0,
+        6.949491358102548,
+        5.031083128680687,
+        0.0,
+        0.0,
+        1.0,
+        5.050508641897452,
+        4.968916871319313
+      ],
+      "shift": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gap": -0.1,
+      "angle": 1.875,
+      "reverse": true,
+      "seed": null,
+      "result": {
+        "24": {
+          "error": "CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Cylinder \u00d7 Cylinder",
+          "ordinary": 0.005914653003856074,
+          "built": 0.02480310599639779,
+          "trial": 0.007360490002611186,
+          "fresh": false,
+          "retained": true,
+          "signature": true
+        },
+        "48": {
+          "error": "CAD build failed: node 6 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Cylinder \u00d7 Cylinder",
+          "ordinary": 0.007636914997419808,
+          "built": 0.020315481000579894,
+          "trial": 0.0062527320042136125,
+          "fresh": false,
+          "retained": true,
+          "signature": true
+        }
+      }
+    },
+    {
+      "id": 9,
+      "scope": "one",
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        1.25,
+        1.0,
+        5.050508641897452,
+        4.968916871319313,
+        0.0,
+        0.0,
+        1.0,
+        6.949491358102548,
+        5.031083128680687
+      ],
+      "shift": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gap": -0.1,
+      "angle": 1.875,
+      "reverse": false,
+      "seed": null,
+      "result": {
+        "24": {
+          "error": "CAD build failed: node 7 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Cylinder \u00d7 Cylinder",
+          "ordinary": 0.0076808110025012866,
+          "built": 0.022502915002405643,
+          "trial": 0.007065427002089564,
+          "fresh": false,
+          "retained": true,
+          "signature": true
+        },
+        "48": {
+          "error": "CAD build failed: node 7 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Cylinder \u00d7 Cylinder",
+          "ordinary": 0.007097352994605899,
+          "built": 0.02432414600480115,
+          "trial": 0.007434360995830502,
+          "fresh": false,
+          "retained": true,
+          "signature": true
+        }
+      }
+    },
+    {
+      "id": 9,
+      "scope": "one",
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        1.25,
+        1.0,
+        6.949491358102548,
+        5.031083128680687,
+        0.0,
+        0.0,
+        1.0,
+        5.050508641897452,
+        4.968916871319313
+      ],
+      "shift": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gap": -0.1,
+      "angle": 1.875,
+      "reverse": true,
+      "seed": null,
+      "result": {
+        "24": {
+          "error": "CAD build failed: node 7 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Cylinder \u00d7 Cylinder",
+          "ordinary": 0.007470196003851015,
+          "built": 0.02495795900176745,
+          "trial": 0.007183294001151808,
+          "fresh": false,
+          "retained": true,
+          "signature": true
+        },
+        "48": {
+          "error": "CAD build failed: node 7 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Cylinder \u00d7 Cylinder",
+          "ordinary": 0.006600706001336221,
+          "built": 0.022330394000164233,
+          "trial": 0.007768463998218067,
+          "fresh": false,
+          "retained": true,
+          "signature": true
+        }
+      }
+    },
+    {
+      "id": 10,
+      "scope": "vertical",
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        1.25,
+        1.0,
+        5.050508641897452,
+        4.968916871319313,
+        0.0,
+        0.0,
+        1.0,
+        6.949491358102548,
+        5.031083128680687
+      ],
+      "shift": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gap": -0.1,
+      "angle": 1.875,
+      "reverse": false,
+      "seed": null,
+      "result": {
+        "24": {
+          "error": "CAD build failed: node 7 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Cylinder \u00d7 Cylinder",
+          "ordinary": 0.008250530001532752,
+          "built": 0.026063213997986168,
+          "trial": 0.008393153999350034,
+          "fresh": false,
+          "retained": true,
+          "signature": true
+        },
+        "48": {
+          "error": "CAD build failed: node 7 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Cylinder \u00d7 Cylinder",
+          "ordinary": 0.008076687998254783,
+          "built": 0.02660716199898161,
+          "trial": 0.008676500998262782,
+          "fresh": false,
+          "retained": true,
+          "signature": true
+        }
+      }
+    },
+    {
+      "id": 10,
+      "scope": "vertical",
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        1.25,
+        1.0,
+        6.949491358102548,
+        5.031083128680687,
+        0.0,
+        0.0,
+        1.0,
+        5.050508641897452,
+        4.968916871319313
+      ],
+      "shift": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gap": -0.1,
+      "angle": 1.875,
+      "reverse": true,
+      "seed": null,
+      "result": {
+        "24": {
+          "error": "CAD build failed: node 7 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Cylinder \u00d7 Cylinder",
+          "ordinary": 0.007917026996437926,
+          "built": 0.027773278001404833,
+          "trial": 0.008156417999998666,
+          "fresh": false,
+          "retained": true,
+          "signature": true
+        },
+        "48": {
+          "error": "CAD build failed: node 7 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Cylinder \u00d7 Cylinder",
+          "ordinary": 0.008015666004212108,
+          "built": 0.02640628999506589,
+          "trial": 0.008818504997179843,
+          "fresh": false,
+          "retained": true,
+          "signature": true
+        }
+      }
+    },
+    {
+      "id": 11,
+      "scope": "all",
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        1.25,
+        1.0,
+        5.050508641897452,
+        4.968916871319313,
+        0.0,
+        0.0,
+        1.0,
+        6.949491358102548,
+        5.031083128680687
+      ],
+      "shift": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gap": -0.1,
+      "angle": 1.875,
+      "reverse": false,
+      "seed": null,
+      "result": {
+        "24": {
+          "error": "CAD build failed: node 7 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Cylinder \u00d7 Cylinder",
+          "ordinary": 0.0163138269999763,
+          "built": 0.05221214699849952,
+          "trial": 0.01707324099697871,
+          "fresh": false,
+          "retained": true,
+          "signature": true
+        },
+        "48": {
+          "error": "CAD build failed: node 7 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Cylinder \u00d7 Cylinder",
+          "ordinary": 0.016896385001018643,
+          "built": 0.05580876000021817,
+          "trial": 0.01682465599878924,
+          "fresh": false,
+          "retained": true,
+          "signature": true
+        }
+      }
+    },
+    {
+      "id": 11,
+      "scope": "all",
+      "x": [
+        12.0,
+        10.0,
+        8.0,
+        1.25,
+        1.0,
+        6.949491358102548,
+        5.031083128680687,
+        0.0,
+        0.0,
+        1.0,
+        5.050508641897452,
+        4.968916871319313
+      ],
+      "shift": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gap": -0.1,
+      "angle": 1.875,
+      "reverse": true,
+      "seed": null,
+      "result": {
+        "24": {
+          "error": "CAD build failed: node 7 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Cylinder \u00d7 Cylinder",
+          "ordinary": 0.020305685997300316,
+          "built": 0.05137297300097998,
+          "trial": 0.017360101999656763,
+          "fresh": false,
+          "retained": true,
+          "signature": true
+        },
+        "48": {
+          "error": "CAD build failed: node 7 boolean Difference: boolean operation failed: uncertified surface-surface intersection for Cylinder \u00d7 Cylinder",
+          "ordinary": 0.015471229002287146,
+          "built": 0.0528166459989734,
+          "trial": 0.0163632920011878,
+          "fresh": false,
+          "retained": true,
+          "signature": true
+        }
+      }
+    }
+  ]
+}

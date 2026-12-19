@@ -1,7 +1,8 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
-The [PyTorch study](joined-torch.md) matches all 928 mesh and gradient states on CPU and reimports 232 edited STEP exports. The extension is opt-in. Optimizer integration remains open.
+The [optimizer study](joined-solver.md) recovers 96 controlled targets from known rim correspondences. Each best fit exports valid STEP. Combined held-out evaluation and public admission remain open.
+The [PyTorch study](joined-torch.md) matches all 928 mesh and gradient states on CPU and reimports 232 edited STEP exports. The extension is opt-in.
 The [dcad graph study](joined-program.md) matches all 10,904 parameter fields and passes 1,856 mixed central checks. This earlier study used the Rust binding directly.
 The [owned capture study](joined-capture.md) matches 13,688 directional fields and passes 232 STEP imports from edited handles after dropping the parent. The feature remains opt-in. This earlier study used the typed Rust builder.
 The [native stock study](joined-stock.md) passes all 3,480 stock directions and 1,740 fine volume slopes on the opt-in mesh. The 116 coarse radius slope misses persist. That study used a borrowed plan.

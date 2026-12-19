@@ -3,44 +3,42 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.41 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.42 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 41](box-blends.md#whole-box-fillets-with-native-motion),
-kernel `e6f96101`, frames `307e7935`, baseline `b72d5b89`
-and drilled-box test `c8b4baa2`. Whole-box fillets pass
-152 STEP imports, 152 probe-free gradients, all 5,472 signed
-edits and 104 refusal cases. All 76 settings at 48 segments
-pass the 1% volume and slope thresholds. The three refinement
-controls still miss the continuous slope target at 24. The
-paired median reverse time fell 87.7%. Seed 256901 is now
-regression data. See [commands](box-blends.md#round-41-reproduction)
-and [suites](box-blends/round-suites.json). Rust passed
-1,157 with four ignored. Python passed 309 with five GPU
-skips. Audit the archive with
-`python scripts/check_box_fillets.py docs/results/box-blends`.
+[Round 42](box-blends.md#selective-box-fillets-with-native-motion),
+kernel `42116adc`, candidate `07c7cdb9`, baseline `8e0f0960`.
+All 150 imports, 150 native gradient calls, 5,400 signed edits
+and 85 refusal cases passed. All 75 fine meshes pass the 1%
+slope gate, all 75 coarse meshes miss it. On the ten comparable
+programs, the earlier 128 intervals per quarter arc were more
+accurate. Seed 731965 is now regression data. See
+[commands](box-blends.md#round-42-reproduction) and
+[suites](box-blends/select-suites.json). Run
+`python scripts/check_selective_fillets.py docs/results/box-blends`.
 
 ## Next milestone
 
-1. Implement [selective box fillets](../kernel-targets.md#selective-box-fillets).
-   Reproduce [the pilot](box-blends.md#selective-fillet-baseline)
-   with `python scripts/probe_selective_fillets.py /tmp/selection.json`.
-   All 12 unsafe radii reached capture and export. Six STEP
-   files were invalid. All six ordinary cases failed during
-   a local probe. Check setbacks in local stock coordinates
-   before building. Start at `NodeOp::EdgeBlend` in
-   `dcad-core/src/program.rs` and the fixed 128 intervals in
-   `vcad-kernel-fillet/src/fillet_subset.rs`. Inspect pairing
-   and cap arcs under tiny pose changes. Preserve miter chains.
-2. Reuse the selective chamfer fixture design for all axes
-   and corners. Compare native motion against rigid frames,
-   fresh and frozen derivatives, analytic moments and independent
-   OCCT builds. Preserve the whole-box grids and both chamfer
-   families. Keep seed 731965 unseen until a candidate commit.
+1. Preserve [motion after drilling](../kernel-targets.md#drilling-rounded-boxes).
+   Reproduce [the screen](box-blends.md#drilling-after-rounding)
+   with `python scripts/probe_drilled_motion.py /tmp/drilled.json`
+   and `python scripts/probe_drilled_fillets.py /tmp/rounds.json`.
+   Both exit one on this build. All nine exports pass. The
+   single-edge part passes all 36 edits. For four vertical
+   rounds, check whether cap triangulation with a hole accounts
+   for the eight layout changes at fixed sample correspondence.
+2. For all edges, the drilled 0.25 mm case misses the slope
+   target at 48. The 1.25 mm control loses angular motion in
+   both pitch and yaw. Trace the surviving support surfaces
+   through Difference, including spherical spin and cylinder
+   midpoint velocity. A topology edit clears `rounded_box`.
+   Preserve only verified surviving frames. Do not apply the
+   convex fan rule to a cap with holes. Keep seed 814327 unseen
+   until a candidate commit.
 3. Track explicit material correspondence for more general
    surfaces and Boolean features. The line prism flag relies
    on intact plane order and origin motion. Do not infer it
@@ -61,6 +59,12 @@ skips. Audit the archive with
    checks.
 
 ## Earlier results
+
+- [Round 41](box-blends.md#whole-box-fillets-with-native-motion),
+  kernel `e6f96101`, frames `307e7935`, baseline `b72d5b89`.
+  All 152 imports, 152 native gradients, 5,472 signed edits and
+  104 refusal cases passed. Seed 256901 is regression data.
+  See [suites](box-blends/round-suites.json).
 
 - [Round 40](box-blends.md#all-edge-box-chamfers-with-native-motion),
   kernel `6cf6ef4e`, local guard `88f23378`, protocol `209c2a26`.

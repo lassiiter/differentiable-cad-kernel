@@ -1,0 +1,53 @@
+{
+  "revision": "42116adc30d6e70dc4012fe929ab80a9712ccf58",
+  "extension": "python/dcad/_dcad.abi3.so",
+  "sha256": "b6731912b8c48890edeb66021cd00c48d25ddecc0ec806056d12d3454fe1922a",
+  "candidate": "07c7cdb98cdfdf5fd09bc445b3465e2441e37670",
+  "protocol": "8e0f0960b6b91f27220a17d807086970b4259be9",
+  "baseline": "e73af58ca42ae4f859512886ccddbfab47c32cf3",
+  "previous_sha256": "e37f6c6e4b31a316f00bffd6ad4c4042e681b28e3940688bacf85d52c70c55f4",
+  "candidate_sha256": "20653be9f84f150b5877958e3823d07d9bb98c0f5c79a3de9a37a2c71565c0ab",
+  "candidate_rows_unchanged": [
+    "select-limits-reserved.json",
+    "select-limits.json",
+    "select-motion-reserved.json",
+    "select-motion.json",
+    "select-static-reserved.json",
+    "select-static.json",
+    "select-controls/all-motion.json",
+    "select-controls/all-static.json",
+    "select-controls/blends.json",
+    "select-controls/pilot.json",
+    "select-controls/round-motion.json",
+    "select-controls/round-static.json",
+    "select-controls/selective-motion.json",
+    "select-controls/selective-static.json"
+  ],
+  "red": "10 failed in 2.26s",
+  "build": "6 failed, 4 passed in 1.72s",
+  "native": "43 passed in 4.62s",
+  "drillred": "2 failed, 10 deselected in 5.13s",
+  "fix": "12 passed in 3.78s",
+  "inside": "18 passed in 4.01s",
+  "python": {
+    "summary": "327 passed, 5 skipped in 44.58s",
+    "skipped": [
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required"
+    ]
+  },
+  "rust": {
+    "passed": 1157,
+    "failed": 0,
+    "ignored": 4
+  },
+  "ignored": [
+    "tests::diag_porkchop_boundary_edges",
+    "tests::diag_porkchop_fillet_trace",
+    "occt_void_reference_files",
+    "flywheel_hits_target_inertia_with_less_mass"
+  ]
+}

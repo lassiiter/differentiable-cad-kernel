@@ -782,3 +782,245 @@ examples provide regression coverage. Arbitrary edge chains,
 near-singular radii, general blends on curved surfaces, higher
 derivatives of pose, GPU paths and broad external parity
 remain unverified.
+
+## Selective box fillets with native motion
+
+One edge or all four parallel edges of a box now use a
+cylinder per selected edge. At `e73af58c` the previous
+[45 programs](box-blends/select-static-before.json) exported
+90 correct STEP files but failed 70 of 90 gradient calls.
+Each successful call used nine local probes. The old chain
+builder sampled each quarter arc in 128 intervals. Matching
+those samples to adjacent faces by quantized coordinates
+could lose edge pairs even on a rigid motion. The [limit
+run](box-blends/select-limits-before.json) accepted 12 of 25
+invalid inputs. The [pilot](#selective-fillet-baseline)
+includes invalid STEP and overcuts outside the stock.
+
+### Shared stations and exact contact
+
+The implementation at `07c7cdb9` uses the checked rectangular
+stock construction for both bevels and rounds. At a selected
+corner retreat r along each of the two adjacent transverse
+edges. Count the setbacks consuming each unselected edge.
+Reject an edge with no positive remaining length within a
+roundoff allowance of 64 machine epsilons times the maximum
+of the length and the norms of the endpoints. Six additional
+tests accept cases 0.001 mm inside the limit, including radii
+larger than half the transverse width on single edges.
+
+Use vertex identities to share tangency stations between
+walls, caps and cylinders. Each cap arc lies on the circle
+centered r inward from both tangent walls. Its endpoints
+are the same as those of the equivalent bevel. The cylinder
+axis joins the centers. Its frame follows the axial midpoint
+and the first wall normal. The [whole-box derivative](#material-frames-and-derivatives)
+therefore applies directly to this subset. The analytical
+route requires a rigid box history with a fixed selector,
+stable edge membership and distinct verified supports.
+Non-box chains and miter joints keep their separate path.
+
+Starting the cylinder loop on a generator instead of an arc
+split the first rail across the loop seam. In the first
+prototype all six axial controls measured 1.044% radius
+slope error at 48 segments. Starting on an arc restores
+both complete rails and the staggered middle row. Convex
+caps now use loop order for the fan anchor. Ranking nearly
+tied chord lengths had changed layout on 32 of 108 signed
+edits for the three parallel sets in the pilot.
+
+### Geometry and motion evaluation
+
+The [development inputs](box-blends/select-static.json)
+cover all 12 individual edges and three parallel sets at
+r = 0.25, 1.25 and 3.9 mm. After the candidate commit,
+[seed 731965](box-blends/select-static-reserved.json) added
+two transformed stocks per selection. This seed is now
+regression data. The final STEP repair at `42116adc` reproduced
+every row of the initial candidate on both sets.
+
+| Gate | Development | Additional |
+| --- | ---: | ---: |
+| Nominal and edited STEP imports | 90/90 | 60/60 |
+| Separate OCCT builds | 90/90 | 60/60 |
+| Native gradients at 24 and 48 segments | 90/90 | 60/60 |
+| Volume and scaled slopes within 1% at 48 | 45/45 | 30/30 |
+| Signed edits with layout and motion checks | 3,240/3,240 | 2,160/2,160 |
+| Refused by both capture and STEP | 25/25 | 60/60 |
+
+The [first refusal group](box-blends/select-limits.json)
+includes negative and zero radii, collapse, overcut and an
+empty query. The [second](box-blends/select-limits-reserved.json)
+checks collapse and a 0.001 mm overcut on each transformed
+stock. For each legal case compare the nominal solid and an
+edit of −0.01 mm against a fresh OCCT fillet and closed-form
+mass properties. Removing a corner subtracts Lr²(1−π/4)
+from the volume and Lr³(5/6−π/4) from the first moment about
+each incident wall. Vertex sets, tangent normals, axis
+directions, arc centers, lengths and radii are checked
+individually. Errors across both paths stayed below 1.1e-14 mm
+in distances, 1e-14 for normal and axis discrepancies and
+9.89e-15 in relative volume.
+
+For all [development](box-blends/select-motion.json) and
+[additional edits](box-blends/select-motion-reserved.json)
+the discrete comparison uses both signs of 1e-6 and 5e-6 mm
+or degrees. All three side lengths, radius, Rx, Rz and three
+translations retained oriented closure, positive orientation
+after f32 rounding and compatible layout at both resolutions.
+The worst replay discrepancies were below 1.07e-14 mm and
+1.42e-14 for position and normal. Forward discrepancies
+against central differences stayed below 6.08e-9. Position
+and normal pullbacks agreed with both fresh and frozen
+differences within 7.45e-10 and 3.16e-10 respectively.
+
+The mesh trades precision for much lower sampling cost.
+On the ten previously evaluable programs, the old path
+used the same dense arc samples for both resolutions. Its
+worst scaled radius error was 0.0092%. The new 48-segment
+worst across all 75 cases was 0.762%. Mesh volume and side
+errors stayed below 0.149%, with pose error below 3.52e-13.
+At 24 segments every program missed the continuous 1% gate,
+with scaled radius errors from 2.53% to 2.96%. The analytic
+B-rep and STEP mass remain independent of mesh resolution.
+
+The [controls](box-blends/select-controls/) passed all 18
+blend cases at 48 segments and all 18 selective pilot cases.
+Both chamfer families and whole-box fillets passed another
+234 STEP imports and 8,424 signed edits.
+
+### Size and cost
+
+| Quantity | One edge before | One edge now | Four before | Four now |
+| --- | ---: | ---: | ---: | ---: |
+| B-rep vertices | 264 | 10 | 1,032 | 16 |
+| B-rep edges | 269 | 15 | 1,040 | 24 |
+| Mesh vertices at 48 | 391 | 44 | 1,540 | 152 |
+| Median nominal STEP bytes, development | 43,611 | 11,861 | 146,953 | 18,319 |
+
+For the six r = 1.25 mm controls, use the same CPU and
+thread settings as the whole-box measurements. For each
+program discard one warm-up and take the median of five
+at 48 segments. Replay evaluates positions and normals at
+r−1e-6 mm. Reverse uses the same random seed for weights
+on both outputs, with lengths determined by the new mesh.
+All 36 [old reverse calls](box-blends/select-cost-before.json)
+failed on topology changes. No reverse speed ratio is
+available. [Candidate trials](box-blends/select-cost.json)
+include all six programs. These times include the effect
+of reducing the number of samples.
+
+| Operation | Old median, ms | New median, ms | New range of case medians, ms |
+| --- | ---: | ---: | ---: |
+| Capture | 3.064 | 0.620 | 0.273–0.944 |
+| Replay | 2.084 | 0.630 | 0.298–0.975 |
+| Reverse | Unavailable | 0.368 | 0.206–0.657 |
+
+The median of the six paired time ratios was 0.212 for
+capture and 0.321 for replay. Both improved on all six
+controls. The measurements are specific to these workloads.
+
+## Drilling after rounding
+
+A second feature exposed an export regression that the
+single-operation tests could not see. On a 12 × 10 × 8 mm
+stock, round a single vertical edge, all four verticals
+or the entire box at 0.25, 1.25 or 2.5 mm. Cut a through-hole
+of radius 1.5 mm at (6.2, 5) mm. All nine [previous exports](box-blends/drilled-fillet-before.json)
+passed. On the [first candidate](box-blends/drilled-fillet-intermediate.json)
+all nine solids were still valid in OCCT, yet six failed
+the mass comparison. Only the two bore circles survived on
+the selective cases. At 2.5 mm with four edges, reimported
+volume was 841.504 mm³ against 860.531 mm³ expected.
+
+The Boolean rebuild discarded the original box marker.
+The writer had relied on that marker to recognize a quarter
+circle with perpendicular radius vectors. At `42116adc`
+a transverse plane and a cylinder establish the circle
+directly. Require both endpoints on the supports and a
+nondegenerate turn. Accept the quarter-turn boundary within
+1e-10 in the radial dot product divided by radius squared.
+All nine [final exports](box-blends/drilled-fillet.json)
+passed the volume comparison. All six selective cases also
+passed their gradient screen. The all-edge 0.25 mm case
+still misses the 1% slope gate with 1.029% error. The
+intact stock's material frame and sampling rule no longer
+apply to the rebuilt topology.
+
+A separate [motion test](box-blends/drilled-motion-before.json)
+checks 1.25 mm rounds at 48 segments with the tool height
+following the stock. After cutting, pitch and yaw start
+at zero. The other parameters are the three sides, both
+radii and two hole coordinates. The table uses 18 pairs
+per program and includes [the old binary](box-blends/drilled-motion-original.json).
+
+| Scope | Passing pairs before | Passing pairs now | Remaining issue |
+| --- | ---: | ---: | --- |
+| One edge | 16/18 | 18/18 | None on this input |
+| Four vertical edges | 0/18 | 14/18 | Eight changes in layout on edits to Y width and bore Y |
+| All edges | 14/18 | 14/18 | Four pose edits exceed replay tolerance and two smaller-step derivative checks fail |
+
+All three programs now seed without probes. With four
+rounds the earlier layout changed for 35 of 36 endpoints.
+The eight surviving layout changes retained coordinates
+within 3.56e-15 mm. For all edges, maximum replay error is
+1.082e-7 mm and the smaller-step derivative discrepancy
+reaches 0.02163. The [next protocol](../kernel-targets.md#drilling-rounded-boxes)
+keeps these failures and tests more placements.
+
+## Round 42 reproduction
+
+See [builds and suites](box-blends/select-suites.json) for
+the loaded extension hashes, test results and exclusions.
+All 18 focused tests passed. The release runs passed
+1,157 Rust tests with four ignored and 327 Python tests
+with five CUDA and nvdiffrast skips.
+Use the checkpoint scripts with a clean output directory
+and the historical `round-controls/blends.json` retained.
+The baseline failures, intermediate drilling regression and
+remaining drilled motion and slope failures yield exit code
+one. When pairing a saved extension with the current scripts,
+check the extension hash for the kernel revision. The JSON
+revision field records the current checkout.
+
+```bash
+export RAYON_NUM_THREADS=2 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+d=docs/results/box-blends
+q="$d/select-controls"
+mkdir -p "$q"
+# Baseline kernel e73af58c
+maturin develop --release --locked --uv
+for mode in static limits cost; do
+  python scripts/validate_selective_fillets.py "$d/select-$mode-before.json" --mode "$mode" || test $? = 1
+done
+python scripts/probe_drilled_fillets.py "$d/drilled-fillet-before.json" || test $? = 1
+python scripts/probe_drilled_motion.py "$d/drilled-motion-original.json" || test $? = 1
+# Intermediate kernel 07c7cdb9
+maturin develop --release --locked --uv
+python scripts/probe_drilled_fillets.py "$d/drilled-fillet-intermediate.json" || test $? = 1
+# Final kernel 42116adc
+maturin develop --release --locked --uv
+python scripts/probe_drilled_fillets.py "$d/drilled-fillet.json" || test $? = 1
+python scripts/probe_drilled_motion.py "$d/drilled-motion-before.json" || test $? = 1
+python scripts/probe_selective_fillets.py "$q/pilot.json"
+python scripts/probe_box_blends.py "$q/blends.json"
+for mode in static motion limits; do
+  python scripts/validate_selective_fillets.py "$d/select-$mode.json" --mode "$mode"
+  python scripts/validate_selective_fillets.py "$d/select-$mode-reserved.json" --mode "$mode" --reserved
+done
+for mode in static motion; do
+  python scripts/validate_box_fillets.py "$q/round-$mode.json" --mode "$mode"
+  python scripts/validate_selective_chamfers.py "$q/selective-$mode.json" --mode "$mode"
+  python scripts/validate_all_chamfers.py "$q/all-$mode.json" --mode "$mode"
+done
+python scripts/validate_selective_fillets.py "$d/select-cost.json" --mode cost
+python scripts/check_selective_fillets.py "$d"
+CARGO_BUILD_JOBS=2 cargo test --release --locked --no-fail-fast
+python -m pytest -q -rs tests
+```
+
+The checker can run directly against the archive. This
+scope excludes arbitrary edge networks, variable radii,
+nonplanar support faces, general selector changes and GPU
+paths. Performance and robustness outside these cases remain
+unverified.

@@ -61,3 +61,25 @@ def test_drilling_preserves_selected_arcs(tmp_path, count):
     assert sum(e.geomType() == "CIRCLE" for e in shape.Edges()) == 2*count+2
     expected = 960 - 8*(np.pi*1.5**2 + count*(1-np.pi/4)*1.25**2)
     assert abs(shape.Volume(1e-9)/expected-1) < 1e-8
+
+
+@pytest.mark.parametrize("axis", range(3))
+@pytest.mark.parametrize("count", [1, 4])
+def test_selected_fillet_just_inside_limit(tmp_path, axis, count):
+    cq = pytest.importorskip("cadquery")
+    size = [12., 10., 8.]
+    width = min(s for i, s in enumerate(size) if i != axis)
+    radius = width/(2 if count == 4 else 1)-.001
+    m = dc.Model()
+    r = m.param("r", radius)
+    direction = np.eye(3)[axis]
+    query = dict(direction=direction.tolist()) if count == 4 else dict(near=(direction*size[axis]/2).tolist())
+    p = m.compile(m.cube(*size).fillet_edges(r, **query))
+    h = p.capture([radius], circle_segments=48)
+    assert h.signature.vertices == 8+2*count
+    assert h.signature.edges == 12+3*count
+    step = p.export_step([radius], tmp_path/"inside.step")
+    solid = cq.importers.importStep(str(step)).val()
+    assert solid.isValid() and len(solid.Solids()) == 1
+    expected = 960 - count*size[axis]*(1-np.pi/4)*radius**2
+    assert abs(solid.Volume(1e-9)/expected-1) < 1e-8

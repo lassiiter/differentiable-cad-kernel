@@ -1,0 +1,48 @@
+{
+  "revision": "b0df4c3436632657dfe874dc61d4f73cd1ac38de",
+  "protocol": "310528a1ba70d355a6d0cc91d9ae4dd65d0b89b1",
+  "confirmation": "fe72491a26ae01fac8976ea0bc596f675fe5e9f5",
+  "extension": "python/dcad/_dcad.abi3.so",
+  "sha256": "484597b91966136bfb05d9d15fe4633294b6420f5ebe6fbc85e8bd381429a059",
+  "baseline": {
+    "revision": "d9e377d20845515454c31e9cc06c2a4cbb4abc59",
+    "sha256": "6cead2d14611feda3e4314ffee166811410b64b5f3c06f44040124948598a11b",
+    "inspect_square_pair": "0fededcfbbfe9f67c628ec87f8ce6276d9243c760e27faa402ea3b9296b7a760"
+  },
+  "initial": {
+    "revision": "2371a05f987f4d72c4e920db8fe551cfd62e418a",
+    "sha256": "31c25e4f068b254bee368e0c8a436a99e7b811998ad42d60dba7621f58c6622e",
+    "inspect_square_pair": "9b44d55ccfef0aa79a3985cdcd59b9b6ce214f8ed3519177295a88cce2519b44"
+  },
+  "inspect_square_pair": "303e308aaf466be7be60b28152c012858bee3292ac0c3bb7f2d134e535707a13",
+  "test_binary": "3c4620f27a64352e4ce6fafdd3dbd9b880015c70a38684aec4806b8a72886aa3",
+  "python": {
+    "summary": "256 passed, 5 skipped in 96.97s (0:01:36)",
+    "skipped": [
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+      "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required"
+    ]
+  },
+  "rust": {
+    "passed": 1156,
+    "failed": 0,
+    "ignored": 4
+  },
+  "ignored": [
+    "tests::diag_porkchop_boundary_edges",
+    "tests::diag_porkchop_fillet_trace",
+    "occt_void_reference_files",
+    "flywheel_hits_target_inertia_with_less_mass"
+  ],
+  "negative_controls": {
+    "previous rotated cases": "12 failed",
+    "initial diagonal test": "1 failed",
+    "previous original": "20 capture refusals",
+    "previous reserved": "8 capture refusals and 2 layout switches",
+    "initial reserved": "2 layout switches",
+    "arrays": "8 refusals on the fourth tool"
+  }
+}

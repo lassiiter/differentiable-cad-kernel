@@ -101,32 +101,46 @@ def stagger(d):
     print("staggered roofs", len(native), "STEP passes,", len(failed), "capture refusals in", 2*len(native))
 
 
-def roof_motion(path):
+def roof_motion(path, *, seed=None, available=22, switch=None):
     data = load(path)
-    require(data["seed"] is None, path)
+    require(data["seed"] == seed, path)
     probes = []
     passed = 0
-    for r, (case, n) in zip(data["rows"], itertools.product(staggered_motion(), (24, 48)), strict=True):
+    placements = staggered_motion(seed is not None, seed)
+    for r, (case, n) in zip(data["rows"], itertools.product(placements, (24, 48)), strict=True):
         require(matches(r, case) and r["segments"] == n, case)
         if "edit_error" in r:
             require(not r["ok"] and REFUSAL in r["edit_error"] and REFUSAL in r["motion_error"], case)
             continue
+        changed = switch == (case["id"], n)
+        require(r["ok"] != changed, case)
         trials = itertools.product((11, 12, 13), (5e-6, -5e-6, 1e-6, -1e-6))
         for e, key in zip(r["edits"], trials, strict=True):
-            require(key == (e["parameter"], e["step_mm"]) and r["ok"] and e["ok"] and e["same_layout"], case)
+            require(key == (e["parameter"], e["step_mm"]), case)
             q = e["replay"]
+            if changed and key in ((11, 5e-6), (13, 5e-6)):
+                require(not e["ok"] and not e["same_layout"] and not q["same_indices"]
+                        and q["same_signature"] and valid(e["fresh"]) and valid(q["mesh"]), case)
+                continue
+            require(e["ok"] and e["same_layout"], case)
             require(valid(e["fresh"]) and valid(q["mesh"]) and q["same_signature"] and q["same_indices"]
                     and max(q["position_mm"], q["normal"]) < 1e-7, case)
             passed += 1
         m = r["motion"]
         stats = m["seeding"]
-        require(m["ok"] and stats["local_probe_steps"] == stats["full_fallback_params"] == 0, case)
+        require(m["ok"] != changed and stats["local_probe_steps"] == stats["full_fallback_params"] == 0, case)
         for q, (h, i) in zip(m["probes"], itertools.product((5e-6, 1e-6), range(7)), strict=True):
-            require((q["h"], q["direction"]) == (h, i) and q["ok"]
+            require((q["h"], q["direction"]) == (h, i), case)
+            if changed and h == 5e-6 and i in (3, 5, 6):
+                require(not q["ok"] and "invalid or changed fresh layout" in q["error"], case)
+                continue
+            require(q["ok"]
                     and len(q["errors"]) == 7 and max(q["errors"].values()) < 1e-6, case)
             probes.append(q)
-    require(len(probes) == 308 and passed == 264, path)
-    print(path, len(probes), "motion checks out of 448, worst", max(max(q["errors"].values()) for q in probes))
+    expected = (12*available, 14*available) if switch is None else (12*available-2, 14*available-3)
+    require((passed, len(probes)) == expected, path)
+    print(path, passed, "edits out of 384,", len(probes), "motion checks out of 448, worst",
+          max(max(q["errors"].values()) for q in probes))
 
 
 def guard(path, source, *, crossing_only=True, baseline=False):

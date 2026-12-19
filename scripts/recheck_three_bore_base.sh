@@ -23,6 +23,7 @@ done
 python scripts/inspect_three_bores.py "$out/orders/native-dev.json"
 python scripts/inspect_three_bores.py "$out/orders/native-reserved.json" --reserved
 python scripts/check_three_bores.py "$out/orders"
+if [[ ${2:-} == --controls-only ]]; then exit 0; fi
 python scripts/validate_base_anchors.py "$out/anchors.json" || test $? = 1
 python scripts/probe_staggered_roofs.py "$out/stagger.json" || test $? = 1
 python scripts/probe_staggered_roofs.py "$out/stagger-after.json" --captures || test $? = 1

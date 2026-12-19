@@ -1,0 +1,652 @@
+{
+  "revision": "b0df4c3436632657dfe874dc61d4f73cd1ac38de",
+  "sha256": "484597b91966136bfb05d9d15fe4633294b6420f5ebe6fbc85e8bd381429a059",
+  "rows": [
+    {
+      "grid": [
+        2,
+        2
+      ],
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        2.5,
+        0.75,
+        9.0,
+        2.5,
+        0.75,
+        3.0,
+        7.5,
+        0.75,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "expected_mm3": 974.2762299482176,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 5.773159728050814e-15,
+        "center_mm": 1.8317359433472373e-12,
+        "wires": [
+          3,
+          3
+        ]
+      },
+      "24": {
+        "vertices": 4136,
+        "triangles": 8280,
+        "signed_mm3": 974.0630729757854,
+        "closed": true,
+        "min_cos": 0.966207028978858,
+        "min_area_mm2": 5.1084012831166404e-06,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 48,
+          "boolean_provenance_steps": 33,
+          "full_fallback_params": 0,
+          "local_probe_steps": 0
+        },
+        "volume_rel": 0.0002187849460758562,
+        "ok": true
+      },
+      "48": {
+        "vertices": 5906,
+        "triangles": 11820,
+        "signed_mm3": 974.2225791206166,
+        "closed": true,
+        "min_cos": 0.9507185985472107,
+        "min_area_mm2": 5.1084012831166404e-06,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 48,
+          "boolean_provenance_steps": 33,
+          "full_fallback_params": 0,
+          "local_probe_steps": 0
+        },
+        "volume_rel": 5.50673679104996e-05,
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "grid": [
+        2,
+        2
+      ],
+      "x": [
+        8.0,
+        1.0,
+        -0.5,
+        1.8,
+        -1.2,
+        3.0,
+        2.5,
+        0.75,
+        9.0,
+        2.5,
+        0.75,
+        3.0,
+        7.5,
+        0.75,
+        27.0,
+        -31.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "expected_mm3": 925.0321599998745,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 1.3322676295501878e-15,
+        "center_mm": 3.5720573083391256e-13,
+        "wires": [
+          3,
+          3
+        ]
+      },
+      "24": {
+        "vertices": 4136,
+        "triangles": 8280,
+        "signed_mm3": 925.0043258822101,
+        "closed": true,
+        "min_cos": 0.9919188467783012,
+        "min_area_mm2": 5.108401283280581e-06,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 48,
+          "boolean_provenance_steps": 33,
+          "full_fallback_params": 0,
+          "local_probe_steps": 0
+        },
+        "volume_rel": 3.008989186326083e-05,
+        "ok": true
+      },
+      "48": {
+        "vertices": 5906,
+        "triangles": 11820,
+        "signed_mm3": 925.0257284710224,
+        "closed": true,
+        "min_cos": 0.9415897917160804,
+        "min_area_mm2": 5.108401283280581e-06,
+        "disagree": 0,
+        "seeding": {
+          "analytical_steps": 48,
+          "boolean_provenance_steps": 33,
+          "full_fallback_params": 0,
+          "local_probe_steps": 0
+        },
+        "volume_rel": 6.952762433787285e-06,
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "grid": [
+        2,
+        2
+      ],
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        2.5,
+        0.75,
+        9.0,
+        2.5,
+        0.75,
+        3.0,
+        7.5,
+        0.75,
+        9.0,
+        7.5,
+        0.75,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "expected_mm3": 959.0349732642901,
+      "step": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 12 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "24": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 12 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "48": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 12 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "ok": false
+    },
+    {
+      "grid": [
+        2,
+        2
+      ],
+      "x": [
+        8.0,
+        1.0,
+        -0.5,
+        1.8,
+        -1.2,
+        3.0,
+        2.5,
+        0.75,
+        9.0,
+        2.5,
+        0.75,
+        3.0,
+        7.5,
+        0.75,
+        9.0,
+        7.5,
+        0.75,
+        27.0,
+        -31.0
+      ],
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "expected_mm3": 911.0940828768584,
+      "step": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 12 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "24": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 12 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "48": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 12 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "ok": false
+    },
+    {
+      "grid": [
+        3,
+        2
+      ],
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.5,
+        0.75,
+        6.0,
+        2.5,
+        0.75,
+        10.0,
+        2.5,
+        0.75,
+        2.0,
+        7.5,
+        0.75,
+        6.0,
+        7.5,
+        0.75,
+        10.0,
+        7.5,
+        0.75,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "expected_mm3": 928.9635283980682,
+      "step": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 12 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "24": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 12 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "48": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 12 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "ok": false
+    },
+    {
+      "grid": [
+        3,
+        2
+      ],
+      "x": [
+        8.0,
+        1.0,
+        -0.5,
+        1.8,
+        -1.2,
+        2.0,
+        2.5,
+        0.75,
+        6.0,
+        2.5,
+        0.75,
+        10.0,
+        2.5,
+        0.75,
+        2.0,
+        7.5,
+        0.75,
+        6.0,
+        7.5,
+        0.75,
+        10.0,
+        7.5,
+        0.75,
+        27.0,
+        -31.0
+      ],
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "expected_mm3": 882.572646234262,
+      "step": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 12 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "24": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 12 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "48": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 12 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "ok": false
+    },
+    {
+      "grid": [
+        3,
+        3
+      ],
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        1.6666666666666667,
+        0.75,
+        6.0,
+        1.6666666666666667,
+        0.75,
+        10.0,
+        1.6666666666666667,
+        0.75,
+        2.0,
+        5.0,
+        0.75,
+        6.0,
+        5.0,
+        0.75,
+        10.0,
+        5.0,
+        0.75,
+        2.0,
+        8.333333333333334,
+        0.75,
+        6.0,
+        8.333333333333334,
+        0.75,
+        10.0,
+        8.333333333333334,
+        0.75,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "expected_mm3": 884.0249695557758,
+      "step": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 12 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "24": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 12 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "48": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 12 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "ok": false
+    },
+    {
+      "grid": [
+        3,
+        3
+      ],
+      "x": [
+        8.0,
+        1.0,
+        -0.5,
+        1.8,
+        -1.2,
+        2.0,
+        1.6666666666666667,
+        0.75,
+        6.0,
+        1.6666666666666667,
+        0.75,
+        10.0,
+        1.6666666666666667,
+        0.75,
+        2.0,
+        5.0,
+        0.75,
+        6.0,
+        5.0,
+        0.75,
+        10.0,
+        5.0,
+        0.75,
+        2.0,
+        8.333333333333334,
+        0.75,
+        6.0,
+        8.333333333333334,
+        0.75,
+        10.0,
+        8.333333333333334,
+        0.75,
+        27.0,
+        -31.0
+      ],
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "expected_mm3": 839.8136749332106,
+      "step": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 12 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "24": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 12 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "48": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 12 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "ok": false
+    },
+    {
+      "grid": [
+        4,
+        3
+      ],
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        1.5,
+        1.6666666666666667,
+        0.75,
+        4.5,
+        1.6666666666666667,
+        0.75,
+        7.5,
+        1.6666666666666667,
+        0.75,
+        10.5,
+        1.6666666666666667,
+        0.75,
+        1.5,
+        5.0,
+        0.75,
+        4.5,
+        5.0,
+        0.75,
+        7.5,
+        5.0,
+        0.75,
+        10.5,
+        5.0,
+        0.75,
+        1.5,
+        8.333333333333334,
+        0.75,
+        4.5,
+        8.333333333333334,
+        0.75,
+        7.5,
+        8.333333333333334,
+        0.75,
+        10.5,
+        8.333333333333334,
+        0.75,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "expected_mm3": 838.9698109163193,
+      "step": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 12 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "24": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 12 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "48": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 12 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "ok": false
+    },
+    {
+      "grid": [
+        4,
+        3
+      ],
+      "x": [
+        8.0,
+        1.0,
+        -0.5,
+        1.8,
+        -1.2,
+        1.5,
+        1.6666666666666667,
+        0.75,
+        4.5,
+        1.6666666666666667,
+        0.75,
+        7.5,
+        1.6666666666666667,
+        0.75,
+        10.5,
+        1.6666666666666667,
+        0.75,
+        1.5,
+        5.0,
+        0.75,
+        4.5,
+        5.0,
+        0.75,
+        7.5,
+        5.0,
+        0.75,
+        10.5,
+        5.0,
+        0.75,
+        1.5,
+        8.333333333333334,
+        0.75,
+        4.5,
+        8.333333333333334,
+        0.75,
+        7.5,
+        8.333333333333334,
+        0.75,
+        10.5,
+        8.333333333333334,
+        0.75,
+        27.0,
+        -31.0
+      ],
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "expected_mm3": 797.0386711600494,
+      "step": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 12 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "24": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 12 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "48": {
+        "ok": false,
+        "error": "CadBuildError('CAD build failed: node 12 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+      },
+      "ok": false
+    }
+  ]
+}

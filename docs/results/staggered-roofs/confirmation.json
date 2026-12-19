@@ -1,0 +1,1256 @@
+{
+  "revision": "b0df4c3436632657dfe874dc61d4f73cd1ac38de",
+  "sha256": "484597b91966136bfb05d9d15fe4633294b6420f5ebe6fbc85e8bd381429a059",
+  "binary_hash": "303e308aaf466be7be60b28152c012858bee3292ac0c3bb7f2d134e535707a13",
+  "rows": [
+    {
+      "id": 0,
+      "axis": 0,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.029407786833013,
+        4.13152406564209,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 7.436888881784398e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5844,
+            "vertices": 2918
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00011970343120992766,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8776,
+            "vertices": 4384
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.6645352591003757e-14,
+        "center_mm": 1.0993267750537818e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "id": 1,
+      "axis": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.8308689687631254,
+        6.006459324784978,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 5.402673366461386e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5832,
+            "vertices": 2912
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.40870892298517e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8778,
+            "vertices": 4385
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.042011087472929e-14,
+        "center_mm": 1.512348873188273e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "id": 2,
+      "axis": 0,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.028210484722144,
+        4.0785220919155485,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 8.428801720583579e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5832,
+            "vertices": 2912
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00011002423389072646,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8776,
+            "vertices": 4384
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.708944180085382e-14,
+        "center_mm": 1.1025060220175993e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "id": 3,
+      "axis": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.912708710238662,
+        6.006843613023975,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 7.577938617941982e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5818,
+            "vertices": 2905
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.624075233370604e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8778,
+            "vertices": 4385
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.086420008457935e-14,
+        "center_mm": 1.4883228702879352e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "id": 4,
+      "axis": 0,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.022755819184452,
+        3.7664735245821412,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 5.273503347780206e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5856,
+            "vertices": 2924
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 8.242849287398712e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8774,
+            "vertices": 4383
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.731148640577885e-14,
+        "center_mm": 1.1249606085354259e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "id": 5,
+      "axis": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.7252812877090635,
+        6.013160515039322,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 8.938415362536034e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5830,
+            "vertices": 2911
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 5.158235347835216e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8762,
+            "vertices": 4377
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.1308289294429414e-14,
+        "center_mm": 1.5439242155567295e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "id": 6,
+      "axis": 0,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.008964232359112,
+        4.005107739095497,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.350136929862856e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5832,
+            "vertices": 2912
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.9984286609542323e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8774,
+            "vertices": 4383
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.6645352591003757e-14,
+        "center_mm": 1.1095223540495732e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "id": 7,
+      "axis": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.7366945050906537,
+        6.004922498646739,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.0442042594149825e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5832,
+            "vertices": 2912
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.0172207907999109e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8750,
+            "vertices": 4371
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.086420008457935e-14,
+        "center_mm": 1.5404801894173107e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "id": 8,
+      "axis": 0,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.020242256731292,
+        3.8622014878753164,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.8199699190499814e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5832,
+            "vertices": 2912
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 6.834684950263181e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8798,
+            "vertices": 4395
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.6423307986078726e-14,
+        "center_mm": 1.1182181330384885e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "id": 9,
+      "axis": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        4.144903212056944,
+        6.010981208602665,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.3216183219810773e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5832,
+            "vertices": 2912
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 4.942870322111048e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8778,
+            "vertices": 4385
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.9531932455029164e-14,
+        "center_mm": 1.423936921991718e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "id": 10,
+      "axis": 0,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.004234955487566,
+        3.850495902442913,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.4840895232737239e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5832,
+            "vertices": 2912
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.678846814456847e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8798,
+            "vertices": 4395
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.6645352591003757e-14,
+        "center_mm": 1.1211458566201781e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "id": 11,
+      "axis": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.994775209854708,
+        6.007980657930432,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.4011973803462752e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5818,
+            "vertices": 2905
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.075786537465319e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8750,
+            "vertices": 4371
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.9753977059954195e-14,
+        "center_mm": 1.4649885656521827e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "id": 12,
+      "axis": 0,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.0188341463265855,
+        4.072513330926104,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 3.0052189231355442e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5832,
+            "vertices": 2912
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 5.494823028584506e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8776,
+            "vertices": 4384
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.6867397195928788e-14,
+        "center_mm": 1.1039475245086751e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "id": 13,
+      "axis": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        4.075969941389902,
+        6.013266469896095,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 9.540252108308778e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5818,
+            "vertices": 2905
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 6.223311214625937e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8778,
+            "vertices": 4385
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.042011087472929e-14,
+        "center_mm": 1.442463684113394e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "id": 14,
+      "axis": 0,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.017119595519832,
+        3.823596864745273,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.0133961129431555e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5832,
+            "vertices": 2912
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 5.08449967355773e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8774,
+            "vertices": 4383
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.708944180085382e-14,
+        "center_mm": 1.1210478274822048e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "id": 15,
+      "axis": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.9643903995337575,
+        6.01712402212063,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.7369517169972823e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5818,
+            "vertices": 2905
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 6.936780732758052e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8750,
+            "vertices": 4371
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.086420008457935e-14,
+        "center_mm": 1.4734730051763047e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    }
+  ],
+  "seed": 870413
+}

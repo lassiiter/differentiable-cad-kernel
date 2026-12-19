@@ -3,52 +3,42 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.33 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.34 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 33](three-bore-base.md), kernel `90ed55e0` against
-`7e3d0a20`, tests `7fcfddd9` and `5d872690`, first candidate
-`d7fd40fa` and second protocol `e643eeae`. Fixed opposing
-quarter stations stabilize the sampled planar base. The nearest
-station alternative introduced 74 switches across 76 angular
-bisectors. The final version restored all prior layout passes
-and left two pre-existing roof refusals. All 3,984 signed edits,
-112 derivative probes and 72 optimizer trials passed. All 384
-footprints retained identical positions and non-base geometry.
-Seeds 839167 and 638021 are now regression samples. Rust passed 1,156 tests
-with 4 ignored. Python passed 239 with five CUDA and nvdiffrast
-skips.
-See [commands and environment](three-bore-base.md#reproduction)
-and [raw evidence](three-bore-base/). Check committed results
-with `python scripts/check_three_bore_base.py docs/results/three-bore-base`.
+[Round 34](staggered-roofs.md), kernel `b0df4c34` against
+`d9e377d2`, first candidate `2371a05f`, protocols `310528a1`
+and `fe72491a`. A moving row and a diagonal patch can now share
+one rim. Matching strips by material order also stops the two
+edit failures exposed after the first candidate. Seeds
+517249 and 870413 are now regression data. All 128 captures,
+64 STEP cases, 76 angular boundaries, 1,152 signed edits and
+1,344 derivative checks passed. Some mesh slope errors increased.
+Keep the 3,984 earlier edits, guard checks and footprint audits.
+Rust passed 1,156 tests with four ignored. Python passed 256
+with five CUDA and nvdiffrast skips.
+See [reproduction](staggered-roofs.md#reproduction) and
+[raw evidence](staggered-roofs/). Audit with
+`python scripts/check_staggered_roofs.py docs/results/staggered-roofs`.
 
 ## Next milestone
 
-1. Handle [staggered three-bore roofs](../kernel-targets.md#staggered-three-bore-roofs).
-   Run `python scripts/probe_staggered_roofs.py target/stagger.json`
-   with the matching release `inspect_square_pair` example and
-   `python scripts/validate_staggered_motion.py target/motion.json`.
-   Expect 20 unavailable captures out of 64 static attempts.
-   All 32 STEP imports and 64 ordinary mesh checks passed.
-   The [central placements](three-bore-base/stagger-motion.json)
-   pass 264/384 edits and 308/448 derivative probes. Ten missing
-   captures account for all remaining attempts.
-   The moving bore's box can overlap both neighboring windows.
-   Inspect the initial half-cell split, remaining overlap and
-   divider validation in `vcad-kernel-tessellate/src/opening.rs`.
-   Multiple windows can share a row or need two different
-   separation directions. Preserve material grid motion, rim
-   identity and signed areas on fresh and replay meshes.
-   Keep seed 517249 unused until the candidate commit, then
-   run the motion script with `--reserved`. Retain all failed
-   cases. The round 33 checker records the exact baseline
-   refusals and should stay usable on the historical reports.
-   The [three-bore script](../../scripts/recheck_three_bore_base.sh)
-   reproduces the current matrix on a rebuilt extension.
+1. Support [well-spaced hole arrays](../kernel-targets.md#arrays-of-through-bores).
+   Reproduce with `python scripts/probe_bore_arrays.py target/arrays.json`.
+   Two three-tool controls pass. Eight deeper programs refuse
+   tool four for both STEP and capture. Trace the face count
+   filter, stock recognition and separation in
+   `vcad-kernel-booleans/src/roof.rs`, the opening counts in
+   `vcad-kernel-tessellate/src/opening.rs`, the planar base sweep
+   and `bore_stations` in `frozen.rs`. Preserve checks of the
+   complete topology, all prior bores and station identities.
+   Generalize over disjoint windows. Keep unsupported cases
+   explicit. Freeze the full evaluation before implementation
+   and keep seed 628341 unused until a candidate commit.
 2. Track explicit material correspondence for more general
    surfaces and Boolean features. The line prism flag relies
    on intact plane order and origin motion. Do not infer it
@@ -70,6 +60,21 @@ with `python scripts/check_three_bore_base.py docs/results/three-bore-base`.
 
 ## Earlier results
 
+- [Round 33](three-bore-base.md), kernel `90ed55e0` against
+  `7e3d0a20`, tests `7fcfddd9` and `5d872690`, first candidate
+  `d7fd40fa` and second protocol `e643eeae`. Fixed opposing
+  quarter stations stabilize the sampled planar base. The nearest
+  station alternative introduced 74 switches across 76 angular
+  bisectors. The final version restored all prior layout passes
+  and left two pre-existing roof refusals. All 3,984 signed edits,
+  112 derivative probes and 72 optimizer trials passed. All 384
+  footprints retained identical positions and non-base geometry.
+  Seeds 839167 and 638021 are now regression samples. Rust passed 1,156 tests
+  with 4 ignored. Python passed 239 with five CUDA and nvdiffrast
+  skips.
+  See [commands and environment](three-bore-base.md#reproduction)
+  and [raw evidence](three-bore-base/). Check committed results
+  with `python scripts/check_three_bore_base.py docs/results/three-bore-base`.
 - [Round 32](prism-stations.md), kernel `78659129` against
   `a32443f1`, first fix `0862329d`, tests `e2a9b361` and
   `92cc71b3`. Direct line extrusions now retain plane origin

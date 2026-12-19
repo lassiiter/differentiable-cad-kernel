@@ -1,0 +1,191 @@
+{
+  "revision": "fe72491a26ae01fac8976ea0bc596f675fe5e9f5",
+  "sha256": "31c25e4f068b254bee368e0c8a436a99e7b811998ad42d60dba7621f58c6622e",
+  "source_sha256": "d7f860129251283b2ef66cca9f9c06b6ffb3ed7c0ceba4409561c953af9b0c18",
+  "rows": [
+    {
+      "id": 7,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        4.071739018393943,
+        6.0135297742170275,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "guarded": false,
+      "segments": 24,
+      "crossing": true,
+      "param": 11,
+      "delta": 5e-06,
+      "vertex": 774,
+      "axis": 0,
+      "full_aligned": false,
+      "step": 4.9999997502325755e-06,
+      "final_aligned": false,
+      "calls": [
+        true,
+        false
+      ],
+      "backtracks": 0,
+      "same_signature": true,
+      "ms": 1955.6377890039585,
+      "agreement": true,
+      "layout_rejections": 0,
+      "ok": true
+    },
+    {
+      "id": 7,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        4.071739018393943,
+        6.0135297742170275,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "guarded": true,
+      "segments": 24,
+      "crossing": true,
+      "param": 11,
+      "delta": 5e-06,
+      "vertex": 774,
+      "axis": 0,
+      "full_aligned": false,
+      "step": 6.249999682239604e-07,
+      "final_aligned": true,
+      "calls": [
+        true,
+        true
+      ],
+      "backtracks": 3,
+      "same_signature": true,
+      "ms": 447.30306900601136,
+      "agreement": true,
+      "layout_rejections": 3,
+      "ok": true
+    },
+    {
+      "id": 7,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        4.071739018393943,
+        6.0135297742170275,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "guarded": false,
+      "segments": 24,
+      "crossing": true,
+      "param": 13,
+      "delta": 5e-06,
+      "vertex": 868,
+      "axis": 1,
+      "full_aligned": false,
+      "step": 4.999999750010531e-06,
+      "final_aligned": false,
+      "calls": [
+        true,
+        false
+      ],
+      "backtracks": 0,
+      "same_signature": true,
+      "ms": 166.65964599815197,
+      "agreement": true,
+      "layout_rejections": 0,
+      "ok": true
+    },
+    {
+      "id": 7,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        4.071739018393943,
+        6.0135297742170275,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "guarded": true,
+      "segments": 24,
+      "crossing": true,
+      "param": 13,
+      "delta": 5e-06,
+      "vertex": 868,
+      "axis": 1,
+      "full_aligned": false,
+      "step": 2.4999998751162877e-06,
+      "final_aligned": true,
+      "calls": [
+        true,
+        true
+      ],
+      "backtracks": 1,
+      "same_signature": true,
+      "ms": 168.20946899679257,
+      "agreement": true,
+      "layout_rejections": 1,
+      "ok": true
+    }
+  ]
+}

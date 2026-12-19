@@ -11,7 +11,7 @@ import subprocess
 import sys
 
 
-def worker(stage, segments):
+def worker(stage, segments, staggered):
     import dcad._dcad
     from profile_loft_motion import measure
     from validate_divider import cases
@@ -19,7 +19,11 @@ def worker(stage, segments):
 
     programs = []
     inputs = []
-    for case in list(cases(False))[:2]:
+    stocks = list(cases(False))[:2]
+    if staggered:
+        from validate_staggered_motion import cases as roofs
+        stocks = list(roofs())[7::8]  # Station 22 for both axes.
+    for case in stocks:
         x = case["x"]
         p = model(x, case["order"])
 
@@ -43,14 +47,17 @@ def worker(stage, segments):
         print(json.dumps(measure(lambda: None, lambda _: fn()), allow_nan=False), flush=True)
 
 
-def compare(output, baseline, *, allow_remesh=False, stage="capture", segments=48):
+def compare(output, baseline, *, allow_remesh=False, stage="capture", segments=48, staggered=False):
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   stage=stage, segments=segments, height_segments=2, rows=[])
+    if staggered:
+        report["staggered"] = True
     with ExitStack() as stack:
         processes = {}
         for k, env in (("baseline", dict(os.environ, PYTHONPATH=str(baseline.resolve()))),
                        ("current", os.environ)):
-            child = stack.enter_context(subprocess.Popen([sys.executable, __file__, "--worker", stage, str(segments)],
+            child = stack.enter_context(subprocess.Popen([sys.executable, __file__, "--worker", stage,
+                                                          str(segments), str(int(staggered))],
                                                          stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                                          text=True, env=env))
             processes[k] = child
@@ -84,15 +91,16 @@ def compare(output, baseline, *, allow_remesh=False, stage="capture", segments=4
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["--worker"]:
-        worker(sys.argv[2], int(sys.argv[3]))
+        worker(sys.argv[2], int(sys.argv[3]), sys.argv[4:5] == ["1"])
     else:
         parser = argparse.ArgumentParser()
         parser.add_argument("output", type=Path)
         parser.add_argument("baseline", type=Path)
         parser.add_argument("--stage", choices=["capture", "build_step", "replay", "normals"], default="capture")
         parser.add_argument("--segments", type=int, choices=[24, 48], default=48)
+        parser.add_argument("--staggered", action="store_true", help="Use both staggered station 22 placements")
         parser.add_argument("--allow-remesh", action="store_true",
                             help="Match stock inputs only and report both resulting mesh sizes")
         args = parser.parse_args()
         compare(args.output, args.baseline, allow_remesh=args.allow_remesh,
-                stage=args.stage, segments=args.segments)
+                stage=args.stage, segments=args.segments, staggered=args.staggered)

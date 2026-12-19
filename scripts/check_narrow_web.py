@@ -37,11 +37,11 @@ def static(path):
           max(r["step"]["volume_rel"] for r in rows), max(r["step"]["center_mm"] for r in rows))
 
 
-def accuracy(d):
+def accuracy(d, names=("sweep-before", "initial/sweep", "sweep")):
     # Additional diagnostic. Use all fresh meshes, even across layout changes.
     # The volume integral is polynomial in tool center and radius.
     results = {}
-    for name in ("sweep-before", "initial/sweep", "sweep"):
+    for name in names:
         for row in load(d/(name+".json"))["rows"]:
             stats = results.setdefault((name, row["segments"]), ([], [], []))
             for plus, minus in zip(row["edits"][::2], row["edits"][1::2], strict=True):

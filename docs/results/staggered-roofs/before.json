@@ -1,0 +1,2435 @@
+{
+  "revision": "d9e377d20845515454c31e9cc06c2a4cbb4abc59",
+  "sha256": "6cead2d14611feda3e4314ffee166811410b64b5f3c06f44040124948598a11b",
+  "binary_hash": "0fededcfbbfe9f67c628ec87f8ce6276d9243c760e27faa402ea3b9296b7a760",
+  "rows": [
+    {
+      "axis": 0,
+      "station": 15,
+      "sign": -1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.01,
+        3.731946842166265,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.282241566968878e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5856,
+            "vertices": 2924
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.2627637861205585e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8774,
+            "vertices": 4383
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.6867397195928788e-14,
+        "center_mm": 1.1295096125502122e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "axis": 0,
+      "station": 15,
+      "sign": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.01,
+        3.731948842166265,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.282241566968878e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5856,
+            "vertices": 2924
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.2627985003964568e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8774,
+            "vertices": 4383
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.6645352591003757e-14,
+        "center_mm": 1.1297432659216329e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "axis": 0,
+      "station": 16,
+      "sign": -1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.01,
+        3.7832733736629507,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 8.727175213607552e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5856,
+            "vertices": 2924
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.9625014292378182e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8774,
+            "vertices": 4383
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.7755575615628914e-14,
+        "center_mm": 1.1249103394352876e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "axis": 0,
+      "station": 16,
+      "sign": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.01,
+        3.783275373662951,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 8.729574574317667e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5856,
+            "vertices": 2924
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 2.9625709089486918e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8774,
+            "vertices": 4383
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.7755575615628914e-14,
+        "center_mm": 1.1250011356387292e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "axis": 0,
+      "station": 17,
+      "sign": -1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.01,
+        3.835257665884458,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "disagree": 0,
+            "min_area_mm2": 0.0006949751027605089,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5262,
+            "vertices": 2627
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 4.851934426142179e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8774,
+            "vertices": 4383
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.6645352591003757e-14,
+        "center_mm": 1.1212633761479017e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": false
+    },
+    {
+      "axis": 0,
+      "station": 17,
+      "sign": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.01,
+        3.8352596658844584,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "disagree": 0,
+            "min_area_mm2": 0.0006949751027605089,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5262,
+            "vertices": 2627
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 4.851918828308044e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8774,
+            "vertices": 4383
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.708944180085382e-14,
+        "center_mm": 1.1212426037455666e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": false
+    },
+    {
+      "axis": 0,
+      "station": 18,
+      "sign": -1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.01,
+        3.887933071449558,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "disagree": 0,
+            "min_area_mm2": 0.0006949751027605089,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5256,
+            "vertices": 2624
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 4.015275101210136e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8798,
+            "vertices": 4395
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.731148640577885e-14,
+        "center_mm": 1.1171342431535357e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": false
+    },
+    {
+      "axis": 0,
+      "station": 18,
+      "sign": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.01,
+        3.8879350714495584,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "disagree": 0,
+            "min_area_mm2": 0.0006949751027605089,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5256,
+            "vertices": 2624
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 4.015027082004963e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8798,
+            "vertices": 4395
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.6423307986078726e-14,
+        "center_mm": 1.1174491050010241e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": false
+    },
+    {
+      "axis": 0,
+      "station": 19,
+      "sign": -1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.01,
+        3.9413345596224616,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "disagree": 0,
+            "min_area_mm2": 0.0006949751027605089,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5254,
+            "vertices": 2623
+          },
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "disagree": 0,
+            "min_area_mm2": 0.00014650944854111003,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 5368,
+            "vertices": 2680
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.708944180085382e-14,
+        "center_mm": 1.1133904650041191e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": false
+    },
+    {
+      "axis": 0,
+      "station": 19,
+      "sign": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.01,
+        3.941336559622462,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "disagree": 0,
+            "min_area_mm2": 0.0006949751027605089,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5254,
+            "vertices": 2623
+          },
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "disagree": 0,
+            "min_area_mm2": 0.00014650944854111003,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 5368,
+            "vertices": 2680
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.731148640577885e-14,
+        "center_mm": 1.1133021407730284e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": false
+    },
+    {
+      "axis": 0,
+      "station": 20,
+      "sign": -1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.01,
+        3.9954988259302056,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "disagree": 0,
+            "min_area_mm2": 0.0006949751027605089,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5250,
+            "vertices": 2621
+          },
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "disagree": 0,
+            "min_area_mm2": 0.00014650944854111003,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 5368,
+            "vertices": 2680
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.708944180085382e-14,
+        "center_mm": 1.109862728100712e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": false
+    },
+    {
+      "axis": 0,
+      "station": 20,
+      "sign": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.01,
+        3.995500825930206,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "disagree": 0,
+            "min_area_mm2": 0.0006949751027605089,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5250,
+            "vertices": 2621
+          },
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "disagree": 0,
+            "min_area_mm2": 0.00014650944854111003,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 5368,
+            "vertices": 2680
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.708944180085382e-14,
+        "center_mm": 1.1098747507676614e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": false
+    },
+    {
+      "axis": 0,
+      "station": 21,
+      "sign": -1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.01,
+        4.050464410546826,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "disagree": 0,
+            "min_area_mm2": 0.0006949751027605089,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5250,
+            "vertices": 2621
+          },
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "disagree": 0,
+            "min_area_mm2": 0.00014650944854111003,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 5368,
+            "vertices": 2680
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.5979218776228663e-14,
+        "center_mm": 1.1066072171157488e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": false
+    },
+    {
+      "axis": 0,
+      "station": 21,
+      "sign": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.01,
+        4.050466410546826,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "disagree": 0,
+            "min_area_mm2": 0.0006949751027605089,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5250,
+            "vertices": 2621
+          },
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "disagree": 0,
+            "min_area_mm2": 0.00014650944854111003,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 5368,
+            "vertices": 2680
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.6423307986078726e-14,
+        "center_mm": 1.1062602329918463e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": false
+    },
+    {
+      "axis": 0,
+      "station": 22,
+      "sign": -1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.01,
+        4.106271826280964,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "disagree": 0,
+            "min_area_mm2": 0.0006949751027605089,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5246,
+            "vertices": 2619
+          },
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "disagree": 0,
+            "min_area_mm2": 0.00014650944854111003,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 5368,
+            "vertices": 2680
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.6423307986078726e-14,
+        "center_mm": 1.1034877561038998e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": false
+    },
+    {
+      "axis": 0,
+      "station": 22,
+      "sign": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        6.01,
+        4.106273826280964,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "disagree": 0,
+            "min_area_mm2": 0.0006949751027605089,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5246,
+            "vertices": 2619
+          },
+          {
+            "capture_error": "differentiation failed: capture_plan: frozen capture unsupported for face: multiple openings require a conforming trimmed graph grid",
+            "disagree": 0,
+            "min_area_mm2": 0.00014650944854111003,
+            "paired": true,
+            "same_buffers": true,
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 5368,
+            "vertices": 2680
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": false,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.6867397195928788e-14,
+        "center_mm": 1.102967833926729e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": false
+    },
+    {
+      "axis": 1,
+      "station": 15,
+      "sign": -1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.731946842166265,
+        6.01,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 7.636993927917501e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5830,
+            "vertices": 2911
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.6854974433044845e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8762,
+            "vertices": 4377
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.108624468950438e-14,
+        "center_mm": 1.5414593022519482e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "station": 15,
+      "sign": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.731948842166265,
+        6.01,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 7.636993927917501e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5830,
+            "vertices": 2911
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.6854974433044845e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8762,
+            "vertices": 4377
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.086420008457935e-14,
+        "center_mm": 1.5418522242818423e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "station": 16,
+      "sign": -1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.7832733736629507,
+        6.01,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 7.636993927917501e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5832,
+            "vertices": 2912
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.0849543059521238e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8750,
+            "vertices": 4371
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.1308289294429414e-14,
+        "center_mm": 1.526216066128543e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "station": 16,
+      "sign": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.783275373662951,
+        6.01,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 7.636993927917501e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5832,
+            "vertices": 2912
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.0851942420231353e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8750,
+            "vertices": 4371
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.086420008457935e-14,
+        "center_mm": 1.5263006165664897e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "station": 17,
+      "sign": -1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.835257665884458,
+        6.01,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 7.636993927917501e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5832,
+            "vertices": 2912
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.6854974433044845e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8778,
+            "vertices": 4385
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.086420008457935e-14,
+        "center_mm": 1.510912798322789e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "station": 17,
+      "sign": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.8352596658844584,
+        6.01,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 7.636993927917501e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5832,
+            "vertices": 2912
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.6854974433044845e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8778,
+            "vertices": 4385
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.086420008457935e-14,
+        "center_mm": 1.5108790044511903e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "station": 18,
+      "sign": -1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.887933071449558,
+        6.01,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 7.636993927917501e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5818,
+            "vertices": 2905
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.6854974433044845e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8778,
+            "vertices": 4385
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.108624468950438e-14,
+        "center_mm": 1.495269113808233e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "station": 18,
+      "sign": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.8879350714495584,
+        6.01,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 7.636993927917501e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5818,
+            "vertices": 2905
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.6854974433044845e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8778,
+            "vertices": 4385
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.064215547965432e-14,
+        "center_mm": 1.495434384814741e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "station": 19,
+      "sign": -1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.9413345596224616,
+        6.01,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 7.636993927917501e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5818,
+            "vertices": 2905
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.6854974433044845e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8750,
+            "vertices": 4371
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.1308289294429414e-14,
+        "center_mm": 1.4798430683931537e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "station": 19,
+      "sign": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.941336559622462,
+        6.01,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 7.636993927917501e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5818,
+            "vertices": 2905
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.6854974433044845e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8750,
+            "vertices": 4371
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.086420008457935e-14,
+        "center_mm": 1.4797693908646183e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "station": 20,
+      "sign": -1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.9954988259302056,
+        6.01,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 7.636993927917501e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5818,
+            "vertices": 2905
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 5.056868872088671e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8750,
+            "vertices": 4371
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.019806626980426e-14,
+        "center_mm": 1.464845765677038e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "station": 20,
+      "sign": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.995500825930206,
+        6.01,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 7.636993927917501e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5818,
+            "vertices": 2905
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 5.055078531768231e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8750,
+            "vertices": 4371
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.019806626980426e-14,
+        "center_mm": 1.4648063341039273e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "station": 21,
+      "sign": -1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        4.050464410546826,
+        6.01,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 5.4533498996534036e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5818,
+            "vertices": 2905
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.1067264608755067e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8750,
+            "vertices": 4371
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.9753977059954195e-14,
+        "center_mm": 1.4495262804703837e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "station": 21,
+      "sign": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        4.050466410546826,
+        6.01,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 5.454244160318922e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5818,
+            "vertices": 2905
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.1068158869420586e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8750,
+            "vertices": 4371
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.019806626980426e-14,
+        "center_mm": 1.4497697738906675e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "station": 22,
+      "sign": -1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        4.106271826280964,
+        6.01,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 7.636993927917501e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5818,
+            "vertices": 2905
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.6854974433044845e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8778,
+            "vertices": 4385
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.9753977059954195e-14,
+        "center_mm": 1.4343466999516515e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    },
+    {
+      "axis": 1,
+      "station": 22,
+      "sign": 1,
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        4.106273826280964,
+        6.01,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "result": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 7.636993927917501e-06,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 1248,
+            "triangles": 5818,
+            "vertices": 2905
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 1.6854974433044845e-05,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 48,
+              "boolean": 33,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 1344,
+            "triangles": 8778,
+            "vertices": 4385
+          }
+        ],
+        "stations": 0
+      },
+      "native_ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.042011087472929e-14,
+        "center_mm": 1.4343026871878586e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "step_ok": true,
+      "ok": true
+    }
+  ]
+}

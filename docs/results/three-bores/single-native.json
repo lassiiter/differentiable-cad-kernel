@@ -1,0 +1,2317 @@
+{
+  "revision": "dd35b50adeaf65e9323e33105483f0d8c6e5fd8d",
+  "binary": "inspect_square_pair",
+  "sha256": "c2898c6ef680b67ca54ef7f40335efe6f4744efd1104077d565647d9459a0387",
+  "rows": [
+    {
+      "group": "dev",
+      "id": 0,
+      "lift_mm": 0.0,
+      "x": [
+        8.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        3.0,
+        5.0,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0006533634893628459,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00016310230624494437,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "dev",
+      "id": 0,
+      "lift_mm": -1e-05,
+      "x": [
+        8.0,
+        -1e-05,
+        0.0,
+        0.0,
+        0.0,
+        3.0,
+        5.0,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0006533634893628459,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00016310230624494437,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "dev",
+      "id": 0,
+      "lift_mm": 1e-05,
+      "x": [
+        8.0,
+        1e-05,
+        0.0,
+        0.0,
+        0.0,
+        3.0,
+        5.0,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0006533634893628459,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00016310230624494437,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "dev",
+      "id": 1,
+      "lift_mm": 0.0,
+      "x": [
+        7.5,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        6.1,
+        4.8,
+        1.8,
+        24.0,
+        -37.0
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0015878939447866983,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0003550572511897219,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "dev",
+      "id": 1,
+      "lift_mm": -1e-05,
+      "x": [
+        7.5,
+        0.0,
+        -1e-05,
+        0.0,
+        0.0,
+        6.1,
+        4.8,
+        1.8,
+        24.0,
+        -37.0
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0015878879579588152,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0003550572511897219,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "dev",
+      "id": 1,
+      "lift_mm": 1e-05,
+      "x": [
+        7.5,
+        0.0,
+        1e-05,
+        0.0,
+        0.0,
+        6.1,
+        4.8,
+        1.8,
+        24.0,
+        -37.0
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.001587893944799102,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0003550572511897219,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 0,
+      "lift_mm": 0.0,
+      "x": [
+        6.630625919196633,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        7.8274796897943375,
+        4.502978860341782,
+        1.9538785719740663,
+        0.22404075596116968,
+        3.009447438409701
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.001266330669319894,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00023461389144130182,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 0,
+      "lift_mm": -1e-05,
+      "x": [
+        6.630625919196633,
+        -1e-05,
+        0.0,
+        0.0,
+        0.0,
+        7.8274796897943375,
+        4.502978860341782,
+        1.9538785719740663,
+        0.22404075596116968,
+        3.009447438409701
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0012663307521936671,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00023461389144130182,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 0,
+      "lift_mm": 1e-05,
+      "x": [
+        6.630625919196633,
+        1e-05,
+        0.0,
+        0.0,
+        0.0,
+        7.8274796897943375,
+        4.502978860341782,
+        1.9538785719740663,
+        0.22404075596116968,
+        3.009447438409701
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.001266330669319894,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00023461389144130182,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 1,
+      "lift_mm": 0.0,
+      "x": [
+        7.30392699479167,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        5.446028427172955,
+        4.024915840509626,
+        1.9978771201686252,
+        -30.245105793573703,
+        7.4369949825790584
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0011817686420450338,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0002638602482009446,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 1,
+      "lift_mm": -1e-05,
+      "x": [
+        7.30392699479167,
+        0.0,
+        -1e-05,
+        0.0,
+        0.0,
+        5.446028427172955,
+        4.024915840509626,
+        1.9978771201686252,
+        -30.245105793573703,
+        7.4369949825790584
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00118177111981454,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0002638602482009446,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 1,
+      "lift_mm": 1e-05,
+      "x": [
+        7.30392699479167,
+        0.0,
+        1e-05,
+        0.0,
+        0.0,
+        5.446028427172955,
+        4.024915840509626,
+        1.9978771201686252,
+        -30.245105793573703,
+        7.4369949825790584
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.001181760992149907,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0002638602482009446,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 2,
+      "lift_mm": 0.0,
+      "x": [
+        8.567548424645608,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        4.829447096871249,
+        3.5403825451252335,
+        1.6265601662071103,
+        -28.99408157526988,
+        17.145146321545823
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0009100787874783866,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0002410971695671664,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 2,
+      "lift_mm": -1e-05,
+      "x": [
+        8.567548424645608,
+        0.0,
+        0.0,
+        -1e-05,
+        0.0,
+        4.829447096871249,
+        3.5403825451252335,
+        1.6265601662071103,
+        -28.99408157526988,
+        17.145146321545823
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0009100660199067481,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0002410971695671664,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 2,
+      "lift_mm": 1e-05,
+      "x": [
+        8.567548424645608,
+        0.0,
+        0.0,
+        1e-05,
+        0.0,
+        4.829447096871249,
+        3.5403825451252335,
+        1.6265601662071103,
+        -28.99408157526988,
+        17.145146321545823
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0009100722352268707,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0002410971695671664,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 3,
+      "lift_mm": 0.0,
+      "x": [
+        7.562668083554664,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        7.790185988797561,
+        5.303238321539927,
+        1.265801538994877,
+        -5.8633469791976935,
+        13.154498007938713
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0010945947025069662,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00027740739248078726,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 3,
+      "lift_mm": -1e-05,
+      "x": [
+        7.562668083554664,
+        0.0,
+        0.0,
+        0.0,
+        -1e-05,
+        7.790185988797561,
+        5.303238321539927,
+        1.265801538994877,
+        -5.8633469791976935,
+        13.154498007938713
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0010945947025069662,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00027740739248078726,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 3,
+      "lift_mm": 1e-05,
+      "x": [
+        7.562668083554664,
+        0.0,
+        0.0,
+        0.0,
+        1e-05,
+        7.790185988797561,
+        5.303238321539927,
+        1.265801538994877,
+        -5.8633469791976935,
+        13.154498007938713
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0010945959542100019,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00027740739248078726,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 4,
+      "lift_mm": 0.0,
+      "x": [
+        8.635952711593237,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        4.470944025611697,
+        4.005473402539858,
+        2.0176806389223083,
+        -40.6041051283683,
+        -7.045968953928295
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.001169611281321176,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0002558191011104176,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 4,
+      "lift_mm": -1e-05,
+      "x": [
+        8.635952711593237,
+        -1e-05,
+        0.0,
+        0.0,
+        0.0,
+        4.470944025611697,
+        4.005473402539858,
+        2.0176806389223083,
+        -40.6041051283683,
+        -7.045968953928295
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.001169623804667002,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0002558191011104176,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 4,
+      "lift_mm": 1e-05,
+      "x": [
+        8.635952711593237,
+        1e-05,
+        0.0,
+        0.0,
+        0.0,
+        4.470944025611697,
+        4.005473402539858,
+        2.0176806389223083,
+        -40.6041051283683,
+        -7.045968953928295
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0011696191262497986,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0002558191011104176,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 5,
+      "lift_mm": 0.0,
+      "x": [
+        6.348064140492622,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        4.28589131674743,
+        3.9267938446422552,
+        1.3863732918276055,
+        -48.80134413908991,
+        -38.07541366831138
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0010347172744112807,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00027678973666429293,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 5,
+      "lift_mm": -1e-05,
+      "x": [
+        6.348064140492622,
+        0.0,
+        -1e-05,
+        0.0,
+        0.0,
+        4.28589131674743,
+        3.9267938446422552,
+        1.3863732918276055,
+        -48.80134413908991,
+        -38.07541366831138
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0010347160193975788,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00027678973666429293,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 5,
+      "lift_mm": 1e-05,
+      "x": [
+        6.348064140492622,
+        0.0,
+        1e-05,
+        0.0,
+        0.0,
+        4.28589131674743,
+        3.9267938446422552,
+        1.3863732918276055,
+        -48.80134413908991,
+        -38.07541366831138
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0010347172744112807,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00027678973666429293,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 6,
+      "lift_mm": 0.0,
+      "x": [
+        6.696391908917319,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        5.957385080915545,
+        5.632043163683732,
+        2.083920259766037,
+        44.664521759988105,
+        28.047081002142008
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0013918215959076367,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0002921614482231504,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 6,
+      "lift_mm": -1e-05,
+      "x": [
+        6.696391908917319,
+        0.0,
+        0.0,
+        -1e-05,
+        0.0,
+        5.957385080915545,
+        5.632043163683732,
+        2.083920259766037,
+        44.664521759988105,
+        28.047081002142008
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.001391852736059091,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0002921614482231504,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 6,
+      "lift_mm": 1e-05,
+      "x": [
+        6.696391908917319,
+        0.0,
+        0.0,
+        1e-05,
+        0.0,
+        5.957385080915545,
+        5.632043163683732,
+        2.083920259766037,
+        44.664521759988105,
+        28.047081002142008
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0013918215959076367,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0002921614482231504,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 7,
+      "lift_mm": 0.0,
+      "x": [
+        6.234487992585851,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        5.183921317853629,
+        5.076876460721085,
+        1.361460982594131,
+        -47.44634291246746,
+        4.428404498978516
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0014270059719694902,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00035313046747256923,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 7,
+      "lift_mm": -1e-05,
+      "x": [
+        6.234487992585851,
+        0.0,
+        0.0,
+        0.0,
+        -1e-05,
+        5.183921317853629,
+        5.076876460721085,
+        1.361460982594131,
+        -47.44634291246746,
+        4.428404498978516
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0014270064136049795,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00035313046747256923,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 7,
+      "lift_mm": 1e-05,
+      "x": [
+        6.234487992585851,
+        0.0,
+        0.0,
+        0.0,
+        1e-05,
+        5.183921317853629,
+        5.076876460721085,
+        1.361460982594131,
+        -47.44634291246746,
+        4.428404498978516
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.001427005019043516,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00035313046747256923,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 8,
+      "lift_mm": 0.0,
+      "x": [
+        9.111947338959586,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        6.557784831082998,
+        5.0088420766214075,
+        2.0087447815356563,
+        -24.84178385154063,
+        43.324930546041216
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0017615965721860028,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0003372776924858149,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 8,
+      "lift_mm": -1e-05,
+      "x": [
+        9.111947338959586,
+        -1e-05,
+        0.0,
+        0.0,
+        0.0,
+        6.557784831082998,
+        5.0088420766214075,
+        2.0087447815356563,
+        -24.84178385154063,
+        43.324930546041216
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0017616046824577348,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0003372776924858149,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 8,
+      "lift_mm": 1e-05,
+      "x": [
+        9.111947338959586,
+        1e-05,
+        0.0,
+        0.0,
+        0.0,
+        6.557784831082998,
+        5.0088420766214075,
+        2.0087447815356563,
+        -24.84178385154063,
+        43.324930546041216
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0017615965721860028,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0003372776924858149,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 9,
+      "lift_mm": 0.0,
+      "x": [
+        9.819213406827192,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        4.538405549025585,
+        4.99019896909223,
+        1.2546244857783726,
+        52.9079515394542,
+        -16.041266502064303
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0012108908754964998,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00030547779306783446,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 9,
+      "lift_mm": -1e-05,
+      "x": [
+        9.819213406827192,
+        0.0,
+        -1e-05,
+        0.0,
+        0.0,
+        4.538405549025585,
+        4.99019896909223,
+        1.2546244857783726,
+        52.9079515394542,
+        -16.041266502064303
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.001210903789533819,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00030547779306783446,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 9,
+      "lift_mm": 1e-05,
+      "x": [
+        9.819213406827192,
+        0.0,
+        1e-05,
+        0.0,
+        0.0,
+        4.538405549025585,
+        4.99019896909223,
+        1.2546244857783726,
+        52.9079515394542,
+        -16.041266502064303
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0012109027289752237,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00030547779306783446,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 10,
+      "lift_mm": 0.0,
+      "x": [
+        6.8226911392055145,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        7.563889605614527,
+        6.411258986277751,
+        1.9294201006818499,
+        -12.58169027259521,
+        -17.16945957798474
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0009298709914587553,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00022498425123436292,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 10,
+      "lift_mm": -1e-05,
+      "x": [
+        6.8226911392055145,
+        0.0,
+        0.0,
+        -1e-05,
+        0.0,
+        7.563889605614527,
+        6.411258986277751,
+        1.9294201006818499,
+        -12.58169027259521,
+        -17.16945957798474
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0009298743745483984,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00022498425123436292,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 10,
+      "lift_mm": 1e-05,
+      "x": [
+        6.8226911392055145,
+        0.0,
+        0.0,
+        1e-05,
+        0.0,
+        7.563889605614527,
+        6.411258986277751,
+        1.9294201006818499,
+        -12.58169027259521,
+        -17.16945957798474
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0009298788233121321,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00022498425123436292,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 11,
+      "lift_mm": 0.0,
+      "x": [
+        7.385038296962623,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        4.6356381432748295,
+        4.560578186826364,
+        1.224600499657333,
+        -0.4165574401548966,
+        -30.312496731822772
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0012018854468532447,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00031526579523772676,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 11,
+      "lift_mm": -1e-05,
+      "x": [
+        7.385038296962623,
+        0.0,
+        0.0,
+        0.0,
+        -1e-05,
+        4.6356381432748295,
+        4.560578186826364,
+        1.224600499657333,
+        -0.4165574401548966,
+        -30.312496731822772
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0012018854782170282,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00031526579523772676,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    },
+    {
+      "group": "reserved",
+      "id": 11,
+      "lift_mm": 1e-05,
+      "x": [
+        7.385038296962623,
+        0.0,
+        0.0,
+        0.0,
+        1e-05,
+        4.6356381432748295,
+        4.560578186826364,
+        1.224600499657333,
+        -0.4165574401548966,
+        -30.312496731822772
+      ],
+      "mesh": {
+        "loops": 2,
+        "rows": [
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.0012018854468532447,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 24,
+            "shared": 480,
+            "triangles": 4232,
+            "vertices": 2116
+          },
+          {
+            "disagree": 0,
+            "min_area_mm2": 0.00031526579523772676,
+            "paired": true,
+            "same_buffers": true,
+            "seeding": {
+              "analytical": 28,
+              "boolean": 8,
+              "fallback": 0,
+              "probes": 0
+            },
+            "segments": 48,
+            "shared": 576,
+            "triangles": 11528,
+            "vertices": 5764
+          }
+        ],
+        "stations": 0
+      }
+    }
+  ]
+}

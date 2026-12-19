@@ -1,0 +1,559 @@
+{
+  "revision": "602d7ba2250156ade00eec26e5708ae15c99cde9",
+  "sha256": "1c52ce84fba68c37c747b5db6078e4bf60ea84d880e214c6f2cddeddec5abf79",
+  "occt": "7.9.3.1.1",
+  "mode": "controls",
+  "seed": null,
+  "rows": [
+    {
+      "id": "touch_first",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.0,
+        6.0,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "ok": true,
+      "capture": "CAD build failed: node 9 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder",
+      "step": "CAD build failed: node 9 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder"
+    },
+    {
+      "id": "touch_second",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        6.0,
+        7.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "ok": true,
+      "capture": "CAD build failed: node 9 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder",
+      "step": "CAD build failed: node 9 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder"
+    },
+    {
+      "id": "overlap",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        6.0,
+        7.0,
+        1.5,
+        5.9,
+        3.0,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "ok": true,
+      "capture": "CAD build failed: node 9 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder",
+      "step": "CAD build failed: node 9 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder"
+    },
+    {
+      "id": "edge",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        6.0,
+        7.0,
+        1.5,
+        10.5,
+        3.0,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "ok": true,
+      "capture": "CAD build failed: node 9 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder",
+      "step": "CAD build failed: node 9 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder"
+    },
+    {
+      "id": "blind",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        6.0,
+        7.0,
+        1.5,
+        9.0,
+        3.0,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "ok": true,
+      "capture": "CAD build failed: node 9 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder",
+      "step": "CAD build failed: node 9 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder"
+    },
+    {
+      "id": "thin",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        6.0,
+        7.0,
+        1.5,
+        6.21,
+        3.0,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.3314683517128287e-14,
+        "center_mm": 1.229000462064653e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 2.6423307986078726e-14,
+        "center_mm": 1.3160199827533659e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "expected_mm3": 832.7920434755919,
+      "expected_gradient": [
+        98.79424958826888,
+        4.723704505571837,
+        5.435709716892773,
+        5.368911795065845,
+        5.690697367189855,
+        -1.0834813100993859,
+        -0.9343783775169014,
+        -81.44931770012751,
+        -9.4039548065783e-18,
+        1.2524646336928686,
+        -83.5566391472933,
+        0.07584369170695697,
+        -1.2509060110376058,
+        -83.54631327220218
+      ],
+      "seeding": {
+        "24": {
+          "analytical_steps": 48,
+          "boolean_provenance_steps": 33,
+          "full_fallback_params": 0,
+          "local_probe_steps": 0
+        },
+        "48": {
+          "analytical_steps": 48,
+          "boolean_provenance_steps": 33,
+          "full_fallback_params": 0,
+          "local_probe_steps": 0
+        }
+      },
+      "24": {
+        "vertices": 4029,
+        "triangles": 8066,
+        "census": {
+          "plane": 5,
+          "cylinder": 3,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "min_corner_dot": 9.744077988478728e-06,
+        "mesh_rel": 0.0003313953665307068,
+        "gradient": [
+          98.79520204000691,
+          4.689180459685908,
+          5.404100101139243,
+          5.328534045991503,
+          5.655407258705946,
+          -1.0742940706399213,
+          -0.8844221686876849,
+          -81.35061349672651,
+          -2.3232582307616823e-14,
+          1.1938351560344813,
+          -83.40636555148929,
+          0.0770149539559009,
+          -1.2076953082991937,
+          -83.42020324877569,
+          -1.5931700403370996e-14,
+          1.1899568617523403e-14
+        ],
+        "scaled_grad": [
+          9.640760894478546e-06,
+          0.004603206118123874,
+          0.0042146154338039326,
+          0.005383699876578873,
+          0.004705347797854505,
+          0.00038280164414435564,
+          0.0020815087012173578,
+          0.0012118481306915149,
+          9.676324313670934e-16,
+          0.0024428949024328053,
+          0.0017984638604133833,
+          4.880259370599697e-05,
+          0.0018004459474338375,
+          0.0015094624584523868
+        ],
+        "pose_abs": 1.5931700403370996e-14
+      },
+      "48": {
+        "vertices": 5483,
+        "triangles": 10974,
+        "census": {
+          "plane": 5,
+          "cylinder": 3,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "min_corner_dot": 9.744077988478728e-06,
+        "mesh_rel": 0.00011430291931457948,
+        "gradient": [
+          98.79520204000701,
+          4.708347478342564,
+          5.423169828377167,
+          5.356785612638967,
+          5.679315377533986,
+          -1.0652531844636903,
+          -0.9215343470680241,
+          -81.38781085929388,
+          -1.3178653589414335e-14,
+          1.244554927488042,
+          -83.46945255162676,
+          0.07641614337035503,
+          -1.2427911179445637,
+          -83.45918928898894,
+          -5.440092820663267e-15,
+          1.7714561608773213e-14
+        ],
+        "scaled_grad": [
+          9.640760895485446e-06,
+          0.002047603630569839,
+          0.0016719851354140521,
+          0.0016168243235837802,
+          0.0015175986207824602,
+          0.0007595052348206474,
+          0.000535167935369891,
+          0.0007551547707260119,
+          5.487187347753232e-16,
+          0.0003295710918677734,
+          0.0010434430651626047,
+          2.3852152641585845e-05,
+          0.0003381205455434226,
+          0.0010428225950484182
+        ],
+        "pose_abs": 1.7714561608773213e-14
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 3.931288627967433e-10,
+          "frozen_position": 1.7763568394002505e-10,
+          "frozen_normal": 6.245004513516506e-11,
+          "reverse_position": 1.146009068891951e-12,
+          "reverse_normal": 5.384573537915716e-13,
+          "reverse_frozen_position": 1.587750330517279e-12,
+          "reverse_frozen_normal": 6.359540444169504e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 9.165834063962208e-10,
+          "frozen_position": 3.5527147890235256e-10,
+          "frozen_normal": 1.2351231148954867e-10,
+          "reverse_position": 3.734519637976774e-12,
+          "reverse_normal": 6.406700257116649e-13,
+          "reverse_frozen_position": 3.292266632926033e-12,
+          "reverse_frozen_normal": 8.375369354215317e-13
+        }
+      ]
+    },
+    {
+      "id": "vertical",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        3.0,
+        7.0,
+        1.5,
+        9.0,
+        3.0,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "ok": true,
+      "step": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 3.6415315207705135e-14,
+        "center_mm": 1.8435876711110982e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "edit": {
+        "ok": true,
+        "valid": true,
+        "volume_rel": 4.241051954068098e-14,
+        "center_mm": 1.8926984928249233e-11,
+        "inner_loops": [
+          3,
+          3
+        ]
+      },
+      "expected_mm3": 836.0345238182608,
+      "expected_gradient": [
+        98.79424958826888,
+        5.306905537710585,
+        5.662376247920515,
+        5.542208603192319,
+        6.328773167231357,
+        -1.0834813100993859,
+        -0.9343783775169014,
+        -81.44931770012751,
+        -1.0834813100993859,
+        0.9343783775169019,
+        -81.44931770012751,
+        1.0834813100993859,
+        -0.9343783775169014,
+        -81.44931770012751
+      ],
+      "seeding": {
+        "24": {
+          "analytical_steps": 48,
+          "boolean_provenance_steps": 33,
+          "full_fallback_params": 0,
+          "local_probe_steps": 0
+        },
+        "48": {
+          "analytical_steps": 48,
+          "boolean_provenance_steps": 33,
+          "full_fallback_params": 0,
+          "local_probe_steps": 0
+        }
+      },
+      "24": {
+        "vertices": 4013,
+        "triangles": 8034,
+        "census": {
+          "plane": 5,
+          "cylinder": 3,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "min_corner_dot": 4.923905084905626e-06,
+        "mesh_rel": 0.00036791414953507573,
+        "gradient": [
+          98.79520204000691,
+          5.261976661025251,
+          5.625051567891036,
+          5.50167166865457,
+          6.2939593861254854,
+          -1.0478213014717344,
+          -0.8836510689459959,
+          -81.32305204861518,
+          -1.0478213014717488,
+          0.8836510689459719,
+          -81.32305204861522,
+          1.0478213014717324,
+          -0.8836510689459789,
+          -81.32305204861522,
+          -2.6173507805538065e-14,
+          3.660320744419687e-15
+        ],
+        "scaled_grad": [
+          9.640760894478546e-06,
+          0.005990516891377832,
+          0.0049766240039305154,
+          0.005404924605033183,
+          0.00464183748078284,
+          0.0014858336928188127,
+          0.0021136378571210653,
+          0.0015502358408599555,
+          0.0014858336928182114,
+          0.002113637857122083,
+          0.001550235840859432,
+          0.001485833692818896,
+          0.002113637857121773,
+          0.001550235840859432
+        ],
+        "pose_abs": 2.6173507805538065e-14
+      },
+      "48": {
+        "vertices": 5468,
+        "triangles": 10944,
+        "census": {
+          "plane": 5,
+          "cylinder": 3,
+          "sphere": 0,
+          "cone": 0,
+          "torus": 0,
+          "bilinear": 0,
+          "bspline": 1
+        },
+        "closed": true,
+        "min_corner_dot": 4.923905084905626e-06,
+        "mesh_rel": 0.00011377822655567194,
+        "gradient": [
+          98.79520204000697,
+          5.291327070091731,
+          5.64791199280125,
+          5.529132452761238,
+          6.3205209707188095,
+          -1.05627585720901,
+          -0.9239569275475935,
+          -81.37672613575894,
+          -1.056275857209025,
+          0.9239569275475567,
+          -81.37672613575896,
+          1.0562758572090454,
+          -0.9239569275475757,
+          -81.37672613575891,
+          -2.1788126858268697e-14,
+          8.845700593448219e-16
+        ],
+        "scaled_grad": [
+          9.640760895053916e-06,
+          0.0020771290158471344,
+          0.0019285673492354031,
+          0.0017434867241441054,
+          0.0011002928683396362,
+          0.0011335605370989914,
+          0.00043422708205449745,
+          0.0008912482807508116,
+          0.0011335605370983715,
+          0.00043422708205605176,
+          0.0008912482807506371,
+          0.0011335605370975204,
+          0.0004342270820552376,
+          0.0008912482807511605
+        ],
+        "pose_abs": 2.1788126858268697e-14
+      },
+      "differences": [
+        {
+          "delta": 1e-05,
+          "velocity": 3.931288627967433e-10,
+          "frozen_position": 1.776357949623275e-10,
+          "frozen_normal": 7.216449660063518e-11,
+          "reverse_position": 1.960613962848079e-12,
+          "reverse_normal": 2.621034357434826e-13,
+          "reverse_frozen_position": 1.4117808484759298e-12,
+          "reverse_frozen_normal": 2.379590665138598e-13
+        },
+        {
+          "delta": 5e-06,
+          "velocity": 9.165834063962208e-10,
+          "frozen_position": 3.5527147890235256e-10,
+          "frozen_normal": 1.7763568394002505e-10,
+          "reverse_position": 5.958297223662701e-12,
+          "reverse_normal": 8.580148852695146e-13,
+          "reverse_frozen_position": 4.7579275588849335e-12,
+          "reverse_frozen_normal": 8.72833977403481e-13
+        }
+      ]
+    }
+  ],
+  "peak_rss_kib": 714716
+}

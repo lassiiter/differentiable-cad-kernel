@@ -3,38 +3,45 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.26 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.27 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 26](shell-planes.md), implementation `6813f061` against
-`923bc532`. Retained open shells with verified planar walls propagate
-offsets without local probes. The 72 selector cases, 384 signed layout
-checks and 24 moving poses passed at each of three probe sizes.
-The non-retained control is deliberately independent. Its full-rebuild
-differences exceed the 1e-7 velocity threshold on 9/24 boxes at
-1e-8 mm before and after. Do not silently replace that control with
-retained seeding. Both seed 683971 and seed 952613 are now regression
-data. Median reverse speed improved 5.25–5.81× on the rotated box.
-Rust passed 1,152 tests with four ignored. Python passed 202 with
-five GPU skips. See [commands](shell-planes.md#reproduce) and [raw results](shell-planes/).
+[Round 27](three-bores.md), kernel `dd35b50a` against `520ea4e5`,
+protocol `b74c2dde`. A third separate through bore on a bicubic
+block now passes 18/18 ordered development cases, up from 0/18.
+The first candidate `602d7ba2` and final revision passed all 48
+orders from seed 871423. Treat it as regression data from now on.
+All 132 edited and original STEP checks and the corresponding direct
+OCCT reference cases passed. No local probes or fallback parameters
+were needed for the 16 motion directions. All eight extra static
+spacing cases passed after fixing the grid. Eight of 192 tight
+edits still move a fresh divider despite stable indices.
+Rust passed 1,152 tests with four ignored. Python passed 212 with
+five CUDA skips. The 71 historical reports include one intentional
+change to the single-bore face count in the native diagnostic.
+See [commands](three-bores.md#reproduce) and [reports](three-bores/).
 
 ## Next milestone
 
-1. Prioritize [three independent bores](../kernel-targets.md#three-separate-circular-openings).
-   Reproduce the refusal with `python scripts/probe_kernel_features.py target/features.json`.
-   Freeze ordered geometry, derivative and timing fixtures. Inspect
-   `Frame::block` in `crates/vcad-kernel-booleans/src/roof.rs` and
-   `roof/bore.rs`, then `crates/vcad-kernel-tessellate/src/opening.rs`.
-   The recognizer assumes a single prior circular wall and the opening
-   mesh assumes at most two holes. Trace the trim markers, shared
-   vertices, derivatives and STEP through the entire operation before
-   broadening acceptance. Keep seed 871423 unused until a candidate
-   commit. Keep ambiguous, merged and curved shell probes visible.
-2. [Fresh mesh stability](../kernel-targets.md#fresh-tessellation-and-local-motion)
+1. Follow the [divider protocol](../kernel-targets.md#moving-grid-lines-between-bores).
+   Run `python scripts/probe_three_bore_replay.py docs/results/three-bores/spacing.json target/replay.json`.
+   Expect 184/192. Trace the rounded separator in
+   `crates/vcad-kernel-tessellate/src/opening.rs` through the frozen
+   chart, motion of surface samples and the two pullbacks. Compare
+   continuous divider motion against fixed material coordinates.
+   Preserve all 66 ordered cases and verify three-bore narrow meshes,
+   velocities, adjoints and refusals. Keep seed 418753 unseen until
+   a candidate commit.
+2. Next consider analytical motion for polygon extrusion. The
+   [feature inventory](three-bores/feature-seeds.json) found one
+   local probe step at each of three step sizes for extrusion,
+   fillet, chamfer, drilled fillet, drilled chamfer and closed shell.
+   Inspect `NodeOp::Extrude` in `crates/dcad-core/src/seed.rs`.
+3. [Fresh mesh stability](../kernel-targets.md#fresh-tessellation-and-local-motion)
    remains open. All nine cost alternatives moved switches to
    earlier stocks. The solver guard protects the loss and leaves
    geometry unchanged. Retain the two strict failures on stock 7,
@@ -44,12 +51,24 @@ five GPU skips. See [commands](shell-planes.md#reproduce) and [raw results](shel
    tests](../../tests/test_mesh_layout.py) currently use the actual
    stock 7 flip to exercise rollback. Preserve that coverage when
    changing the tessellator.
-3. Deeper histories, general curved Boolean
+4. Deeper histories, general curved Boolean
    operations, multi-step recovery, thin axial gaps and external
    parity remain open. CUDA and nvdiffrast are needed for the GPU
    checks.
 
 ## Earlier results
+
+- [Round 26](shell-planes.md), implementation `6813f061` against
+  `923bc532`. Retained open shells with verified planar walls propagate
+  offsets without local probes. The 72 selector cases, 384 signed layout
+  checks and 24 moving poses passed at each of three probe sizes.
+  The non-retained control is deliberately independent. Its full-rebuild
+  differences exceed the 1e-7 velocity threshold on 9/24 boxes at
+  1e-8 mm before and after. Do not silently replace that control with
+  retained seeding. Both seed 683971 and seed 952613 are now regression
+  data. Median reverse speed improved 5.25–5.81× on the rotated box.
+  Rust passed 1,152 tests with four ignored. Python passed 202 with
+  five GPU skips. See [commands](shell-planes.md#reproduce) and [raw results](shell-planes/).
 
 - [Round 23](bore-costs.md), protocol `1db3299d`, kernel `07587a11`.
   The cost of bridging unequal circular openings now accounts for

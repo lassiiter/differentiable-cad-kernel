@@ -1,0 +1,211 @@
+{
+  "revision": "b74c2dde5406ebf668216ddd3d63593a0cffd3d9",
+  "sha256": "322b626f0b90d378b46c9411cac1a170af1170f75a621239603a33dbdb278d18",
+  "occt": "7.9.3.1.1",
+  "mode": "controls",
+  "seed": null,
+  "rows": [
+    {
+      "id": "touch_first",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        3.0,
+        6.0,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "ok": true,
+      "capture": "CAD build failed: node 9 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder",
+      "step": "CAD build failed: node 9 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder"
+    },
+    {
+      "id": "touch_second",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        6.0,
+        7.0,
+        1.5,
+        9.0,
+        7.0,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "ok": true,
+      "capture": "CAD build failed: node 9 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder",
+      "step": "CAD build failed: node 9 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder"
+    },
+    {
+      "id": "overlap",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        6.0,
+        7.0,
+        1.5,
+        5.9,
+        3.0,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "ok": true,
+      "capture": "CAD build failed: node 9 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder",
+      "step": "CAD build failed: node 9 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder"
+    },
+    {
+      "id": "edge",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        6.0,
+        7.0,
+        1.5,
+        10.5,
+        3.0,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "ok": true,
+      "capture": "CAD build failed: node 9 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder",
+      "step": "CAD build failed: node 9 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder"
+    },
+    {
+      "id": "blind",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        6.0,
+        7.0,
+        1.5,
+        9.0,
+        3.0,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "ok": true,
+      "capture": "CAD build failed: node 9 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder",
+      "step": "CAD build failed: node 9 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder"
+    },
+    {
+      "id": "thin",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        6.0,
+        7.0,
+        1.5,
+        6.21,
+        3.0,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "ok": false,
+      "error": "CadBuildError('CAD build failed: node 9 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+    },
+    {
+      "id": "vertical",
+      "x": [
+        8.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        1.5,
+        3.0,
+        7.0,
+        1.5,
+        9.0,
+        3.0,
+        1.5,
+        0.0,
+        0.0
+      ],
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "ok": false,
+      "error": "CadBuildError('CAD build failed: node 9 boolean Difference: boolean operation failed: uncertified surface-surface intersection for BSpline \u00d7 Cylinder')"
+    }
+  ],
+  "peak_rss_kib": 673240
+}

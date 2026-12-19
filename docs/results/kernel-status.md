@@ -1,6 +1,7 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
+The [three-bore study](three-bores.md) adds a third through cut on bicubic stock. All 66 ordered cases passed. At 0.00002 mm clearance, eight of 192 extra edits across the spacing screen changed fresh grid coordinates despite matching indices.
 The [moving shell study](shell-planes.md) verifies analytical offsets for unmerged planar walls. All 24 poses passed at three probe sizes. The separate full-rebuild control still misses nine corner velocities at the smallest step.
 The [open shell study](open-shell.md) passes all 72 face-selection and motion cases, 384 signed layout checks and 144 STEP imports. That revision used four local probe steps per box.
 The [indexed-loss study](bore-switches.md) adds an optional layout check to TrustRegionAdam. It caught all 115 known and 12 independent index changes before evaluating the trial loss. All nine alternative mesh costs regressed earlier cases.

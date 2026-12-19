@@ -1,0 +1,186 @@
+--- a/crates/vcad-kernel-tessellate/src/opening.rs
++++ b/crates/vcad-kernel-tessellate/src/opening.rs
+@@ -176,6 +176,53 @@
+     })
+ }
+
++// Near tangency a chord of the grid line can span the whole narrow
++// region. Flip a shared diagonal only when both replacement triangles
++// agree with all corner normals before and after f32 conversion.
++fn orient_strip(
++    mesh: &mut TriangleMesh,
++    points: &[Point3],
++    coords: &[Point2],
++    surface: &dyn vcad_kernel_geom::Surface,
++    reversed: bool,
++) -> Option<()> {
++    let normal: Vec<_> = coords.iter().map(|&uv|
++        *surface.normal(uv) * if reversed { -1. } else { 1. }
++    ).collect();
++    let valid = |[a,b,c]: [u32;3]| {
++        let ids = [a as usize,b as usize,c as usize];
++        let [a,b,c] = ids.map(|i| points[i]);
++        let axis = (points[1]-points[0]).cross(points[3]-points[0]) * if reversed { -1. } else { 1. };
++        let rounded = |p:Point3| Point3::new(p.x as f32 as f64,p.y as f32 as f64,p.z as f32 as f64);
++        let check = |x: Point3, y: Point3, z: Point3| {
++            let n=(y-x).cross(z-x);
++            n.dot(axis)>0. && ids.iter().all(|&i| n.dot(normal[i])>0.)
++        };
++        check(a,b,c) && check(rounded(a),rounded(b),rounded(c))
++    };
++    let tris = mesh.indices.as_chunks_mut::<3>().0;
++    for i in 0..tris.len() {
++        if valid(tris[i]) {
++            continue;
++        }
++        let mut repaired = false;
++        for k in 0..3 {
++            let [a,b,c]=[0,1,2].map(|j| tris[i][(k+j)%3]);
++            let Some((j,d)) = tris.iter().enumerate().find_map(|(j,t)| {
++                (0..3).find(|&l| t[l]==b && t[(l+1)%3]==a).map(|l|(j,t[(l+2)%3]))
++            }) else {continue};
++            if valid([a,d,c]) && valid([b,c,d]) {
++                tris[i]=[a,d,c];
++                tris[j]=[b,c,d];
++                repaired=true;
++                break;
++            }
++        }
++        if !repaired {return None;}
++    }
++    Some(())
++}
++
+ // A rectangular trim at fixed material fractions can connect to a fixed
+ // chart grid. Keep every sample of the opening and never place a grid
+ // vertex inside it. Leave other trims to the general region triangulator.
+@@ -320,15 +367,17 @@
+         let (bottom, top) = interval(y, s)?;
+         boxes.push([left, right, bottom, top]);
+     }
++    let intersects = |a: [u32; 4], b: [u32; 4]| {
++        a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3]
++    };
++    let mut dividers = Vec::new();
+     if boxes.len() == 3 {
+-        // Adjacent padded windows may share a grid line. Trim overlapping
+-        // windows only when an existing material line separates the rims.
++        // First split the three windows along existing material lines.
++        // A gap between lines can use a fixed dyadic coordinate, as
++        // long as relocating that line preserves the other window.
+         for i in 0..boxes.len() {
+             for j in 0..i {
+-                let overlaps = |k: usize| {
+-                    boxes[i][k] < boxes[j][k + 1] && boxes[j][k] < boxes[i][k + 1]
+-                };
+-                if !overlaps(0) || !overlaps(2) {
++                if !intersects(boxes[i], boxes[j]) {
+                     continue;
+                 }
+                 let mut best = None;
+@@ -337,23 +386,40 @@
+                         let lo = index(trims[a].0[axis + 2]);
+                         let hi = index(trims[b].0[axis]);
+                         let k = ((lo + hi) / 2.).round();
+-                        if lo < k && k < hi && best.is_none_or(|(_, _, _, _, gap)| hi - lo > gap) {
+-                            best = Some((a, b, 2 * axis, k as u32, hi - lo));
++                        if hi - lo > 0.5 && best.is_none_or(|(_, _, _, _, gap)| hi - lo > gap) {
++                            best = Some((a, b, axis, k as u32, hi - lo));
+                         }
+                     }
+                 }
+-                let (a, b, axis, k, _) = best?;
+-                boxes[a][axis + 1] = boxes[a][axis + 1].min(k);
+-                boxes[b][axis] = boxes[b][axis].max(k);
++                let Some((a, b, axis, k, _)) = best else { continue };
++                let (lo, hi) = (trims[a].0[axis + 2], trims[b].0[axis]);
++                let side = 2 * axis;
++                if index(lo) + 0.125 >= k as f64 || k as f64 + 0.125 >= index(hi) {
++                    let other = boxes[3 - i - j];
++                    if other[side] == k || other[side + 1] == k {
++                        continue;
++                    }
++                    let unit = 2f64.powi((hi - lo).log2().floor() as i32 - 2);
++                    let mid = ((lo + hi) * 0.5 / unit).round() * unit;
++                    dividers.push((axis, k, mid));
++                }
++                boxes[a][side + 1] = boxes[a][side + 1].min(k);
++                boxes[b][side] = boxes[b][side].max(k);
+             }
+         }
++        // Keep isolated windows independent. Put the overlapping
++        // windows first so they can share the two-rim strip.
++        if let Some(i) = (0..3).find(|&i| intersects(boxes[(i+1)%3], boxes[(i+2)%3])) {
++            boxes.rotate_left((i + 1) % 3);
++            trims.rotate_left((i + 1) % 3);
++        }
+     }
+     // Two disjoint holes may need the same cell. In that case
+     // allocate a common grid line in the gap. It belongs to both
+     // strips, which traverse its intervals in opposite directions.
+     let mut separator = None;
+     let mut overlap = None;
+-    if let [[l, r, b, t], [x, y, u, v]] = boxes.as_slice() {
++    if let [[l, r, b, t], [x, y, u, v], ..] = boxes.as_slice() {
+         if l < y && x < r && b < v && u < t {
+             let mut best = None;
+             for axis in 0..2 {
+@@ -411,6 +477,9 @@
+             }
+         }
+     }
++    if boxes.len() == 3 && (0..2).any(|i| intersects(boxes[i], boxes[2])) {
++        return None;
++    }
+     let mut points = Vec::new();
+     let mut coords = Vec::new();
+     // A single small gap must not squeeze the grid against the
+@@ -428,7 +497,7 @@
+         inset,
+         margins,
+     );
+-    if let Some((axis, k, mid)) = separator {
++    for (axis, k, mid) in dividers.into_iter().chain(separator) {
+         for h in 0..=n {
+             let (i, j) = if axis == 0 { (k, h) } else { (h, k) };
+             let slot = (4 + i + j * (n + 1)) as usize;
+@@ -560,11 +629,22 @@
+                 };
+                 map[(4 + x + y * (n + 1)) as usize]
+             };
+-            if overlap.is_some() {
++            if overlap.is_some() && h < 2 {
+                 runs[h][side] = (0..=count).map(|i| outer(i) as usize).collect();
+                 continue;
+             }
+             let inner = |j: usize| (kept + (side * m + j) % (4 * m)) as u32;
++            if circular && boxes.len() == 3 && separator.is_some() && h < 2 {
++                // A squeezed side cannot safely fan to one tangent point.
++                // Join the side to the arc between the two angular bisectors.
++                let row: Vec<_> = (0..=count).map(|i| outer(i) as usize).collect();
++                let rim: Vec<_> = (0..=m).map(|j| inner(4*m - m/2 + j) as usize).collect();
++                for [a, b, c] in bridge(&points, &row, &rim)? {
++                    let tri = if reversed { [a, c, b] } else { [a, b, c] };
++                    mesh.indices.extend(tri.map(|i| i as u32));
++                }
++                continue;
++            }
+             if circular {
+                 // Each box edge sees the corresponding support point.
+                 // The next corner lies outside every tangent along
+@@ -610,11 +690,14 @@
+         kept += 4 * m;
+     }
+     if let Some(lengths) = overlap {
+-        for [a, b, c] in diagonal_pair(&points, first, (kept - first) / 8, runs, lengths)? {
++        for [a, b, c] in diagonal_pair(&points, first, (kept - first) / (4 * boxes.len()), runs, lengths)? {
+             let tri = if reversed { [a, c, b] } else { [a, b, c] };
+             mesh.indices.extend(tri.map(|i| i as u32));
+         }
+     }
++    if boxes.len() == 3 && separator.is_some() {
++        orient_strip(&mut mesh, &points, &coords, surface, reversed)?;
++    }
+     if let Some((p, w)) = samples {
+         p.extend(points);
+         w.extend(coords);

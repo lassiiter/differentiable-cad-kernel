@@ -1,0 +1,83 @@
+--- a/crates/vcad-kernel-tessellate/src/opening.rs
++++ b/crates/vcad-kernel-tessellate/src/opening.rs
+@@ -337,23 +337,34 @@
+                         let lo = index(trims[a].0[axis + 2]);
+                         let hi = index(trims[b].0[axis]);
+                         let k = ((lo + hi) / 2.).round();
+-                        if lo < k && k < hi && best.is_none_or(|(_, _, _, _, gap)| hi - lo > gap) {
++                        if lo + 0.125 < k && k + 0.125 < hi && best.is_none_or(|(_, _, _, _, gap)| hi - lo > gap) {
+                             best = Some((a, b, 2 * axis, k as u32, hi - lo));
+                         }
+                     }
+                 }
+-                let (a, b, axis, k, _) = best?;
++                let Some((a, b, axis, k, _)) = best else { continue };
+                 boxes[a][axis + 1] = boxes[a][axis + 1].min(k);
+                 boxes[b][axis] = boxes[b][axis].max(k);
+             }
+         }
+     }
++    // Keep isolated windows independent. If exactly two windows overlap,
++    // put them first so they can share the existing two-rim strip.
++    let intersects = |a: [u32; 4], b: [u32; 4]| {
++        a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3]
++    };
++    if boxes.len() == 3 {
++        if let Some(i) = (0..3).find(|&i| intersects(boxes[(i+1)%3], boxes[(i+2)%3])) {
++            boxes.rotate_left((i + 1) % 3);
++            trims.rotate_left((i + 1) % 3);
++        }
++    }
+     // Two disjoint holes may need the same cell. In that case
+     // allocate a common grid line in the gap. It belongs to both
+     // strips, which traverse its intervals in opposite directions.
+     let mut separator = None;
+     let mut overlap = None;
+-    if let [[l, r, b, t], [x, y, u, v]] = boxes.as_slice() {
++    if let [[l, r, b, t], [x, y, u, v], ..] = boxes.as_slice() {
+         if l < y && x < r && b < v && u < t {
+             let mut best = None;
+             for axis in 0..2 {
+@@ -411,6 +422,9 @@
+             }
+         }
+     }
++    if boxes.len() == 3 && (0..2).any(|i| intersects(boxes[i], boxes[2])) {
++        return None;
++    }
+     let mut points = Vec::new();
+     let mut coords = Vec::new();
+     // A single small gap must not squeeze the grid against the
+@@ -560,11 +574,22 @@
+                 };
+                 map[(4 + x + y * (n + 1)) as usize]
+             };
+-            if overlap.is_some() {
++            if overlap.is_some() && h < 2 {
+                 runs[h][side] = (0..=count).map(|i| outer(i) as usize).collect();
+                 continue;
+             }
+             let inner = |j: usize| (kept + (side * m + j) % (4 * m)) as u32;
++            if circular && boxes.len() == 3 && separator.is_some() && h < 2 {
++                // A squeezed side cannot safely fan to one tangent point.
++                // Join the side to the arc between the two angular bisectors.
++                let row: Vec<_> = (0..=count).map(|i| outer(i) as usize).collect();
++                let rim: Vec<_> = (0..=m).map(|j| inner(4*m - m/2 + j) as usize).collect();
++                for [a, b, c] in bridge(&points, &row, &rim)? {
++                    let tri = if reversed { [a, c, b] } else { [a, b, c] };
++                    mesh.indices.extend(tri.map(|i| i as u32));
++                }
++                continue;
++            }
+             if circular {
+                 // Each box edge sees the corresponding support point.
+                 // The next corner lies outside every tangent along
+@@ -610,7 +635,7 @@
+         kept += 4 * m;
+     }
+     if let Some(lengths) = overlap {
+-        for [a, b, c] in diagonal_pair(&points, first, (kept - first) / 8, runs, lengths)? {
++        for [a, b, c] in diagonal_pair(&points, first, (kept - first) / (4 * boxes.len()), runs, lengths)? {
+             let tri = if reversed { [a, c, b] } else { [a, b, c] };
+             mesh.indices.extend(tri.map(|i| i as u32));
+         }

@@ -1,0 +1,80 @@
+--- a/crates/vcad-kernel-tessellate/src/opening.rs
++++ b/crates/vcad-kernel-tessellate/src/opening.rs
+@@ -320,32 +320,15 @@
+         let (bottom, top) = interval(y, s)?;
+         boxes.push([left, right, bottom, top]);
+     }
++    // Keep isolated windows independent. If exactly two windows overlap,
++    // put them first so they can share the existing two-rim strip.
++    let intersects = |a: [u32; 4], b: [u32; 4]| {
++        a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3]
++    };
+     if boxes.len() == 3 {
+-        // Adjacent padded windows may share a grid line. Trim overlapping
+-        // windows only when an existing material line separates the rims.
+-        for i in 0..boxes.len() {
+-            for j in 0..i {
+-                let overlaps = |k: usize| {
+-                    boxes[i][k] < boxes[j][k + 1] && boxes[j][k] < boxes[i][k + 1]
+-                };
+-                if !overlaps(0) || !overlaps(2) {
+-                    continue;
+-                }
+-                let mut best = None;
+-                for axis in 0..2 {
+-                    for (a, b) in [(i, j), (j, i)] {
+-                        let lo = index(trims[a].0[axis + 2]);
+-                        let hi = index(trims[b].0[axis]);
+-                        let k = ((lo + hi) / 2.).round();
+-                        if lo < k && k < hi && best.is_none_or(|(_, _, _, _, gap)| hi - lo > gap) {
+-                            best = Some((a, b, 2 * axis, k as u32, hi - lo));
+-                        }
+-                    }
+-                }
+-                let (a, b, axis, k, _) = best?;
+-                boxes[a][axis + 1] = boxes[a][axis + 1].min(k);
+-                boxes[b][axis] = boxes[b][axis].max(k);
+-            }
++        if let Some(i) = (0..3).find(|&i| intersects(boxes[(i+1)%3], boxes[(i+2)%3])) {
++            boxes.rotate_left((i + 1) % 3);
++            trims.rotate_left((i + 1) % 3);
+         }
+     }
+     // Two disjoint holes may need the same cell. In that case
+@@ -353,7 +336,7 @@
+     // strips, which traverse its intervals in opposite directions.
+     let mut separator = None;
+     let mut overlap = None;
+-    if let [[l, r, b, t], [x, y, u, v]] = boxes.as_slice() {
++    if let [[l, r, b, t], [x, y, u, v], ..] = boxes.as_slice() {
+         if l < y && x < r && b < v && u < t {
+             let mut best = None;
+             for axis in 0..2 {
+@@ -411,6 +394,9 @@
+             }
+         }
+     }
++    if boxes.len() == 3 && (0..2).any(|i| intersects(boxes[i], boxes[2])) {
++        return None;
++    }
+     let mut points = Vec::new();
+     let mut coords = Vec::new();
+     // A single small gap must not squeeze the grid against the
+@@ -560,7 +546,7 @@
+                 };
+                 map[(4 + x + y * (n + 1)) as usize]
+             };
+-            if overlap.is_some() {
++            if overlap.is_some() && h < 2 {
+                 runs[h][side] = (0..=count).map(|i| outer(i) as usize).collect();
+                 continue;
+             }
+@@ -610,7 +596,7 @@
+         kept += 4 * m;
+     }
+     if let Some(lengths) = overlap {
+-        for [a, b, c] in diagonal_pair(&points, first, (kept - first) / 8, runs, lengths)? {
++        for [a, b, c] in diagonal_pair(&points, first, (kept - first) / (4 * boxes.len()), runs, lengths)? {
+             let tri = if reversed { [a, c, b] } else { [a, b, c] };
+             mesh.indices.extend(tri.map(|i| i as u32));
+         }

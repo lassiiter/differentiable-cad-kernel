@@ -59,15 +59,32 @@ pub(super) fn derivatives(
     let base = &stock.geometry.surfaces;
     let surfaces = &result.geometry.surfaces;
     let t = &result.topology;
-    if base.len() != 6 || stock.topology.faces.len() != 6 || t.faces.len() != surfaces.len() {
+    if stock.topology.faces.len() != base.len() || t.faces.len() != surfaces.len() {
         return None;
     }
-    let bore = match surfaces.len() {
-        7 if tool.topology.faces.len() == 3 && bore_wall(result) == Some(6) => true,
-        10 if tool.topology.faces.len() == 6 && !t.trim_stations.is_empty() => false,
+    // Each through cut appends its walls after all previous
+    // supports. Preserve the first tool's rates by index, even if
+    // two of the tool planes have the same geometric support.
+    let (bore, holes) = match (base.len(), surfaces.len(), tool.topology.faces.len()) {
+        (6, 7, 3) if bore_wall(result) == Some(6) => (true, 1),
+        (6, 10, 6) if !t.trim_stations.is_empty() => (false, 1),
+        (10, 14, 6)
+            if t.trimmed_patch.is_some()
+                && t.trimmed_patch == stock.topology.trimmed_patch
+                && !stock.topology.trim_stations.is_empty()
+                && t.trim_stations.len() == 2 * stock.topology.trim_stations.len()
+                && stock
+                    .topology
+                    .trim_stations
+                    .iter()
+                    .all(|(v, station)| t.trim_stations.get(v) == Some(station)) =>
+        {
+            (false, 2)
+        }
         _ => return None,
     };
-    let mut out = stock_rates.map_or_else(|| vec![SurfDeriv::default(); 6], |d| d.to_vec());
+    let mut out =
+        stock_rates.map_or_else(|| vec![SurfDeriv::default(); base.len()], |d| d.to_vec());
     let mut frame = None;
     for (index, src) in base.iter().enumerate() {
         let dst = surfaces[index].as_ref();
@@ -82,7 +99,7 @@ pub(super) fn derivatives(
                 || !t
                     .faces
                     .values()
-                    .any(|f| f.surface_index == index && f.inner_loops.len() == 1)
+                    .any(|f| f.surface_index == index && f.inner_loops.len() == holes)
             {
                 return None;
             }

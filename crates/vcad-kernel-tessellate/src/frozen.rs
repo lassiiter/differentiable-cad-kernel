@@ -2605,7 +2605,7 @@ fn capture_plan_inner(
         let (_, y) = opening_meridian(brep, topo.faces[id].surface_index)?;
         Some((i as u32, y))
     }).collect();
-    Ok(FrozenPlan {
+    let plan = FrozenPlan {
         axial_grid: None,
         opening_directions,
         ring_rays,
@@ -2622,7 +2622,17 @@ fn capture_plan_inner(
         patch_uv,
         attr_triangles,
         triangle_faces,
-    })
+    };
+    if let Some(roof) = topo.trimmed_patch {
+        let face = &topo.faces[roof];
+        if face.inner_loops.len() > 1 {
+            let slot = ci.faces.iter().position(|&f| f == roof)
+                .ok_or(FrozenError::RecipeOutOfRange)? as u32;
+            let surface = brep.geometry.surfaces[face.surface_index].as_ref();
+            check_graph_orientation(&plan, &plan.base_positions, slot, surface, face.orientation, true)?;
+        }
+    }
+    Ok(plan)
 }
 
 /// Evaluate a frozen plan against a (rebuilt) B-rep, producing `f64` node
@@ -3079,7 +3089,9 @@ fn evaluate_plan_impl(
             .ok_or(FrozenError::RecipeOutOfRange)?;
         let face = &topo.faces[roof];
         let surface = brep.geometry.surfaces[face.surface_index].as_ref();
-        check_graph_orientation(plan, &positions, slot, surface, face.orientation)?;
+        check_graph_orientation(
+            plan, &positions, slot, surface, face.orientation, face.inner_loops.len() > 1,
+        )?;
     }
     Ok(FrozenMesh {
         positions,
@@ -3097,6 +3109,7 @@ fn check_graph_orientation(
     slot: u32,
     surface: &dyn Surface,
     orientation: Orientation,
+    check_normals: bool,
 ) -> Result<(), FrozenError> {
     let ((u0, u1), (v0, v1)) = surface.domain();
     let origin = surface.evaluate(Point2::new(u0, v0));
@@ -3113,15 +3126,39 @@ fn check_graph_orientation(
     let point = |i: u32| {
         positions.get(i as usize).copied().ok_or(FrozenError::RecipeOutOfRange)
     };
+    // A thin web between independently sampled curved rims can have
+    // positive chart area and still point away from a surface normal.
+    // Recover the parameters by affine projection and evaluate each
+    // normal once, including at the moving rim vertices.
+    let mut normals = check_normals.then(|| vec![None; positions.len()]);
     for (triangle, &owner) in plan.triangle_faces.iter().enumerate() {
         if owner != slot {
             continue;
         }
         let [a, b, c] = plan.triangles[triangle];
         let p = point(a)?;
-        let area = (point(b)? - p).cross(point(c)? - p).dot(axis);
+        let cross = (point(b)? - p).cross(point(c)? - p);
+        let area = cross.dot(axis);
         if !area.is_finite() || area <= 0. {
             return Err(FrozenError::InvertedTriangle { triangle });
+        }
+        if let Some(normals) = &mut normals {
+            for node in [a, b, c] {
+                let i = node as usize;
+                let normal = normals[i].get_or_insert_with(|| {
+                    let r = positions[i] - origin;
+                    let uv = Point2::new(
+                        u0 + (u1 - u0) * r.dot(du) / du.norm_squared(),
+                        v0 + (v1 - v0) * r.dot(dv) / dv.norm_squared(),
+                    );
+                    let n = *surface.normal(uv);
+                    if orientation == Orientation::Reversed { -n } else { n }
+                });
+                let agreement = cross.dot(*normal);
+                if !agreement.is_finite() || agreement <= 0. {
+                    return Err(FrozenError::InvertedTriangle { triangle });
+                }
+            }
         }
     }
     Ok(())

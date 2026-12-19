@@ -15,6 +15,7 @@ use vcad_kernel_topo::{FaceId, HalfEdgeId, Orientation, Topology, VertexId};
 
 const EPS: f64 = 1e-8;
 const CLEAR: f64 = 1e-5;
+const N: usize = 48;
 
 struct Frame {
     origin: Point3,
@@ -46,11 +47,23 @@ impl Frame {
     // itself says little about trimmed walls, islands or bevels.
     fn block(&self, s: &BRepSolid, roof: Option<FaceId>) -> Option<Block> {
         let t = &s.topology;
-        if t.faces.len() != 6
+        let pierced = roof.is_some() && roof == t.trimmed_patch && !t.trim_stations.is_empty();
+        if t.shells.len() != 1 || t.solids.len() != 1 {
+            return None;
+        }
+        if pierced {
+            // Only the existing rectangular through-cut construction
+            // supplies this marker and the complete station table.
+            if t.faces.len() != 10
+                || t.vertices.len() != 8 + 4 * N + 4
+                || t.edges.len() != 12 + 4 * N + 8
+                || t.trim_stations.len() != 4 * (N - 1)
+            {
+                return None;
+            }
+        } else if t.faces.len() != 6
             || t.vertices.len() != 8
             || t.edges.len() != 12
-            || t.shells.len() != 1
-            || t.solids.len() != 1
             || s.geometry
                 .curves_3d
                 .iter()
@@ -60,11 +73,25 @@ impl Frame {
         }
         let mut low = [f64::INFINITY; 3];
         let mut high = [f64::NEG_INFINITY; 3];
-        for v in t.vertices.values() {
-            let p = self.local(v.point);
+        // Interior control heights can exceed the outer wall height.
+        // Bound the original box using only its six outer loops.
+        let exterior = |f: &vcad_kernel_topo::Face| !pierced || t.loop_len(f.outer_loop) == 4;
+        let mut include = |point| {
+            let p = self.local(point);
             for j in 0..3 {
                 low[j] = low[j].min(p[j]);
                 high[j] = high[j].max(p[j]);
+            }
+        };
+        if pierced {
+            for f in t.faces.values().filter(|f| exterior(f)) {
+                for id in t.loop_vertices(f.outer_loop) {
+                    include(t.vertices[id].point);
+                }
+            }
+        } else {
+            for v in t.vertices.values() {
+                include(v.point);
             }
         }
         if (0..3).any(|j| high[j] - low[j] <= CLEAR) {
@@ -73,8 +100,14 @@ impl Frame {
         let mut seen = 0u8;
         let mut bottom = None;
         for (id, f) in &t.faces {
+            if !exterior(f) {
+                if !f.inner_loops.is_empty() || t.loop_len(f.outer_loop) != N + 3 {
+                    return None;
+                }
+                continue;
+            }
             let vs = t.loop_vertices(f.outer_loop);
-            if vs.len() != 4 || !f.inner_loops.is_empty() {
+            if vs.len() != 4 {
                 return None;
             }
             let mut corners = 0u8;
@@ -94,6 +127,9 @@ impl Frame {
             let side = [0x55, 0xaa, 0x33, 0xcc, 0x0f, 0xf0]
                 .iter()
                 .position(|&m| m == corners)?;
+            if f.inner_loops.len() != usize::from(pierced && side >= 4) {
+                return None;
+            }
             if seen & (1 << side) != 0 {
                 return None;
             }
@@ -127,11 +163,77 @@ impl Frame {
                 }
             }
         }
+        if seen != 0x3f {
+            return None;
+        }
         Some(Block {
             low,
             high,
             bottom: bottom?,
         })
+    }
+
+    fn separated(
+        &self,
+        stock: &BRepSolid,
+        roof: FaceId,
+        host: &Block,
+        low: [f64; 3],
+        high: [f64; 3],
+    ) -> Option<()> {
+        let t = &stock.topology;
+        let &[base] = t.faces[host.bottom].inner_loops.as_slice() else {
+            return None;
+        };
+        let &[rim] = t.faces[roof].inner_loops.as_slice() else {
+            return None;
+        };
+        if t.loop_len(base) != 4 || t.loop_len(rim) != 4 * N {
+            return None;
+        }
+        let mut min = [f64::INFINITY; 2];
+        let mut max = [f64::NEG_INFINITY; 2];
+        for v in t.loop_vertices(base) {
+            let p = self.local(t.vertices[v].point);
+            if (p[2] - host.low[2]).abs() > EPS {
+                return None;
+            }
+            for i in 0..2 {
+                min[i] = min[i].min(p[i]);
+                max[i] = max[i].max(p[i]);
+            }
+        }
+        // Verify that the four previous walls lie on the sides of
+        // this footprint throughout, including every sampled station.
+        let mut sides = 0u8;
+        for face in t
+            .faces
+            .values()
+            .filter(|f| t.loop_len(f.outer_loop) == N + 3)
+        {
+            let plane = stock.geometry.surfaces[face.surface_index]
+                .as_any()
+                .downcast_ref::<Plane>()?;
+            let side = (0..4).find(|&j| {
+                let axis = j % 2;
+                let value = if j < 2 { min[axis] } else { max[axis] };
+                (self.local(plane.origin)[axis] - value).abs() < EPS
+                    && (plane.normal_dir.as_ref().dot(self.axes[axis]).abs() - 1.).abs() < EPS
+            })?;
+            sides |= 1 << side;
+            let axis = side % 2;
+            let value = if side < 2 { min[axis] } else { max[axis] };
+            for v in t.loop_vertices(face.outer_loop) {
+                let p = self.local(t.vertices[v].point);
+                if (p[axis] - value).abs() > EPS
+                    || !(min[1 - axis] - EPS..=max[1 - axis] + EPS).contains(&p[1 - axis])
+                {
+                    return None;
+                }
+            }
+        }
+        (sides == 15 && (0..2).any(|i| low[i] > max[i] + CLEAR || high[i] < min[i] - CLEAR))
+            .then_some(())
     }
 }
 
@@ -180,7 +282,7 @@ fn pair(t: &mut Topology, a: VertexId, b: VertexId) -> (HalfEdgeId, HalfEdgeId) 
 
 pub(crate) fn through_cut(stock: &BRepSolid, tool: &BRepSolid, op: BooleanOp) -> Option<BRepSolid> {
     if op != BooleanOp::Difference
-        || stock.topology.faces.len() != 6
+        || !matches!(stock.topology.faces.len(), 6 | 10)
         || !matches!(tool.topology.faces.len(), 3 | 6)
     {
         return None;
@@ -214,6 +316,9 @@ pub(crate) fn through_cut(stock: &BRepSolid, tool: &BRepSolid, op: BooleanOp) ->
     };
     let host = frame.block(stock, Some(roof))?;
     let bore = bore::recognize(&frame, tool);
+    if !f.inner_loops.is_empty() && bore.is_some() {
+        return None;
+    }
     let (low, high) = if let Some(bore) = &bore {
         (bore.low, bore.high)
     } else {
@@ -229,6 +334,12 @@ pub(crate) fn through_cut(stock: &BRepSolid, tool: &BRepSolid, op: BooleanOp) ->
         || (0..2).any(|i| low[i] <= CLEAR || high[i] >= host.high[i] - CLEAR)
     {
         return None;
+    }
+    if !f.inner_loops.is_empty() {
+        // The two cutters are prisms along the same axis. Strict
+        // separation of their projected rectangles certifies that
+        // neither the old trims nor any old wall can be crossed.
+        frame.separated(stock, roof, &host, low, high)?;
     }
     // Convex hull bounds prove clearance throughout the patch. On the
     // perimeter require the existing four straight edges to be exact.
@@ -247,7 +358,7 @@ pub(crate) fn through_cut(stock: &BRepSolid, tool: &BRepSolid, op: BooleanOp) ->
     }
     // Only a complete patch supplies the natural corner order. Keep
     // that outer-edge contract distinct from the untrimmed face grid.
-    let trimmed_patch = f.bezier_grid.map(|_| roof);
+    let trimmed_patch = f.bezier_grid.map(|_| roof).or(stock.topology.trimmed_patch);
     if let Some(bore) = bore {
         let mut result = bore::cut(stock, roof, &frame, &host, b, bore)?;
         result.topology.trimmed_patch = trimmed_patch;
@@ -267,6 +378,10 @@ pub(crate) fn through_cut(stock: &BRepSolid, tool: &BRepSolid, op: BooleanOp) ->
     }
     let mut result = stock.clone();
     let t = &mut result.topology;
+    // Adding half-edges invalidates generic trim metadata. The
+    // separation proof leaves every previous station and support
+    // unchanged, so carry them through this append-only operation.
+    let previous = std::mem::take(&mut t.trim_stations);
     let shell = t.solids[result.solid_id].outer_shell;
     let top = ring.map(|[u, v]| b.eval(u, v));
     let up = top.map(|p| t.add_vertex(p));
@@ -282,7 +397,6 @@ pub(crate) fn through_cut(stock: &BRepSolid, tool: &BRepSolid, op: BooleanOp) ->
         let mut wall = Vec::new();
         let mut previous = up[i];
         // Fixed stations keep each material sample stable under edits.
-        const N: usize = 48;
         for k in 1..=N {
             let next = if k == N {
                 up[j]
@@ -319,6 +433,7 @@ pub(crate) fn through_cut(stock: &BRepSolid, tool: &BRepSolid, op: BooleanOp) ->
         let hole = t.add_loop(&edges);
         t.add_inner_loop(face, hole);
     }
+    t.trim_stations = previous;
     for (vertex, i, fraction) in stations {
         let ends = [walls[(i + 3) % 4], walls[(i + 1) % 4]];
         t.trim_stations.insert(vertex, (ends, fraction));

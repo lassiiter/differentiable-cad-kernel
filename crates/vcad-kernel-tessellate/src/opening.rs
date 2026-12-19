@@ -188,12 +188,13 @@ pub(super) fn opening_grid(
     samples: Option<(&mut Vec<Point3>, &mut Vec<Point2>)>,
 ) -> Option<TriangleMesh> {
     let face = &topo.faces[face_id];
-    let &[hole] = face.inner_loops.as_slice() else {
+    let holes = &face.inner_loops;
+    let shared = topo.trimmed_patch == Some(face_id);
+    if holes.len() != 1 && !(shared && holes.len() == 2) {
         return None;
-    };
-    let ids = topo.loop_vertices(hole);
-    let m = ids.len() / 4;
-    if m < 2 || ids.len() != 4 * m || topo.trim_stations.len() != 4 * (m - 1) {
+    }
+    let m = topo.loop_len(holes[0]) / 4;
+    if m < 2 || topo.trim_stations.len() != holes.len() * 4 * (m - 1) {
         return None;
     }
     let ((u0, u1), (v0, v1)) = surface.domain();
@@ -205,44 +206,60 @@ pub(super) fn opening_grid(
         let r = p - origin;
         [r.dot(dx) / dx.norm_squared(), r.dot(dy) / dy.norm_squared()]
     };
-    // Match natural parameter order, independently of the loop direction.
-    let mut ids = ids;
-    if !reversed {
-        ids.reverse();
-    }
-    let start = (0..ids.len()).min_by(|&a, &b| {
-        let key = |i: usize| xy(topo.vertices[ids[i]].point).iter().sum::<f64>();
-        key(a).total_cmp(&key(b))
-    })?;
-    ids.rotate_left(start);
-    let [x, y] = xy(topo.vertices[ids[0]].point);
-    let [r, s] = xy(topo.vertices[ids[2 * m]].point);
-    if !(0. < x && x < r && r < 1. && 0. < y && y < s && s < 1.) {
-        return None;
-    }
-    let mut trim = Vec::new();
-    for (i, &id) in ids.iter().enumerate() {
-        let f = (i % m) as f64 / m as f64;
-        let w = match i / m {
-            0 => uv(x + (r - x) * f, y),
-            1 => uv(r, y + (s - y) * f),
-            2 => uv(r - (r - x) * f, s),
-            _ => uv(x, s - (s - y) * f),
-        };
-        let p = topo.vertices[id].point;
-        let err = (surface.evaluate(w) - p).norm();
-        if !err.is_finite() || err > 1e-8 || topo.trim_stations.contains_key(&id) != (i % m != 0) {
+    // Index each rectangular rim in its own material coordinates.
+    // All holes share a single grid and its fixed outer band.
+    let mut clearance = [1_f64; 4];
+    let mut trims = Vec::new();
+    for &hole in holes {
+        let ids = topo.loop_vertices(hole);
+        if ids.len() != 4 * m {
             return None;
         }
-        trim.push((p, w));
+        // Match natural parameter order, independently of the loop direction.
+        let mut ids = ids;
+        if !reversed {
+            ids.reverse();
+        }
+        let start = (0..ids.len()).min_by(|&a, &b| {
+            let key = |i: usize| xy(topo.vertices[ids[i]].point).iter().sum::<f64>();
+            key(a).total_cmp(&key(b))
+        })?;
+        ids.rotate_left(start);
+        let [x, y] = xy(topo.vertices[ids[0]].point);
+        let [r, s] = xy(topo.vertices[ids[2 * m]].point);
+        if !(0. < x && x < r && r < 1. && 0. < y && y < s && s < 1.) {
+            return None;
+        }
+        let mut trim = Vec::new();
+        for (i, &id) in ids.iter().enumerate() {
+            let f = (i % m) as f64 / m as f64;
+            let w = match i / m {
+                0 => uv(x + (r - x) * f, y),
+                1 => uv(r, y + (s - y) * f),
+                2 => uv(r - (r - x) * f, s),
+                _ => uv(x, s - (s - y) * f),
+            };
+            let p = topo.vertices[id].point;
+            let err = (surface.evaluate(w) - p).norm();
+            if !err.is_finite()
+                || err > 1e-8
+                || topo.trim_stations.contains_key(&id) != (i % m != 0)
+            {
+                return None;
+            }
+            trim.push((p, w));
+        }
+        for (gap, d) in clearance.iter_mut().zip([x, y, 1. - r, 1. - s]) {
+            *gap = gap.min(d);
+        }
+        trims.push(([x, y, r, s], trim));
     }
     // Away from the shared outer band, reserve a quarter cell between the moving boundary
     // and the fixed grid. A grid point on the rim would flip ownership
     // on infinitesimal edits at simple fractions such as one quarter.
-    let shared = topo.trimmed_patch == Some(face_id);
     let inset = band(
         n as usize,
-        x.min(y).min(1. - r).min(1. - s),
+        clearance.into_iter().fold(1., f64::min),
         shared,
         samples.is_some(),
     )?;
@@ -256,8 +273,46 @@ pub(super) fn opening_grid(
             (lo >= 0. && hi <= n as f64).then_some((lo as u32, hi as u32))
         }
     };
-    let (left, right) = interval(x, r)?;
-    let (bottom, top) = interval(y, s)?;
+    let mut boxes: Vec<[u32; 4]> = Vec::new();
+    for &([x, y, r, s], _) in &trims {
+        let (left, right) = interval(x, r)?;
+        let (bottom, top) = interval(y, s)?;
+        boxes.push([left, right, bottom, top]);
+    }
+    // Two disjoint holes may need the same cell. In that case
+    // allocate a common grid line in the gap. It belongs to both
+    // strips, which traverse its intervals in opposite directions.
+    let mut separator = None;
+    if let [[l, r, b, t], [x, y, u, v]] = boxes.as_slice() {
+        if l < y && x < r && b < v && u < t {
+            let mut best = None;
+            for axis in 0..2 {
+                for i in 0..2 {
+                    let lo = trims[i].0[axis + 2];
+                    let hi = trims[1 - i].0[axis];
+                    if hi > lo && best.is_none_or(|(_, _, a, z)| hi - lo > z - a) {
+                        best = Some((axis, i, lo, hi));
+                    }
+                }
+            }
+            let (axis, i, lo, hi) = best?;
+            // A quantized material coordinate stays fixed under
+            // local edits, just like the other grid lines. A moving
+            // midpoint would require a new velocity recipe.
+            let unit = 2f64.powi((hi - lo).log2().floor() as i32 - 2);
+            let mid = ((lo + hi) * 0.5 / unit).round() * unit;
+            if !(lo < mid && mid < hi) {
+                return None;
+            }
+            let k = (index(mid).round() as u32).clamp(1, n - 1);
+            let j = 2 * axis;
+            boxes[i][j] = boxes[i][j].min(k - 1);
+            boxes[i][j + 1] = k;
+            boxes[1 - i][j] = k;
+            boxes[1 - i][j + 1] = boxes[1 - i][j + 1].max(k + 1);
+            separator = Some((axis, k, mid));
+        }
+    }
     let mut points = Vec::new();
     let mut coords = Vec::new();
     // A single small gap must not squeeze the grid against the
@@ -265,7 +320,7 @@ pub(super) fn opening_grid(
     // gap, capped at the regular pad. Captures keep a fixed chart.
     let pad = 1. / ((n + 2) as f64).powi(2);
     let adaptive = shared && samples.is_none() && inset < pad;
-    let margins = adaptive.then(|| [x, y, 1. - r, 1. - s].map(|g| (g * 0.5).min(pad)));
+    let margins = adaptive.then(|| clearance.map(|g| (g * 0.5).min(pad)));
     let mut mesh = padded_grid(
         surface,
         n + 2,
@@ -275,13 +330,41 @@ pub(super) fn opening_grid(
         inset,
         margins,
     );
+    if let Some((axis, k, mid)) = separator {
+        for h in 0..=n {
+            let (i, j) = if axis == 0 { (k, h) } else { (h, k) };
+            let slot = (4 + i + j * (n + 1)) as usize;
+            let w = &mut coords[slot];
+            if axis == 0 {
+                w.x = u0 + (u1 - u0) * mid;
+            } else {
+                w.y = v0 + (v1 - v0) * mid;
+            }
+            let point = surface.evaluate(*w);
+            let normal = *surface.normal(*w) * if reversed { -1. } else { 1. };
+            points[slot] = point;
+            mesh.vertices[3 * slot..3 * slot + 3].copy_from_slice(&[
+                point.x as f32,
+                point.y as f32,
+                point.z as f32,
+            ]);
+            mesh.normals[3 * slot..3 * slot + 3].copy_from_slice(&[
+                normal.x as f32,
+                normal.y as f32,
+                normal.z as f32,
+            ]);
+        }
+    }
     let mut map = vec![0u32; points.len()];
     let mut kept = 0;
     for (i, out) in map.iter_mut().enumerate() {
         if i >= 4 {
             let j = i as u32 - 4;
             let (u, v) = (j % (n + 1), j / (n + 1));
-            if left < u && u < right && bottom < v && v < top {
+            if boxes
+                .iter()
+                .any(|&[left, right, bottom, top]| left < u && u < right && bottom < v && v < top)
+            {
                 continue;
             }
         }
@@ -307,7 +390,9 @@ pub(super) fn opening_grid(
         .enumerate()
     {
         let j = i as u32 / 2;
-        if (left..right).contains(&(j % n)) && (bottom..top).contains(&(j / n)) {
+        if boxes.iter().any(|&[left, right, bottom, top]| {
+            (left..right).contains(&(j % n)) && (bottom..top).contains(&(j / n))
+        }) {
             continue;
         }
         mesh.indices.extend(tri.iter().map(|&id| map[id as usize]));
@@ -345,62 +430,95 @@ pub(super) fn opening_grid(
         );
         kept = points.len();
     }
-    for (p, w) in trim {
-        let normal = *surface.normal(w) * if reversed { -1. } else { 1. };
-        mesh.vertices.extend([p.x as f32, p.y as f32, p.z as f32]);
-        mesh.normals
-            .extend([normal.x as f32, normal.y as f32, normal.z as f32]);
-        points.push(p);
-        coords.push(w);
-    }
-    // Use fixed fractions for every captured strip and for roomy
-    // sides. On a tight side the endpoints of a grid interval can
-    // overhang the rim. Rounding can reverse a long diagonal there.
-    for side in 0..4 {
-        let count = if side % 2 == 0 {
-            right - left
-        } else {
-            top - bottom
-        };
-        let outer = |i| {
-            let (x, y) = match side {
-                0 => (left + i, bottom),
-                1 => (right, bottom + i),
-                2 => (right - i, top),
-                _ => (left, top - i),
-            };
-            map[(4 + x + y * (n + 1)) as usize]
-        };
-        let inner = |j: usize| (kept + (side * m + j) % (4 * m)) as u32;
-        if adaptive && [y, 1. - r, 1. - s, x][side] <= 2. * pad {
-            let row: Vec<_> = (0..=count).map(|i| outer(i) as usize).collect();
-            let rim: Vec<_> = (0..=m).map(|j| inner(j) as usize).collect();
-            for [a, b, c] in bridge(&points, &row, &rim)? {
-                let tri = if reversed { [a, c, b] } else { [a, b, c] };
-                mesh.indices.extend(tri.map(|i| i as u32));
-            }
-            continue;
+    for (([x, y, r, s], trim), [left, right, bottom, top]) in trims.into_iter().zip(boxes) {
+        for (p, w) in trim {
+            let normal = *surface.normal(w) * if reversed { -1. } else { 1. };
+            mesh.vertices.extend([p.x as f32, p.y as f32, p.z as f32]);
+            mesh.normals
+                .extend([normal.x as f32, normal.y as f32, normal.z as f32]);
+            points.push(p);
+            coords.push(w);
         }
-        let (mut i, mut j) = (0, 0);
-        while i < count || j < m {
-            let a = outer(i);
-            let c = inner(j);
-            let b = if j == m || (i < count && (i + 1) as usize * m <= (j + 1) * count as usize) {
-                i += 1;
-                outer(i)
+        // Use fixed fractions for every captured strip and for roomy
+        // sides. On a tight side the endpoints of a grid interval can
+        // overhang the rim. Rounding can reverse a long diagonal there.
+        for side in 0..4 {
+            let count = if side % 2 == 0 {
+                right - left
             } else {
-                j += 1;
-                inner(j)
+                top - bottom
             };
-            mesh.indices
-                .extend(if reversed { [a, c, b] } else { [a, b, c] });
+            let outer = |i| {
+                let (x, y) = match side {
+                    0 => (left + i, bottom),
+                    1 => (right, bottom + i),
+                    2 => (right - i, top),
+                    _ => (left, top - i),
+                };
+                map[(4 + x + y * (n + 1)) as usize]
+            };
+            let inner = |j: usize| (kept + (side * m + j) % (4 * m)) as u32;
+            if adaptive && [y, 1. - r, 1. - s, x][side] <= 2. * pad {
+                let row: Vec<_> = (0..=count).map(|i| outer(i) as usize).collect();
+                let rim: Vec<_> = (0..=m).map(|j| inner(j) as usize).collect();
+                for [a, b, c] in bridge(&points, &row, &rim)? {
+                    let tri = if reversed { [a, c, b] } else { [a, b, c] };
+                    mesh.indices.extend(tri.map(|i| i as u32));
+                }
+                continue;
+            }
+            let (mut i, mut j) = (0, 0);
+            while i < count || j < m {
+                let a = outer(i);
+                let c = inner(j);
+                let b = if j == m || (i < count && (i + 1) as usize * m <= (j + 1) * count as usize)
+                {
+                    i += 1;
+                    outer(i)
+                } else {
+                    j += 1;
+                    inner(j)
+                };
+                mesh.indices
+                    .extend(if reversed { [a, c, b] } else { [a, b, c] });
+            }
         }
+        kept += 4 * m;
     }
     if let Some((p, w)) = samples {
         p.extend(points);
         w.extend(coords);
     }
     Some(mesh)
+}
+
+// Rotate the frame by quarter turns until the first base opening
+// lies to the left of the second. Connect the facing vertical sides,
+// then fill the four exterior strips. The caller checks each signed
+// area and declines the layout if a diagonal crosses a corner.
+fn paired_base(p: &[Point3]) -> Option<Vec<[usize; 3]>> {
+    let shift = (0..4).find(|&i| {
+        let next = (i + 1) % 4;
+        (p[8 + i] - p[4 + next]).dot(p[next] - p[i]) > 0.
+    })?;
+    let index = |i: usize| i / 4 * 4 + (i + shift) % 4;
+    let triangles = [
+        [3, 0, 4],
+        [3, 4, 7],
+        [1, 2, 10],
+        [1, 10, 9],
+        [5, 8, 11],
+        [5, 11, 6],
+        [0, 5, 4],
+        [1, 9, 8],
+        [0, 1, 8],
+        [0, 8, 5],
+        [2, 11, 10],
+        [3, 7, 6],
+        [2, 3, 6],
+        [2, 6, 11],
+    ];
+    Some(triangles.map(|t| t.map(index)).to_vec())
 }
 
 // The matching base and walls also need repeatable connectivity.
@@ -419,24 +537,30 @@ pub(super) fn planar(
     let face = &topo.faces[face_id];
     let mut points = outer.to_vec();
     let mut tris = Vec::new();
-    if let &[hole] = face.inner_loops.as_slice() {
-        if outer.len() != 4 || topo.loop_len(hole) != 4 {
-            return None;
+    if matches!(face.inner_loops.len(), 1 | 2) {
+        for &hole in &face.inner_loops {
+            if outer.len() != 4 || topo.loop_len(hole) != 4 {
+                return None;
+            }
+            let u = outer[1] - outer[0];
+            let v = outer[3] - outer[0];
+            let mut inner = topo.loop_vertices(hole);
+            inner.reverse();
+            let key = |i: usize| {
+                let d = topo.vertices[inner[i]].point - outer[0];
+                d.dot(u) / u.norm_squared() + d.dot(v) / v.norm_squared()
+            };
+            let first = (0..4).min_by(|&i, &j| key(i).total_cmp(&key(j)))?;
+            inner.rotate_left(first);
+            points.extend(inner.iter().map(|&id| topo.vertices[id].point));
         }
-        let u = outer[1] - outer[0];
-        let v = outer[3] - outer[0];
-        let mut inner = topo.loop_vertices(hole);
-        inner.reverse();
-        let key = |i: usize| {
-            let d = topo.vertices[inner[i]].point - outer[0];
-            d.dot(u) / u.norm_squared() + d.dot(v) / v.norm_squared()
-        };
-        let first = (0..4).min_by(|&i, &j| key(i).total_cmp(&key(j)))?;
-        inner.rotate_left(first);
-        points.extend(inner.iter().map(|&id| topo.vertices[id].point));
-        for a in 0..4 {
-            let b = (a + 1) % 4;
-            tris.extend([[a, b, 4 + b], [a, 4 + b, 4 + a]]);
+        if face.inner_loops.len() == 2 {
+            tris = paired_base(&points)?;
+        } else {
+            for a in 0..4 {
+                let b = (a + 1) % 4;
+                tris.extend([[a, b, 4 + b], [a, 4 + b, 4 + a]]);
+            }
         }
     } else {
         let ids = topo.loop_vertices(face.outer_loop);

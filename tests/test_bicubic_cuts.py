@@ -178,3 +178,39 @@ def test_frozen_opening_replay_near_contact(bore, width):
                 fn(edit.tolist())
         else:
             torch.testing.assert_close(vectors(fn(edit.tolist())), reference, atol=1e-7, rtol=0.)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_separated_square_cuts_keep_both_size_gradients(reverse):
+    m = dc.Model()
+    h = m.param("h", 8.)
+    r, s = m.param("r", 1.5), m.param("s", 1.25)
+    cx = m.param("cx", 9.)
+    stock = m.bicubic_block(12, 10, h, [0.]*4)
+    tools = [m.cube(2*a, 2*a, 30).translate(x-a, 5-a, -5) for x, a in ((3., r), (cx, s))]
+    for tool in reversed(tools) if reverse else tools:
+        stock = stock.difference(tool)
+    p = m.compile(stock)
+    t = p.initial_theta(dtype=torch.float64, requires_grad=True)
+    v, f, _, _, _, meta = p.forward_with_normals(
+        t, circle_segments=24, mesh_dtype=t.dtype, retain_handle=True)
+    a, b, c = v[f.long()].unbind(1)
+    volume = (a*torch.cross(b-a, c-a, dim=1)).sum()/6
+    grad, = torch.autograd.grad(volume, t)
+    assert volume.item() == pytest.approx(838.)
+    torch.testing.assert_close(grad, t.new_tensor([104.75, -96., -80., 0.]), rtol=0., atol=1e-9)
+    for fn in (meta.handle.evaluate_frozen_f64_bytes, meta.handle.evaluate_frozen_normals_f64_bytes):
+        for x in (5.75, 5.5):
+            with pytest.raises(dc.CadBuildError, match="uncertified"):
+                fn([8., 1.5, 1.25, x])
+
+
+def test_tight_curved_web_reports_lost_orientation(tmp_path):
+    m = dc.Model()
+    stock = m.bicubic_block(12, 10, m.param("height", 8.), [2.]*4)
+    for cx, r in ((3., 1.5), (5.75002, 1.25)):
+        stock = stock.difference(m.cube(2*r, 2*r, 30).translate(cx-r, 5-r, -5))
+    p = m.compile(stock)
+    assert p.export_step([8.], tmp_path/"web.step").is_file()
+    with pytest.raises(dc.DiffError, match="lost orientation"):
+        sample(p)

@@ -1,4 +1,4 @@
-# Kernel development targets v1.61
+# Kernel development targets v1.62
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -113,6 +113,8 @@ Version 1.60 records [placement subsets](results/joined-api.md)
 and sets the first solid volume gradient gate.
 Version 1.61 records [continuous volume](results/joined-volume.md)
 and a STEP trim failure on perpendicular cross-drills.
+Version 1.62 records [reconstructed cylinder trims](results/cross-drill.md)
+and defines the material-angle derivative gate.
 
 ## What counts as success
 
@@ -1528,13 +1530,42 @@ and the two branches of the analytic intersection. Keep the
 original gates, separated control and prior trim controls.
 Do not fit a curve through arbitrary triples of mesh vertices.
 
-First reproduce the four failures and add negative offsets,
-a reversed tool direction, near internal tangency and separated
-cases. Retain both direct and handle STEP checks, ordinary
-exact fidelity and refusal counts. Validate edits and derivatives
-separately before claiming differentiable coverage. If curve
-construction cannot be certified, prevent silent successes
-without disabling unrelated valid intersections.
+[Round 62](results/cross-drill.md) passes the original STEP cases
+and all 90 accepted imports across 34 programs. Preserve the
+signed offsets, reversed tools, spun seams, edited radii, two
+resolutions, shared edges and direct and handle exports. At 0.0001
+mm clearance four configurations still refuse exact construction.
+Track the two opposing patch extremes and the available stock rim
+stations there. Require clearances down to 0.0001 mm to yield
+correct solids before claiming thin-wall coverage. Keep the four
+separated coarse mesh misses visible.
+
+### Material angle on transverse cylinder trims
+
+Start with the [34 programs](../scripts/validate_cross_drill.py)
+and [motion evidence](results/cross-drill/slope.json.gz) in v1.62.
+At each resolution require the same 30 accepted meshes, positive
+oriented area, closed incidence, zero local or full fallback probes
+and the 1% solid slope limit (absolute 0.01 mm² for zero).
+Use both 5e−6 and 1e−6 mm drill radius probes. First repair all
+88 comparable cut stencils and retain the 16 stationary stencils.
+Require signature, layout and orientation stability on both sides,
+positions and normals within 1e−7 of frozen replay, velocities and
+both weighted pullbacks within 1e−6 of fresh and frozen differences,
+forward/reverse position contraction within 1e−6 and per-vertex
+fixed-angle velocity within 1e−6. Check the two cylinder constraints,
+both branches, the rotated seam and the derivative of the normals.
+The 16 unstable stencils at |Y| = 1.5 mm remain in the denominator.
+Account separately for changed topology, changed layout, failed
+fresh builds and rejected replay. Require safe rejection or valid
+rebuilds. Do not differentiate through a silent change of samples.
+
+Derive the missing tangential row from the actual sampling rule.
+Verify provenance before specializing the minimum-norm convention.
+Exercise offset, stock radius, placement, mixed motions and fresh
+held-out parameters separately before generalizing. Retain the
+STEP, blend and parallel controls. Keep unsupported thin walls,
+edits at changes of sample count and all unrelated curves explicit.
 
 ### Polygon extrusion and cap closure
 

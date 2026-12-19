@@ -3,33 +3,34 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.61 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.62 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 61](joined-volume.md), code `b434e382` on `85caa8a0`,
-added continuous volume and its native gradient to the
-optional joined handle. All 17,464 direction checks passed.
-The ordinary mesh contract is unchanged. Read the
-[commands](joined-volume.md#reproduction), [manifest](joined-volume/suites.json)
-and [transverse drilling screen](joined-volume.md#perpendicular-drilling-screen).
-Run `python scripts/check_joined_volume.py docs/results/joined-volume`.
-Default extension restored. The default test suite passed
-in isolation after a timing miss under concurrent load.
+[Round 62](cross-drill.md), code `933f9e7f` on `54bea921`,
+fixed the four transverse STEP failures. Direct and retained
+exports pass 90/102 imports across 34 programs, with 12 refusals
+from four 0.0001 mm ligaments. All 172 prior controls passed.
+Default CPU suites passed 1,167 Rust and 369 Python tests with
+4 ignored and 18 skipped. See [commands](cross-drill.md#reproduction)
+and [manifest](cross-drill/suites.json). The default extension is
+installed. Run `python scripts/check_cross_drill.py docs/results/cross-drill`.
 
 ## Next milestone
 
-1. [Perpendicular drilling through round stock](../kernel-targets.md#perpendicular-hole-through-round-stock).
-   Reproduce the four silent STEP accuracy failures with
-   `scripts/probe_cross_drill.py`. All four passed validity,
-   but LINE trims between cylindrical supports deviate by
-   up to 0.000978 mm. Trace the SSI, cylinder band splitting
-   and STEP edge reconstruction. Keep the separated control,
-   both resolutions and the new negative-offset and direction
-   checks. Distinguish exact refusal from a correct export.
+1. [Material angle on transverse cylinder trims](../kernel-targets.md#material-angle-on-transverse-cylinder-trims).
+   Use `scripts/probe_cross_drill_motion.py`. All 60 volume slopes
+   pass, but every one of the 88 comparable cut stencils misses
+   the velocity and pullback gates. Investigate `assemble_vertex_rows`
+   and the adjoint in vcad-kernel-diff. Differentiate the sampling
+   angle used by `perpendicular_unequal_cylinders`. The two surface
+   equations alone allow the wrong tangential motion. Preserve the
+   16 stationary stencils and track the 16 unstable stencils at
+   |Y| = 1.5 mm. Keep the near-tangent refusals and the four coarse
+   separated volume misses open.
 2. Keep the optional joined measurements and mesh slopes
    separate. The initial and reserved cohorts are regression
    data. Coarse slope bias, ordinary near-contact misses and
@@ -55,6 +56,9 @@ in isolation after a timing miss under concurrent load.
 
 ## Earlier results
 
+- [Round 61](joined-volume.md), code `b434e382`, added continuous
+  volume and its native gradient to the optional joined handle.
+  All 17,464 directional checks passed.
 - [Round 60](joined-api.md), code `b9ba0bbc`, admitted
   all 128 placement variants and matched 3,136 columns.
 - [Round 59](joined-reserved.md), frozen candidate `439b926d`,

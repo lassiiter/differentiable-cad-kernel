@@ -1,0 +1,44 @@
+{
+  "candidate": "933f9e7fae337c6f474beedc331e02b84383f04b",
+  "baseline": "54bea921bf08779223f2cd5d0936d46123b306c9",
+  "baseline_extension": "15d52cef9f19e31d557e762e4cd3f30f362bcf91b911751e762536964cdd8515",
+  "extension": "049f9a446143edc36430bc211d0de140e8c360de41fabec9e80199a0b60f4fb6",
+  "cadquery": "2.8.0",
+  "torch": "2.16.0+cpu",
+  "scipy": "1.18.1",
+  "numpy": "2.5.5",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "python": "3.12.14",
+  "default_rust": {
+    "passed": 1167,
+    "ignored": [
+      "test tests::diag_porkchop_boundary_edges ... ignored",
+      "test tests::diag_porkchop_fillet_trace ... ignored",
+      "test occt_void_reference_files ... ignored, requires CadQuery STEP fixtures and DCAD_OCCT_VOID_REFERENCE",
+      "test flywheel_hits_target_inertia_with_less_mass ... ignored, perf canary \u2014 250 L-BFGS iterations, each rebuilding the flywheel through 5 booleans: ~13 min locally at opt-level 2 and far longer on a 4-core runner, which would put the Rust job near its 75-min cap. It PASSES; this is a runtime trade, not a known failure. CI never actually reached it before (the job always bailed at an earlier red binary), so gating it here loses no coverage CI had. Run manually: cargo test -p vcad-kernel-diff --release --test m3_flywheel_optimize -- --ignored"
+    ]
+  },
+  "default_python": [
+    "SKIPPED [1] tests/test_joined_solver.py:11: requires dcad-py/joined-bore-study",
+    "SKIPPED [1] tests/test_joined_torch.py:14: requires dcad-py/joined-bore-study",
+    "SKIPPED [1] tests/test_joined_volume.py:12: requires the joined-bore-study extension",
+    "SKIPPED [8] tests/test_joined_api.py:37: joined-bore-study",
+    "SKIPPED [1] tests/test_joined_api.py:72: joined-bore-study",
+    "SKIPPED [1] tests/test_joined_api.py:104: joined-bore-study",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required",
+    "369 passed, 18 skipped in 45.70s"
+  ],
+  "files": {
+    "blend-reserved.json.gz": "7eca8635918feb2c0b814bb681ab3c2056f99ed150acc23706dee6e2887e8496",
+    "blend.json.gz": "b05097e01c6d20e3b8f326f159b79fe0043e0ce1b0ac0405c362dc394db8613f",
+    "cases.json.gz": "cd5d0be0c98395313160b757168c2d945b793922baddba4fcda0b2d1cd2ad37e",
+    "guard-confirm.json.gz": "c70d0c8781e0607fdbaf0e8d924085cd5acb292a7d48f18446e3910b61f40ed7",
+    "guard-reserved.json.gz": "1e541506fda7af531c1a5968dc67f6a222112c87af6dbfc6d70bf561ea724841",
+    "guard.json.gz": "add614d522f99ed8f7d30efd827bfc274304d667e0d077a97321cb3869914b51",
+    "slope.json.gz": "fa736612b2ca95562e2b312e301c3624c949b032126c553834934a4275a604c3"
+  }
+}

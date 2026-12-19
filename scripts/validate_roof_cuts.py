@@ -44,16 +44,16 @@ def model(x, circle):
     return m.compile(stock.difference(tool).rotate(rx, 0, 0).rotate(0, 0, rz))
 
 
-def moments(x, circle):
+def moments(x, circle, width=12, depth=10):
     h, a, b, c, d, cx, cy, r, rx, rz = x
     t, w = np.polynomial.legendre.leggauss(8)
 
     def integrate(u, v, weights):
-        z = roof([12, 10, h, a, b, c, d], u/12, v/10)[0]
+        z = roof([width, depth, h, a, b, c, d], u/width, v/depth)[0]
         return np.array([np.sum(weights*z*factor) for factor in (1., u, v, z/2)])
 
     p, q = np.meshgrid(t, t)
-    full = integrate(6+6*p, 5+5*q, 30*np.outer(w, w))
+    full = integrate(width/2+width/2*p, depth/2+depth/2*q, width*depth/4*np.outer(w, w))
     if circle:
         # z² times the polar Jacobian has radial degree at most 13
         # and angular frequencies through 12.

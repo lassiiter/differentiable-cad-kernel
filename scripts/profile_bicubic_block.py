@@ -29,7 +29,7 @@ def profile(x, segments):
     w, z = [rng.standard_normal(len(data)//8).tobytes() for data in
             (base.vertices_f64_bytes(), base.corner_normals_f64_bytes())]
     edited = x.copy()
-    edited[3] += .25
+    edited[3] += 1e-5  # Local replay checks a 1e-3 mm correspondence radius.
     ms.update(replay=measure(lambda: base, lambda h: h.evaluate_frozen_f64_bytes(edited)),
               normals=measure(lambda: base, lambda h: h.evaluate_frozen_normals_f64_bytes(edited)),
               velocity=measure(capture, lambda h: h.forward_velocities_bytes(3)),

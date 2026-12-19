@@ -24,3 +24,17 @@ def test_three_bore_base_edits(segments):
         frozen = np.frombuffer(base.evaluate_frozen_f64_bytes(trial), np.float64)
         fresh = np.frombuffer(edited.vertices_f64_bytes(), np.float64)
         np.testing.assert_allclose(frozen, fresh, rtol=0., atol=1e-7)
+
+
+def test_between_adjacent_facing_stations():
+    # At this separation the line of centers bisects two successive
+    # angular samples. A nearest-station anchor changes across the tie.
+    m = dc.Model()
+    x = 3.022238593171955
+    k = m.param("x", x)
+    part = m.bicubic_block(12., 10., 8., [2.]*4)
+    for a, b in [(3., 3.), (9., 7.), (k, 6.01)]:
+        part = part.difference(m.cylinder(1.5, 30.).translate(a, b, -5.))
+    p = m.compile(part)
+    left, right = [p.capture([x+h], circle_segments=24) for h in (-1e-6, 1e-6)]
+    assert left.same_mesh_layout(right)

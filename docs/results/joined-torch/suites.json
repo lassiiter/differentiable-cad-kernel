@@ -1,0 +1,62 @@
+{
+  "kernel": "b83d88335c82b56a8aac34fe37ebe2b6922bcbe3",
+  "baseline": "6f60e56c10bdfffed38ba76bb4ce5466ad7d4dee",
+  "extension": "python/dcad/_dcad.abi3.so",
+  "sha256": "15d52cef9f19e31d557e762e4cd3f30f362bcf91b911751e762536964cdd8515",
+  "example_sha256": "2b6b94da98324faf6697d4407ddce85f6b60dc69c050d0c53d491d65074065a1",
+  "optin_sha256": "00649b04e5ad64393d7f1267527a7996b7a0ba2d1fe0211b4bd016604988ab5d",
+  "guards_controls_sha256": "9e0d6ea04e81bca8a40839815e585b5c38ababb31eae682dce295c87bd5301bf",
+  "default_controls_sha256": "69ed55ab1f23c41a1e761d1028040220fbc89da88d9227d2c509463a08b850ab",
+  "series": {
+    "torch": {
+      "rows": 232,
+      "sha256": "554899e536c9a3c6df039cf463d9cb4f71730696fb05d1f0a343969a31fa0e74"
+    },
+    "pose": {
+      "rows": 8,
+      "sha256": "d2e1eff80365cfa66615f6d0308e1bcafececdaea5304525192ead3c49ec9329"
+    },
+    "time": {
+      "rows": 8,
+      "sha256": "90883eae0e95cb57f9b45beedb0012e09fe1651b5227ccd3649d262b16e1348b"
+    },
+    "repeat": {
+      "rows": 8,
+      "sha256": "912d3ce520b7f4da098dad461a8b78551ce63a435d7c76aea298f93aeaddf115"
+    },
+    "third": {
+      "rows": 8,
+      "sha256": "fa5aa43e10126889d8b097085583879f62b6d1fd4a5834fad724ad1e6e299ad4"
+    }
+  },
+  "rust": {
+    "passed": 1165,
+    "failed": 0,
+    "ignored": 4,
+    "ignored_names": [
+      "tests::diag_porkchop_boundary_edges",
+      "tests::diag_porkchop_fillet_trace",
+      "occt_void_reference_files",
+      "flywheel_hits_target_inertia_with_less_mass"
+    ]
+  },
+  "python": [
+    "SKIPPED [1] tests/test_joined_torch.py:14: requires dcad-py/joined-bore-study",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required",
+    "368 passed, 6 skipped in 46.84s"
+  ],
+  "optin_python": [
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required",
+    "373 passed, 5 skipped in 55.63s"
+  ],
+  "focused": "5 passed in 2.79s",
+  "feature": "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 30 filtered out; finished in 0.14s"
+}

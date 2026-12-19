@@ -3,34 +3,34 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.55 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.56 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 55](joined-program.md), study code `9b5056f1`, baseline
-`cae94a07`. The opt-in Rust binding accepts the actual dcad
-graphs, rechecks edge selection and propagates expression
-duals. All 10,904 parameter fields matched. All 232 edited
-STEP imports passed. See [commands](joined-program.md#reproduction)
-and [manifest](joined-program/suites.json). Run
-`python scripts/check_joined_program.py docs/results/joined-program --compare-prior`.
-One axial span only. The ordinary public refusal, 116 coarse
-slope misses and near-contact conditioning remain.
+[Round 56](joined-torch.md), study code `b83d8833`, baseline
+`6f60e56c`. The opt-in extension passes both existing PyTorch
+mesh functions. All 928 states matched native buffers and
+10,904 mixed derivatives. All 232 edited STEP imports passed.
+The ordinary extension is restored. See [commands](joined-torch.md#reproduction)
+and [manifest](joined-torch/suites.json). Run
+`python scripts/check_joined_torch.py docs/results/joined-torch --compare-prior`.
+One axial span and first derivatives only. Ordinary refusal,
+116 coarse slope misses and near-contact conditioning remain.
 
 ## Next milestone
 
-1. [Connect the opt-in handle to PyTorch](../kernel-targets.md#joined-openings-through-pytorch).
-   Inspect [the byte interface](../../crates/dcad-py/src/lib.rs)
-   and [autograd capture](../../python/dcad/autograd.py).
-   Verify f64 buffers, split normal indexing, metadata and
-   reuse. Preserve default behavior. Rebuild and verify both
-   extensions and restore the default after tests.
-2. Integrate the solver after the capture contract passes.
-   Check repeated edits, rollback and accepted STEP. Reserve
-   364877 until the committed integrated candidate.
+1. [Integrate TrustRegionAdam](../kernel-targets.md#joined-openings-in-the-optimizer).
+   The current [loop](../../python/dcad/optim.py) captures
+   independent trials and clears the cached handle after an
+   exhausted backtrack. Preserve the accepted parent for the
+   joined path. Verify rollback, reuse, best and final outputs.
+2. Measure controlled recovery and STEP fidelity. Keep 364877
+   unused until a committed integrated candidate. Rebuild with
+   `--features extension-module,joined-bore-study` for study
+   checks and restore the production extension after testing.
 3. Track explicit material correspondence for more general
    surfaces and Boolean features. The line prism flag relies
    on intact plane order and origin motion. Do not infer it
@@ -52,6 +52,8 @@ slope misses and near-contact conditioning remain.
 
 ## Earlier results
 
+- [Round 55](joined-program.md), code `9b5056f1`, matched
+  all 10,904 program fields and 1,856 directional checks.
 - [Round 54](joined-capture.md), kernel `eb39d084`, verified
   immutable trial handles, 13,688 native fields and 232 STEP
   imports after dropping the parent.

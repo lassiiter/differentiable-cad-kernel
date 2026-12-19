@@ -1,4 +1,4 @@
-# Kernel development targets v1.55
+# Kernel development targets v1.56
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -101,6 +101,8 @@ Version 1.54 adds the owned kernel interface and identifies
 the remaining dcad program and expression binding checks.
 Version 1.55 records the dcad graph and scalar tests and
 specifies the opt-in PyTorch capture and backward checks.
+Version 1.56 records the first-order CPU PyTorch results and
+defines optimizer integration and rollback criteria.
 
 ## What counts as success
 
@@ -136,7 +138,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Thin web triangulation | Retain all 960 earlier edits, pass a 1,872-edit sweep and 384 fresh confirmations. Check layout, normals, independent volume and timing. | [Narrow webs](results/narrow-web.md) passed 960/960 and 1,872/1,872. [Fixed base strips](results/three-bore-base.md) resolve all ten base switches and retain 3,984/3,984 edits. The roof volume slope discretization cost remains. |
 | Staggered three-bore roofs | Handle a middle bore sharing grid cells with two others. Preserve the moving roof, base connectivity and material derivatives. | [Staggered roof study](results/staggered-roofs.md) restores all 20 refused captures. All 128 captures, 1,152 edits and 1,344 motion checks passed across three samples. |
 | Bore arrays | Support well-spaced four- to twelve-tool histories with measured geometry, edits and cost. | [Bore arrays](results/bore-arrays.md) pass 32 well-spaced histories up to 43 parameters. The [spacing repair](results/array-spacing.md) passes all 80 ordinary meshes. [Independent dividers](results/array-dividers.md) increase frozen coverage from 46/112 to 112/112. The [base study](results/array-base.md) restores three further six-bore histories and passes all 13,696 signed edits over four groups. |
-| Joined cylindrical openings | Two shared generators, a single opening per cap, full analytic motion and stable replays in both tool orders. | [Stock motion](results/joined-stock.md) passes the 1,740 fine volume slopes. [Owned captures](results/joined-capture.md) match 13,688 directional fields and pass 232 edited STEP imports after parent release. [Program binding](results/joined-program.md) matches all 10,904 parameter fields on the serialized programs. Coarse fillet bias, near-contact differences and public admission remain open. |
+| Joined cylindrical openings | Two shared generators, a single opening per cap, full analytic motion and stable replays in both tool orders. | [Stock motion](results/joined-stock.md) passes the 1,740 fine volume slopes. [Owned captures](results/joined-capture.md) match 13,688 directional fields and pass 232 edited STEP imports after parent release. [Program binding](results/joined-program.md) matches all 10,904 parameter fields on the serialized programs. [PyTorch](results/joined-torch.md) matches the Rust mixed gradients at 928 states. Coarse fillet bias, near-contact differences, solver integration and public admission remain open. |
 | Edge treatments | Require compact planar bevels and tangent fillets, valid STEP, native size derivatives and agreement with reference mass properties. | [Selective box chamfers](results/box-blends.md#selective-chamfers-with-native-derivatives) pass 150 STEP imports, 150 native gradient checks and 5,400 signed edits. [All-edge chamfers](results/box-blends.md#all-edge-box-chamfers-with-native-motion) pass 200 imports, 200 native gradients, 7,200 edits and 152 refusal tests. [Whole-box fillets](results/box-blends.md#whole-box-fillets-with-native-motion) pass 152 imports, 152 native gradient calls, 5,472 edits and 104 refusal cases. [Selected fillets](results/box-blends.md#selective-box-fillets-with-native-motion) pass 150 imports, 150 native gradients, 5,400 edits and 85 refusal cases. [Drilled stock](results/drilled-rounds.md) passes 96 imports, 96 native gradients and 3,456 edits with one hole. [Two independent bores](results/two-drilled-rounds.md) pass 132 imports, 132 native gradients and 6,336 edits. [Side blends](results/blend-contact.md) pass 20 clear bores and 1,440 signed edits. Two contacts and 34 crossings are refused. [Parallel through-bores](results/bore-web.md) preserve 56 clear webs through 5,264 signed edits and refuse four tangencies and 56 unresolved crossings on verified stock. |
 | Polygon extrusion | Preserve every cap and hole through edits, keep mesh layout stable and propagate plane motion analytically. | [Planar extrusion derivatives](results/prism-motion.md) pass 72/72 programs at all three probe sizes, 144 STEP imports and 3,096 signed edits. [Sliding vertices](results/prism-stations.md) pass all 147 cases after preserving material motion and avoiding cap slivers. |
 | Indexed loss | Reject incompatible trial meshes before evaluating an indexed loss and preserve full steps for stable controls. | [Layout guard](results/bore-switches.md) protected 115 known and 384 independent proposals. Continuous fresh indexing and multi-step recovery remain open. |
@@ -1327,6 +1329,39 @@ STEP from the accepted Python handle. Keep the known coarse
 slope and near-contact misses and public web controls visible.
 Leave integrated solver recovery, GPU checks and seed 364877
 for the corresponding later evaluations.
+
+#### Joined openings in the optimizer
+
+Connect the [opt-in capture](results/joined-torch.md) to
+[TrustRegionAdam](../python/dcad/optim.py) without changing
+the default geometry backend. First reproduce the ordinary
+refusal and the incompatibility of independently captured
+plans for indexed losses. Evaluate every candidate through
+the accepted parent. Require matching program, signature and
+ordered layout before an indexed loss. Reuse accepted trials
+in the next forward. A rejected candidate must not become the
+next parent or overwrite the best fit. After exhausting the
+backtracking budget, preserve the original material plan and
+restore parameters, optimizer moments and auxiliary tensors.
+Exercise a shortened step and a complete rollback, including a
+loss rejection and a topology or inversion rejection. Check
+nonfinite loss handling. Verify the last and best parameter
+vectors against their own retained outputs.
+
+Use the eight ordered 1.875° fixtures at both circle settings
+for a controlled recovery test on all four stocks. Include
+independent targets for stock, tool and pose edits. Report
+which dimensions are fitted and which are fixed, initial
+offsets, bounds, step sizes, convergence, valid-solid rate
+and failures. For identifiable single-input recovery target
+absolute errors below 1e−3 mm or 1e−3 degrees in 200 steps.
+Measure more difficult coupled fits separately. Reimport the
+best edited STEP in OCCT against the fitted dimensions to
+1e−8 relative volume and 1e−6 mm support accuracy. Record
+capture reuse, trials, loss calls, rejection reasons, runtime
+and memory. Retain the PyTorch gradient, public refusal and
+default optimizer tests. Hold 364877 for a committed integrated
+candidate after the development checks.
 
 ### Polygon extrusion and cap closure
 

@@ -1,7 +1,8 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
-The [dcad graph study](joined-program.md) matches all 10,904 parameter fields and passes 1,856 mixed central checks. The binding remains opt-in in Rust. PyTorch and solver integration are open.
+The [PyTorch study](joined-torch.md) matches all 928 mesh and gradient states on CPU and reimports 232 edited STEP exports. The extension is opt-in. Optimizer integration remains open.
+The [dcad graph study](joined-program.md) matches all 10,904 parameter fields and passes 1,856 mixed central checks. This earlier study used the Rust binding directly.
 The [owned capture study](joined-capture.md) matches 13,688 directional fields and passes 232 STEP imports from edited handles after dropping the parent. The feature remains opt-in. This earlier study used the typed Rust builder.
 The [native stock study](joined-stock.md) passes all 3,480 stock directions and 1,740 fine volume slopes on the opt-in mesh. The 116 coarse radius slope misses persist. That study used a borrowed plan.
 The [joined stock screen](joined-stock-screen.md) passes 232 edited STEP imports and all 1,740 fine mesh volume slope predictions. Coarse fillet slopes on fully rounded boxes miss the 1% gate. That study predicts stock rates in Python.

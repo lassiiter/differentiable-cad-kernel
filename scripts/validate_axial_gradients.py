@@ -33,8 +33,13 @@ def volume_error(x, theta, v, f, count, height_sign):
     alpha = math.acos(-h/r)
     width = math.sqrt((r-h)*(r+h))
     sweep = count * math.sin(2*math.pi/count) * R
-    mesh = sweep * r*r/2 * (count * math.sin(2*alpha/count) - math.sin(2*alpha))
-    dh = sweep * r*r * (math.cos(2*alpha/count) - math.cos(2*alpha)) / width
+    # Refinement can add rows along the tube independent of azimuth.
+    # Each ring has exactly count nodes and the annulus adds no vertices.
+    assert len(v) % count == 0 and len(f) == 2 * len(v)
+    rows = len(v) // count - 1
+    assert rows >= count
+    mesh = sweep * r*r/2 * (rows * math.sin(2*alpha/rows) - math.sin(2*alpha))
+    dh = sweep * r*r * (math.cos(2*alpha/rows) - math.cos(2*alpha)) / width
     expected = theta.new_tensor([mesh/R, (2*mesh-h*dh)/r, height_sign*dh, 0, 0])
     return max_abs(grad - expected), abs(grad[2].item() / (height_sign*4*math.pi*R*width) - 1)
 
@@ -43,7 +48,7 @@ def check(x, reverse):
     return check_program(model(x, reverse), x, 1)
 
 
-def check_program(p, x, height_sign):
+def check_program(p, x, height_sign, steps=(1e-5, 5e-6)):
     """Use -1 for the complement of the portion inside the tool."""
     theta = p.initial_theta(dtype=torch.float64, requires_grad=True)
 
@@ -64,7 +69,7 @@ def check_program(p, x, height_sign):
 
     grad, = torch.autograd.grad(loss(v, n), theta)
     errors = []
-    for step in (1e-5, 5e-6):
+    for step in steps:
         maxima = np.zeros(5)
         for i, d in enumerate(torch.eye(len(theta), dtype=theta.dtype)):
             probes = (theta.detach() + step*d, theta.detach() - step*d)

@@ -10,6 +10,7 @@
 //! - **BicubicBlock**: linear control net and side plane velocities.
 //! - **Revolve**: dual meridian coordinates on stable line profiles, including
 //!   moving frames, generator dimensions and partial sweep angles.
+//! - **Extrude**: planar caps and line walls of verified polygon loops, including holes.
 //! - **Loft**: line-profile vertices on stable planar and bilinear faces.
 //! - **Affine transforms (`Translate`, `Rotate`, `Scale`, `Mirror`)**:
 //!   exact analytical Lie-algebra / chain-rule propagation — zero extra builds.
@@ -19,7 +20,7 @@
 //!   fail closed to a local node probe.)
 //! - **ShellOpen**: verified planar copies and inward offsets on stable selections.
 //! - **Derived feature / generator ops (`Fillet`, `Chamfer`, `Shell`, other `ShellOpen`,
-//!   `Prism`, `Extrude`, ambiguous lofts and revolutions)**:
+//!   `Prism`, curved or ambiguous extrusions, ambiguous lofts and revolutions)**:
 //!   isolated **local-node** incremental `±h` probe on only that node's ancestor
 //!   subgraph (never rebuilding downstream Booleans), whose resulting surface
 //!   seeds then propagate analytically through all downstream transforms & Booleans.
@@ -44,6 +45,7 @@ use crate::error::CoreError;
 use crate::expr::eval_vec3_dual;
 use crate::program::{panic_message, NodeOp, Program};
 
+mod extrude;
 mod loft;
 mod revolve;
 mod roof;
@@ -295,7 +297,11 @@ impl DVec3 {
 /// Require structural continuity so reversing the sketch preserves the
 /// same vertex derivatives as following its original segment starts.
 fn line_vertices(profile: &crate::ProfileSpec, theta: &[f64], k: usize) -> Option<Vec<DVec3>> {
-    use crate::SegmentSpec;
+    let frame = sketch_frame(profile, theta, k)?;
+    line_loop(frame, &profile.points, &profile.segments, theta, k)
+}
+
+fn sketch_frame(profile: &crate::ProfileSpec, theta: &[f64], k: usize) -> Option<[DVec3; 3]> {
     let vector = |v| {
         eval_vec3_dual(v, theta, k)
             .ok()
@@ -305,10 +311,20 @@ fn line_vertices(profile: &crate::ProfileSpec, theta: &[f64], k: usize) -> Optio
     let origin = vector(&profile.origin)?;
     let ex = vector(&profile.x_dir)?.normalize()?;
     let ey = vector(&profile.y_dir)?.normalize()?;
-    let points: Vec<_> = if profile.segments.is_empty() {
-        profile.points.iter().collect()
+    Some([origin, ex, ey])
+}
+
+fn line_loop(
+    [origin, ex, ey]: [DVec3; 3],
+    points: &[[crate::Expr; 2]],
+    segments: &[crate::SegmentSpec],
+    theta: &[f64],
+    k: usize,
+) -> Option<Vec<DVec3>> {
+    use crate::SegmentSpec;
+    let points: Vec<_> = if segments.is_empty() {
+        points.iter().collect()
     } else {
-        let segments = &profile.segments;
         let mut points = Vec::with_capacity(segments.len());
         for (i, segment) in segments.iter().enumerate() {
             let SegmentSpec::Line { start, end } = segment else {
@@ -1781,6 +1797,13 @@ fn synthesize_param_analytical(
                     None
                 }
             }
+            NodeOp::Extrude { profile, direction, holes } => {
+                let result = extrude::derivatives(profile, direction, holes, brep, theta, k);
+                if result.is_some() {
+                    stats.analytical_steps += 1;
+                }
+                result
+            }
             NodeOp::Revolve { .. } | NodeOp::Loft { .. } => {
                 let result = if let NodeOp::Loft { profiles, .. } = node {
                     loft::derivatives(profiles, brep, theta, k)
@@ -1815,7 +1838,6 @@ fn synthesize_param_analytical(
             // Derived blend/shell/sketch/sweep ops use an isolated local-node probe so
             // downstream Booleans and transforms never rebuild.
             NodeOp::Prism { .. }
-            | NodeOp::Extrude { .. }
             | NodeOp::Fillet { .. }
             | NodeOp::Chamfer { .. }
             | NodeOp::EdgeBlend { .. }

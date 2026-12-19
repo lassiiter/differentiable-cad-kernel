@@ -1,10 +1,10 @@
 # differentiable-cad-kernel (`dcad`)
 
-A lean, Python-first differentiable B-rep CAD kernel for turning images into **editable, simulator-ready parts**:
+dcad builds editable boundary-representation (B-rep) solids in Rust from Python programs. Use PyTorch to fit dimensions, then export the accepted part to STEP, OpenUSD, MJCF or URDF.
 
-1. **Author** parts in Python (`Model`, `Frame`, `Sketch2D` with arcs & holes, `fillet_edges`, `chamfer_edges`, `revolve`, `sweep_helix`, `linear_pattern`, `circular_pattern`, Booleans, articulated `Assembly`) — written by a person or a VLM.
-2. **Optimize** CAD parameters with exact frozen-topology position **and** split-corner analytical normal gradients from `nvdiffrast.backward()` (silhouettes or shaded RGB, or any PyTorch loss including mass and inertia) using O(1) provenance-tracked analytical seeding.
-3. **Ship** to **OpenUSD + UsdPhysics** (Isaac Sim / USDCraft), **MJCF** (MuJoCo), **URDF**, and exact **STEP**.
+[Current kernel checks](docs/results/kernel-status.md) · [Reconstruction roadmap](docs/dcad-layer-1-roadmap.md) · [OpenCASCADE experiments](docs/results/occt_inner/README.md)
+
+A local gradient describes positions and split-corner normals on a frozen tessellation plan. Some operations use numerical probes. Recheck topology after an edit and verify the rebuilt solid independently before relying on its export.
 
 Forked from [`muni-works/vcad`](https://github.com/muni-works/vcad) at `c0bf32b5` (tag `upstream-baseline-c0bf32b5`) and pruned to the exact B-rep kernel plus its differentiable seam.
 
@@ -14,28 +14,31 @@ Forked from [`muni-works/vcad`](https://github.com/muni-works/vcad) at `c0bf32b5
 |---|---|
 | `crates/vcad-kernel-*`, `crates/stepperoni` | Upstream exact B-rep kernel: math, topology, analytic + NURBS surfaces, primitives, sketch/extrude/revolve, sweep/loft, Booleans, fillets/chamfers, shells, tessellation, STEP |
 | `crates/vcad-kernel-diff` | Differentiable seam: frozen tessellation plans, forward + reverse-mode position & split-corner analytical normal sensitivities across all 7 surface kinds (Plane, Cylinder, Sphere, Cone, Torus, Bilinear, BSpline) |
-| `crates/dcad-core` | CAD DAG evaluator (Python-authored programs run natively in Rust), O(1) provenance-tracked analytical surface seeding, and reverse-mode VJP bridge |
+| `crates/dcad-core` | CAD DAG evaluator (Python-authored programs run natively in Rust), analytical surface seeding with checked fallback probes, and reverse-mode VJP bridge |
 | `crates/dcad-py` | PyO3 `abi3` extension module `dcad._dcad` |
 | `python/dcad` | Python API (`import dcad`): `Model`, `Frame`, `Sketch2D`, `Assembly`, `torch.autograd.Function` (`forward` + `forward_with_normals`), `TrustRegionAdam`, GPU pose/joint transforms, sim export |
 | `tests/` | Gradient checks, live `nvdiffrast` inverse rendering, USD/MJCF/URDF export + MuJoCo simulation |
 
-## Quick start
+## CPU quick start
 
-```powershell
-# Rust kernel + bridge tests (no Python needed)
-cargo test
+From the repository root, use a fresh virtual environment with Python 3.12, Rust and a C toolchain. The commands below use [uv](https://docs.astral.sh/uv/) and Bash on Linux.
 
-# Build the Python extension (abi3 wheel, Python >= 3.10)
-python -m pip install maturin
-maturin build --release --out dist
-pip install dist/differentiable_cad_kernel-*.whl
-
-# Python tests (nvdiffrast tests auto-skip without CUDA)
-pytest -v tests/
+```bash
+uv venv --python 3.12
+source .venv/bin/activate
+uv pip install torch --index-url https://download.pytorch.org/whl/cpu
+uv pip install 'maturin>=1.7,<2' numpy pytest cadquery mujoco usd-core coacd
+maturin develop --release --locked --uv
+python -m pytest -q -rs tests
 ```
 
+Rebuild with the same Maturin command after Rust changes. Run `cargo test --locked` for the default Rust workspace members. Live inverse rendering requires NVIDIA hardware, CUDA-enabled PyTorch and nvdiffrast. Those tests skip on CPU.
+
+## Differentiate and export a cup
+
 ```python
-import math, torch, dcad as dc
+import torch
+import dcad as dc
 
 m = dc.Model()
 r_bot, r_top, h = m.param("r_bot", 30.0), m.param("r_top", 38.0), m.param("height", 90.0)
@@ -49,9 +52,9 @@ mp["mass"].backward()                           # d(mass)/d(r_bot, r_top, height
 dc.export_part(cup, "out/cup", name="cup", density=1100.0)   # cup.usda, cup.xml, cup.urdf, step/
 ```
 
-## What is verified
+## Historical benchmarks
 
-All numbers measured on an RTX 2080 SUPER (Windows, Python 3.12, Rust 1.97).
+The following measurements were recorded on an RTX 2080 SUPER (Windows, Python 3.12, Rust 1.97).
 
 **Inverse rendering through the B-rep** (`tests/test_nvdiffrast_inverse.py`):
 
@@ -63,7 +66,7 @@ All numbers measured on an RTX 2080 SUPER (Windows, Python 3.12, Rust 1.97).
 | Tapered ruled loft + internal `.rotate()` | 5 | Silhouette | 0.776 → 0.9980 | 0.42 s, loft dims `≤ 0.013 mm`, yaw err `0.20°` |
 | Shaded RGB hollow cup interior (`forward_with_normals`) | 5 | Shaded RGB + mask (64-seg GT) | 0.545 → 0.9958 | 1.18 s, RGB MSE `0.232 → 0.00216`, interior `wall_t` err `0.011 mm`, `floor_t` err `0.188 mm` |
 
-**O(1) provenance-tracked analytical seeding** (`crates/dcad-core/src/seed.rs`):
+**Analytical seeding on selected programs** (`crates/dcad-core/src/seed.rs`):
 - Propagates exact forward-mode dual sensitivities (`Expr::eval_dual`) analytically across primitives, rigid/axis/Euler transforms, mirrors, scales, patterns, and Boolean surface provenance without rebuilding Booleans during backward.
 - **30-parameter 9-Boolean plate** (`test_thirty_param_multi_boolean_o1_analytical_backward`): forward `252.3 ms`, backward synthesis **`0.215 ms`**, total backward **`6.15 ms`** (`41×` faster than forward).
 - **7-parameter hollow mug with curved D-handle** (`hollow_mug_d_handle`, 9 Planes + 4 Cylinders): forward `755 ms`, total backward **`18.1 ms`** (`41×` faster than forward).
@@ -78,6 +81,7 @@ All numbers measured on an RTX 2080 SUPER (Windows, Python 3.12, Rust 1.97).
 
 | Limit | Effect today |
 |---|---|
+| Nearly cylindrical revolutions | Four [small-step comparisons](docs/results/kernel-status.md) exceed tolerance. The analytical projections pass. |
 | Rust second-order seam evaluation has partial coverage | Frozen-UV bilinear and B-spline samples support second-order lifting. Their seam and topology-vertex constraints lack second-order support, and rotation seeds lack second-order support. The Python autograd bridge exposes first-order gradients. |
 | Curved Boolean intersections outside supported SSI routines | Exact-mode CAD raises `CadBuildError` for candidate face pairs that require the generic proximity sampler (for example, crossing `Torus × Cylinder`). Specialized sampled intersections still have coverage limits. |
 

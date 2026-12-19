@@ -1,6 +1,10 @@
 # Goal · Recover editable CAD from one photograph
 
-## Paste this into a new Codex goal
+## Resume an existing experiment
+
+Use the renderer’s [decision record](https://github.com/lassiiter/inverse-differentiable-renderer/blob/829ec818a17b4ac2838b5f88ba187a870201f621/docs/results/single_photo/mission_review.md) and [checkpoint](https://github.com/lassiiter/inverse-differentiable-renderer/blob/829ec818a17b4ac2838b5f88ba187a870201f621/docs/results/single_photo/STATUS.md) on `codex/v4-protocol-layer1-eval`. The missing-handle exercise below is the original starting point. For kernel work use the [current CPU checks](results/kernel-status.md).
+
+## Original goal
 
 > Work autonomously through the reconstruction mission in
 > `differentiable-cad-kernel/docs/single-photo-reconstruction-goal.md`.

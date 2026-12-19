@@ -1,4 +1,6 @@
-# Revolved solids and pose derivatives
+# Revolved solids and pose derivatives at `89313c1d`
+
+> **Historical result.** The [recheck at `b84d0d14`](kernel-status.md) passed all 30 mesh and STEP cases and all 42 derivative rows. The failure analysis below describes the earlier build.
 
 **Use an independent STEP import check before releasing a revolved model. For this cup, apply rigid pose after CAD evaluation.** The tested mesh volumes and centroids agree with OpenCASCADE, yet all 21 full-revolution STEP files failed the single-valid-solid check. Internal CAD pose derivatives also disagreed with fresh rebuilds. This report documents those failures. No kernel changes or replacement exports are part of the test.
 
@@ -61,4 +63,4 @@ $env:PYTHONPATH = (Resolve-Path target/layer/pkg).Path
 & ../inverse-differentiable-renderer/.venv/Scripts/python.exe scripts/validate_revolved_solids.py target/revolved-solids.json
 ```
 
-The current run exits **1** after writing the report. The 27 failing comparisons consist of 21 STEP imports and six grouped pose-parameter failures. A repeat run reproduced all classifications. Small numerical differences remained between runs. The script will exit zero only if all checks pass.
+The original run exited **1** after writing the report. The 27 failing comparisons consist of 21 STEP imports and six grouped pose-parameter failures. A repeat run reproduced all classifications. Small numerical differences remained between runs. The script will exit zero only if all checks pass.

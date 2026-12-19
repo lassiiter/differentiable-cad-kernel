@@ -1,10 +1,17 @@
 # Making dcad the geometry engine for inverse rendering
 
-**Five milestones toward accurate, editable CAD**
+## Where to start
 
-The goal is to recover accurate, valid CAD from observations. A user should be able to change a dimension afterward, rebuild the part, and export the same geometry they saw during fitting. Keep CadAssembly as the default until dcad demonstrates that complete workflow.
+- **Kernel.** [CPU validation at `b84d0d14`](results/kernel-status.md) clears the earlier STEP and pose failures on the original fixtures. Investigate the four nearly cylindrical cases next. Keep fresh rebuilds, frozen replay and independent analytical projections separate.
+- **Renderer.** The [single-photo decision record](https://github.com/lassiiter/inverse-differentiable-renderer/blob/829ec818a17b4ac2838b5f88ba187a870201f621/docs/results/single_photo/mission_review.md) and [checkpoint](https://github.com/lassiiter/inverse-differentiable-renderer/blob/829ec818a17b4ac2838b5f88ba187a870201f621/docs/results/single_photo/STATUS.md) are on `codex/v4-protocol-layer1-eval`. Keep CadAssembly as the general default while testing dcad on supported families. Compare gradient methods with the CAD backend held fixed.
+- **Integration.** In the [two envelope cases](https://github.com/lassiiter/inverse-differentiable-renderer/blob/829ec818a17b4ac2838b5f88ba187a870201f621/docs/results/single_photo/envelope_scores.md), one candidate set omitted a patterned top and the other ranked a flat body above a better proposal. Separate missing features from ranking errors. Inspect repeated marks and silhouette residuals in the input photograph. Freeze proposals before using scans or other views to evaluate them.
+- **Deferred experiment.** The separate [nine-object study](https://github.com/lassiiter/differentiable-cad-kernel/blob/aa068587bbfb8cae7b1662faac6390a4920c9316/experiments/photo_cues/README.md) found no reliable improvement from the six tested depth and normal losses. Keep them out of the default objective.
 
-## Current priority — accurate CAD from a single photograph
+## Historical baseline and original plan
+
+The sections below preserve the development sequence and original decision criteria. For current tasks use the status above.
+
+### Single-photo pilot
 
 Use one RGB image for every reconstruction decision. Other photographs and scans belong only in the evaluator. Record time as a cost. Judge success by the accuracy of the resulting editable part.
 
@@ -18,13 +25,13 @@ The [first six-object pilot](https://github.com/lassiiter/inverse-differentiable
 
 **Every input silhouette improved and every 3D error increased.** Keep the seed as a baseline. Neither this observation nor the earlier timed experiments establish which gradient method recovers more accurate models from photographs.
 
-**First integration milestone.** Reconnect the renderer's structural agent to dcad. On a case with an intentionally missing visible feature, save the initial program, fit, spatial residuals, proposed structural change, fresh topology build, refit and acceptance or rejection reason. Both decisions must use only the single input. Preserve a no-edit control. This tests the feedback loop separately from the accuracy experiments below. See [the four-layer responsibilities](../AGENTS.md).
+**Original integration milestone.** Reconnect the renderer's structural agent to dcad. On a case with an intentionally missing visible feature, save the initial program, fit, spatial residuals, proposed structural change, fresh topology build, refit and acceptance or rejection reason. Both decisions must use only the single input. Preserve a no-edit control. This tests the feedback loop separately from the accuracy experiments below. See [the four-layer responsibilities](../AGENTS.md).
 
 1. **Preserve visible evidence.** Test retaining corner and rim reprojection errors during refinement. The pilot used them to initialize a fit, then optimized silhouette loss with a weak parameter penalty. Compare against the seed with identical shape candidates.
 2. **Test the program choice.** Include plausible noncircular cross sections and score structural alternatives against the single image. Record ambiguity when several programs explain it. Restart the topology check on a structural change. Do not select a program using hidden views.
-3. **Separate pose, scale and dimensions.** With a calibrated table, optimize in-plane pose and dimensions together. Without a metric reference report scale ambiguity. Keep pose outside CAD evaluation until the [fresh rebuild discrepancies](results/revolved-solids.md) are resolved.
+3. **Separate pose, scale and dimensions.** With a calibrated table, optimize in-plane pose and dimensions together. Without a metric reference report scale ambiguity. The [original pose discrepancies](results/revolved-solids.md) passed the [recheck](results/kernel-status.md). Validate pose again on new families.
 4. **Freeze before validation.** Predeclare a new evaluation set and tolerances. Keep these six cases for development. Measure independent surface distance, visible and hidden feature placement, unseen silhouettes and failure counts. Compare autograd and finite differences with identical observations, programs, starts and accuracy criteria. The [controlled OpenCASCADE comparison](results/occt_inner/README.md) tests known families and noiseless measurements separately.
-5. **Verify edits and export.** Reimport the fitted and edited parts and check validity, dimensions and volume. All twelve pilot files passed. The bowl, bottle and mug needed OpenCASCADE reconstruction. Resolve [native revolve export failures](results/revolved-solids.md) and verify handle unions before claiming a fully native path. Simulation and unaided program generation remain open.
+5. **Verify edits and export.** Reimport the fitted and edited parts and check validity, dimensions and volume. All twelve pilot files passed. The bowl, bottle and mug needed OpenCASCADE reconstruction. Later work verified the [revolution fixtures](results/kernel-status.md), [limited handle profile](https://github.com/lassiiter/inverse-differentiable-renderer/blob/829ec818a17b4ac2838b5f88ba187a870201f621/docs/results/single_photo/grip_delivery.md) and [rigid-body checks](https://github.com/lassiiter/inverse-differentiable-renderer/blob/829ec818a17b4ac2838b5f88ba187a870201f621/docs/results/single_photo/simulation.md). These checks cover specific parts.
 
 ## Earlier synthetic experiments
 

@@ -1,5 +1,7 @@
 # OpenCASCADE validation and inverse recovery
 
+Start with the [current CPU checks](../kernel-status.md), then see [moving revolutions and shallow cones](fixtures/turn264.md) and [mesh closure in moving frames](fixtures/seam262.md). The studies below use different pinned builds.
+
 The [CPU package and bracket checks](fixtures/projection257.md) cover STEP imports, 172 derivative comparisons and 112 recovery fits. The shared projection resolves the [earlier remeshing discrepancy](fixtures/renderer255.md) at all recorded steps. Other reports cover [all 27 public operations from two starts](fixtures/operation_repeat253.md), [four-parameter attachment recovery](fixtures/attachment_moments.md), [conical cuts under adaptive tolerances](fixtures/adaptive_cone.md) and [adaptive primitives](fixtures/adaptive_primitives.md).
 
 ## Recovering extrusion dimensions from OCCT measurements

@@ -1,4 +1,4 @@
-# Kernel development targets v1.25
+# Kernel development targets v1.26
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -40,6 +40,8 @@ open-shell comparison. Version 1.24 adds a wider layout comparison
 and a separate solver requirement for losses that use mesh indices.
 Version 1.25 records planar face selection, open rim stability and the
 remaining local probe cost. It adds a moving-pose shell protocol.
+Version 1.26 records planar shell derivatives, separates retained
+propagation from the full-probe control, and defines a third-bore gate.
 
 ## What counts as success
 
@@ -71,7 +73,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Rotated f32 grids | Require positive projected roof triangles as well as closure and correct winding after storing coordinates in single precision. | [Rotated mesh study](results/rotated-mesh.md) passed 56/56 published and 64/64 independent meshes. High aspect ratios remain a limitation. |
 | Repeated Boolean features | Add a second separated through cut while preserving the first trim, adjoints and STEP output. | [Two squares](results/paired-squares.md) passed all 38 ordered evaluations. [Mixed openings](results/mixed-openings.md) passed both orders and both spatial assignments on the development stocks. [Two circular openings](results/two-bores.md) passed both orders on all development stocks. [Diagonal bores](results/diagonal-bores.md) passed all 42 angle cases and 32 independent orders. [Rim correspondence](results/bore-correspondence.md) passed 312/312 local edits at 0.001 mm. [Clearance-aware diagonals](results/bore-diagonals.md) resolved four recaptures. The [quality cost](results/bore-costs.md) passed 180/180 radius tests but changed 40/1,664 independent edit layouts. |
 | Indexed loss | Reject incompatible trial meshes before evaluating an indexed loss and preserve full steps for stable controls. | [Layout guard](results/bore-switches.md) protected 115 known and 384 independent proposals. Continuous fresh indexing and multi-step recovery remain open. |
-| Open shells | Select a unique planar face, retain the cavity and outward normals during edits, verify volume, centroid and derivatives. | [Open box shells](results/open-shell.md) completed 36/36 checks on each cohort with four local probe steps per capture. Analytical propagation and moving poses remain open. |
+| Open shells | Select a unique planar face, retain the cavity and outward normals during edits, verify volume, centroid and derivatives. | [Open box shells](results/open-shell.md) completed 36/36 checks on each cohort with four local probe steps per capture. [Verified planar offsets](results/shell-planes.md) eliminate those probes and pass 24 moving poses. The independent finite-difference control misses nine corner velocities at 1e-8 mm. |
 | Modeling breadth | Record supported domains for extrusions, revolutions, curved Booleans, fillets, chamfers, offset shells, sweeps, lofts and freeform NURBS. Separate exact, sampled and unsupported paths. | Audit the Rust operation, Python entry point, derivative path and export for each family. The historical [fidelity matrix](boolean-fidelity-matrix.md) describes representation and cannot certify correctness. |
 | Robustness | Require zero silent invalid successes across deterministic stress cases and held-out edits. Include tangencies, coincident geometry, near-degeneracy, small features, thin walls, scale and pose changes. | Record first divergence, topology events and reproducible minimized examples. |
 | Cost | On fixed hardware and thread counts, measure build, tessellation, capture, replay and reverse time and peak memory. Use warm-ups and at least five repeated trials. Investigate median regressions above 10% on unchanged workloads before accepting them. | No performance parity claim. Establish budgets for parameter counts 1, 8, 32 and 128 and increasing feature depth. Compare only matched outputs. |
@@ -348,6 +350,31 @@ on the new pairs. Retain the single-bore failures as open cases until
 their subdivision is consistent across zero lift. Check all published
 square and mixed orders, the rotated meshes, 49 historical reports
 and full Rust and Python tests.
+
+### Three separate circular openings
+
+Start from the [third-bore refusal](results/shell-planes/features.json)
+in `scripts/probe_kernel_features.py`. Reproduce on the 12 × 10 × 8 mm
+stock at centers (3, 3), (6, 7), (9, 3) mm and radius 1.5 mm. Test
+all six tool orders with flat, raised [2, 2, 2, 2] and asymmetric
+[1, −0.5, 1.8, −1.2] mm interior control offsets. Require 18/18
+complete cases. Include a zero-lift transition, unequal radii and
+post-cut X and Z rotations. Freeze the generator before implementation.
+Reserve seed 871423 for eight new stocks after a candidate commit.
+Jitter each center coordinate by at most 0.35 mm, choose independent
+radii in [0.8, 1.5] mm, height in [6, 10] mm, each interior offset in
+[−2, 2] mm and both rotations in [−55°, 55°]. Require all 48 orders.
+
+Extend the [two-bore requirements](#two-circular-openings) to all
+three loops on both caps and 16 parameters (height, four offsets,
+three sets of center and radius, two angles). For independent moments
+subtract the sum of the three removed contributions. Enlarge the
+last radius by 0.2 mm for edited STEP. Check all seams, triangle
+orientation, mesh closure, provenance, signed motion, replay and
+probe counts. Preserve explicit refusal for uncertified intersections,
+touching cuts and breakthrough at the outside edge. Report time and
+memory relative to the same work on two holes. Retest both one- and
+two-hole cases, including the existing narrow-clearance failures.
 
 ### Diagonal bore separation
 

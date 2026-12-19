@@ -3,35 +3,37 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.25 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.26 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 25](open-shell.md), candidate `35e81a5c` against `d29dbeba`.
-A normal alone now picks a unique oriented planar face. The support
-triangulation for quadrilateral frames keeps rim indices stable.
-Development went from 14/36 to 36/36 complete cases and 172/192 to
-192/192 signed edits. Seed 683971 went from 2/36 to 36/36 and 143/192
-to 192/192. All 144 STEP checks passed. Each shell still used four local
-probes and no full fallbacks. Rust passed 1,151 tests with four ignored.
-Python passed 199 tests with five GPU skips. Use [commands](open-shell.md#reproduce)
-and [raw results](open-shell/).
+[Round 26](shell-planes.md), implementation `6813f061` against
+`923bc532`. Retained open shells with verified planar walls propagate
+offsets without local probes. The 72 selector cases, 384 signed layout
+checks and 24 moving poses passed at each of three probe sizes.
+The non-retained control is deliberately independent. Its full-rebuild
+differences exceed the 1e-7 velocity threshold on 9/24 boxes at
+1e-8 mm before and after. Do not silently replace that control with
+retained seeding. Both seed 683971 and seed 952613 are now regression
+data. Median reverse speed improved 5.25–5.81× on the rotated box.
+Rust passed 1,152 tests with four ignored. Python passed 202 with
+five GPU skips. See [commands](shell-planes.md#reproduce) and [raw results](shell-planes/).
 
 ## Next milestone
 
-1. Prioritize [analytical shell propagation](../kernel-targets.md#analytical-open-shells-with-moving-planes).
-   Reproduce with `python scripts/validate_shell_faces.py target/shell.json`
-   and inspect `CaptureHandle.analytical_seeding_stats()`. Trace
-   `shell_brep_open` in `crates/vcad-kernel-shell/src/lib.rs`, the plane
-   offset and `NodeOp::ShellOpen` in `crates/dcad-core/src/seed.rs`.
-   Preserve the outer plane derivative. For each kept wall propagate
-   the inward offset and its rotation to the inner plane. Verify source
-   correspondence and retain safe handling of uncertain matches.
-   Include moving normals and timing. Seed 683971 is regression data.
-   Run seed 952613 only after committing a candidate.
+1. Prioritize [three independent bores](../kernel-targets.md#three-separate-circular-openings).
+   Reproduce the refusal with `python scripts/probe_kernel_features.py target/features.json`.
+   Freeze ordered geometry, derivative and timing fixtures. Inspect
+   `Frame::block` in `crates/vcad-kernel-booleans/src/roof.rs` and
+   `roof/bore.rs`, then `crates/vcad-kernel-tessellate/src/opening.rs`.
+   The recognizer assumes a single prior circular wall and the opening
+   mesh assumes at most two holes. Trace the trim markers, shared
+   vertices, derivatives and STEP through the entire operation before
+   broadening acceptance. Keep seed 871423 unused until a candidate
+   commit. Keep ambiguous, merged and curved shell probes visible.
 2. [Fresh mesh stability](../kernel-targets.md#fresh-tessellation-and-local-motion)
    remains open. All nine cost alternatives moved switches to
    earlier stocks. The solver guard protects the loss and leaves
@@ -42,7 +44,7 @@ and [raw results](open-shell/).
    tests](../../tests/test_mesh_layout.py) currently use the actual
    stock 7 flip to exercise rollback. Preserve that coverage when
    changing the tessellator.
-3. Deeper histories including a third bore, general curved Boolean
+3. Deeper histories, general curved Boolean
    operations, multi-step recovery, thin axial gaps and external
    parity remain open. CUDA and nvdiffrast are needed for the GPU
    checks.

@@ -181,6 +181,19 @@ impl JoinedHandle {
         self.inner.volume()
     }
     #[getter]
+    fn solid_volume(&self) -> PyResult<f64> {
+        self.inner.solid_volume().map_err(error)
+    }
+
+    fn solid_volume_rate(&self, direction: Vec<f64>) -> PyResult<f64> {
+        self.inner.solid_volume_rate(&direction).map_err(error)
+    }
+
+    fn solid_volume_pullback(&self, seed: f64) -> PyResult<Vec<f64>> {
+        self.inner.solid_volume_pullback(seed).map_err(error)
+    }
+
+    #[getter]
     fn build_ms(&self) -> f64 {
         self.inner.geometry().shell_ms()
     }

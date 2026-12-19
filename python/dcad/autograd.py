@@ -49,6 +49,23 @@ def _capture_for_forward(
     )
 
 
+class _JoinedVolume(torch.autograd.Function):
+    """First-order scalar pullback on a validated immutable capture."""
+
+    @staticmethod
+    def forward(ctx, theta, handle):
+        ctx.handle = handle
+        ctx.save_for_backward(theta)
+        return theta.new_tensor(handle.solid_volume)
+
+    @staticmethod
+    @once_differentiable
+    def backward(ctx, grad):
+        (theta,) = ctx.saved_tensors
+        rates = ctx.handle.solid_volume_pullback(grad.item())
+        return theta.new_tensor(rates), None
+
+
 class BRepDiffFunction(torch.autograd.Function):
     """Differentiable B-rep CAD forward/backward op backed by vcad-kernel-diff.
 

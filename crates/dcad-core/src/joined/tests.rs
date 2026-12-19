@@ -224,3 +224,30 @@ fn no_silent_gradient_at_branch_tie() {
         .unwrap();
     assert!(matches!(q.trial(theta(), true), Err(Error::Expression)));
 }
+
+#[test]
+fn continuous_volume_at_accepted_dimensions() {
+    let p = program(fixture());
+    let x = theta();
+    let q = Binding::new(p, x.clone())
+        .unwrap()
+        .capture(SETTINGS, None, true)
+        .unwrap();
+    let grad = q.solid_volume_pullback(1.).unwrap();
+    let area = q.solid_volume().unwrap() / x[2];
+    assert!((grad[2] - area).abs() < 1e-10);
+    assert_eq!(&grad[7..9], &[0., 0.]);
+    assert_eq!(grad[5], -grad[10]);
+    assert!(grad[5] > 0.);
+    let seed = vec![0.1; x.len()];
+    let v = q.solid_volume_rate(&seed).unwrap();
+    assert!((v - grad.iter().sum::<f64>() * 0.1).abs() < 1e-10);
+    let mut y = x;
+    y[2] += 0.5;
+    let child = q.trial(y, false).unwrap();
+    assert!((child.solid_volume().unwrap() - area * 8.5).abs() < 1e-10);
+    assert!(child.solid_volume_rate(&seed).is_err());
+    assert!(child.solid_volume_pullback(1.).is_err());
+    assert!(q.solid_volume_rate(&[]).is_err());
+    assert!(q.solid_volume_pullback(f64::INFINITY).is_err());
+}

@@ -11,7 +11,7 @@ import torch
 
 from . import _dcad
 from ._joined import JoinedCapture
-from .autograd import BRepDiffFunction, BRepDiffNormalsFunction, CaptureMeta, _SignedDistance
+from .autograd import BRepDiffFunction, BRepDiffNormalsFunction, CaptureMeta, _JoinedVolume, _SignedDistance
 from .expr import Expr, ScalarLike, as_expr
 
 _VALID_OPEN_FACE_KEYS = frozenset({"name", "point", "normal"})
@@ -1285,6 +1285,39 @@ class CompiledProgram:
             self._rust, values, circle_segments, height_segments,
             expected_signature, bool(retain_for_grad),
         )
+
+    def joined_volume(
+        self,
+        theta: torch.Tensor,
+        *,
+        circle_segments: int = 24,
+        height_segments: int = 1,
+        pre_captured: Optional[JoinedCapture] = None,
+    ) -> torch.Tensor:
+        """Continuous volume in mm³ for a supported joined through-opening.
+
+        Use float64 for quantitative work. The result follows theta's dtype
+        and device. Derivatives are first-order and valid only within the
+        accepted transverse topology. Supplying a retained joined capture
+        avoids another construction. The handle's volume property continues
+        to measure its signed triangle mesh.
+        """
+        if theta.ndim != 1 or theta.dtype not in (torch.float32, torch.float64):
+            raise TypeError("joined_volume requires a 1D float32 or float64 tensor")
+        retain = torch.is_grad_enabled() and theta.requires_grad
+        if pre_captured is None:
+            handle = self.capture_joined(
+                theta, circle_segments=circle_segments, height_segments=height_segments,
+                retain_for_grad=retain,
+            )
+        else:
+            handle = pre_captured
+            if not isinstance(handle, getattr(_dcad, "JoinedCaptureHandle", ())):
+                raise TypeError("joined_volume requires a joined capture")
+            handle.validate_reuse(
+                self._rust, theta.detach().cpu().tolist(), circle_segments, height_segments, retain,
+            )
+        return _JoinedVolume.apply(theta, handle)
 
     def export_step(
         self,

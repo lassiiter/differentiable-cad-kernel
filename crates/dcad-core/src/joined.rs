@@ -264,20 +264,57 @@ impl ProgramCapture {
         })
     }
 
-    pub fn push(&self, direction: &[f64]) -> Result<Fields, Error> {
+    /// Analytic volume in cubic mm of the accepted stock minus the opening.
+    pub fn solid_volume(&self) -> Result<f64, Error> {
+        Ok(self.kernel.solid_volume()?)
+    }
+
+    /// Forward volume derivative in declared graph parameter order.
+    pub fn solid_volume_rate(&self, direction: &[f64]) -> Result<f64, Error> {
+        let rates = self.input_rates(direction)?;
+        let gradient = pack(self.kernel.solid_volume_gradient()?);
+        let rate: f64 = rates.into_iter().zip(gradient).map(|(v, g)| v * g).sum();
+        if !rate.is_finite() {
+            return Err(Refusal::Seed.into());
+        }
+        Ok(rate)
+    }
+
+    /// Pull back an upstream scalar through the volume and graph expressions.
+    pub fn solid_volume_pullback(&self, seed: f64) -> Result<Vec<f64>, Error> {
+        if !seed.is_finite() {
+            return Err(Refusal::Seed.into());
+        }
+        self.parameter_gradient(pack(self.kernel.solid_volume_gradient()?).map(|g| seed * g))
+    }
+
+    fn input_rates(&self, direction: &[f64]) -> Result<[f64; 15], Error> {
         if direction.len() != self.parameters().len() || direction.iter().any(|x| !x.is_finite()) {
             return Err(Refusal::Seed.into());
         }
-        let rates = self
+        let rates: [f64; 15] = self
             .binding
             .rows
             .each_ref()
             .map(|row| row.iter().map(|&(k, v)| direction[k] * v).sum());
-        Ok(self.kernel.push(unpack(rates))?)
+        if rates.iter().any(|v| !v.is_finite()) {
+            return Err(Refusal::Seed.into());
+        }
+        Ok(rates)
+    }
+
+    pub fn push(&self, direction: &[f64]) -> Result<Fields, Error> {
+        Ok(self.kernel.push(unpack(self.input_rates(direction)?))?)
     }
 
     pub fn pull(&self, forces: &Fields) -> Result<Vec<f64>, Error> {
-        let dual = pack(self.kernel.pull(forces)?);
+        self.parameter_gradient(pack(self.kernel.pull(forces)?))
+    }
+
+    fn parameter_gradient(&self, dual: [f64; 15]) -> Result<Vec<f64>, Error> {
+        if dual.iter().any(|v| !v.is_finite()) {
+            return Err(Refusal::Seed.into());
+        }
         let mut gradient = vec![0.; self.parameters().len()];
         for (g, row) in dual.into_iter().zip(&self.binding.rows) {
             for &(k, v) in row {

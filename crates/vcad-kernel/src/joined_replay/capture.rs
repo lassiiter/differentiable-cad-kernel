@@ -1,5 +1,6 @@
 //! Persistent solver handles for the opt-in construction. A trial shares
 //! the original binding but always owns its accepted world-space shell.
+mod volume;
 use super::*;
 use vcad_kernel_tessellate::frozen::{topology_signature, TopologySignature};
 

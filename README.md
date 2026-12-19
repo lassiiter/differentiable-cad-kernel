@@ -81,7 +81,6 @@ The following measurements were recorded on an RTX 2080 SUPER (Windows, Python 3
 
 | Limit | Effect today |
 |---|---|
-| Nearly cylindrical revolutions | Four [small-step comparisons](docs/results/kernel-status.md) exceed tolerance. The analytical projections pass. |
 | Rust second-order seam evaluation has partial coverage | Frozen-UV bilinear and B-spline samples support second-order lifting. Their seam and topology-vertex constraints lack second-order support, and rotation seeds lack second-order support. The Python autograd bridge exposes first-order gradients. |
 | Curved Boolean intersections outside supported SSI routines | Exact-mode CAD raises `CadBuildError` for candidate face pairs that require the generic proximity sampler (for example, crossing `Torus × Cylinder`). Specialized sampled intersections still have coverage limits. |
 

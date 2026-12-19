@@ -1,6 +1,8 @@
-# Kernel validation at `b84d0d14`
+# Kernel validation
 
-**The original revolution and pose regression passes.** The remaining reproducible issue is sensitivity to very small changes in tilt on almost cylindrical cones. These are separate tests with different profiles and tolerances.
+**[Shallow cone recheck](shallow-cones.md) passes all ten programs**, including the four failures below. The original comparison and its recorded outputs remain available for regression analysis.
+
+## Baseline at `b84d0d14`
 
 | CPU check | Result | Evidence |
 | --- | --- | --- |
@@ -10,12 +12,6 @@
 | Moving revolutions | Analytical projections passed on all ten programs. Four exceeded the finite difference tolerance. | [Round 264](occt_inner/fixtures/turn264.md) · [CPU recheck](turn-chart-b84d0d14.json) |
 
 The first geometry comparison checks STEP reimport as one valid solid, volume and centroid. It also checks mesh mass properties. It cannot certify arbitrary surfaces or prove that a fitted model matches a photograph. For a new part, reimport both the fitted and edited exports and check feature placement as well as validity.
-
-## Next kernel investigation
-
-Use an 8 mm base radius, 18 mm height and a rim radius of 7.9995 or 8.0005 mm. Both full and 227.5° turns exceed the 1e-6 tolerance. At a tilt step of 5e-6 radians, the largest fresh position derivative discrepancy is about 2.65e-5. The independent complex-step projections agree with autograd within tolerance.
-
-Compare a direct rigid transform against rebuilt and frozen coordinates **before** differencing. Check sample correspondence and trace the first divergence through cone projection and rim evaluation. Keep the original tolerance and include the steeper cones as controls. The discrepancy alone does not establish an autograd defect.
 
 ## Reproduce on Linux
 
@@ -36,4 +32,4 @@ print("All chart checks passed:", turn_chart.run("264"))
 PY
 ```
 
-The first script should exit successfully. The chart prints `False` for the recorded revision. Inspect the per-case results in `target/review/turn_chart264.json` to distinguish threshold failures from exceptions.
+The first script should exit successfully. The chart prints `False` at `b84d0d14` and `True` after the shallow cone fix. Inspect the per-case results in `target/review/turn_chart264.json` to distinguish threshold failures from exceptions.

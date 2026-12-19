@@ -81,3 +81,30 @@ def test_drill_radius_crosses_stock_seam_without_reindexing(offset, sign):
     # A larger edit changes the number of rim samples.
     with pytest.raises(dc.TopologyChangedError):
         sample(t+.15, expected_signature=meta.signature)
+
+
+@pytest.mark.parametrize("side,sign", [(1, 1), (1, -1), (-1, 1), (-1, -1)])
+def test_thin_cross_drill_preserves_ligament_and_analytic_extrema(side, sign):
+    m = dc.Model()
+    r = m.param("radius", 1.5)
+    stock = m.cylinder(5., 16., segments=48)
+    tool = m.cylinder(r, 14., segments=48).rotate(0., sign*90., 0.).translate(-7.*sign, side*3.4999, 8.)
+    p = m.compile(stock-tool)
+    t = p.initial_theta(dtype=torch.float64, requires_grad=True)
+    v, f, _, _, _, meta = p.forward_with_normals(t, circle_segments=48, height_segments=1,
+                                                 mesh_dtype=t.dtype, retain_handle=True)
+    # At each branch tip x² + (offset+r)² = 25. The two tips
+    # move in opposite directions with a large axial speed.
+    tips = ((v[:, 1]*side-4.9999).abs() < 1e-10) & ((v[:, 2]-8.).abs() < 1e-10)
+    x, _ = v[tips, 0].sort()
+    assert len(x) == 2 and x[0] < 0. < x[1]
+    speed = torch.frombuffer(bytearray(meta.handle.forward_velocities_bytes(0)),
+                             dtype=t.dtype).reshape_as(v)
+    torch.testing.assert_close(speed[tips, 0], -4.9999/v[tips, 0], atol=1e-7, rtol=0.)
+    cap = (v[:, 1]*side > 4.9999) & ((v[:, 2]-8.).abs() > 7.99)
+    assert int(cap.sum()) >= 4
+    # Independent integral over the drill circumference.
+    a, b, c = v[f.long()].unbind(1)
+    grad, = torch.autograd.grad((a*torch.cross(b, c, dim=1)).sum()/6, t)
+    assert abs(float(grad)/-58.7056475778156-1.) < .01
+    assert b"B_SPLINE_CURVE_WITH_KNOTS" in meta.handle.export_step_bytes()

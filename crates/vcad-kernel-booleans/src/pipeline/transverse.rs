@@ -8,15 +8,18 @@ use crate::split::VertexLookup;
 use crate::ssi::IntersectionCurve;
 use std::collections::{BTreeMap, BTreeSet};
 use vcad_kernel_geom::CylinderSurface;
-use vcad_kernel_math::Point3;
+use vcad_kernel_math::{Point3, Vec3};
 use vcad_kernel_primitives::BRepSolid;
+use vcad_kernel_topo::FaceId;
 
-pub(super) fn samples(
-    a: &BRepSolid,
-    b: &BRepSolid,
-    op: BooleanOp,
-    pairs: &[SsiPairResult],
-) -> Option<Vec<Point3>> {
+struct ThroughDrill {
+    wall: FaceId,
+    drill: FaceId,
+    lateral: Vec3,
+    half_gap: f64,
+}
+
+fn through_drill(a: &BRepSolid, b: &BRepSolid, op: BooleanOp) -> Option<ThroughDrill> {
     if op != BooleanOp::Difference {
         return None;
     }
@@ -34,6 +37,58 @@ pub(super) fn samples(
     {
         return None;
     }
+    let side = z.cross(x);
+    let offset = d.dot(side);
+    Some(ThroughDrill {
+        wall,
+        drill,
+        lateral: offset.signum() * side,
+        half_gap: ((offset.abs() + tool.radius) / stock.radius).acos(),
+    })
+}
+
+/// Refine only stock rim intervals near the thin ligament. Half the
+/// angle between opposing trim extrema gives a local length scale.
+/// Dyadic midpoints depend only on the stock, so a moving tool selects
+/// a refinement level without dragging the cap vertices along with it.
+pub(super) fn freeze_stock(a: &mut BRepSolid, b: &BRepSolid, op: BooleanOp, segments: u32) {
+    let Some(cut) = through_drill(a, b, op) else {
+        return crate::freeze::freeze_circle_loops(a, segments);
+    };
+    crate::freeze::freeze_with_rim(a, segments, |center, radius, ring| {
+        let pitch = std::f64::consts::TAU / crate::split::arc_segments(radius, segments) as f64;
+        if 4. * pitch <= cut.half_gap {
+            return ring;
+        }
+        let mut refined = Vec::with_capacity(ring.len());
+        refined.push(ring[0]);
+        let mut stack = Vec::new();
+        for pair in ring.windows(2) {
+            stack.push((pair[0], pair[1], 0));
+            while let Some((p, q, depth)) = stack.pop() {
+                let mid = ((p - center) + (q - center)).normalize();
+                let width = 2. * ((q - p).norm() / (2. * radius)).min(1.).asin();
+                let distance = mid.dot(cut.lateral).clamp(-1., 1.).acos();
+                if depth < 8 && 4. * width > distance.max(cut.half_gap) + 1e-10 {
+                    let m = center + radius * mid;
+                    stack.push((m, q, depth + 1));
+                    stack.push((p, m, depth + 1));
+                } else {
+                    refined.push(q);
+                }
+            }
+        }
+        refined
+    });
+}
+
+pub(super) fn samples(
+    a: &BRepSolid,
+    b: &BRepSolid,
+    op: BooleanOp,
+    pairs: &[SsiPairResult],
+) -> Option<Vec<Point3>> {
+    let ThroughDrill { wall, drill, .. } = through_drill(a, b, op)?;
     let (_, cuts, _, _, _) = pairs
         .iter()
         .find(|(i, _, j, _, _)| (*i, *j) == (wall, drill))?;
@@ -98,8 +153,8 @@ pub(super) fn verify(brep: &BRepSolid, points: &[Point3]) -> Option<[usize; 2]> 
 /// Try both branches together before replacing the original wall.
 pub(super) fn split_wall(
     stock: &mut BRepSolid,
-    splits: &std::collections::HashMap<vcad_kernel_topo::FaceId, super::FaceSplits>,
-) -> Option<vcad_kernel_topo::FaceId> {
+    splits: &std::collections::HashMap<FaceId, super::FaceSplits>,
+) -> Option<FaceId> {
     let (_, _, _, wall) = detect_simple_cylinder(stock)?;
     let [(IntersectionCurve::Sampled(first), _, _), (IntersectionCurve::Sampled(second), _, _)] =
         splits.get(&wall)?.as_slice()
@@ -113,8 +168,23 @@ pub(super) fn split_wall(
     // Sag divided by radius is the corresponding arc length in
     // radians. Keep the partition close to steep rims as the grid
     // refines, without testing an absolute distance in model units.
-    let half_pitch = std::f64::consts::PI / (band.lo.len() - 1) as f64;
-    let setback = 1. - half_pitch.cos();
+    // A locally refined cap has unequal intervals. An average
+    // pitch can skip a whole useful station at a narrow opening.
+    let half_pitch = 0.5
+        * band
+            .lo
+            .windows(2)
+            .map(|w| w[1].0 - w[0].0)
+            .filter(|du| *du > 1e-9)
+            .reduce(f64::min)?;
+    let mean_pitch = std::f64::consts::TAU / (band.lo.len() - 1) as f64;
+    let setback = if 2. * half_pitch < 0.75 * mean_pitch {
+        // On the refined grid, reserve a quarter of a fine interval
+        // for the steep angular motion of the trim near tangency.
+        0.5 * half_pitch
+    } else {
+        1. - half_pitch.cos()
+    };
     let mut trial = stock.clone();
     let a = crate::cyl_band::split_patch(&mut trial, wall, first, setback)?;
     let [_, _, _, side] = a.sub_faces.as_slice() else {

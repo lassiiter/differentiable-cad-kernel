@@ -1472,7 +1472,7 @@ pub(crate) fn brep_boolean(
     // face are watertight only by resolution coincidence, and any further
     // boolean on them cannot conform.
     if std::env::var("VCAD_NO_FREEZE").is_err() {
-        crate::freeze::freeze_circle_loops(&mut a, segments);
+        transverse::freeze_stock(&mut a, solid_b, op, segments);
         crate::freeze::freeze_circle_loops(&mut b, segments);
         crate::freeze::freeze_arc_chains(&mut a, solid_b, segments);
         crate::freeze::freeze_arc_chains(&mut b, solid_a, segments);

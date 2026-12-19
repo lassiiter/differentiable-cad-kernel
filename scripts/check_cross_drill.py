@@ -24,7 +24,7 @@ def smooth_volume(y, r):
     return 400*math.pi-4*r*r*area
 
 
-def check(folder, *, material=False, aligned=False):
+def check(folder, *, material=False, aligned=False, wall=False):
     def load(name):
         plain = folder/f"{name}.json"
         if plain.exists():
@@ -56,7 +56,7 @@ def check(folder, *, material=False, aligned=False):
         counts["occt_ok"] += row["occt"]["ok"]
         for label in ("direct", "24", "48"):
             rec = row[label]
-            if thin:
+            if thin and not wall:
                 require("WatertightnessSwap" in rec["refusal"], conf)
                 counts["refused"] += 1
                 continue
@@ -75,7 +75,7 @@ def check(folder, *, material=False, aligned=False):
         for n in (24, 48):
             m = next(motion)
             require(key.items() <= m.items() and m["segments"] == n, conf)
-            if thin:
+            if thin and not wall:
                 require("WatertightnessSwap" in m["error"], conf)
                 continue
             require(valid(m["mesh"]) and m["adjoint"] < 1e-6, conf)
@@ -92,7 +92,9 @@ def check(folder, *, material=False, aligned=False):
             require([q["h"] for q in m["probes"]] == [5e-6, 1e-6], conf)
             for q in m["probes"]:
                 require([e["sign"] for e in q["ends"]] == [1, -1], conf)
-                if clear:
+                if thin and wall:
+                    counts["thin_pass" if q["ok"] else "thin_miss"] += 1
+                elif clear:
                     require(q["ok"], conf)
                     counts["stationary"] += 1
                 elif not aligned and abs(y) == 1.5:

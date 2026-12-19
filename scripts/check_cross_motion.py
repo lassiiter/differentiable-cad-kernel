@@ -13,8 +13,8 @@ from probe_cross_layout import cases as edits
 from validate_cross_motion import analytical, cases, expected, NAMES, SEED, valid
 
 
-def check(folder, *, aligned=False):
-    radius(folder, material=True, aligned=aligned)
+def check(folder, *, aligned=False, wall=False):
+    radius(folder, material=True, aligned=aligned, wall=wall)
 
     def load(name):
         path = folder/f"{name}.json"

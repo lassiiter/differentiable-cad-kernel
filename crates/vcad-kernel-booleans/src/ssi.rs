@@ -1034,9 +1034,35 @@ fn perpendicular_unequal_cylinders(
     let seam = small.ref_dir.as_ref().dot(e2)
         .atan2(small.ref_dir.as_ref().dot(ax_big))
         .rem_euclid(std::f64::consts::TAU);
-    let mut angles: Vec<_> = (0..=n).map(|i| step * i as f64).collect();
-    if (seam - step * (seam / step).round()).abs() > 1e-9 {
-        angles.insert((seam / step).ceil() as usize, seam);
+    // Near the closest approach, the axial half-chord scales as
+    // sqrt(2 R (gap + r delta_phi²/2)). Resolve the angular width
+    // sqrt(2 gap/r) with fixed dyadic stations on BOTH branches.
+    // A continuous redistribution would move the material angles.
+    let scale = (2. * (rr - d.abs() - r) / r).sqrt();
+    let peak = if d >= 0. { n / 4 } else { 3 * n / 4 };
+    let mut angles = Vec::with_capacity(n + 2);
+    angles.push(0.);
+    let mut stack = Vec::new();
+    for i in 0..n {
+        stack.push((i as f64, (i + 1) as f64, 0));
+        while let Some((lo, hi, depth)) = stack.pop() {
+            let mid = (lo + hi) * 0.5;
+            let distance = (mid - peak as f64).abs() * step;
+            if depth < 8 && 4. * (hi - lo) * step > scale.max(distance) {
+                stack.push((mid, hi, depth + 1));
+                stack.push((lo, mid, depth + 1));
+            } else {
+                angles.push(hi * step);
+            }
+        }
+    }
+    let index = angles.partition_point(|v| *v < seam);
+    if index > 0
+        && index < angles.len()
+        && seam - angles[index - 1] > 1e-9
+        && angles[index] - seam > 1e-9
+    {
+        angles.insert(index, seam);
     }
     let mut plus = Vec::with_capacity(angles.len());
     let mut minus = Vec::with_capacity(angles.len());
@@ -1350,6 +1376,36 @@ fn refine_intersection_point(
 mod tests {
     use super::*;
     use vcad_kernel_math::Vec3;
+
+    #[test]
+    fn thin_transverse_drill_resolves_both_branches_at_fixed_angles() {
+        let bar = CylinderSurface::with_axis(Point3::origin(), Vec3::z(), 5.);
+        for side in [-1., 1.] {
+            let sample = |radius| {
+                let center = Point3::new(-7., side * 3.4999, 8.);
+                let drill = CylinderSurface::with_axis(center, Vec3::x(), radius);
+                let Some(IntersectionCurve::TwoSampled(a, b)) =
+                    perpendicular_unequal_cylinders(&bar, &drill)
+                else {
+                    panic!("missing drill branches");
+                };
+                assert_eq!(a.len(), b.len());
+                assert!(a.len() > ellipse_samples(radius).next_multiple_of(4) + 1);
+                for (p, q) in a.iter().zip(&b) {
+                    assert!(p.x > 0. && q.x < 0.);
+                    assert!((p.x + q.x).abs() < 1e-10);
+                    assert!((p.y - q.y).abs() < 1e-10 && (p.z - q.z).abs() < 1e-10);
+                    assert!((p.x.hypot(p.y) - 5.).abs() < 1e-10);
+                    assert!(((p.y - center.y).hypot(p.z - center.z) - radius).abs() < 1e-10);
+                }
+                a.iter().map(|p| (p.y - center.y).atan2(p.z - center.z)).collect::<Vec<_>>()
+            };
+            let a = sample(1.5 - 5e-6);
+            let b = sample(1.5 + 5e-6);
+            assert_eq!(a.len(), b.len());
+            assert!(a.iter().zip(b).all(|(x, y)| (x - y).abs() < 1e-10));
+        }
+    }
 
     #[test]
     fn displaced_cone_sections_stay_ordered_and_on_the_band() {

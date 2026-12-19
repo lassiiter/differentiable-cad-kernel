@@ -26,7 +26,7 @@ def volume(v, f):
     return (a*torch.cross(b, c, dim=1)).sum()/6
 
 
-def probe(row):
+def probe(row, *, convergence=False, section=None):
     y, r, n = row["offset"], row["radius"], row["segments"]
     azimuth = row.get("azimuth", 0.)
     p = model(y, row["direction"], row["spin"], azimuth)
@@ -39,6 +39,8 @@ def probe(row):
 
     v, f, m, a, _, meta = sample(t)
     handle = meta.handle
+    if section is not None:
+        row["section"] = section(v, f)
     row["mesh"] = measure(v.detach(), f, m.detach(), a)
     row["seeding"] = handle.analytical_seeding_stats()
     row["target"] = slope(y, r)
@@ -71,7 +73,9 @@ def probe(row):
                            velocity=float((velocity[mask]-fixed).abs().max()))
     row["adjoint"] = abs(gv.item()-(velocity*w).sum().item())
     row["probes"] = []
-    for h in (5e-6, 1e-6):
+    previous = {}
+    steps = (5e-6, 1e-6, 5e-7, 2.5e-7) if convergence else (5e-6, 1e-6)
+    for h in steps:
         q = dict(h=h, ends=[], ok=False)
         row["probes"].append(q)
         data = []
@@ -103,6 +107,17 @@ def probe(row):
             q[label] = dict(velocity=float((velocity-dv).abs().max()),
                             position=abs(gv.item()-(dv*w).sum().item()),
                             normal=abs(gn.item()-(dn*z).sum().item()))
+            # Estimate the zero-step limit separately. Keep both raw
+            # centered differences and their original pass/fail decisions.
+            if convergence and h <= 1e-6:
+                if (label, 2*h) in previous:
+                    a0, b0 = previous[label, 2*h]
+                    rv, rn = (4*dv-a0)/3, (4*dn-b0)/3
+                    q.setdefault("richardson", {})[label] = dict(
+                        velocity=float((velocity-rv).abs().max()),
+                        position=abs(gv.item()-(rv*w).sum().item()),
+                        normal=abs(gn.item()-(rn*z).sum().item()))
+                previous[label, h] = dv, dn
         q["ok"] = all(e["layout"] and e["signature"] and valid(e["mesh"]) and valid(e["replay"])
                       and max(e["position"], e["normal"]) < 1e-7 for e in q["ends"]) and all(
             max(q[label].values()) < 1e-6 for label in ("frozen", "fresh"))

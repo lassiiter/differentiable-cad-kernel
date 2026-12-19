@@ -23,7 +23,14 @@ def exact(y, radius=1.5):
     def section(t):
         return 4*math.sqrt(max(0., 25-t*t)*max(0., radius*radius-(t-y)**2))
     lo, hi = max(-5., y-radius), min(5., y+radius)
-    volume, err = quad(section, lo, hi, epsabs=1e-11, epsrel=1e-12) if lo < hi else (0., 0.)
+    # Resolve the two square-root endpoints separately. Direct
+    # quadrature in y loses the derivative when a stock endpoint
+    # approaches the end of the drill interval.
+    half = (hi-lo)/2.
+    def paired(u):
+        dy = half*u*u
+        return 2*half*u*(section(lo+dy)+section(hi-dy))
+    volume, err = quad(paired, 0., 1., epsabs=1e-12, epsrel=1e-13) if lo < hi else (0., 0.)
     return 400*math.pi-volume, err
 
 

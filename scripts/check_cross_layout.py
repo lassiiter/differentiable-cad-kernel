@@ -29,8 +29,8 @@ def motion_summary(label, rows):
         print(name, "median / p95 / max", median(errors), errors[int(.95*len(errors))], errors[-1])
 
 
-def check(folder):
-    regression(folder, aligned=True)
+def check(folder, *, wall=False):
+    regression(folder, aligned=True, wall=wall)
 
     def load(name):
         path = folder/f"{name}.json"
@@ -89,7 +89,11 @@ def check(folder):
                 require(all(max(q[k].values()) < 1e-6 for k in ("fresh", "frozen")), key)
                 counts["stencils"] += 1
     print("cap crossings", dict(counts))
-    motion_summary("original", other["rows"])
+    # The four newly admitted thin walls have separate convergence
+    # data. Keep the original 60 built rows as a strict regression.
+    original = [m for m in other["rows"] if abs(m["offset"]) != 3.4999]
+    require(len(original) == 60, "prior radius states")
+    motion_summary("original", original)
     motion_summary("crossings", [m for row in data["rows"] for m in row["motions"]])
 
     scaled = load("scale")

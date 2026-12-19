@@ -5776,7 +5776,19 @@ fn tessellate_ruled_two_chain(
     if span < RUN_EPS {
         return None;
     }
-    let max_step = span / (chain_a.len().min(chain_b.len()) as f64 - 1.0).max(1.0);
+    // Local refinement around a narrow ligament reduces the mean
+    // interval, even at the other end where the partition can still
+    // span a full coarse cap chord. The density and winding checks
+    // below continue to apply to both rails.
+    let max_step = if transverse_stock {
+        chain_a
+            .windows(2)
+            .chain(chain_b.windows(2))
+            .map(|w| w[1].0 - w[0].0)
+            .fold(0.0f64, f64::max)
+    } else {
+        span / (chain_a.len().min(chain_b.len()) as f64 - 1.0).max(1.0)
+    };
     let range_tol = (1.5 * max_step).max(1e-6);
     if (a0 - b0).abs() > range_tol || (a1 - b1).abs() > range_tol {
         return None;
@@ -6056,14 +6068,27 @@ fn tessellate_ruled_two_chain(
     // grids. Compare the midpoints of the two candidate intervals so the
     // shorter diagonal wins in the unrolled strip. Comparing only the next
     // endpoints flips nonplanar quads when the two grids cross at a sample.
+    // After refinement the curved rim and the cap both resolve
+    // the narrow gap. Use the shorter diagonal across their graded
+    // intervals to minimize the angular span of the longest edges.
+    let refined = |c: &[(f64, f64)]| {
+        // A bisected interval is half its neighbour's width. Compare
+        // intervals on the cap itself, independently of the drill.
+        flat(c) && c.windows(3).any(|w| {
+            let a = w[1].0 - w[0].0;
+            let b = w[2].0 - w[1].0;
+            a.min(b) < 0.75 * a.max(b)
+        })
+    };
+    let graded_cap = transverse_stock && (refined(&chain_a) || refined(&chain_b));
     let advance_first = |i: usize, j: usize| {
         // The last interval of a drill rim ends at the extremum
         // of the opening. Its endpoint can cross a fixed cap station
-        // under an arbitrarily small edit. Compare centers here only:
-        // reordering interior intervals on steep rims biases the
-        // signed volume derivative near tangency.
+        // under an arbitrarily small edit. Uniform caps keep endpoint
+        // order in the interior, where reordering steep rim intervals
+        // on a coarse grid can bias the volume derivative.
         let rim_end = transverse_stock && (i + 2 == chain_a.len() || j + 2 == chain_b.len());
-        if aligned_columns || rim_end {
+        if aligned_columns || rim_end || graded_cap {
             let a = chain_a[i].0 + chain_a[i + 1].0;
             let b = chain_b[j].0 + chain_b[j + 1].0;
             a <= b + 2.0 * RUN_EPS

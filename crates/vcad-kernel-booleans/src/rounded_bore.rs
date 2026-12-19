@@ -1,5 +1,5 @@
-//! Recover the material frames of an intact rounded box after successive
-//! transverse drills. This only classifies the result of a successful cut.
+//! Recover the material frames of an intact plain or rounded box after successive
+//! transverse drills. Check new tools against certified prior cuts.
 
 use std::collections::BTreeSet;
 use vcad_kernel_geom::{CylinderSurface, Plane, SphereSurface, Surface, SurfaceKind};
@@ -43,12 +43,91 @@ fn same_ring(a: &Topology, x: &[VertexId], b: &Topology, y: &[VertexId]) -> bool
         })
 }
 
+/// A box with zero fillet radius has the same two planar caps. Verify
+/// the entire block in a frame taken from its edges before transferring
+/// the same independent rim and cap triangulation rules.
+fn plain_box(s: &BRepSolid) -> bool {
+    let t = &s.topology;
+    if t.faces.len() != 6 || t.vertices.len() != 8 {
+        return false;
+    }
+    let Some(face) = t.faces.values().next() else {
+        return false;
+    };
+    let Some(p) = s.geometry.surfaces[face.surface_index]
+        .as_any()
+        .downcast_ref::<Plane>()
+    else {
+        return false;
+    };
+    let he = t.loops[face.outer_loop].half_edge;
+    let origin = t.vertices[t.half_edges[he].origin].point;
+    let edge = t.vertices[t.half_edge_dest(he)].point - origin;
+    let z = *p.normal_dir.as_ref();
+    let y = z.cross(edge);
+    if y.norm() <= 1e-10 {
+        return false;
+    }
+    let y = y.normalize();
+    crate::roof::block_bounds(s, origin, [y.cross(z), y, z]).is_some()
+}
+
+/// A through-tool touching or crossing a complete inner cylinder can
+/// no longer leave two independent cap rings. Do this test before the
+/// generic splitter, which suppresses shallow crossings and can leave
+/// unmatched edges at deeper intersections. Only consider verified holes
+/// spanning both caps. In particular a convex fillet is not a hole.
+pub(crate) fn meets_parallel_bore(stock: &BRepSolid, tool: &BRepSolid) -> bool {
+    let t = &stock.topology;
+    let Some(first) = t.rounded_bore else {
+        return false;
+    };
+    let Some((cutter, lo, hi, _)) = crate::cyl_cyl::detect_simple_cylinder(tool) else {
+        return false;
+    };
+    let axis = *cutter.axis.as_ref();
+    for index in std::iter::once(&first).chain(&t.additional_rounded_bores) {
+        let Some(wall) = stock.geometry.surfaces[*index]
+            .as_any()
+            .downcast_ref::<CylinderSurface>()
+        else {
+            continue;
+        };
+        if wall.axis.as_ref().cross(axis).norm() > 1e-10 {
+            continue;
+        }
+        let d = (wall.center - cutter.center).cross(axis).norm();
+        let eps = 1e-9 * wall.radius.max(cutter.radius).max(1.);
+        if d > wall.radius + cutter.radius + eps
+            || d < (wall.radius - cutter.radius).abs() - eps
+            || d == 0.
+        {
+            continue;
+        }
+        let Some(face) = t.faces.values().find(|f| f.surface_index == *index) else {
+            continue;
+        };
+        let mut low = f64::INFINITY;
+        let mut high = f64::NEG_INFINITY;
+        for he in t.loop_half_edges(face.outer_loop) {
+            let p = t.vertices[t.half_edges[he].origin].point;
+            let h = (p - cutter.center).dot(axis);
+            low = low.min(h);
+            high = high.max(h);
+        }
+        if lo <= low + eps && hi >= high - eps {
+            return true;
+        }
+    }
+    false
+}
+
 /// Match the existing supports and require exactly one new inner cylinder.
 /// All bores must remain independent, with one rail on each common cap.
 pub(crate) fn rebind(source: &BRepSolid, result: &BRepSolid) -> Option<(usize, Vec<usize>)> {
     let a = &source.topology;
     let b = &result.topology;
-    if !(a.rounded_box || a.rounded_bore.is_some())
+    if !(a.rounded_box || a.rounded_bore.is_some() || plain_box(source))
         || b.faces.len() != a.faces.len() + 1
         || b.solids.len() != 1
         || !b.solids[result.solid_id].void_shells.is_empty()
@@ -100,11 +179,21 @@ pub(crate) fn rebind(source: &BRepSolid, result: &BRepSolid) -> Option<(usize, V
         return None;
     }
 
+    let mut prior: Vec<&CylinderSurface> = Vec::new();
     for tool in &tools {
         let cylinder = result.geometry.surfaces[tool.surface_index]
             .as_any()
             .downcast_ref::<CylinderSurface>()?;
         let axis = *cylinder.axis.as_ref();
+        // A topologically paired ring need not be disjoint in space.
+        // Never grant independent material motion to intersecting tools.
+        for other in &prior {
+            let separation = (other.center - cylinder.center).cross(axis).norm();
+            if separation <= other.radius + cylinder.radius {
+                return None;
+            }
+        }
+        prior.push(cylinder);
         let mut count = 0;
         for &(plane, rings) in &caps {
             if axis.cross(*plane.normal_dir.as_ref()).norm() > 1e-10 {

@@ -167,3 +167,37 @@ fn a_short_internal_cutter_does_not_reach_the_tangent_generators() {
     assert!(event.is_none());
     assert_eq!(body.as_brep().unwrap().topology.faces.len(), 29);
 }
+
+#[test]
+fn a_reversed_tool_meeting_either_through_bore_is_uncertified() {
+    use vcad_kernel::{BooleanError, BooleanOp};
+    use vcad_kernel_booleans::SsiError;
+    use vcad_kernel_geom::SurfaceKind;
+    let tool = Solid::cylinder(1., 10., 48);
+    let block = Solid::cube(15., 10., 8.);
+    let first = block.difference(&tool.translate(4., 5., -1.));
+    let pair = first.difference(&tool.translate(11., 5., -1.));
+    let place = |s: Solid| s.rotate(19., 7., -21.).translate(8., -7., 4.);
+    let stock = place(pair);
+    let cutter = |x| {
+        place(
+            Solid::cylinder(0.75, 10., 48)
+                .rotate(180., 0., 0.)
+                .translate(x, 5., 9.),
+        )
+    };
+    for x in [5.75, 9.2501] {
+        assert!(matches!(
+            stock.try_boolean_reported_exact(&cutter(x), BooleanOp::Difference),
+            Err(BooleanError::Ssi(SsiError::Uncertified {
+                a: SurfaceKind::Cylinder,
+                b: SurfaceKind::Cylinder,
+            }))
+        ));
+    }
+    let (clear, event) = stock
+        .try_boolean_reported_exact(&cutter(7.5), BooleanOp::Difference)
+        .unwrap();
+    assert!(event.is_none());
+    assert_eq!(clear.as_brep().unwrap().topology.faces.len(), 9);
+}

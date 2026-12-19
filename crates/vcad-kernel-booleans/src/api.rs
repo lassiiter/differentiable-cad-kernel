@@ -443,6 +443,18 @@ fn boolean_op_reported_untimed(
         return Ok((result, report));
     }
 
+    if op == BooleanOp::Difference
+        && matches!(ssi_mode, SsiMode::Exact)
+        && crate::rounded_bore::meets_parallel_bore(solid_a, solid_b)
+    {
+        use vcad_kernel_geom::SurfaceKind;
+        return Err(SsiError::Uncertified {
+            a: SurfaceKind::Cylinder,
+            b: SurfaceKind::Cylinder,
+        }
+        .into());
+    }
+
     if let Some(s) = crate::prism::transverse_cut(solid_a, solid_b, op)
         .or_else(|| crate::torus_clip::apply(solid_a, solid_b, op))
         .or_else(|| crate::roof::through_cut(solid_a, solid_b, op))

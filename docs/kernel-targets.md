@@ -622,6 +622,20 @@ side at radius plus half the original gap. Draw Rx and Rz in
 [−45, 45] degrees. Shuffle indices 0 through 5 starting in
 ascending order. Use uniform draws. The same gates apply.
 
+### Stability near tangent base diagonals
+
+The first divider candidate switched base diagonals on edits of
+six-bore stocks 3 and 6 from seed 285107. Preserve every prior
+geometry and derivative gate, including both resolutions of all
+56 development programs and the entire 16-program reserved set.
+Check the two reduced four-bore programs on both sides of the
+switch. Require unchanged layout for all signed edits. Report any
+other failures separately. Do not weaken the scale-relative
+rounding guard. Repeat the same independent generator with seed
+681229 after committing a base repair. Keep the shared array gates
+above on all 16 confirmation programs and the existing well-spaced
+histories. Track any changes in cost, orientation or mesh quality.
+
 ### Polygon extrusion and cap closure
 
 Use the [24 development programs](results/polygon-extrusion-baseline.md)

@@ -38,3 +38,34 @@ def test_independent_dividers_on_one_grid_line(axis, segments):
         x[i] = .751
         with pytest.raises(dc.CadBuildError, match="uncertified"):
             base.evaluate_frozen_f64_bytes(x)
+
+
+@pytest.mark.parametrize("segments", [24, 48])
+@pytest.mark.parametrize("tools", [
+    [(5.198023525764038, 8.333333333333334, 0.76469263125642),
+     (5.1287658526692, 1.6666666666666667, 0.7083414319821306),
+     (6.89528442258176, 5.0, 0.7674123533255085),
+     (6.847762421176171, 8.333333333333334, 0.6850462641557125)],
+    [(5.251462288692048, 5.0, 0.7758681846103779),
+     (5.299058361706831, 8.333333333333334, 0.692769040298283),
+     (6.758826222452775, 1.6666666666666667, 0.7500904896939187),
+     (6.68446916960953, 8.333333333333334, 0.6926217676044165)],
+])
+def test_near_tangent_base_diagonal(tools, segments):
+    # Single moving center. The long base diagonal nearly grazes
+    # a rim in the first stock and runs to a corner in the second.
+    model = dc.Model()
+    part = model.bicubic_block(12., 10., 8., [1., -.5, 1.8, -1.2])
+    for i, (x, y, radius) in enumerate(tools):
+        if i == 0:
+            x = model.param("x", x)
+        part = part.difference(model.cylinder(radius, 30.).translate(x, y, -5.))
+    p = model.compile(part)
+    x = tools[0][0]
+    base = p.capture([x], circle_segments=segments)
+    for h in (5e-6, -5e-6, 1e-6, -1e-6):
+        trial = p.capture([x+h], circle_segments=segments, expected_signature=base.signature)
+        assert base.same_mesh_layout(trial)
+        np.testing.assert_allclose(np.frombuffer(base.evaluate_frozen_f64_bytes([x+h]), np.float64),
+                                   np.frombuffer(trial.vertices_f64_bytes(), np.float64),
+                                   atol=1e-7, rtol=0.)

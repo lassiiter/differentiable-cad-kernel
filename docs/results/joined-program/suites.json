@@ -1,0 +1,51 @@
+{
+  "kernel": "9b5056f14d92283ebe76f4038755e20cc460c271",
+  "baseline": "cae94a071e22cbad0b1bc494b3b5c513b12f9601",
+  "extension": "python/dcad/_dcad.abi3.so",
+  "sha256": "15d52cef9f19e31d557e762e4cd3f30f362bcf91b911751e762536964cdd8515",
+  "example_sha256": "5d569b4c82aa47de78a570c615b451c6c7e078cb5cb3bb0803789643d493dad8",
+  "guards_sha256": "9b81d35fac712f905ea75f59f5c543c201b709ec6c1cad4a200920bc92485300",
+  "timing_baseline": {
+    "revision": "eb39d0848039b75e6de91c111328bbe0dc5264b1",
+    "sha256": "6ecafe8dca559f99b939ebe52baa735eeb8239af8bb8875d32e7438c47dbdf8e"
+  },
+  "series": {
+    "program": {
+      "rows": 232,
+      "sha256": "5b0c3deb499cd02b7b90e29148706c8626a3d9e86a9781db94bfb6ddc28835a6"
+    },
+    "time": {
+      "rows": 8,
+      "sha256": "de3b7e5d6395b9aae8edb97ac33abf87738e1ddcb59ea932a2f1da7b30108cce"
+    },
+    "repeat": {
+      "rows": 8,
+      "sha256": "6e5c9cb128e0d3e3d73e097e8be8a7f9d74d5f43e3ce097186f9b71b17a6289e"
+    },
+    "third": {
+      "rows": 8,
+      "sha256": "f702c17ffdd6c1efdeeb2a0c7b9aa43445dc5cdadbd1a3947739bdf98d8818da"
+    }
+  },
+  "rust": {
+    "passed": 1165,
+    "failed": 0,
+    "ignored": 4,
+    "ignored_names": [
+      "tests::diag_porkchop_boundary_edges",
+      "tests::diag_porkchop_fillet_trace",
+      "occt_void_reference_files",
+      "flywheel_hits_target_inertia_with_less_mass"
+    ]
+  },
+  "python": [
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required",
+    "368 passed, 5 skipped in 55.46s"
+  ],
+  "focused": "39 passed in 6.99s",
+  "feature": "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 30 filtered out; finished in 0.12s"
+}

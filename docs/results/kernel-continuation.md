@@ -3,34 +3,34 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.54 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.55 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 54](joined-capture.md), study kernel `eb39d084`,
-baseline `bea7a92a`. An immutable capture now owns the accepted
-analytic shell and supports backward and STEP after its parent
-is dropped. All 13,688 forward fields matched the borrowed
-implementation. All 232 edited STEP imports passed. One height
-span only. The public exact refusal, 116 coarse slope misses
-and ordinary near-contact disagreement remain. See [commands](joined-capture.md#reproduction)
-and [manifest](joined-capture/suites.json). Run
-`python scripts/check_joined_capture.py docs/results/joined-capture --compare-prior`.
+[Round 55](joined-program.md), study code `9b5056f1`, baseline
+`cae94a07`. The opt-in Rust binding accepts the actual dcad
+graphs, rechecks edge selection and propagates expression
+duals. All 10,904 parameter fields matched. All 232 edited
+STEP imports passed. See [commands](joined-program.md#reproduction)
+and [manifest](joined-program/suites.json). Run
+`python scripts/check_joined_program.py docs/results/joined-program --compare-prior`.
+One axial span only. The ordinary public refusal, 116 coarse
+slope misses and near-contact conditioning remain.
 
 ## Next milestone
 
-1. [Bind the dcad program](../kernel-targets.md#binding-joined-openings-to-the-dcad-program)
-   to the [owned kernel handle](../../crates/vcad-kernel/src/joined_replay/capture.rs).
-   Inspect the actual serialized drilling fixtures. Check the
-   complete operation graph and propagate expression duals.
-   Keep one height span explicit and preserve program identity
-   through edits. Test unsupported near matches before admission.
-2. Then integrate with PyTorch and the solver. Test repeated
-   edits, rollback and STEP before public admission. Keep
-   364877 unused until the committed integrated candidate.
+1. [Connect the opt-in handle to PyTorch](../kernel-targets.md#joined-openings-through-pytorch).
+   Inspect [the byte interface](../../crates/dcad-py/src/lib.rs)
+   and [autograd capture](../../python/dcad/autograd.py).
+   Verify f64 buffers, split normal indexing, metadata and
+   reuse. Preserve default behavior. Rebuild and verify both
+   extensions and restore the default after tests.
+2. Integrate the solver after the capture contract passes.
+   Check repeated edits, rollback and accepted STEP. Reserve
+   364877 until the committed integrated candidate.
 3. Track explicit material correspondence for more general
    surfaces and Boolean features. The line prism flag relies
    on intact plane order and origin motion. Do not infer it
@@ -52,6 +52,9 @@ and [manifest](joined-capture/suites.json). Run
 
 ## Earlier results
 
+- [Round 54](joined-capture.md), kernel `eb39d084`, verified
+  immutable trial handles, 13,688 native fields and 232 STEP
+  imports after dropping the parent.
 - [Round 53](joined-stock.md), kernel `c35df062`, passed
   3,480 native stock directions and 1,740 fine volume slopes
   on the borrowed mesh.

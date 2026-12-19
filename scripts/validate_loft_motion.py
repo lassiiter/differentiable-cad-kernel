@@ -71,33 +71,14 @@ def exchange(p, params, path):
                 bounds_mm=float(np.max(np.abs(np.array(box.Get())-expected))))
 
 
-def check(row, path):
-    x = row["x"]
-    p = program(x, row["clockwise"])
-    step = row["edited_step"] = exchange(p, x, path)
-    t = p.initial_theta(dtype=torch.float64, requires_grad=True)
-
-    def sample(u, probe=1e-6):
-        v, f, n, _, _, meta = p.forward_with_normals(
-            u, circle_segments=32, mesh_dtype=torch.float64, retain_handle=True, probe_h=probe)
-        return v, f, n, meta
-
-    expected, target = reference(x)
-    row["volume"] = []
-    for probe in (1e-4, 1e-8, 1e-6):
-        v, f, n, meta = sample(t, probe)
-        a, b, c = v[f.long()].unbind(1)
-        vol = (a*torch.cross(b, c, dim=1)).sum()/6
-        g, = torch.autograd.grad(vol, t, retain_graph=True)
-        row["volume"].append(dict(probe=probe, value_abs=abs(vol.item()-expected),
-                                  grad_abs=max_abs(g-t.new_tensor(target))))
-
+def motion_errors(sample, t, v, f, n, meta):
+    """Compare velocity and both pullbacks with fresh and frozen probes."""
     handle = meta.handle
     rng = torch.Generator().manual_seed(217)
     w, z = [torch.randn(u.shape, dtype=u.dtype, generator=rng)/len(u) for u in (v, n)]
     gv, = torch.autograd.grad((v*w).sum(), t, retain_graph=True)
     gn, = torch.autograd.grad((n*z).sum(), t)
-    row["differences"] = []
+    differences = []
     for delta in (1e-5, 5e-6):
         errors = np.zeros(7)
         for i, d in enumerate(torch.eye(len(t), dtype=t.dtype)):
@@ -119,10 +100,35 @@ def check(row, path):
                 max_abs(velocity-dv), max_abs(fv-dv), max_abs(fn-dn),
                 max_abs(gv[i]-(w*dv).sum()), max_abs(gn[i]-(z*dn).sum()),
                 max_abs(gv[i]-(w*fv).sum()), max_abs(gn[i]-(z*fn).sum())])
-        row["differences"].append(dict(delta=delta, velocity=errors[0], frozen_position=errors[1],
+        differences.append(dict(delta=delta, velocity=errors[0], frozen_position=errors[1],
                                        frozen_normal=errors[2], reverse_position=errors[3],
                                        reverse_normal=errors[4], reverse_frozen_position=errors[5],
                                        reverse_frozen_normal=errors[6]))
+    return differences
+
+
+def check(row, path):
+    x = row["x"]
+    p = program(x, row["clockwise"])
+    step = row["edited_step"] = exchange(p, x, path)
+    t = p.initial_theta(dtype=torch.float64, requires_grad=True)
+
+    def sample(u, probe=1e-6):
+        v, f, n, _, _, meta = p.forward_with_normals(
+            u, circle_segments=32, mesh_dtype=torch.float64, retain_handle=True, probe_h=probe)
+        return v, f, n, meta
+
+    expected, target = reference(x)
+    row["volume"] = []
+    for probe in (1e-4, 1e-8, 1e-6):
+        v, f, n, meta = sample(t, probe)
+        a, b, c = v[f.long()].unbind(1)
+        vol = (a*torch.cross(b, c, dim=1)).sum()/6
+        g, = torch.autograd.grad(vol, t, retain_graph=True)
+        row["volume"].append(dict(probe=probe, value_abs=abs(vol.item()-expected),
+                                  grad_abs=max_abs(g-t.new_tensor(target))))
+
+    row["differences"] = motion_errors(sample, t, v, f, n, meta)
     return bool(step["valid"] and step["solids"] == 1 and step["volume_rel"] < 1e-6
                 and step["bounds_mm"] < 1e-6
                 and all(max(s["value_abs"], s["grad_abs"]) < 1e-6 for s in row["volume"])

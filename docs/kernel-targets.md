@@ -71,3 +71,20 @@ fresh central differences within 1e-6 at steps 1e-5 and 5e-6. After edits
 require one valid STEP solid, bounds within 1e-6 mm and relative volume
 error below 1e-6. Compare first and warm timings across three processes for
 1, 8, 32 and 128 active coefficients. Investigate median regressions ≥10%.
+
+### Bicubic block evaluation protocol
+
+Use six development blocks and 16 reserved cases from seed 317293.
+Test dimensions of 3–30 mm, four offsets from −70% to +100% of boundary
+height and Y rotations within ±65° on reserved inputs. Require five planes
+and one spline, closed oriented meshes at 24 and 48 segments, roof
+positions and split normals within 1e-8 of the Bernstein formula, mesh
+volume and dimension derivatives within 1% and absolute pose derivative
+below 1e-6. All four offset gradients must approach XY/16 under refinement
+and reach 1% at 48. Require zero numerical probes for smooth construction.
+At 24 compare all eight parameter directions to fresh and frozen central
+differences within 1e-6 at 1e-5 and 5e-6. Reimport original and edited
+STEP through OCCT with the bicubic volume and centroid gates. Reject
+nonpositive control heights. Measure first and five warm calls in three
+processes at both resolutions for construction with STEP, capture, replay,
+one velocity and the combined pullback.

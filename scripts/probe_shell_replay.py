@@ -59,6 +59,13 @@ def check(row):
             edit.update(frozen=valid(measure(q, f, r, a)), frozen_mm=float((q[idx]-ref).abs().max()),
                         position_mm=float((z-q).abs().max()), normal=float((h-r).abs().max()))
             edit["same_mesh_layout"] = meta.handle.same_mesh_layout(other.handle)
+            if not edit["faces"] and f.shape == g.shape:
+                owners = np.frombuffer(meta.handle.triangle_faces_u32_bytes(), np.uint32)
+                changed = np.unique(owners[(g != f).any(dim=1).numpy()])
+                mask = np.isin(owners, changed)
+                edit.update(changed_faces=changed.tolist(), before=f[mask].tolist(), after=g[mask].tolist(),
+                            same_owners=meta.handle.triangle_faces_u32_bytes()
+                            == other.handle.triangle_faces_u32_bytes())
             edit["ok"] = (edit["same_mesh_layout"]
                           and all(edit[k] for k in ("signature", "faces", "corners", "fresh", "frozen"))
                           and max(edit[k] for k in ("fresh_mm", "frozen_mm", "position_mm", "normal")) < 1e-7)

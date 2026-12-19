@@ -286,3 +286,36 @@ fn holes_can_be_cut_through_an_open_shell_wall() {
         cut.volume()
     );
 }
+
+#[test]
+fn normal_alone_needs_one_oriented_plane() {
+    let cube = Solid::cube(90., 70., 25.);
+    let up = Vec3::new(0., 0., 1.);
+    let p = Point3::new(45., 35., 25.);
+    let id = cube.resolve_face(None, Some(p), None).unwrap();
+    for scale in [1e-300, 1., 1e300] {
+        assert_eq!(cube.resolve_face(None, None, Some(up * scale)).unwrap(), id);
+    }
+    assert_ne!(cube.resolve_face(None, None, Some(-up)).unwrap(), id);
+    for n in [
+        Vec3::new(0., 0., 0.),
+        Vec3::new(0., 0., f64::INFINITY),
+        Vec3::new(0., f64::NAN, 1.),
+        Vec3::new(2e-8, 0., 1.),
+    ] {
+        assert!(cube.resolve_face(None, None, Some(n)).is_err());
+    }
+    let missing = Some("cube:missing");
+    assert!(cube.resolve_face(missing, None, Some(up)).is_err());
+    assert_eq!(cube.resolve_face(missing, Some(p), Some(up)).unwrap(), id);
+    let cylinder = Solid::cylinder(2., 4., 32);
+    assert!(cylinder.resolve_face(None, None, Some(up)).is_ok());
+    assert!(cylinder
+        .resolve_face(None, None, Some(Vec3::new(1., 0., 0.)))
+        .is_err());
+    // The floor and outer top face of a closed shell both point up.
+    let hollow = cube.shell(2.).unwrap();
+    let err = hollow.resolve_face(None, None, Some(up)).unwrap_err();
+    assert!(err.to_string().contains("ambiguous"));
+    assert!(hollow.resolve_face(None, Some(p), Some(up)).is_ok());
+}

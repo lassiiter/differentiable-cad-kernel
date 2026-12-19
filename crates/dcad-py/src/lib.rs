@@ -329,6 +329,24 @@ impl PyCapture {
         ))
     }
 
+    /// Recompute seeding counts over all parameters. Requires retained geometry.
+    #[pyo3(signature = (probe_h=1e-6))]
+    fn analytical_seeding_stats(
+        &self,
+        py: Python<'_>,
+        probe_h: f64,
+    ) -> PyResult<std::collections::BTreeMap<&'static str, usize>> {
+        let stats = py
+            .allow_threads(|| self.inner.analytical_seeding_stats(probe_h))
+            .map_err(core_err_to_py)?;
+        Ok(std::collections::BTreeMap::from([
+            ("analytical_steps", stats.analytical_steps),
+            ("boolean_provenance_steps", stats.boolean_provenance_steps),
+            ("local_probe_steps", stats.local_probe_steps),
+            ("full_fallback_params", stats.full_fallback_params),
+        ]))
+    }
+
     /// Forward-mode vertex velocities `dx/dtheta_k` as flat little-endian f64 bytes `(N, 3)`.
     #[pyo3(signature = (param_idx, probe_h=1e-6))]
     fn forward_velocities_bytes<'py>(

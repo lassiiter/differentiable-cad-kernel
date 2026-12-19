@@ -345,7 +345,7 @@ pub(super) fn rings(
 pub(super) fn cap(outer: &[(f64, f64)], holes: &[Vec<(f64, f64)>]) -> Option<Vec<[u32; 3]>> {
     let [hole] = holes else { return None };
     let m = hole.len();
-    if outer.len() != 4 || m < 12 {
+    if outer.len() != 4 || (m != 4 && m < 12) {
         return None;
     }
     let point = |(x, y)| Point2::new(x, y);
@@ -378,6 +378,18 @@ pub(super) fn cap(outer: &[(f64, f64)], holes: &[Vec<(f64, f64)>]) -> Option<Vec
                 *index = j;
             }
         }
+        if m == 4 {
+            // On a parallel-sided frame both ends of the inner edge
+            // support the outer side. Always start at the clockwise
+            // edge's first vertex, including across the loop seam.
+            let near = |j| (det(a, b, rim(j)) - best).abs() <= eps;
+            if !near(*index + 1) {
+                if !near(*index + m - 1) {
+                    return None;
+                }
+                *index = (*index + m - 1) % m;
+            }
+        }
     }
     let mut tris = Vec::with_capacity(m + 4);
     let idx = |i: usize| (4 + i % m) as u32;
@@ -399,6 +411,35 @@ pub(super) fn cap(outer: &[(f64, f64)], holes: &[Vec<(f64, f64)>]) -> Option<Vec
 mod tests {
     use super::cap;
     use std::f64::consts::TAU;
+
+    #[test]
+    fn frame_support_handles_every_seam_and_small_projection_errors() {
+        let outer = [(0., 0.), (12., 0.), (12., 10.), (0., 10.)];
+        let mut inner = vec![(1., 1.), (1., 9.), (11., 9.), (11., 1.)];
+        for _ in 0..4 {
+            inner.rotate_left(1);
+            let tris = cap(&outer, std::slice::from_ref(&inner)).unwrap();
+            assert_eq!(tris.len(), 8);
+            let points = |i: u32| outer.iter().chain(&inner).nth(i as usize).unwrap();
+            let mut area = 0.;
+            for &[i, j, k] in &tris {
+                let (&(x, y), &(u, v), &(a, b)) = (points(i), points(j), points(k));
+                let twice = (u - x) * (b - y) - (v - y) * (a - x);
+                assert!(twice > 0.);
+                area += twice / 2.;
+            }
+            assert_eq!(area, 40.);
+            for dx in [-1e-14, 1e-14] {
+                let mut perturbed = inner.clone();
+                perturbed[0].0 += dx;
+                assert_eq!(cap(&outer, &[perturbed]).unwrap(), tris);
+            }
+        }
+        inner[0].0 = 0.;
+        assert!(cap(&outer, &[inner.clone()]).is_none());
+        inner[0].0 = 1.5;
+        assert!(cap(&outer, &[inner]).is_none());
+    }
 
     #[test]
     fn cap_support_survives_near_corner_radius_and_translation() {

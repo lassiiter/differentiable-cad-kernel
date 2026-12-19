@@ -218,7 +218,8 @@ pub struct FaceRef {
     pub name: Option<String>,
     /// A point on (or near) the face.
     pub point: Option<Point3>,
-    /// The face's outward normal near `point`, to disambiguate.
+    /// Outward direction near `point`, or a unique planar face's
+    /// outward direction when used alone.
     pub normal: Option<Vec3>,
 }
 
@@ -1622,7 +1623,9 @@ impl Solid {
     /// A persistent `name` (`n1:top`, see [`Solid::names`]) wins when the
     /// solid carries names and it resolves to exactly one face. Otherwise
     /// the geometric hint decides: the face nearest `point` whose outward
-    /// normal there agrees with `normal` (when given). Fail-closed — no
+    /// normal there agrees with `normal` (when given). A normal alone
+    /// selects a unique planar face within 1e-8 of its unit direction.
+    /// A stale name still requires a point for fallback. Fail-closed — no
     /// usable reference, no face within reach, or a tie between two faces
     /// is an error, never a guess.
     pub fn resolve_face(
@@ -1648,12 +1651,35 @@ impl Solid {
                 },
             }
         }
-        let Some(p) = point else {
-            return err(
-                name_failure.unwrap_or_else(|| "empty face reference (no name or point)".into())
-            );
+        if point.is_none() {
+            if let Some(message) = name_failure {
+                return err(message);
+            }
+        }
+        let want = if let Some(n) = normal {
+            // Scale before normalization so even extreme vector lengths work.
+            let scale = n.x.abs().max(n.y.abs()).max(n.z.abs());
+            if scale == 0. || ![n.x, n.y, n.z].iter().all(|x| x.is_finite()) {
+                return err("face normal must be finite and nonzero".into());
+            }
+            Some(Vec3::new(n.x / scale, n.y / scale, n.z / scale).normalize())
+        } else {
+            None
         };
-        let want = normal.filter(|n| n.norm() > 1e-12).map(|n| n.normalize());
+        let Some(p) = point else {
+            let Some(w) = want else {
+                return err("empty face reference (no name, point or normal)".into());
+            };
+            let mut matches = brep.topology.solid_faces(brep.solid_id).filter(|&id| {
+                self.face_plane(id)
+                    .is_some_and(|(_, n)| (n - w).norm() <= 1e-8)
+            });
+            return match (matches.next(), matches.next()) {
+                (Some(id), None) => Ok(id),
+                (None, _) => err("no planar face has that outward normal".into()),
+                _ => err("ambiguous face normal: supply a point or persistent name".into()),
+            };
+        };
         let params = vcad_kernel_tessellate::TessellationParams::from_segments(32);
         let mut best: Vec<(f64, vcad_kernel_topo::FaceId)> = Vec::new();
         for (fid, _, m) in vcad_kernel_tessellate::tessellate_brep_by_face(brep, &params) {

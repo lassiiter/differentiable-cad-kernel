@@ -81,16 +81,24 @@ def check(row, path):
     row.update(expected_mm3=float(expected), expected_gradient=grad.tolist())
     t = p.initial_theta(dtype=torch.float64, requires_grad=True)
 
+    base = None
+
     def sample(u):
+        nonlocal base
         v, f, n, a, _, meta = p.forward_with_normals(
             u, circle_segments=24, mesh_dtype=u.dtype, retain_handle=True)
         if u is t:
+            base = meta.handle
+            if hasattr(base, "analytical_seeding_stats"):
+                row["seeding"] = base.analytical_seeding_stats()
             row["mesh"] = measure(v.detach(), f, n.detach(), a)
             i, j, k = v[f.long()].unbind(1)
             vol = (i*torch.cross(j, k, dim=1)).sum()/6
             g, = torch.autograd.grad(vol, t, retain_graph=True)
             row.update(volume_rel=abs(vol.item()/expected-1), gradient=g.tolist(),
                        gradient_rel=float(np.max(np.abs(g.detach().numpy()/grad-1))))
+        elif not base.same_mesh_layout(meta.handle):
+            raise ValueError("changed position indices, normal indices or face ownership")
         return v, f, n, meta
 
     row["differences"] = motion_errors(sample, t, *sample(t))

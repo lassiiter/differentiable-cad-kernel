@@ -154,9 +154,14 @@ class SolidRef:
         """Hollow the solid inward by `thickness` while removing the selected `open_faces`.
 
         Each entry in `open_faces` is a dict containing at least one of:
-        - `"name"`: persistent face name (e.g. `"cube:top"`),
+        - `"name"`: persistent face name (e.g. `"n0:top"` for a cube at node 0),
         - `"point"`: 3-vector on the face (may use `Expr`),
-        - `"normal"`: 3-vector outward face normal (may use `Expr`).
+        - `"normal"`: finite nonzero outward 3-vector (may use `Expr`).
+
+        A resolved name wins. Otherwise a point picks the nearest face,
+        optionally filtered by normal. A normal alone requires exactly one
+        planar face within 1e-8 in unit direction. A stale name needs a
+        point for fallback.
         """
         if not open_faces:
             raise ValueError("shell_open requires at least one open_faces selector")

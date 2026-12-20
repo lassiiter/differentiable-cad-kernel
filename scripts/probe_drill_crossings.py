@@ -4,6 +4,7 @@ import argparse
 import json
 import math
 from pathlib import Path
+import random
 import tempfile
 
 import cadquery as cq
@@ -23,15 +24,35 @@ def fixtures():
             yield distance, order
 
 
-def reference(d):
+def cases(sample=False):
+    if not sample:
+        for d, order in fixtures():
+            yield dict(distance=d, order=order, radii=[1.25, 1.], spins=[19., 19.])
+        return
+    draw = random.Random(762164).uniform
+    for two in (True, False):
+        for _ in range(6):
+            a, b = draw(1.15, 1.45), draw(.8, 1.1)
+            d = draw(.01, a-b-.01) if two else draw(a-b+.01, a+b-.01)
+            spins = [draw(5., 85.), draw(5., 85.)]
+            for order in ([0, 1], [1, 0]):
+                yield dict(distance=d, order=order, radii=[a, b], spins=spins)
+
+
+def seams(row):
+    a, b = row["radii"]
+    return 0 if a-b < row["distance"] < a+b else 2
+
+
+def reference(d, r0=1.25, r1=1.):
     # In each horizontal section the overlap is a rectangle, fully
-    # inside R=5 since the half diagonal is <= hypot(1.25, 1).
-    lo, hi = max(-1.25, d-1.), min(1.25, d+1.)
+    # inside R=5 since the half diagonal is <= hypot(r0, r1).
+    lo, hi = max(-r0, d-r1), min(r0, d+r1)
     def section(z):
-        return 4*math.sqrt(max(0., 1.25**2-z*z)*max(0., 1.-(z-d)**2))
+        return 4*math.sqrt(max(0., r0**2-z*z)*max(0., r1**2-(z-d)**2))
     common, error = quad(section, lo, hi, epsabs=1e-11, epsrel=1e-12) if lo < hi else (0., 0.)
-    a, ea = exact(0., 1.25)
-    b, eb = exact(0., 1.)
+    a, ea = exact(0., r0)
+    b, eb = exact(0., r1)
     return dict(volume=a+b-400*math.pi+common, overlap=common, error=ea+eb+error)
 
 
@@ -39,12 +60,12 @@ def run(row, path):
     m = dc.Model()
     stock = m.cylinder(5., 16., segments=48)
     other = cq.Solid.makeCylinder(5., 16.)
-    goal = row["target"] = reference(row["distance"])
+    goal = row["target"] = reference(row["distance"], *row["radii"])
     for i in row["order"]:
-        r = (1.25, 1.)[i]
+        r = row["radii"][i]
         z = 8.+(i-.5)*row["distance"]
         radius = m.param("radius"+str(i), r)
-        tool = m.cylinder(radius, 14., segments=48).translate(0., 0., -7.).rotate(0., 90., 19.)
+        tool = m.cylinder(radius, 14., segments=48).translate(0., 0., -7.).rotate(0., 90., row["spins"][i])
         stock = stock-tool.translate(0., 0., z).rotate(0., 0., 90.*i)
         other = other.cut(cq.Solid.makeCylinder(r, 14., (0., -7., z) if i else (-7., 0., z),
                                                 (0., 1., 0.) if i else (1., 0., 0.)))
@@ -67,8 +88,7 @@ def run(row, path):
                 out["native"] = analytical(out["seeding"])
                 path.write_bytes(meta.handle.export_step_bytes())
             # The number of seams can change at an intersection.
-            if row["distance"] > 2.25:
-                out["shared"] = topology(path.read_bytes(), 2)
+            out["shared"] = topology(path.read_bytes(), seams(row))
             shape, = cq.importers.importStep(str(path)).vals()
             out["step"] = measure(shape, goal["volume"])
         except dc.DcadError as exc:
@@ -80,16 +100,16 @@ def run(row, path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
+    parser.add_argument("--sample", action="store_true")
     args = parser.parse_args()
     data = dict(**header(), cadquery=cq.__version__, rows=[])
     with tempfile.TemporaryDirectory() as folder:
-        for d, order in fixtures():
-            row = dict(distance=d, order=order)
+        for row in cases(args.sample):
             try:
                 run(row, Path(folder)/"part.step")
             except Exception as exc:
                 row["error"] = repr(exc)[:400]
             data["rows"].append(row)
-            print(d, order, row.get("occt", {}).get("ok"), row.get("48", {}).get("step", {}).get("ok"),
+            print(row["distance"], row["order"], row.get("occt", {}).get("ok"), row.get("48", {}).get("step", {}).get("ok"),
                   row.get("error", ""), flush=True)
             args.output.write_text(json.dumps(data, allow_nan=False, separators=(",", ":"))+"\n")

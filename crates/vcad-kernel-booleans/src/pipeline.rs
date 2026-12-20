@@ -2,6 +2,7 @@
 
 mod transverse;
 mod bands;
+mod crossing;
 
 use std::collections::HashMap;
 
@@ -1487,6 +1488,7 @@ pub(crate) fn brep_boolean(
         }
         _ => None,
     };
+    let crossing = crossing::classify(solid_a, solid_b, op);
     let walls = cut.as_ref().map(transverse::Drill::pair);
     let shallow = cut.as_ref().is_some_and(|c| c.shallow.is_some());
     let floor = cut.as_ref().and_then(|c| c.floor);
@@ -1572,6 +1574,9 @@ pub(crate) fn brep_boolean(
             // Each end either clears the overlap or is a strictly
             // interior disk. Extended cap planes can introduce false
             // splits even though no finite cap intersects a wall.
+            if crossing.as_ref().is_some_and(|c| c.single() && c.faces == (face_a, face_b)) {
+                return Ok(None);
+            }
             if walls.is_some_and(|pair| pair != (face_a, face_b)) {
                 return Ok(None);
             }
@@ -2604,6 +2609,12 @@ pub(crate) fn brep_boolean(
     // tangency stops one side's rim where the other continues). The
     // classification stage ray-casts against these post-split meshes, and
     // rays escaping through pre-repair cracks misclassify whole faces.
+    if let Some(c) = crossing.as_ref().filter(|c| c.single()) {
+        let surface = solid_a.topology.faces[c.faces.0].surface_index;
+        if c.split(&mut a, surface).is_none() {
+            return Err(ssi::SsiError::Uncertified {a: SurfaceKind::Cylinder,b:SurfaceKind::Cylinder}.into());
+        }
+    }
     crate::repair::repair_topology_fine(&mut a.topology, 1e-6);
     debug_bool!("\n--- Stage 2.5: After splits applied to A ---");
     debug_bool!("A now has {} faces", a.topology.faces.len());
@@ -2616,6 +2627,12 @@ pub(crate) fn brep_boolean(
         &a,
         &mut sphere_split_unsound,
     );
+    if let Some(c) = crossing.as_ref().filter(|c| c.single()) {
+        let surface = solid_b.topology.faces[c.faces.1].surface_index;
+        if c.split(&mut b, surface).is_none() {
+            return Err(ssi::SsiError::Uncertified {a: SurfaceKind::Cylinder,b:SurfaceKind::Cylinder}.into());
+        }
+    }
     crate::repair::repair_topology_fine(&mut b.topology, 1e-6);
 
     for (fid, cuts) in outlines_a {
@@ -2878,6 +2895,11 @@ pub(crate) fn brep_boolean(
         },
     );
 
+    if let Some(c) = crossing {
+        if c.verify(&mut result).is_none() && c.single() {
+            return Err(ssi::SsiError::Uncertified {a: SurfaceKind::Cylinder,b:SurfaceKind::Cylinder}.into());
+        }
+    }
     if let Some(samples) = drill {
         result.topology.transverse_drill = transverse::verify(&result, &samples, floor);
         result.topology.shallow_drill = shallow && result.topology.transverse_drill.is_some();

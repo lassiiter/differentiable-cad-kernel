@@ -761,6 +761,7 @@ pub(crate) enum RowSource {
         direction: Vec3,
     },
     /// Coordinate of a material point at a nearly straight sketch corner.
+    Crossing(crate::crossing::Station),
     Prism { point: crate::prism::Station, direction: Vec3 },
     /// A zero of the weighted sum of two plane equations.
     Station { terms: [(usize, f64); 2] },
@@ -913,9 +914,31 @@ fn transverse_row(
     seeding: &ParamSeeding,
     x: &Point3,
 ) -> Option<(RowSource, ConstraintRow)> {
-    let [stock, drill] = brep.topology.drill_pairs().find(|[a, b]| {
+    let mutual = brep.topology.crossing_drills();
+    let [mut stock, mut drill] = brep.topology.drill_pairs().chain(mutual).find(|[a, b]| {
         incident.len() == 2 && incident.contains(a) && incident.contains(b)
     })?;
+    let mut turning = false;
+    if mutual == Some([stock, drill]) {
+        let cylinder = |i: usize| brep.geometry.surfaces[i].as_any()
+            .downcast_ref::<vcad_kernel_geom::CylinderSurface>();
+        if let Some(path) = vcad_kernel_geom::CrossingLoop::new(cylinder(stock)?, cylinder(drill)?) {
+            let fraction = path.angle(*x).sin().powi(2);
+            if fraction > 1e-12 && fraction < 1. - 1e-12 {
+                let station = crate::crossing::Station { walls: [stock, drill], fraction };
+                return Some((RowSource::Crossing(station), ConstraintRow {
+                    gradient: station.normal(brep),
+                    rhs: station.rate(brep, x, seeding),
+                }));
+            }
+            // At either end of the height range the height constraint
+            // is redundant. Follow the extremal generator instead.
+            turning = true;
+            if fraction > 0.5 {
+                std::mem::swap(&mut stock, &mut drill);
+            }
+        }
+    }
     let surface = brep.geometry.surfaces[drill].as_ref();
     let cyl = surface.as_any().downcast_ref::<vcad_kernel_geom::CylinderSurface>()?;
     let (seam, arm) = cylinder_phase(surface, x)?;
@@ -923,7 +946,7 @@ fn transverse_row(
     let offset = axis * (*x - cyl.center).dot(axis);
     let tangent = arm.normalize();
     let arm = axis * arm.norm();
-    let spin = if seam == 1 {
+    let spin = if !turning && seam == 1 {
         MeridianSpin::Blend { planes: [drill; 2], fraction: 0., arm }
     } else {
         let barrel = brep.geometry.surfaces[stock].as_any()

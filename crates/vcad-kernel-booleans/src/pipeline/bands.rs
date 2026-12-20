@@ -16,7 +16,7 @@ fn cylinder(body: &BRepSolid, i: usize) -> Option<&CylinderSurface> {
 }
 
 // Identify the two stock caps by their normals, ignoring a blind floor.
-fn caps(body: &BRepSolid, stock: &CylinderSurface) -> Option<[(f64, FaceId); 2]> {
+pub(super) fn caps(body: &BRepSolid, stock: &CylinderSurface) -> Option<[(f64, FaceId); 2]> {
     let z = *stock.axis.as_ref();
     let mut ends = Vec::new();
     for (id, f) in &body.topology.faces {
@@ -123,7 +123,7 @@ pub(super) fn join(
     mode: ssi::SsiMode,
 ) -> Option<BRepSolid> {
     let [wall, _] = a.topology.transverse_drill?;
-    if op != BooleanOp::Difference || a.topology.shallow_drill {
+    if op != BooleanOp::Difference || a.topology.shallow_drill || a.topology.crossing_drills().is_some() {
         return None;
     }
     let stock = cylinder(a, wall)?;

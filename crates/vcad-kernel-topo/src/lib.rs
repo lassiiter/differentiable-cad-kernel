@@ -162,8 +162,8 @@ pub struct Topology {
     /// Stock and tool surfaces of a verified transverse drill. Both
     /// through rims, or one rim and an interior floor, survived sewing.
     pub transverse_drill: Option<[usize; 2]>,
-    /// The other stock band and its own cutter after joining two
-    /// independently verified transverse cuts along a shared circle.
+    /// The next stock chart and cutter. Two intersecting holes share
+    /// a stock chart. Separated cuts have independent charts.
     pub second_drill: Option<[usize; 2]>,
     /// Further independently verified bands, in operation order.
     pub additional_drills: Vec<[usize; 2]>,
@@ -191,6 +191,13 @@ impl Topology {
     /// Verified stock and cutter surface indices in operation order.
     pub fn drill_pairs(&self) -> impl Iterator<Item = [usize; 2]> + '_ {
         self.transverse_drill.into_iter().chain(self.second_drill).chain(self.additional_drills.iter().copied())
+    }
+
+    /// Verified through holes sharing a mutual trim, largest radius first.
+    pub fn crossing_drills(&self) -> Option<[usize; 2]> {
+        let [wall, a] = self.transverse_drill?;
+        let [other, b] = self.second_drill?;
+        (wall == other).then_some([a, b])
     }
 
     /// Whether this surface belongs to a preserved rounded stock frame.

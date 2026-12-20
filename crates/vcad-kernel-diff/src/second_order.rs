@@ -210,6 +210,7 @@ fn acceleration_row(
     let omega = |i| angular(vel.get(i));
     let alpha = |i| angular(acc.get(i));
     let rhs = match source {
+        RowSource::Crossing(station) => station.acceleration(brep, x, xdot, vel, acc),
         RowSource::Prism { point, direction } => direction.dot(point.motion(acc)),
         RowSource::Station { terms } => {
             let mut rhs = 0.;

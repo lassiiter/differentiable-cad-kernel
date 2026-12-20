@@ -396,7 +396,7 @@ fn plane_sphere(plane: &Plane, sphere: &SphereSurface) -> IntersectionCurve {
 /// vertex count and hence result triangle count, so this is not free;
 /// `MAX_BOUNDARY_PROBES` in `classify` is what keeps classification cost
 /// from scaling with it.
-fn ellipse_samples(r: f64) -> usize {
+pub(crate) fn ellipse_samples(r: f64) -> usize {
     // NOTE: must stay in lockstep with split::arc_segments' SAG — SSI
     // polylines and canonical rings share vertices only at equal density.
     const SAG: f64 = 1e-3;

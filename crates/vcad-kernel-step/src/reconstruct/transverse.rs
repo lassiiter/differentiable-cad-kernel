@@ -11,10 +11,15 @@ use vcad_kernel_nurbs::{NurbsCurve, WeightedPoint};
 use vcad_kernel_primitives::BRepSolid;
 use vcad_kernel_topo::FaceId;
 
+enum Path {
+    Two(vcad_kernel_geom::DrillFrame),
+    One(vcad_kernel_geom::CrossingLoop),
+}
+
 pub(super) struct Ring<'a> {
     stock: &'a CylinderSurface,
     drill: &'a CylinderSurface,
-    frame: vcad_kernel_geom::DrillFrame,
+    frame: Path,
 }
 
 pub(super) fn intersection(solid: &BRepSolid, (a, b): (FaceId, FaceId)) -> Option<Ring<'_>> {
@@ -23,9 +28,17 @@ pub(super) fn intersection(solid: &BRepSolid, (a, b): (FaceId, FaceId)) -> Optio
             .as_any()
             .downcast_ref::<CylinderSurface>()
     };
-    let (a, b) = (cylinder(a)?, cylinder(b)?);
-    let (stock, drill) = if a.radius > b.radius { (a, b) } else { (b, a) };
-    let frame = vcad_kernel_geom::DrillFrame::new(stock, drill)?;
+    let (x, y) = (cylinder(a)?, cylinder(b)?);
+    let (stock, drill) = if x.radius > y.radius { (x, y) } else { (y, x) };
+    let frame = vcad_kernel_geom::DrillFrame::new(stock, drill)
+        .map(Path::Two)
+        .or_else(|| {
+            let tools = solid.topology.crossing_drills()?;
+            if ![a,b].iter().all(|id|tools.contains(&solid.topology.faces[*id].surface_index)) {
+                return None;
+            }
+            vcad_kernel_geom::CrossingLoop::new(stock, drill).map(Path::One)
+        })?;
     Some(Ring {
         stock,
         drill,
@@ -62,16 +75,28 @@ fn on_cylinder(points: &[Point3; 6], cylinder: &CylinderSurface) -> bool {
 
 impl Ring<'_> {
     pub(super) fn curve(&self, points: &[Point3]) -> Result<NurbsCurve, StepError> {
-        let sign = (points[0] - self.frame.origin).dot(self.frame.x).signum();
+        let sign = match &self.frame {
+            Path::Two(frame) => (points[0] - frame.origin).dot(frame.x).signum(),
+            Path::One(_) => 1.,
+        };
+        let jet = |t| match &self.frame {
+            Path::Two(frame) => frame.jet(t, sign),
+            Path::One(frame) => frame.jet(t),
+        };
         let angle = |p: Point3| {
-            let d = p - self.drill.center;
-            d.dot(self.frame.y).atan2(d.dot(self.frame.meridian))
+            match &self.frame {
+                Path::One(frame) => frame.angle(p),
+                Path::Two(frame) => {
+                    let d = p - self.drill.center;
+                    d.dot(frame.y).atan2(d.dot(frame.meridian))
+                }
+            }
         };
         let start = angle(points[0]);
         let mut sweep = 0.;
         for &p in points {
             let t = angle(p);
-            if (self.frame.jet(t, sign).0 - p).norm() > 1e-8 {
+            if (jet(t).0 - p).norm() > 1e-8 {
                 return Err(invalid());
             }
         }
@@ -90,13 +115,14 @@ impl Ring<'_> {
             points[0],
             *points.last().unwrap(),
             sweep,
-            |u| self.frame.jet(start + u, sign),
+            |u| jet(start + u),
             |span| {
                 on_cylinder(span, self.stock)
                     && on_cylinder(span, self.drill)
-                    && span
-                        .iter()
-                        .all(|p| (*p - self.frame.origin).dot(self.frame.x) * sign > 0.)
+                    && match &self.frame {
+                        Path::One(_) => true,
+                        Path::Two(frame) => span.iter().all(|p| (*p - frame.origin).dot(frame.x) * sign > 0.),
+                    }
             },
         )
     }

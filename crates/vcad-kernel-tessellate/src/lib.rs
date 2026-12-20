@@ -5041,6 +5041,7 @@ fn cylindrical_face_grid(
             target_segments,
             params.height_segments,
             topo.partial_turn.is_some(),
+            topo.crossing_drills().is_some_and(|pair| pair.contains(&face.surface_index)),
             topo.drill_pairs().find_map(|[stock, tool]| {
                 if face.surface_index != stock {
                     return None;
@@ -5671,6 +5672,7 @@ fn tessellate_ruled_two_chain(
     target_segments: u32,
     height_rows: u32,
     aligned_columns: bool,
+    crossing_wall: bool,
     guide: Option<vcad_kernel_geom::TransverseGuide>,
     shallow: bool,
     graph_bore: bool,
@@ -6147,7 +6149,9 @@ fn tessellate_ruled_two_chain(
         // stock is aligned with the highest and lowest drill samples.
         // Compare interval centers on uniform caps too. Graded caps
         // keep using the reference geometry for this comparison.
-        if aligned_columns || transverse_stock {
+        // The mutual trim can pass a station on the outer opening
+        // at a regular, centered two-ring crossing.
+        if aligned_columns || transverse_stock || crossing_wall {
             midpoint(&chain_a, i, project_a) <= midpoint(&chain_b, j, project_b) + 2.0 * RUN_EPS
         } else {
             // Paired generators have equal longitudes. An edit can
@@ -11421,6 +11425,7 @@ mod tests {
                 false,
                 128,
                 2,
+                false,
                 false,
                 None,
                 false,

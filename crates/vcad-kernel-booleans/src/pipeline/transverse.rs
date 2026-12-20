@@ -31,7 +31,7 @@ pub(super) struct Drill {
 
 // An axial span bounds the entire cylinder only for planar caps
 // perpendicular to the axis. Three faces alone are not sufficient.
-fn cap_interval(brep: &BRepSolid, wall: FaceId, cylinder: &CylinderSurface) -> Option<[f64; 2]> {
+pub(super) fn cap_interval(brep: &BRepSolid, wall: FaceId, cylinder: &CylinderSurface) -> Option<[f64; 2]> {
     let axis = *cylinder.axis.as_ref();
     let mut ends = Vec::with_capacity(2);
     for (id, face) in &brep.topology.faces {

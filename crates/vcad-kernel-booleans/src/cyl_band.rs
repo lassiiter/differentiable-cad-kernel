@@ -2408,6 +2408,29 @@ pub(crate) fn split_patch(
     setback: f64,
     guide: Option<vcad_kernel_geom::TransverseGuide>,
 ) -> Option<SplitResult> {
+    split_patch_impl(brep, face_id, points, setback, guide, false)
+}
+
+pub(crate) fn split_crossing(
+    brep: &mut BRepSolid,
+    face_id: FaceId,
+    points: &[Point3],
+) -> Option<SplitResult> {
+    // When a turning generator coincides with a rim station the
+    // zero-setback partition changes sides under an infinitesimal
+    // edit. Leave a fraction of one angular sample on each side.
+    let setback = 0.25 * std::f64::consts::TAU / points.len() as f64;
+    split_patch_impl(brep, face_id, points, setback, None, true)
+}
+
+fn split_patch_impl(
+    brep: &mut BRepSolid,
+    face_id: FaceId,
+    points: &[Point3],
+    setback: f64,
+    guide: Option<vcad_kernel_geom::TransverseGuide>,
+    crossing: bool,
+) -> Option<SplitResult> {
     let (cyl, band) = parse_band(brep, face_id)?;
     if points.len() < 8 {
         return None;
@@ -2520,7 +2543,9 @@ pub(crate) fn split_patch(
             sub_faces: vec![face_id],
         });
     }
-    if ua < u_start + margin || ub > u_top - margin || ub - ua < 1e-6 || ub - ua > PI {
+    if ua < u_start + margin || ub > u_top - margin || ub - ua < 1e-6
+        || (ub - ua > PI && !(crossing && band.full_wrap))
+    {
         return None;
     }
     // The two halves, each from P_a to P_b.

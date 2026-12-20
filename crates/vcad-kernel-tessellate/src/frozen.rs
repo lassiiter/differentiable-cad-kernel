@@ -937,7 +937,7 @@ struct DrillStation {
 fn drill_stations(brep: &BRepSolid, ci: &CanonicalIndex) -> Option<Vec<Option<DrillStation>>> {
     brep.topology.transverse_drill?;
     let mut stations = vec![None; ci.vertices.len()];
-    for pair in brep.topology.drill_pairs() {
+    for pair in brep.topology.drill_pairs().chain(brep.topology.crossing_drills()) {
         record_drill(brep, ci, pair, &mut stations)?;
     }
     Some(stations)
@@ -960,9 +960,8 @@ fn record_drill(
     let barrel = cylinder(stock)?;
     let tool = cylinder(drill)?;
     let axis = *tool.axis.as_ref();
-    let frame = vcad_kernel_geom::DrillFrame::new(barrel, tool)?;
-    let z = frame.meridian;
-    let side = frame.y;
+    let frame = vcad_kernel_geom::DrillFrame::new(barrel, tool);
+    let crossing = vcad_kernel_geom::CrossingLoop::new(barrel, tool);
     // Only the shared wall vertices are intersection stations. A
     // blind floor follows the tool cap even when it crosses x = 0.
     let on_stock: std::collections::HashSet<_> = topo.faces.values()
@@ -980,6 +979,20 @@ fn record_drill(
             }
             let slot = ci.vertex_position(id)? as usize;
             let point = topo.vertices[id].point;
+            if let Some(path) = crossing {
+                let t = path.angle(point);
+                if (path.jet(t).0 - point).norm() > 1e-8 {
+                    return None;
+                }
+                stations[slot] = Some(DrillStation {
+                    drill, positive: false, seam: false,
+                    phase: Vec2::new(t.cos(), t.sin()), projection: point,
+                });
+                continue;
+            }
+            let frame = frame?;
+            let z = frame.meridian;
+            let side = frame.y;
             let d = point - tool.center;
             let x = (point - frame.origin).dot(frame.x);
             let arm = axis.cross(d);

@@ -6,6 +6,8 @@
 //! with concrete implementations for the common analytic types used in
 //! B-rep CAD: planes, cylinders, cones, spheres, lines, and circles.
 
+mod crossing;
+pub use crossing::CrossingLoop;
 mod transverse;
 pub use transverse::{DrillFrame, TransverseGuide};
 mod rim;

@@ -354,7 +354,7 @@ fn row_rhs_column(
     x: &Point3,
 ) -> Result<f64, DiffError> {
     match *source {
-        RowSource::Station { .. } | RowSource::Prism { .. } => unreachable!("stations split in accumulate_row"),
+        RowSource::Crossing(_) | RowSource::Station { .. } | RowSource::Prism { .. } => unreachable!("stations split in accumulate_row"),
         RowSource::Constraint { surface } => {
             let s = brep.geometry.surfaces[surface].as_ref();
             Ok(crate::constraint_row(s, &[seed], x)?.rhs)
@@ -385,7 +385,7 @@ fn row_rhs_column(
 
 fn source_surface(source: &RowSource) -> usize {
     match *source {
-        RowSource::Station { .. } | RowSource::Prism { .. } => unreachable!("stations split in accumulate_row"),
+        RowSource::Crossing(_) | RowSource::Station { .. } | RowSource::Prism { .. } => unreachable!("stations split in accumulate_row"),
         RowSource::Constraint { surface }
         | RowSource::Tangency { surface, .. }
         | RowSource::Rim { surface, .. }
@@ -464,6 +464,15 @@ fn accumulate_row(
     if lambda == 0.0 {
         return Ok(());
     }
+    if let RowSource::Crossing(station) = *source {
+        for (i, t, w, r) in station.terms(brep, x) {
+            let cot = cots.entry(i).or_default();
+            cot.translate += t * lambda;
+            cot.rotate += w * lambda;
+            cot.radius += r * lambda;
+        }
+        return Ok(());
+    }
     if let RowSource::Prism { point, direction } = *source {
         for (surface, weight) in point.terms() {
             cots.entry(surface).or_default().translate += direction * (weight * lambda);
@@ -495,7 +504,7 @@ fn accumulate_row(
                 row.gradient * lambda
             }
             RowSource::Carry { direction, .. } => direction * lambda,
-            RowSource::Station { .. } | RowSource::Prism { .. } | RowSource::Tangency { .. } | RowSource::Rim { .. } => {
+            RowSource::Crossing(_) | RowSource::Station { .. } | RowSource::Prism { .. } | RowSource::Tangency { .. } | RowSource::Rim { .. } => {
                 return Ok(())
             }
         };

@@ -89,3 +89,37 @@ def test_cut_rim_follows_both_signs_of_rotation(split, radius):
     volume = (a*torch.cross(b, c, dim=1)).sum()/6.
     grad, = torch.autograd.grad(volume, t)
     assert abs(grad.item()) < 1.e-7
+
+
+@pytest.mark.parametrize("cut", [False, True])
+@pytest.mark.parametrize("split", [False, True])
+@pytest.mark.parametrize("angle", [0., 27.])
+def test_symmetric_slot_cap_indexing(cut, split, angle):
+    m = dc.Model()
+    r = m.param("radius", 1.)
+    theta = m.param("angle", angle)
+    path = m.sketch().move_to(-3., -r).line_to(3., -r)
+    for x, sign in [(3., 1.), (-3., -1.)]:
+        if split:
+            path.arc_to(x+sign*r, 0., center=(x, 0.))
+        path.arc_to(x, sign*r, center=(x, 0.))
+        if sign > 0.:
+            path.line_to(-3., r)
+    tool = path.extrude(12.).rotate(0., 0., theta).translate(10., 7.5, -1.)
+    p = m.compile(m.cube(20., 15., 10.)-tool if cut else tool)
+    q = p.initial_theta(dtype=torch.float64)
+
+    def build(t):
+        return p.forward_with_normals(t, circle_segments=48, mesh_dtype=t.dtype, retain_handle=True)
+
+    v, f, n, a, _, meta = build(q)
+    for d in torch.eye(2, dtype=q.dtype):
+        for step in (1.e-5, -1.e-5):
+            t = q.detach()+step*d
+            w, g, o, b, _, moved = build(t)
+            assert meta.handle.same_mesh_layout(moved.handle)
+            assert torch.equal(f, g) and torch.equal(a, b)
+            for replay, actual in ((meta.handle.evaluate_frozen_f64_bytes, w),
+                                   (meta.handle.evaluate_frozen_normals_f64_bytes, o)):
+                expected = torch.frombuffer(bytearray(replay(t.tolist())), dtype=q.dtype).view_as(actual)
+                torch.testing.assert_close(actual, expected, atol=1.e-7, rtol=0.)

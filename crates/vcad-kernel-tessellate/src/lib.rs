@@ -3275,8 +3275,19 @@ fn find_best_fan_center(verts: &[Point3]) -> Option<usize> {
     // Sort candidates by score (lower is better)
     candidates.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal));
 
-    // Find the first candidate that produces valid triangles
-    if let Some(&(idx, _)) = candidates.iter().find(|(idx, _)| is_valid_fan_center(*idx)) {
+    // Symmetric line/arc caps have several equally good junctions.
+    // Rotation perturbs their measured angles by a few ulps. Group
+    // ties against the best valid score, never in the sort comparator
+    // (a pairwise tolerance would not define a total order).
+    if let Some(&(idx, best)) = candidates.iter().find(|(idx, _)| is_valid_fan_center(*idx)) {
+        let tied = candidates
+            .iter()
+            .take_while(|(_, score)| *score <= best * (1. + 1e-10))
+            .map(|&(i, _)| i)
+            .min();
+        if let Some(first) = tied.filter(|&i| i < idx && is_valid_fan_center(i)) {
+            return Some(first);
+        }
         return Some(idx);
     }
 

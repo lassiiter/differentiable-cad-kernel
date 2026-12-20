@@ -378,6 +378,34 @@ pub(super) fn cap(outer: &[(f64, f64)], holes: &[Vec<(f64, f64)>]) -> Option<Vec
                 *index = j;
             }
         }
+        if m > 4 {
+            // A parallel rim edge has two supports. Under a small
+            // rotation its strict minimizer swaps ends, moving the
+            // entire fan. Prefer boundary order within the angular
+            // tie, but only if either outer corner can see the edge
+            // with comparable projected area.
+            let k = *index;
+            for j in [(k + m - 1) % m, (k + 1) % m] {
+                if j >= *index {
+                    continue;
+                }
+                let (p, q) = if j + 1 == k {
+                    (rim(j), rim(k))
+                } else {
+                    (rim(k), rim(j))
+                };
+                let left = det(a, p, q);
+                let right = det(b, p, q);
+                let drift = (left - right).abs();
+                let lengths = (b - a).norm() * (q - p).norm();
+                if drift <= 1e-4 * lengths
+                    && drift <= 0.01 * left.min(right)
+                    && left.min(right) > eps
+                {
+                    *index = j;
+                }
+            }
+        }
         if m == 4 {
             // On a parallel-sided frame both ends of the inner edge
             // support the outer side. Always start at the clockwise
@@ -439,6 +467,35 @@ mod tests {
         assert!(cap(&outer, &[inner.clone()]).is_none());
         inner[0].0 = 1.5;
         assert!(cap(&outer, &[inner]).is_none());
+    }
+
+    #[test]
+    fn almost_parallel_rim_edges_keep_their_corner_at_any_loop_seam() {
+        let outer = [(0., 0.), (12., 0.), (12., 10.), (0., 10.)];
+        // Two semicircles connected by horizontal tangents, clockwise.
+        let rim = |angle: f64| {
+            let (s, c) = angle.sin_cos();
+            let mut points = Vec::new();
+            for side in [-1., 1.] {
+                for j in 0..=8 {
+                    let (v, u) = (TAU * (0.25 - j as f64 / 16.)).sin_cos();
+                    let (x, y) = (side * (2. + u), side * v);
+                    points.push((6. + c * x - s * y, 5. + s * x + c * y));
+                }
+            }
+            points
+        };
+        for offset in 0..18 {
+            let mut base = rim(0.);
+            base.rotate_left(offset);
+            let tris = cap(&outer, &[base]).unwrap();
+            assert_eq!(tris.len(), 22);
+            for angle in [-1e-6, 1e-6] {
+                let mut moved = rim(angle);
+                moved.rotate_left(offset);
+                assert_eq!(cap(&outer, &[moved]).unwrap(), tris);
+            }
+        }
     }
 
     #[test]

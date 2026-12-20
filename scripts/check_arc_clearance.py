@@ -139,6 +139,17 @@ def trials(folder):
     print("verified initial refusals and first five trials")
 
 
+def mounting_pilot(folder):
+    import validate_mounting_rims as demo
+    for s, row in zip(demo.specs(), read(folder, "mountpilot")["rows"], strict=True):
+        require(s == row["spec"] and "curved boundary" in row["error"] == row["direct_error"], s)
+        e, = row["edits"]
+        a = e["reference"]
+        require(e["q"] == s["q"] and (e["expected"], e["slopes"]) == demo.target(s, s["q"]), s)
+        require(a["valid"] and a["solids"] == 1 and a["error"] < 1e-8 and a["profile"] < 1e-7, s)
+    print("three-finish pilot: 24 valid references, 24 refusals")
+
+
 def regressions(folder):
     corners.patterns.certification(folder, ("cert", "threshold"), corners=True)
     corners.patterns.mounting(folder, corners=True)
@@ -163,6 +174,7 @@ if __name__ == "__main__":
         if not args.development:
             screen(args.folder, "primary", True)
             trials(args.folder)
+            mounting_pilot(args.folder)
     if not args.development:
         finishes(args.folder)
         sensitivity(args.folder)

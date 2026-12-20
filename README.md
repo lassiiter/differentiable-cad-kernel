@@ -52,6 +52,15 @@ mp["mass"].backward()                           # d(mass)/d(r_bot, r_top, height
 dc.export_part(cup, "out/cup", name="cup", density=1100.0)   # cup.usda, cup.xml, cup.urdf, step/
 ```
 
+## Measure a drilled plate
+
+Use [program.plate_moments(theta)](docs/results/plate-moments.md#using-the-feature)
+for differentiable volume and first moments of a rectangular plate with
+one or two independent through bores. The method supports vertically
+rounded stock and one rim chamfer or fillet. Divide the last three
+entries by the first for the centroid. Unsupported boundaries raise
+an error. Existing mesh measurements are unchanged.
+
 ## Model an editable freeform roof
 
 Use `m.bicubic_block(12., 10., 8., [lift, -1., 4., -3.])` for a rectangular

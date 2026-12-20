@@ -1,6 +1,7 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
+The [continuous plate study](plate-moments.md) recovers all 16 synthetic parts at both sampling settings, including 64 valid fit and edit imports. It assumes known stock, hole positions, pose and treatment.
 The [two-hole order study](bore-orders.md) passes 168 builds and 192 derivative pairs with one finish. A three-dimension recovery probe exposes mesh bias in the fitted parameters.
 The [single-bore finish study](bore-finishing.md) passes all 120 builds and 144 derivative pairs including the reserved cases. At that revision two-hole operation orders had eight refusals and two finish slope misses.
 The [bore rim study](bore-rims.md) removes eight silent wrong-edge finishes. All 16 bore finishes explicitly refused at that revision. Analytic construction and native derivatives remain open.

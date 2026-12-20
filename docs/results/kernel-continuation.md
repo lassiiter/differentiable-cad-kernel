@@ -3,35 +3,33 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.83 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.84 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 83](bore-orders.md), native `3ffd79ea`, protocol
-`3fee8dbd`, driver `324cf856`. All 24 histories of two
-independent through holes and one finish passed including
-168 builds, 336 STEP imports and 192 directional checks.
-Keep seed 836927 as regression data. The synthetic recovery
-study misses intended volume even when the mesh objective
-converges. [Commands](bore-orders.md#reproduction) and
-[manifest](bore-orders/manifest.json) include the CPU checks.
+[Round 84](plate-moments.md), protocol `6c480d8e`, native
+`7aeb429b`, driver `2a88cc75`, timing `db8344f5`. Continuous
+volume and first moments recovered all three dimensions on
+16 plates at both resolutions. All 64 STEP reimports and 256
+directional probes passed. Seed 841073 is now regression
+data. [Commands](plate-moments.md#reproduction) and
+[manifest](plate-moments/manifest.json) include the CPU checks.
+Rust passed 1195 with four ignored and Python passed 552
+with 18 skipped. GPU and optional joined checks remain open.
 
 ## Next milestone
 
-1. [Continuous volume and first moments](../kernel-targets.md#continuous-volume-and-first-moments-for-recovery).
-   Reproduce `python scripts/probe_bore_fit.py target/fit.json`.
-   Inspect `vcad-kernel-diff/src/mass.rs` for mesh mass and
-   `dcad-core/src/joined.rs` for an existing restricted volume
-   interface. Investigate oriented surface integration on
-   certified trims with native shape derivatives. Separate
-   the continuous and mesh objectives. Freeze a new sample
-   before tuning. Retain the prior 24 history checks, both
-   single and paired bore derivatives and the 108 web tests.
-   Further work includes multiple finishes and avoiding the
-   faceted fallback for exterior blends after drilling.
+1. [Two independently finished openings](../kernel-targets.md#two-independently-finished-openings).
+   Baseline the 48 proposed histories and identify the first
+   lost or invalid rim. Inspect the single `bore_finish` record,
+   `vcad-kernel-fillet/src/bore.rs`, capture, replay and analytic
+   seeding before extending metadata. Require a shared cap and
+   wall identity across operations. Retain the round 84 recovery,
+   single and paired bore probes and 108 web checks. General
+   trimmed moments and noisy recovery remain separate gaps.
 2. The [sampling thresholds](shallow-motion.md#sampling-thresholds-remain)
    still change the signature on 32 depth pairs and 16
    lateral pairs. Stale replay correctly refuses. Peak
@@ -63,6 +61,15 @@ converges. [Commands](bore-orders.md#reproduction) and
    checks.
 
 ## Earlier results
+
+- [Round 83](bore-orders.md), native `3ffd79ea`, protocol
+  `3fee8dbd`, driver `324cf856`. All 24 histories of two
+  independent through holes and one finish passed including
+  168 builds, 336 STEP imports and 192 directional checks.
+  Keep seed 836927 as regression data. The synthetic recovery
+  study misses intended volume even when the mesh objective
+  converges. [Commands](bore-orders.md#reproduction) and
+  [manifest](bore-orders/manifest.json) include the CPU checks.
 
 - [Round 82](bore-finishing.md), native `cd9cf765`, driver
   `57c971bb`. A single intact through bore now supports

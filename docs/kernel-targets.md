@@ -1,4 +1,4 @@
-# Kernel development targets v1.83
+# Kernel development targets v1.84
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -151,6 +151,7 @@ Version 1.80 adds a wider operation survey and helical grid checks.
 Version 1.81 verifies bounded edge selection and reserves a bore finishing sample.
 Version 1.82 verifies the single-bore finish and adds separated drilling histories.
 Version 1.83 verifies all three orders and adds three-parameter mass-property recovery.
+Version 1.84 records continuous plate recovery and adds two independently finished openings.
 
 ## What counts as success
 
@@ -196,6 +197,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Robustness | Require zero silent invalid successes across deterministic stress cases and held-out edits. Include tangencies, coincident geometry, near-degeneracy, small features, thin walls, scale and pose changes. | Record first divergence, topology events and reproducible minimized examples. |
 | Cost | On fixed hardware and thread counts, measure build, tessellation, capture, replay and reverse time and peak memory. Use warm-ups and at least five repeated trials. Investigate median regressions above 10% on unchanged workloads before accepting them. | No performance parity claim. Establish budgets for parameter counts 1, 8, 32 and 128 and increasing feature depth. Compare only matched outputs. |
 | Calibrated radius fit | Recover C given exact volume, known R, r and pose. Require absolute error below 1e-4 r, a valid fitted STEP and a valid edit increasing C by 0.05 r. | [One and two resolution comparison](results/coaxial-torus.md#radius-recovery). Extend to noisy measurements and multiple unknown dimensions. |
+| Continuous plate moments | Fit two radii and a finish, then export and edit at 48 and 128 segments. | [Plate study](results/plate-moments.md) passes all 32 fits and 64 STEP checks on 16 programs with known stock and pose. Noisy measurements and general trimmed solids remain open. |
 | Recovery | Evaluate known dimensions and pose on new mechanical parts, including faithful edits and exports after fitting. | Extend the [controlled recovery experiments](results/occt_inner/README.md). Separate ambiguity and optimization failure from a wrong geometry derivative. |
 
 ## Independent evaluation
@@ -2668,6 +2670,43 @@ pass. Use fresh captures on each step. Verify the final
 dimensions, the +0.05 mm finish edit and both exports.
 Report derivative results separately from the fit. Never
 use reference dimensions to choose a step or stopping rule.
+
+[Round 84](results/plate-moments.md) passes all 16 plates
+at both resolutions, 64 STEP reimports and 256 derivative
+checks. Keep seed 841073 as regression data. The general
+mesh objective still has discretization bias.
+
+### Two independently finished openings
+
+A single stored cap, wall and band limits composition.
+Measure second-operation refusal, wrong solids, fallback
+and derivative coverage before changing representation.
+Start with two independent through holes on the original
+20 × 15 × 10 mm plates. Use centers (8,7) and (15,7),
+radii 2 and 1.5 mm and finish sizes 0.5 and 0.35 mm.
+Cross sharp and vertically rounded stock, all four
+assignments of chamfer or fillet to A and B, both on top
+or A on top and B below, and histories ABFG, ABGF and
+AFBG where F treats A and G treats B. Keep all 48
+attempts. Independent OCCT construction must pass before
+scoring a reference. Verify both profiles and a positive
+web. Count any unsupported or faceted replacement as a
+modeling miss.
+
+At 48 segments require one valid solid, correct face kinds,
+profile errors below 10⁻⁷, volume within 10⁻⁶ relative
+and centroid within 10⁻⁵ mm after STEP reimport, including
+individual ±2% size edits. Check orientation and closure.
+Keep continuous masses within the round 84 thresholds.
+Check both radii, both finishes, placement and a mixed
+direction against independent mass derivatives and fresh
+and frozen mesh differences at 10⁻⁵ and 5 × 10⁻⁶.
+Require analytic seeding and scaled errors below 10⁻⁶ on
+stable layouts. Report refusals and switches separately.
+Test expanded rim conflicts even with separated stems.
+Retain single-finish and contact regressions. Reserve a
+fresh sample before tuning. Opposing ends of one bore
+and exterior blends remain separate tasks.
 
 ### Polygon extrusion and cap closure
 

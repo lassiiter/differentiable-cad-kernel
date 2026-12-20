@@ -1,6 +1,6 @@
 //! A through extrusion of a circular segment crossing one side of a box.
-//! When the side cuts a sketch arc twice, both ends of the arc can
-//! survive. Construct the shared section before any probe or gap repair.
+//! Retain the circular pieces on each side of the opening, including
+//! their sketch supports, before any classification probe or gap repair.
 
 use crate::BooleanOp;
 use std::collections::HashMap;
@@ -213,15 +213,22 @@ pub(super) fn apply(
         };
         let (line, arcs) = section.tool(tool)?;
         let beta = (d / r).acos();
-        // Both crossings must lie strictly in one arc. Keep separate
-        // endpoints at both junctions, even below the sewing weld radius.
-        let split = arcs.iter().position(|a| a.start < -beta && a.end > beta)?;
-        let a = &arcs[split];
-        if arcs
-            .iter()
-            .any(|a| [a.start, a.end].iter().any(|q| d - r * q.cos() <= CLEAR))
-            || (a.end - beta).min(-beta - a.start) > PI / 16.
+        // The chord must be wholly inside. Only internal sketch
+        // junctions may disappear into the discarded interval.
+        let clearance = |q: f64| d - r * q.cos();
+        if clearance(arcs.first()?.start) <= CLEAR
+            || clearance(arcs.last()?.end) <= CLEAR
+            || arcs.iter().any(|a| clearance(a.end).abs() <= CLEAR)
         {
+            return None;
+        }
+        // The positive sweep straddles zero. Each crossing is strictly
+        // inside one source arc. They may share that arc or enclose
+        // whole arcs whose supports must not enter the result.
+        let owner = |q| arcs.iter().position(|a| a.start < q && q < a.end);
+        let lower = owner(-beta)?;
+        let upper = owner(beta)?;
+        if (arcs[upper].end - beta).min(-beta - arcs[lower].start) > PI / 16. {
             return None;
         }
         let side = |n: Vec3| {
@@ -231,7 +238,16 @@ pub(super) fn apply(
                 .find(|&i| plane(i).is_some_and(|p| (*p.normal_dir.as_ref() - n).norm() < 1e-12))
         };
         let walls = [side(-y)?, id, side(y)?, side(-x)?, side(-z)?, side(z)?];
-        return section.build(stock, tool, walls, line, &arcs, split, beta, segments);
+        return section.build(
+            stock,
+            tool,
+            walls,
+            line,
+            &arcs,
+            [lower, upper],
+            beta,
+            segments,
+        );
     }
     None
 }
@@ -245,7 +261,7 @@ impl Section {
         walls: [usize; 6],
         line: usize,
         arcs: &[Arc],
-        split: usize,
+        [lower, upper]: [usize; 2],
         beta: f64,
         segments: u32,
     ) -> Option<BRepSolid> {
@@ -277,19 +293,19 @@ impl Section {
             *ids.entry(i)
                 .or_insert_with(|| geometry.add_surface(tool.geometry.surfaces[i].clone()))
         };
-        for (i, a) in arcs.iter().enumerate().take(split + 1).rev() {
+        for (i, a) in arcs.iter().enumerate().take(lower + 1).rev() {
             path.push(arc(
                 surface(a.surface),
-                if i == split { -beta } else { a.end },
+                if i == lower { -beta } else { a.end },
                 a.start,
             ));
         }
         path.push((surface(line), vec![self.circle(arcs[0].start)]));
-        for (i, a) in arcs.iter().enumerate().skip(split).rev() {
+        for (i, a) in arcs.iter().enumerate().skip(upper).rev() {
             path.push(arc(
                 surface(a.surface),
                 a.end,
-                if i == split { beta } else { a.start },
+                if i == upper { beta } else { a.start },
             ));
         }
         path.extend([

@@ -1,6 +1,17 @@
 //! Check the ordinary mesh independently of the frozen capture.
 #[test]
 fn split_arc_keeps_both_ends_in_the_display_mesh() {
+    check_opening(21., 3);
+}
+
+#[test]
+fn crossing_different_arcs_drops_the_exterior_junction() {
+    for angle in [37., 58., 69.] {
+        check_opening(angle, 2);
+    }
+}
+
+fn check_opening(degrees: f64, expected_walls: usize) {
     use vcad_kernel::{
         vcad_kernel_math::{Point2, Point3},
         vcad_kernel_sketch::{SketchProfile, SketchSegment::*},
@@ -34,17 +45,31 @@ fn split_arc_keeps_both_ends_in_the_display_mesh() {
         let profile =
             SketchProfile::new(Point3::new(0., 0., 0.), Vec3::x(), Vec3::y(), segments).unwrap();
 
-        let alpha = 21_f64.to_radians();
+        let alpha = degrees.to_radians();
         for left in [false, true] {
             let d = radius * alpha.cos() + 5e-6;
             let x = if left { d } else { 6. - d };
             let tool = Solid::extrude(profile.clone(), Vec3::z() * 6.)
                 .unwrap()
-                .rotate(0., 0., if left { 159. } else { -21. })
+                .rotate(0., 0., if left { 180. - degrees } else { -degrees })
                 .translate(x, 2.565, -0.5);
             let part = Solid::cube(6., 5., 5.).try_difference(&tool).unwrap();
             let t = &part.as_brep().unwrap().topology;
             assert!(t.split_arc_opening);
+            let walls: Vec<_> = t
+                .faces
+                .values()
+                .filter(|f| f.sketch_arc_steps.is_some())
+                .map(|f| f.surface_index)
+                .collect();
+            assert_eq!(walls.len(), expected_walls);
+            assert_eq!(
+                walls
+                    .into_iter()
+                    .collect::<std::collections::HashSet<_>>()
+                    .len(),
+                2
+            );
             for (id, edge) in &t.half_edges {
                 let twin = edge.twin.unwrap();
                 assert_eq!(t.half_edges[twin].twin, Some(id));

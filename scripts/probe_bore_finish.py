@@ -14,6 +14,15 @@ def motion(row):
     p = model(spec)
     t = p.initial_theta(dtype=torch.float64)
 
+    _, target, slope = reference(spec)
+    r, c = t.tolist()
+    factor = 1. if spec["treatment"] == "chamfer" else 2. - math.pi/2.
+    rates = [-math.pi*(20*r + factor*c*c), slope]
+    probe(row, p, t, target, rates, ("drill", "finish"), (.6, -.8))
+
+
+def probe(row, p, t, target, rates, names, direction):
+    """Common fresh and frozen probe for drill, finish and mixed directions."""
     def build(q):
         return p.forward_with_normals(q, circle_segments=48, mesh_dtype=t.dtype, retain_handle=True)
 
@@ -21,10 +30,6 @@ def motion(row):
     h = meta.handle
     row["mesh"] = measure(v.detach(), f, n.detach(), a)
     row["seeding"] = h.analytical_seeding_stats()
-    _, target, slope = reference(spec)
-    r, c = t.tolist()
-    factor = 1. if spec["treatment"] == "chamfer" else 2. - math.pi/2.
-    rates = [-math.pi*(20*r + factor*c*c), slope]
     row.update(target=target, expected=rates)
     vol = volume(v, f)
     grad, = torch.autograd.grad(vol, t, retain_graph=True)
@@ -34,9 +39,9 @@ def motion(row):
     gv, = torch.autograd.grad((w*v).sum(), t, retain_graph=True)
     gn, = torch.autograd.grad((z*n).sum(), t)
     velocities = torch.stack([vectors(h.forward_velocities_bytes(i)) for i in range(len(t))])
-    mixed = t.new_tensor((.6, -.8))
+    mixed = t.new_tensor(direction)
     probes = row["probes"] = []
-    for name, d in zip(("drill", "finish", "mixed"), (*torch.eye(len(t), dtype=t.dtype), mixed), strict=True):
+    for name, d in zip((*names, "mixed"), (*torch.eye(len(t), dtype=t.dtype), mixed), strict=True):
         speed = (velocities*d[:, None, None]).sum(0)
         for step in (1e-5, 5e-6):
             record = dict(name=name, step=step, ends=[], ok=False)

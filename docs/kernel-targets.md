@@ -1,4 +1,4 @@
-# Kernel development targets v1.85
+# Kernel development targets v1.86
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -153,6 +153,7 @@ Version 1.82 verifies the single-bore finish and adds separated drilling histori
 Version 1.83 verifies all three orders and adds three-parameter mass-property recovery.
 Version 1.84 records continuous plate recovery and adds two independently finished openings.
 Version 1.85 records paired treatments and adds exterior edge fidelity after drilling.
+Version 1.86 records exterior edges on sharp plates and adds tangent-chain propagation.
 
 ## What counts as success
 
@@ -198,6 +199,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Robustness | Require zero silent invalid successes across deterministic stress cases and held-out edits. Include tangencies, coincident geometry, near-degeneracy, small features, thin walls, scale and pose changes. | Record first divergence, topology events and reproducible minimized examples. |
 | Cost | On fixed hardware and thread counts, measure build, tessellation, capture, replay and reverse time and peak memory. Use warm-ups and at least five repeated trials. Investigate median regressions above 10% on unchanged workloads before accepting them. | No performance parity claim. Establish budgets for parameter counts 1, 8, 32 and 128 and increasing feature depth. Compare only matched outputs. |
 | Calibrated radius fit | Recover C given exact volume, known R, r and pose. Require absolute error below 1e-4 r, a valid fitted STEP and a valid edit increasing C by 0.05 r. | [One and two resolution comparison](results/coaxial-torus.md#radius-recovery). Extend to noisy measurements and multiple unknown dimensions. |
+| Drilled exterior | Preserve the two drill trims and add a single planar or cylindrical strip on sharp stock. | [Exterior edges](results/drilled-edges.md) pass all 48 histories, 240 builds and 480 derivative checks. Tangent chains remain open. |
 | Paired finishes | Keep the first treatment intact through drilling and finishing a second hole. | [64 histories](results/paired-finishes.md) pass 576 builds and 896 directional checks. One treated end per independent hole. |
 | Continuous plate moments | Fit two radii and a finish, then export and edit at 48 and 128 segments. | [Plate study](results/plate-moments.md) passes all 32 fits and 64 STEP checks on 16 programs with known stock and pose. Noisy measurements and general trimmed solids remain open. |
 | Recovery | Evaluate known dimensions and pose on new mechanical parts, including faithful edits and exports after fitting. | Extend the [controlled recovery experiments](results/occt_inner/README.md). Separate ambiguity and optimization failure from a wrong geometry derivative. |
@@ -2769,6 +2771,37 @@ unseen until the initial 32 pass nominal geometry. Require the
 same checks as above. Reject a finish extending to or beyond
 the hole on either cap and leave a positive web. Check switch
 detection with equal counts on different edges.
+
+[Round 86](results/drilled-edges.md) passes all 32 sharp cases
+and all 16 reserved cases with 480 STEP imports, 480 directional
+pairs and 112 web checks. Seed 862193 is regression data.
+Two rounded-stock controls return an explicit refusal.
+
+### Tangent chains around drilled caps
+
+Start from the two rounded controls in
+`scripts/probe_bore_rims.py --outside`. Use 20 × 15 × 10 stock
+with four vertical edges rounded by 1.5 mm, then drill a 2 mm
+through hole at (8,7). Finishing a straight portion of the upper
+or lower outer boundary should follow its closed tangent chain.
+Cross both caps with all four straight midpoint picks, chamfer
+or fillet and sizes 0.25 and 1 mm. Require all 32 queries and
+matching geometry across picks of the same chain. Compare to
+OCCT propagation and independently integrate the changing
+rounded-rectangle area through the setback depth. The strip
+needs four straight runs and four corner patches. Verify the
+shrinking corner radii, tangent transitions, both unchanged
+hole openings and positive web. Reject collapsed radii and
+setbacks reaching the hole or opposite cap.
+
+Keep round 86 STEP, mesh and directional thresholds. Include
+individual ±2% edits of drill radius, corner radius and finish,
+two-step central checks, global placement and mixed motion.
+Preserve first-order native derivatives and continuous moments.
+Characterize conditioning near the corner-radius limit separately.
+Freeze new poses and dimensions before tuning. Retain the
+single-edge and paired rim regressions. Arbitrary non-tangent
+edge networks and operations on both caps are separate goals.
 
 ### Polygon extrusion and cap closure
 

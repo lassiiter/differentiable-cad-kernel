@@ -58,8 +58,8 @@ Use [program.plate_moments(theta)](docs/results/plate-moments.md#using-the-featu
 for differentiable volume and first moments of a rectangular plate with
 one or two independent through bores. The method supports vertically
 rounded stock and [one rim chamfer or fillet per bore](docs/results/paired-finishes.md#example).
-Divide the last three
-entries by the first for the centroid. Unsupported boundaries raise
+On sharp stock you can also [treat one exterior cap edge after drilling](docs/results/drilled-edges.md#example).
+Divide the last three entries by the first for the centroid. Unsupported boundaries raise
 an error. Existing mesh measurements are unchanged.
 
 ## Model an editable freeform roof

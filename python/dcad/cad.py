@@ -283,6 +283,11 @@ class SolidRef:
         can track a dimension. Moving it has no direct effect on geometry
         until the selected rim changes, which requires a fresh capture.
 
+        On a sharp drilled box, a single straight exterior edge on either
+        drilled cap also accepts a chamfer or fillet. The setback must
+        clear all openings. Tangent chains around a rounded drilled plate
+        raise a build error.
+
         Uses exact analytic cylinder blends (`fillet_plane_chain_edges`) for pure
         selective plane-plane fillets/miter chains, and falls back to `Solid::edge_blend`
         for chamfers, drilled faces with holes, and circular revolved rims.
@@ -1311,7 +1316,8 @@ class CompiledProgram:
         Divide the last three components by volume for the centroid. Supports
         certified rectangular or vertically rounded plates with one or two
         independent through bores and at most one rim finish per bore.
-        Raises on unsupported geometry. First derivatives require analytic
+        A sharp drilled plate can instead have one exterior cap-edge
+        chamfer or fillet. Raises on unsupported geometry. First derivatives require analytic
         seeding on the current topology. Sampling controls the capture only.
         """
         if theta.ndim != 1 or theta.dtype not in (torch.float32, torch.float64):

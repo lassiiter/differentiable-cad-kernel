@@ -1,6 +1,7 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
+The [drilled exterior study](drilled-edges.md) replaces faceted edge blends with single analytic strips on sharp stock. All 48 histories passed. Tangent-chain propagation on rounded stock still refuses.
 The [paired finish study](paired-finishes.md) passes 576 builds and 896 directional checks across 64 histories. Two independent holes can each have one rim chamfer or fillet. Exterior edges after drilling remain limited.
 The [continuous plate study](plate-moments.md) recovers all 16 synthetic parts at both sampling settings, including 64 valid fit and edit imports. It assumes known stock, hole positions, pose and treatment.
 The [two-hole order study](bore-orders.md) passes 168 builds and 192 derivative pairs with one finish. A three-dimension recovery probe exposes mesh bias in the fitted parameters.

@@ -1,0 +1,142 @@
+//! Limit the change in area lost to chords when an intersection moves.
+//! Only a transverse wall on an open circular cut has the large angular
+//! rate near tangency. Leave intact arcs and short single spans alone.
+use std::f64::consts::{PI, TAU};
+use vcad_kernel_math::{Point3, Vec3};
+use vcad_kernel_topo::{FaceId, Orientation, Topology};
+
+pub(crate) fn crossing(t: &Topology, wall: FaceId, cap: FaceId) -> Option<f64> {
+    if !t.split_arc_opening || !t.faces[cap].inner_loops.is_empty() {
+        return None;
+    }
+    let face = &t.faces[wall];
+    let n = face.sketch_arc_steps?;
+    if n < 2 || t.faces[cap].orientation != Orientation::Forward {
+        return None;
+    }
+    // The split construction orders the lower rail, an upright, the
+    // upper rail and the other upright. The stock wall is forward,
+    // the cutter chord and neighboring sketch walls are reversed.
+    let mut edges = t.loop_half_edges(face.outer_loop);
+    let forward = |e: vcad_kernel_topo::HalfEdgeId| {
+        t.half_edges[e]
+            .twin
+            .and_then(|p| t.half_edges[p].loop_id)
+            .and_then(|l| t.loops[l].face)
+            .is_some_and(|id| t.faces[id].orientation == Orientation::Forward)
+    };
+    // The lower rail runs clockwise. Displace each midpoint toward
+    // the stock end to limit its speed as the opening widens.
+    match (forward(edges.nth(n)?), forward(edges.nth(n)?)) {
+        (true, false) => Some(-1.),
+        (false, true) => Some(1.),
+        _ => None,
+    }
+}
+
+/// Discrete sampling choices for an interior station on a cylinder.
+#[derive(Clone, Copy, Debug)]
+pub struct ChordPair {
+    spans: usize,
+    upper: f64,
+    direction: f64,
+}
+
+impl ChordPair {
+    fn ceiling(sweep: f64) -> f64 {
+        // Consecutive ceilings differ by 5/4. For an original arc with
+        // five or more spans the grid rounding alone never crosses a bin.
+        let grid = PI / 32.;
+        let bin = ((sweep.abs() / grid).log(1.25) - 1e-9).ceil();
+        grid * 1.25_f64.powf(bin)
+    }
+
+    pub(crate) fn accepts(self, sweep: f64) -> bool {
+        Self::ceiling(sweep) == self.upper
+    }
+
+    pub(crate) fn new(sweep: f64, segments: u32, direction: f64) -> Self {
+        let upper = Self::ceiling(sweep);
+        // |x| < 0.64 h throughout the bin, so even the longer chord
+        // subtends less than one requested angular step.
+        let pairs = (0.82 * upper * segments.max(3) as f64 / TAU).ceil() as usize;
+        Self {
+            spans: 2 * pairs.max(1),
+            upper,
+            direction,
+        }
+    }
+
+    // Two angular intervals h+x and h-x miss r²(h - sin h cos x)
+    // in area. Hold the parenthesized factor fixed within each bin.
+    // Half-angle inversion and a series for h - sin h preserve small
+    // displacements and differentiate through the same rule as capture.
+    pub(crate) fn offset<S: tang::Scalar>(self, sweep: S) -> S {
+        let h = sweep.abs() / S::from_f64(self.spans as f64);
+        let h2 = h * h;
+        let loss = h
+            * h2
+            * (S::from_f64(1. / 6.)
+                - h2 * (S::from_f64(1. / 120.)
+                    - h2 * (S::from_f64(1. / 5040.) - h2 * S::from_f64(1. / 362880.))));
+        let limit = self.upper / self.spans as f64;
+        let target = S::from_f64(1.125 * limit.powi(3) / 6.);
+        let two = S::from_f64(2.);
+        S::from_f64(self.direction) * two * ((target - loss) / (two * h.sin())).sqrt().asin()
+    }
+
+    pub(crate) fn points(self, center: Point3, axis: Vec3, u: Vec3, sweep: f64) -> Vec<Point3> {
+        // Use the same offset on both caps. Reversing an
+        // even subdivision preserves the parity of every station.
+        let offset = self.offset(sweep);
+        (1..self.spans)
+            .map(|i| {
+                let angle =
+                    sweep * (i as f64 / self.spans as f64) + if i % 2 == 1 { offset } else { 0. };
+                center + u * angle.cos() + axis.cross(u) * angle.sin()
+            })
+            .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn paired_stations_keep_area_and_reverse_with_the_edge() {
+        let center = Point3::new(1., -3., 2.);
+        for segments in [48, 128, 512] {
+            for direction in [-1., 1.] {
+                let upper = PI / 32.;
+                let rule = ChordPair::new(upper, segments, direction);
+                let mut previous = None;
+                for f in [0.800001, 0.89, 0.96, 1.] {
+                    let theta = upper * f;
+                    assert!(rule.accepts(theta));
+                    let start = Vec3::x();
+                    let end = Vec3::new(theta.cos(), theta.sin(), 0.);
+                    let mut points = rule.points(center, Vec3::z(), start, theta);
+                    let reverse = rule.points(center, Vec3::z(), end, -theta);
+                    for (a, b) in points.iter().zip(reverse.iter().rev()) {
+                        assert!((a - b).norm() < 1e-13);
+                    }
+                    points.insert(0, center + start);
+                    points.push(center + end);
+                    let mut loss = 0.;
+                    for pair in points.windows(2) {
+                        let a = pair[0] - center;
+                        let b = pair[1] - center;
+                        let angle = a.cross(b).z.atan2(a.dot(b));
+                        assert!(angle > 0. && angle < TAU / segments as f64);
+                        loss += angle - angle.sin();
+                    }
+                    assert!((loss - previous.unwrap_or(loss)).abs() < 1e-15);
+                    previous = Some(loss);
+                }
+                assert!(!rule.accepts(upper * 0.79999));
+                assert!(!rule.accepts(upper * 1.00001));
+            }
+        }
+    }
+}

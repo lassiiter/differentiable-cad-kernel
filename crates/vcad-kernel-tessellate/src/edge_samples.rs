@@ -630,6 +630,22 @@ pub(crate) fn edge_interior_samples(
         }
         None
     });
+    if floor.is_some() && topo.split_arc_opening {
+        for (wall, cap) in [(f1, f2), (f2, f1)] {
+            if let Some(direction) = crate::paired_chords::crossing(topo, wall, cap) {
+                let Some(c) = geom.surfaces[topo.faces[wall].surface_index]
+                    .as_any().downcast_ref::<CylinderSurface>() else { continue };
+                let axis = *c.axis.as_ref();
+                let (u, v) = (a - circle.center, b - circle.center);
+                let sweep = axis.dot(u.cross(v)).atan2(u.dot(v));
+                let n = params.circle_segments_for_radius(circle.radius);
+                let pair = crate::paired_chords::ChordPair::new(sweep, n, direction);
+                let mut pts = pair.points(circle.center, axis, u, sweep);
+                if flip { pts.reverse(); }
+                return pts;
+            }
+        }
+    }
     let mut pts = sample_arc_grid(circle, a, b, params, floor);
     if bore_grid(topo) {
         let wall = if geom.surfaces[i1].as_any().is::<Plane>() { f2 } else { f1 };

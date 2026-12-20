@@ -68,6 +68,7 @@ pub(super) fn refine(
                         wall: face,
                         fraction: k as f64 / rows as f64,
                         sweep_sign: 0,
+                        pair: None,
                         helical: true,
                     };
                     let point = recipe.point(cyl, [pos(x), pos(c)]);

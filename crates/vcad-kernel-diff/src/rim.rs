@@ -1,4 +1,4 @@
-//! Transport uniform angular samples with both trim endpoints. Differentiate
+//! Transport angular samples with both trim endpoints. Differentiate
 //! the same signed-angle interpolation used for replay, including wall tilt.
 use crate::{
     lift_surface, lift_surface_second, DiffError, DualSurface, DualSurface2, SurfaceCotangent,
@@ -197,6 +197,7 @@ mod tests {
                     wall: 0,
                     fraction,
                     sweep_sign: 0,
+                    pair: None,
                     helical: true,
                 };
                 let zero = Vec3::zeros();

@@ -1163,7 +1163,9 @@ impl ConeRay {
     }
 }
 
-/// A uniform angular sample between two nodes on a cylinder.
+pub use crate::paired_chords::ChordPair;
+
+/// An angular sample between two nodes on a cylinder.
 #[derive(Clone, Copy, Debug)]
 pub struct RimSample {
     /// Boundary or stock interior node to update.
@@ -1172,7 +1174,9 @@ pub struct RimSample {
     pub ends: [usize; 2],
     /// Cylinder face in canonical order.
     pub wall: u32,
-    /// Fraction of the signed angle from the first endpoint to the second.
+    /// Optional displaced midpoint of two adjacent chords on an opening.
+    pub pair: Option<ChordPair>,
+    /// Nominal fraction of the signed angle before any midpoint displacement.
     pub fraction: f64,
     /// Sketch arc direction (+1 or -1), or 0 for a short edge subdivision.
     pub sweep_sign: i8,
@@ -1181,7 +1185,7 @@ pub struct RimSample {
 }
 
 impl RimSample {
-    /// Reproduce uniform edge sampling, including the change in angle when a
+    /// Reproduce edge sampling, including the change in angle when a
     /// trim moves. The short arc has an unambiguous signed angle. Reversing
     /// the wall axis reverses both the angle and the tangent.
     pub fn point<S: tang::Scalar>(
@@ -1201,7 +1205,10 @@ impl RimSample {
             // direction selects (0, 2π) or (-2π, 0) even on a major arc.
             (-sin).atan2(-cos) + S::from_f64(self.sweep_sign as f64 * std::f64::consts::PI)
         };
-        let angle = sweep * S::from_f64(self.fraction);
+        let mut angle = sweep * S::from_f64(self.fraction);
+        if let Some(pair) = self.pair {
+            angle = angle + pair.offset(sweep);
+        }
         let point = center + u * angle.cos() + axis.cross(u) * angle.sin();
         if self.helical {
             point + axis * ((b - a).dot(axis) * S::from_f64(self.fraction))
@@ -1335,6 +1342,7 @@ fn sketch_rims(
                     ends,
                     wall: wall as u32,
                     fraction: i as f64 / n as f64,
+                    pair: None,
                     helical: false,
                     sweep_sign: direction.signum() as i8,
                 };
@@ -1419,6 +1427,13 @@ fn capture_rim_samples(
                 };
                 let points =
                     crate::edge_samples::edge_interior_samples(topo, &brep.geometry, he, params);
+                let pair = crate::paired_chords::crossing(topo, wall, cap).map(|direction| {
+                    let axis = *cylinder.axis.as_ref();
+                    let center = cylinder.center + axis * (positions[a] - cylinder.center).dot(axis);
+                    let (u, v) = (positions[a] - center, positions[b] - center);
+                    ChordPair::new(axis.dot(u.cross(v)).atan2(u.dot(v)),
+                                   params.circle_segments_for_radius(cylinder.radius), direction)
+                });
                 for (j, p) in points.iter().enumerate() {
                     let (Some((idx, _)), second) = grid.two_nearest(p, TOL, None) else {
                         continue;
@@ -1443,6 +1458,7 @@ fn capture_rim_samples(
                     }
                     let s = RimSample {
                         node,
+                        pair: pair.filter(|_| j % 2 == 0),
                         helical: false,
                         sweep_sign: 0,
                         ends: [a, b],
@@ -3202,6 +3218,7 @@ fn capture_plan_inner(
                         ends: [start, end],
                         wall: fi_u32,
                         fraction: 0.5,
+                        pair: None,
                         sweep_sign: 0,
                         helical: true,
                     });
@@ -3841,7 +3858,18 @@ fn evaluate_plan_impl(
             .as_any()
             .downcast_ref::<CylinderSurface>()
             .ok_or(FrozenError::RecipeOutOfRange)?;
-        let p = s.point(wall, s.ends.map(|i| positions[i]));
+        let ends = s.ends.map(|i| positions[i]);
+        if let Some(pair) = s.pair {
+            let axis = *wall.axis.as_ref();
+            let center = wall.center + axis * (ends[0] - wall.center).dot(axis);
+            let [u, v] = ends.map(|p| p - center);
+            if !pair.accepts(axis.dot(u.cross(v)).atan2(u.dot(v))) {
+                return Err(FrozenError::UnsupportedFace {
+                    reason: "split arc sampling changed, recapture the mesh",
+                });
+            }
+        }
+        let p = s.point(wall, ends);
         let distance = (p - plan.base_positions[s.node]).norm();
         // The helical midpoint is determined by the verified cap and
         // drill stations. Its tip can travel farther than MATCH_TOL.

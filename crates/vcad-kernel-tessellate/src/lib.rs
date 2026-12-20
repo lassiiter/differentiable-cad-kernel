@@ -17,6 +17,7 @@ use vcad_kernel_topo::{FaceId, Orientation, Topology};
 pub mod canonical_arc;
 pub mod clearance;
 mod edge_samples;
+mod paired_chords;
 pub(crate) use edge_samples::loop_points;
 mod creased_normals;
 pub mod display;

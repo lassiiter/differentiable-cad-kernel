@@ -1471,7 +1471,7 @@ pub(crate) fn brep_boolean(
     // crate::freeze). Without this, results that keep an untouched analytic
     // face are watertight only by resolution coincidence, and any further
     // boolean on them cannot conform.
-    let cut = match transverse::classify(solid_a, solid_b, op) {
+    let cut = match transverse::classify(solid_a, solid_b, op, segments) {
         Some(transverse::Decision::Complete(cut)) => Some(cut),
         Some(transverse::Decision::UnresolvedCap) if matches!(ssi_mode, ssi::SsiMode::Exact) => {
             return Err(ssi::SsiError::Uncertified {
@@ -1483,7 +1483,7 @@ pub(crate) fn brep_boolean(
         _ => None,
     };
     let walls = cut.as_ref().map(transverse::Drill::pair);
-    let shallow = cut.as_ref().is_some_and(|c| c.shallow);
+    let shallow = cut.as_ref().is_some_and(|c| c.shallow.is_some());
     let floor = cut.as_ref().and_then(|c| c.floor);
     if std::env::var("VCAD_NO_FREEZE").is_err() {
         transverse::freeze_stock(&mut a, cut.as_ref(), segments);
@@ -2582,7 +2582,7 @@ pub(crate) fn brep_boolean(
     split_walls_at_outline_planes(&mut b, &mut splits_b, &planes_a);
     split_walls_at_outline_planes(&mut a, &mut splits_a, &planes_b);
     if drill.is_some() {
-        if let Some(wall) = transverse::split_wall(&mut a, solid_b, &splits_a) {
+        if let Some(wall) = transverse::split_wall(&mut a, solid_b, shallow, &splits_a) {
             splits_a.remove(&wall);
         }
     }

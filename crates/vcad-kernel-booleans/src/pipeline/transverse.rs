@@ -26,7 +26,7 @@ pub(super) struct Drill {
     drill: FaceId,
     lateral: Vec3,
     half_gap: f64,
-    pub(super) shallow: bool,
+    pub(super) shallow: Option<Vec3>,
 }
 
 // An axial span bounds the entire cylinder only for planar caps
@@ -66,7 +66,12 @@ pub(super) enum Decision {
 }
 
 /// None leaves other geometries and operations on ordinary dispatch.
-pub(super) fn classify(a: &BRepSolid, b: &BRepSolid, op: BooleanOp) -> Option<Decision> {
+pub(super) fn classify(
+    a: &BRepSolid,
+    b: &BRepSolid,
+    op: BooleanOp,
+    segments: u32,
+) -> Option<Decision> {
     if op != BooleanOp::Difference {
         return None;
     }
@@ -103,11 +108,17 @@ pub(super) fn classify(a: &BRepSolid, b: &BRepSolid, op: BooleanOp) -> Option<De
     // difference of two large rates. Resolve the curved opening
     // more finely when the projected depth at the tool axis is
     // less than half a tool radius, independent of axis orientation.
-    let shallow = floor.is_some_and(|f| {
+    let half_gap = ((offset.abs() + tool.radius) / stock.radius).acos();
+    let shallow = floor.and_then(|f| {
+        let pitch =
+            std::f64::consts::TAU / crate::split::arc_segments(stock.radius, segments) as f64;
+        if half_gap < 4. * pitch {
+            return None; // Keep the graded thin-wall treatment.
+        }
         let half_chord = ((stock.radius - offset) * (stock.radius + offset)).sqrt();
         let station = (f.center - frame.origin).dot(frame.x);
         let depth = half_chord + if f.positive_rim { -station } else { station };
-        depth < 0.5 * tool.radius
+        (depth < 0.5 * tool.radius).then_some(if f.positive_rim { frame.x } else { -frame.x })
     });
     Some(Decision::Complete(Drill {
         shallow,
@@ -115,7 +126,7 @@ pub(super) fn classify(a: &BRepSolid, b: &BRepSolid, op: BooleanOp) -> Option<De
         wall,
         drill,
         lateral: offset.signum() * side,
-        half_gap: ((offset.abs() + tool.radius) / stock.radius).acos(),
+        half_gap,
     }))
 }
 
@@ -125,7 +136,44 @@ impl Drill {
     }
 }
 
-/// Refine only stock rim intervals near the thin ligament. Half the
+/// In a shallow cut a small change of opening moves long stock
+/// triangles tangentially. Subdivide cap intervals facing the opening
+/// and two pitches on either side. Interpolate only between stock
+/// stations so the cap vertices remain fixed under tool motion.
+fn refine_opening(
+    ring: &[Point3],
+    center: Point3,
+    radius: f64,
+    pitch: f64,
+    toward: Vec3,
+    floor: Floor,
+    lateral: Vec3,
+) -> Vec<Point3> {
+    let offset = (floor.center - center).dot(lateral);
+    let mut refined = vec![ring[0]];
+    for pair in ring.windows(2) {
+        let (a, b) = (pair[0] - center, pair[1] - center);
+        let mid = (a + b) * 0.5;
+        if mid.dot(toward) > 0.
+            && (mid.dot(lateral) - offset).abs() < floor.radius + 2. * radius * pitch
+        {
+            let x = a.normalize();
+            let tangent = b - x * b.dot(x);
+            let angle = tangent.norm().atan2(b.dot(x));
+            if angle > 1e-12 {
+                let y = tangent.normalize();
+                for i in 1..6 {
+                    let (s, c) = (angle * i as f64 / 6.).sin_cos();
+                    refined.push(center + radius * (x * c + y * s));
+                }
+            }
+        }
+        refined.push(pair[1]);
+    }
+    refined
+}
+
+/// Refine stock rim intervals near the thin ligament. Half the
 /// angle between opposing trim extrema gives a local length scale.
 /// Dyadic midpoints depend only on the stock, so a moving tool selects
 /// a refinement level without dragging the cap vertices along with it.
@@ -136,6 +184,9 @@ pub(super) fn freeze_stock(a: &mut BRepSolid, cut: Option<&Drill>, segments: u32
     crate::freeze::freeze_with_rim(a, |center, radius, normal, seam| {
         let ring = crate::split::canonical_arc_points(center, radius, normal, seam, seam, segments);
         let pitch = std::f64::consts::TAU / crate::split::arc_segments(radius, segments) as f64;
+        if let (Some(toward), Some(floor)) = (cut.shallow, cut.floor) {
+            return refine_opening(&ring, center, radius, pitch, toward, floor, cut.lateral);
+        }
         if 4. * pitch <= cut.half_gap {
             return ring;
         }
@@ -304,6 +355,7 @@ pub(super) fn verify(
 pub(super) fn split_wall(
     stock: &mut BRepSolid,
     cutter: &BRepSolid,
+    shallow: bool,
     splits: &std::collections::HashMap<FaceId, super::FaceSplits>,
 ) -> Option<FaceId> {
     let (_, _, _, wall) = detect_simple_cylinder(stock)?;
@@ -331,7 +383,9 @@ pub(super) fn split_wall(
             .filter(|du| *du > 1e-9)
             .reduce(f64::min)?;
     let mean_pitch = std::f64::consts::TAU / (band.lo.len() - 1) as f64;
-    let graded = 2. * half_pitch < 0.75 * mean_pitch;
+    // Local refinement at a shallow opening already covers its
+    // extrema. The thin-wall envelope would span almost a half turn.
+    let graded = !shallow && 2. * half_pitch < 0.75 * mean_pitch;
     let guide = if graded {
         let (tool, ..) = detect_simple_cylinder(cutter)?;
         vcad_kernel_geom::TransverseGuide::new(&cyl, &tool).map(|g| g.envelope(2. * half_pitch))
@@ -367,7 +421,7 @@ mod tests {
     use vcad_kernel_primitives::make_cylinder;
 
     fn certified(a: &BRepSolid, b: &BRepSolid, op: BooleanOp) -> Option<Drill> {
-        match classify(a, b, op)? {
+        match classify(a, b, op, 48)? {
             Decision::Complete(cut) => Some(cut),
             Decision::UnresolvedCap => None,
         }

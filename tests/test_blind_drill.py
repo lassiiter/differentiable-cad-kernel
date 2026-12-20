@@ -70,3 +70,54 @@ def test_blind_floor_motion(tilt, sign, reverse):
                 torch.testing.assert_close(frozen, actual, atol=1e-7, rtol=0.)
             samples.append(w)
         torch.testing.assert_close(speed, (samples[0]-samples[1])/2e-6, atol=1e-6, rtol=0.)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("side", [-1., 1.])
+@pytest.mark.parametrize("tilt", [0., 30., -30.])
+def test_floor_at_wall_and_near_stock_cap(tmp_path, tilt, side, reverse):
+    # At zero offset the first limiting point is lateral at 0 degrees
+    # and in the meridian at 30 degrees. Place the entrance near a cap.
+    c, s = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
+    limit = (5.-1.5*abs(s))/c if tilt else math.sqrt(25.-1.5**2)
+    reach = (5.*abs(s)+1.5)/c
+    z = 16.-reach-.001 if s < 0. else reach+.001
+    m = dc.Model()
+    floor = m.param("floor", side*(limit-.001))
+    r = m.param("radius", 1.5)
+    bar = m.cylinder(5., 16., segments=48)
+    tool = m.cylinder(r, 10.+floor, segments=48)
+    tool = tool.translate(0., 0., -floor if reverse else -10.)
+    tool = tool.rotate(0., (-90. if reverse else 90.)-tilt, 19.).translate(0., 0., z)
+    p = m.compile(bar-tool)
+    t = p.initial_theta(dtype=torch.float64)
+
+    def sample(u):
+        return p.forward_with_normals(u, circle_segments=48, height_segments=1,
+                                      mesh_dtype=t.dtype, retain_handle=True)
+
+    v, f, normals, attr, _, meta = sample(t)
+    handle = meta.handle
+    assert b"B_SPLINE_CURVE_WITH_KNOTS" in handle.export_step_bytes()
+    directed = torch.cat([f[:, [i, (i+1) % 3]] for i in range(3)]).long()
+    ids = directed[:, 0]*len(v)+directed[:, 1]
+    opposite = directed[:, 1]*len(v)+directed[:, 0]
+    assert len(ids.unique()) == len(ids)
+    assert torch.equal(ids.sort().values, opposite.sort().values)
+    a, b, d = v[f.long()].unbind(1)
+    area = torch.cross(b-a, d-a, dim=1)
+    assert ((area[:, None]*normals[attr.long()]).sum(-1) > 0.).all()
+    grad, = torch.autograd.grad((a*area).sum()/6, t)
+    # Integrate the stock half-chord over the cutter circumference.
+    mean = sum(math.sqrt(25.-(1.5*math.sin(math.tau*i/256))**2) for i in range(256))/256
+    expected = -math.tau*1.5*(mean/c+float(t[0].detach()))
+    assert abs(float(grad[1])/expected-1.) < .01
+    assert abs(float(grad[0])/(-math.pi*1.5**2)-1.) < .01
+    for clip in (0., .01):
+        u = t.detach().clone()
+        u[0] = side*(limit+clip)
+        for action in (lambda: sample(u), lambda: p.export_step(u, tmp_path/"out.step"),
+                       lambda: handle.evaluate_frozen_f64_bytes(u.tolist()),
+                       lambda: handle.evaluate_frozen_normals_f64_bytes(u.tolist())):
+            with pytest.raises(dc.CadBuildError, match="uncertified surface-surface intersection"):
+                action()

@@ -34,12 +34,13 @@ fn later_drills_keep_short_edges_and_reciprocal_trims() {
             let mut stock = make_cylinder(5., 16., 48);
             let mut holes = 0;
             let mut expect_short = 0;
-            for i in order {
+            for (stage, i) in order.into_iter().enumerate() {
                 let (BooleanResult::BRep(b), report) =
                     boolean_op_reported_exact(&stock, &drill(i, blind), BooleanOp::Difference, 48)
                         .unwrap();
                 assert!(!report.degraded_p());
                 let t = &b.topology;
+                assert_eq!(t.drill_pairs().count(), stage + 1, "{order:?} step {i}");
                 if !blind || i % 2 == 0 {
                     holes += 1;
                 }

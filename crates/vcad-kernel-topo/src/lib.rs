@@ -165,6 +165,8 @@ pub struct Topology {
     /// The other stock band and its own cutter after joining two
     /// independently verified transverse cuts along a shared circle.
     pub second_drill: Option<[usize; 2]>,
+    /// Further independently verified bands, in operation order.
+    pub additional_drills: Vec<[usize; 2]>,
     /// The opening received the shallow-cut grid. Subdivide interior
     /// stock diagonals on this cut only, while both rails are intact.
     pub shallow_drill: bool,
@@ -187,8 +189,8 @@ pub struct Topology {
 
 impl Topology {
     /// Verified stock and cutter surface indices in operation order.
-    pub fn drill_pairs(&self) -> impl Iterator<Item = [usize; 2]> {
-        self.transverse_drill.into_iter().chain(self.second_drill)
+    pub fn drill_pairs(&self) -> impl Iterator<Item = [usize; 2]> + '_ {
+        self.transverse_drill.into_iter().chain(self.second_drill).chain(self.additional_drills.iter().copied())
     }
 
     /// Whether this surface belongs to a preserved rounded stock frame.
@@ -216,6 +218,7 @@ impl Topology {
             trim_stations: Default::default(),
             transverse_drill: None,
             second_drill: None,
+            additional_drills: Vec::new(),
             shallow_drill: false,
             trimmed_patch: None,
         }
@@ -244,6 +247,7 @@ impl Topology {
         self.trim_stations.clear();
         self.transverse_drill = None;
         self.second_drill = None;
+        self.additional_drills.clear();
         self.shallow_drill = false;
         self.trimmed_patch = None;
         let he_id = self.half_edges.insert(HalfEdge {
@@ -322,6 +326,7 @@ impl Topology {
         self.trim_stations.clear();
         self.transverse_drill = None;
         self.second_drill = None;
+        self.additional_drills.clear();
         self.shallow_drill = false;
         self.trimmed_patch = None;
         self.faces[face_id].bezier_grid = None;

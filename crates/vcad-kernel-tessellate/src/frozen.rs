@@ -998,11 +998,27 @@ fn record_drill(
     Some(())
 }
 
+// The same faces and grid can survive a switch to a different
+// dividing circle. Such a jump is not a continuous material edit.
+fn drill_dividers(brep: &BRepSolid, ci: &CanonicalIndex) -> Vec<(usize, f64)> {
+    if brep.topology.second_drill.is_none() {
+        return Vec::new();
+    }
+    ci.vertices.iter().enumerate().filter_map(|(i, v)| {
+        brep.topology.trim_stations.get(v).map(|&(_, fraction)| (i, fraction))
+    }).collect()
+}
+
 fn check_drill_stations(
     plan: &FrozenPlan,
     brep: &BRepSolid,
     ci: &CanonicalIndex,
 ) -> Result<(), FrozenError> {
+    if plan.drill_dividers != drill_dividers(brep, ci) {
+        return Err(FrozenError::UnsupportedFace {
+            reason: "transverse drill divider changed, recapture the mesh",
+        });
+    }
     let Some(old) = &plan.drill_stations else {
         return Ok(());
     };
@@ -1049,6 +1065,7 @@ pub struct FrozenPlan {
     // Canonical vertex -> (periodic wall slot, signed cap station).
     bore_stations: Vec<Option<(u32, i32)>>,
     drill_stations: Option<Vec<Option<DrillStation>>>,
+    drill_dividers: Vec<(usize, f64)>,
     rim_samples: Vec<RimSample>,
     ring_rays: Vec<RingRay>,
     cone_rays: Vec<ConeRay>,
@@ -2294,6 +2311,7 @@ fn capture_plan_inner(
             axial_grid: Some(grid),
             bore_stations: Vec::new(),
             drill_stations: None,
+            drill_dividers: Vec::new(),
             opening_directions: HashMap::new(),
             ring_rays: Vec::new(),
             cone_rays: Vec::new(),
@@ -2895,6 +2913,7 @@ fn capture_plan_inner(
         line_prism: false,
         axial_grid: None,
         bore_stations: stations.unwrap_or_default(),
+        drill_dividers: drill_dividers(brep, &ci),
         drill_stations: if topo.transverse_drill.is_some() {
             Some(drill_stations(brep, &ci).ok_or(FrozenError::UnsupportedFace {
                 reason: "invalid transverse drill stations",

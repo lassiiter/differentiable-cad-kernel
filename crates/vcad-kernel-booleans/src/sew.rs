@@ -820,6 +820,7 @@ pub(super) fn copy_faces(
         // The loop still follows the original patch sides, even on a cavity.
         // Its grid also identifies the exact curves on adjacent cap edges.
         target_topo.faces[tgt_face].bezier_grid = src_face.bezier_grid;
+        target_topo.faces[tgt_face].helical_panel = src_face.helical_panel;
 
         // Copy inner loops
         for &inner_loop in &src_face.inner_loops {

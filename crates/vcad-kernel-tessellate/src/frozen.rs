@@ -2046,8 +2046,9 @@ fn tessellate_face_for_capture(
     if let Some(grid) = face.bezier_grid {
         return crate::spline_grid(
             surface.as_ref(),
-            crate::patch_steps(grid, params),
+            crate::patch_steps(grid, params, face.helical_panel),
             reversed,
+            face.helical_panel,
             Some((precise, patch_uv)),
         );
     }

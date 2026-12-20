@@ -92,6 +92,8 @@ pub struct Face {
     /// order. Each axis stores (minimum steps, patches per full turn).
     /// Unset for arbitrary trims, even on spline supports.
     pub bezier_grid: Option<[(u32, u32); 2]>,
+    /// Intact helical tube wall. Its Bezier v direction follows the path.
+    pub helical_panel: bool,
     /// Uniform angular steps per rail of an intact extruded sketch arc.
     pub sketch_arc_steps: Option<usize>,
     /// The shell this face belongs to.
@@ -316,6 +318,7 @@ impl Topology {
             surface_index,
             orientation,
             bezier_grid: None,
+            helical_panel: false,
             sketch_arc_steps: None,
             shell: None,
         });
@@ -337,6 +340,7 @@ impl Topology {
         self.shallow_drill = false;
         self.trimmed_patch = None;
         self.faces[face_id].bezier_grid = None;
+        self.faces[face_id].helical_panel = false;
         self.faces[face_id].inner_loops.push(inner_loop);
         self.loops[inner_loop].face = Some(face_id);
     }

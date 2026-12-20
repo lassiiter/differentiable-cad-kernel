@@ -2830,7 +2830,17 @@ fn planar_face_grid(
             tessellate_planar_face_core(&outer_verts, flip, precise, topo.rounded_box)
         }
     } else {
-        tessellate_planar_face_core(&outer_verts, flip, precise, topo.rounded_box || topo.transverse_drill.is_some())
+        // On a circular tube end, all rim chords are equal by design.
+        // Selecting the longest one changes the fan under roundoff.
+        // Anchor at the first material station only when the whole
+        // boundary consists of section edges on intact wall panels.
+        let tube_end = topo.loop_half_edges(face.outer_loop).all(|edge| {
+            topo.bezier_side(edge).is_some_and(|(id, side, _)| {
+                side % 2 == 0 && topo.faces[id].helical_panel
+            })
+        });
+        let fixed = tube_end || topo.rounded_box || topo.transverse_drill.is_some();
+        tessellate_planar_face_core(&outer_verts, flip, precise, fixed)
     };
 
     let face_normal = if reversed {
@@ -10269,7 +10279,13 @@ fn tessellate_bspline_face(
     let face = &topo.faces[face_id];
     let surface = &geom.surfaces[face.surface_index];
     if let Some(grid) = face.bezier_grid {
-        return spline_grid(surface.as_ref(), patch_steps(grid, params), reversed, None);
+        return spline_grid(
+            surface.as_ref(),
+            patch_steps(grid, params, face.helical_panel),
+            reversed,
+            face.helical_panel,
+            None,
+        );
     }
 
     if let Some(mesh) = whole_spline_grid(topo, geom, face_id, params, reversed, None, None) {
@@ -10292,17 +10308,32 @@ fn tessellate_bspline_face(
     let n_u = (params.circle_segments * 2).max(16) as usize;
     let n_v = (params.circle_segments * 2).max(16) as usize;
 
-    spline_grid(surface.as_ref(), [n_u, n_v], reversed, None)
+    spline_grid(surface.as_ref(), [n_u, n_v], reversed, false, None)
 }
 
-fn patch_steps(grid: [(u32, u32); 2], params: &TessellationParams) -> [usize; 2] {
-    grid.map(|(min, per_turn)| params.circle_segments.div_ceil(per_turn).max(min).max(2) as usize)
+fn patch_steps(
+    grid: [(u32, u32); 2],
+    params: &TessellationParams,
+    helical: bool,
+) -> [usize; 2] {
+    let mut steps = grid.map(|(min, per_turn)| {
+        params.circle_segments.div_ceil(per_turn).max(min).max(2) as usize
+    });
+    if helical {
+        // The turns derivative is particularly sensitive to the path
+        // chord angle. Sample each eighth turn one third more densely
+        // and pair adjacent rows so their diagonal biases cancel.
+        let path = params.circle_segments.div_ceil(6) as usize;
+        steps[1] = steps[1].max(path).next_multiple_of(2);
+    }
+    steps
 }
 
 fn spline_grid(
     surface: &dyn vcad_kernel_geom::Surface,
     [n_u, n_v]: [usize; 2],
     reversed: bool,
+    paired_rows: bool,
     mut samples: Option<(&mut Vec<Point3>, &mut Vec<Point2>)>,
 ) -> TriangleMesh {
     let mut mesh = TriangleMesh::new();
@@ -10347,11 +10378,13 @@ fn spline_grid(
             let tl = bl + stride;
             let tr = tl + 1;
 
-            if reversed {
-                mesh.indices.extend_from_slice(&[bl, tl, br, br, tl, tr]);
-            } else {
-                mesh.indices.extend_from_slice(&[bl, br, tl, br, tr, tl]);
-            }
+            let indices = match (paired_rows && j % 2 == 1, reversed) {
+                (false, false) => [bl, br, tl, br, tr, tl],
+                (false, true) => [bl, tl, br, br, tl, tr],
+                (true, false) => [bl, br, tr, bl, tr, tl],
+                (true, true) => [bl, tr, br, bl, tl, tr],
+            };
+            mesh.indices.extend_from_slice(&indices);
         }
     }
 

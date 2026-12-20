@@ -29,8 +29,8 @@ def cases():
         yield 1., 8., 1.5, turns
 
 
-def reserved():
-    draw = random.Random(791483).uniform
+def reserved(seed=791483):
+    draw = random.Random(seed).uniform
     for i in range(12):
         radius = draw(5., 14.)
         r = radius*draw(.06, .2)
@@ -119,11 +119,16 @@ def inspect(spec, path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
-    parser.add_argument("--reserved", action="store_true")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--reserved", action="store_true")
+    group.add_argument("--layout", action="store_true")
     args = parser.parse_args()
     data = dict(**header(), cadquery=cq.__version__, rows=[])
+    specs = reserved() if args.reserved else cases()
+    if args.layout:
+        specs = list(reserved(801483))[1::2]
     with tempfile.TemporaryDirectory() as tmp:
-        for i, spec in enumerate(reserved() if args.reserved else cases()):
+        for i, spec in enumerate(specs):
             row = inspect(spec, Path(tmp)/f"part{i}.step")
             data["rows"].append(row)
             print(spec, row["witness"]["clearance"], row["capture"], row["step"], flush=True)

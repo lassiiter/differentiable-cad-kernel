@@ -159,6 +159,7 @@ pub fn helical_tube(
         let ring = topo.add_loop(&hes);
         let face = topo.add_face(ring, surface, Orientation::Forward);
         topo.faces[face].bezier_grid = grid;
+        topo.faces[face].helical_panel = grid.is_some();
         faces.push(face);
         for he in hes {
             let a = topo.half_edges[he].origin;

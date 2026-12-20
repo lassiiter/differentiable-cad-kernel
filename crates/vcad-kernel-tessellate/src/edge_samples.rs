@@ -329,7 +329,7 @@ pub(crate) fn edge_interior_samples(
     }
     if let Some((id, side, flip)) = topo.bezier_side(he) {
         let face = &topo.faces[id];
-        let n = crate::patch_steps(face.bezier_grid.unwrap(), params)[side % 2];
+        let n = crate::patch_steps(face.bezier_grid.unwrap(), params, face.helical_panel)[side % 2];
         let surface = &geom.surfaces[face.surface_index];
         return (1..n)
             .map(|i| {

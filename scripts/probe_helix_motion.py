@@ -10,7 +10,7 @@ from pathlib import Path
 import torch
 
 import dcad as dc
-from probe_helix_clearance import cases, header, witness
+from probe_helix_clearance import cases, header, reserved, witness
 from validate_bore_arrays import analytical, measure, valid, vectors
 from probe_crossing_motion import volume
 
@@ -144,7 +144,9 @@ def run(row):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
-    parser.add_argument("--time", action="store_true")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--time", action="store_true")
+    group.add_argument("--layout", action="store_true")
     args = parser.parse_args()
     data = dict(**header(), rows=[])
     if args.time:
@@ -152,8 +154,8 @@ if __name__ == "__main__":
         data["peak_rss_kib"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
         args.output.write_text(json.dumps(data, allow_nan=False, separators=(",", ":"))+"\n")
         raise SystemExit
-    for spec in cases():
-        if witness(*spec)["clearance"] <= 0:
+    for spec in (list(reserved(801483))[1::2] if args.layout else cases()):
+        if not args.layout and witness(*spec)["clearance"] <= 0:
             continue
         row = dict(x=[*spec, 6.], ok=False)
         try:

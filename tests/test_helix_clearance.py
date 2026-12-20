@@ -3,6 +3,7 @@
 import math
 
 import pytest
+import torch
 
 import dcad as dc
 
@@ -55,3 +56,27 @@ def test_doubly_normal_chord_contact():
     with pytest.raises(dc.CadBuildError, match="sections intersect"):
         p.capture([r])
     assert p.capture([r-1e-4]).volume > 0.
+
+
+@pytest.mark.parametrize("height,turns", [(4.004, 2.), (-12., -2.), (1.5, .999)])
+def test_helix_layout_and_volume_rates(height, turns):
+    m = dc.Model()
+    wire = m.param("wire", 1.)
+    rise = m.param("rise", height)
+    spin = m.param("turns", turns)
+    p = m.compile(m.sweep_helix(wire, 8., 6., rise, spin))
+    t = p.initial_theta(dtype=torch.float64)
+    v, f, _, _, _, meta = p.forward_with_normals(t, circle_segments=48,
+                                                 mesh_dtype=t.dtype, retain_handle=True)
+    for step in (-1e-5, 1e-5):
+        edited = t.detach()+step*t.new_tensor([1., 0., 0.])
+        other = p.capture(edited, circle_segments=48)
+        assert meta.handle.same_mesh_layout(other)
+    a, b, c = v[f.long()].unbind(1)
+    volume = (a*torch.linalg.cross(b, c)).sum()/6.
+    rates, = torch.autograd.grad(volume, t)
+    length = math.hypot(height, math.tau*turns*8.)
+    expected = math.pi*length
+    assert abs(float(volume.detach())/expected-1.) < .01
+    target = t.new_tensor([2*expected, math.pi*height/length, math.pi*(math.tau*8.)**2*turns/length])
+    torch.testing.assert_close(rates, target, rtol=.01, atol=0.)

@@ -1111,6 +1111,68 @@ pub(crate) fn cylinder_phase(
     Some((usize::from(seam), arm))
 }
 
+/// Two trims of the same cylinder can meet on an axial edge. At that
+/// edge, only the chart starting there witnesses its material angle.
+/// Pick it geometrically so the forward and transpose solves agree even
+/// when one is assembled with no parameter seeds.
+fn shared_meridian(
+    brep: &BRepSolid,
+    vertex: VertexId,
+    incident: &BTreeSet<usize>,
+    x: &Point3,
+) -> Option<usize> {
+    use vcad_kernel_geom::CylinderSurface;
+    let t = &brep.topology;
+    let mut cylinders = incident.iter().filter_map(|&i| {
+        let s = brep.geometry.surfaces[i].as_ref();
+        Some((i, s.as_any().downcast_ref::<CylinderSurface>()?))
+    });
+    let (a, ca) = cylinders.next()?;
+    let (b, cb) = cylinders.next()?;
+    let axis = *ca.axis.as_ref();
+    if cylinders.next().is_some()
+        || (axis - *cb.axis.as_ref()).norm() > 1e-10
+        || (ca.radius - cb.radius).abs() > 1e-10
+        || (ca.center - cb.center).norm() > 1e-10
+    {
+        return None;
+    }
+    let phase = |i: usize| cylinder_phase(brep.geometry.surfaces[i].as_ref(), x).map(|p| p.0);
+    let owner = match (phase(a)?, phase(b)?) {
+        (1, 0) => a,
+        (0, 1) => b,
+        _ => return None,
+    };
+    // Geometric incidence can include nearby or overlapping charts.
+    // Require the two faces to actually share this generator.
+    // A cap may have unpaired half-edges, so walking the vertex star
+    // can miss the generator. Inspect the two outer wall loops directly.
+    for face in t.faces.values().filter(|f| [a, b].contains(&f.surface_index)) {
+        for id in t.loop_half_edges(face.outer_loop) {
+            let he = &t.half_edges[id];
+            if he.origin != vertex {
+                continue;
+            }
+            let Some(mate) = he.twin else { continue };
+            let twin = &t.half_edges[mate];
+            let other = &t.faces[t.loops[twin.loop_id?].face?];
+            let d = t.vertices[twin.origin].point - x;
+            if other.surface_index != face.surface_index
+                && [a, b].contains(&other.surface_index)
+                && other.outer_loop == twin.loop_id?
+                && twin.twin == Some(id)
+                && t.half_edges[he.next?].origin == twin.origin
+                && t.half_edges[twin.next?].origin == vertex
+                && d.norm() > 1e-9
+                && d.cross(axis).norm() < 1e-9
+            {
+                return Some(owner);
+            }
+        }
+    }
+    None
+}
+
 /// Carry completion for a topology vertex whose implicit and tangency rows
 /// leave directions unconstrained.
 ///
@@ -1125,14 +1187,15 @@ pub(crate) fn cylinder_phase(
 /// `ẋ = (½, 0, 0)` while the frozen solve reports ~0.
 ///
 /// The completion makes the vertex ride with the highest-ranked curved
-/// incident surface (sphere/torus over cylinder/cone; lowest index on a
-/// tie) at its frozen `(u, v)` in every direction the other rows leave
+/// incident surface (sphere/torus over cylinder/cone; shared meridian or
+/// lowest index on a tie) at its frozen `(u, v)` in every direction the other rows leave
 /// open. Planes never carry (they have no intrinsic parametrization the
 /// kernel preserves), so vertices with only planar neighbours keep the
 /// minimum-norm convention. The rows' gradients depend on geometry only,
 /// so the completion stays linear in the seeds and the pullback mirrors it.
 fn carry_rows(
     brep: &BRepSolid,
+    vertex: VertexId,
     incident: &BTreeSet<usize>,
     seeding: &ParamSeeding,
     x: &Point3,
@@ -1177,6 +1240,13 @@ fn carry_rows(
         .max_by_key(|&i| (rank(i), std::cmp::Reverse(i)));
     let Some(carrier) = carrier else {
         return Ok(Vec::new());
+    };
+    let carrier = if incident.len() >= 3
+        && brep.geometry.surfaces[carrier].surface_type() == vcad_kernel_geom::SurfaceKind::Cylinder
+    {
+        shared_meridian(brep, vertex, incident, x).unwrap_or(carrier)
+    } else {
+        carrier
     };
     // Orthonormal complement of the constrained directions.
     let mut free: Vec<Vec3> = Vec::new();
@@ -1370,7 +1440,7 @@ pub(crate) fn assemble_vertex_rows(
             }
         }
     }
-    let carry = carry_rows(brep, incident, seeding, x, &rows)?;
+    let carry = carry_rows(brep, vertex, incident, seeding, x, &rows)?;
     rows.extend(carry);
     Ok(rows)
 }

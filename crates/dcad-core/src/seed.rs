@@ -701,6 +701,13 @@ fn derivs_to_seeding(brep: &BRepSolid, derivs: &[SurfDeriv], boolean: bool, line
                             // transforms. Only the reference seam also tracks
                             // the tool's own rotation about its axis.
                             seeding.seed_cylinder_phase(sidx, spin - d.tool_spin, spin);
+                        } else if spin != 0. && t.faces.values().any(|f| {
+                            f.surface_index == sidx && f.sketch_arc_steps.is_some()
+                        }) {
+                            // Adjacent sketch arcs on one support share a material
+                            // generator at the start of the second arc. Interior
+                            // samples interpolate between the moving trim ends.
+                            seeding.seed_cylinder_phase(sidx, 0., spin);
                         }
                     }
                 }

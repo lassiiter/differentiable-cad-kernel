@@ -173,7 +173,7 @@ def moments(root, *, previous=None, expected=182):
             require("error" in r and "gradient" not in r, i)
 
 
-def corpus(root, *, previous=None, build="after", captures=651, passes=463, chord_wall=False):
+def corpus(root, *, previous=None, build="after", captures=651, passes=463, chord_wall=False, resampled=False):
     groups = ("chord", "extra", "stations", "threshold", "more", "adjacent", "cutoff")
     folder = root/build
     baseline = root/"before" if previous is None else previous
@@ -191,7 +191,9 @@ def corpus(root, *, previous=None, build="after", captures=651, passes=463, chor
             require(error(r["gradient"], np.array(r["expected"])) < 1e-6, (k, i))
             require(abs(r["moments"][0]/r["volume"]-1.) < 1e-6, (k, i))
             if x != r:
-                if chord_wall:
+                if resampled:
+                    require(dict(x, mesh=r["mesh"]) == r, (k, i))
+                elif chord_wall:
                     require(r["offset"] > 0., (k, i))
                 else:
                     require(k in ("chord", "extra") and r["offset"] < 0., (k, i))

@@ -23,6 +23,10 @@ def check_outputs(root):
         require(rows(folder, name) == rows(root/"trial", name), name)
     baseline = rows(PRIOR, "screen")[::2]
     fixtures = rows(folder, "frames")
+    return check_frames(fixtures, baseline)
+
+
+def check_frames(fixtures, baseline):
     require(len(fixtures) == 414 and len(baseline) == 366, "frames")
     metrics = defaultdict(list)
     for i, r in enumerate(fixtures):
@@ -63,7 +67,7 @@ def check_outputs(root):
     return {r["index"]: r["case"] for r in fixtures if "spec" in r["case"]}
 
 
-def motion(folder, cases, sweep):
+def motion(folder, cases, sweep, *, restored=False):
     name = "sweep" if sweep else "motion"
     data = rows(folder, name)
     require([r["index"] for r in data] == list(cases), name)
@@ -113,7 +117,8 @@ def motion(folder, cases, sweep):
                     require(err < 1e-6, (i,j,err))
                 if sweep and j == 1 and spec["gap"] > 0 and step >= spec["gap"]/2 and not key.endswith("32"):
                     require(err < 1e-6, (i,j,err))
-    require(cross == {"TopologyChangedError":336,"CadBuildError":30}, cross)
+    expected_cross = {"TopologyChangedError":366} if restored else {"TopologyChangedError":336,"CadBuildError":30}
+    require(cross == expected_cross, cross)
     expected = (2536,38,0,0) if sweep else (3660,30,12,40)
     print(name, cross, ends)
     require(tuple(ends[k] for k in ("built","layout","signature","refused")) == expected, ends)

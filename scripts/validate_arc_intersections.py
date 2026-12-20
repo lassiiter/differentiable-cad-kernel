@@ -199,6 +199,26 @@ def segments(root):
 
 
 
+def chord(root):
+    cases = rows(root/"final", "chord")
+    require(cases == rows(root/"before", "chord") and len(cases) == 60, "chord comparison")
+    counts = Counter()
+    for i, r in enumerate(cases):
+        if "failure" in r:
+            require("cannot write CLOSED_SHELL" in r["failure"], i)
+            counts["refused"] += 1
+            continue
+        require(r["valid"] and r["same"] and r["direct"] == r["retained"], i)
+        o = r["direct"]
+        require(o["valid"] and o["solids"] == 1, i)
+        counts["measurements"] += int(o["error"] < 1e-6 and o["distance"] < 1e-5)
+        for name, actual, exact in zip(("radius", "translation"), r["gradient"], r["exact"], strict=True):
+            counts[name] += int(abs(actual/exact-1.) < .01)
+    require(counts == dict(refused=24, measurements=30, radius=36, translation=8), counts)
+    print("Separate wall crossing the closing line", dict(counts))
+
+
+
 def timing(root):
     pair = [rows(root/k, "paired") for k in ("before", "final")]
     samples = defaultdict(list)
@@ -224,6 +244,7 @@ if __name__ == "__main__":
     slopes(args.root)
     stations(args.root)
     segments(args.root)
+    chord(args.root)
     if not args.focus:
         regressions(args.root)
         timing(args.root)

@@ -81,3 +81,27 @@ fn blind_and_side_clipped_pockets_are_excluded() {
         }
     }
 }
+
+#[test]
+fn tilted_stock_distinguishes_rounded_wall_clearance_from_contact() {
+    let stock = Solid::cube(20., 15., 10.).rotate(13., 23., 4.);
+    // The maximum x of the rotated arc lies between sketch stations.
+    let angle = 19_f64.to_radians();
+    let extent = 3. * angle.cos() + angle.sin() + 1.;
+    for gap in [1.2e-6, 5e-7, 2e-8, 5e-9, 0., -1e-8] {
+        let tool = rounded_rectangle(12.)
+            .rotate(0., 0., 19.)
+            .translate(20. - extent - gap, 7.5, -1.)
+            .rotate(13., 23., 4.);
+        let part = stock.try_difference(&tool);
+        if gap > 1e-8 {
+            let part = part.unwrap();
+            let brep = part.as_brep().unwrap();
+            assert!(brep.topology.split_arc_opening);
+            assert_eq!(brep.topology.faces.len(), 14);
+            assert!(brep.topology.half_edges.values().all(|e| e.twin.is_some()));
+        } else {
+            assert!(part.is_err(), "accepted near-contact gap {gap}");
+        }
+    }
+}

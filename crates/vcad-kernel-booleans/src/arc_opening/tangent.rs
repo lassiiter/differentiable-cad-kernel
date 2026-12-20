@@ -2,10 +2,11 @@
 //! Intersect its original generators with both planes. A world-aligned
 //! circle sample near a tangent join would otherwise compete with the
 //! moving sketch endpoint during sewing.
-use super::{Section, CLEAR, EPS};
+use super::{Section, CLEAR, EPS, TANGENCY};
+use crate::ssi::SsiError;
 use std::collections::HashMap;
 use std::f64::consts::{PI, TAU};
-use vcad_kernel_geom::{CylinderSurface, GeometryStore, Plane};
+use vcad_kernel_geom::{CylinderSurface, GeometryStore, Plane, SurfaceKind};
 use vcad_kernel_math::{Point3, Vec3};
 use vcad_kernel_primitives::BRepSolid;
 use vcad_kernel_topo::Orientation;
@@ -15,7 +16,7 @@ pub(super) fn enclosed(
     tool: &BRepSolid,
     first: &CylinderSurface,
     faces: &[usize],
-) -> Option<BRepSolid> {
+) -> Option<Result<BRepSolid, SsiError>> {
     let t = &tool.topology;
     // Require at least two straight walls besides the two end caps.
     if t.faces
@@ -65,29 +66,76 @@ pub(super) fn enclosed(
     let mut geometry = GeometryStore::new();
     geometry.surfaces = stock.geometry.surfaces.clone();
     let inner = profile(&section, tool, &mut geometry)?;
-    section.assemble(stock, geometry, [side(-z)?, side(z)?], perimeter, inner)
+    // Paired contours do not weld across the gap. Keep the same
+    // tangency exclusion as a single circular segment, padded for
+    // subtraction and projection in world coordinates.
+    let scale = stock
+        .topology
+        .vertices
+        .values()
+        .map(|v| v.point.x.abs().max(v.point.y.abs()).max(v.point.z.abs()))
+        .fold(1., f64::max);
+    let guard = TANGENCY + 32. * f64::EPSILON * scale;
+    if inner.gap <= guard {
+        // A nearly tangent intersection can be lost in the general
+        // sewing pass. Never turn that into an enclosed through cut.
+        return Some(Err(SsiError::Uncertified {
+            a: SurfaceKind::Plane,
+            b: SurfaceKind::Cylinder,
+        }));
+    }
+    section
+        .assemble(
+            stock,
+            geometry,
+            [side(-z)?, side(z)?],
+            perimeter,
+            inner.rails,
+        )
+        .map(Ok)
 }
 
-fn profile(
-    section: &Section,
-    tool: &BRepSolid,
-    geometry: &mut GeometryStore,
-) -> Option<Vec<(usize, Vec<Point3>)>> {
+struct Profile {
+    rails: Vec<(usize, Vec<Point3>)>,
+    gap: f64,
+}
+
+fn profile(section: &Section, tool: &BRepSolid, geometry: &mut GeometryStore) -> Option<Profile> {
     let t = &tool.topology;
     if t.shells.len() != 1 || t.solids.len() != 1 || !crate::validate::paired_boundary(tool) {
         return None;
     }
     let z = section.z;
     let height = |p: Point3| (p - section.center).dot(z);
-    // The entire supporting disk must clear the lateral stock planes.
-    let inside = |p: Point3, r: f64| {
-        [section.x, section.y]
-            .into_iter()
-            .enumerate()
-            .all(|(i, axis)| {
-                let q = (p - section.center).dot(axis);
-                q - r > section.low[i] + CLEAR && q + r < section.high[i] - CLEAR
-            })
+    // A segment attains its extreme projection at an endpoint.
+    // For a circular arc also test each side normal in its sweep.
+    // Do not infer contact from the extension of a trimmed arc.
+    let mut gap = f64::INFINITY;
+    let mut support = |p: Point3, arc: Option<(Vec3, f64, f64)>| {
+        for (i, axis) in [section.x, section.y].into_iter().enumerate() {
+            let q = (p - section.center).dot(axis);
+            for (dir, distance) in [(-axis, q - section.low[i]), (axis, section.high[i] - q)] {
+                let mut d = distance;
+                if let Some((start, sweep, radius)) = arc {
+                    if d - radius >= gap {
+                        continue;
+                    }
+                    let angle = z
+                        .dot(start.cross(dir))
+                        .atan2(start.dot(dir))
+                        .rem_euclid(TAU);
+                    if angle > sweep {
+                        continue;
+                    }
+                    d -= radius;
+                }
+                if !d.is_finite() || d < -CLEAR {
+                    return None;
+                }
+                gap = gap.min(d);
+            }
+        }
+        Some(())
     };
     let mut caps = [None; 2];
     let mut runs = HashMap::new();
@@ -158,6 +206,7 @@ fn profile(
                 return None;
             }
         }
+        support(point(0), None)?;
         let surface = &tool.geometry.surfaces[i];
         let mut rail = Vec::new();
         if let Some(c) = surface.as_any().downcast_ref::<CylinderSurface>() {
@@ -165,7 +214,6 @@ fn profile(
                 || (*c.axis.as_ref() - z).norm() > 1e-12
                 || height(c.center).abs() > EPS
                 || c.radius <= CLEAR
-                || !inside(c.center, c.radius)
             {
                 return None;
             }
@@ -182,17 +230,13 @@ fn profile(
                     return None;
                 }
             }
+            support(c.center, Some((first, n as f64 * step, c.radius)))?;
             turns += n as f64 * step;
             normals.push((first, radial(n)));
         } else {
             let plane = surface.as_any().downcast_ref::<Plane>()?;
             let a = *plane.normal_dir.as_ref();
-            if n != 1
-                || a.dot(z).abs() > 1e-12
-                || (point(1) - point(0)).cross(z).dot(a) <= CLEAR
-                || !inside(point(0), 0.)
-                || !inside(point(1), 0.)
-            {
+            if n != 1 || a.dot(z).abs() > 1e-12 || (point(1) - point(0)).cross(z).dot(a) <= CLEAR {
                 return None;
             }
             normals.push((a, a));
@@ -220,5 +264,5 @@ fn profile(
         return None;
     }
     hole.reverse();
-    Some(hole)
+    Some(Profile { rails: hole, gap })
 }

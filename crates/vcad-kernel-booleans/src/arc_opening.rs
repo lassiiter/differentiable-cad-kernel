@@ -186,7 +186,7 @@ pub(super) fn apply(
     tool: &BRepSolid,
     op: BooleanOp,
     segments: u32,
-) -> Option<BRepSolid> {
+) -> Option<Result<BRepSolid, crate::ssi::SsiError>> {
     if op != BooleanOp::Difference || stock.topology.faces.len() != 6 {
         return None;
     }
@@ -198,19 +198,27 @@ pub(super) fn apply(
     let c = tool.geometry.surfaces[first.surface_index]
         .as_any()
         .downcast_ref::<CylinderSurface>()?;
-    let z = *c.axis.as_ref();
-    let r = c.radius;
-    let plane = |i: usize| stock.geometry.surfaces[i].as_any().downcast_ref::<Plane>();
     let faces: Vec<_> = stock
         .topology
         .faces
         .values()
         .map(|f| f.surface_index)
         .collect();
-    if let Some(opening) = tangent::enclosed(stock, tool, c, &faces) {
-        return Some(opening);
-    }
-    for &id in &faces {
+    tangent::enclosed(stock, tool, c, &faces)
+        .or_else(|| chord_opening(stock, tool, c, &faces, segments).map(Ok))
+}
+
+fn chord_opening(
+    stock: &BRepSolid,
+    tool: &BRepSolid,
+    c: &CylinderSurface,
+    faces: &[usize],
+    segments: u32,
+) -> Option<BRepSolid> {
+    let z = *c.axis.as_ref();
+    let r = c.radius;
+    let plane = |i: usize| stock.geometry.surfaces[i].as_any().downcast_ref::<Plane>();
+    for &id in faces {
         let x = *plane(id)?.normal_dir.as_ref();
         let d = (plane(id)?.origin - c.center).dot(x);
         // Use the same angular neighborhood on the clear side of the

@@ -14,6 +14,9 @@ pub(super) fn refine(
     ci: &CanonicalIndex,
     rows: u32,
 ) -> Option<()> {
+    // Keep an even number of interior stations so opposite diagonals
+    // come in pairs. The last interval ends in a single triangle.
+    let rows = rows.checked_add(1 - rows % 2)?;
     let t = &body.topology;
     let stations = plan.drill_stations.as_ref()?;
     // Locally graded caps already own interior samples.
@@ -104,11 +107,11 @@ pub(super) fn refine(
         for j in 1..rows {
             let m = station(a, j)?;
             let n = station(b, j)?;
-            // Prefer the smaller angular span. A fixed bias resolves
-            // nearly equal diagonals without moving either endpoint.
-            let span_left = (radial(left.1) - radial(n.1)).norm();
-            let span_right = (radial(right.1) - radial(m.1)).norm();
-            if span_left <= span_right + 1e-6 * cyl.radius {
+            // Use only the parent's oriented edge and the station
+            // number. Comparing physical lengths here can flip a strip
+            // under a radius edit even if all its nodes keep their IDs.
+            // Reverse the pattern when the base is on the opening.
+            if flags[k]? != (j % 2 == 1) {
                 emit(left, right, n)?;
                 emit(left, n, m)?;
             } else {

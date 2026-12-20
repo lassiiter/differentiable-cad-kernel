@@ -125,3 +125,31 @@ def test_crossing_pose(distance):
         weight = rigid(q)
         grad, = torch.autograd.grad((q*weight).sum(), t, retain_graph=True)
         torch.testing.assert_close(grad[0], weight.square().sum(), atol=1e-9, rtol=1e-9)
+
+
+@pytest.mark.parametrize("order", [(0, 1), (1, 0)])
+def test_crossing_strip_diagonal_is_stationary(order):
+    """The cap interval used to flip when its diagonal spans nearly tied."""
+    m = dc.Model()
+    radius = m.param("radius", 1.272389238898729)
+    radii = (radius, 0.9389530067087868)
+    spins = (58.97629640391764, 35.933417173402546)
+    part = m.cylinder(5., 16., segments=48)
+    for i in order:
+        z = 8.+(i-.5)*0.4612887734507704
+        cutter = m.cylinder(radii[i], 14., segments=48).translate(0., 0., -7.).rotate(0., 90., spins[i])
+        part = part-cutter.translate(0., 0., z).rotate(0., 0., i*83.3142187537888)
+    p = m.compile(part)
+    t = p.initial_theta(dtype=torch.float64)
+
+    def build(q):
+        return p.forward_with_normals(q, circle_segments=48, mesh_dtype=q.dtype, retain_handle=True)
+
+    v, f, _, _, _, info = build(t)
+    step = t.detach()-5e-6
+    moved, g, _, _, _, other = build(step)
+    assert info.handle.same_mesh_layout(other.handle)
+    assert torch.equal(f, g)
+    replay = info.handle.evaluate_frozen_f64_bytes(step.tolist())
+    torch.testing.assert_close(torch.frombuffer(bytearray(replay), dtype=t.dtype).reshape_as(v),
+                               moved, rtol=0., atol=1e-9)

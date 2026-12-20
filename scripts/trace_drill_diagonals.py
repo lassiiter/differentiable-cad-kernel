@@ -39,13 +39,14 @@ def trace(spec, n, height, key, h):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
+    parser.add_argument("--sweep", action="store_true")
     args = parser.parse_args()
     data = dict(**header(), rows=[])
     for spec in list(angle_study(True))[-2:]:
-        for n in (24, 48):
-            for height in (1, 2, 4):
+        for n in ((48,) if args.sweep else (24, 48)):
+            for height in ((2,) if args.sweep else (1, 2, 4)):
                 for key in ("r0", "mixed"):
-                    for h in (5e-6, 1e-6):
+                    for h in ([i*5e-7 for i in range(21)] if args.sweep else (5e-6, 1e-6)):
                         row = trace(spec.copy(), n, height, key, h)
                         data["rows"].append(row)
                         print(spec["order"], n, height, key, h, row["layout"], row.get("changed"), flush=True)

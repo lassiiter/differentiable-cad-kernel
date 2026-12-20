@@ -4,9 +4,15 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -25,7 +31,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Build and test (default members, no Python needed)
-        run: cargo test --release
+        run: cargo test --locked --release --no-fail-fast
 
   python:
     name: Python bindings (${{ matrix.os }})
@@ -41,15 +47,38 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Check tracked files
+        run: python scripts/check_repository.py
       - name: Install build + test dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install maturin pytest numpy mujoco usd-core
+          python -m pip install maturin pytest numpy mujoco usd-core "cadquery>=2.6,<3"
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
       - name: Build abi3 wheel
-        run: maturin build --release --out dist
+        run: maturin build --locked --release --out dist
       - name: Install wheel
         shell: bash
         run: python -m pip install dist/*.whl
       - name: Test (CUDA / nvdiffrast tests auto-skip)
-        run: python -m pytest -v tests/
+        run: python -m pytest -v -rs tests/
+
+      - name: Extended OCCT and cavity exchange checks
+        if: runner.os == 'Linux' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        run: |
+          python validation/occt/validate_revolved_solids.py target/review/revolved.json
+          python validation/occt/void_exchange.py
+      - name: Fetch pinned research evidence on demand
+        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch'
+        uses: actions/checkout@v4
+        with:
+          repository: lassiiter/solidgrad-benchmarks
+          ref: 83223eb9fbb6e97648541fead7c3dcf3992f5554
+          path: target/evidence
+          persist-credentials: false
+      - name: Verify evidence and replay the paired adOCCT study
+        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch'
+        shell: bash
+        run: |
+          python target/evidence/verify.py
+          export SOLIDGRAD_RESULTS="$PWD/target/evidence/historical/0ddbd2714/docs/results"
+          python validation/adocct/report.py "$SOLIDGRAD_RESULTS"/adocct/{run,fresh,cones,after}.jsonl.gz

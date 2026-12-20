@@ -42,7 +42,7 @@ apply throughout. Update this table in place with verified evidence.
 | Phase | Status | Evidence needed to advance |
 | --- | --- | --- |
 | A0 | Verified | [Trace and controls](../benchmarks/architecture.md), [migration budgets](../benchmarks/architecture.md#migration-budgets) |
-| A1 | Active | Face ancestry verified. Rim constraints, point correspondence and shared inputs remain open. |
+| A1 | Active | Face ancestry and [rim records](../benchmarks/through-cut-rims.md) verified on supported cuts. Near-alignment failures and shared input links remain open. |
 | A2 | Pending | Shared B-rep types, compatible callers and export |
 | A3 | Pending | Primitive, transform and cut JVP/VJP rules, including invalid motions under cancellation |
 | A4 | Pending | Shared reverse pass on a branching graph, independent mesh and continuous validity |
@@ -66,34 +66,46 @@ records the hashes, including the rebuilt release extension
   passed 30 solids and 42 derivative rows.
 
 **A1 face ancestry verified.** Revision `a36afe01f` adds [optional history](../decisions/0002-through-cut-history.md)
-to the Rust exact difference. The [five regressions](../../crates/solidgrad-booleans/tests/through_cut_history.rs)
+to the Rust exact difference. The [initial five regressions](../../crates/solidgrad-booleans/tests/through_cut_history.rs)
 cover edits, rotated plates, successive holes, a disjoint shortcut and a
 touching-bore refusal. All three edited configurations tracked 13 fragments
 through selection and repair to seven output faces. The stock disk and tool
 wall with the same local key remained distinct. Mesh positions, normals,
 indices and face IDs matched ordinary builds exactly.
 
-- `cargo test --release --locked --offline --no-fail-fast` passed 1,236 with
-  five ignored. The separate void check passed both STEP tests and all seven
-  round trips. The two diagnostic tests and flywheel canary remain unrun.
+**A1 rim correspondence.** Revision `56fc9c5c` carries both intersection
+circles, finite tool bounds, tolerances and final grid and seam points.
+The [eight tests](../../crates/solidgrad-booleans/tests/through_cut_history.rs)
+include cutter spin, repeated cuts and flush-end ambiguity. The
+[174-case sweep](../benchmarks/through-cut-rims.md) preserved ordinary mesh
+and checked diagnostics on every case. It verified 48 histories and
+refused 86 analytic results and all 40 triangle fallbacks near contact.
+The graph and gradient paths still use their existing implementations.
+
+- `cargo test --release --locked --offline --no-fail-fast` passed 1,239
+  with five ignored. Both ignored STEP tests passed separately across seven
+  round trips. Two diagnostics and the flywheel canary remain unrun.
 - After `maturin develop --locked --release --uv`, Python loaded
   `python/solidgrad/_solidgrad.abi3.so` with SHA-256
-  `94d4a9ba1d34021852204098c121d549644d71d90343a5b53a0ed3fda3a421a5`.
+  `7ae166618b2c4547fdc25b1e8dea5882ae29884fc449cec1f51235476d6a2d42`.
   `python -m pytest -q -rs tests` passed 1,127 with 18 skips for the optional
   joined-bore build and CUDA/nvdiffrast. The revolution check passed 30/30
   solids and 42/42 derivative rows.
-- `python -m benchmarks.gradients.architecture` passed all three cases.
-  With recording disabled the ten native workloads and prism control reproduced
-  [A0 native output](https://github.com/lassiiter/solidgrad-benchmarks/blob/fab52144593be06eda17018297a2e673419a193f/results/architecture/a0-native-99004d31/native.json)
-  byte for byte. Recorder overhead and derivative use remain unmeasured.
+- All three `python -m benchmarks.gradients.architecture` cases passed.
+  With recording disabled, the ten native workloads and prism control
+  reproduced [A0 native output](https://github.com/lassiiter/solidgrad-benchmarks/blob/fab52144593be06eda17018297a2e673419a193f/results/architecture/a0-native-99004d31/native.json)
+  byte for byte. Recorder overhead remains unmeasured.
 
-**Next action for A1.** Record the two plane–cylinder intersections during
-[cap splitting](../../crates/solidgrad-booleans/src/pipeline.rs). Follow rim
-points through reversal, sewing and repair. Verify the branch, tolerances
-and the different motion of the chart seam and grid under tool spin.
-Exercise coincident supports with distinct motions and explicit ambiguity
-refusals. Link successive cuts on the shared-tool graph before extracting
-shared types. Existing graph and derivative paths still use their old rules.
+**Next action for A1.** Resolve the [directional seam failure](../benchmarks/through-cut-rims.md#where-correspondence-fails)
+before relying on this record. Minimize the opposite spins on the same
+cylinder. Inspect the `SPIKE_U` chain split in
+[band parsing](../../crates/solidgrad-booleans/src/cyl_band.rs), both
+seam endpoints, fine merge and coarse boundary repair. Preserve separate grid and seam witnesses when
+geometrically resolvable. Refuse ambiguous motion at coincidence. Replay
+all 174 rows, including cutter-end cases, against the archived baseline.
+Then link the two differences in the shared-tool graph through explicit
+build identities. Verify the final entities and incompatible motions
+before extracting shared types in A2.
 
 ## Feature backlog
 

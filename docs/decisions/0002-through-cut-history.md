@@ -28,12 +28,37 @@ The existing independent-bore certificate restricts the supported domain.
 The recorder checks already mapped frames directly. It does not search for
 candidate parents.
 
+## Follow the rim through construction
+
+The [rim record](../../crates/solidgrad-booleans/src/history/rim.rs)
+uses the actual plane–cylinder circle passed to the cap splitter. Check that
+the cutter splitter received the same center and radius on the selected
+wall. Order the two circles by axial parameter and keep the tool limits,
+fine weld tolerance and the final cap and wall references. This resolves
+both supporting faces through their original operands. Contact within the
+fine weld tolerance of either tool end returns `AmbiguousRim`. At exact
+contact a small axial edit can change which plane owns the trim.
+
+The new hole's half-edges identify the grid before sewing. Follow their
+copy map into the result, checking the original points and reciprocal
+twins. The wall seam is the pair of half-edges that both belong to the
+wall. Verify each endpoint against the cutter's chart meridian. On each
+rim the seam may occupy an existing grid point or add one point during
+repair. Reject missing samples, extra insertions and inconsistent mates.
+
+These origins matter under cutter spin. The cap grid stays in place while
+the seam follows the tool. When both share one vertex keep both witnesses.
+A future derivative rule must check whether their motions agree before
+using a shared point. The current recorder only establishes correspondence
+for this build. It cannot certify a frozen plan across a change in point
+count.
+
 ## Limits and verification
 
 This prototype represents a retained or discarded fragment with one input
 face. General merges, generated surfaces, persistent naming and derivative
 validity require additional information. Keep the record local to Booleans
-until the rim constraints, correspondence and composition tests pass.
+until the shared-tool composition tests pass.
 The graph and gradient paths still use their existing implementations.
 
 Run the [history regressions](../../crates/solidgrad-booleans/tests/through_cut_history.rs)

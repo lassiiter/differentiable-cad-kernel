@@ -2,6 +2,7 @@
 
 - [Coverage and limitations](kernel-status.md)
 - [A0 architecture baseline](architecture.md)
+- [A1 through-cut rim correspondence](through-cut-rims.md)
 - [Shallow cone motion](shallow-cones.md)
 - [Comparison with differentiated Open CASCADE](adocct.md)
 - [Reproduction steps](../../validation/README.md)

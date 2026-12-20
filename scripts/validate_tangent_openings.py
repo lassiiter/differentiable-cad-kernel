@@ -206,9 +206,9 @@ def controls(root):
     require(bad == 32, "first detached results")
 
 
-def timing(root):
+def timing(root, study):
     source = [rows(root/k, "pose") for k in ("before", "after")]
-    times = [rows(root/k, "paired") for k in ("before", "after")]
+    times = [rows(root/k, study) for k in ("before", "after")]
     remaining = set(product(range(16), range(17)))
     samples = defaultdict(list)
     for x, y in zip(*times, strict=True):
@@ -233,4 +233,6 @@ if __name__ == "__main__":
     parser.add_argument("root", type=Path)
     root = parser.parse_args().root
     controls(root)
-    timing(root)
+    for study in ("paired", "repeat"):
+        print(study)
+        timing(root, study)

@@ -1098,6 +1098,9 @@ pub struct FrozenPlan {
     // A bounded periodic strip places its interior directly in the
     // cylinder chart, including axial motion of its local origin.
     material_strips: Vec<bool>,
+    // The B-rep can keep all its faces while a lip moves through an
+    // inscribed corner chord. Save the discrete splits, not the pose.
+    plate_corners: Vec<PlateCorner>,
     opening_directions: HashMap<u32, Vec3>,
     /// Node positions at the capture-time parameter value. Used to recover
     /// entity correspondence geometrically when a plan is evaluated against
@@ -2334,6 +2337,40 @@ pub fn capture_plan(
     )
 }
 
+#[derive(Debug, Clone)]
+struct PlateCorner {
+    side: usize,
+    intervals: usize,
+    angles: Vec<f64>,
+}
+
+fn plate_corners(
+    brep: &BRepSolid,
+    params: &TessellationParams,
+) -> Result<Vec<PlateCorner>, FrozenError> {
+    let topo = &brep.topology;
+    let Some(chain) = topo.drilled_chain else {
+        return Ok(Vec::new());
+    };
+    if !topo.bore_finishes().any(|[cap, ..]| cap == chain.cap) {
+        return Ok(Vec::new());
+    }
+    let geom = &brep.geometry;
+    (1..8)
+        .step_by(2)
+        .map(|side| {
+            let wall = geom.surfaces[chain.sides[side]]
+                .as_any()
+                .downcast_ref::<CylinderSurface>()
+                .ok_or(FrozenError::RecipeOutOfRange)?;
+            let intervals = params.circle_segments_for_radius(wall.radius).div_ceil(4).max(1) as usize;
+            let (_, angles) = crate::edge_samples::plate_corner(topo, geom, side, intervals)
+                .ok_or(FrozenError::RecipeOutOfRange)?;
+            Ok(PlateCorner { side, intervals, angles })
+        })
+        .collect()
+}
+
 fn capture_plan_inner(
     brep: &BRepSolid,
     params: &TessellationParams,
@@ -2397,6 +2434,7 @@ fn capture_plan_inner(
             nodes,
             disk_rims: Vec::new(),
             material_strips: vec![false; ci.faces.len()],
+            plate_corners: Vec::new(),
             face_frames,
             base_positions,
             triangles,
@@ -3014,6 +3052,7 @@ fn capture_plan_inner(
         nodes,
         disk_rims,
         material_strips,
+        plate_corners: plate_corners(brep, params)?,
         face_frames,
         base_positions,
         triangles,
@@ -3092,6 +3131,21 @@ fn evaluate_plan_impl(
 
     let topo = &brep.topology;
 
+    // Compare the whole subdivision at the original base resolution.
+    // Equal sample counts alone do not identify which chord was split.
+    for corner in &plan.plate_corners {
+        let current = crate::edge_samples::plate_corner(
+            topo,
+            &brep.geometry,
+            corner.side,
+            corner.intervals,
+        );
+        if !current.is_some_and(|(_, angles)| angles == corner.angles) {
+            return Err(FrozenError::UnsupportedFace {
+                reason: "plate corner subdivision changed, recapture the mesh",
+            });
+        }
+    }
     check_drill_stations(plan, brep, &ci)?;
     if !plan.bore_stations.is_empty()
         && bore_stations(brep, &ci).as_ref() != Some(&plan.bore_stations)

@@ -115,6 +115,34 @@ fn open_interface(
     Some(())
 }
 
+/// Reuse cap supports while placing the primitive seam on the given meridian.
+pub(super) fn blank(
+    a: &BRepSolid,
+    stock: &CylinderSurface,
+    ends: [(f64, FaceId); 2],
+    segments: u32,
+) -> Option<BRepSolid> {
+    let [(lo, _), (hi, _)] = ends;
+    let z = *stock.axis.as_ref();
+    let mut blank = make_cylinder(stock.radius, hi - lo, segments);
+    blank.geometry.surfaces[0] = Box::new(stock.clone());
+    let seam = ends.map(|(h, _)| stock.center + z * h + *stock.ref_dir.as_ref() * stock.radius);
+    for (i, (h, id)) in ends.into_iter().enumerate() {
+        blank.geometry.surfaces[i + 1] =
+            a.geometry.surfaces[a.topology.faces[id].surface_index].clone();
+        blank.topology.vertices.values_mut().nth(i)?.point = seam[i];
+        blank.geometry.curves_3d[i] = Box::new(Circle3d {
+            center: stock.center + z * h,
+            radius: stock.radius,
+            normal: stock.axis,
+            x_dir: stock.ref_dir,
+            y_dir: Dir3::new_normalize(stock.y_dir()),
+        });
+    }
+    blank.geometry.curves_3d[2] = Box::new(Line3d::from_points(seam[0], seam[1]));
+    Some(blank)
+}
+
 pub(super) fn join(
     a: &BRepSolid,
     b: &BRepSolid,
@@ -162,22 +190,7 @@ pub(super) fn join(
     // Reuse the intact analytic supports. The ordinary single-drill
     // pipeline verifies the new opening and its end planes. This
     // cannot recurse again since the primitive has no drill metadata.
-    let mut blank = make_cylinder(stock.radius, hi - lo, segments);
-    blank.geometry.surfaces[0] = Box::new(stock.clone());
-    let seam = ends.map(|(h, _)| stock.center + z * h + *stock.ref_dir.as_ref() * stock.radius);
-    for (i, (h, id)) in ends.into_iter().enumerate() {
-        blank.geometry.surfaces[i + 1] =
-            a.geometry.surfaces[a.topology.faces[id].surface_index].clone();
-        blank.topology.vertices.values_mut().nth(i)?.point = seam[i];
-        blank.geometry.curves_3d[i] = Box::new(Circle3d {
-            center: stock.center + z * h,
-            radius: stock.radius,
-            normal: stock.axis,
-            x_dir: stock.ref_dir,
-            y_dir: Dir3::new_normalize(stock.y_dir()),
-        });
-    }
-    blank.geometry.curves_3d[2] = Box::new(Line3d::from_points(seam[0], seam[1]));
+    let blank = blank(a, stock, ends, segments)?;
     let BooleanResult::BRep(mut other) =
         brep_boolean(&blank, b, op, segments, mode, &mut false, None).ok()?;
     other.topology.transverse_drill?;

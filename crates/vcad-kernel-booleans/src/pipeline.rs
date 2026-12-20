@@ -1466,7 +1466,16 @@ pub(crate) fn brep_boolean(
     }
 
     // Clone both solids so we can split them
-    let mut a = solid_a.clone();
+    let mut blind = blind;
+    let mut a = if let Some(sampling) = blind.as_mut() {
+        transverse::align_blank(solid_a, solid_b, segments, sampling)
+            .ok_or(ssi::SsiError::Uncertified {
+                a: SurfaceKind::Cylinder,
+                b: SurfaceKind::Cylinder,
+            })?
+    } else {
+        solid_a.clone()
+    };
     let mut b = solid_b.clone();
 
     // Planes the operands share up to float noise become exactly shared
@@ -1479,7 +1488,7 @@ pub(crate) fn brep_boolean(
     // face are watertight only by resolution coincidence, and any further
     // boolean on them cannot conform.
     let fixed_blind = blind.is_some();
-    let cut = match transverse::classify(solid_a, solid_b, op, segments, fixed_blind) {
+    let cut = match transverse::classify(&a, solid_b, op, segments, fixed_blind) {
         Some(transverse::Decision::Complete(cut)) => Some(cut),
         Some(transverse::Decision::UnresolvedCap) if matches!(ssi_mode, ssi::SsiMode::Exact) => {
             return Err(ssi::SsiError::Uncertified {

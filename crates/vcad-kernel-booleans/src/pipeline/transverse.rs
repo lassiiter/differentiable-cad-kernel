@@ -139,6 +139,37 @@ impl Drill {
     }
 }
 
+/// Only the intact two-vertex primitive has a freely movable seam.
+/// Keep the physical end planes and check both wall stations before
+/// changing parameterization. A trimmed stock cannot be replaced here.
+pub(super) fn align_blank(
+    a: &BRepSolid,
+    b: &BRepSolid,
+    segments: u32,
+    sampling: &mut crate::api::BlindSampling,
+) -> Option<BRepSolid> {
+    use vcad_kernel_geom::{DrillFrame, TransverseGuide};
+    let (mut stock, lo, hi, wall) = detect_simple_cylinder(a)?;
+    let (tool, ..) = detect_simple_cylinder(b)?;
+    let ends = super::bands::caps(a, &stock)?;
+    let t = &a.topology;
+    if t.vertices.len() != 2 || t.edges.len() != 3
+        || t.loop_len(t.faces[wall].outer_loop) != 4
+        || !t.faces[wall].inner_loops.is_empty()
+        || ends.iter().zip([lo, hi]).any(|(&(h, id), height)| {
+            t.loop_len(t.faces[id].outer_loop) != 1 || (h - height).abs() > 1e-10
+        })
+    {
+        return None;
+    }
+    let frame = DrillFrame::new(&stock, &tool)?;
+    let guide = sampling.initial.or_else(|| TransverseGuide::new(&stock, &tool))?;
+    let (direction, aligned) = guide.aligned(&frame);
+    sampling.initial = sampling.initial.map(|_| aligned);
+    stock.ref_dir = vcad_kernel_math::Dir3::new_normalize(direction);
+    super::bands::blank(a, &stock, ends, segments)
+}
+
 /// In a shallow cut a small change of opening moves long stock
 /// triangles tangentially. Subdivide cap intervals facing the opening
 /// and two pitches on either side. Interpolate only between stock
@@ -195,7 +226,11 @@ pub(super) fn freeze_stock(a: &mut BRepSolid, cut: Option<&Drill>, segments: u32
         return crate::freeze::freeze_circle_loops(a, segments);
     };
     crate::freeze::freeze_with_rim(a, |center, radius, normal, seam| {
-        let ring = crate::split::canonical_arc_points(center, radius, normal, seam, seam, segments);
+        let ring = if cut.fixed_blind {
+            material_circle(center, normal, seam, crate::split::arc_segments(radius, segments))
+        } else {
+            crate::split::canonical_arc_points(center, radius, normal, seam, seam, segments)
+        };
         let pitch = std::f64::consts::TAU / crate::split::arc_segments(radius, segments) as f64;
         if let (Some(toward), Some(floor)) = (cut.shallow, cut.floor) {
             return refine_opening(&ring, center, radius, pitch, toward, floor, cut.lateral, cut.fixed_blind);
@@ -236,17 +271,21 @@ pub(super) fn freeze_blind_tool(b: &mut BRepSolid, segments: u32, fixed: bool) {
         // behind one chord when the opening approaches the disk.
         let n = crate::split::arc_segments(radius, segments).next_multiple_of(4)
             * if fixed { 4 } else { 1 };
-        let arm = seam - center;
-        let tangent = normal.cross(arm);
-        let mut ring = Vec::with_capacity(n as usize + 1);
-        ring.push(seam);
-        for i in 1..n {
-            let (s, c) = (std::f64::consts::TAU * i as f64 / n as f64).sin_cos();
-            ring.push(center + arm * c + tangent * s);
-        }
-        ring.push(seam);
-        ring
+        material_circle(center, normal, seam, n)
     });
+}
+
+fn material_circle(center: Point3, normal: Vec3, seam: Point3, n: u32) -> Vec<Point3> {
+    let arm = seam - center;
+    let tangent = normal.cross(arm);
+    let mut ring = Vec::with_capacity(n as usize + 1);
+    ring.push(seam);
+    for i in 1..n {
+        let (s, c) = (std::f64::consts::TAU * i as f64 / n as f64).sin_cos();
+        ring.push(center + arm * c + tangent * s);
+    }
+    ring.push(seam);
+    ring
 }
 
 pub(super) fn samples(cut: &Drill, pairs: &[SsiPairResult]) -> Option<Vec<Point3>> {

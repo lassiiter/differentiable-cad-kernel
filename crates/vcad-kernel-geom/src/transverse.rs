@@ -240,6 +240,7 @@ impl DrillFrame {
 #[derive(Debug, Clone, Copy)]
 pub struct TransverseGuide {
     phase: f64,
+    orientation: f64,
     offset: f64,
     radius: f64,
     ratio: f64,
@@ -255,13 +256,25 @@ impl TransverseGuide {
         let offset = frame.offset / stock.radius;
         let r = drill.radius / stock.radius;
         let x = *stock.ref_dir.as_ref();
+        // Choose one of two equivalent meridians just once. Prefer
+        // the positive dominant coordinate, independent of stock spin.
+        let orientation = [frame.x.x, frame.x.y, frame.x.z].into_iter()
+            .max_by(|a, b| a.abs().total_cmp(&b.abs()))?.signum();
         Some(Self {
+            orientation,
             phase: side.dot(axis.cross(x)).atan2(side.dot(x)),
             offset,
             radius: r,
             ratio: 1.,
             reference: offset,
         })
+    }
+
+    /// Align a circular blank with the projected tool axis. Keep
+    /// the original sign even if the dominant coordinate changes.
+    pub fn aligned(self, frame: &DrillFrame) -> (Vec3, Self) {
+        let phase = self.orientation * std::f64::consts::FRAC_PI_2;
+        (frame.x * self.orientation, Self { phase, ..self })
     }
 
     /// Bracket a small interval of lateral edits around the authored

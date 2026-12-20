@@ -531,6 +531,37 @@ fn surface_ref_point(surface: &dyn Surface) -> Option<Point3> {
     }
 }
 
+/// The fixed blind blank retains its source axis, center and radius
+/// exactly, but its reference direction follows the cutter.
+fn aligned_stock(a: &dyn Surface, b: &dyn Surface) -> bool {
+    let (Some(a), Some(b)) = (
+        a.as_any().downcast_ref::<CylinderSurface>(),
+        b.as_any().downcast_ref::<CylinderSurface>(),
+    ) else {
+        return false;
+    };
+    a.center == b.center && a.axis == b.axis && a.radius == b.radius
+}
+
+/// Differentiate the normalized projection of the tool onto the
+/// stock cross-section. Only its component along y = z cross x
+/// contributes to axial spin. Both possible seam signs give the
+/// same rate. No independent stock spin survives the cut.
+fn align_stock_spin(brep: &BRepSolid, pair: [usize; 2], out: &mut [SurfDeriv]) -> Option<()> {
+    let [wall, drill] = pair;
+    let cylinder = |i: usize| brep.geometry.surfaces[i].as_any().downcast_ref::<CylinderSurface>();
+    let z = *cylinder(wall)?.axis.as_ref();
+    let u = *cylinder(drill)?.axis.as_ref();
+    let dz = out[wall].omega.cross(z);
+    let du = out[drill].omega.cross(u);
+    let y = z.cross(u);
+    let spin = y.dot(du - dz * z.dot(u)) / y.dot(y);
+    let d = &mut out[wall];
+    d.omega += z * (spin - d.omega.dot(z));
+    d.tool_spin = 0.;
+    Some(())
+}
+
 /// Check exact geometric identity between a Boolean output surface and a parent
 /// operand surface (`vcad-kernel-booleans::sew` clones surfaces verbatim).
 fn surfaces_identical(a: &dyn Surface, b: &dyn Surface) -> bool {
@@ -1486,6 +1517,11 @@ fn synthesize_param_analytical(
                     }
                 }
 
+                let aligned = if matches!(node, NodeOp::BlindDrill { .. }) && brep.topology.fixed_blind {
+                    brep.topology.transverse_drill
+                } else {
+                    None
+                };
                 let live_surfaces: HashSet<usize> = brep
                     .topology
                     .faces
@@ -1510,7 +1546,10 @@ fn synthesize_param_analytical(
                     let mut chosen: Option<SurfDeriv> = None;
 
                     for (sa, a_surf) in a_brep.geometry.surfaces.iter().enumerate() {
-                        if surfaces_identical(c_surf, a_surf.as_ref()) {
+                        if surfaces_identical(c_surf, a_surf.as_ref())
+                            || (aligned.is_some_and(|[wall, _]| wall == sidx)
+                                && aligned_stock(c_surf, a_surf.as_ref()))
+                        {
                             let cand = a_derivs.map_or_else(SurfDeriv::default, |d| d[sa].clone());
                             match chosen {
                                 None => chosen = Some(cand),
@@ -1558,7 +1597,7 @@ fn synthesize_param_analytical(
                         }
                     }
                 }
-                if ok {
+                if ok && aligned.is_none_or(|pair| align_stock_spin(brep, pair, &mut out).is_some()) {
                     stats.boolean_provenance_steps += 1;
                     Some(out)
                 } else {

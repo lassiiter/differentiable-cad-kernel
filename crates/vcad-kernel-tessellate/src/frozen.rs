@@ -2350,6 +2350,7 @@ pub fn capture_plan(
 
 #[derive(Debug, Clone)]
 struct PlateCorner {
+    bore: bool,
     side: usize,
     intervals: usize,
     angles: Vec<f64>,
@@ -2360,6 +2361,21 @@ fn plate_corners(
     params: &TessellationParams,
 ) -> Result<Vec<PlateCorner>, FrozenError> {
     let topo = &brep.topology;
+    if topo.rounded_bore.is_some() {
+        let geom = &brep.geometry;
+        let mut quarters = Vec::new();
+        for (id, face) in &topo.faces {
+            let side = face.surface_index;
+            let Some(c) = geom.surfaces[side].as_any().downcast_ref::<CylinderSurface>() else {
+                continue;
+            };
+            let intervals = crate::edge_samples::corner_intervals(id, c.radius, params);
+            if let Some((_, angles)) = crate::edge_samples::bore_corner(topo, geom, id, intervals) {
+                quarters.push(PlateCorner { bore: true, side, intervals, angles });
+            }
+        }
+        return Ok(quarters);
+    }
     let Some(chain) = topo.drilled_chain else {
         return Ok(Vec::new());
     };
@@ -2377,7 +2393,7 @@ fn plate_corners(
             let intervals = params.circle_segments_for_radius(wall.radius).div_ceil(4).max(1) as usize;
             let (_, angles) = crate::edge_samples::plate_corner(topo, geom, side, intervals)
                 .ok_or(FrozenError::RecipeOutOfRange)?;
-            Ok(PlateCorner { side, intervals, angles })
+            Ok(PlateCorner { bore: false, side, intervals, angles })
         })
         .collect()
 }
@@ -3147,12 +3163,13 @@ fn evaluate_plan_impl(
     // Compare the whole subdivision at the original base resolution.
     // Equal sample counts alone do not identify which chord was split.
     for corner in &plan.plate_corners {
-        let current = crate::edge_samples::plate_corner(
-            topo,
-            &brep.geometry,
-            corner.side,
-            corner.intervals,
-        );
+        let current = if corner.bore {
+            topo.faces.iter().find(|(_, f)| f.surface_index == corner.side).and_then(|(id, _)| {
+                crate::edge_samples::bore_corner(topo, &brep.geometry, id, corner.intervals)
+            })
+        } else {
+            crate::edge_samples::plate_corner(topo, &brep.geometry, corner.side, corner.intervals)
+        };
         if !current.is_some_and(|(_, angles)| angles == corner.angles) {
             return Err(FrozenError::UnsupportedFace {
                 reason: "plate corner subdivision changed, recapture the mesh",

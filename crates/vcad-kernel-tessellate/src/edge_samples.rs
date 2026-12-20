@@ -96,6 +96,70 @@ fn refine_quarter(n: usize, inset: f64, holes: &[(f64, f64, f64)]) -> Vec<f64> {
     angles
 }
 
+/// Recover the two radial directions of a certified corner in positive
+/// angular order. The same frame describes both cap arcs, even if the
+/// edge keys or the first half-edge change when rebuilding.
+pub(crate) fn bore_corner(
+    topo: &Topology,
+    geom: &GeometryStore,
+    wall: FaceId,
+    n: usize,
+) -> Option<(Vec3, Vec<f64>)> {
+    let face = topo.faces.get(wall)?;
+    let surface = |k: usize| geom.surfaces.get(k)?.as_any().downcast_ref::<CylinderSurface>();
+    let corner = surface(face.surface_index)?;
+    if topo.rounded_bore.is_none() || !topo.follows_rounded_stock(face.surface_index)
+        || topo.loop_len(face.outer_loop) != 4
+    {
+        return None;
+    }
+    let r = corner.radius;
+    let axis = *corner.axis.as_ref();
+    let radial = |h| {
+        let d = topo.vertices[topo.half_edges[h].origin].point - corner.center;
+        axis.cross(d.cross(axis)) / r
+    };
+    let (u, v) = topo.loop_half_edges(face.outer_loop).find_map(|h| {
+        let (a, b) = (radial(h), radial(topo.half_edges[h].next?));
+        (a.dot(b).abs() < 1e-9 && (axis.dot(a.cross(b)) - 1.).abs() < 1e-9).then_some((a, b))
+    })?;
+    let sag = r * (1. - (0.25 * PI / n as f64).cos());
+    let mut holes = Vec::new();
+    for &i in topo.rounded_bore.iter().chain(&topo.additional_rounded_bores) {
+        let c = surface(i)?;
+        let d = c.center - corner.center;
+        let (x, y) = (u.dot(d), v.dot(d));
+        let reach = if x > 0. && y > 0. { x.hypot(y) } else { x.max(y) };
+        let gap = r - reach - c.radius;
+        if gap > 0. && gap <= 2. * sag {
+            // Leave at least half the clearance between each chord and
+            // the full bore disk, independently of the tool seam.
+            holes.push((x, y, c.radius + 0.5 * gap));
+        }
+    }
+    let mut angles = Vec::new();
+    if !holes.is_empty() {
+        angles = refine_quarter(n, r, &holes);
+        if angles.len() == n + 1 {
+            angles.clear();
+        }
+    }
+    Some((u, angles))
+}
+
+/// Reproduce the uniform base grid used by the differentiable capture.
+/// A dense inner ring may have raised the density on the entire plate.
+pub(crate) fn corner_intervals(wall: FaceId, radius: f64, params: &TessellationParams) -> usize {
+    let mut sampling = *params;
+    UNIFORM_ARC_GRID.with(|grid| {
+        if let Some(floor) = grid.borrow().as_ref().and_then(|m| m.get(&wall)) {
+            sampling.circle_segments = sampling.circle_segments.max(*floor);
+        }
+    });
+    sampling.circle_segments_for_radius(radius).div_ceil(4).max(1) as usize
+}
+
+
 /// Distance (mm) within which an endpoint counts as lying on a candidate
 /// circle. Far below any feature, far above f64 construction noise.
 const ON_CURVE_TOL: f64 = 1e-6;
@@ -544,39 +608,21 @@ pub(crate) fn edge_interior_samples(
         None
     });
     let mut pts = sample_arc_grid(circle, a, b, params, floor);
-    if topo.rounded_bore.is_some()
-        && ((s1.as_any().is::<Plane>() && s2.as_any().is::<CylinderSurface>()
-            && topo.follows_rounded_stock(i2))
-            || (s2.as_any().is::<Plane>() && s1.as_any().is::<CylinderSurface>()
-                && topo.follows_rounded_stock(i1)))
-    {
-        // A cap and its upright must share every new angular station.
-        // Bound the full bore disk so this works for any seam phase.
+    if topo.rounded_bore.is_some() {
+        let wall = if geom.surfaces[i1].as_any().is::<Plane>() { f2 } else { f1 };
         let (u, v) = (a - circle.center, b - circle.center);
-        let r = circle.radius;
-        if u.dot(v).abs() < 1e-9 * r * r {
-            let mut holes = Vec::new();
-            for &i in topo.rounded_bore.iter().chain(&topo.additional_rounded_bores) {
-                let Some(c) = geom.surfaces[i].as_any().downcast_ref::<CylinderSurface>() else {
-                    continue;
-                };
-                let d = c.center - circle.center;
-                let (x, y) = (u.dot(d) / r, v.dot(d) / r);
-                let reach = if x > 0. && y > 0. { x.hypot(y) } else { x.max(y) };
-                if reach + c.radius < r {
-                    // Keep at least half the analytic gap in the
-                    // inscribed polygon as the drill approaches the arc.
-                    holes.push((x, y, c.radius + 0.5 * (r - reach - c.radius)));
-                }
-            }
-            if !holes.is_empty() {
-                let n = pts.len() + 1;
-                let angles = refine_quarter(n, r, &holes);
-                if angles.len() > n + 1 {
+        if u.dot(v).abs() < 1e-9 * circle.radius * circle.radius {
+            if let Some((x, angles)) = bore_corner(topo, geom, wall, pts.len() + 1) {
+                if !angles.is_empty() {
+                    let reverse = v.dot(x) > u.dot(x);
+                    let (u, v) = if reverse { (v, u) } else { (u, v) };
                     pts = angles[1..angles.len() - 1].iter().map(|a| {
                         let (s, c) = a.sin_cos();
                         circle.center + u * c + v * s
                     }).collect();
+                    if reverse {
+                        pts.reverse();
+                    }
                 }
             }
         }

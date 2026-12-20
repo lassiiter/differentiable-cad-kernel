@@ -1,4 +1,4 @@
-# Kernel development targets v1.132
+# Kernel development targets v1.133
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -3432,19 +3432,34 @@ clips on rectangular stock.
 
 ##### Arc endpoint contact
 
-Use the [28 exact placements](results/chord-intersections.md#exact-contact-remains-open).
-Six invalid meshes still allow gradients. Repair these inputs
-or return a clear failure before giving the solver an open
-mesh. Require all 28 to produce closed oriented meshes and
-valid single solids with correct volume and centroid on both
-STEP paths for full support. Ten exports currently miss volume
-and six fail. Verify which wall actually exists and track
-station identity. Compare one-sided probes in both directions
-before accepting derivatives at a topology change. Preserve
-refusal for ambiguous vertex motion. Separate the continuous
-solid volume rate from the derivative of any sampled objective.
-Include swaps, reflections, winding, nearby contacts, positive
-gaps and changes of scale.
+[Round 133](results/arc-contact.md) resolves the original
+28 placements. Preserve all 168 exact contacts, including both
+windings, mirrors and operand orders, three scales and offset
+chords. Require closed oriented meshes at 48 and 128 requested
+segments. Keep the direct and retained STEP results, external
+rebuilds, volume and centroid gates above, incident edges and
+10⁻⁸ mm endpoint and interval checks. At contact retain the
+explicit gradient diagnostic and same-state replay. Verify
+one-sided motion before admitting any additional derivatives.
+Track the endpoint speed jump separately from the continuous
+volume rate. Keep all 336 edited solids, their slope limits
+and the position and normal replay refusals.
+
+##### Small edits around contact
+
+Reproduce the [280 edits](results/arc-contact.md#smaller-edits)
+at 2 × 10⁻⁹ to 2 × 10⁻⁶ mm. Six of the 26 open meshes return
+gradients. First ensure every invalid boundary fails before
+differentiation. Keep explicit refusals for ambiguous events.
+Full support requires closed oriented meshes, both STEP paths,
+correct wall and endpoint incidence, and the volume, centroid
+and slope limits above. Track clipped chords, intact profiles
+and complete segment removals separately. Preserve rejection of
+all 280 attempts to reuse a plan across contact. Compare fresh
+and frozen motion only within the same topology. Include tests
+around actual weld and precision limits, both windings and
+swapped operands. Preserve the 21 profile studies, 654 prior
+cuts and 188 moment Jacobians.
 
 ##### Signed mesh volume
 

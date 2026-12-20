@@ -76,7 +76,9 @@ meet the 1% slope gate in both directions. [Circular
 intersections](intersection-volumes.md) also pass for the tested
 placements with an intact closing edge. [Clipping the straight
 edge](chord-intersections.md) now passes on the transverse cases.
-Exact contact still exposes six open meshes with gradients.
+[Exact endpoint contacts](arc-contact.md) close on all 168 placements.
+Mesh derivatives at the event are ambiguous. The [smallest
+edits](arc-contact.md#smaller-edits) still expose open boundaries.
 
 ## Results by study
 
@@ -84,6 +86,8 @@ These entries run from newest to oldest. Each result describes
 its own revision. Later changes can resolve earlier failures.
 
 ### Plate features and finishes
+
+- [Endpoint contacts](arc-contact.md) restore all 28 original contacts and pass 168 direct and retained STEP pairs. The endpoint velocity changes across contact. All 336 nearby edits pass both slope gates, while six open meshes in a finer sweep still return gradients.
 
 - [Shortened chords](chord-intersections.md) recover all 60 original placements and pass the expanded 156 profiles and 108 clearance cases. The default OCCT rebuild omits 40 clipping faces at original scale. The separate exact-contact grid remains open.
 

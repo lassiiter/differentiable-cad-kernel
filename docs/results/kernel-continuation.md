@@ -3,41 +3,41 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.132 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.133 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 132](chord-intersections.md) uses `d177f0ad6` for the
-retained chord, `124b95915` for close wall spacing and
-`6b88e6764` for validation. See the [manifest](chord-intersections/manifest.json)
-and [commands](chord-intersections.md#reproduction). Run
-`PYTHONPATH=tests python scripts/validate_chord_intersections.py docs/results/chord-intersections`.
-Keep the 156 initial and edited profiles, 108 clearance cases,
-1,872 bounded edits, 156 invalid reuses and 654 earlier cuts.
-Rust passed 1,230 with four ignored. Python passed 987 with
-18 skipped. The optional build passed 25 joined tests and 38
-chord tests. GPU and general external comparisons remain open.
+[Round 133](arc-contact.md) uses `c9a124bf8` for geometry and
+derivative guards and `d2302a988` for validation. See the
+[manifest](arc-contact/manifest.json) and [commands](arc-contact.md#reproduction).
+Run `PYTHONPATH=tests python scripts/validate_arc_contact.py docs/results/arc-contact`.
+Keep all 168 exact contacts, 336 one-sided edits, 21 earlier
+profile studies, 654 cuts and 188 moment Jacobians. Rust passed
+1,230 with four ignored. Python passed 1,015 with 18 skipped.
+The optional build passed 53 selected tests. GPU and general
+external comparisons remain open.
 
 ## Next milestone
 
-1. [Arc endpoint contact](../kernel-targets.md#arc-endpoint-contact).
-   Extract `limits.py.gz` and `sections.py.gz` from
-   `docs/results/chord-intersections` into the same folder.
-   Run `PYTHONPATH=tests:scripts python path/to/limits.py limits.json`.
-   Compare [all 28 records](chord-intersections/fine/limits.json.gz).
-   Rows 0, 2 and 4–7 return gradients on open meshes. Ten other
-   STEP volumes miss. Check retained exports separately.
-   Inspect [exact validation](../../crates/vcad-kernel-booleans/src/api.rs)
-   and the [intersection builder](../../crates/vcad-kernel-booleans/src/arc_opening.rs).
-   At zero penetration or the positive endpoint angle the arc
-   fits inside the stock. At the negative endpoint angle the
-   wall removes a full circular segment. Distinguish the two
-   boundary representations and check gradients from either
-   side. Keep the eight existing ambiguous vertex refusals
-   until the motion is justified.
+1. [Small edits around contact](../kernel-targets.md#small-edits-around-contact).
+   Extract `micro.py.gz`, `contact.py.gz` and `sections.py.gz` from
+   `docs/results/arc-contact` into the same folder. Run
+   `PYTHONPATH=tests:scripts python path/to/micro.py micro.json`.
+   Compare [all 280 edits](arc-contact/after/micro.json.gz).
+   At a step of 2 × 10⁻⁹ mm, index 0 has four open meshes
+   returning gradients and index 9 has two. Check
+   [exact validation](../../crates/vcad-kernel-booleans/src/api.rs)
+   for both operand orders. Inspect the
+   [intersection builder](../../crates/vcad-kernel-booleans/src/arc_opening.rs)
+   where the arc misses the wall-facing extremum or where a
+   retained endpoint is close to a crossing. Distinguish radial
+   clearance from distance along the arc and from numerical
+   uncertainty. For complete segment removals, 22 of 60 meshes
+   are open and just 14 STEP volumes pass. Check both export
+   paths and derivative refusal before expanding the domain.
 2. The blind rotation result is limited to a single complete
    cylinder with ample cap clearance. Preserve the previous
    invalid inputs, partition boundaries, angular variation and
@@ -68,6 +68,9 @@ chord tests. GPU and general external comparisons remain open.
 
 ## Earlier results
 
+- [Round 132](chord-intersections.md) restores 60 transverse
+  placements. Preserve the 156 expanded and edited profiles,
+  108 clearance cases, 1,872 small edits and 156 invalid reuses.
 - [Round 131](intersection-volumes.md) restores 86 semicircles and
   118 offset chords. Preserve the 258 station checks, 1,032 bounded
   edits and ten large-step refusals.

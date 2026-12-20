@@ -19,7 +19,16 @@ from validate_bore_arrays import analytical
 
 
 def cases(group):
-    if group == "reserved":
+    if group in ("lateral", "smaller"):
+        # Additional screen beyond the two perpendicular offset thresholds.
+        draw = random.Random(882611).uniform
+        for i in range(24):
+            big, r = draw(4.5, 6.5), draw(1.2, 1.6)
+            y, tilt = (-1)**(i//2)*draw(.15, .6), (-1)**(i//4)*draw(5., 25.)
+            x = [big, r, y, 8., draw(10., 75.), draw(-50., 50.), -2., tilt, draw(-2., 1.), 10.]
+            for h in ((5e-5,) if group == "lateral" else (1e-6, 5e-6)):
+                yield dict(x=x, sign=(-1)**i, reverse=bool(i % 3), h=h, parameter=2)
+    elif group == "reserved":
         draw = random.Random(882527).uniform
         for i in range(16):
             big, r, y = draw(4.5, 6.5), draw(1.2, 1.6), draw(-.35, .35)
@@ -113,7 +122,7 @@ def passed(row):
 if __name__ == "__main__":
     args = argparse.ArgumentParser()
     args.add_argument("output", type=Path)
-    args.add_argument("group", choices=("original", "steps", "neighbors", "reserved"))
+    args.add_argument("group", choices=("original", "steps", "neighbors", "reserved", "lateral", "smaller"))
     args.add_argument("--adaptive", action="store_true")
     opts = args.parse_args()
     data = dict(**header(), fixed=not opts.adaptive, group=opts.group, rows=[])

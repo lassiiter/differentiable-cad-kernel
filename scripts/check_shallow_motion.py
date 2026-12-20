@@ -43,7 +43,7 @@ def contributions(data, flux, previous):
           "peak relative errors", max(errors), max(stock), max(cutter))
 
 
-def alignment(data, previous):
+def alignment_rows(data, previous):
     failures = Counter()
     refs = product(configurations(), (1, -1), (False, True))
     for ((kind, i, x), sign, reverse), row in zip(refs, data["rows"], strict=True):
@@ -61,6 +61,10 @@ def alignment(data, previous):
         export(row["step"], x, sign, spec)
     require(failures == ({"mixed": 14, "angle": 9} if previous else {}), failures)
     print("alignment", len(data["rows"]), "refusals", dict(failures))
+
+
+def alignment(data, previous):
+    alignment_rows(data, previous)
     jumps = {2: [], 8: []}
     for spec, row in zip(pairs(), data["boundaries"], strict=True):
         require(spec.items() <= row.items(), spec)

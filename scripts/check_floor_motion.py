@@ -93,7 +93,7 @@ def rates(rows, first):
     print("initial" if first else "current", len(rows), "radius max", max(errors), "failed", len(failures))
 
 
-def sampling(data, *, trial=False, original=False):
+def size_rows(data, *, trial=False, original=False):
     failures, open_mesh, errors = [], [], []
     specs = list(sizes())
     if not trial:
@@ -120,6 +120,10 @@ def sampling(data, *, trial=False, original=False):
     if not (trial or original):
         require(failures == [0, 26, 32, 34, 48, 60, 68, 83, 90], failures)
     print("size inputs", len(specs), "open", len(open_mesh), "slope misses", len(failures), "max closed", max(errors))
+
+
+def sampling(data, *, trial=False, original=False):
+    size_rows(data, trial=trial, original=original)
     jumps = []
     for spec, row in zip(switches(), data["switches"], strict=True):
         require(spec == tuple(row[k] for k in ("x", "sign", "reverse")), spec)

@@ -254,11 +254,34 @@ def test_blind_drill_local_sampling(station, h, slope):
     assert left[5].handle.same_mesh_layout(right[5].handle)
     assert torch.equal(left[3], right[3]) and torch.equal(left[4], right[4])
     for (q, v, n, *_), other in zip(builds, reversed(builds), strict=True):
-        h = other[5].handle
-        for expected, evaluate in ((v, h.evaluate_frozen_f64_bytes), (n, h.evaluate_frozen_normals_f64_bytes)):
+        handle = other[5].handle
+        for expected, evaluate in ((v, handle.evaluate_frozen_f64_bytes),
+                                   (n, handle.evaluate_frozen_normals_f64_bytes)):
             replay = torch.frombuffer(bytearray(evaluate(q)), dtype=v.dtype).reshape_as(expected)
             torch.testing.assert_close(replay, expected, atol=1e-7, rtol=0.)
     assert abs((right[6]-left[6])/(2.*h)/slope-1.) < .01
+
+    center = torch.tensor(x, dtype=torch.float64, requires_grad=True)
+    v, _, n, _, _, meta = p.forward_with_normals(
+        center, circle_segments=48, height_segments=1, mesh_dtype=center.dtype, retain_handle=True)
+    rng = torch.Generator().manual_seed(289)
+    for index, actual, evaluate in (
+        (1, v, meta.handle.evaluate_frozen_f64_bytes),
+        (2, n, meta.handle.evaluate_frozen_normals_f64_bytes),
+    ):
+        weight = torch.randn(actual.shape, generator=rng, dtype=actual.dtype)/len(actual)
+        rate, = torch.autograd.grad((actual*weight).sum(), center, retain_graph=index == 1)
+        samples = []
+        for end in (left, right):
+            assert meta.handle.same_mesh_layout(end[5].handle)
+            samples.append(torch.frombuffer(bytearray(evaluate(end[0])), dtype=actual.dtype).reshape_as(actual))
+        for minus, plus in ((left[index], right[index]), samples):
+            fd = (plus-minus)/(2.*h)
+            torch.testing.assert_close(rate[parameter], (weight*fd).sum(), atol=1e-6, rtol=0.)
+            if index == 1:
+                raw = meta.handle.forward_velocities_bytes(parameter)
+                velocity = torch.frombuffer(bytearray(raw), dtype=actual.dtype).reshape_as(actual)
+                torch.testing.assert_close(velocity, fd, atol=1e-6, rtol=0.)
 
 
 def test_blind_drill_rejects_through_or_unresolved_floor(tmp_path):
@@ -290,3 +313,18 @@ def test_fixed_blind_drill_short_wall(big, radius, offset, spin):
     v, f, n, a, *_ = p.forward_with_normals(t, circle_segments=48, height_segments=1, mesh_dtype=t.dtype)
     grad, = torch.autograd.grad(checked_volume(v, f, n, a), t)
     assert abs(float(grad[0])/(-math.pi*radius**2)-1.) < .01
+
+
+def test_blind_drill_requires_a_new_cut(tmp_path):
+    # An earlier operation's verified floor cannot certify a disjoint tool.
+    m = dc.Model()
+    r = m.param("radius", 1.5)
+    stock = m.cylinder(5., 16., segments=48)
+    tool = m.cylinder(r, 10., segments=48).translate(0., 0., -10.)
+    tool = tool.rotate(0., 90., 19.).translate(0., 0., 8.)
+    first = stock.blind_drill(tool)
+    far = tool.translate(0., 20., 0.)
+    for part in (stock.blind_drill(far), first.blind_drill(far), m.cube(4., 4., 4.).blind_drill(tool)):
+        with pytest.raises(dc.CadBuildError, match="blind_drill"):
+            m.compile(part).export_step([1.5], tmp_path/"bad.step")
+        assert not (tmp_path/"bad.step").exists()

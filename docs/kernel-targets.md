@@ -1,4 +1,4 @@
-# Kernel development targets v1.118
+# Kernel development targets v1.119
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -3760,6 +3760,41 @@ separately recover valid double-precision solids wherever two
 transverse crossings are well separated from the sketch junction.
 Check signed separation along the arc and preserve true contact
 refusals. Keep the development and held-out sets separate.
+
+[Round 119](results/mesh-precision.md) keeps the 98 usable
+float32 outputs and detects all 44 collapses. On the expanded
+366-part screen there are 278 usable results and 88 refusals
+with double parameters. The checked Rust APIs also catch
+eight oblique inversions. The infallible Rust APIs warn and
+can still return the original invalid triangles. The 30
+mirrored junction cuts remain open.
+
+#### Explicit local mesh coordinates
+
+Reproduce the [coordinate-frame experiment](results/mesh-precision.md#coordinate-frames)
+through an opt-in differentiable interface. Keep world output
+as the default. Use a declared, fixed right-handed orthonormal
+frame in double precision, including its origin and units.
+Require unambiguous recovery of world pose and matching positions,
+split normals, winding, indices, face IDs and topology metadata.
+Retain the original capture for world-space queries, edits and STEP.
+Reject invalid, non-finite, reflected or ambiguous frames before use.
+
+On the 238 enclosed cuts, match the correctly rounded local
+coordinates, recover positive oriented meshes and preserve the
+clearance to 10⁻⁶ relative error and world placement to 3 × 10⁻⁶ mm
+using the specified wall frames. Keep all 80 double-input transverse
+outputs and the ordinary controls. Verify both forward paths,
+capture reuse, edited frozen replay and reverse transport for
+positions and normals against independent rigid transforms.
+Use 10⁻⁷ scaled derivative error against native double motion
+with the same cotangents and 10⁻⁶ against well-resolved double
+finite differences. Report all quantization and correspondence
+misses separately. Measure overhead and memory. Test adjacent
+wall angles, random placements, unsuitable frames and changes
+of clearance that require a refusal. Keep moving-frame derivatives
+and automated frame selection separate. Preserve the STEP, STL
+and contact controls and keep held-out inputs sealed.
 
 ### Polygon extrusion and cap closure
 

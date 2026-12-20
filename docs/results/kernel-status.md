@@ -53,8 +53,10 @@ now pass both export paths and unedited replay for all
 recover the last 22 smooth motion failures. All 488 endpoint
 checks and all 288 whole-mesh checks now pass. [Shallow openings](shallow-openings.md)
 restore all 188 supported moment Jacobians. [Thin stock](thin-stock.md)
-now survives all 80 inward edits in double precision. At single
-precision 44 of 142 meshes still have flat triangles.
+now survives all 80 inward edits in double precision. The [single-precision
+checks](mesh-precision.md) preserve 98 usable meshes and flag 44
+collapses. A local frame preserves the gap in all 238 enclosed
+test cases in an offline experiment.
 
 ## Results by study
 
@@ -63,6 +65,7 @@ its own revision. Later changes can resolve earlier failures.
 
 ### Plate features and finishes
 
+- [Mesh precision](mesh-precision.md) detects 170 unsafe float32 conversions and keeps all 560 usable results across 366 parts and two input types.
 - [Thin stock](thin-stock.md) restores closed meshes on 29 edits and passes 640 whole-mesh derivative checks. Thirty mirrored junction cuts still refuse construction.
 - [Shallow openings](shallow-openings.md) restore 21 clearance cases and eight randomized cuts. Fourteen open meshes in a separate inward edit study have valid STEP exports.
 - [Chord crossings](chord-wall.md) keep all 560 whole-mesh parameter columns stable in 70 placements. Reuse still rejects true changes at the end of the chord.

@@ -117,6 +117,18 @@ The [ordinary f32 mesher](docs/results/rotated-mesh.md) chooses triangles
 using the rounded positions. A direct cast of the differentiable mesh
 skips that check and can [lose orientation](docs/results/opening-replay.md#ordinary-meshes).
 
+## Mesh precision
+
+Use double-precision dimensions and mesh output for small features.
+Both PyTorch forward methods and binary STL export raise
+`dcad.CadBuildError` on a detected float32 collapse or inversion.
+For checked Rust output use `Solid::try_to_mesh`,
+`try_to_mesh_with_chord` or `try_to_preview_mesh`. The infallible
+methods warn and return the original buffers. See the
+[precision study](docs/results/mesh-precision.md) for coverage
+and limits. Preserve double coordinates through placement and
+prefer STEP for precise exchange.
+
 ## Two overlapping through-bores on box stock
 
 The [optional joined-opening API](docs/results/joined-api.md#using-the-feature)

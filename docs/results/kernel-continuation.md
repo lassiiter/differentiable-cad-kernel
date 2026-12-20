@@ -3,38 +3,41 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.118 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.119 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 118](thin-stock.md) uses `824a0a245` for the geometry and STEP
-writer and `7396aa27a` for verification. See the
-[manifest](thin-stock/manifest.json) and
-[commands](thin-stock.md#reproduction). Run
-`PYTHONPATH=tests python scripts/validate_thin_stock.py docs/results/thin-stock`.
-All 80 inward edits and 80 transverse cuts pass the double-precision
-geometry and STEP checks. The 80 placed Jacobians, 640 mesh columns,
-188 previous supported Jacobians, 654 previous base cases, 488
-smooth comparisons, 288 whole meshes and 840 one-sided builds pass.
-Rust passed 1,220 with four ignored. Python passed 817 with 18 skipped.
-Joined passed 24. The separate OCCT void and revolution checks passed.
+[Round 119](mesh-precision.md) uses `935f663dc` for the output checks,
+`4fb0cf661` for the STL optimization and `42f0064fe` for verification. See the
+[manifest](mesh-precision/manifest.json) and
+[commands](mesh-precision.md#reproduction). Run
+`python scripts/validate_mesh_precision.py docs/results/mesh-precision`.
+All 98 usable float32 meshes from 142 enclosed cuts remain usable.
+The 44 others now fail explicitly. On 366 parts and two parameter
+types, 560 return usable meshes, 170 refuse output and two earlier
+construction failures persist. All 636 STEP results pass.
+The infallible Rust display APIs warn and return the original
+buffers. Use the checked methods for rejection.
+Rust passed 1,223 with four ignored. Python passed 826 with
+18 skipped. Joined passed 24. GPU validation remains outstanding.
 
 ## Next milestone
 
-1. Address [float32 precision loss](../kernel-targets.md#precision-loss-on-thin-walls).
-   Replay the [Python cases](thin-stock/precision.py.gz) and
-   [Rust probe](thin-stock/trace.rs.gz) from the same inputs.
-   For 44/142 enclosed cuts the stock and inner wire share an x
-   coordinate after rounding. Both APIs return degenerate triangles
-   even though all edges pair. Inspect dtype conversion and the
-   error channels for fresh and frozen meshes. Preserve the 98
-   valid outputs. Keep usability separate from safe refusal.
-   For the 30 opposite junction placements, compare the existing
-   radial guard with signed arc distance to the two crossings.
-   Keep the 28 fresh layout changes separate from frozen motion.
+1. Implement [explicit local mesh coordinates](../kernel-targets.md#explicit-local-mesh-coordinates).
+   Use the [frame experiment](mesh-precision/local.py.gz) and
+   [238 results](mesh-precision/after/local.json.gz). The wall
+   frame preserves every clearance within 10⁻⁶ relative error.
+   Start with fixed frames and transport the position and normal
+   cotangents to the existing double capture. Check both fresh
+   and replayed output before returning local float32 coordinates.
+   Require the caller to opt in and preserve world-space defaults.
+   The [30 opposite junction placements](thin-stock.md#neighboring-cases)
+   remain a separate geometry problem. Compare radial distance
+   with signed arc distance to the two crossings. Keep the 28
+   fresh layout changes separate from frozen motion.
    The [mesh
    slope](wall-crossings.md#chord-error) target stays open.
    Five of ten intersection STEP volumes miss. Slot motion

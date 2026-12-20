@@ -568,6 +568,28 @@ impl Capture {
         ))
     }
 
+    /// Continuous volume and raw first moments on a certified drilled plate.
+    pub fn plate_moments(&self) -> Result<[f64; 4], CoreError> {
+        Ok(crate::seed::plate::moments(&self.canonical, None)?.map(|x| x.real))
+    }
+
+    /// One row per parameter. Reject numerical seeding paths explicitly.
+    pub fn plate_moments_jacobian(&self) -> Result<Vec<[f64; 4]>, CoreError> {
+        let solids = self.base_solids.as_deref().ok_or_else(|| {
+            CoreError::InvalidSpec("capture was created with retain_for_grad=false".into())
+        })?;
+        self.plate_moments()?;
+        let (seeds, stats) = synthesize_all_analytical(&self.program, &self.theta, solids, 1e-6)?;
+        if stats.local_probe_steps != 0 || stats.full_fallback_params != 0 {
+            return Err(CoreError::InvalidSpec("plate_moments requires analytic surface rates".into()));
+        }
+        let mut rows = vec![[0.; 4]; self.theta.len()];
+        for (k, seed) in seeds {
+            rows[k] = crate::seed::plate::moments(&self.canonical, Some(&seed))?.map(|x| x.dual);
+        }
+        Ok(rows)
+    }
+
     /// Return provenance-tracked analytical seeding statistics for this capture.
     pub fn analytical_seeding_stats(&self, probe_h: f64) -> Result<SeedingStats, CoreError> {
         let base_solids = self

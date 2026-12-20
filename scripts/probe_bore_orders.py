@@ -89,7 +89,7 @@ def profile(shape, spec, target, world=False):
              and math.dist(f._geomAdaptor().Location().Coord()[:2], spec["second"]) < 1e-7]
     g = wall._geomAdaptor()
     errors = [data["profile_error"], abs(g.Radius()-other), abs(abs(g.Axis().Direction().Z())-1.)]
-    for height in (0., 10.):
+    for height in (0., spec.get("height", 10.)):
         arcs = [e for e in wall.Edges() if e.geomType() == "CIRCLE"
                 and abs(e.radius()-other) < 1e-7 and abs(e.startPoint().z-height) < 1e-7
                 and abs(e.endPoint().z-height) < 1e-7]

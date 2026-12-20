@@ -49,6 +49,25 @@ def _capture_for_forward(
     )
 
 
+class _PlateMoments(torch.autograd.Function):
+    """Cache the four analytic sensitivities per parameter on first use."""
+
+    @staticmethod
+    def forward(ctx, theta, handle):
+        ctx.handle = handle
+        ctx.save_for_backward(theta)
+        ctx.rates = None
+        return theta.new_tensor(handle.plate_moments())
+
+    @staticmethod
+    @once_differentiable
+    def backward(ctx, grad):
+        (theta,) = ctx.saved_tensors
+        if ctx.rates is None:
+            ctx.rates = theta.new_tensor(ctx.handle.plate_moments_jacobian()).reshape(-1, 4)
+        return (ctx.rates * grad).sum(dim=1), None
+
+
 class _JoinedVolume(torch.autograd.Function):
     """First-order scalar pullback on a validated immutable capture."""
 

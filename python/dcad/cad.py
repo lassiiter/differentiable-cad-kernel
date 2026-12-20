@@ -11,7 +11,7 @@ import torch
 
 from . import _dcad
 from ._joined import JoinedCapture
-from .autograd import BRepDiffFunction, BRepDiffNormalsFunction, CaptureMeta, _JoinedVolume, _SignedDistance
+from .autograd import BRepDiffFunction, BRepDiffNormalsFunction, CaptureMeta, _JoinedVolume, _PlateMoments, _SignedDistance, _capture_for_forward
 from .expr import Expr, ScalarLike, as_expr
 
 _VALID_OPEN_FACE_KEYS = frozenset({"name", "point", "normal"})
@@ -1295,6 +1295,32 @@ class CompiledProgram:
             self._rust, values, circle_segments, height_segments,
             expected_signature, bool(retain_for_grad),
         )
+
+    def plate_moments(
+        self,
+        theta: torch.Tensor,
+        *,
+        circle_segments: int = 24,
+        height_segments: int = 2,
+        pre_captured: Optional[_dcad.CaptureHandle] = None,
+    ) -> torch.Tensor:
+        """Continuous [volume, integral x, integral y, integral z] in world coordinates.
+
+        Divide the last three components by volume for the centroid. Supports
+        certified rectangular or vertically rounded plates with one or two
+        independent through bores and at most one rim chamfer or fillet.
+        Raises on unsupported geometry. First derivatives require analytic
+        seeding on the current topology. Sampling controls the capture only.
+        """
+        if theta.ndim != 1 or theta.dtype not in (torch.float32, torch.float64):
+            raise TypeError("plate_moments requires a 1D float32 or float64 tensor")
+        if pre_captured is not None and not isinstance(pre_captured, _dcad.CaptureHandle):
+            raise TypeError("plate_moments requires an ordinary capture")
+        handle = _capture_for_forward(
+            theta, self._rust, circle_segments, height_segments, None, pre_captured,
+            torch.is_grad_enabled(),
+        )
+        return _PlateMoments.apply(theta, handle)
 
     def joined_volume(
         self,

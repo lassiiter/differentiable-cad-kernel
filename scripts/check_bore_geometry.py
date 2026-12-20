@@ -37,7 +37,7 @@ def geometry(shape, target, spec):
         # extremum on the circle of major radius is tangent to the cap.
         errs.extend([abs(g.MajorRadius()-r-c), abs(g.MinorRadius()-c),
                      math.dist(g.Location().Coord(), (x, y, z))])
-    for face, targets in [(wall, [(r, 10.-cap), (r, z)]), (band, [(r, z), (r+c, cap)])]:
+    for face, targets in [(wall, [(r, spec.get("height", 10.)-cap), (r, z)]), (band, [(r, z), (r+c, cap)])]:
         circles = [e for e in face.Edges() if e.geomType() == "CIRCLE"]
         for radius, height in targets:
             arcs = [e for e in circles if abs(e.radius()-radius) < 1e-7

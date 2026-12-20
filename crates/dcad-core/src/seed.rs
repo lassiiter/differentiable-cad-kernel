@@ -52,6 +52,7 @@ mod bore;
 mod chamfer;
 mod fillet;
 mod loft;
+pub(crate) mod plate;
 mod revolve;
 mod roof;
 mod shell;

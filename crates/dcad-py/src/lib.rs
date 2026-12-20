@@ -153,6 +153,15 @@ impl PyCapture {
         self.inner.volume()
     }
 
+    fn plate_moments(&self) -> PyResult<[f64; 4]> {
+        self.inner.plate_moments().map_err(core_err_to_py)
+    }
+
+    fn plate_moments_jacobian(&self, py: Python<'_>) -> PyResult<Vec<[f64; 4]>> {
+        py.allow_threads(|| self.inner.plate_moments_jacobian())
+            .map_err(core_err_to_py)
+    }
+
     /// Kernel mass properties: `(volume, mass, centroid, inertia_about_centroid)`.
     #[pyo3(signature = (density=1.0))]
     fn mass_properties(&self, density: f64) -> (f64, f64, [f64; 3], [[f64; 3]; 3]) {

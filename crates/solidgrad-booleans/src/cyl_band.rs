@@ -52,9 +52,9 @@ const V_EPS: f64 = 1e-9;
 /// its seam vertex on the z-wall's saddle strip exactly so: a 3.6e-6 rad
 /// spike past the strip's end column, which a strict parse read as two
 /// extra direction flips and refused — skipping the flange face's cut
-/// through the bore wall (a 1 mm lip, 294 open edges). Real chain steps are
-/// orders of magnitude larger (rims at 1e-3 mm sag step ~1e-2 rad; even the
-/// saddle samples crowding a u-extreme step ~1e-4).
+/// through the bore wall (a 1 mm lip, 294 open edges). A grid point can
+/// approach the chart seam arbitrarily closely. Keep those short steps
+/// when locating the connector between constant-height rims below.
 const SPIKE_U: f64 = 1e-5;
 
 /// A piecewise-linear chain v(u): `(u, v)` vertices with ascending u.
@@ -685,6 +685,24 @@ fn try_parse_two_chain(uvs: &[(f64, f64)], policy: TiePolicy) -> Option<CylBand>
     let mut split_at = flips[0] + 1;
     while split_at > 1 && (unwrapped[split_at - 1] - unwrapped[split_at - 2]).abs() <= SPIKE_U {
         split_at -= 1;
+    }
+    // Near the seam a real horizontal rim interval can also be shorter
+    // than SPIKE_U. The direction filter then groups it with the vertical
+    // connector. Assign the intervals by height when a single axial edge
+    // separates two level runs. Otherwise retain the pinch rule above.
+    if flips[0] > split_at {
+        let end = flips[0];
+        let v0 = uvs[split_at - 1].1;
+        let v1 = uvs[end].1;
+        if (v1 - v0).abs() > V_EPS {
+            if let Some(i) = (split_at..=end).find(|&i| (uvs[i].1 - v0).abs() > V_EPS) {
+                if (unwrapped[i] - unwrapped[i - 1]).abs() <= U_EPS
+                    && uvs[i..=end].iter().all(|p| (p.1 - v1).abs() <= V_EPS)
+                {
+                    split_at = i;
+                }
+            }
+        }
     }
     let mut chain_a: Chain = (0..split_at).map(|i| (unwrapped[i], uvs[i].1)).collect();
     let mut chain_b: Chain = (split_at..n).map(|i| (unwrapped[i], uvs[i].1)).collect();
@@ -1643,6 +1661,36 @@ pub(crate) fn band_sample_point(brep: &BRepSolid, face_id: FaceId) -> Option<Poi
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn short_rim_intervals_do_not_move_the_vertical_connector() {
+        // The sample immediately before or after a full turn can sit
+        // closer to the chart seam than the direction filter's threshold.
+        for delta in [1e-7, 3e-6, 2e-5] {
+            for near in [delta, 2. * PI - delta] {
+                let mut angles = vec![0., 1., 2., 3., 4., 5., near, 2. * PI];
+                angles.sort_by(f64::total_cmp);
+                for (first, second) in [(0., 8.), (8., 0.)] {
+                    let points: Vec<_> = angles
+                        .iter()
+                        .map(|&u| (u, first))
+                        .chain(angles.iter().rev().map(|&u| (u, second)))
+                        .collect();
+                    let band = try_parse_two_chain(&points, TiePolicy::Const(1.)).unwrap();
+                    assert!(
+                        band.full_wrap && band_is_rectangular(&band),
+                        "{near} {band:?}"
+                    );
+                    for (chain, v) in [(&band.lo, 0.), (&band.hi, 8.)] {
+                        assert_eq!(chain.len(), angles.len());
+                        for (&(u, y), expected) in chain.iter().zip(&angles) {
+                            assert!((u - expected).abs() < U_EPS && y == v);
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     fn flat_band(v0: f64, v1: f64) -> CylBand {
         CylBand {

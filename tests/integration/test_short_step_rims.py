@@ -171,3 +171,35 @@ def test_shared_vertex_stays_on_original_trim(tmp_path, sign):
     for z in (0., 10.):
         target = (14.-clearance, 5.+1.7*math.sin(a), z)
         assert min(math.dist(target, v.Center().toTuple()) for v in solid.Vertices()) < 1e-8
+
+
+@pytest.mark.parametrize("spin", [-1e-7, 1e-7, -5.5e-7, 5.5e-7, -1e-5, 1e-5, -7e-4, 7e-4])
+def test_full_bore_seam_near_grid(tmp_path, spin):
+    """A short seam interval must preserve the cylinder in both STEP paths."""
+    import solidgrad as sg
+
+    cq = pytest.importorskip("cadquery")
+    model = sg.Model()
+    radius = model.param("r", 2.)
+    tool = model.cylinder(radius, 8.).rotate(0., 0., math.degrees(spin))
+    program = model.compile(model.cube(10., 10., 6.) - tool.translate(5., 5., -1.))
+    cap = program.capture([2.], circle_segments=24)
+    expected = 600. - 24. * math.pi
+    assert cap.plate_moments()[0] == pytest.approx(expected, abs=1e-8)
+    rate = cap.plate_moments_jacobian()[0][0]
+    assert rate == pytest.approx(-24. * math.pi, abs=1e-8)
+    h = 1e-5
+    plus, minus = (program.capture([r], circle_segments=24).plate_moments()[0]
+                   for r in (2. + h, 2. - h))
+    assert (plus - minus) / (2. * h) == pytest.approx(rate, abs=1e-6)
+    path = tmp_path / "bore.step"
+    program.export_step([2.], path)
+    for retained in (False, True):
+        if retained:
+            path.write_bytes(cap.export_step_bytes())
+        body = cq.importers.importStep(str(path)).val()
+        assert body.isValid() and len(body.Solids()) == 1
+        assert len(body.Faces()) == 7
+        assert sum(f.geomType() == "CYLINDER" for f in body.Faces()) == 1
+        assert body.Volume() == pytest.approx(expected, rel=1e-8)
+        assert math.dist(body.Center().toTuple(), (5., 5., 3.)) < 1e-8

@@ -51,6 +51,8 @@ use std::collections::HashMap;
 
 use crate::repair;
 
+mod through_cut;
+
 /// A shell's inward cap keeps its trim order but reverses its surface
 /// orientation. When a tool crosses it, one planar rim may therefore
 /// run in the same direction as every edge of the new wall. Reverse
@@ -653,6 +655,7 @@ pub(crate) fn sew_split_faces(
         draft.stock.copy(&_a_face_map, false, &topo);
     }
 
+    let mut single_wall = None;
     // For difference operations, B faces that are coplanar with A faces should NOT
     // be reversed. These are typically end caps (like cylinder caps) that lie on
     // A's boundary and should face the same direction as the A faces they're adjacent to.
@@ -733,6 +736,9 @@ pub(crate) fn sew_split_faces(
             draft.tool.copy(&_b_face_map_no_rev, false, &topo);
         }
         let _b_face_map_rev = copy_faces(b, &b_faces_reverse, true, &mut topo, &mut geom);
+        if let [id] = faces_b {
+            single_wall = _b_face_map_rev.get(id).copied();
+        }
         #[cfg(feature = "debug-boolean")]
         trace_copies("B", true, &_b_face_map_rev, &topo);
         if let Some(draft) = history.as_deref_mut() {
@@ -773,6 +779,13 @@ pub(crate) fn sew_split_faces(
     } else {
         repair::repair_topology_fine(&mut topo, tolerance);
         paired = reverse_b && close_cylinder_opening(&mut topo, &geom);
+        if let Some(closed) = single_wall
+            .filter(|_| !paired)
+            .and_then(|wall| through_cut::close(&topo, &geom, wall, tolerance))
+        {
+            topo = closed;
+            paired = true;
+        }
         if !paired {
             repair::repair_boundary_gaps(&mut topo, tolerance, Some(&geom));
         }

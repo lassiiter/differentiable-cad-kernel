@@ -305,7 +305,7 @@ fn cap_grid_and_inserted_seam_have_distinct_motion() {
     };
     let aligned = sample(0.);
     let h = 1e-5;
-    for angle in [0.017, -0.21, 0.42] {
+    for angle in [0.017, -0.21, 0.42, -0.0002, 0.0002] {
         let plus = sample(angle + h);
         let minus = sample(angle - h);
         let tangent = Vec3::new(-2. * angle.sin(), 2. * angle.cos(), 0.);
@@ -322,17 +322,84 @@ fn cap_grid_and_inserted_seam_have_distinct_motion() {
 }
 
 #[test]
-fn a_degraded_near_seam_cut_has_no_analytic_history() {
+fn either_side_of_the_seam_keeps_the_bore_analytic() {
+    use solidgrad_booleans::history::StationKind;
     let plate = make_cube(10., 10., 6.);
-    for angle in [1e-7, 1e-5] {
-        let tool = posed_tool(angle, 1.);
-        let (_, ordinary) =
-            boolean_op_reported_exact(&plate, &tool, BooleanOp::Difference, 24).unwrap();
-        let cut = difference_exact(&plate, &tool, 24).unwrap();
-        assert_eq!(cut.report.fidelity, ordinary.fidelity);
-        assert!(ordinary.degraded_p());
-        assert!(matches!(cut.history, Err(HistoryError::InvalidResult)));
+    // Radius 2. The first offset is inside the 1e-6 fine weld. The next
+    // three are distinct but inside the coarse repair radius.
+    for spin in [1e-7, 5.5e-7, 1e-5, 7e-4, 8e-4] {
+        for angle in [-spin, spin] {
+            let tool = posed_tool(angle, 1.);
+            let (plain, ordinary) =
+                boolean_op_reported_exact(&plate, &tool, BooleanOp::Difference, 24).unwrap();
+            let cut = difference_exact(&plate, &tool, 24).unwrap();
+            assert_eq!(cut.report.fidelity, ordinary.fidelity);
+            assert!(!ordinary.degraded_p(), "spin {angle}");
+            assert_eq!((ordinary.open_edges, ordinary.overused_edges), (0, 0));
+            assert_eq!(ordinary.faces, 7);
+            let mesh = plain.to_mesh(24);
+            let t = &plain.as_brep().unwrap().topology;
+            assert_eq!(t.half_edges.len(), 2 * t.edges.len());
+            for (id, e) in &t.half_edges {
+                let twin = &t.half_edges[e.twin.unwrap()];
+                assert_eq!(twin.twin, Some(id));
+                assert_eq!(twin.origin, t.half_edge_dest(id));
+            }
+            let volume = solidgrad_booleans::mesh_signed_volume(&mesh);
+            // The 100-gon inscribed in the r=2 circle underestimates the
+            // removed volume by <0.05 mm³. One extra seam reduces that error.
+            let exact = 600. - 24. * std::f64::consts::PI;
+            assert!((volume - exact).abs() < 0.05, "{angle} {volume}");
+            if spin == 1e-7 {
+                assert!(matches!(cut.history, Err(HistoryError::AmbiguousRim)));
+                continue;
+            }
+            let history = cut.history.unwrap_or_else(|e| panic!("{angle} {e:?}"));
+            for rim in history.rims() {
+                let stations = rim.stations();
+                assert_eq!(stations.len(), 101);
+                assert_eq!(
+                    stations
+                        .iter()
+                        .filter(|s| s.kind == StationKind::Grid)
+                        .count(),
+                    100
+                );
+                let seam = stations
+                    .iter()
+                    .find(|s| s.kind == StationKind::Seam)
+                    .unwrap();
+                let p = cut.result.as_brep().unwrap().topology.vertices[seam.vertex].point;
+                assert!((p.y - (5. + 2. * angle.sin())).abs() < 1e-10);
+            }
+        }
     }
+}
+
+#[test]
+fn inserting_a_near_seam_keeps_the_previous_bore_intact() {
+    let stock = make_cube(20., 10., 6.);
+    let first = difference_exact(&stock, &cutter(15., 1.5, 24), 24).unwrap();
+    let body = first.result.as_brep().unwrap();
+    for angle in [-0.0003, 0.0003] {
+        let second = difference_exact(body, &posed_tool(angle, 1.), 24).unwrap();
+        assert_eq!(second.report.faces, 8);
+        let history = second.history.unwrap();
+        let t = &second.result.as_brep().unwrap().topology;
+        for rim in history.rims() {
+            assert_eq!(rim.stations().len(), 101);
+            assert_eq!(t.faces[rim.cap.key()].inner_loops.len(), 2);
+        }
+        assert_eq!(t.additional_rounded_bores.len(), 1);
+    }
+}
+
+#[test]
+fn a_degraded_near_end_cut_has_no_analytic_history() {
+    let plate = make_cube(10., 10., 6.);
+    let cut = difference_exact(&plate, &posed_tool(0., 1e-5), 24).unwrap();
+    assert!(cut.report.degraded_p());
+    assert!(matches!(cut.history, Err(HistoryError::InvalidResult)));
 }
 
 #[test]

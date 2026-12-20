@@ -46,7 +46,10 @@ pub fn mesh_signed_volume(mesh: &TriangleMesh) -> f64 {
 /// Every sewn edge must have opposite, reciprocal uses. This is a
 /// necessary condition for a closed solid, not a full validity test.
 pub(crate) fn paired_boundary(brep: &solidgrad_primitives::BRepSolid) -> bool {
-    let t = &brep.topology;
+    paired_topology(&brep.topology)
+}
+
+pub(crate) fn paired_topology(t: &solidgrad_topo::Topology) -> bool {
     t.half_edges.len() == 2 * t.edges.len()
         && t.half_edges.iter().all(|(id, h)| {
             h.twin.and_then(|i| t.half_edges.get(i)).is_some_and(|other| {

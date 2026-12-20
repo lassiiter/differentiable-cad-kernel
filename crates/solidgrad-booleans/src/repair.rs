@@ -30,6 +30,10 @@ pub fn repair_topology_fine(topo: &mut Topology, tolerance: f64) {
     pair_half_edges(topo, tolerance);
 }
 
+// Welding removes features at this scale. Try exact rim correspondence
+// first when both sides witness a shorter material interval.
+pub(super) const SEAM_WELD_TOL: f64 = 1.5e-3;
+
 /// Second pass for unmatched boundaries after fine repair. A reversed
 /// tool can have an exactly matching opening that needs reorientation
 /// before these edges can be distinguished from genuine gaps.
@@ -46,10 +50,6 @@ pub(crate) fn repair_boundary_gaps(
     // Only still-unpaired half-edges are touched; the distortion is
     // bounded by the tolerance, i.e. tessellation-error scale.
     const SEAM_SNAP_TOL: f64 = 1.5e-3;
-    // Vertex WELDING eats features at the weld radius, unlike edge splits
-    // (which distort by at most the vertex-to-edge distance). Keep it just
-    // above the grazing chord-vs-circle offset at SAG=1e-3 grids.
-    const SEAM_WELD_TOL: f64 = 1.5e-3;
     if tolerance < SEAM_SNAP_TOL && std::env::var("SOLIDGRAD_NO_WELD").is_err() {
         split_edges_at_interior_vertices_boundary(topo, SEAM_SNAP_TOL);
         pair_half_edges(topo, tolerance);

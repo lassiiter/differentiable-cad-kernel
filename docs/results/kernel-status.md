@@ -1,7 +1,8 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
-The [physical arc study](arc-clearance.md) fixes the three wrong-volume exports. All 70 unfinished programs and 980 derivative pairs pass. A separate test with expanded lips needs recapture in 44 of 252 pairs. Finishing three or more holes remains open.
+The [mounting pattern study](mounting-rims.md) restores all 24 refused plates and passes 936 STEP checks, 648 derivative pairs and all 36 full moment Jacobians. The separate counterbore screen passes 128 mesh motion checks but lacks continuous moments in all 16 cases.
+The [physical arc study](arc-clearance.md) fixes the three wrong-volume exports. All 70 unfinished programs and 980 derivative pairs pass. A separate test with expanded lips needs recapture in 44 of 252 pairs. At that revision finishing three or more holes failed.
 The [rounded corner study](corner-trims.md) restores six clear placements and passes 648 builds and 1,008 derivative pairs. At that revision, in a separate [chord screen](corner-trims.md#physical-corner-clearance), three STEP solids pass validity but lose 8.56 mm³.
 The [three-hole pattern study](pattern-rims.md) passes 540 builds and 840 derivative pairs. At that revision a regular mounting pattern exposed two further gaps, splitting near rounded corners and a two-finish limit.
 The [mixed plate study](plate-finishes.md) restores the 12 refused histories and four missing mass evaluations. All 336 builds and 576 derivative pairs pass. That revision refused all 12 three-hole controls.

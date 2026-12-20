@@ -1,4 +1,4 @@
-# Kernel development targets v1.94
+# Kernel development targets v1.95
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -163,6 +163,7 @@ Version 1.91 records mixed plate finishes and adds selection on patterned stock.
 Version 1.92 verifies three-hole plate edits and adds rounded corner trim checks.
 Version 1.93 records bounded corner separation and adds holes near the physical arc.
 Version 1.94 records actual corner clearance and opens multiple independent rim treatments.
+Version 1.95 records complete mounting patterns and adds stepped cavity moments.
 
 ## What counts as success
 
@@ -214,6 +215,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Patterned plate finishing | Select any one of three openings and preserve the other two. | [60 histories](results/pattern-rims.md) pass 540 builds, 840 derivative pairs and 528 clearance and tie checks. At that revision a clear bore near a rounded corner could lose its feature history. |
 | Rounded plate openings | Keep the bounded corner intact when only its supporting cylinder intersects the drill. | [72 histories](results/corner-trims.md) pass 648 builds and 1,008 derivative pairs. At that revision three holes across the chord gave incorrect STEP volumes. |
 | Physical arc clearance | Preserve a full drill disk near a rounded corner, including both caps and their gradients. | [70 programs](results/arc-clearance.md) pass 140 STEP imports and 980 derivative pairs. Three wrong-volume cases are fixed. After lip expansion, 44 of 252 pairs still need recapture. |
+| Multiple finishes | Retain all independent rims through edits, replay, differentiation and STEP. | [Mounting plates](results/mounting-rims.md) pass 48 regular patterns, 468 detailed builds and 648 derivative pairs. The [counterbore screen](results/mounting-rims.md#counterbores) finds 16 requests for continuous moments refused. |
 | Paired finishes | Keep the first treatment intact through drilling and finishing a second hole. | [64 histories](results/paired-finishes.md) pass 576 builds and 896 directional checks. One treated end per independent hole. |
 | Continuous plate moments | Fit two radii and a finish, then export and edit at 48 and 128 segments. | [Plate study](results/plate-moments.md) passes all 32 fits and 64 STEP checks on 16 programs with known stock and pose. Noisy measurements and general trimmed solids remain open. |
 | Recovery | Evaluate known dimensions and pose on new mechanical parts, including faithful edits and exports after fitting. | Extend the [controlled recovery experiments](results/occt_inner/README.md). Separate ambiguity and optimization failure from a wrong geometry derivative. |
@@ -3133,8 +3135,8 @@ No stable near-contact step size is established.
 
 The [48 mounting plates](results/arc-clearance/final/reg/mount.json.gz)
 exercise four, six and eight through holes on a 6 mm pitch with
-sharp or vertically rounded stock. All 24 requests for three
-treatments or more fail. This is a common mechanical feature pattern.
+sharp or vertically rounded stock. At v1.94 all 24 requests for three
+treatments or more failed. This is a common mechanical feature pattern.
 Prioritize extending the two-entry treatment history over tuning
 discretization thresholds for the six ultra-thin webs that already
 report their correspondence changes. Recheck the latter separately.
@@ -3171,6 +3173,56 @@ report their correspondence changes. Recheck the latter separately.
    mask 2 and cycle the three treatment styles in the listed order
    by i modulo 3. Reverse the treatment sequence for i ≥ 6. Keep
    the centers fixed. Open the reserve only after development passes.
+
+
+### Stepped cylindrical cavities
+
+The [counterbore pilot](results/mounting-rims.md#counterbores) builds
+the expected solid but lacks continuous moments. Extend
+`plate_moments` from a constant-radius through wall to verified
+parallel cylindrical segments between planar supports. Retain the
+existing finish history, trimming and exact-mode safety checks. A
+partial arc or unverified floor cannot count as a full disk.
+
+1. Repeat the 16 histories in `scripts/probe_counterbores.py`.
+   Use a 20 × 15 × 10 mm block with sharp corners or 1.5 mm vertical
+   rounds. For each of one or two centers in the given order,
+   subtract a through drill and a larger blind drill, or swap
+   these two subtractions. Select the same end for all heads.
+   Use centers (5, 6) and (15, 9) mm. Share stem radius r, head
+   radius R and head depth d across openings. Add X translation
+   of both centers u, rotation about X in degrees a and world Y
+   shift b. Nominal (r, R, d, u, a, b) is (1.5, 2.75, 3, 0, 17, 2).
+   The local stock extends from the origin in positive coordinates.
+   Also test eight blind-only histories by omitting the stems
+   and r. Cover both end planes, stock types and counts.
+2. For nominal and independent ±2% edits of the two or three
+   dimensions, require one valid closed shell, a conforming
+   oriented mesh, the expected number and height of intact walls,
+   full circular trims and complete planar floors or annuli.
+   Check direct and retained STEP in OCCT with relative volume
+   error below 10⁻⁶ and centroid error below 10⁻⁵ mm. Compare
+   continuous volume and first moments against both OCCT and an
+   independent sum of signed cylinders. Each void removes
+   π(R²d + r²(10 − d)) mm³, with r zero in blind controls.
+   Require relative volume error below 10⁻⁸ and centroid error
+   below 10⁻⁷ mm. Verify invariance at 24 and 48 segments.
+3. At nominal parameters, compare each of the four moment
+   Jacobian rows to closed form to 10⁻⁷ scaled by max(1, |reference|).
+   Require analytical seeding and test each direction and
+   (0.3, −0.4, 0.6, −0.35, 0.7, 0.45), omitting the first entry
+   for blind controls. Use the previous 48-segment position,
+   normal, adjoint, fresh and replay gates and the same two
+   steps. Distinguish limitations of fresh mesh correspondence
+   from those of the solid integral. Recheck existing plate
+   history tests. Include negative controls for partial walls,
+   merged bores and clipped floors. Refuse unverified moments.
+4. Reserve 16 new counterbore histories in pilot order. Using
+   Python 3.12 Random(963481), draw r in [1, 1.6], R in [2.2, 3.2],
+   d in [1, 7], u in [−0.5, 0.5], a in [−60, 60] and b in [−6, 6]
+   independently and uniformly, once per case in that order.
+   Keep these draws unopened until development passes. Measure
+   the cost of moments and their Jacobian separately from capture.
 
 
 ### Polygon extrusion and cap closure

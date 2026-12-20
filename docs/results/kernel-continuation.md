@@ -3,41 +3,38 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.94 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.95 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 94](arc-clearance.md), protocol `c548da77`, true arc split
-`f3a32d93`, mesh changes `68c6cd9d` and `04d5405f`, replay guard
-`d737583c`, final native code `12da7f22` and drivers `32dbce7d`.
-The three inaccurate solids are fixed. All 27 chord placements and
-70 unfinished programs pass with 140 STEP reimports and 980
-derivative pairs. Seed 943103 is regression data. The 48-edit
-study identifies 29 recaptures, including 15 formerly bad replays.
-All 18 clear treatments build but 44 of 252 treatment derivative
-pairs still require recapture. Preserve the seven-step sensitivity
-study. Rust passed 1,201 tests with 4 ignored. Python passed
-630 tests with 13 optional joined-bore and five GPU tests skipped.
-See [reproduction](arc-clearance.md#reproduction) and the
-[manifest](arc-clearance/manifest.json).
+[Round 95](mounting-rims.md), protocol `9a881bf9`, native
+`ef864f97` and drivers `412a81d6`. All 48 regular mounting plates
+pass. Three independent finishes pass 468 builds, 936 STEP
+reimports and 648 derivative pairs. All four properties and
+all 32 moment derivatives pass the independent section integral
+on 36 programs. Seed 953241 is regression data. Rust passed 1,202 tests with four ignored.
+Python passed 634 with 13 optional joined-bore tests and five
+GPU tests skipped. The separate optional build passed 24 joined
+tests, and the ignored OCCT reader test passed with its fixtures.
+See [reproduction](mounting-rims.md#reproduction) and the
+[manifest](mounting-rims/manifest.json).
 
 ## Next milestone
 
-1. [Multiple finished openings](../kernel-targets.md#multiple-independent-finished-openings).
-   The [pilot](arc-clearance/mountpilot.json.gz) refuses all 24
-   requests for three treatments. Reproduce with
-   `python scripts/validate_mounting_rims.py target/mount.json nominal`.
-   In `vcad-kernel-topo` inspect `prior_bore_finish` and
-   `bore_finishes()`. Carry all intact support triples through
-   splices, selection, collision checks, signatures, gradients,
-   moments and export. Avoid matching only the most recent opening.
-   Verify all 48 regular plates and 24 mixed histories, 312 edits,
-   624 STEP imports and 432 motion pairs. Keep seed 953241
-   unopened until development passes. Maintain recapture on changed
-   corner schedules. Stable derivatives closer to contact remain open.
+1. [Stepped cylindrical cavities](../kernel-targets.md#stepped-cylindrical-cavities).
+   Reproduce the [pilot](mounting-rims.md#counterbores) with
+   `python scripts/probe_counterbores.py target/counter.json`.
+   All 16 parts import as expected and all 128 mesh motion pairs
+   pass. None support continuous moments. Inspect
+   `dcad-core/src/seed/plate.rs` and the surface and loop
+   certification paths. Account for both moving axial supports
+   of each wall. Verify the complete trim and shell before
+   integrating a cylindrical segment. Preserve rejection of
+   partial and uncertified walls. Check 16 counterbores and
+   eight blind controls before opening seed 963481.
 2. The blind rotation result is limited to a single complete
    cylinder with ample cap clearance. Preserve the previous
    invalid inputs, partition boundaries, angular variation and
@@ -67,6 +64,12 @@ See [reproduction](arc-clearance.md#reproduction) and the
    checks.
 
 ## Earlier results
+
+- [Round 94](arc-clearance.md) fixed three wrong-volume STEP files.
+  All 70 untreated programs and 980 derivative pairs pass. Of
+  252 checks with expanded openings, 44 still require a fresh
+  capture at tight clearance. Preserve the sensitivity study,
+  48 replay checks and seed 943103 as regression data.
 
 - [Round 93](corner-trims.md) preserved bounded corner trims
   on 72 programs with one or four openings. Keep the 47 placement

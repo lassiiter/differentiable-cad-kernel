@@ -292,8 +292,8 @@ class SolidRef:
         boundary as close as the nearest planar edge can cause a build
         error if that boundary is unsupported. On plates with independent
         perpendicular through bores, a constant chamfer or fillet can
-        finish one circular rim per bore, up to two treatments in total.
-        On a three-hole pattern, pick the desired rim after drilling.
+        finish one circular rim per bore. For a pattern, drill the holes
+        first and select each desired rim with a separate call.
         Leave space to the perimeter, the opposite cap and any other
         opening. A tie between rims or with an outside edge raises a
         build error. The near point can track a dimension. Moving it has no
@@ -302,8 +302,10 @@ class SolidRef:
 
         On a sharp drilled box, a single straight exterior edge on either
         drilled cap also accepts a chamfer or fillet. The setback must
-        clear all openings. Tangent chains around a rounded drilled plate
-        raise a build error.
+        clear all openings. On a plate with four equal vertical rounds,
+        selecting a straight outer segment can treat the entire cap
+        perimeter. Mixing exterior and rim treatments has additional
+        restrictions. Use a single through hole for that combination.
 
         Uses exact analytic cylinder blends (`fillet_plane_chain_edges`) for pure
         selective plane-plane fillets/miter chains, and falls back to `Solid::edge_blend`
@@ -1336,8 +1338,8 @@ class CompiledProgram:
         Divide the last three components by volume for the centroid. Supports
         certified rectangular or vertically rounded plates with independent
         through bores. For a single hole, disjoint rim and exterior
-        treatments can coexist on a cap. For multiple holes, up to two
-        bores can each have one rim finish. Raises on unsupported geometry.
+        treatments can coexist on a cap. For multiple holes, each bore
+        can have one rim finish. Raises on unsupported geometry.
         First derivatives require analytic seeding on the current topology.
         Sampling controls the capture only.
         """

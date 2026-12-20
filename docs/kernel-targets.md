@@ -1,4 +1,4 @@
-# Kernel development targets v1.93
+# Kernel development targets v1.94
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -162,6 +162,7 @@ Version 1.90 records the rotating blank and defines a mixed plate finishing prot
 Version 1.91 records mixed plate finishes and adds selection on patterned stock.
 Version 1.92 verifies three-hole plate edits and adds rounded corner trim checks.
 Version 1.93 records bounded corner separation and adds holes near the physical arc.
+Version 1.94 records actual corner clearance and opens multiple independent rim treatments.
 
 ## What counts as success
 
@@ -211,7 +212,8 @@ establish solid validity, shape fidelity or gradient correctness.
 | Drilled exterior | Preserve the two drill trims and add a single planar or cylindrical strip on sharp stock. | [Exterior edges](results/drilled-edges.md) pass all 48 histories, 240 builds and 480 derivative checks. [Tangent chains](results/drilled-chain.md) pass 336 builds and 576 derivative pairs. |
 | Mixed finishes | Treat an outside edge and an opening on the same cap in both orders. | [48 histories](results/plate-finishes.md) pass 336 builds, 672 STEP checks and 576 derivative pairs. See the independent pattern checks below. |
 | Patterned plate finishing | Select any one of three openings and preserve the other two. | [60 histories](results/pattern-rims.md) pass 540 builds, 840 derivative pairs and 528 clearance and tie checks. At that revision a clear bore near a rounded corner could lose its feature history. |
-| Rounded plate openings | Keep the bounded corner intact when only its supporting cylinder intersects the drill. | [72 histories](results/corner-trims.md) pass 648 builds and 1,008 derivative pairs. In a separate sweep three holes crossing the corner chord still give incorrect STEP volumes. |
+| Rounded plate openings | Keep the bounded corner intact when only its supporting cylinder intersects the drill. | [72 histories](results/corner-trims.md) pass 648 builds and 1,008 derivative pairs. At that revision three holes across the chord gave incorrect STEP volumes. |
+| Physical arc clearance | Preserve a full drill disk near a rounded corner, including both caps and their gradients. | [70 programs](results/arc-clearance.md) pass 140 STEP imports and 980 derivative pairs. Three wrong-volume cases are fixed. After lip expansion, 44 of 252 pairs still need recapture. |
 | Paired finishes | Keep the first treatment intact through drilling and finishing a second hole. | [64 histories](results/paired-finishes.md) pass 576 builds and 896 directional checks. One treated end per independent hole. |
 | Continuous plate moments | Fit two radii and a finish, then export and edit at 48 and 128 segments. | [Plate study](results/plate-moments.md) passes all 32 fits and 64 STEP checks on 16 programs with known stock and pose. Noisy measurements and general trimmed solids remain open. |
 | Recovery | Evaluate known dimensions and pose on new mechanical parts, including faithful edits and exports after fitting. | Extend the [controlled recovery experiments](results/occt_inner/README.md). Separate ambiguity and optimization failure from a wrong geometry derivative. |
@@ -3117,6 +3119,58 @@ log10(gap in mm) in [−4,−1], yaw in [10,55] degrees and X shift
 in [−6,6] mm uniformly in that order. Reflect X for odd indices
 and Y when index mask 2 is set. Keep the cases unopened until
 the development gates pass.
+
+
+The [round 94 results](results/arc-clearance.md) cover 36 planned
+cases, 18 extra angles and all 16 reserved programs. Seed 943103
+is regression data. All 27 chord placements pass. The new requirement
+for recapture prevents 15 invalid replays. Separately, after expanding
+the lip, all 18 clear treatments build but 44 of 252 derivative pairs
+require recapture at 0.00001 mm clearance. Keep those misses visible.
+No stable near-contact step size is established.
+
+### Multiple independent finished openings
+
+The [48 mounting plates](results/arc-clearance/final/reg/mount.json.gz)
+exercise four, six and eight through holes on a 6 mm pitch with
+sharp or vertically rounded stock. All 24 requests for three
+treatments or more fail. This is a common mechanical feature pattern.
+Prioritize extending the two-entry treatment history over tuning
+discretization thresholds for the six ultra-thin webs that already
+report their correspondence changes. Recheck the latter separately.
+
+1. Pass all 48 requests with `scripts/probe_mounting_plates.py`.
+   Start with three cuts and treat all three openings in the
+   [three-hole protocol](#selecting-a-rim-in-a-three-hole-pattern).
+   Keep that stock, centers and radii. Drill in the listed order.
+   Set nominal sizes to 0.3, 0.35 and 0.4 mm by opening index.
+   Use the high cap on all three or the low cap on the middle
+   opening only. Test all chamfers, all fillets and a fillet on the
+   middle hole with chamfers on the other two. Cross each combination
+   with sharp or 1.5 mm vertical rounds and both forward and reverse
+   treatment order. Each of these 24 histories has six editable
+   dimensions, yaw and X shift. Pick the positive X rim at its
+   initial position. Independent ±2% edits of the six dimensions
+   and the nominal case give 312 builds and 624 STEP checks.
+2. Compare the actual selected openings, wall heights, full circles,
+   transition profiles, oriented meshes, direct and retained STEP,
+   analytic volume rates and first moment derivatives as in the
+   three-hole protocol. Require equal results for opposite histories.
+   Check all eight coordinates and the mixed direction (0.3, −0.4,
+   0.6, −0.35, 0.7, 0.45, −0.5, 0.25) at 10⁻⁵ and 5 × 10⁻⁶.
+   Test replay after changing an earlier selected opening. Reject
+   ties and contact with any earlier treatment, including the first.
+   Recheck the previous patterns, paired caps and rounded corners.
+   The scope is one finish per through hole. Repeated treatments
+   on one wall and intersecting lips are outside this gate.
+3. Reserve 12 additional histories with Python 3.12 Random(953241).
+   In the loop over zero-based index i draw three radii in [1,1.6],
+   three sizes in [0.2,0.5], yaw in [10,55] degrees and X shift
+   in [−6,6] mm in that order, independently and uniformly. Use
+   rounded stock for odd i, alternate caps for indices with bit
+   mask 2 and cycle the three treatment styles in the listed order
+   by i modulo 3. Reverse the treatment sequence for i ≥ 6. Keep
+   the centers fixed. Open the reserve only after development passes.
 
 
 ### Polygon extrusion and cap closure

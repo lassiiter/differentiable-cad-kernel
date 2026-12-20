@@ -3,39 +3,41 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.93 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.94 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 93](corner-trims.md), protocol `de6ab031`, bounded separation
-`c853d2f0`, paired boundary guard `8bc42340`, drivers `f3ddb3cc` and
-`c18352cb`. All 47 placement checks and 72 full histories pass,
-including 648 finished edits, 1,296 STEP reimports and 1,008
-derivative pairs. Seed 932119 is regression data. The exact guard
-rejects all 12 open captures in the original contact screen.
-This leaves three clear diagonal holes unsupported. A separate
-screen exposes three wrong volumes. Rust passed 1,200 tests with
-four ignored. Python passed 617 tests with 13 optional joined-bore
-and five GPU checks skipped.
-See [commands](corner-trims.md#reproduction) and
-[manifest](corner-trims/manifest.json).
+[Round 94](arc-clearance.md), protocol `c548da77`, true arc split
+`f3a32d93`, mesh changes `68c6cd9d` and `04d5405f`, replay guard
+`d737583c`, final native code `12da7f22` and drivers `32dbce7d`.
+The three inaccurate solids are fixed. All 27 chord placements and
+70 unfinished programs pass with 140 STEP reimports and 980
+derivative pairs. Seed 943103 is regression data. The 48-edit
+study identifies 29 recaptures, including 15 formerly bad replays.
+All 18 clear treatments build but 44 of 252 treatment derivative
+pairs still require recapture. Preserve the seven-step sensitivity
+study. Rust passed 1,201 tests with 4 ignored. Python passed
+630 tests with 13 optional joined-bore and five GPU tests skipped.
+See [reproduction](arc-clearance.md#reproduction) and the
+[manifest](arc-clearance/manifest.json).
 
 ## Next milestone
 
-1. [A drill inside the arc and across its chord](../kernel-targets.md#a-drill-inside-the-arc-and-across-its-chord).
-   Run `python scripts/probe_corner_contact.py /tmp/corners.json --chords`
-   and repeat without the switch. At −0.001 mm to the chord, three
-   clear holes give a valid STEP but lose about 8.56 mm³ and produce
-   an open mesh. Trace the planar cap split in
-   `vcad-kernel-booleans/src/split.rs`. Inspect shared arc sampling
-   on the cap and upright as in `edge_samples::plate_corner`.
-   Check volume, centroid, radii and gradients before opening seed
-   943103. Preserve supported straight crossings. After this, address
-   the separate [two-treatment limit](corner-trims.md#verification).
-   Trace `prior_bore_finish` and `bore_finishes()`.
+1. [Multiple finished openings](../kernel-targets.md#multiple-independent-finished-openings).
+   The [pilot](arc-clearance/mountpilot.json.gz) refuses all 24
+   requests for three treatments. Reproduce with
+   `python scripts/validate_mounting_rims.py target/mount.json nominal`.
+   In `vcad-kernel-topo` inspect `prior_bore_finish` and
+   `bore_finishes()`. Carry all intact support triples through
+   splices, selection, collision checks, signatures, gradients,
+   moments and export. Avoid matching only the most recent opening.
+   Verify all 48 regular plates and 24 mixed histories, 312 edits,
+   624 STEP imports and 432 motion pairs. Keep seed 953241
+   unopened until development passes. Maintain recapture on changed
+   corner schedules. Stable derivatives closer to contact remain open.
 2. The blind rotation result is limited to a single complete
    cylinder with ample cap clearance. Preserve the previous
    invalid inputs, partition boundaries, angular variation and
@@ -66,6 +68,9 @@ See [commands](corner-trims.md#reproduction) and
 
 ## Earlier results
 
+- [Round 93](corner-trims.md) preserved bounded corner trims
+  on 72 programs with one or four openings. Keep the 47 placement
+  cases and real contact screen. Seed 932119 is regression data.
 - [Round 92](pattern-rims.md) restored one treatment after three
   cuts. The 540 builds, 1,080 STEP imports, 840 derivative pairs
   and 528 clearance and selection checks passed. Preserve the

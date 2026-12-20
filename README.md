@@ -68,9 +68,9 @@ for differentiable volume and first moments of a rectangular plate with
 independent perpendicular through bores. You can [finish two openings](docs/results/paired-finishes.md#example)
 or [select a single rim in a three-hole pattern](docs/results/pattern-rims.md#example).
 These checks cover sharp stock and rounded vertical corners.
-With a hole close to a rounded corner, [check the clearance to the
-corner chord](docs/results/corner-trims.md#physical-corner-clearance).
-A bore entirely inside the arc can still give the wrong STEP volume.
+Near a rounded corner, [check the mesh layout after edits](docs/results/arc-clearance.md#mesh-and-derivative-failures).
+A change in the gap can require recapturing the mesh even when
+the solid retains all its faces.
 On sharp stock you can also [treat one exterior cap edge after drilling](docs/results/drilled-edges.md#example).
 On vertically rounded stock, [picking one straight outer edge](docs/results/drilled-chain.md#example)
 finishes the entire perimeter of that cap. A plate with one through

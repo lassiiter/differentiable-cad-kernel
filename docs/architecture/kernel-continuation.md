@@ -46,7 +46,7 @@ apply throughout. Update this table in place with verified evidence.
 | A2 | Verified | [Shared B-rep, construction identity and compatibility](../benchmarks/brep-compatibility.md) |
 | A3 | Verified for fixed-axis rim positions | [Local rim motion](../benchmarks/rim-motion.md), [primitive, placement and scalar rules](../benchmarks/rim-parameters.md) |
 | A4 | Verified for fixed-axis plate positions and moments | [Shared rim traversal](../benchmarks/shared-rim-pass.md) and [plate moments](../benchmarks/plate-moments.md) verified together with [full mesh, replay and joint gradients](../benchmarks/frozen-plate.md). |
-| A5 | Active | [Box fillet history](../benchmarks/fillet-history.md) verified. Shared derivatives, edits, events and A0 budgets remain open. |
+| A5 | Active | [Box fillet history](../benchmarks/fillet-history.md), [shared traversal, fillet motion and costs](../benchmarks/fillet-motion.md) verified on the recorded examples. Events and acceptance review remain open. |
 | A6 | Gated | All [acceptance checks](../../KERNEL_GOAL.md#when-to-resume-feature-expansion) verified before expansion |
 
 **A0 verified.** Use the [baseline](../benchmarks/architecture.md) and
@@ -248,37 +248,42 @@ once per direction for a combined 1,748-position and four-moment loss.
   Pytest passed 1,145 with 18 GPU or optional joined-bore skips.
   OCCT passed 30 solids and 42 derivative rows.
 
-**A5 construction verified.** [Box fillet history](../benchmarks/fillet-history.md)
-at `b8292b97` links each of 26 faces and 24 welded trims to the original
-stock. All 20 ordinary and recorded meshes matched. Both builds accepted
-radius 4.9999 and refused 5 and 5.0001 on a side-10 cube in two poses.
-The existing first backward uses 312 wall tests. Both first and cached
-passes check 240 dependent rows. The checked primitive refused eight
-invalid sphere motions under zero loss weights.
+**A5 recorded motion verified.** [Construction](../benchmarks/fillet-history.md)
+at `b8292b97` links all 26 faces and 24 welded trims to the original
+stock. [Motion](../benchmarks/fillet-motion.md) at `ec5df08a` shares
+node traversal and scalar linearization with the plate graph. The new
+Rust position VJP visits both A0 box nodes once, eliminates 312 wall
+tests and checks 120 dependent rows over the entire local motion space,
+even at zero loss. The ordinary Python path remains the reference.
 
-- Release Rust passed 1,268 with five ignored. All three instrumented tests
-  and the two separate STEP tests passed, including seven round trips.
-  The two diagnostic tests and long flywheel canary remain unrun.
+- All 244 directions passed checked forward, reverse, adjoint and rebuilt
+  comparisons. A false incidence fix recovered three near-contact cases.
+  Radius 4.9999 on a side-10 cube passes independent fresh differences
+  but generic replay refuses four perturbations. Builds still refuse
+  4.99999, 4.999999, 5 and 5.0001. Preserve these distinctions.
+- Both paired timing runs and the separate heap run met all ten A0
+  workload budgets. Nine plate traces matched A4. Keep the coverage
+  difference between ordinary capture with normals and recorded positions.
+- Release Rust passed 1,274 with five ignored. Three instrumented tests
+  and both separate exchange tests passed, including seven STEP round
+  trips. Two diagnostics and the long flywheel canary remain unrun.
 - Pytest passed 1,146 with 18 GPU or optional joined-bore skips using
   `python/solidgrad/_solidgrad.abi3.so` with SHA-256
-  `897e537191b9b409fba1171ac0b0db1c0d39028dee3bf402f05d9189a0783a28`.
+  `b586487d351b2ba400cdfdaf6438a6b6b0910dde7d9ac1f9e3a62922c4136e1e`.
   OCCT passed 30 solids and 42 derivative rows.
 
-**Next action for A5.** Bind a local fillet motion rule to the
-[verified generators](../../crates/solidgrad-fillet/src/history.rs).
-Use the ordered edge endpoints for axial midpoint velocity, tangent
-wall offsets for radius motion and the recorded frames for placement.
-Compare all 26 surface motions and the frozen mesh against the
-[checked reference](../../crates/solidgrad-core/src/seed/fillet.rs)
-and fresh rebuilds. Preserve all 120 dependent constraints per input
-even under cancellation. Require zero wall searches on the recorded path.
-
-Share scalar evaluation and reverse traversal with the plate path while
-keeping the feature rules local. Exercise rank loss, both sides of contact,
-stale replay, equivalent orders and optimizer refusal. Recheck both
-families against all A0 budgets and
-[acceptance criteria](../../KERNEL_GOAL.md#when-to-resume-feature-expansion).
-Feature expansion stays gated.
+**Next action for A5.** Verify the boundary between a valid local
+derivative and a reusable mesh on edits. Start with the 4.9999
+ambiguity above and the existing plate layout and seam controls.
+Use recorded identities to test stale or unrelated builds, topology
+and grid changes, rank loss and both sides of contact. Preserve generic
+replay refusals unless a separate correspondence proof applies. Check
+that the optimizer rejects invalid gradients and retains the accepted
+parameters. Distinguish continuous and mesh validity. Compare equivalent
+orders for invariant outputs and retain the side-wall construction errors.
+Review both families against every
+[acceptance criterion](../../KERNEL_GOAL.md#when-to-resume-feature-expansion)
+before A6. Feature expansion stays gated.
 
 ## Feature backlog
 

@@ -342,6 +342,66 @@ fn sketch_chord(brep: &BRepSolid, face: &vcad_kernel_topo::Face) -> Option<(Poin
     Some((a, inside))
 }
 
+/// A plane next to a cylindrical blend can inherit the blend's entire
+/// bounding box. Bound it along the wall as well. Every outer edge must
+/// be a straight intersection (two transverse planes, or an axial
+/// generator of a cylinder). Otherwise the wire could bulge beyond
+/// the vertex extrema. Inner loops cannot enlarge the outer interval.
+fn wall_interval(brep: &BRepSolid, face: &vcad_kernel_topo::Face) -> Option<(Point3, Vec3, f64)> {
+    use vcad_kernel_geom::{CylinderSurface, Plane};
+    let t = &brep.topology;
+    let surface = |idx: usize| brep.geometry.surfaces[idx].as_any();
+    let plane = surface(face.surface_index).downcast_ref::<Plane>()?;
+    let n = *plane.normal_dir.as_ref();
+    let mut along = None;
+    for h in t.loop_half_edges(face.outer_loop) {
+        let twin = t.half_edges[h].twin?;
+        let peer = &t.half_edges[twin];
+        if peer.twin != Some(h)
+            || t.half_edge_dest_opt(h)? != peer.origin
+            || t.half_edge_dest_opt(twin)? != t.half_edges[h].origin
+        {
+            return None;
+        }
+        let other = surface(t.faces[t.loops[peer.loop_id?].face?].surface_index);
+        let a = t.vertices[t.half_edges[h].origin].point;
+        let b = t.vertices[peer.origin].point;
+        if (a - plane.origin).dot(n).abs() > 1e-9 {
+            return None;
+        }
+        if let Some(p) = other.downcast_ref::<Plane>() {
+            if p.normal_dir.as_ref().cross(n).norm() < 1e-9
+                || [a, b]
+                    .iter()
+                    .any(|&x| (x - p.origin).dot(*p.normal_dir.as_ref()).abs() > 1e-9)
+            {
+                return None;
+            }
+        } else {
+            let c = other.downcast_ref::<CylinderSurface>()?;
+            let axis = *c.axis.as_ref();
+            if n.dot(axis).abs() > 1e-10
+                || (b - a).cross(axis).norm() > 1e-9
+                || ((a - c.center).cross(axis).norm() - c.radius).abs() > 1e-9
+            {
+                return None;
+            }
+            if ((c.center - plane.origin).dot(n).abs() - c.radius).abs() < 1e-9 {
+                along = Some(n.cross(axis).normalize());
+            }
+        }
+    }
+    let dir = along?;
+    let base = t.vertices[t.half_edges[t.loops[face.outer_loop].half_edge].origin].point;
+    let (mut lo, mut hi) = (0_f64, 0_f64);
+    for h in t.loop_half_edges(face.outer_loop) {
+        let x = (t.vertices[t.half_edges[h].origin].point - base).dot(dir);
+        lo = lo.min(x);
+        hi = hi.max(x);
+    }
+    (hi > lo).then_some((base + dir * lo, dir, hi - lo))
+}
+
 /// Adjacency and referenced-surface context for implicit vertex
 /// differentiation, built once per evaluation.
 pub(crate) struct IncidenceContext {
@@ -354,8 +414,9 @@ pub(crate) struct IncidenceContext {
     slab_width: f64,
     /// Conservative trimmed-face AABBs per referenced surface index.
     pub surface_aabbs: HashMap<usize, Vec<FaceAabb>>,
-    /// Signed chord half-space for a single intact sketch wall.
-    sketch_chords: HashMap<usize, (Point3, Vec3)>,
+    /// (Anchor, inward direction, span) on a single trimmed face.
+    /// A sketch arc has one chord boundary and an infinite span.
+    trim_bounds: HashMap<usize, (Point3, Vec3, f64)>,
     /// Scale-aware geometric incidence tolerance.
     pub incidence_tol: f64,
 }
@@ -626,18 +687,20 @@ pub(crate) fn incidence_context(
             false
         });
     }
-    let mut sketch_chords = HashMap::new();
+    let mut trim_bounds = HashMap::new();
     for &id in faces {
         let face = &topo.faces[id];
         let idx = face.surface_index;
         if surface_aabbs.get(&idx).is_some_and(|boxes| boxes.len() == 1) {
             if let Some(chord) = sketch_chord(brep, face) {
-                sketch_chords.insert(idx, chord);
+                trim_bounds.insert(idx, (chord.0, chord.1, f64::INFINITY));
+            } else if let Some(bound) = wall_interval(brep, face) {
+                trim_bounds.insert(idx, bound);
             }
         }
     }
     IncidenceContext {
-        sketch_chords,
+        trim_bounds,
         adjacent,
         referenced,
         patch_slabs,
@@ -713,8 +776,9 @@ pub(crate) fn vertex_incident_surfaces(
         if !in_box {
             continue;
         }
-        if let Some(&(anchor, inward)) = ctx.sketch_chords.get(&sidx) {
-            if (*x - anchor).dot(inward) < -tol {
+        if let Some(&(anchor, inward, span)) = ctx.trim_bounds.get(&sidx) {
+            let distance = (*x - anchor).dot(inward);
+            if distance < -tol || distance > span + tol {
                 continue;
             }
         }

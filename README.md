@@ -65,12 +65,14 @@ mesh. For general subtraction use `stock - tool`.
 
 Use [program.plate_moments(theta)](docs/results/plate-moments.md#using-the-feature)
 for differentiable volume and first moments of a rectangular plate with
-one or two independent through bores. The method supports vertically
-rounded stock and [one rim chamfer or fillet per bore](docs/results/paired-finishes.md#example).
+independent perpendicular through bores. You can [finish two openings](docs/results/paired-finishes.md#example)
+or [select a single rim in a three-hole pattern](docs/results/pattern-rims.md#example).
+These checks cover sharp stock and rounded vertical corners.
 On sharp stock you can also [treat one exterior cap edge after drilling](docs/results/drilled-edges.md#example).
 On vertically rounded stock, [picking one straight outer edge](docs/results/drilled-chain.md#example)
-finishes the entire perimeter of that cap. Use either the exterior
-treatment or the bore finishes on a given plate.
+finishes the entire perimeter of that cap. A plate with one through
+hole supports [both treatments in either order](docs/results/plate-finishes.md)
+when the finishes are disjoint.
 Divide the last three entries by the first for the centroid. Unsupported boundaries raise
 an error. Existing mesh measurements are unchanged.
 

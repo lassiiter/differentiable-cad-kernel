@@ -1,0 +1,119 @@
+{
+  "protocol": "5efd34c1a7ba59e2777ce9e5c7b6084fc94b7fff",
+  "driver": "185e7e0051b1e5920373e2073776063db20ea7a4",
+  "native": "1e20c8741a48d927e3fa70b90c9cff1eee26c2af",
+  "builds": [
+    {
+      "source": "5efd34c1a7ba59e2777ce9e5c7b6084fc94b7fff",
+      "extension": "51548e833e38e86ca9228d4cc508671e0fbb4d715adee4a87cde6413f60b4697",
+      "measurements": [
+        "base",
+        "certbase"
+      ]
+    },
+    {
+      "source": "78ce14d00d143dee2085f70bef5178c793e5d0d8",
+      "extension": "bf24da2fbbf8ed5280f54230e9c4985e09f5650d218978eeab78f9dbbe6bdb7a",
+      "measurements": [
+        "pilot"
+      ]
+    },
+    {
+      "source": "4976d2a3773839742e7bb6d1bd6edb7147c10ecf",
+      "extension": "ba1392e5e8fdbfa3e40a835c4a7a1979f7f828c7a937c40157f54b9e9e080d21",
+      "measurements": [
+        "geometry2",
+        "motion2",
+        "trial"
+      ]
+    },
+    {
+      "source": "1e20c8741a48d927e3fa70b90c9cff1eee26c2af",
+      "extension": "74c3b6c4199c5e11584ae9867af3127bd8a7e75ec5f9f3c4b95630595501fc09",
+      "measurements": [
+        "geometry",
+        "motion",
+        "web",
+        "layout",
+        "reserved",
+        "rmotion",
+        "mount",
+        "threshold",
+        "cert",
+        "time"
+      ]
+    }
+  ],
+  "extension_path": "/workspace/differentiable-cad-kernel/python/dcad/_dcad.abi3.so",
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "packages": {
+    "cadquery": "2.8.0",
+    "cadquery-ocp": "7.9.3.1.1",
+    "numpy": "2.5.5",
+    "torch": "2.16.0+cpu",
+    "scipy": "1.18.1",
+    "maturin": "1.16.0"
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rayon_threads": 2,
+  "openblas_threads": 1,
+  "openmp_threads": 1,
+  "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+  "cpu_max": "400000 100000",
+  "note": "Match native source by extension hash. Raw HEAD can precede a source commit. New reserved measurements followed the development check. Older seeds are regressions. The archived mixed/replay4 control comes from round 91. Sweeps overlapped compilation and other jobs. The timing study ran separately after all suites.",
+  "rust_tests": 1198,
+  "ignored": 4,
+  "python_tests": "607 passed, 18 skipped in 97.03s (0:01:37)",
+  "files": {
+    "base.json.gz": "826a02636bc5dd1b70e767ab8934b260d10297d53cba762b2d815050dbd5b47c",
+    "certbase.json.gz": "c05782eb0935971f9400c601d87219c7f66b919f7ace156bb476746965238e4f",
+    "pilot.json.gz": "c89a02264923e86ce4c64a48aa9cabc30dc8dc46c90fe8d6babe54ce1d5563fd",
+    "geometry2.json.gz": "563cead07adfb2cae8c50ea1f8865efae59d7b08f8f9b4af896841bbbe80ca5d",
+    "motion2.json.gz": "a8b66d9f0ef550f8331492cb5004a05867b9460d7071dd76cae0207b616b354a",
+    "trial.json.gz": "1a45333d9b9cf9ef1aef272b318f925df8f6de0b97b8183b5306ea42b26f387f",
+    "geometry.json.gz": "a241cef3f1f6f0d1fa718f35a06012d4e1c121054d5e89a31342853c5a87ee85",
+    "motion.json.gz": "d0f383b69d318f6b6fbf91c460b9cb4b62d4a5342e290b00ac44f179e152cb77",
+    "web.json.gz": "d72417bde9bc987adc381924a41b05595db08c0ebbf5612a6e220fe8712ddb5b",
+    "layout.json.gz": "0156559847a1bd7e39a34b43f7180445f9b1d815c28f1558618e78fa4ebcc687",
+    "reserved.json.gz": "573baf86d7b90dfd9e90bb69a44695017e6a52d340bc2cd0ae00c089a3ff824e",
+    "rmotion.json.gz": "e081621274124f7597c6fd7a558abd0be47749240cfab355f93d9b5a554ea10b",
+    "mount.json.gz": "cea360f3c57347affb09617017722179687bfda8eb4833c1c0ce57eb5f147c10",
+    "threshold.json.gz": "dcb9f19269e67f44541fe22502171391d705f5f5dc05c889901dcf6e29ba78c9",
+    "cert.json.gz": "a9895050329ab406f09a212e43859a8ecb2c3e613596893e0db83a9b8d3c5eef",
+    "time.json.gz": "c2120dcaaa9cc118f47bf3955592d02b99bdbe5b69f81531851a983a77f416ef",
+    "paired/geometry.json.gz": "192c4c9442db60a1d90b8e97497f1eaeef7b670e902d9ae39cb30ad25de05889",
+    "paired/motion.json.gz": "75c9ebe36faddd688b245b286c21a381380d11422e4a9595ee5a96c18deb0cd2",
+    "paired/moving.json.gz": "af30bbc35b6b9a6cd467ddc776b4f5ef873157f9ece36e88d7cb92dcc2cc2728",
+    "paired/reserved.json.gz": "1fa7772320239977e1f888796049b998aa3583e92e3bedaca142bfbadc3f2c38",
+    "paired/rmotion.json.gz": "35b06c03d4ab67ba94c34ffe696fbca2dd82478db41acf294a764f6c41ddf478",
+    "paired/web.json.gz": "ca989dad52633d8ddc7428cf82318db06fdadc6f24a3515827339ff60fdedc6b",
+    "mixed/corner.json.gz": "aa1e3d5c0fe00f8566020ca68b6a78c5a5961f9f698fea3bb205c61361f7cc81",
+    "mixed/geometry.json.gz": "bdee00214fd88f4c83a95c42a1505cb8a838f79195163b910c49bea29a79bac8",
+    "mixed/motion.json.gz": "23938647236a5a3b7f387d4d1eb1237e78ca60216ed6671ce0ca4cc1a97c7cfd",
+    "mixed/replay.json.gz": "d127f7751bc49dd933c242813cb336d19a4abaacf8c7abca872d33a6b4d7d17c",
+    "mixed/reserved.json.gz": "2536f51684cf06dc6a24db27e132208d222881657ccf67418eab4eaa0506f24b",
+    "mixed/rmotion.json.gz": "a47ed0292d647515f18c34549ef25c722d09fdd714b5b85913109cdd83c0038a",
+    "mixed/web.json.gz": "e0806bef94727af8986f45ed4736288ddf7537f95ee71dd6e3ed66374aacbc5c",
+    "mixed/replay4.json.gz": "6b60851cfab26c3dfdaddec51531cf7de581537177a64c95052a54cdfe92c019",
+    "three/controls.json": "6850ef1444486ba8c47e3861ba56aed6c296ad4f828520924a07ed773f74c0ee",
+    "three/dev.json": "53206f5d2d5b16d21ebaac6812307c5923616895279d9175ad223e6210c02aa6",
+    "three/flat.json": "969c3ef98bd1c611519aa1ec2ff9dd7e4f28988b219cd389c8e7570ff2ea3c46",
+    "three/native-dev.json": "e1cd798c6a893561d2da2bd8798b24bbbff3c953ae89442e6776cc690f225c85",
+    "three/native-reserved.json": "7861620ef3c1c1b947270e471345b76a867fd449243d4f094b8768bcbfe05631",
+    "three/reserved.json": "41a27b179a9f3f77d88128530fc1ab5fb362a73e15656c45eabe3f9a215e5bd0",
+    "build921.log.gz": "a227c090064c99f05420e7de65e17474286398b4fc845bd8fd46903a65649360",
+    "build922.log.gz": "efe15f1530edf5efb52c42e66523fceeabf048baec4c64dc075436210c6fdd14",
+    "build923.log.gz": "b618e90e5e0798d0c94eaaeec2a5487b0920cb2ff8c1b2251411498c2d825379",
+    "dev92.log.gz": "757e0db55ca488d76914e77ea755ef8affdea08cccbd4960f57b61761b7d8a8b",
+    "focus923.log.gz": "c0076646ba15cb0d66bd282cb4959c25611d38d7737d8263eb85fef4c488483b",
+    "fresh92.log.gz": "e3b8034a7dbdaf6975b17d90619bd11e3fe2de75e8b27d9ce66a097b7a4f6b33",
+    "rigid922.log.gz": "a9c6399a882a54ed0bfe2508a8f925d41f954721998230cbef7a28b2c4983aeb",
+    "rust923.log.gz": "f9d97abfebfa8bab5dc00b1928d94b9df42ef33ac366bdbcd30b9f7281f55d88",
+    "suite92.log.gz": "8c6ea945e9dbbff7d15cfe6061537a317a1f4ce2d508333975cef188ef492dfe",
+    "time92.log.gz": "27255c5258813a1d87098c4576b2093396e2a1e18090660359c0e82ababcaeba",
+    "verify92.log.gz": "df68af994e59cd1840faea3f4a324ab83172ecd118c34536a11ae14418f077df",
+    "legacy92.log.gz": "eac4bdd21366091da53bebc6c60c4682e7aa0e61b35e28394ecd6bec8cbe12bb",
+    "rigid.py.gz": "fe72f989e62ce778ec926cb276803df57952f73665dc7f32535329b98316e713"
+  },
+  "native_probe": "d7c652da421cd15a165367394fcb5dba4dfbfcb394e7e65f3e2de6c846cfc5f3"
+}

@@ -3,39 +3,39 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.91 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.92 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 91](plate-finishes.md), protocol `9d55b9da`, treatment
-composition `84c61cee`, angular rates `15197c5d`, material rings
-`c582fd48`, inset corners `b73bec57`, replay guard and tests
-`5a32c35a`, verifier `fd3be255`. Both orders of disjoint bore
-and outside treatments now pass 336 builds, 672 STEP reimports
-and 576 derivative pairs across 48 histories. Previously there
-were 12 refused picks and four missing continuous evaluations.
-The straight and curved screens pass 232 decisions. Of 48 corner
-edits, 16 replay and 32 require a fresh capture. Use seed 913007
-only as regression data. Rust passed 1,197 tests with four ignored. Python passed 602 tests
+[Round 92](pattern-rims.md), protocol `5efd34c1`, wall selection
+`78ce14d0`, integration `4976d2a3`, phase and triangle ordering
+`1e20c874`, verifier `185e7e00`. After three cuts, one rim
+treatment passes all 540 builds, 1,080 STEP imports, 840
+derivative pairs and 528 clearance and selection checks. The
+first attempt restored 12 shapes but lacked moments. The second
+missed all 192 yaw and mixed direction pairs. Preserve these
+failures. Seed 923021 is now regression data. Rust passed 1,198 tests with four ignored. Python passed 607 tests
 with 13 optional joined-bore and five GPU checks skipped.
-See [commands](plate-finishes.md#reproduction) and
-[manifest](plate-finishes/manifest.json).
+See [commands](pattern-rims.md#reproduction) and
+[manifest](pattern-rims/manifest.json).
 
 ## Next milestone
 
-1. [Finishing one of three holes](../kernel-targets.md#selecting-a-rim-in-a-three-hole-pattern).
-   Reproduce with `python scripts/probe_pattern_rims.py /tmp/pattern.json`.
-   OCCT builds all 12. Capture and direct export refuse all 12.
-   Trace the wall list from `vcad-kernel-booleans/src/rounded_bore.rs`
-   through the two-wall limit in `vcad-kernel-fillet/src/bore.rs`.
-   Check orientation and cap connectivity with more than two loops.
-   `vcad-kernel-tessellate/src/lib.rs` dispatches to `convex_ring` for
-   one or two inner loops only. Check frozen correspondence and
-   `dcad-core/src/seed/plate.rs` for all untouched walls. Keep the
-   newly reserved seed 923021 unseen until development passes.
+1. [A clear bore near a rounded corner](../kernel-targets.md#a-clear-bore-near-a-rounded-corner).
+   Reproduce with `python scripts/probe_pattern_certification.py /tmp/cert.json`
+   and `--threshold`. A single hole at (3,3) on 12 mm square
+   stock loses its certificate before finishing. Seven cylinders
+   instead of five import into OCCT. Follow face-pair rejection
+   and trim splitting in `vcad-kernel-booleans/src/pipeline.rs`
+   and intact wall recognition in `rounded_bore.rs`. Separate
+   the bounded quarter arc from its infinite support. Preserve
+   real contacts and crossing cuts. Keep seed 932119 unseen until
+   development passes. The [mounting plate study](pattern-rims.md#regular-hole-patterns)
+   also exposes the separate two-treatment limit. Trace
+   `prior_bore_finish` and `bore_finishes()` when extending it.
 2. The blind rotation result is limited to a single complete
    cylinder with ample cap clearance. Preserve the previous
    invalid inputs, partition boundaries, angular variation and
@@ -65,6 +65,12 @@ See [commands](plate-finishes.md#reproduction) and
    checks.
 
 ## Earlier results
+
+- [Round 91](plate-finishes.md) restored mixed rim and exterior
+  treatments on a single-hole plate. Both orders passed 336 builds,
+  672 STEP imports and 576 derivative pairs. Of 48 edits near a
+  corner, 16 replayed and 32 needed recapture. Seed 913007 is
+  now regression data.
 
 - [Round 90](stock-rotation.md) restored blind drilling under stock
   rotation. All 1,056 builds and 864 STEP imports passed. Seeds

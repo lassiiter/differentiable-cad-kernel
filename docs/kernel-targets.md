@@ -1,4 +1,4 @@
-# Kernel development targets v1.91
+# Kernel development targets v1.92
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -160,6 +160,7 @@ Version 1.88 records the fixed entrance grid and adds inclined tip correspondenc
 Version 1.89 records local cap anchoring and opens a stock rotation invariance study.
 Version 1.90 records the rotating blank and defines a mixed plate finishing protocol.
 Version 1.91 records mixed plate finishes and adds selection on patterned stock.
+Version 1.92 verifies three-hole plate edits and adds rounded corner trim checks.
 
 ## What counts as success
 
@@ -207,7 +208,8 @@ establish solid validity, shape fidelity or gradient correctness.
 | Cost | On fixed hardware and thread counts, measure build, tessellation, capture, replay and reverse time and peak memory. Use warm-ups and at least five repeated trials. Investigate median regressions above 10% on unchanged workloads before accepting them. | No performance parity claim. Establish budgets for parameter counts 1, 8, 32 and 128 and increasing feature depth. Compare only matched outputs. |
 | Calibrated radius fit | Recover C given exact volume, known R, r and pose. Require absolute error below 1e-4 r, a valid fitted STEP and a valid edit increasing C by 0.05 r. | [One and two resolution comparison](results/coaxial-torus.md#radius-recovery). Extend to noisy measurements and multiple unknown dimensions. |
 | Drilled exterior | Preserve the two drill trims and add a single planar or cylindrical strip on sharp stock. | [Exterior edges](results/drilled-edges.md) pass all 48 histories, 240 builds and 480 derivative checks. [Tangent chains](results/drilled-chain.md) pass 336 builds and 576 derivative pairs. |
-| Mixed finishes | Treat an outside edge and an opening on the same cap in both orders. | [48 histories](results/plate-finishes.md) pass 336 builds, 672 STEP checks and 576 derivative pairs. Finishing one of three holes remains open. |
+| Mixed finishes | Treat an outside edge and an opening on the same cap in both orders. | [48 histories](results/plate-finishes.md) pass 336 builds, 672 STEP checks and 576 derivative pairs. See the independent pattern checks below. |
+| Patterned plate finishing | Select any one of three openings and preserve the other two. | [60 histories](results/pattern-rims.md) pass 540 builds, 840 derivative pairs and 528 clearance and tie checks. A single clear bore near a rounded corner can lose its feature history. |
 | Paired finishes | Keep the first treatment intact through drilling and finishing a second hole. | [64 histories](results/paired-finishes.md) pass 576 builds and 896 directional checks. One treated end per independent hole. |
 | Continuous plate moments | Fit two radii and a finish, then export and edit at 48 and 128 segments. | [Plate study](results/plate-moments.md) passes all 32 fits and 64 STEP checks on 16 programs with known stock and pose. Noisy measurements and general trimmed solids remain open. |
 | Recovery | Evaluate known dimensions and pose on new mechanical parts, including faithful edits and exports after fitting. | Extend the [controlled recovery experiments](results/occt_inner/README.md). Separate ambiguity and optimization failure from a wrong geometry derivative. |
@@ -3018,6 +3020,54 @@ bottom cap on odd zero-based indices and reverse the drilling order
 on indices 2, 3, 6, 7, 10 and 11. Keep picks fixed in the local frame
 through edits. Open only after the development cases pass. Report
 workload, latency, memory and every failure.
+
+
+The [round 92 results](results/pattern-rims.md) cover all 48 initial and
+12 reserved histories. Use seed 923021 only for regression. Keep the
+528 clearance and selection decisions and the untouched cutter checks.
+The [mounting plate screen](results/pattern-rims.md#regular-hole-patterns)
+found two limits. First address a failure that already affects a single
+drill on rounded stock. Then extend the current two-treatment history.
+
+### A clear bore near a rounded corner
+
+Reproduce with `scripts/probe_pattern_certification.py` and its
+`--threshold` switch. Use 12 × 12 × 10 mm stock with rounded vertical
+edges, corner radius R = 1.5. Drill a through cylinder of radius
+r = 1.25 centered at (d,d) from Z = −1 to 11. At d = 3, even before
+the edge treatment, the [STEP import](results/pattern-rims/cert.json.gz)
+has seven cylindrical faces instead of five. A valid solid of the
+right volume can still lose its certified feature history. Recover
+one unbroken cylindrical wall per tool, intact corner quarters and
+both caps. Verify native continuous moments before and after applying
+a rim chamfer or fillet. Preserve genuine intersections and contact
+diagnostics. Treat the distance to a bounded patch separately from
+distance to its untrimmed surface.
+
+Pass all 36 controls and 11 threshold positions with the existing
+script. For the full geometry and derivative screen use d = 3,
+d = 3.5 and d = R + (R+r+δ)/√2 with δ in {−0.01, −0.001, 0, 0.001}.
+Cross upper and lower cap and chamfer or fillet of size 0.35. Run
+the [pattern gates](#selecting-a-rim-in-a-three-hole-pattern) with
+±2% edits to r, R, d and size, and yaw, shift and mixed direction.
+Keep fixed initial near points on the positive-X side of the opening.
+For four holes at the reflected centers (d,d), (12−d,d), (d,12−d)
+and (12−d,12−d), check all four corner picks and reversed cut order
+at d = 3. Preserve unmodified patterns, exterior blends, narrow web
+and true side contact cases. Recheck the 48 mounting plates and
+classify third and later finishes separately.
+
+Reserve 16 single-hole programs. Using Python 3.12 Random(932119),
+draw R in [1.3,1.7], r in [1,1.4], δ in [−0.45,0.1], angle α in
+[32,58] degrees, treatment size in [0.2,0.45], yaw in [10,55]
+degrees and X shift in [−6,6] mm uniformly in this order. Place
+the center at (R,R)+(R+r+δ)(cos α,sin α), reflecting X about 6
+on indices with bit 2 set (mask 4) and Y on indices with bit 3
+set (mask 8). Use zero-based indices. Use the bottom on odd
+indices and fillet on indices with mask 2 set, otherwise top and
+chamfer respectively. For edits vary the distance along the initial
+ray instead of d. Vary R independently at fixed bore center. Keep
+the programs unseen until development passes.
 
 
 ### Polygon extrusion and cap closure

@@ -290,13 +290,15 @@ class SolidRef:
 
         For `near`, point to the interior of the intended edge. A curved
         boundary as close as the nearest planar edge can cause a build
-        error if that boundary is unsupported. On plates with one or two
-        independent perpendicular through bores, a constant chamfer or
-        fillet can finish one circular rim per bore. Leave space to the
-        perimeter, the opposite cap and any other opening. A tie between
-        rims or with an outside edge raises a build error. The near point
-        can track a dimension. Moving it has no direct effect on geometry
-        until the selected rim changes, which requires a fresh capture.
+        error if that boundary is unsupported. On plates with independent
+        perpendicular through bores, a constant chamfer or fillet can
+        finish one circular rim per bore, up to two treatments in total.
+        On a three-hole pattern, pick the desired rim after drilling.
+        Leave space to the perimeter, the opposite cap and any other
+        opening. A tie between rims or with an outside edge raises a
+        build error. The near point can track a dimension. Moving it has no
+        direct effect on geometry until the selected rim changes, which
+        requires a fresh capture.
 
         On a sharp drilled box, a single straight exterior edge on either
         drilled cap also accepts a chamfer or fillet. The setback must
@@ -1332,11 +1334,12 @@ class CompiledProgram:
         """Continuous [volume, integral x, integral y, integral z] in world coordinates.
 
         Divide the last three components by volume for the centroid. Supports
-        certified rectangular or vertically rounded plates with one or two
-        independent through bores and at most one rim finish per bore.
-        A sharp drilled plate can instead have one exterior cap-edge
-        chamfer or fillet. Raises on unsupported geometry. First derivatives require analytic
-        seeding on the current topology. Sampling controls the capture only.
+        certified rectangular or vertically rounded plates with independent
+        through bores. For a single hole, disjoint rim and exterior
+        treatments can coexist on a cap. For multiple holes, up to two
+        bores can each have one rim finish. Raises on unsupported geometry.
+        First derivatives require analytic seeding on the current topology.
+        Sampling controls the capture only.
         """
         if theta.ndim != 1 or theta.dtype not in (torch.float32, torch.float64):
             raise TypeError("plate_moments requires a 1D float32 or float64 tensor")

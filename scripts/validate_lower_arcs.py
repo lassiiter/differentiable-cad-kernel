@@ -170,12 +170,13 @@ def moments(root):
             require("error" in r and "gradient" not in r, i)
 
 
-def corpus(root):
+def corpus(root, *, previous=None, build="after", captures=651, passes=463):
     groups = ("chord", "extra", "stations", "threshold", "more", "adjacent", "cutoff")
-    folder = root/"after"
+    folder = root/build
+    baseline = root/"before" if previous is None else previous
     accepted = {}
     for k in groups:
-        a, b = (read(root/p, k)["rows"] for p in ("before", "after"))
+        a, b = (read(p, k)["rows"] for p in (baseline, folder))
         for i, (x, r) in enumerate(zip(a, b, strict=True)):
             require(x["spec"] == r["spec"] and x["offset"] == r["offset"], (k, i))
             if not r.get("valid"):
@@ -188,7 +189,7 @@ def corpus(root):
             require(abs(r["moments"][0]/r["volume"]-1.) < 1e-6, (k, i))
             if x != r:
                 require(k in ("chord", "extra") and r["offset"] < 0., (k, i))
-    require(len(accepted) == 651, len(accepted))
+    require(len(accepted) == captures, len(accepted))
     for path in ("direct", "retained"):
         print(path, len(accepted), "max volume and centroid errors",
               max(abs(r[path]["volume"]/r["volume"]-1.) for r in accepted.values()),
@@ -208,7 +209,7 @@ def corpus(root):
     sources = ("motion108", "motion109", "motion110", "motion111")
     def probes(d):
         return {(r["group"], r["index"]): r for key in sources for r in read(d, key)["rows"]}
-    old, current = probes(root/"before"), probes(folder)
+    old, current = probes(baseline), probes(folder)
     require(set(current) == {k for k in accepted if k[0] != "cutoff"}, "motion coverage")
     outcomes, contact_edits = Counter(), Counter()
     for k, r in current.items():
@@ -232,7 +233,7 @@ def corpus(root):
         if reason != "ok":
             require(r == old[k], (k, reason))
     print("smooth", outcomes, "contact edits", contact_edits)
-    require(outcomes == {"ok": 463, "frozen": 11, "layout or geometry": 11}, outcomes)
+    require(outcomes == {"ok": passes, "frozen": 11, "layout or geometry": 11}, outcomes)
 
 
 def controls(root):

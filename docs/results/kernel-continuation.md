@@ -3,32 +3,33 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.104 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.105 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 104](trimmed-moments.md), code `3cd4e5fbf`. See the
-[manifest](trimmed-moments/manifest.json) and [commands](trimmed-moments.md#reproduction).
-Continuous volume and first moments now pass on 91 through
-cuts, with eight analytical derivatives, 182 STEP imports
-and 220 unchanged controls. Seven valid solids still fail to
-build. Six of 112 finest central differences miss tolerance.
-Rust passed 1,205 with four ignored, Python 698 with 18 skipped,
-the optional build 24 joined tests and the OCCT void check passed.
+[Round 105](stock-trim.md), code `c5cd688c2`. See the
+[manifest](stock-trim/manifest.json) and [commands](stock-trim.md#reproduction).
+All seven original openings are repaired, giving 98/98
+continuous results and 196 STEP reimports. A further
+62 of 84 overlaps pass. Nine deeper overlaps still return
+open meshes. Rust passed 1,205 with four ignored, Python
+705 with 18 skipped, the optional build 24 joined tests
+and the OCCT void check passed.
 
 ## Next milestone
 
-1. Repair the [seven open boundaries](../kernel-targets.md#stock-trim-closure).
-   Use `contact.py` and `nearby.py` from the latest archive.
-   Inspect both cap splits and side wall selection for the
-   reversed −0.1 mm and six −0.000006 mm cuts, comparing
-   opposite windings and the adjacent passing gaps. Keep
-   the guard in `vcad-kernel-booleans/src/api.rs`. Recover
-   both STEP paths and extend the continuous tests. Preserve
-   tangency refusals and the existing controls. The [mesh
+1. Address [partial gaps](../kernel-targets.md#partial-gaps-at-cut-endpoints).
+   Use `edges.py` and `trace.rs` from the latest archive.
+   Compare the forward −0.1 and −0.106 mm placements at
+   unit scale. Inspect `find_line_polygon_crossings` and
+   `split_planar_face` in `vcad-kernel-booleans/src/split.rs`,
+   plus the stock-edge midpoint guard in `validate.rs`.
+   Preserve exact-mode refusals when the shell is open.
+   Keep both moment and mesh derivatives, both STEP paths
+   and previous negative controls. The [mesh
    slope](wall-crossings.md#chord-error) target stays open.
    Five of ten intersection STEP volumes miss. Slot motion
    stays at 85/160 with 13 angular volume failures in 80
@@ -63,6 +64,9 @@ the optional build 24 joined tests and the OCCT void check passed.
    checks.
 
 ## Earlier results
+
+- [Round 104](trimmed-moments.md) added continuous moments
+  and first derivatives for 91 through cuts with one chord.
 
 - [Round 103](wall-crossings.md) restored 11 of 12
   crossing cuts and 42 of 48 nearby cuts. Mesh volume

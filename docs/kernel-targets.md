@@ -1,4 +1,4 @@
-# Kernel development targets v1.104
+# Kernel development targets v1.105
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -3449,6 +3449,23 @@ windings. Time both passing and repaired cases. Investigate
 median capture slowdowns over 10% on unchanged cases. Preserve
 the mesh slope, intersection export and slot targets above.
 Keep seed 973417 sealed.
+
+#### Partial gaps at cut endpoints
+
+Keep the [recovered cuts](results/stock-trim.md) and the
+160 accepted continuous Jacobians, with scaled error below
+10⁻⁶ against the high-precision reference. Preserve all 320
+associated STEP reimports and 30 other Boolean programs.
+Keep all five motion steps and report raw misses separately.
+Require the 84 extra overlaps to close in both windings or
+fail explicitly before exposing an open mesh. For geometry
+coverage require all 84 to pass. Recover the nine open
+nonsingular cases first. Require rejection of all six exact
+tangencies with nonmanifold contact. Test near the threshold
+where the chord itself starts crossing the stock wall, and
+check static geometry, cap agreement and both derivatives
+under scaling. Keep the stock trim limits and cost checks
+above. Retain the previous near-wall and slot studies.
 
 ### Polygon extrusion and cap closure
 

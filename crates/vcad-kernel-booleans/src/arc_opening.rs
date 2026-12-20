@@ -12,6 +12,8 @@ use vcad_kernel_topo::{Orientation, ShellType, Topology, VertexId};
 
 const EPS: f64 = 1e-9;
 const CLEAR: f64 = 1e-6;
+// Stay outside the tangency exclusion in continuous section integrals.
+const TANGENCY: f64 = 1e-8;
 
 struct Arc {
     surface: usize,
@@ -197,7 +199,7 @@ pub(super) fn apply(
     for &id in &faces {
         let x = *plane(id)?.normal_dir.as_ref();
         let d = (plane(id)?.origin - c.center).dot(x);
-        if x.dot(z).abs() > 1e-12 || d <= CLEAR || d >= r - CLEAR {
+        if x.dot(z).abs() > 1e-12 || d <= CLEAR || r - d <= TANGENCY {
             continue;
         }
         let y = z.cross(x);
@@ -219,7 +221,24 @@ pub(super) fn apply(
             high,
         };
         let (line, arcs) = section.tool(tool)?;
-        let beta = (d / r).acos();
+        // Weld clearance applies to distinct intersection points. Even
+        // a very shallow overlap can leave a wide gap between them.
+        // Factor the difference of squares before rounding d/r near one.
+        let half_width = ((r - d) * (r + d)).sqrt();
+        if half_width <= CLEAR {
+            return None;
+        }
+        let limit = PI / 16.;
+        let shallow = half_width.atan2(d);
+        let narrow_mouth = 2. * shallow <= limit;
+        let beta = if narrow_mouth {
+            shallow
+        } else {
+            (d / r).acos()
+        };
+        if !narrow_mouth && r - d <= CLEAR {
+            return None;
+        }
         let start = arcs.first()?.start;
         let end = arcs.last()?.end;
         let clearance = |q: f64| d - r * q.cos();
@@ -237,12 +256,11 @@ pub(super) fn apply(
             let t = a / (a - b);
             Crossing::Chord(section.point(d, r * (start.sin() + t * (end.sin() - start.sin()))))
         };
-        let limit = PI / 16.;
         let (lower, upper) = match (a > 0., b > 0.) {
             (true, true) => {
                 let lo = owner(-beta)?;
                 let hi = owner(beta)?;
-                if (arcs[hi].end - beta).min(-beta - arcs[lo].start) > limit {
+                if !narrow_mouth && (arcs[hi].end - beta).min(-beta - arcs[lo].start) > limit {
                     return None;
                 }
                 (Crossing::Arc(lo), Crossing::Arc(hi))

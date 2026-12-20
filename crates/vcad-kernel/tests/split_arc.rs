@@ -19,7 +19,16 @@ fn chord_crossing_uses_only_the_active_side_of_the_circle() {
     }
 }
 
+#[test]
+fn shallow_gap_retains_both_generators_in_the_display_mesh() {
+    check_profile(21., 3, None, true);
+}
+
 fn check_opening(degrees: f64, expected_walls: usize, chord: Option<bool>) {
+    check_profile(degrees, expected_walls, chord, false);
+}
+
+fn check_profile(degrees: f64, expected_walls: usize, chord: Option<bool>, shallow: bool) {
     use vcad_kernel::{
         vcad_kernel_math::{Point2, Point3},
         vcad_kernel_sketch::{SketchProfile, SketchSegment::*},
@@ -55,7 +64,11 @@ fn check_opening(degrees: f64, expected_walls: usize, chord: Option<bool>) {
 
         let alpha = degrees.to_radians();
         for left in [false, true] {
-            let d = radius * alpha.cos() + if chord.is_some() { -5e-6 } else { 5e-6 };
+            let d = if shallow {
+                radius - 5e-7
+            } else {
+                radius * alpha.cos() + if chord.is_some() { -5e-6 } else { 5e-6 }
+            };
             let x = if left { d } else { 6. - d };
             let turn = if chord == Some(true) {
                 degrees - 180.
@@ -66,7 +79,33 @@ fn check_opening(degrees: f64, expected_walls: usize, chord: Option<bool>) {
                 .unwrap()
                 .rotate(0., 0., if left { 180. + turn } else { turn })
                 .translate(x, 2.565, -0.5);
-            let part = Solid::cube(6., 5., 5.).try_difference(&tool).unwrap();
+            let stock = Solid::cube(6., 5., 5.);
+            if shallow && !left {
+                // Losing one rail's provenance forces the general path.
+                // A cap that spans the narrow gap must still be rejected.
+                use vcad_kernel::vcad_kernel_booleans::{
+                    boolean_op_reported_exact, BooleanError, BooleanOp, ValidityError,
+                };
+                let mut partial = tool.as_brep().unwrap().clone();
+                let arc = partial
+                    .topology
+                    .faces
+                    .values_mut()
+                    .find(|f| f.sketch_arc_steps.is_some())
+                    .unwrap();
+                arc.sketch_arc_steps = None;
+                let result = boolean_op_reported_exact(
+                    stock.as_brep().unwrap(),
+                    &partial,
+                    BooleanOp::Difference,
+                    48,
+                );
+                assert!(matches!(
+                    result,
+                    Err(BooleanError::InvalidResult(ValidityError::OpenBoundary))
+                ));
+            }
+            let part = stock.try_difference(&tool).unwrap();
             let t = &part.as_brep().unwrap().topology;
             let sign = if left { -1. } else { 1. };
             let mut crossings = Vec::new();
@@ -125,7 +164,8 @@ fn check_opening(degrees: f64, expected_walls: usize, chord: Option<bool>) {
                 .all(|&(a, b)| a != b && directed.contains(&(b, a))));
             if chord.is_none() {
                 for z in [0., 5.] {
-                    for angle in [alpha, (d / radius).acos()] {
+                    let beta = (d / radius).acos();
+                    for angle in [alpha, beta, -beta] {
                         crossings.push(Point3::new(
                             x + sign * radius * angle.cos(),
                             2.565 - sign * radius * angle.sin(),

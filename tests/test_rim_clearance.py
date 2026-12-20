@@ -96,12 +96,53 @@ def test_shallow_crossing_removes_strip_between_generators(overlap, reverse, ang
 
 
 @pytest.mark.parametrize("reverse", [False, True])
-def test_open_stock_edge_rejected_before_backward(reverse):
-    # Below the welding tolerance the cap still spans the opening.
-    program = cut(-5e-7, reverse, angle=-18.666021677387555, shift=.6630107701912002)
-    with pytest.raises(dc.CadBuildError, match="open boundary at the stock trim"):
-        program.forward_with_normals(program.initial_theta(dtype=torch.float64), circle_segments=48,
-                                     mesh_dtype=torch.float64, retain_handle=True)
+@pytest.mark.parametrize("scale,angle,shift", [
+    (.5, -31.839969805538416, -.14897567965776398),
+    (1., -18.666021677387555, .6630107701912002),
+    (3., -23.039937300544125, -.47411771665638636),
+])
+@pytest.mark.parametrize("depth", [2.5e-7, 5e-7, 1e-6])
+def test_near_tangent_opening_tracks_two_distinct_generators(scale, angle, shift, depth, reverse):
+    from collections import Counter
+
+    program = cut(-depth, reverse, scale=scale, angle=angle, shift=shift)
+    t = program.initial_theta(dtype=torch.float64)
+    v, f, n, attr, _, meta = program.forward_with_normals(
+        t, circle_segments=48, mesh_dtype=t.dtype, retain_handle=True)
+    pairs = Counter((a, b) for tri in f.tolist() for a, b in zip(tri, tri[1:]+tri[:1]))
+    assert all(a != b and count == pairs[b, a] == 1 for (a, b), count in pairs.items())
+    wall, cy = 12.*scale, 5.*scale+shift
+    r, x = t.detach().tolist()
+    d = wall-x
+    s = math.sqrt((r-d)*(r+d))
+    tri = v.detach()[f.long()]
+    side = tri[((tri[:, :, 0]-wall).abs() < 1e-9).all(1)]
+    assert len(side) >= 4
+    y = side[:, :, 1]-cy
+    assert ((y.min(1).values >= s-1e-8) | (y.max(1).values <= -s+1e-8)).all()
+    h = meta.handle
+    speeds = [vectors(h.forward_velocities_bytes(j)) for j in (0, 1)]
+    for z in (0., 10.*scale):
+        for sign in (-1., 1.):
+            q = t.new_tensor([wall, cy+sign*s, z])
+            distance, i = (v.detach()-q).norm(dim=1).min(0)
+            assert distance < 1e-8
+            expected = sign*t.new_tensor([r, d])/s
+            grad, = torch.autograd.grad(v[i, 1], t, retain_graph=True)
+            torch.testing.assert_close(grad, expected, rtol=1e-8, atol=1e-8)
+            for j, speed in enumerate(speeds):
+                torch.testing.assert_close(speed[i], t.new_tensor([0., expected[j], 0.]),
+                                           rtol=1e-8, atol=1e-8)
+            choices = attr[f == i].long().unique()
+            normal = t.new_tensor([-d/r, -sign*s/r, 0.])
+            slot = choices[(n.detach()[choices]-normal).norm(dim=1).argmin()]
+            torch.testing.assert_close(n[slot], normal, rtol=0., atol=1e-8)
+            dn, = torch.autograd.grad(n[slot, 1], t, retain_graph=True)
+            target = -sign*t.new_tensor([d*d/(s*r*r), d/(s*r)])
+            torch.testing.assert_close(dn, target, rtol=1e-8, atol=1e-8)
+    # The cut becomes a closed aperture if the circle moves inside.
+    with pytest.raises(dc.TopologyChangedError):
+        h.evaluate_frozen_f64_bytes([r, x-2.*depth])
 
 
 @pytest.mark.parametrize("scale,overlap", [

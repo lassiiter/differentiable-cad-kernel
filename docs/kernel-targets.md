@@ -1,4 +1,4 @@
-# Kernel development targets v1.108
+# Kernel development targets v1.109
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -3522,6 +3522,25 @@ on all new cuts. Recover both exports on rows 6, 7, 8 and
 10 in [the cap study](results/chord-motion.md#short-spans-in-step),
 checking both the cap areas and boundary types. Retain all
 previous controls, performance thresholds and reserve policy.
+
+#### Three-point welds
+
+Use the [296 smooth cuts](results/corner-incidence.md#sweep-across-the-incidence-tolerance).
+Preserve all 262 native derivatives and 255 complete passes.
+Require all 296 to pass the preceding motion and STEP limits.
+First restore both cap endpoints within 10⁻⁸ mm on the
+15 new cuts with a [misplaced upper vertex](results/corner-incidence.md#where-geometry-still-fails).
+Check both windings, additional scales and neighboring offsets.
+Require correct solid moments and slopes, both directions of
+vertex motion and stable frozen matches. Test the 170 normal
+probes, retaining all usable fresh and frozen comparisons
+and recovering the 15 missing reverse derivatives. Keep
+explicit failures for unsafe trims. Preserve all 70 exact
+contact refusals for the mesh derivative, both one-sided
+studies, the 175 full Jacobians and previous cost checks.
+Retain the 14 build failures, five earlier velocity failures,
+seven incomplete layout comparisons and all 12 STEP misses
+as separate targets until resolved.
 
 ### Polygon extrusion and cap closure
 

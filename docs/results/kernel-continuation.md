@@ -3,38 +3,42 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.108 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.109 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 108](chord-motion.md), code `f3c53e6e6`. See the
-[manifest](chord-motion/manifest.json) and [commands](chord-motion.md#reproduction).
-Recovered 46 incorrect velocities at a close planar
-subdivision. 173/200 smooth cuts pass. 14 refuse capture
-and 13 refuse velocity. All 175 full Jacobians and 350
-associated STEP checks hold. Four of 72 additional STEP
-volumes miss the threshold on both paths. Rust passed
-1,206 with four ignored, Python 736 with 18 skipped,
-the optional build 24 joined tests and the OCCT void
-check passed.
+[Round 109](corner-incidence.md), code `83ea327d6`. See the
+[manifest](corner-incidence/manifest.json) and [commands](corner-incidence.md#reproduction).
+Excluding nonincident cylinders at resolved planar corners
+restored 46 native derivatives. 255/296 smooth cuts pass
+the full check, 262 have correct native motion, 14 refuse
+capture and 20 refuse motion. All 70 exact contacts reject
+a mesh derivative and retain the solid volume slopes.
+Rust passed 1,207 with four ignored and the separate
+second-order test. Python passed 741 with 18 skipped,
+the optional build 24 joined tests and the OCCT void check
+passed.
 
 ## Next milestone
 
-1. Address [nearby surface constraints](../kernel-targets.md#nearby-surface-constraints).
-   Replay `stations.py` rows 24, 25, 48 and 49. Read
-   `incidenceTrace.log.gz` and inspect `vertex_incident_surfaces`
-   in `vcad-kernel-diff/src/seam.rs`. All three planes
-   intersect the corner exactly but additional cylinder
-   rows miss by about 0.0000827 mm. Verify true trim
-   incidence for complete triples and preserve rejection
-   at ambiguous or inconsistent junctions. Check the
-   nine earlier velocity errors separately. For STEP
-   see [short spans](chord-motion.md#short-spans-in-step)
-   and `step108.py` on rows 6–11. Keep the 46 exact
-   contacts and previous gap and derivative checks.
+1. Address [three-point welds](../kernel-targets.md#three-point-welds).
+   Reproduce `threshold.py` row 16 from the latest archive,
+   `weldCorners.log.gz` and the `cluster.py` diagnostic.
+   In `vcad-kernel-booleans/src/repair.rs`, inspect
+   `weld_boundary_vertices` and `preserve_rim_junctions`.
+   The last helper skips targets with multiple sources.
+   After the snap the lower group merges into vertex 1
+   while the upper group discards the true corner 68 for
+   67. Look for two short, unpaired cap and chord edges
+   meeting at the correct stock-wall intersection. Check
+   the 15 new displaced corners, original 10, 28 and 42,
+   and keep other clusters and exact contacts safe.
+   Preserve all 175 verified Jacobians and 350 STEP checks.
+   Eight new cases join the four [short-span export
+   failures](chord-motion.md#short-spans-in-step).
    The [mesh
    slope](wall-crossings.md#chord-error) target stays open.
    Five of ten intersection STEP volumes miss. Slot motion
@@ -70,6 +74,9 @@ check passed.
    checks.
 
 ## Earlier results
+
+- [Round 108](chord-motion.md) recovered 46 mesh rates
+  by keeping the true corner over an edge subdivision.
 
 - [Round 107](chord-endpoint.md) fixed 37 exact contacts.
   Both STEP paths now have positive volume on all 46.

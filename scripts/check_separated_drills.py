@@ -10,14 +10,14 @@ from check_bore_study import require
 from probe_separated_drills import analytical, cases, reference, valid
 
 
-def check(data):
+def check(data, *, paired_fix=False):
     outcomes, errors = Counter(), []
     for spec, row in zip(cases(), data["rows"], strict=True):
         ref = reference(spec)
         require(spec.items() <= row.items() and row["target"] == ref, spec)
         planes = 2+sum(spec["blind"])
         paired = len(spec["order"]) == 2
-        refused = paired and spec["angle"] == 0.
+        refused = paired and spec["angle"] == 0. and not paired_fix
 
         def solid(step):
             require(step["ok"] and step["valid"] and step["max_mm"] < 1e-6, spec)

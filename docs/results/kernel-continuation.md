@@ -3,37 +3,36 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.72 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.73 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 72](shallow-motion.md) tested `822f5628` against
-`4052072b`. All 96 shallow radius slopes now pass.
-Twenty-three refused edits at a stock partition are
-recovered. The nine outliers and 16 independent inputs
-pass 250 STEP imports, 2,200 directional checks and
-4,400 signed edits. Keep seed 721946 for regression.
-The [manifest](shallow-motion/suites.json) identifies
-the measurements. Use [the audit commands](shallow-motion.md#reproduction)
-with `docs/results/shallow-motion`.
+[Round 73](parallel-drills.md), native code `b4f90d3d`.
+Recovered eight parallel histories. At `b185e7ba`
+the paired motion checks passed all 112 captures,
+4,704 directional checks, 9,408 edits and 280 STEP
+imports. The last STEP patch preserved the two-hole
+files byte for byte and prevented sixteen regressions
+on later cuts. Seeds 731942 and 737425 are now public
+regression data. See [commands](parallel-drills.md#reproduction)
+and [suite manifest](parallel-drills/suites.json).
 
 ## Next milestone
 
-1. [Two separated transverse drills](../kernel-targets.md#two-separated-transverse-drills).
-   Reproduce with `scripts/probe_separated_drills.py`.
-   Each cutter works separately. All eight parallel
-   histories refuse the second cut with `WatertightnessSwap`
-   in both builds. The sixteen paired histories with a
-   relative azimuth of 37° or 90° pass the initial static
-   checks. OCCT passes all 32 references. Investigate
-   [the stock partition](shallow-motion.md#two-separated-drills)
-   and the unapplied cylindrical splits. Verify first and
-   second feature motion separately after both operations.
-   This blocks a common multi-feature history even when
-   the cutters are widely separated.
+1. [Three and four separated transverse drills](../kernel-targets.md#three-and-four-separated-transverse-drills).
+   Reproduce via `scripts/probe_separated_drills.py --long`
+   and `scripts/probe_drill_order.py`. Twelve four-hole
+   orders have wrong STEP support and volume despite valid
+   OCCT imports. Trace reciprocal edges after the last
+   1.125 mm cutter at 111°. Compare rows 80–83 and 104–107
+   against the same cutters in a different order. Preserve
+   the 52 static successes and recover the 64 parallel
+   refusals. Prove the actual disjoint intervals before
+   generalizing beyond the stock midpoint. Test original
+   feature motion after each subsequent operation.
 2. The [sampling thresholds](shallow-motion.md#sampling-thresholds-remain)
    still change the signature on 32 depth pairs and 16
    lateral pairs. Stale replay correctly refuses. Peak
@@ -65,6 +64,11 @@ with `docs/results/shallow-motion`.
    checks.
 
 ## Earlier results
+
+- [Round 72](shallow-motion.md), code `822f5628`, passed
+  96 radius slopes, recovered 23 refused edits and verified
+  250 STEP imports, 2,200 directions and 4,400 edits. Retain
+  seed 721946 and the eight parallel refusals as history.
 
 - [Round 71](blind-clearance.md), code `fc31f33b`, restored
   32 clear floors, rejected 48 contacts and clips and passed

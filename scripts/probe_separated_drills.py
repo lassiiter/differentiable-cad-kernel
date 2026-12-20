@@ -1,7 +1,7 @@
 """Independent one- and two-feature histories on a single cylindrical bar."""
 
 import argparse
-from itertools import product
+from itertools import permutations, product
 import json
 import math
 from pathlib import Path
@@ -25,7 +25,21 @@ def cases():
         yield dict(angle=angle, order=[first, 1-first], blind=[lower, upper])
 
 
+def histories():
+    # First two levels occupy the same half of the bar. Then vary
+    # how many operations precede the first cut on the upper half.
+    for length, angle, mixed in product((2, 3, 4), (0., 37.), (False, True)):
+        for order in permutations(range(length)):
+            yield dict(angle=angle, order=list(order), levels=length,
+                       blind=[mixed and i % 2 == 1 for i in range(length)])
+
+
 def features(spec):
+    if "levels" in spec:
+        for i in spec["order"]:
+            r, y, end = ((1.25, .25, .5), (1., -.3, -.7), (.875, 0., .4), (1.125, .15, .8))[i]
+            yield i, r, y, 2.+4*i, end if spec["blind"][i] else 7., i*spec["angle"]
+        return
     # Disjoint axial slabs, [2.75, 5.25] and [11, 13].
     for i in spec["order"]:
         r, y, z, end, azimuth = ((1.25, .25, 4., .5, 0.), (1., -.3, 12., -.7, spec["angle"]))[i]
@@ -88,10 +102,11 @@ def compare(row, path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
+    parser.add_argument("--long", action="store_true")
     args = parser.parse_args()
     data = dict(**header(), cadquery=cq.__version__, rows=[])
     with tempfile.TemporaryDirectory() as tmp:
-        for i, row in enumerate(cases()):
+        for i, row in enumerate(histories() if args.long else cases()):
             compare(row, Path(tmp)/"stock.step")
             data["rows"].append(row)
             print(i, row["occt"]["ok"], row["direct"].get("step", {}).get("ok"),

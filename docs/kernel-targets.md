@@ -1,4 +1,4 @@
-# Kernel development targets v1.95
+# Kernel development targets v1.96
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -164,6 +164,7 @@ Version 1.92 verifies three-hole plate edits and adds rounded corner trim checks
 Version 1.93 records bounded corner separation and adds holes near the physical arc.
 Version 1.94 records actual corner clearance and opens multiple independent rim treatments.
 Version 1.95 records complete mounting patterns and adds stepped cavity moments.
+Version 1.96 verifies stepped cavity moments and adds line and arc extrusion motion.
 
 ## What counts as success
 
@@ -215,7 +216,9 @@ establish solid validity, shape fidelity or gradient correctness.
 | Patterned plate finishing | Select any one of three openings and preserve the other two. | [60 histories](results/pattern-rims.md) pass 540 builds, 840 derivative pairs and 528 clearance and tie checks. At that revision a clear bore near a rounded corner could lose its feature history. |
 | Rounded plate openings | Keep the bounded corner intact when only its supporting cylinder intersects the drill. | [72 histories](results/corner-trims.md) pass 648 builds and 1,008 derivative pairs. At that revision three holes across the chord gave incorrect STEP volumes. |
 | Physical arc clearance | Preserve a full drill disk near a rounded corner, including both caps and their gradients. | [70 programs](results/arc-clearance.md) pass 140 STEP imports and 980 derivative pairs. Three wrong-volume cases are fixed. After lip expansion, 44 of 252 pairs still need recapture. |
-| Multiple finishes | Retain all independent rims through edits, replay, differentiation and STEP. | [Mounting plates](results/mounting-rims.md) pass 48 regular patterns, 468 detailed builds and 648 derivative pairs. The [counterbore screen](results/mounting-rims.md#counterbores) finds 16 requests for continuous moments refused. |
+| Multiple finishes | Retain all independent rims through edits, replay, differentiation and STEP. | [Mounting plates](results/mounting-rims.md) pass 48 regular patterns, 468 detailed builds and 648 derivative pairs. The initial [counterbore screen](results/mounting-rims.md#counterbores) found 16 refusals. |
+| Blind holes and counterbores | Integrate each cylindrical section between moving planes. Verify derivative and STEP fidelity on both cap sides and drill orders. | [Stepped cavities](results/stepped-cavities.md) pass 376 builds, 752 STEP imports, 768 derivative pairs and 16 recovery runs. The two seeded cohorts are regression data. |
+| Line and arc extrusions | Preserve trimmed walls, stable mesh motion and analytical seeds on extrusions and through cuts. | The [obround pilot](results/stepped-cavities.md#lines-and-arcs) passes all 16 STEP models. Only 44 of 96 motion pairs pass and every model uses local numerical probes. |
 | Paired finishes | Keep the first treatment intact through drilling and finishing a second hole. | [64 histories](results/paired-finishes.md) pass 576 builds and 896 directional checks. One treated end per independent hole. |
 | Continuous plate moments | Fit two radii and a finish, then export and edit at 48 and 128 segments. | [Plate study](results/plate-moments.md) passes all 32 fits and 64 STEP checks on 16 programs with known stock and pose. Noisy measurements and general trimmed solids remain open. |
 | Recovery | Evaluate known dimensions and pose on new mechanical parts, including faithful edits and exports after fitting. | Extend the [controlled recovery experiments](results/occt_inner/README.md). Separate ambiguity and optimization failure from a wrong geometry derivative. |
@@ -3254,6 +3257,55 @@ and the same part with 0.1 mm more depth against independent
 construction under the same shape and export gates above. Report
 the conditioning and limits of this small inverse problem separately
 from the seeded cavity checks.
+
+### Native motion of line and arc extrusions
+
+The [obround screen](results/stepped-cavities.md#lines-and-arcs)
+combines a frequent mechanical feature with two distinct derivative
+failures. A correct volume gradient can coexist with a wrong local
+velocity. Work on the general line and circular arc extrusion path
+and preserve tangential motion at line-to-arc junctions. Keep the
+existing numerical fallback for unverified wall correspondence.
+Do not change the mesh just to hide a derivative discrepancy.
+
+1. Repeat all 16 cases from `scripts/probe_obround_slots.py`.
+   Use a horizontal racetrack with end centers (±L/2, 0),
+   radius r, two straight runs, and either one semicircle or
+   two quarter arcs on each end. Extrude 12 mm, rotate about Z
+   by θ degrees and translate by (10+u, 7.5, −1) mm. Test the tool
+   alone and its subtraction from a 20 × 15 × 10 mm block starting
+   at the origin. Use nominal L = 6 mm, r in {1, 2} mm, θ in
+   {0, 27} degrees and u = 0. Make all four variables editable
+   in the order (r, L, θ, u). Keep the old two-variable screen.
+   Require both that screen and the 41-angle radius sweep from
+   `scripts/localize_slot_velocity.py --sweep` to have zero
+   velocity failures under the same 10⁻⁶ absolute limit.
+2. At nominal and independent ±2% edits of r and L require direct
+   and retained STEP to give one valid solid with the correct
+   plane and cylinder trims. Each end must have a total angle π.
+   Require relative volume error below 10⁻⁶ and centroid error
+   below 10⁻⁵ mm against OCCT and closed form. Require a closed,
+   oriented mesh at 48 segments and relative volume and nonzero
+   shape-rate errors below 1%. The section area is πr² + 2rL.
+   Require zero analytical volume slopes for pose and absolute
+   mesh slopes below 10⁻⁷ for both pose dimensions.
+3. For each nominal program require no numerical seeding steps,
+   unchanged topology, stable fresh indexing and fresh and
+   frozen motion agreement. Probe four coordinates and the
+   mixed direction (0.3, −0.4, 0.6, −0.35) at steps 10⁻⁵ and
+   5 × 10⁻⁶. Use the position, split normal, velocity and
+   adjoint gates in `scripts/probe_bore_finish.py`. Require the
+   seven errors below 10⁻⁶, replay deviations below 10⁻⁷ and
+   validity at both signs. Compare forward velocities at straight
+   and curved junctions to the analytical motion. Keep material
+   correspondence distinct from normal motion. Recheck polygon
+   extrusions and rounded profile tests. Report timing of capture,
+   replay and backward before and after.
+4. Reserve 16 new programs. With Python 3.12 Random(973417) in
+   the same order as the screen, keep the two construction flags
+   and draw r in [0.9, 2.1], L in [4, 7], θ in [−55, 55] and
+   u in [−1, 1] independently and uniformly per program in that
+   order. Open after development passes.
 
 ### Polygon extrusion and cap closure
 

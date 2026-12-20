@@ -1337,9 +1337,11 @@ class CompiledProgram:
 
         Divide the last three components by volume for the centroid. Supports
         certified rectangular or vertically rounded plates with independent
-        through bores. For a single hole, disjoint rim and exterior
-        treatments can coexist on a cap. For multiple holes, each bore
-        can have one rim finish. Raises on unsupported geometry.
+        perpendicular through bores, blind holes or counterbores. The
+        cylindrical walls must be complete between parallel planes.
+        For one through bore, disjoint rim and exterior treatments can
+        coexist on a cap. For multiple through bores, each can have one
+        rim finish. Raises on unsupported geometry.
         First derivatives require analytic seeding on the current topology.
         Sampling controls the capture only.
         """

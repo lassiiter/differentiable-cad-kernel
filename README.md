@@ -65,7 +65,11 @@ mesh. For general subtraction use `stock - tool`.
 
 Use [program.plate_moments(theta)](docs/results/plate-moments.md#using-the-feature)
 for differentiable volume and first moments of a rectangular plate with
-independent perpendicular through bores. You can [finish two openings](docs/results/paired-finishes.md#example)
+independent perpendicular holes. For a [blind hole or counterbore](docs/results/stepped-cavities.md#example),
+subtract a cylinder that ends inside the plate. The depth derivative
+accounts for the disk or annulus at its floor.
+
+For through bores, you can [finish two openings](docs/results/paired-finishes.md#example)
 or [select a single rim in a three-hole pattern](docs/results/pattern-rims.md#example).
 To [finish a whole mounting pattern](docs/results/mounting-rims.md#example),
 drill first, then select one rim per hole in separate calls.

@@ -1,102 +1,146 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
-The [mounting pattern study](mounting-rims.md) restores all 24 refused plates and passes 936 STEP checks, 648 derivative pairs and all 36 full moment Jacobians. The separate counterbore screen passes 128 mesh motion checks but lacks continuous moments in all 16 cases.
-The [physical arc study](arc-clearance.md) fixes the three wrong-volume exports. All 70 unfinished programs and 980 derivative pairs pass. A separate test with expanded lips needs recapture in 44 of 252 pairs. At that revision finishing three or more holes failed.
-The [rounded corner study](corner-trims.md) restores six clear placements and passes 648 builds and 1,008 derivative pairs. At that revision, in a separate [chord screen](corner-trims.md#physical-corner-clearance), three STEP solids pass validity but lose 8.56 mm³.
-The [three-hole pattern study](pattern-rims.md) passes 540 builds and 840 derivative pairs. At that revision a regular mounting pattern exposed two further gaps, splitting near rounded corners and a two-finish limit.
-The [mixed plate study](plate-finishes.md) restores the 12 refused histories and four missing mass evaluations. All 336 builds and 576 derivative pairs pass. That revision refused all 12 three-hole controls.
-The [stock rotation study](stock-rotation.md) restores 193 rejected cuts and corrects 26 wrong meshes. All 1,056 development builds, 48 reserved rotation pairs and 864 corresponding STEP checks pass. Its [mixed plate screen](stock-rotation.md#combining-plate-finishes) supplied the round 91 baseline.
-The [inclined tip study](inclined-tips.md) passes all 384 station pairs, 64 reserved pairs and 192 margin decisions. The signature rejects two previously missed stale replays. At that revision rotating the stock seam caused 35 pair refusals.
-The [blind sampling study](blind-sampling.md) keeps all 48 original depth and lateral edits aligned with an opt-in grid. All 304 planned pairs pass. At that revision one of 24 larger inclined lateral edits required recapture.
-The [rounded cap study](drilled-chain.md) passes 336 builds, 672 STEP imports and 576 derivative pairs. The rigid yaw repair covers both sharp and rounded stock. Combined exterior and bore treatments remain open.
-The [drilled exterior study](drilled-edges.md) replaces faceted edge blends with single analytic strips on sharp stock. All 48 histories passed. The next study addresses its two rounded-stock refusals.
-The [paired finish study](paired-finishes.md) passes 576 builds and 896 directional checks across 64 histories. Two independent holes can each have one rim chamfer or fillet. Exterior edges after drilling remain limited.
-The [continuous plate study](plate-moments.md) recovers all 16 synthetic parts at both sampling settings, including 64 valid fit and edit imports. It assumes known stock, hole positions, pose and treatment.
-The [two-hole order study](bore-orders.md) passes 168 builds and 192 derivative pairs with one finish. A three-dimension recovery probe exposes mesh bias in the fitted parameters.
-The [single-bore finish study](bore-finishing.md) passes all 120 builds and 144 derivative pairs including the reserved cases. At that revision two-hole operation orders had eight refusals and two finish slope misses.
-The [bore rim study](bore-rims.md) removes eight silent wrong-edge finishes. All 16 bore finishes explicitly refused at that revision. Analytic construction and native derivatives remain open.
-The [helix layout study](helix-layout.md) passes 240 signed edits, all 40 nonzero volume slopes, and 84 operation survey checks. At that revision finishing a circular rim after drilling produced four wrong solids and four refusals.
-The [helix clearance study](helix-clearance.md) rejects 14 intersecting tubes and retains ten clean STEP solids. The cap layouts and seven continuous slopes still miss their targets.
-The [station study](drill-stations.md) restores all eight changing layouts, passes all 183 default angular slopes and passes both 512-direction samples. The [helix screen](drill-stations.md#helical-sweeps-can-intersect-themselves) identifies eight self-intersecting STEP solids that passed ordinary validity checks.
-The [angled drill study](drill-angles.md) restores 16 overlapping orders and passes 138 STEP imports. All 960 development directions pass. At that revision eight of 512 independent checks encountered a fresh mesh switch at the default height resolution.
-The [crossing study](drill-crossings.md) passes 38 regular perpendicular orders, 114 STEP imports and 1,064 direction checks. Four contacts and 16 nonperpendicular overlaps refused at that revision.
-The [multi-band study](drill-frames.md) passes all 128 separated drilling histories at both settings and all 672 four-hole motion checks. At that revision six regular crossing orders refused.
-The [drill order study](drill-order.md) recovers the twelve incorrect STEP exports. At that revision all 64 angled histories passed, 64 parallel histories refused and only 64/336 motion probes passed.
-The [paired drilling study](parallel-drills.md) restores eight parallel histories and verifies 4,704 directions and 280 STEP imports. At that revision longer histories had twelve inaccurate exports and 64 refusals out of 128.
-The [shallow stock study](shallow-motion.md) passes 96 radius derivatives, recovers 23 refused edits and passes 250 STEP imports and 2,200 directional checks. Sampling changes still require a rebuild. A [two-drill screen](shallow-motion.md#two-separated-drills) found eight refused parallel histories while all 16 angled pairs passed static checks.
-The [blind floor clearance study](blind-clearance.md) restored 32 refused interiors. All 72 positive cases pass. Contacts and clipped disks receive explicit refusals. The 88 posed inputs pass 880 STEP imports and 7,744 directional checks. At that revision nine of 96 radius slopes exceed 1% error and all 16 pairs across a sampling threshold change layout.
-The [blind drill study](blind-drill.md) restores all 24 refused inclined cuts. All 520 posed STEP imports, 4,576 derivative checks and 9,152 signed edits pass. At that revision the separate [depth sweep](blind-drill.md#depth-limits) finds 32 clear floors refused near the wall and two off-support perpendicular STEP exports at exact contact.
-The [finite clearance study](finite-drill.md) restores 16 complete through-cuts and closes 24 open meshes near stock ends. All 280 STEP imports and 2,464 derivative checks pass. At that revision the [blind drill baseline](finite-drill.md#blind-drill-baseline) found 24 refused inclined cuts and 24 failing perpendicular floor-motion checks.
-The [inclined drill study](inclined-drill.md) restores all 24 refused tilted cuts. All 338 fixed and moving STEP imports and 2,232 derivative checks pass. At that revision a separate [finite clearance screen](inclined-drill.md#finite-clearance) found 16 valid through-cuts refused at 0.05 mm clearance.
-The [diagonal study](cross-diagonals.md) restores the layout on 96/96 signed edits, passes all 12 extrapolations and keeps both seam samples moving under spin without moving other nodes in 32/32 cases. All 384 placements pass the mesh slope and thickness limits. At that revision the next screen found 24 inclined cuts that dcad refused and OCCT built.
-The [thin-wall edit study](cross-correspondence.md) matches all 960 original signed edits and 64 scaled edits. Both 128-case placement screens pass. At that revision, 48 of 96 edits across a diagonal choice changed triangle indices despite retaining the B-rep signature.
-The [thin-wall study](cross-wall.md) restores all four refused transverse drills and passes 180/180 STEP routes in the sweep. At that revision, 40 of 960 signed edits changed layout or signature. All 120 smaller-step extrapolated checks pass.
-The [cap alignment study](cross-layout.md) stabilizes all 16 previously failing radius stencils. All 360 expanded STEP imports and 96 motion checks pass. At that revision four thin-wall configurations still refused construction.
-The [cross-drill motion study](cross-motion.md) passes all 88 comparable radius stencils and 512 combined gradient checks. At that revision sixteen stencils at exact cap alignment still changed layout or failed construction.
-The [cross-drill study](cross-drill.md) fixes the four original STEP trim failures. All 90 accepted imports pass. At that revision four thin-wall cases refused construction and 88 comparable radius probes showed incorrect motion along the trim.
-The [continuous volume study](joined-volume.md) passes 17,464 native derivative checks and four calibrated radius fits on the optional joined path. The [perpendicular drilling screen](joined-volume.md#perpendicular-drilling-screen) found four ordinary STEP exports with straight trims up to 0.000978 mm off their cylindrical supports.
-The [optional joined capture API](joined-api.md) accepts all 128 placement variants, up from 16, with 3,136 matching gradient columns and 128 valid fitted STEP imports. Ordinary exact dispatch is unchanged.
-The [reserved joined-bore study](joined-reserved.md) passes all 128 height fits, 256 STEP imports and 3,776 independent gradient checks across 32 new pairs. Coarse meshes still miss 32 stock radius slopes. Ordinary near-contact differences and public admission remain open.
-The [integrated joined-bore study](joined-integrated.md) recovers height in 464 development fits. The 928 original and fitted states pass STEP and OCCT mass checks. Ordinary near-contact differences and coarse volume slopes still miss their targets. The subsequent reserved run is reported above.
-The [optimizer study](joined-solver.md) recovers 96 controlled targets from known rim correspondences. Each best fit exports valid STEP. Combined held-out evaluation and public admission remain open.
-The [PyTorch study](joined-torch.md) matches all 928 mesh and gradient states on CPU and reimports 232 edited STEP exports. The extension is opt-in.
-The [dcad graph study](joined-program.md) matches all 10,904 parameter fields and passes 1,856 mixed central checks. This earlier study used the Rust binding directly.
-The [owned capture study](joined-capture.md) matches 13,688 directional fields and passes 232 STEP imports from edited handles after dropping the parent. The feature remains opt-in. This earlier study used the typed Rust builder.
-The [native stock study](joined-stock.md) passes all 3,480 stock directions and 1,740 fine volume slopes on the opt-in mesh. The 116 coarse radius slope misses persist. That study used a borrowed plan.
-The [joined stock screen](joined-stock-screen.md) passes 232 edited STEP imports and all 1,740 fine mesh volume slope predictions. Coarse fillet slopes on fully rounded boxes miss the 1% gate. That study predicts stock rates in Python.
-The [joined placement study](joined-placement.md) passes 10,208 directional checks over eleven inputs. All 928 states match fresh vertices. Five edited layouts still change per resolution. Stock edits and public solver integration remain open.
-The [joined opening gradient study](joined-gradients.md) passes all 5,568 placed mesh derivative checks on six tool inputs. Ordinary differences still miss 968 of 2,784 probes per state and resolution. That experiment held stock and pose fixed.
-The [guarded replay study](joined-replay.md) preserves material indices on all 5,568 edits and rejects 122 inversions. Fresh phase switches and near-contact difference errors remain visible. The plan is experimental and has no public solver path.
-The [joined cap study](joined-caps.md) retains connectivity on 4,224 signed edits with 176 valid STEP imports. A separate phase test still changes 104 layouts. Ordinary differences miss 968 of 2,112 checks near contact. Public exact coverage remains unchanged.
-The [joined opening experiment](joined-bores.md) passes 112 overlapping STEP cuts in both orders and 672 local derivative checks. Fresh builds still change cap connectivity on 272 of 2,688 signed edits. Exact mode continues to refuse these overlaps.
-The [parallel bore study](bore-web.md) protects exact-mode capture and STEP from inconsistent cuts on verified stock. All 56 separated pairs pass STEP placement and the fine volume slope gate. All 112 native gradient checks and 5,264 signed edits pass. Four contacts and 56 overlaps are refused. A [sampling experiment](bore-web.md#sampling-a-joined-opening) identifies a promising station rule for connected openings.
-The [blend contact study](blend-contact.md) protects against straight chords at two unsupported crossings. All 20 clear drills passed STEP and 1,440 signed edits. Exact mode refused two contacts and 34 crossings. That build exposed [invalid solids where two parallel bores meet](blend-contact.md#web-between-two-bores).
-The [paired drill study](two-drilled-rounds.md) passes 132 STEP imports, 132 native gradients and 6,336 signed edits after two independent bores. On that build two near-contact cuts into a cylindrical fillet on wider stock import with straight chords missing the bore by up to 0.001 mm.
-The [rounded stock drilling study](drilled-rounds.md) restores cap layout and angular motion after one through-cut. All 96 STEP imports, 96 native gradients and 3,456 signed edits passed. With two holes, 31 of 144 edits still change layout and four exceed the position threshold.
-The [selective fillet repair](box-blends.md#selective-box-fillets-with-native-motion) replaces sampled corner chains on supported boxes with tangent cylinders. All 150 STEP imports, 150 native gradient calls, 5,400 signed edits and 85 refusal cases passed. That build's [drilling screen](box-blends.md#drilling-after-rounding) passes nine STEP reimports with eight layout changes, four angular replay failures and a remaining slope error on the smallest whole-box radius.
-The [whole-box fillet repair](box-blends.md#whole-box-fillets-with-native-motion) passes 152 STEP imports, 152 native gradient calls, 5,472 signed edits and 104 refusal cases. All 76 fine settings meet the 1% volume and slope gate. The separate [selective fillet screen](box-blends.md#selective-fillet-baseline) exposes six derivative setup failures and 12 unsafe radii accepted on capture and export.
-The [all-edge chamfer repair](box-blends.md#all-edge-box-chamfers-with-native-motion) rejects both rotated limit cases and recovers all four large cuts. All 200 native gradients, 200 STEP imports and 7,200 signed edits passed. The [whole-box fillet study](box-blends.md#whole-box-fillet-refinement) separates the mesh derivative from continuous approximation error.
-The [selective chamfer repair](box-blends.md#selective-chamfers-with-native-derivatives) uses one plane per bevel. All 150 STEP imports, 150 native gradient calls, 5,400 signed edits and 25 refusal cases passed. A [separate all-edge screen](box-blends.md#all-edge-chamfer-baseline) found four valid cuts refused and two unsafe rotated cuts accepted.
-The [planar base repair](array-base.md) restores correspondence in all 42 previously failing edits and passes 13,696 signed edits with rounded orientation checks. In the [selective chamfer baseline](box-blends.md#three-axis-selective-chamfer-baseline), five limit cases exported invalid solids and two extended beyond the stock.
-The [shared roof divider study](array-dividers.md) recovers all 66 missing captures. All 144 STEP imports passed. Two additional six-bore histories changed a diagonal on the base at both resolutions.
-The [box edge screen](box-blends.md) found excess planar faces on selective chamfers, three failing numerical probe builds and one large-cut rejection.
-The [array spacing repair](array-spacing.md) restores pairing and orientation on all 80 ordinary meshes. All 1,728 signed edits on supported captures pass. The remaining gap is frozen capture on 44 of those settings and 22 more in a six-bore screen.
-The [bore array study](bore-arrays.md) supports 32 well-spaced programs with 4 to 12 cutters. All 64 STEP imports and both resolutions passed. A separate spacing test exposes 22 unsupported captures, eight ordinary meshes with non-manifold seams or other pairing failures and two inverted base triangles.
-The [staggered roof study](staggered-roofs.md) restores all 20 refused captures. Across three samples, 128 captures, 1,152 signed edits and 1,344 derivative checks passed. One earlier spacing case has higher mesh slope errors. A [hole array screen](staggered-roofs/arrays.json) stops at the fourth tool in all eight longer histories.
-The [three-bore base repair](three-bore-base.md) preserves layout for 3,984 edits. A separate staggered roof test has 20 frozen capture refusals despite valid STEP and ordinary meshes.
-The [sliding vertex study](prism-stations.md) restores motion along nearly straight sketch walls. All 147 cases and 600 cap checks passed. That build retained ten flat-base index changes on a separate three-bore stock.
-The [planar extrusion study](prism-motion.md) passes 72 programs at three probe sizes without numerical seeding. That build lost sliding motion on 48 of 72 profiles with nearly collinear edges.
-The [polygon cap repair](polygon-caps.md) passes 2,064 signed edits and 2,760 ordinary mesh checks. That checkpoint used numerical probes for extrusion. Two historical comparisons changed by one derivative rounding step and one triangle subdivision respectively.
-The [narrow-web study](narrow-web.md) passes all 960 earlier edits and a 1,872-edit sweep. Ten of 384 independent edits change flat-base indices. Roof volume slope discretization errors increased. The [polygon extrusion screen](polygon-extrusion-baseline.md) found open mesh edges on two of 24 solids despite 48 valid STEP imports.
-The [moving-divider study](moving-divider.md) resolves all eight earlier coordinate discrepancies. All 112 derivative comparisons passed. An additional confirmation exposes 11 diagonal changes in 384 edits. The optional layout check protected all 11 one-step optimizer proposals.
-The [three-bore study](three-bores.md) adds a third through cut on bicubic stock. All 66 ordered cases passed. At 0.00002 mm clearance, eight of 192 extra edits across the spacing screen changed fresh grid coordinates despite matching indices.
-The [moving shell study](shell-planes.md) verifies analytical offsets for unmerged planar walls. All 24 poses passed at three probe sizes. The separate full-rebuild control still misses nine corner velocities at the smallest step.
-The [open shell study](open-shell.md) passes all 72 face-selection and motion cases, 384 signed layout checks and 144 STEP imports. That revision used four local probe steps per box.
-The [indexed-loss study](bore-switches.md) adds an optional layout check to TrustRegionAdam. It caught all 115 known and 12 independent index changes before evaluating the trial loss. All nine alternative mesh costs regressed earlier cases.
-The [triangle quality study](bore-costs.md) passes all 180 radius cases. On 16 new stocks all 1,664 signed edits retained valid meshes, but 40 changed fresh indices. The [feature screen](bore-costs.md#development-screen-for-the-next-modeling-task) identifies open-shell selection and motion failures.
-The [single-bore study](bore-rows.md) preserves requested wall rows through zero lift. All 168 layout checks, 336 replay directions and 28 STEP imports passed.
-The [clearance-aware diagonal study](bore-diagonals.md) resolves all four previous recaptures. In a new confirmation, 30/32 ordered cases passed. The other two changed fresh indices on edits across a cost boundary.
-The [rim correspondence study](bore-correspondence.md) fixes all six local motion cases at 0.001 mm clearance and records the previous failures at smaller gaps.
-The [diagonal study](diagonal-bores.md) resolves all eight disjoint bore refusals and records the earlier motion failures.
-The [two-bore study](two-bores.md) supports independent radii and centers when a stock axis separates the holes.
-The [mixed opening study](mixed-openings.md) adds a disk and a square in either order.
-The [paired square study](paired-squares.md) verifies two ordered through cuts, native motion and 76 STEP imports.
-The [rotated mesh study](rotated-mesh.md) fixes the ordinary f32 failures on 56 published cases and passes 64 independent cases. Direct casts of differentiable outputs still need separate checks.
-The [opening replay study](opening-replay.md) resolves four frozen mesh inversions near contact and documents [ordinary f32 failures](opening-replay.md#ordinary-meshes) on rotated parts.
-The [clearance study](roof-clearance.md) verifies local derivatives and edited STEP on narrow through cuts.
-The [steep roof study](steep-cuts.md) verifies shared outer edges on trimmed graphs.
-The [sliding normal study](sliding-normals.md) compares a direct reverse pass with forward derivatives and fresh geometry on moving trims.
-The [through-cut study](roof-cuts.md) checks derivatives, moving normals, rotations and edited STEP on roofs with square and circular openings.
-The [bicubic block study](bicubic-block.md) verifies editable freeform roofs, edge sampling, pose stability and STEP. It also records a through-cut derivative failure.
-The [loft motion study](loft-motion.md) checks analytical derivatives, edited STEP and the cost of changing multiple parameters.
-The [loft safety study](loft-sections.md) verifies rejection of collapsed sections and records the original derivative failures.
-The [spline scale audit](spline-scales.md) checks the parameter scale fix, native derivatives and edited bicubic STEP solids.
-The [coaxial bore study](coaxial-difference.md) checks inward walls, complementary volumes and fitted STEP edits.
-The [coaxial cylinder study](coaxial-torus.md) checks curved trims and radius recovery from measured volume.
-The [subtraction study](torus-difference.md) adds complementary cuts, near-tangent limits and a comparison of mesh derivatives with analytical velocities.
-The [axial torus evaluation](axial-torus.md) covers construction, moving rims, STEP and held-out checks.
-The [plane and torus evaluation](torus-planes.md) tracks wrong solids, explicit refusals and supported operations separately.
+
+## Current assessment
+
+The best evidence so far is for editable mechanical parts with
+holes, planar faces and selected curved features. The kernel can
+differentiate a dimension, refit it from measurements and export
+the edited solid in these tested families. The [independent
+evaluation](../kernel-targets.md#independent-evaluation) still
+lacks a broad comparison with production kernels.
+
+| Area | Demonstrated | Main gap |
+| --- | --- | --- |
+| Solid modeling | [Mounting plates](mounting-rims.md), [crossing bores](drill-crossings.md) and [editable bicubic blocks](bicubic-block.md) | General curved intersections, joined freeform patches and long mixed feature histories |
+| Differentiation | [Analytical polygon motion](prism-motion.md) and [continuous moments for blind and stepped holes](stepped-cavities.md) | Local numerical probes, wrong tangential motion near trims and [unstable indexing](bore-switches.md) |
+| Editing and export | [16 noiseless fits and 32 STEP reimports](stepped-cavities.md#recovering-size-depth-and-position) with known pose and stem | Noisy or ambiguous observations, topology changes and persistent feature identity |
+| Cost | [CPU timings](stepped-cavities.md#cost-and-regressions) for capture and first derivatives | Large models, many parameters and matched external workloads. GPU integration checks remain open. |
+
+The [slot study](stepped-cavities.md#lines-and-arcs) is next.
+It isolates cases where the volume passes and individual points
+move incorrectly, which can mislead a fit based on local geometry.
+
+## Results by study
+
+These entries run from newest to oldest. Each result describes
+its own revision. Later changes can resolve earlier failures.
+
+### Plate features and finishes
+
+- The [stepped cavity study](stepped-cavities.md) restores continuous moments in 16 counterbores. Blind and stepped holes pass 376 builds, 752 STEP imports, 768 derivative pairs and 16 noiseless fits. In a separate [slot pilot](stepped-cavities.md#lines-and-arcs), 44 of 96 motion pairs pass. A nearby straight wall incorrectly constrains samples on the curved end.
+- The [mounting pattern study](mounting-rims.md) restores all 24 refused plates and passes 936 STEP checks, 648 derivative pairs and all 36 full moment Jacobians. At that revision the counterbore screen passed 128 mesh motion checks but lacked continuous moments in all 16 cases.
+- The [physical arc study](arc-clearance.md) fixes the three wrong-volume exports. All 70 unfinished programs and 980 derivative pairs pass. A separate test with expanded lips needs recapture in 44 of 252 pairs. At that revision finishing three or more holes failed.
+- The [rounded corner study](corner-trims.md) restores six clear placements and passes 648 builds and 1,008 derivative pairs. At that revision, in a separate [chord screen](corner-trims.md#physical-corner-clearance), three STEP solids pass validity but lose 8.56 mm³.
+- The [three-hole pattern study](pattern-rims.md) passes 540 builds and 840 derivative pairs. At that revision a regular mounting pattern exposed two further gaps, splitting near rounded corners and a two-finish limit.
+- The [mixed plate study](plate-finishes.md) restores the 12 refused histories and four missing mass evaluations. All 336 builds and 576 derivative pairs pass. That revision refused all 12 three-hole controls.
+- The [stock rotation study](stock-rotation.md) restores 193 rejected cuts and corrects 26 wrong meshes. All 1,056 development builds, 48 reserved rotation pairs and 864 corresponding STEP checks pass. Its [mixed plate screen](stock-rotation.md#combining-plate-finishes) supplied the round 91 baseline.
+- The [inclined tip study](inclined-tips.md) passes all 384 station pairs, 64 reserved pairs and 192 margin decisions. The signature rejects two previously missed stale replays. At that revision rotating the stock seam caused 35 pair refusals.
+- The [blind sampling study](blind-sampling.md) keeps all 48 original depth and lateral edits aligned with an opt-in grid. All 304 planned pairs pass. At that revision one of 24 larger inclined lateral edits required recapture.
+- The [rounded cap study](drilled-chain.md) passes 336 builds, 672 STEP imports and 576 derivative pairs. The rigid yaw repair covers both sharp and rounded stock. Combined exterior and bore treatments remain open.
+- The [drilled exterior study](drilled-edges.md) replaces faceted edge blends with single analytic strips on sharp stock. All 48 histories passed. The next study addresses its two rounded-stock refusals.
+- The [paired finish study](paired-finishes.md) passes 576 builds and 896 directional checks across 64 histories. Two independent holes can each have one rim chamfer or fillet. Exterior edges after drilling remain limited.
+- The [continuous plate study](plate-moments.md) recovers all 16 synthetic parts at both sampling settings, including 64 valid fit and edit imports. It assumes known stock, hole positions, pose and treatment.
+- The [two-hole order study](bore-orders.md) passes 168 builds and 192 derivative pairs with one finish. A three-dimension recovery probe exposes mesh bias in the fitted parameters.
+- The [single-bore finish study](bore-finishing.md) passes all 120 builds and 144 derivative pairs including the reserved cases. At that revision two-hole operation orders had eight refusals and two finish slope misses.
+- The [bore rim study](bore-rims.md) removes eight silent wrong-edge finishes. All 16 bore finishes explicitly refused at that revision. Analytic construction and native derivatives remain open.
+
+### Helices and drilling
+
+- The [helix layout study](helix-layout.md) passes 240 signed edits, all 40 nonzero volume slopes, and 84 operation survey checks. At that revision finishing a circular rim after drilling produced four wrong solids and four refusals.
+- The [helix clearance study](helix-clearance.md) rejects 14 intersecting tubes and retains ten clean STEP solids. The cap layouts and seven continuous slopes still miss their targets.
+- The [station study](drill-stations.md) restores all eight changing layouts, passes all 183 default angular slopes and passes both 512-direction samples. The [helix screen](drill-stations.md#helical-sweeps-can-intersect-themselves) identifies eight self-intersecting STEP solids that passed ordinary validity checks.
+- The [angled drill study](drill-angles.md) restores 16 overlapping orders and passes 138 STEP imports. All 960 development directions pass. At that revision eight of 512 independent checks encountered a fresh mesh switch at the default height resolution.
+- The [crossing study](drill-crossings.md) passes 38 regular perpendicular orders, 114 STEP imports and 1,064 direction checks. Four contacts and 16 nonperpendicular overlaps refused at that revision.
+- The [multi-band study](drill-frames.md) passes all 128 separated drilling histories at both settings and all 672 four-hole motion checks. At that revision six regular crossing orders refused.
+- The [drill order study](drill-order.md) recovers the twelve incorrect STEP exports. At that revision all 64 angled histories passed, 64 parallel histories refused and only 64/336 motion probes passed.
+- The [paired drilling study](parallel-drills.md) restores eight parallel histories and verifies 4,704 directions and 280 STEP imports. At that revision longer histories had twelve inaccurate exports and 64 refusals out of 128.
+- The [shallow stock study](shallow-motion.md) passes 96 radius derivatives, recovers 23 refused edits and passes 250 STEP imports and 2,200 directional checks. Sampling changes still require a rebuild. A [two-drill screen](shallow-motion.md#two-separated-drills) found eight refused parallel histories while all 16 angled pairs passed static checks.
+- The [blind floor clearance study](blind-clearance.md) restored 32 refused interiors. All 72 positive cases pass. Contacts and clipped disks receive explicit refusals. The 88 posed inputs pass 880 STEP imports and 7,744 directional checks. At that revision nine of 96 radius slopes exceed 1% error and all 16 pairs across a sampling threshold change layout.
+- The [blind drill study](blind-drill.md) restores all 24 refused inclined cuts. All 520 posed STEP imports, 4,576 derivative checks and 9,152 signed edits pass. At that revision the separate [depth sweep](blind-drill.md#depth-limits) finds 32 clear floors refused near the wall and two off-support perpendicular STEP exports at exact contact.
+- The [finite clearance study](finite-drill.md) restores 16 complete through-cuts and closes 24 open meshes near stock ends. All 280 STEP imports and 2,464 derivative checks pass. At that revision the [blind drill baseline](finite-drill.md#blind-drill-baseline) found 24 refused inclined cuts and 24 failing perpendicular floor-motion checks.
+- The [inclined drill study](inclined-drill.md) restores all 24 refused tilted cuts. All 338 fixed and moving STEP imports and 2,232 derivative checks pass. At that revision a separate [finite clearance screen](inclined-drill.md#finite-clearance) found 16 valid through-cuts refused at 0.05 mm clearance.
+- The [diagonal study](cross-diagonals.md) restores the layout on 96/96 signed edits, passes all 12 extrapolations and keeps both seam samples moving under spin without moving other nodes in 32/32 cases. All 384 placements pass the mesh slope and thickness limits. At that revision the next screen found 24 inclined cuts that dcad refused and OCCT built.
+- The [thin-wall edit study](cross-correspondence.md) matches all 960 original signed edits and 64 scaled edits. Both 128-case placement screens pass. At that revision, 48 of 96 edits across a diagonal choice changed triangle indices despite retaining the B-rep signature.
+- The [thin-wall study](cross-wall.md) restores all four refused transverse drills and passes 180/180 STEP routes in the sweep. At that revision, 40 of 960 signed edits changed layout or signature. All 120 smaller-step extrapolated checks pass.
+- The [cap alignment study](cross-layout.md) stabilizes all 16 previously failing radius stencils. All 360 expanded STEP imports and 96 motion checks pass. At that revision four thin-wall configurations still refused construction.
+- The [cross-drill motion study](cross-motion.md) passes all 88 comparable radius stencils and 512 combined gradient checks. At that revision sixteen stencils at exact cap alignment still changed layout or failed construction.
+- The [cross-drill study](cross-drill.md) fixes the four original STEP trim failures. All 90 accepted imports pass. At that revision four thin-wall cases refused construction and 88 comparable radius probes showed incorrect motion along the trim.
+
+### Joined openings
+
+- The [continuous volume study](joined-volume.md) passes 17,464 native derivative checks and four calibrated radius fits on the optional joined path. The [perpendicular drilling screen](joined-volume.md#perpendicular-drilling-screen) found four ordinary STEP exports with straight trims up to 0.000978 mm off their cylindrical supports.
+- The [optional joined capture API](joined-api.md) accepts all 128 placement variants, up from 16, with 3,136 matching gradient columns and 128 valid fitted STEP imports. Ordinary exact dispatch is unchanged.
+- The [reserved joined-bore study](joined-reserved.md) passes all 128 height fits, 256 STEP imports and 3,776 independent gradient checks across 32 new pairs. Coarse meshes still miss 32 stock radius slopes. Ordinary near-contact differences and public admission remain open.
+- The [integrated joined-bore study](joined-integrated.md) recovers height in 464 development fits. The 928 original and fitted states pass STEP and OCCT mass checks. Ordinary near-contact differences and coarse volume slopes still miss their targets. The subsequent reserved run is reported above.
+- The [optimizer study](joined-solver.md) recovers 96 controlled targets from known rim correspondences. Each best fit exports valid STEP. Combined held-out evaluation and public admission remain open.
+- The [PyTorch study](joined-torch.md) matches all 928 mesh and gradient states on CPU and reimports 232 edited STEP exports. The extension is opt-in.
+- The [dcad graph study](joined-program.md) matches all 10,904 parameter fields and passes 1,856 mixed central checks. This earlier study used the Rust binding directly.
+- The [owned capture study](joined-capture.md) matches 13,688 directional fields and passes 232 STEP imports from edited handles after dropping the parent. The feature remains opt-in. This earlier study used the typed Rust builder.
+- The [native stock study](joined-stock.md) passes all 3,480 stock directions and 1,740 fine volume slopes on the opt-in mesh. The 116 coarse radius slope misses persist. That study used a borrowed plan.
+- The [joined stock screen](joined-stock-screen.md) passes 232 edited STEP imports and all 1,740 fine mesh volume slope predictions. Coarse fillet slopes on fully rounded boxes miss the 1% gate. That study predicts stock rates in Python.
+- The [joined placement study](joined-placement.md) passes 10,208 directional checks over eleven inputs. All 928 states match fresh vertices. Five edited layouts still change per resolution. Stock edits and public solver integration remain open.
+- The [joined opening gradient study](joined-gradients.md) passes all 5,568 placed mesh derivative checks on six tool inputs. Ordinary differences still miss 968 of 2,784 probes per state and resolution. That experiment held stock and pose fixed.
+- The [guarded replay study](joined-replay.md) preserves material indices on all 5,568 edits and rejects 122 inversions. Fresh phase switches and near-contact difference errors remain visible. The plan is experimental and has no public solver path.
+- The [joined cap study](joined-caps.md) retains connectivity on 4,224 signed edits with 176 valid STEP imports. A separate phase test still changes 104 layouts. Ordinary differences miss 968 of 2,112 checks near contact. Public exact coverage remains unchanged.
+- The [joined opening experiment](joined-bores.md) passes 112 overlapping STEP cuts in both orders and 672 local derivative checks. Fresh builds still change cap connectivity on 272 of 2,688 signed edits. Exact mode continues to refuse these overlaps.
+
+### Bore spacing and edge treatments
+
+- The [parallel bore study](bore-web.md) protects exact-mode capture and STEP from inconsistent cuts on verified stock. All 56 separated pairs pass STEP placement and the fine volume slope gate. All 112 native gradient checks and 5,264 signed edits pass. Four contacts and 56 overlaps are refused. A [sampling experiment](bore-web.md#sampling-a-joined-opening) identifies a promising station rule for connected openings.
+- The [blend contact study](blend-contact.md) protects against straight chords at two unsupported crossings. All 20 clear drills passed STEP and 1,440 signed edits. Exact mode refused two contacts and 34 crossings. That build exposed [invalid solids where two parallel bores meet](blend-contact.md#web-between-two-bores).
+- The [paired drill study](two-drilled-rounds.md) passes 132 STEP imports, 132 native gradients and 6,336 signed edits after two independent bores. On that build two near-contact cuts into a cylindrical fillet on wider stock import with straight chords missing the bore by up to 0.001 mm.
+- The [rounded stock drilling study](drilled-rounds.md) restores cap layout and angular motion after one through-cut. All 96 STEP imports, 96 native gradients and 3,456 signed edits passed. With two holes, 31 of 144 edits still change layout and four exceed the position threshold.
+- The [selective fillet repair](box-blends.md#selective-box-fillets-with-native-motion) replaces sampled corner chains on supported boxes with tangent cylinders. All 150 STEP imports, 150 native gradient calls, 5,400 signed edits and 85 refusal cases passed. That build's [drilling screen](box-blends.md#drilling-after-rounding) passes nine STEP reimports with eight layout changes, four angular replay failures and a remaining slope error on the smallest whole-box radius.
+- The [whole-box fillet repair](box-blends.md#whole-box-fillets-with-native-motion) passes 152 STEP imports, 152 native gradient calls, 5,472 signed edits and 104 refusal cases. All 76 fine settings meet the 1% volume and slope gate. The separate [selective fillet screen](box-blends.md#selective-fillet-baseline) exposes six derivative setup failures and 12 unsafe radii accepted on capture and export.
+- The [all-edge chamfer repair](box-blends.md#all-edge-box-chamfers-with-native-motion) rejects both rotated limit cases and recovers all four large cuts. All 200 native gradients, 200 STEP imports and 7,200 signed edits passed. The [whole-box fillet study](box-blends.md#whole-box-fillet-refinement) separates the mesh derivative from continuous approximation error.
+- The [selective chamfer repair](box-blends.md#selective-chamfers-with-native-derivatives) uses one plane per bevel. All 150 STEP imports, 150 native gradient calls, 5,400 signed edits and 25 refusal cases passed. A [separate all-edge screen](box-blends.md#all-edge-chamfer-baseline) found four valid cuts refused and two unsafe rotated cuts accepted.
+- The [planar base repair](array-base.md) restores correspondence in all 42 previously failing edits and passes 13,696 signed edits with rounded orientation checks. In the [selective chamfer baseline](box-blends.md#three-axis-selective-chamfer-baseline), five limit cases exported invalid solids and two extended beyond the stock.
+- The [shared roof divider study](array-dividers.md) recovers all 66 missing captures. All 144 STEP imports passed. Two additional six-bore histories changed a diagonal on the base at both resolutions.
+- The [box edge screen](box-blends.md) found excess planar faces on selective chamfers, three failing numerical probe builds and one large-cut rejection.
+- The [array spacing repair](array-spacing.md) restores pairing and orientation on all 80 ordinary meshes. All 1,728 signed edits on supported captures pass. The remaining gap is frozen capture on 44 of those settings and 22 more in a six-bore screen.
+- The [bore array study](bore-arrays.md) supports 32 well-spaced programs with 4 to 12 cutters. All 64 STEP imports and both resolutions passed. A separate spacing test exposes 22 unsupported captures, eight ordinary meshes with non-manifold seams or other pairing failures and two inverted base triangles.
+- The [staggered roof study](staggered-roofs.md) restores all 20 refused captures. Across three samples, 128 captures, 1,152 signed edits and 1,344 derivative checks passed. One earlier spacing case has higher mesh slope errors. A [hole array screen](staggered-roofs/arrays.json) stops at the fourth tool in all eight longer histories.
+- The [three-bore base repair](three-bore-base.md) preserves layout for 3,984 edits. A separate staggered roof test has 20 frozen capture refusals despite valid STEP and ordinary meshes.
+
+### Extrusions, shells and mesh stability
+
+- The [sliding vertex study](prism-stations.md) restores motion along nearly straight sketch walls. All 147 cases and 600 cap checks passed. That build retained ten flat-base index changes on a separate three-bore stock.
+- The [planar extrusion study](prism-motion.md) passes 72 programs at three probe sizes without numerical seeding. That build lost sliding motion on 48 of 72 profiles with nearly collinear edges.
+- The [polygon cap repair](polygon-caps.md) passes 2,064 signed edits and 2,760 ordinary mesh checks. That checkpoint used numerical probes for extrusion. Two historical comparisons changed by one derivative rounding step and one triangle subdivision respectively.
+- The [narrow-web study](narrow-web.md) passes all 960 earlier edits and a 1,872-edit sweep. Ten of 384 independent edits change flat-base indices. Roof volume slope discretization errors increased. The [polygon extrusion screen](polygon-extrusion-baseline.md) found open mesh edges on two of 24 solids despite 48 valid STEP imports.
+- The [moving-divider study](moving-divider.md) resolves all eight earlier coordinate discrepancies. All 112 derivative comparisons passed. An additional confirmation exposes 11 diagonal changes in 384 edits. The optional layout check protected all 11 one-step optimizer proposals.
+- The [three-bore study](three-bores.md) adds a third through cut on bicubic stock. All 66 ordered cases passed. At 0.00002 mm clearance, eight of 192 extra edits across the spacing screen changed fresh grid coordinates despite matching indices.
+- The [moving shell study](shell-planes.md) verifies analytical offsets for unmerged planar walls. All 24 poses passed at three probe sizes. The separate full-rebuild control still misses nine corner velocities at the smallest step.
+- The [open shell study](open-shell.md) passes all 72 face-selection and motion cases, 384 signed layout checks and 144 STEP imports. That revision used four local probe steps per box.
+- The [indexed-loss study](bore-switches.md) adds an optional layout check to TrustRegionAdam. It caught all 115 known and 12 independent index changes before evaluating the trial loss. All nine alternative mesh costs regressed earlier cases.
+- The [triangle quality study](bore-costs.md) passes all 180 radius cases. On 16 new stocks all 1,664 signed edits retained valid meshes, but 40 changed fresh indices. The [feature screen](bore-costs.md#development-screen-for-the-next-modeling-task) identifies open-shell selection and motion failures.
+- The [single-bore study](bore-rows.md) preserves requested wall rows through zero lift. All 168 layout checks, 336 replay directions and 28 STEP imports passed.
+- The [clearance-aware diagonal study](bore-diagonals.md) resolves all four previous recaptures. In a new confirmation, 30/32 ordered cases passed. The other two changed fresh indices on edits across a cost boundary.
+- The [rim correspondence study](bore-correspondence.md) fixes all six local motion cases at 0.001 mm clearance and records the previous failures at smaller gaps.
+- The [diagonal study](diagonal-bores.md) resolves all eight disjoint bore refusals and records the earlier motion failures.
+- The [two-bore study](two-bores.md) supports independent radii and centers when a stock axis separates the holes.
+
+### Trimmed surfaces, lofts and revolutions
+
+- The [mixed opening study](mixed-openings.md) adds a disk and a square in either order.
+- The [paired square study](paired-squares.md) verifies two ordered through cuts, native motion and 76 STEP imports.
+- The [rotated mesh study](rotated-mesh.md) fixes the ordinary f32 failures on 56 published cases and passes 64 independent cases. Direct casts of differentiable outputs still need separate checks.
+- The [opening replay study](opening-replay.md) resolves four frozen mesh inversions near contact and documents [ordinary f32 failures](opening-replay.md#ordinary-meshes) on rotated parts.
+- The [clearance study](roof-clearance.md) verifies local derivatives and edited STEP on narrow through cuts.
+- The [steep roof study](steep-cuts.md) verifies shared outer edges on trimmed graphs.
+- The [sliding normal study](sliding-normals.md) compares a direct reverse pass with forward derivatives and fresh geometry on moving trims.
+- The [through-cut study](roof-cuts.md) checks derivatives, moving normals, rotations and edited STEP on roofs with square and circular openings.
+- The [bicubic block study](bicubic-block.md) verifies editable freeform roofs, edge sampling, pose stability and STEP. It also records a through-cut derivative failure.
+- The [loft motion study](loft-motion.md) checks analytical derivatives, edited STEP and the cost of changing multiple parameters.
+- The [loft safety study](loft-sections.md) verifies rejection of collapsed sections and records the original derivative failures.
+- The [spline scale audit](spline-scales.md) checks the parameter scale fix, native derivatives and edited bicubic STEP solids.
+- The [coaxial bore study](coaxial-difference.md) checks inward walls, complementary volumes and fitted STEP edits.
+- The [coaxial cylinder study](coaxial-torus.md) checks curved trims and radius recovery from measured volume.
+- The [subtraction study](torus-difference.md) adds complementary cuts, near-tangent limits and a comparison of mesh derivatives with analytical velocities.
+- The [axial torus evaluation](axial-torus.md) covers construction, moving rims, STEP and held-out checks.
+- The [plane and torus evaluation](torus-planes.md) tracks wrong solids, explicit refusals and supported operations separately.
 
 **[Shallow cone recheck](shallow-cones.md) passes all ten programs**, including the four failures below. The original comparison and its recorded outputs remain available for regression analysis.
 

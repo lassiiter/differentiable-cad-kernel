@@ -3,38 +3,44 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.95 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.96 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 95](mounting-rims.md), protocol `9a881bf9`, native
-`ef864f97` and drivers `412a81d6`. All 48 regular mounting plates
-pass. Three independent finishes pass 468 builds, 936 STEP
-reimports and 648 derivative pairs. All four properties and
-all 32 moment derivatives pass the independent section integral
-on 36 programs. Seed 953241 is regression data. Rust passed 1,202 tests with four ignored.
-Python passed 634 with 13 optional joined-bore tests and five
-GPU tests skipped. The separate optional build passed 24 joined
-tests, and the ignored OCCT reader test passed with its fixtures.
-See [reproduction](mounting-rims.md#reproduction) and the
-[manifest](mounting-rims/manifest.json).
+[Round 96](stepped-cavities.md), protocol `baa1ea68c` with
+confirmation `02a92b6b1`, native `fb03f1185`, recovery
+protocol `a07e5e0c4` and drivers `eec1e1036`. All 16 former
+counterbore moment refusals now pass. On stepped and blind
+plates, 376 builds, 752 STEP imports and 768 derivative pairs
+pass. The first draw exposed 57 layout changes. Both seeds
+963481 and 963527 are regression data. All 16 noiseless
+[fits](stepped-cavities.md#recovering-size-depth-and-position)
+pass with known pose and stem. See the
+[manifest](stepped-cavities/manifest.json) and
+[reproduction](stepped-cavities.md#reproduction). The Python
+suite passed 644 with 18 skipped, the optional build passed
+24 joined tests and Rust passed 1,203 with four ignored.
+The independent OCCT void reader test also passed separately.
 
 ## Next milestone
 
-1. [Stepped cylindrical cavities](../kernel-targets.md#stepped-cylindrical-cavities).
-   Reproduce the [pilot](mounting-rims.md#counterbores) with
-   `python scripts/probe_counterbores.py target/counter.json`.
-   All 16 parts import as expected and all 128 mesh motion pairs
-   pass. None support continuous moments. Inspect
-   `dcad-core/src/seed/plate.rs` and the surface and loop
-   certification paths. Account for both moving axial supports
-   of each wall. Verify the complete trim and shell before
-   integrating a cylindrical segment. Preserve rejection of
-   partial and uncertified walls. Check 16 counterbores and
-   eight blind controls before opening seed 963481.
+1. [Line and arc extrusions](../kernel-targets.md#native-motion-of-line-and-arc-extrusions).
+   Reproduce the [obround pilot](stepped-cavities.md#lines-and-arcs).
+   All 16 models need two numerical probe steps. On standalone
+   tools, 77 signed edits change indices. Through cuts have eight
+   speed misses with unchanged indices. Repeat the 41-angle sweep
+   and keep all 29 failing angles. In the [trace](stepped-cavities/traceB966.log.gz)
+   two arc samples receive an extra straight-wall constraint.
+   Inspect `vcad-kernel-diff/src/seam.rs` for face box expansion
+   and trim checks. Preserve incidence recovery on unmatched
+   Boolean edges. In `dcad-core/src/seed/extrude.rs`, verify arc
+   wall correspondence and analytic rates against both winding
+   orders before replacing local probes. Test junction motion,
+   polygon regressions and stable cap indexing. Keep seed 973417
+   unopened until development passes.
 2. The blind rotation result is limited to a single complete
    cylinder with ample cap clearance. Preserve the previous
    invalid inputs, partition boundaries, angular variation and
@@ -64,6 +70,10 @@ See [reproduction](mounting-rims.md#reproduction) and the
    checks.
 
 ## Earlier results
+
+- [Round 95](mounting-rims.md) verified 48 regular mounting
+  patterns, 468 builds with three finishes, 936 STEP imports
+  and 648 derivative pairs. Keep seed 953241 for regression.
 
 - [Round 94](arc-clearance.md) fixed three wrong-volume STEP files.
   All 70 untreated programs and 980 derivative pairs pass. Of

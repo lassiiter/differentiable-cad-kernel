@@ -42,7 +42,7 @@ def trim(s, walls, ends):
     return True
 
 
-def disks(folder):
+def disks(folder, *, expected_refusals=(39, 40)):
     data = read(folder, "disk")
     accepted = Counter()
     volumes, centers, radius, pose, positions, speeds = [], [], [], [], [], []
@@ -78,7 +78,7 @@ def disks(folder):
           "centroid", max(centers), "endpoint position", max(positions), "speed", max(speeds),
           "radius slope", max(radius), "pose failures", sum(e >= 1e-7 for e in pose), "of", len(pose),
           "max", max(pose), "refused", refused)
-    require(refused == [39, 40] and max(radius) < .01, folder)
+    require(tuple(refused) == expected_refusals and max(radius) < .01, folder)
     if folder.name == "before":
         require(accepted == dict(original=12, expanded=24, clearance=8), accepted)
     else:
@@ -86,7 +86,7 @@ def disks(folder):
         require(max(positions) < 1e-8 and max(speeds) < 1e-6, folder)
 
 
-def measure_motion(folder):
+def measure_motion(folder, *, expected_refusals=(39, 40)):
     rows = read(folder, "motion")["rows"]
     passes, refusals, errors, switches = set(), [], [], []
     refused = []
@@ -119,7 +119,7 @@ def measure_motion(folder):
     print(folder.name, "pairs", len(passes), "of", len(rows)*6, "skipped programs", refused,
           "topology refusals", len(refusals), "index changes", len(switches), "high errors", len(errors),
           "peak failure", max((e for _, _, e in errors), default=None), "programs", sum(row.get("ok", False) for row in rows))
-    require(refused == [39, 40] and len(refusals) == 48, folder)
+    require(tuple(refused) == expected_refusals and len(refusals) == 48, folder)
     return rows, passes, set(refusals), errors, set(switches)
 
 

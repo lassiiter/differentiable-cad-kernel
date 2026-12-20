@@ -741,6 +741,40 @@ pub(crate) fn incidence_context(
     }
 }
 
+/// A cylinder rim may pass closer than the incidence tolerance to a
+/// separate wall. At the vertex's axial station the entire circular
+/// section projects at most one radius along the wall normal. Allow
+/// for axis tilt over the search tolerance and floating point error.
+/// Only an existing cylindrical constraint can exclude a candidate
+/// plane. Never drop an adjacent face or decide a tangency by rounding.
+fn separated_from_rim(
+    brep: &BRepSolid,
+    adjacent: &BTreeSet<usize>,
+    wall: &vcad_kernel_geom::Plane,
+    x: &Point3,
+    tol: f64,
+) -> bool {
+    let n = *wall.normal_dir.as_ref();
+    adjacent.iter().any(|&i| {
+        let Some(c) = brep.geometry.surfaces[i]
+            .as_any()
+            .downcast_ref::<vcad_kernel_geom::CylinderSurface>()
+        else {
+            return false;
+        };
+        let axis = *c.axis.as_ref();
+        let offset = *x - c.center;
+        let station = c.center + axis * offset.dot(axis);
+        let scale = [*x, c.center, wall.origin]
+            .iter()
+            .map(|p| p.x.abs().max(p.y.abs()).max(p.z.abs()))
+            .fold(c.radius, f64::max);
+        let margin = (128.0 * f64::EPSILON * scale).max(1e-9);
+        (offset.cross(axis).norm() - c.radius).abs() <= margin
+            && (station - wall.origin).dot(n).abs() > c.radius + tol * axis.dot(n).abs() + margin
+    })
+}
+
 /// The constraint set of a topology vertex = topological adjacency ∪
 /// trimmed-face geometric incidence. The union matters: after a boolean, a rim
 /// vertex may carry half-edges of only one of its two defining faces (the other
@@ -816,6 +850,15 @@ pub(crate) fn vertex_incident_surfaces(
         let surface = brep.geometry.surfaces[sidx].as_ref();
         if let Some(res) = surface_residual(surface, x) {
             if res < tol {
+                if let Some(wall) = surface.as_any().downcast_ref::<vcad_kernel_geom::Plane>() {
+                    if ctx
+                        .adjacent
+                        .get(&vid)
+                        .is_some_and(|adjacent| separated_from_rim(brep, adjacent, wall, x, tol))
+                    {
+                        continue;
+                    }
+                }
                 incident.insert(sidx);
             }
         }

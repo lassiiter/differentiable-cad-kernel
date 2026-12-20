@@ -74,6 +74,14 @@ def test_cut_rim_follows_both_signs_of_rotation(split, radius):
     rigid = torch.stack((-y, x, 0.*z), 1)[rim]*math.pi/180.
     velocity = vectors(meta.handle.forward_velocities_bytes(0))
     torch.testing.assert_close(velocity[rim], rigid, atol=1.e-7, rtol=0.)
+    # A handle built without autograd uses the two perturbed solids
+    # for its seeds. Keep the same material phase in both directions.
+    light = p.capture(t.detach(), circle_segments=48, retain_for_grad=False)
+    fd_velocity = vectors(light.forward_velocities_bytes(0))
+    torch.testing.assert_close(fd_velocity, velocity, atol=1.e-7, rtol=0.)
+    weights = torch.sin(torch.arange(v.numel(), dtype=t.dtype)).view_as(v)
+    pullback, _ = light.backward_bytes(weights.numpy().tobytes())
+    assert abs(pullback[0]-float((weights*velocity).sum())) < 1.e-7
     for step in (1.e-5, -1.e-5):
         moved = vectors(meta.handle.evaluate_frozen_f64_bytes([step]))
         torch.testing.assert_close(((moved-v.detach())/step)[rim], rigid, atol=1.e-7, rtol=0.)

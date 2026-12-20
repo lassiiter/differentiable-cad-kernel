@@ -402,6 +402,8 @@ impl Capture {
         }?;
         if self.plan.line_prism {
             crate::seed::extrude::restore_tangents(&self.canonical, &plus, &minus, probe_h, &mut seeds)?;
+        } else {
+            crate::seed::extrude::restore_arc_phase(&self.canonical, &plus, &minus, probe_h, &mut seeds)?;
         }
         Ok(seeds)
     }

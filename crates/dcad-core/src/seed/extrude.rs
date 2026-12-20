@@ -61,6 +61,49 @@ pub(crate) fn restore_tangents(
     Ok(())
 }
 
+/// The implicit cylinder fit removes spin about the axis. On an intact
+/// sketch rail the reference direction is the start of an actual arc.
+/// Its derivative along the circumferential tangent restores precisely
+/// that missing component, including on a shared generator. Interior
+/// samples continue to interpolate their two trim endpoints.
+pub(crate) fn restore_arc_phase(
+    base: &BRepSolid,
+    plus: &BRepSolid,
+    minus: &BRepSolid,
+    h: f64,
+    seeds: &mut ParamSeeding,
+) -> Result<(), CoreError> {
+    use super::CylinderSurface;
+
+    let mut seen = std::collections::HashSet::new();
+    for (id, face) in &base.topology.faces {
+        let Some(n) = face.sketch_arc_steps else {
+            continue;
+        };
+        let i = face.surface_index;
+        let frame = |solid: &BRepSolid| {
+            let wall = solid.topology.faces.get(id)?;
+            if wall.surface_index != i || wall.sketch_arc_steps != Some(n)
+                || wall.orientation != face.orientation
+            {
+                return None;
+            }
+            let c = solid.geometry.surfaces.get(i)?.as_any().downcast_ref::<CylinderSurface>()?;
+            Some((*c.axis.as_ref(), *c.ref_dir.as_ref()))
+        };
+        let [Some((axis, u)), Some((ap, up)), Some((am, um))] = [base, plus, minus].map(frame) else {
+            return Err(CoreError::Diff("sketch arc changed during numerical synthesis".into()));
+        };
+        if ap.dot(axis) <= 0. || am.dot(axis) <= 0. || up.dot(u) <= 0. || um.dot(u) <= 0. {
+            return Err(CoreError::Diff("sketch arc frame lost during numerical synthesis".into()));
+        }
+        if seen.insert(i) {
+            seeds.seed_cylinder_phase(i, 0., axis.cross(u).dot(up - um) / (2. * h));
+        }
+    }
+    Ok(())
+}
+
 pub(super) fn derivatives(
     profile: &ProfileSpec,
     direction: &[Expr; 3],

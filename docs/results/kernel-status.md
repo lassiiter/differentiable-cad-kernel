@@ -58,7 +58,9 @@ checks](mesh-precision.md) preserve 98 usable meshes and flag 44
 collapses. The [fixed local frame](local-mesh.md) now preserves
 all 286 enclosed cuts in the expanded study. The caller must
 choose the origin and axes. Frozen replay can still refuse
-edits near a sketch junction.
+edits near a sketch junction. [Shallow junctions](junction-crossings.md)
+now preserve both endpoints in all 30 mirrored cuts. Very short
+retained arcs near the wall can still fail.
 
 ## Results by study
 
@@ -67,6 +69,7 @@ its own revision. Later changes can resolve earlier failures.
 
 ### Plate features and finishes
 
+- [Shallow junctions](junction-crossings.md) recover 62 failed cuts and pass all 124 STEP imports. A boundary sweep recovers another 24 cuts and isolates 24 short retained arcs that still fail.
 - [Local meshes](local-mesh.md) preserve all 414 float32 results with double inputs. All 1,242 gradient transports agree with independent rotations. Forty of 3,660 edited replays refuse.
 - [Mesh precision](mesh-precision.md) detects 170 unsafe float32 conversions and keeps all 560 usable results across 366 parts and two input types.
 - [Thin stock](thin-stock.md) restores closed meshes on 29 edits and passes 640 whole-mesh derivative checks. Thirty mirrored junction cuts still refuse construction.

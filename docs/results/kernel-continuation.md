@@ -3,37 +3,38 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.120 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.121 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 120](local-mesh.md) adds opt-in `dcad.MeshFrame` in
-`fbde5af10`, accelerates validation in `611a76fb9` and adds the
-validator in `61fc938d0`. See the [manifest](local-mesh/manifest.json)
-and [commands](local-mesh.md#reproduction). Run
-`python scripts/validate_local_mesh.py docs/results/local-mesh`.
-All 414 local meshes pass with double inputs. The 286 enclosed
-cuts retain their gaps. All 732 STEP reimports pass. World
-precision controls remain unchanged. Of 3,660 edits, 40 refuse
-frozen replay and 30 fresh layouts change. Check derivatives
-with resolved double steps. The local float32 output itself
-is a poor finite-difference reference. Rust passed 1,223 with
-four ignored. Python passed 845 with 18 skipped. Joined passed
-25. GPU validation remains outstanding.
+[Round 121](junction-crossings.md) uses `7a60854eb` for the
+geometry and `b3c04e63e` for the checks. See the
+[manifest](junction-crossings/manifest.json) and
+[commands](junction-crossings.md#reproduction). Run
+`PYTHONPATH=tests python scripts/validate_junction_crossings.py docs/results/junction-crossings`.
+All 30 mirrored cuts and 32 random cuts now build. Both STEP
+paths pass on each. The independent single-arc OpenCASCADE
+rebuild was invalid on two random inputs. Split-sketch rebuilds
+pass all 62. All 240 full mesh columns pass with resolved steps.
+Ten larger tilt probes refuse frozen replay. The 366 local mesh
+crossings now all report a topology change. Rust passed 1,223
+with four ignored. Python passed 851 with 18 skipped. Joined
+passed 25. GPU validation remains outstanding.
 
 ## Next milestone
 
-1. Recover the [30 shallow crossings](../kernel-targets.md#shallow-crossings-near-sketch-junctions).
-   Negate the gap on indices 112–141 from [thin stock](thin-stock.md#neighboring-cases).
-   Check the radial guard in `vcad-kernel-booleans/src/arc_opening.rs`
-   against distance along the arc to each actual intersection.
-   The [motion driver](local-mesh/motion.py.gz) currently gets
-   336 topology changes and 30 build errors on deliberate
-   crossings. Keep the old results reproducible and require
-   incompatible captures to refuse even after fresh builds work.
+1. Recover [short retained arcs](../kernel-targets.md#short-retained-arcs-at-shallow-openings).
+   Use the [boundary driver](junction-crossings/boundary.py.gz)
+   with negative signed distances of −1.01 and −5 nm.
+   All 24 stations survive the trim but the general path refuses
+   the cut. Inspect the radial guard in
+   `vcad-kernel-booleans/src/arc_opening.rs` and verify what the
+   weld, mesh, trim and velocity paths do with those short rails.
+   Preserve the 36 exact or sub-margin refusals. Keep the earlier
+   [fixed frame](local-mesh.md) checks, including rejected edits.
    The [mesh
    slope](wall-crossings.md#chord-error) target stays open.
    Five of ten intersection STEP volumes miss. Slot motion

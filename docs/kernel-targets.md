@@ -1,4 +1,4 @@
-# Kernel development targets v1.120
+# Kernel development targets v1.121
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -3823,6 +3823,30 @@ rejection of topology-changing reuse. Retain the earlier 654
 base cases, 188 supported moment Jacobians, 80 transverse cuts
 and 286 enclosed cases including the 48 new placements. Probe
 both sides of any new decision boundary. Keep seed 973417 sealed.
+
+[Round 121](results/junction-crossings.md) recovers all 30 mirrored
+cuts and 32 randomized cuts. All 124 STEP reimports pass. The 240
+whole-mesh columns pass in both modes with the smaller tilt probe.
+Ten larger probes exceed the node correspondence limit. The
+remaining near-junction boundary cases are tracked below.
+
+#### Short retained arcs at shallow openings
+
+Use the [boundary sweep](results/junction-crossings/after/boundary.json.gz).
+At both ends of the notch, require the 24 internal stations **on
+the retained side** at 1.01 nm and 5 nm along the arc to
+build and preserve the short rail. Require one valid solid, closed
+oriented meshes, correct cylinder face count and connected trim
+intervals, stable replay and direct and retained STEP. Require the
+same geometric, integral and derivative bounds as the preceding
+milestone. Verify the surviving station and the wall intersection
+separately. Check both split normals and compare the motion of
+the short strip to its endpoints. Test multiple segment counts,
+both sides of the threshold, random placements and rotations.
+Preserve all 24 discarded-side successes, refuse ambiguous
+contacts within the weld margin and reject cross-partition
+replay. Rerun the previous development controls. Keep the held-out
+seed 973417 sealed.
 
 ### Polygon extrusion and cap closure
 

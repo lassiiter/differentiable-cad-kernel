@@ -3,43 +3,41 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.126 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.127 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 126](depth-slopes.md) uses `4300e7000` for sampling and
-`7cdaba019` for validation. See the [manifest](depth-slopes/manifest.json)
-and [commands](depth-slopes.md#reproduction). Run
-`PYTHONPATH=tests python scripts/validate_depth_slopes.py docs/results/depth-slopes`.
-Both mesh volume gradients now pass in all 480 fixed-split
-and 420 variable-split openings. Keep 96 transition probes,
-the previous 90, 184 and 118 cases and the larger-step misses.
-Rust passed 1,224 with four ignored. Python passed 905 with
-18 skipped, plus two cases added during the run. Joined passed 25.
-GPU and held-out comparisons remain unverified.
+[Round 127](slot-replay.md) uses `39f19d50f` for tangent rails,
+`8c8890e2c` for numerical rotation and `fca5d1230` for validation.
+See the [manifest](slot-replay/manifest.json) and
+[commands](slot-replay.md#reproduction). Run
+`PYTHONPATH=tests python scripts/validate_tangent_openings.py docs/results/slot-replay`.
+All 12 measured slot errors and 13 angular biases are resolved.
+Preserve 64 one-sided probes per mode, 80 edited solids and
+160 STEP imports. All 900 depth comparisons and 96 transitions
+reproduce the prior records. Rust passed 1,226 with four ignored.
+Python passed 911 with 18 skipped. Joined passed 25. GPU and
+held-out comparisons remain unverified.
 
 ## Next milestone
 
-1. [Slot motion](../kernel-targets.md#rigid-motion-of-obround-slots)
-   still passes 85/160. Rebuild the [pair screen](depth-slopes/after/pose.json.gz)
-   with `python scripts/probe_slot_pose.py target/pose.json`.
-   Start on zero-degree cuts 9, 12 and 13. Compare the native
-   velocities of each station with rigid rotation and both
-   sides of the frozen differences. Trace why replay differs at
-   [14 endpoints](depth-slopes/after/angular.json.gz) even
-   though their native velocities match rigid motion. Start
-   with vertex 45 of cut 12. Check both signed displacements
-   before assuming a smooth derivative. Keep the 12 errors,
-   75 indexing changes and 13/80 angular mesh volume misses
-   separate. Verify the 160 STEP imports, 16 native seeds and
-   capture refusals. Recheck timing and nearby angles. Keep
-   seed 973417 unopened until the full development gate passes.
-   STEP transfer still has [36 shifted vertices and 18 competing
-   junction failures](step-transfer.md). Five of ten intersection
-   STEP volumes miss.
+1. [Stable planar caps](../kernel-targets.md#planar-cap-indexing-under-edits).
+   The [signed edits](slot-replay/after/index.json.gz) isolate
+   changes to cap triangles. Reproduce with
+   `PYTHONPATH=tests python scripts/probe_tangent_openings.py target --study index`.
+   Start with the standalone convex tool, 59 of 80 pairs fail.
+   Trace the projection and tie choices on cases 0 and 4.
+   Compare a triangulation based on boundary order with the
+   current one. Preserve the boundary vertices and measure
+   triangle quality, fresh and frozen motion, normal indexing,
+   STEP and cost. Then address the 16 cut pairs and 36 rounded
+   rectangle pairs. Keep seed 973417 sealed. The previous eight
+   sub-micrometre slot gradient refusals, 36 shifted STEP
+   vertices, 18 competing junction failures and five intersection
+   STEP volume misses remain open.
 2. The blind rotation result is limited to a single complete
    cylinder with ample cap clearance. Preserve the previous
    invalid inputs, partition boundaries, angular variation and
@@ -69,6 +67,10 @@ GPU and held-out comparisons remain unverified.
    checks.
 
 ## Earlier results
+
+- [Round 126](depth-slopes.md) restores all 56 translation
+  misses on the deeper openings and locates 14 mismatched slot
+  endpoints.
 
 - [Round 116](chord-wall.md) restores 22 smooth endpoint
   comparisons and all 288 whole meshes.

@@ -1,4 +1,4 @@
-# Kernel development targets v1.126
+# Kernel development targets v1.127
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -222,7 +222,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Physical arc clearance | Preserve a full drill disk near a rounded corner, including both caps and their gradients. | [70 programs](results/arc-clearance.md) pass 140 STEP imports and 980 derivative pairs. Three wrong-volume cases are fixed. After lip expansion, 44 of 252 pairs still need recapture. |
 | Multiple finishes | Retain all independent rims through edits, replay, differentiation and STEP. | [Mounting plates](results/mounting-rims.md) pass 48 regular patterns, 468 detailed builds and 648 derivative pairs. The initial [counterbore screen](results/mounting-rims.md#counterbores) found 16 refusals. |
 | Blind holes and counterbores | Integrate each cylindrical section between moving planes. Verify derivative and STEP fidelity on both cap sides and drill orders. | [Stepped cavities](results/stepped-cavities.md) pass 376 builds, 752 STEP imports, 768 derivative pairs and 16 recovery runs. The two seeded cohorts are regression data. |
-| Line and arc extrusions | Preserve trimmed walls, stable mesh motion and analytical seeds on extrusions and through cuts. | [Slot junctions](results/slot-incidence.md) pass the 41-angle radius sweep. The two-variable screen passes 52/96 pairs and the [four-variable screen](results/arc-phase.md) 85/160. [All 16](results/arc-seeding.md) now use native surface derivatives. Thirteen of 80 nominal and edited meshes have a spurious angular volume slope. |
+| Line and arc extrusions | Preserve trimmed walls, stable mesh motion and analytical seeds on extrusions and through cuts. | [Slot junctions](results/slot-incidence.md) pass the 41-angle radius sweep. The two-variable screen passes 52/96 pairs and the [four-variable screen](results/arc-phase.md) 85/160. [All 16](results/arc-seeding.md) now use native surface derivatives. All 80 [rotation slopes](results/slot-replay.md) now pass. The remaining 75 pairs change cap connectivity. |
 | Half-disk through cuts | Preserve exact wall endpoints, circular trims, motion and volume under diameter edits. | [Endpoint repair](results/half-disk.md) passes 82/82 imports and 128/246 motion pairs. Stock edge subdivisions, close approaches and grid transitions remain open. |
 | Paired finishes | Keep the first treatment intact through drilling and finishing a second hole. | [64 histories](results/paired-finishes.md) pass 576 builds and 896 directional checks. One treated end per independent hole. |
 | Continuous plate moments | Fit two radii and a finish, then export and edit at 48 and 128 segments. | [Plate study](results/plate-moments.md) passes all 32 fits and 64 STEP checks on 16 programs with known stock and pose. Noisy measurements and general trimmed solids remain open. |
@@ -3962,6 +3962,31 @@ adjoint errors, direct and frozen differences, runtime and
 memory. Keep all 16 programs on native seeds and the held-out
 seed closed until the [full gate](#native-motion-of-line-and-arc-extrusions)
 passes.
+
+The [tangent profile construction](results/slot-replay.md)
+now passes all 12 measured derivative comparisons and all
+80 rotation and shift slopes. Both the native and numerical
+seed paths agree with all 64 one-sided angle probes. Preserve
+these checks, 24 tilt probes, 40 fine radius results and
+16 recapture decisions. Eight near-wall derivatives are still
+refused below a clearance of 10⁻⁶ mm.
+
+#### Planar cap indexing under edits
+
+The [signed triangle inventory](results/slot-replay.md#remaining-cap-changes)
+finds 100 standalone and 32 cut edits changing connectivity.
+Every removed triangle is on a cap. Require stable triangulation
+for each of the 59 failing tool pairs, then the 16 cut pairs.
+Keep both fresh index arrays, corner normals, every derivative
+and orientation gate. Preserve vertex correspondence. Avoid new
+skinny or invalid triangles and measure minimum area, runtime
+and memory. A matched position alone cannot count as a passing
+comparison. Keep the 204/240 passing rounded rectangle pairs
+and restore the remaining 36. Check nearby angles and scale
+changes, both profile subdivisions, the two-step signed edits,
+display precision and STEP. Recheck the [depth gate](#error-from-sampling-deeper-cuts)
+and the [native slot gate](#native-motion-of-line-and-arc-extrusions)
+before opening the reserve.
 
 ### Polygon extrusion and cap closure
 

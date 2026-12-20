@@ -3,43 +3,41 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.131 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.132 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 131](intersection-volumes.md) uses `5e9c770ab` for
-circular intersections, `0ff0a66bb` for paired mesh sampling
-and `9a845793a` for validation. See the [manifest](intersection-volumes/manifest.json)
-and [commands](intersection-volumes.md#reproduction). Run
-`PYTHONPATH=tests python scripts/validate_arc_intersections.py docs/results/intersection-volumes`.
-All 30 original operations pass. Preserve the 86 semicircles,
-118 offset chords, 258 station checks, 1,032 bounded edits,
-ten large-step refusals and 654 earlier cuts. Rust passed
-1,230 with four ignored. Python passed 949 with 18 skipped.
-Joined passed 25. GPU and independent parity remain open.
+[Round 132](chord-intersections.md) uses `d177f0ad6` for the
+retained chord, `124b95915` for close wall spacing and
+`6b88e6764` for validation. See the [manifest](chord-intersections/manifest.json)
+and [commands](chord-intersections.md#reproduction). Run
+`PYTHONPATH=tests python scripts/validate_chord_intersections.py docs/results/chord-intersections`.
+Keep the 156 initial and edited profiles, 108 clearance cases,
+1,872 bounded edits, 156 invalid reuses and 654 earlier cuts.
+Rust passed 1,230 with four ignored. Python passed 987 with
+18 skipped. The optional build passed 25 joined tests and 38
+chord tests. GPU and general external comparisons remain open.
 
 ## Next milestone
 
-1. [Wall meeting the chord](../kernel-targets.md#intersections-across-the-closing-edge).
-   Extract `chord.py.gz`, `uncoupled.py.gz` and `screen.py.gz` from
-   `docs/results/intersection-volumes` into the same folder.
-   Run `PYTHONPATH=tests:scripts python path/to/chord.py chord.json`.
-   Compare [all 60 cases](intersection-volumes/final/chord.json.gz).
-   Start with a centered diameter and 0.00001 mm penetration.
-   The [intersection builder](../../crates/vcad-kernel-booleans/src/arc_opening.rs)
-   declines `Crossing::Chord`. Also check the `angle <= 0`
-   exclusion in `Section::tool` when a diameter starts at or
-   above the wall normal. Select the turn containing the actual
-   crossing. Reuse the signed chord intersection to shorten
-   the contour. Check the radius and translation rates
-   from the clipped wedge. Run `uncoupled.py` with an output
-   path beside `chord.json` for [separate mesh checks](intersection-volumes/final/uncoupled.json.gz).
-   All 24 refused exports have open meshes that still allow
-   backward. Repair them or refuse before returning gradients.
-   Six more volumes miss and only eight translation rates pass.
+1. [Arc endpoint contact](../kernel-targets.md#arc-endpoint-contact).
+   Extract `limits.py.gz` and `sections.py.gz` from
+   `docs/results/chord-intersections` into the same folder.
+   Run `PYTHONPATH=tests:scripts python path/to/limits.py limits.json`.
+   Compare [all 28 records](chord-intersections/fine/limits.json.gz).
+   Rows 0, 2 and 4–7 return gradients on open meshes. Ten other
+   STEP volumes miss. Check retained exports separately.
+   Inspect [exact validation](../../crates/vcad-kernel-booleans/src/api.rs)
+   and the [intersection builder](../../crates/vcad-kernel-booleans/src/arc_opening.rs).
+   At zero penetration or the positive endpoint angle the arc
+   fits inside the stock. At the negative endpoint angle the
+   wall removes a full circular segment. Distinguish the two
+   boundary representations and check gradients from either
+   side. Keep the eight existing ambiguous vertex refusals
+   until the motion is justified.
 2. The blind rotation result is limited to a single complete
    cylinder with ample cap clearance. Preserve the previous
    invalid inputs, partition boundaries, angular variation and
@@ -70,6 +68,9 @@ Joined passed 25. GPU and independent parity remain open.
 
 ## Earlier results
 
+- [Round 131](intersection-volumes.md) restores 86 semicircles and
+  118 offset chords. Preserve the 258 station checks, 1,032 bounded
+  edits and ten large-step refusals.
 - [Round 130](step-notches.md) restores all 232 single openings
   and all 88 pairs in the default reader. Preserve both export
   paths and all original control records.

@@ -1,4 +1,4 @@
-# Kernel development targets v1.131
+# Kernel development targets v1.132
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -3417,20 +3417,34 @@ refusals separately.
 
 ##### Intersections across the closing edge
 
-Use the [60 wall and chord crossings](results/intersection-volumes.md#when-the-wall-meets-the-chord).
-The stock plane meets the arc at one end and the diameter at
-the other. Both operand orders and both windings must produce
-closed oriented meshes and pass the same STEP gates. Preserve
-one shortened chord, the station where it meets the stock and
-the correct circular intervals. Require the same derivative
-limits on every supported placement. The baseline has 24 open meshes that still return gradients.
-Both export paths refuse those shapes. Six additional solids
-fail the measurement checks.
-Only eight of 36 measured translation rates pass. Exercise
-independent captures even when direct export fails. Extend
-the checks with offset chords, small edits, rotations, changes
-of scale and multiple resolutions. Preserve contact refusals
-and reject invalid reuse.
+[Round 132](results/chord-intersections.md) resolves the
+[60 wall and chord crossings](results/intersection-volumes.md#when-the-wall-meets-the-chord).
+Keep 156 placements, 156 edited solids and 108 clearance cases
+passing the import, closure and derivative gates above. Also
+keep the 10⁻⁸ mm line and circle length, endpoint and shared
+vertex checks. Preserve all 1,872 bounded perturbations and
+156 topology change refusals. Keep separate the [external OCCT
+rebuilds](results/chord-intersections.md#independent-open-cascade-reconstruction).
+At original scale OCCT 7.9.3 omitted the clipping face in 40 of
+108 clearance cases. At 1,000 times that scale all 108 passed.
+These are measured development cases and only cover transverse
+clips on rectangular stock.
+
+##### Arc endpoint contact
+
+Use the [28 exact placements](results/chord-intersections.md#exact-contact-remains-open).
+Six invalid meshes still allow gradients. Repair these inputs
+or return a clear failure before giving the solver an open
+mesh. Require all 28 to produce closed oriented meshes and
+valid single solids with correct volume and centroid on both
+STEP paths for full support. Ten exports currently miss volume
+and six fail. Verify which wall actually exists and track
+station identity. Compare one-sided probes in both directions
+before accepting derivatives at a topology change. Preserve
+refusal for ambiguous vertex motion. Separate the continuous
+solid volume rate from the derivative of any sampled objective.
+Include swaps, reflections, winding, nearby contacts, positive
+gaps and changes of scale.
 
 ##### Signed mesh volume
 

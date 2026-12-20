@@ -74,8 +74,9 @@ all 88 opposing pairs in the tested reader. [Depth-dependent sampling](depth-slo
 recovers all 56 translation misses. All 900 tested openings
 meet the 1% slope gate in both directions. [Circular
 intersections](intersection-volumes.md) also pass for the tested
-placements with an intact closing edge. Clipping the straight
-edge remains open.
+placements with an intact closing edge. [Clipping the straight
+edge](chord-intersections.md) now passes on the transverse cases.
+Exact contact still exposes six open meshes with gradients.
 
 ## Results by study
 
@@ -83,6 +84,8 @@ These entries run from newest to oldest. Each result describes
 its own revision. Later changes can resolve earlier failures.
 
 ### Plate features and finishes
+
+- [Shortened chords](chord-intersections.md) recover all 60 original placements and pass the expanded 156 profiles and 108 clearance cases. The default OCCT rebuild omits 40 clipping faces at original scale. The separate exact-contact grid remains open.
 
 - [Clipped circular profiles](intersection-volumes.md) restore all five intersection volumes. All 86 semicircles and 118 offset chords meet the derivative targets at the tested resolutions. A wall crossing the closing edge still causes 24 open meshes that allow backward and six volume misses in a separate 60-case study.
 

@@ -461,13 +461,19 @@ impl Section {
                 return None;
             }
             // The intersection keeps every support facing outwards.
-            return self.assemble(
+            let mut result = self.assemble(
                 geometry.surfaces.len(),
                 geometry,
                 [base, lid],
                 contour,
                 Vec::new(),
-            );
+            )?;
+            result.topology.arc_clip = result
+                .topology
+                .faces
+                .iter()
+                .find_map(|(id, f)| (f.surface_index == right).then_some(id));
+            return Some(result);
         }
 
         // The stock perimeter is CCW. Traverse the cutter in reverse.

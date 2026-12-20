@@ -96,6 +96,25 @@ pub(crate) fn crossing(
     {
         return None;
     }
+    // An intersection walks the retained rim counterclockwise. Both
+    // the tool and stock face out, so use the recorded stock face
+    // to identify which upright moves along the circle.
+    if face.orientation == Orientation::Forward {
+        let clip = t.arc_clip?;
+        let mut edges = t.loop_half_edges(face.outer_loop);
+        let clipped = |e: HalfEdgeId| {
+            t.half_edges[e]
+                .twin
+                .and_then(|p| t.half_edges[p].loop_id)
+                .and_then(|l| t.loops[l].face)
+                == Some(clip)
+        };
+        return match (clipped(edges.nth(n)?), clipped(edges.nth(n)?)) {
+            (true, false) => Some(1.),
+            (false, true) => Some(-1.),
+            _ => None,
+        };
+    }
     // The split construction orders the lower rail, an upright, the
     // upper rail and the other upright. The stock wall is forward,
     // the cutter chord and neighboring sketch walls are reversed.

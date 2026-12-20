@@ -68,3 +68,23 @@ def test_arc_intersection(gap, reverse, swap, tmp_path):
     assert math.dist(shape.Center().toTuple(), center) < 1e-7
     assert sum(e.geomType() == "CIRCLE" for e in shape.Edges()) == (6 if gap < 0. else 4)
     assert sum(e.geomType() == "LINE" for e in shape.Edges()) == (9 if gap < 0. else 5)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("angle", [-21., -73.])
+@pytest.mark.parametrize("gap", [-1e-5, -.01])
+def test_intersection_mesh_volume_gradient(reverse, angle, gap):
+    model = program(gap, reverse, angle=angle)
+    t = model.initial_theta(dtype=torch.float64)
+    v, f, *_ = model.forward_with_normals(t, circle_segments=48, mesh_dtype=t.dtype)
+    a, b, c = v[f.long()].unbind(1)
+    volume = (a*torch.cross(b, c, dim=1)).sum()/6.
+    rates, = torch.autograd.grad(volume, t)
+
+    r, x = t.detach().tolist()
+    d = 12.-x
+    span = math.sqrt((r-d)*(r+d))
+    # Translation sweeps the width of the opening. A radius edit
+    # sweeps the remaining arc length. Both extend the full height.
+    expected = t.new_tensor([10.*r*(math.pi-2.*math.atan2(span, d)), -20.*span])
+    torch.testing.assert_close(rates, expected, rtol=.01, atol=1e-9)

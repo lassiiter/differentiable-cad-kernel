@@ -191,6 +191,9 @@ pub struct Topology {
     /// A through opening with paired cap and wall rails, including
     /// both retained intervals of a split sketch arc.
     pub split_arc_opening: bool,
+    /// The stock wall that clips a retained circular profile. Its
+    /// orientation alone cannot distinguish it from the sketch chord.
+    pub arc_clip: Option<FaceId>,
     /// Present only for intact partial revolutions.
     pub partial_turn: Option<Box<PartialTurn>>,
     /// Opt in to following the sampled seam under axial rotation.
@@ -277,6 +280,7 @@ impl Topology {
             fixed_blind: false,
             trimmed_patch: None,
             split_arc_opening: false,
+            arc_clip: None,
         }
     }
 
@@ -314,6 +318,7 @@ impl Topology {
         self.fixed_blind = false;
         self.trimmed_patch = None;
         self.split_arc_opening = false;
+        self.arc_clip = None;
         let he_id = self.half_edges.insert(HalfEdge {
             origin,
             twin: None,
@@ -402,6 +407,7 @@ impl Topology {
         self.fixed_blind = false;
         self.trimmed_patch = None;
         self.split_arc_opening = false;
+        self.arc_clip = None;
         self.faces[face_id].bezier_grid = None;
         self.faces[face_id].helical_panel = false;
         self.faces[face_id].inner_loops.push(inner_loop);

@@ -3,33 +3,35 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.84 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.85 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 84](plate-moments.md), protocol `6c480d8e`, native
-`7aeb429b`, driver `2a88cc75`, timing `db8344f5`. Continuous
-volume and first moments recovered all three dimensions on
-16 plates at both resolutions. All 64 STEP reimports and 256
-directional probes passed. Seed 841073 is now regression
-data. [Commands](plate-moments.md#reproduction) and
-[manifest](plate-moments/manifest.json) include the CPU checks.
-Rust passed 1195 with four ignored and Python passed 552
-with 18 skipped. GPU and optional joined checks remain open.
+[Round 85](paired-finishes.md), protocol `25b0d099`, native
+`ed9f934c`, moving selectors `4927ad75`. All 64 paired histories
+passed 576 builds, 1152 STEP imports, 896 derivative checks and
+168 web checks. Moving the pick with the radius reproduced all
+224 reserved probes. Seed 851963 is now regression data.
+[Commands](paired-finishes.md#reproduce) and
+[manifest](paired-finishes/manifest.json) include CPU results.
+Rust passed 1195 with four ignored. Python passed 557 with 18
+skips including five GPU and 13 optional joined checks.
 
 ## Next milestone
 
-1. [Two independently finished openings](../kernel-targets.md#two-independently-finished-openings).
-   Baseline the 48 proposed histories and identify the first
-   lost or invalid rim. Inspect the single `bore_finish` record,
-   `vcad-kernel-fillet/src/bore.rs`, capture, replay and analytic
-   seeding before extending metadata. Require a shared cap and
-   wall identity across operations. Retain the round 84 recovery,
-   single and paired bore probes and 108 web checks. General
-   trimmed moments and noisy recovery remain separate gaps.
+1. [Exterior edges after drilling](../kernel-targets.md#exterior-edges-after-drilling).
+   Reproduce `python scripts/probe_bore_rims.py target/exterior.json --outside`.
+   A valid STEP with 1542 planes can conceal the missing fillet.
+   Inspect the fallback in `vcad-kernel-fillet/src/blend_loft.rs`
+   and the existing analytic plane-chain code. Preserve the drill
+   wall and both circular trims. Gate the 32 sharp cases, reserve
+   new examples and separate tangent-chain treatment on rounded
+   stock. Keep both paired finish and continuous recovery tests.
+   Wider plate work includes opposite ends of a single bore,
+   general trimmed integration and noisy recovery.
 2. The [sampling thresholds](shallow-motion.md#sampling-thresholds-remain)
    still change the signature on 32 depth pairs and 16
    lateral pairs. Stale replay correctly refuses. Peak
@@ -61,6 +63,16 @@ with 18 skipped. GPU and optional joined checks remain open.
    checks.
 
 ## Earlier results
+
+- [Round 84](plate-moments.md), protocol `6c480d8e`, native
+  `7aeb429b`, driver `2a88cc75`, timing `db8344f5`. Continuous
+  volume and first moments recovered all three dimensions on
+  16 plates at both resolutions. All 64 STEP reimports and 256
+  directional probes passed. Seed 841073 is now regression
+  data. [Commands](plate-moments.md#reproduction) and
+  [manifest](plate-moments/manifest.json) include the CPU checks.
+  Rust passed 1195 with four ignored and Python passed 552
+  with 18 skipped. GPU and optional joined checks remain open.
 
 - [Round 83](bore-orders.md), native `3ffd79ea`, protocol
   `3fee8dbd`, driver `324cf856`. All 24 histories of two

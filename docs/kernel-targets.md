@@ -1,4 +1,4 @@
-# Kernel development targets v1.84
+# Kernel development targets v1.85
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -152,6 +152,7 @@ Version 1.81 verifies bounded edge selection and reserves a bore finishing sampl
 Version 1.82 verifies the single-bore finish and adds separated drilling histories.
 Version 1.83 verifies all three orders and adds three-parameter mass-property recovery.
 Version 1.84 records continuous plate recovery and adds two independently finished openings.
+Version 1.85 records paired treatments and adds exterior edge fidelity after drilling.
 
 ## What counts as success
 
@@ -197,6 +198,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Robustness | Require zero silent invalid successes across deterministic stress cases and held-out edits. Include tangencies, coincident geometry, near-degeneracy, small features, thin walls, scale and pose changes. | Record first divergence, topology events and reproducible minimized examples. |
 | Cost | On fixed hardware and thread counts, measure build, tessellation, capture, replay and reverse time and peak memory. Use warm-ups and at least five repeated trials. Investigate median regressions above 10% on unchanged workloads before accepting them. | No performance parity claim. Establish budgets for parameter counts 1, 8, 32 and 128 and increasing feature depth. Compare only matched outputs. |
 | Calibrated radius fit | Recover C given exact volume, known R, r and pose. Require absolute error below 1e-4 r, a valid fitted STEP and a valid edit increasing C by 0.05 r. | [One and two resolution comparison](results/coaxial-torus.md#radius-recovery). Extend to noisy measurements and multiple unknown dimensions. |
+| Paired finishes | Keep the first treatment intact through drilling and finishing a second hole. | [64 histories](results/paired-finishes.md) pass 576 builds and 896 directional checks. One treated end per independent hole. |
 | Continuous plate moments | Fit two radii and a finish, then export and edit at 48 and 128 segments. | [Plate study](results/plate-moments.md) passes all 32 fits and 64 STEP checks on 16 programs with known stock and pose. Noisy measurements and general trimmed solids remain open. |
 | Recovery | Evaluate known dimensions and pose on new mechanical parts, including faithful edits and exports after fitting. | Extend the [controlled recovery experiments](results/occt_inner/README.md). Separate ambiguity and optimization failure from a wrong geometry derivative. |
 
@@ -2716,6 +2718,44 @@ order above. For each draw uniform Ax [4,7], Ay [4,10], Bx [13,16],
 By [4,10], both radii [1.1,1.9], then both sizes [0.25,0.8], X
 rotation [10,55] degrees and Y translation [−6,6] mm. Keep these
 cases unseen until a candidate passes the initial nominal geometries.
+
+[Round 85](results/paired-finishes.md) passes the 48 initial
+and 16 reserved histories with 1,152 STEP imports, 896
+derivative pairs and 168 web checks. Keep seed 851963 for
+regression tests. Changing either selected end requires
+a fresh capture.
+
+### Exterior edges after drilling
+
+Reproduce the [four controls](results/paired-finishes.md#limits-and-next-priority)
+with `python scripts/probe_bore_rims.py target/exterior.json --outside`.
+Classify faceted replacements separately even if OCCT
+reports a valid solid. For the 20 × 15 × 10 plate with a
+2 mm through hole at (8,7), treat the upper front edge
+near (8,0,10). Start with the sharp stock. Chamfering
+should add one plane and rounding should add one
+cylindrical patch. Preserve the exact through cylinder,
+both trimmed openings, original planar supports and
+shared edge identities. Use an independent OCCT reference.
+The removed volumes for length L and size c are Lc²/2
+and Lc²(1−π/4). Reject contact with the hole and adjacent
+stock boundaries before exporting an invalid solid.
+
+Cross all four straight perimeter edges, upper and lower
+caps, chamfer or fillet and 0.25 or 1 mm sizes. Verify
+the 32 nominal solids and ±2% edits of drill radius and
+blend size. At 48 segments require oriented closed meshes,
+analytic seeding, signed volume and nonzero size and drill
+slopes within 1% relative. Check face kinds, both trims,
+one valid solid, volume within 10⁻⁶ relative and centroid
+within 10⁻⁵ mm for direct and captured STEP. Require
+independent mass derivatives and fresh and frozen checks
+of positions, split normals and mixed motion within 10⁻⁶
+scaled error at 10⁻⁵ and 5 × 10⁻⁶. Include placement.
+Reserve new cases before tuning and keep paired rim,
+thin web and recovery gates. Track tangent propagation
+around vertically rounded stock separately. Until supported,
+return an explicit diagnostic for that limitation.
 
 ### Polygon extrusion and cap closure
 

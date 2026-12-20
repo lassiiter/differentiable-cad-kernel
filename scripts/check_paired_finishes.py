@@ -70,6 +70,18 @@ def cohort(folder, reserved):
           max_ms=1000*max(q["seconds"] for q in builds)))
 
 
+def moving(folder):
+    fixed = read(folder, "rmotion")["rows"]
+    count = 0
+    for r, q in zip(fixed, read(folder, "moving")["rows"], strict=True):
+        require(q.pop("moving") and not r.pop("moving", False), r["spec"])
+        # Moving the selector within a fixed branch must not change
+        # any geometric measurement, seed count, rate or probe.
+        require(q == r, r["spec"])
+        count += len(q["probes"])
+    print("moving", count)
+
+
 def contact(folder):
     summary = Counter()
     for spec, r in zip(web.inputs(), read(folder, "web")["rows"], strict=True):
@@ -87,3 +99,4 @@ if __name__ == "__main__":
     cohort(args.folder, False)
     cohort(args.folder, True)
     contact(args.folder)
+    moving(args.folder)

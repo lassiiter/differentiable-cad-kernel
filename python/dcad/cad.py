@@ -277,9 +277,11 @@ class SolidRef:
         boundary as close as the nearest planar edge can cause a build
         error if that boundary is unsupported. On plates with one or two
         independent perpendicular through bores, a constant chamfer or
-        fillet can finish one circular rim. Leave space to the perimeter,
-        the opposite cap and any other bore. A tie between rims or with
-        an outside edge raises a build error.
+        fillet can finish one circular rim per bore. Leave space to the
+        perimeter, the opposite cap and any other opening. A tie between
+        rims or with an outside edge raises a build error. The near point
+        can track a dimension. Moving it has no direct effect on geometry
+        until the selected rim changes, which requires a fresh capture.
 
         Uses exact analytic cylinder blends (`fillet_plane_chain_edges`) for pure
         selective plane-plane fillets/miter chains, and falls back to `Solid::edge_blend`

@@ -1,4 +1,4 @@
-//! Integrate a certified through-drilled plate in its material frame.
+//! Integrate a certified drilled plate in its material frame.
 //! The Boolean and rim builders certify intact stock and independent voids.
 //! The checks below restrict the stock further to a rectangular extrusion,
 //! optionally with four identical quarter circles along the drill direction.
@@ -18,14 +18,29 @@ pub(crate) fn moments(b: &BRepSolid, seed: Option<&ParamSeeding>) -> Result<[D; 
     integrate(b, rates.as_deref())
         .filter(|v| v[0].real > 0. && v.iter().all(|x| x.real.is_finite() && x.dual.is_finite()))
         .ok_or_else(|| CoreError::InvalidSpec(
-            "plate_moments requires a certified rectangular or vertically rounded plate with independent through bores and at most one supported rim finish per bore".into(),
+            "plate_moments requires a certified rectangular or vertically rounded plate with supported independent through bores or complete cylindrical cavities".into(),
         ))
 }
 
 fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>) -> Option<[D; 4]> {
     let t = &b.topology;
-    let first = t.rounded_bore.or_else(|| t.bore_finish.map(|f| f[1]))?;
-    let walls = || std::iter::once(first).chain(t.additional_rounded_bores.iter().copied());
+    let first = t
+        .plate_segments
+        .first()
+        .map(|s| s[0])
+        .or(t.rounded_bore)
+        .or_else(|| t.bore_finish.map(|f| f[1]))?;
+    let walls = || {
+        t.plate_segments
+            .iter()
+            .map(|&[i, lo, hi]| (i, Some([lo, hi])))
+            .chain(
+                std::iter::once(first)
+                    .chain(t.additional_rounded_bores.iter().copied())
+                    .filter(|_| t.plate_segments.is_empty())
+                    .map(|i| (i, None)),
+            )
+    };
     let surface = |i: usize| b.geometry.surfaces[i].as_any();
     let cylinder = |i| surface(i).downcast_ref::<CylinderSurface>();
     let zero = SurfDeriv::default();
@@ -39,7 +54,9 @@ fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>) -> Option<[D; 4]> {
         if t.drilled_chain
             .is_some_and(|q| i >= q.base && i < q.base + 8)
             || t.exterior_blend.is_some_and(|f| f[2] == i)
-            || walls().any(|j| i == j)
+            || (!t.plate_segments.is_empty()
+                && face.orientation == vcad_kernel_topo::Orientation::Reversed)
+            || walls().any(|(j, _)| i == j)
             || t.bore_finishes().any(|f| i == f[2])
         {
             continue;
@@ -169,7 +186,7 @@ fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>) -> Option<[D; 4]> {
             volume = volume - removed;
         }
     }
-    for i in walls() {
+    for (i, span) in walls() {
         let c = cylinder(i)?;
         let d = rate(i);
         let axis = *c.axis.as_ref();
@@ -181,7 +198,30 @@ fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>) -> Option<[D; 4]> {
         let on_line = d.vel + d.omega.cross(p - c.center);
         let dp = on_line + axis * (velocity + d.omega.cross(p - center) - on_line).dot(axis);
         let r = D::new(c.radius, d.cyl_r);
-        let mut removed = scalar(PI) * r * r * height;
+        // Relative to P, both endpoints slide along the same rotating
+        // line. Use the plane speed at P, not at its arbitrary origin.
+        let mut relative = DVec3::from_real_dual(center - p, velocity - dp);
+        let length = if let Some([lo, hi]) = span {
+            let end = |j| {
+                let plane = surface(j).downcast_ref::<Plane>()?;
+                let side = rate(j);
+                if (side.omega - d.omega).cross(z).norm() > EPS {
+                    return None;
+                }
+                let speed = side.vel + side.omega.cross(p - plane.origin);
+                Some(D::new((plane.origin - p).dot(z), (speed - dp).dot(z)))
+            };
+            let (a, b) = (end(lo)?, end(hi)?);
+            if b.real <= a.real {
+                return None;
+            }
+            let normal = DVec3::from_real_dual(z, d.omega.cross(z));
+            relative = relative.sub(normal.scale((a + b) * scalar(0.5)));
+            b - a
+        } else {
+            height
+        };
+        let mut removed = scalar(PI) * r * r * length;
         if let Some([_, _, band]) = t.bore_finishes().find(|f| f[1] == i) {
             let db = rate(band);
             let (n, size, round) = if let Some(torus) = surface(band).downcast_ref::<TorusSurface>()
@@ -206,7 +246,7 @@ fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>) -> Option<[D; 4]> {
             removed = removed + extra;
         }
         volume = volume - removed;
-        offset = offset.add(DVec3::from_real_dual(center - p, velocity - dp).scale(removed));
+        offset = offset.add(relative.scale(removed));
     }
     let m = DVec3::from_real_dual(center.coords(), velocity)
         .scale(volume)

@@ -1,6 +1,8 @@
 //! Recover the material frames of an intact plain or rounded box after successive
 //! transverse drills. Check new tools against certified prior cuts.
 
+pub(crate) mod segments;
+
 use std::collections::BTreeSet;
 use vcad_kernel_geom::{
     ConeSurface, CylinderSurface, Plane, SphereSurface, Surface, SurfaceKind, TorusSurface,

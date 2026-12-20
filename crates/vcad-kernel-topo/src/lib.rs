@@ -201,6 +201,9 @@ pub struct Topology {
     /// Every independent wall except the primary cylinder or the
     /// most recently finished wall. May include earlier finished walls.
     pub additional_rounded_bores: Vec<usize>,
+    /// Verified parallel cylindrical cavities on plain or rounded stock.
+    /// Each entry is (wall, low plane, high plane) along the first wall axis.
+    pub plate_segments: Vec<[usize; 3]>,
     /// Surface indices of the latest intact bore finish (cap, wall, transition).
     pub bore_finish: Option<[usize; 3]>,
     /// Immediately preceding finish, when present.
@@ -256,6 +259,7 @@ impl Topology {
             material_rims: false,
             rounded_box: false,
             rounded_bore: None,
+            plate_segments: Vec::new(),
             bore_finish: None,
             prior_bore_finish: None,
             earlier_bore_finishes: Vec::new(),
@@ -291,6 +295,7 @@ impl Topology {
         self.material_rims = false;
         self.rounded_box = false;
         self.rounded_bore = None;
+        self.plate_segments.clear();
         self.bore_finish = None;
         self.prior_bore_finish = None;
         self.earlier_bore_finishes.clear();
@@ -377,6 +382,7 @@ impl Topology {
         self.material_rims = false;
         self.rounded_box = false;
         self.rounded_bore = None;
+        self.plate_segments.clear();
         self.bore_finish = None;
         self.prior_bore_finish = None;
         self.earlier_bore_finishes.clear();

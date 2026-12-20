@@ -1569,7 +1569,7 @@ pub fn circle_on_cylinder_wall(other: &BRepSolid, circle: &vcad_kernel_geom::Cir
 /// For a convex quarter the supporting normals sweep the short interval
 /// between its endpoint radii. The closest supporting line is at one
 /// endpoint or in the direction of the query center.
-fn disk_in_rounded_cap(
+pub(crate) fn disk_in_rounded_cap(
     brep: &BRepSolid,
     id: FaceId,
     circle: &vcad_kernel_geom::Circle3d,

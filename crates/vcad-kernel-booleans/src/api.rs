@@ -470,6 +470,8 @@ fn boolean_op_with_ssi_mode(
                 } else if let Some((finish, other)) = crate::rounded_bore::rebind_finish(solid_a, brep) {
                     brep.topology.bore_finish = Some(finish);
                     brep.topology.additional_rounded_bores = vec![other];
+                } else if let Some(segments) = crate::rounded_bore::segments::certify(solid_a, brep) {
+                    brep.topology.plate_segments = segments;
                 }
             }
             brep.topology.partial_turn = crate::sector::rebind(solid_a, brep)

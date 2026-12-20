@@ -116,6 +116,8 @@ pub enum DiffError {
     /// No implicit constraint form is implemented for this surface kind, so
     /// a topology vertex adjacent to it cannot be differentiated.
     UnsupportedConstraint(SurfaceKind),
+    /// A stock constraint switches at a sketch endpoint.
+    ArcEndpointContact,
     /// The implicit system at a topology vertex is inconsistent: dependent
     /// constraint rows disagree beyond tolerance. The vertex does not
     /// actually lie on a common intersection of its adjacent surfaces (or a
@@ -176,6 +178,10 @@ impl std::fmt::Display for DiffError {
             DiffError::UnsupportedSeed { kind, seed } => {
                 write!(f, "seed {seed:?} is not applicable to surface kind {kind:?}")
             }
+            DiffError::ArcEndpointContact => write!(
+                f,
+                "arc endpoint contact changes vertex constraints, rebuild away from the stock wall"
+            ),
             DiffError::UnsupportedConstraint(kind) => write!(
                 f,
                 "no implicit constraint form for surface kind {kind:?}; cannot differentiate an adjacent topology vertex"

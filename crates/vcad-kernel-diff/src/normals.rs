@@ -423,7 +423,7 @@ fn corner_normals_at(
     positions: &[Point3],
     replay: bool,
 ) -> Result<Vec<Vec3>, DiffError> {
-    let mut ci = checked_index(brep, plan)?;
+    let mut ci = crate::seam::primal_index(brep, plan)?;
     if replay {
         clipped_faces(brep, plan, positions, &mut ci.faces)?;
     }

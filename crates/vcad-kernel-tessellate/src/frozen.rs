@@ -1830,6 +1830,11 @@ pub fn signature_with_index(brep: &BRepSolid, ci: &CanonicalIndex) -> TopologySi
     for fh in face_hashes {
         fnv(&mut hash, &fh.to_le_bytes());
     }
+    // Contact can preserve every loop length while changing the
+    // active constraints. A plan cannot cross that event.
+    if topo.arc_endpoint_contact {
+        fnv(&mut hash, b"arc-endpoint-contact");
+    }
     if let (true, Some([stock, _])) = (topo.fixed_blind, topo.transverse_drill) {
         fnv(&mut hash, b"fixed-blind");
         // Both ends of the opening can move by one cap station at

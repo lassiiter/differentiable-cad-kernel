@@ -53,6 +53,18 @@ pub(crate) fn checked_index(
     brep: &BRepSolid,
     plan: &FrozenPlan,
 ) -> Result<vcad_kernel_tessellate::frozen::CanonicalIndex, DiffError> {
+    let ci = primal_index(brep, plan)?;
+    if brep.topology.arc_endpoint_contact {
+        return Err(DiffError::ArcEndpointContact);
+    }
+    Ok(ci)
+}
+
+// Primal normals and same-state replay remain defined at contact.
+pub(crate) fn primal_index(
+    brep: &BRepSolid,
+    plan: &FrozenPlan,
+) -> Result<vcad_kernel_tessellate::frozen::CanonicalIndex, DiffError> {
     let ci = canonical_index(brep);
     let actual = signature_with_index(brep, &ci);
     if actual != plan.signature {

@@ -58,6 +58,56 @@ impl Section {
         self.point(self.radius * a.cos(), self.radius * a.sin())
     }
 
+    // At a single endpoint contact there is no new station on the
+    // chord. Either the complete arc is inside, or the wall cuts off
+    // a circular segment starting or ending at that very station.
+    fn endpoint_contact(&self, arcs: &[Arc], d: f64) -> Option<Opening> {
+        let r = self.radius;
+        let start = arcs.first()?.start;
+        let end = arcs.last()?.end;
+        let scale = (self.center - Point3::origin()).norm() + r + d;
+        let roundoff = (64. * f64::EPSILON * scale).min(EPS);
+        let clearance = |q: f64| d - r * q.cos();
+        let (a, b) = (clearance(start), clearance(end));
+        let at_start = a.abs() <= roundoff && b > CLEAR;
+        if !at_start && !(b.abs() <= roundoff && a > CLEAR) {
+            return None;
+        }
+        let contact = if at_start { start } else { end };
+        // At tangency the radial test loses first-order information.
+        // Also require coincidence with the wall-facing generator.
+        if (r - d).abs() <= TANGENCY {
+            return ((r - d).abs() <= roundoff && r * contact.sin().abs() <= roundoff)
+                .then_some(Opening::Enclosed);
+        }
+        // The unwrapped sweep starts in [-2π, 0]. With the other
+        // endpoint strictly inside, only a sweep through zero clips.
+        if end <= 0. {
+            return Some(Opening::Enclosed);
+        }
+        let half = ((r - d) * (r + d)).sqrt();
+        if half <= CLEAR {
+            return None;
+        }
+        let beta = half.atan2(d);
+        let q = if at_start { beta } else { -beta };
+        if arcs
+            .windows(2)
+            .any(|pair| (pair[0].end - q).abs() * r <= CLEAR)
+        {
+            return None;
+        }
+        let owner = arcs.iter().position(|arc| arc.start < q && q < arc.end)?;
+        let corner = Crossing::Chord(self.circle(contact));
+        let crossing = Crossing::Arc(owner);
+        let (lower, upper) = if at_start {
+            (corner, crossing)
+        } else {
+            (crossing, corner)
+        };
+        Some(Opening::Notch { lower, upper, beta })
+    }
+
     // The marked cylindrical rails are uniform samples of the original
     // sketch. Walk them from the end of the sole straight side, requiring
     // an intact extrusion with two planar caps and a single positive sweep.
@@ -246,7 +296,7 @@ fn chord_opening(
         let limit = PI / 16.;
         if x.dot(z).abs() > 1e-12
             || d <= CLEAR
-            || gap.abs() <= TANGENCY
+            || (gap.abs() <= TANGENCY && op != BooleanOp::Intersection)
             || gap > r * (1. - (limit / 2.).cos())
         {
             continue;
@@ -270,15 +320,47 @@ fn chord_opening(
             high,
         };
         let (line, mut arcs) = section.tool(tool)?;
+        let side = |n: Vec3| {
+            faces
+                .iter()
+                .copied()
+                .find(|&i| plane(i).is_some_and(|p| (*p.normal_dir.as_ref() - n).norm() < 1e-12))
+        };
+        let walls = [side(-y)?, id, side(y)?, side(-x)?, side(-z)?, side(z)?];
+        if op == BooleanOp::Intersection {
+            if let Some(opening) = section.endpoint_contact(&arcs, d) {
+                let mut result =
+                    section.build(stock, tool, walls, line, &arcs, opening, segments, op)?;
+                result.topology.arc_endpoint_contact = true;
+                return Some(result);
+            }
+            if gap.abs() <= TANGENCY {
+                continue;
+            }
+        }
         if arcs.last()?.end <= 0. {
             // A wall can cut the closing line without the arc passing
             // through angle zero. Select the turn containing the active
             // circular crossing. Retain the old domain for subtraction.
-            if op != BooleanOp::Intersection || gap >= 0. {
+            if op != BooleanOp::Intersection {
                 return None;
             }
             let a = d - r * arcs.first()?.start.cos();
             let b = d - r * arcs.last()?.end.cos();
+            // Without the wall-facing extremum the maximum lies
+            // at one of the endpoints, even for a major arc.
+            if a.min(b) > CLEAR || gap > TANGENCY {
+                return section.build(
+                    stock,
+                    tool,
+                    walls,
+                    line,
+                    &arcs,
+                    Opening::Enclosed,
+                    segments,
+                    op,
+                );
+            }
             if a * b >= 0. {
                 return None;
             }
@@ -289,13 +371,6 @@ fn chord_opening(
                 }
             }
         }
-        let side = |n: Vec3| {
-            faces
-                .iter()
-                .copied()
-                .find(|&i| plane(i).is_some_and(|p| (*p.normal_dir.as_ref() - n).norm() < 1e-12))
-        };
-        let walls = [side(-y)?, id, side(y)?, side(-x)?, side(-z)?, side(z)?];
         // The entire supporting disk and its closing chord are
         // strictly inside all four lateral planes. Keep the two
         // contours separate even below the ordinary weld tolerance.

@@ -194,6 +194,9 @@ pub struct Topology {
     /// The stock wall that clips a retained circular profile. Its
     /// orientation alone cannot distinguish it from the sketch chord.
     pub arc_clip: Option<FaceId>,
+    /// A retained chord endpoint lies exactly on the stock wall.
+    /// The active vertex constraints can change under an edit.
+    pub arc_endpoint_contact: bool,
     /// Present only for intact partial revolutions.
     pub partial_turn: Option<Box<PartialTurn>>,
     /// Opt in to following the sampled seam under axial rotation.
@@ -281,6 +284,7 @@ impl Topology {
             trimmed_patch: None,
             split_arc_opening: false,
             arc_clip: None,
+            arc_endpoint_contact: false,
         }
     }
 
@@ -319,6 +323,7 @@ impl Topology {
         self.trimmed_patch = None;
         self.split_arc_opening = false;
         self.arc_clip = None;
+        self.arc_endpoint_contact = false;
         let he_id = self.half_edges.insert(HalfEdge {
             origin,
             twin: None,
@@ -408,6 +413,7 @@ impl Topology {
         self.trimmed_patch = None;
         self.split_arc_opening = false;
         self.arc_clip = None;
+        self.arc_endpoint_contact = false;
         self.faces[face_id].bezier_grid = None;
         self.faces[face_id].helical_panel = false;
         self.faces[face_id].inner_loops.push(inner_loop);

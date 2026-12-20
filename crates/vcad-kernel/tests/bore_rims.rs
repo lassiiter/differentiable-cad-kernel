@@ -376,3 +376,41 @@ fn disk_near_quarter() {
         assert_eq!(t.faces.len(), 11);
     }
 }
+
+#[test]
+fn independent_finishes_survive_splices_until_topology_changes() {
+    let mut part = Solid::cube(16., 16., 10.);
+    let holes = [(4., 4.), (12., 4.), (4., 12.), (12., 12.)];
+    for (x, y) in holes {
+        part = part.difference(&Solid::cylinder(1., 12., 0).translate(x, y, -1.));
+    }
+    let t = &part.as_brep().unwrap().topology;
+    let walls: Vec<_> = t.rounded_bore.iter().chain(&t.additional_rounded_bores).copied().collect();
+    let mut history = Vec::new();
+    for i in [2, 0, 3, 1] {
+        let (x, y) = holes[i];
+        let (z, shape) = if i % 2 == 0 { (10., 1.) } else { (0., 0.) };
+        part = part
+            .edge_blend(
+                &EdgeQuery::Near { point: Point3::new(x + 1., y, z) },
+                &[BlendKey { t: 0., section: BlendSection { size: 0.3, shape } }],
+            )
+            .unwrap();
+        let t = &part.as_brep().unwrap().topology;
+        let finish = t.bore_finish.unwrap();
+        assert_eq!(finish[1], walls[i]);
+        history.push(finish);
+        assert_eq!(t.bore_finishes().collect::<Vec<_>>(), history);
+        assert_eq!(t.additional_rounded_bores.len(), holes.len() - 1);
+        for (id, edge) in &t.half_edges {
+            let twin = &t.half_edges[edge.twin.unwrap()];
+            assert_eq!(twin.twin, Some(id));
+            assert_eq!(twin.origin, t.half_edge_dest(id));
+            assert_eq!(twin.edge, edge.edge);
+        }
+    }
+    let mut edited = part.as_brep().unwrap().topology.clone();
+    let v = edited.vertices.keys().next().unwrap();
+    edited.add_half_edge(v);
+    assert_eq!(edited.bore_finishes().count(), 0);
+}

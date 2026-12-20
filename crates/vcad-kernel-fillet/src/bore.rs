@@ -30,9 +30,7 @@ pub(super) fn try_finish(
     }
     let t = &b.topology;
     let first = t.rounded_bore.or_else(|| t.bore_finish.map(|f| f[1]))?;
-    if t.prior_bore_finish.is_some()
-        || (t.bore_finish.is_some() && t.additional_rounded_bores.is_empty())
-    {
+    if t.bore_finishes().count() >= 1 + t.additional_rounded_bores.len() {
         return None;
     }
     // Every intact wall contributes one ring per cap. Resolve by
@@ -62,8 +60,8 @@ pub(super) fn try_finish(
             // An existing finish has a transition on one end and an
             // unmodified circle on the far end. Neither is a candidate.
             // Both still compete in the exact nearest-boundary test.
-            if t.bore_finish
-                .is_some_and(|[_, old, band]| wall == old || wall == band)
+            if t.bore_finishes()
+                .any(|[_, old, band]| wall == old || wall == band)
             {
                 continue;
             }
@@ -126,7 +124,7 @@ pub(super) fn try_finish(
     // An expanded opening on the opposite end need not limit this
     // rim if the setbacks are axially separated. Otherwise require
     // disjoint projected envelopes, including both cylindrical stems.
-    if let Some([cap, old, band]) = t.bore_finish {
+    for [cap, old, band] in t.bore_finishes() {
         let other = b.geometry.surfaces[old]
             .as_any()
             .downcast_ref::<CylinderSurface>()?;
@@ -245,6 +243,8 @@ pub(super) fn try_finish(
     // Splicing the inner loop leaves all exterior rails untouched.
     t.drilled_chain = b.topology.drilled_chain;
     t.exterior_blend = b.topology.exterior_blend;
+    t.earlier_bore_finishes.clone_from(&b.topology.earlier_bore_finishes);
+    t.earlier_bore_finishes.extend(b.topology.prior_bore_finish);
     t.prior_bore_finish = b.topology.bore_finish;
     t.bore_finish = Some([cap, wall, surface]);
     t.additional_rounded_bores = walls.filter(|&i| i != wall).collect();

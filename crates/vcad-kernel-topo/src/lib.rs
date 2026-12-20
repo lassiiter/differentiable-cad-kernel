@@ -198,13 +198,15 @@ pub struct Topology {
     /// A verified through-bore leaves the original outer frames intact.
     /// This index identifies the first independent inner cylinder.
     pub rounded_bore: Option<usize>,
-    /// Other independent through-tools sharing both planar caps with
-    /// the primary cylinder or finished bore.
+    /// Every independent wall except the primary cylinder or the
+    /// most recently finished wall. May include earlier finished walls.
     pub additional_rounded_bores: Vec<usize>,
     /// Surface indices of the latest intact bore finish (cap, wall, transition).
     pub bore_finish: Option<[usize; 3]>,
-    /// Preserved first finish when the other wall is finished independently.
+    /// Immediately preceding finish, when present.
     pub prior_bore_finish: Option<[usize; 3]>,
+    /// Intact finishes before the last two, oldest first.
+    pub earlier_bore_finishes: Vec<[usize; 3]>,
     /// Drilled plate exterior treatment (cap, perpendicular side, new strip).
     pub exterior_blend: Option<[usize; 3]>,
     /// A verified, complete treatment around one rounded cap.
@@ -226,7 +228,9 @@ impl Topology {
 
     /// All verified (cap, wall, transition) triples in construction order.
     pub fn bore_finishes(&self) -> impl Iterator<Item = [usize; 3]> + '_ {
-        self.prior_bore_finish.into_iter().chain(self.bore_finish)
+        self.earlier_bore_finishes.iter().copied()
+            .chain(self.prior_bore_finish)
+            .chain(self.bore_finish)
     }
 
     /// Whether this surface belongs to a preserved rounded stock frame.
@@ -254,6 +258,7 @@ impl Topology {
             rounded_bore: None,
             bore_finish: None,
             prior_bore_finish: None,
+            earlier_bore_finishes: Vec::new(),
             exterior_blend: None,
             drilled_chain: None,
             additional_rounded_bores: Vec::new(),
@@ -288,6 +293,7 @@ impl Topology {
         self.rounded_bore = None;
         self.bore_finish = None;
         self.prior_bore_finish = None;
+        self.earlier_bore_finishes.clear();
         self.exterior_blend = None;
         self.drilled_chain = None;
         self.additional_rounded_bores.clear();
@@ -373,6 +379,7 @@ impl Topology {
         self.rounded_bore = None;
         self.bore_finish = None;
         self.prior_bore_finish = None;
+        self.earlier_bore_finishes.clear();
         self.exterior_blend = None;
         self.drilled_chain = None;
         self.additional_rounded_bores.clear();

@@ -1,0 +1,55 @@
+"""An old finish must still affect selection, clearance and frozen replay."""
+import math
+
+import dcad as dc
+import pytest
+import torch
+
+
+def test_first_pick_changes_with_unchanged_last_two_finishes():
+    m = dc.Model()
+    x = m.param("pick", 5.)
+    part = m.cube(16., 16., 10.)
+    for a, b in ((4., 4.), (12., 4.), (4., 12.), (12., 12.)):
+        part = part - m.cylinder(1., 12.).translate(a, b, -1.)
+    part = part.chamfer_edges(.25, near=(x, 4., 10.))
+    part = part.fillet_edges(.3, near=(5., 12., 0.))
+    part = part.chamfer_edges(.35, near=(13., 12., 10.))
+    p = m.compile(part)
+    left = p.capture([5.])
+    right = p.capture([11.])
+    assert left.signature != right.signature
+    with pytest.raises(dc.DcadError):
+        left.evaluate_frozen_f64_bytes([11.])
+    with pytest.raises(dc.CadBuildError, match="ambiguous"):
+        p.capture([8.])
+
+
+@pytest.mark.parametrize("method", ["chamfer_edges", "fillet_edges"])
+def test_third_rim_respects_first_finish(method, tmp_path):
+    m = dc.Model()
+    x = m.param("last", 10.)
+    size = m.param("first", .5)
+    part = m.cube(20., 15., 10.)
+    for a, b in ((5., 5.), (15., 10.), (x, 5.)):
+        part = part - m.cylinder(1.5, 12.).translate(a, b, -1.)
+    part = getattr(part, method)(size, near=(6.5, 5., 10.))
+    part = part.fillet_edges(.3, near=(16.5, 10., 0.))
+    part = part.chamfer_edges(.25, near=(x+1.5, 5., 10.))
+    p = m.compile(part)
+    t = p.initial_theta()
+    h = p.capture(t)
+    stats = h.analytical_seeding_stats()
+    assert stats["local_probe_steps"] == stats["full_fallback_params"] == 0
+    volume = p.plate_moments(t, pre_captured=h)[0]
+    grad, = torch.autograd.grad(volume, t)
+    u, w = (.5, 1./3.) if method == "chamfer_edges" else (1.-math.pi/4., 5./3.-math.pi/2.)
+    assert grad.tolist() == pytest.approx([0., -math.pi*(3.*u+.75*w)], abs=1e-9)
+    for gap in (-.1, 0., 5e-9):
+        dims = [8.75+gap, .5]
+        with pytest.raises(dc.CadBuildError, match="reaches"):
+            p.capture(dims)
+        with pytest.raises(dc.CadBuildError):
+            p.export_step(dims, tmp_path/"invalid.step")
+        assert not (tmp_path/"invalid.step").exists()
+    assert p.capture([8.75001, .5]).num_vertices > 0

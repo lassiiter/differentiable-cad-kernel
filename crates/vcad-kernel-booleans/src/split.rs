@@ -1362,10 +1362,12 @@ fn find_line_polygon_crossings(polygon: &[Point3], line: &vcad_kernel_geom::Line
         // Compute the 3D intersection point and snap to clean values
         let intersection = snap_point(line.origin + t * line.direction);
 
-        // Avoid duplicate crossings at vertices
+        // Match the vertex weld and zero-span threshold in split_planar_face.
+        // A line can leave the cap and enter it again across a short gap.
+        // Collapsing that pair changes crossing parity on a notched face.
         let is_duplicate = crossings
             .iter()
-            .any(|c: &Point3| (*c - intersection).norm() < 0.01);
+            .any(|c: &Point3| (*c - intersection).norm() < 1e-6);
         if !is_duplicate {
             crossings.push(intersection);
         }

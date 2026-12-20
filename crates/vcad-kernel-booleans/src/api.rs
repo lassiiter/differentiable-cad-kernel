@@ -456,11 +456,15 @@ fn boolean_op_with_ssi_mode(
         let input = &solid_a.topology;
         if op == BooleanOp::Difference
             && matches!(ssi_mode, SsiMode::Exact)
-            && report.open_edges > 0
+            && (report.open_edges > 0 || report.overused_edges > 0)
             && solid_b.topology.faces.values().any(|f| f.sketch_arc_steps.is_some())
-            && crate::validate::exposed_stock_edge(solid_a, brep)
         {
-            return Err(BooleanError::InvalidResult(ValidityError::OpenBoundary));
+            if crate::validate::overused_generator(brep) {
+                return Err(BooleanError::InvalidResult(ValidityError::NonManifoldGenerator));
+            }
+            if report.open_edges > 0 && crate::validate::exposed_stock_edge(solid_a, brep) {
+                return Err(BooleanError::InvalidResult(ValidityError::OpenBoundary));
+            }
         }
         if op == BooleanOp::Difference
             && matches!(ssi_mode, SsiMode::Exact)

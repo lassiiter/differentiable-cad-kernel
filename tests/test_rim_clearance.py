@@ -102,3 +102,41 @@ def test_open_stock_edge_rejected_before_backward(reverse):
     with pytest.raises(dc.CadBuildError, match="open boundary at the stock trim"):
         program.forward_with_normals(program.initial_theta(dtype=torch.float64), circle_segments=48,
                                      mesh_dtype=torch.float64, retain_handle=True)
+
+
+@pytest.mark.parametrize("scale,overlap", [
+    (.5, .096), (.5, .1), (.5, .106), (.5, .108), (.5, .11),
+    (1., .106), (1., .108), (1., .11), (3., .11),
+])
+def test_short_line_exit_preserves_both_caps(scale, overlap):
+    from collections import Counter
+
+    p = cut(-scale*overlap, False, scale=scale)
+    t = p.initial_theta(dtype=torch.float64)
+    v, f, _, _, _, meta = p.forward_with_normals(
+        t, circle_segments=48, mesh_dtype=t.dtype, retain_handle=True)
+    edges = Counter((a, b) for tri in f.tolist() for a, b in zip(tri, tri[1:]+tri[:1]))
+    assert all(a != b and n == 1 and edges[b, a] == 1 for (a, b), n in edges.items())
+    r, x = t.detach().tolist()
+    wall = 12.*scale
+    d = wall-x
+    half = math.sqrt(r*r-d*d)
+    for z in (0., 10.*scale):
+        for sign in (-1., 1.):
+            end = t.new_tensor([wall, 5.*scale+sign*half, z])
+            dist, i = (v.detach()-end).norm(dim=1).min(0)
+            assert dist < 1e-8
+            grad, = torch.autograd.grad(v[i, 1], t, retain_graph=True)
+            torch.testing.assert_close(grad, sign*t.new_tensor([r, d])/half, rtol=1e-8, atol=1e-8)
+    m = p.plate_moments(t, circle_segments=48, pre_captured=meta.handle)
+    dv, = torch.autograd.grad(m[0], t)
+    expected = 10.*scale*t.new_tensor([-r*(math.pi-2.*math.acos(d/r)), 2.*half])
+    torch.testing.assert_close(dv, expected, atol=1e-8, rtol=1e-8)
+
+
+@pytest.mark.parametrize("scale", [.5, 1., 3.])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_tangent_segment_cannot_return_an_open_mesh(scale, reverse):
+    p = cut(0., reverse, scale=scale)
+    with pytest.raises(dc.CadBuildError):
+        p.capture(p.initial_theta(dtype=torch.float64), circle_segments=48)

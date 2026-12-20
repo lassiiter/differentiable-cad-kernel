@@ -59,11 +59,65 @@ pub(crate) fn paired_boundary(brep: &vcad_kernel_primitives::BRepSolid) -> bool 
         })
 }
 
+/// A tangent cut can sew two planar patches and two halves of a
+/// cylindrical wall along the very same generator. Count actual uses
+/// of that generator, including uses with a twin. Restrict the test to
+/// straight spans so distinct arcs sharing endpoints do not collide.
+pub(crate) fn overused_generator(body: &vcad_kernel_primitives::BRepSolid) -> bool {
+    use vcad_kernel_geom::{CylinderSurface, Plane};
+    let t = &body.topology;
+    let mut uses = std::collections::HashMap::new();
+    for id in t.solid_faces(body.solid_id) {
+        let f = &t.faces[id];
+        let surface = body.geometry.surfaces[f.surface_index].as_any();
+        let cylinder = surface.downcast_ref::<CylinderSurface>();
+        if cylinder.is_none() && !surface.is::<Plane>() {
+            continue;
+        }
+        for l in std::iter::once(f.outer_loop).chain(f.inner_loops.iter().copied()) {
+            for h in t.loop_half_edges(l) {
+                let a = t.half_edges[h].origin;
+                let Some(b) = t.half_edge_dest_opt(h) else {
+                    continue;
+                };
+                let delta = t.vertices[b].point - t.vertices[a].point;
+                if delta.norm() < 1e-8
+                    || cylinder.is_some_and(|c| delta.cross(*c.axis.as_ref()).norm() > 1e-8)
+                {
+                    continue;
+                }
+                let (count, generator) = uses.entry((a.min(b), a.max(b))).or_insert((0, false));
+                *count += 1;
+                *generator |= cylinder.is_some();
+                if *count > 2 && *generator {
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
+
+fn spans_cover(length: f64, spans: &mut [(f64, f64)], tol: f64) -> bool {
+    spans.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+    let mut end: f64 = 0.;
+    for &(lo, hi) in spans.iter() {
+        if lo > end + tol {
+            return false;
+        }
+        end = end.max(hi);
+        if end >= length - tol {
+            return true;
+        }
+    }
+    false
+}
+
 /// A planar cut can leave a cap spanning the mouth of an opening after
 /// the intersected side wall has been removed. Look for a single-use
 /// segment on two independent stock planes. A missing twin alone is
 /// inconclusive: different subdivisions can still cover the same edge.
-/// Only report a gap if no other segment even covers its midpoint.
+/// Require coverage of the whole interval, including both ends.
 pub(crate) fn exposed_stock_edge(
     stock: &vcad_kernel_primitives::BRepSolid,
     result: &vcad_kernel_primitives::BRepSolid,
@@ -103,14 +157,19 @@ pub(crate) fn exposed_stock_edge(
         if !normals.any(|m| n.cross(m).norm() > 1e-8) {
             continue;
         }
-        let middle = a + (b - a) * 0.5;
         let direction = (b - a).normalize();
-        if !edges.iter().any(|&(k, x, y)| {
-            k != h
-                && (x - middle).cross(direction).norm() < tol
-                && (y - middle).cross(direction).norm() < tol
-                && (x - middle).dot(y - middle) <= tol * tol
-        }) {
+        let mut spans = Vec::new();
+        for &(k, x, y) in &edges {
+            if k == h
+                || (x - a).cross(direction).norm() > tol
+                || (y - a).cross(direction).norm() > tol
+            {
+                continue;
+            }
+            let (u, v) = ((x - a).dot(direction), (y - a).dot(direction));
+            spans.push((u.min(v), u.max(v)));
+        }
+        if !spans_cover((b - a).norm(), &mut spans, tol) {
             return true;
         }
     }
@@ -131,6 +190,8 @@ pub enum ValidityError {
     BadVolume,
     /// A cut solid has an unpaired or inconsistently oriented edge.
     OpenBoundary,
+    /// More than two boundary uses share a cylindrical generator.
+    NonManifoldGenerator,
 }
 
 impl std::fmt::Display for ValidityError {
@@ -138,6 +199,9 @@ impl std::fmt::Display for ValidityError {
         match self {
             ValidityError::OpenBoundary => {
                 write!(f, "cut produced an open boundary at the stock trim")
+            }
+            ValidityError::NonManifoldGenerator => {
+                write!(f, "cut produced a nonmanifold cylindrical generator")
             }
             ValidityError::BadVolume => {
                 write!(f, "result solid has negative or non-finite volume")
@@ -691,6 +755,16 @@ mod tests {
             .map(|s| s.transform(&t))
             .collect();
         c
+    }
+
+    #[test]
+    fn stock_edge_requires_complete_interval_coverage() {
+        let tol = 1e-8;
+        assert!(spans_cover(1., &mut [(0.5, 1.), (-0.1, 0.5)], tol));
+        assert!(spans_cover(1., &mut [(0., 0.7), (0.4, 1.2)], tol));
+        assert!(!spans_cover(1., &mut [(0.1, 1.)], tol));
+        assert!(!spans_cover(1., &mut [(0., 0.9)], tol));
+        assert!(!spans_cover(1., &mut [(0., 0.1), (0.2, 1.)], tol));
     }
 
     #[test]

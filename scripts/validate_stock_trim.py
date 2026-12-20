@@ -15,7 +15,7 @@ def error(actual, ref):
     return float(np.max(abs(np.asarray(actual)-ref)/np.maximum(1., abs(ref))))
 
 
-def solids(folder):
+def solids(folder, *, partial_gaps=False):
     records = iter(read(folder/"after", "precise")["rows"])
     for key, size in (("integrals", 104), ("extended", 90)):
         rows = read(folder/"after", key)["rows"]
@@ -29,14 +29,20 @@ def solids(folder):
                 else:
                     require("error" not in b, s)
                 if a != b:
-                    require("open boundary" in a["error"] and "moments" in b, s)
-            require(sum(a != b for a, b in zip(old, rows, strict=True)) == 7, key)
+                    if partial_gaps:
+                        require(s["gap"] == 0. and "nonmanifold" in b["error"], s)
+                    else:
+                        require("open boundary" in a["error"] and "moments" in b, s)
+            require(sum(a != b for a, b in zip(old, rows, strict=True)) == (1 if partial_gaps else 7), key)
         else:
             old, new = (read(folder/d, "edges")["rows"] for d in ("before", "after"))
-            require(sum(r.get("valid", False) for r in old) == 26, key)
+            require(sum(r.get("valid", False) for r in old) == (62 if partial_gaps else 26), key)
             for a, b, c in zip(old, new, rows, strict=True):
                 require(a["spec"] == b["spec"] == c["spec"], c["spec"])
-                require(a == b or "error" in a and b["valid"], c["spec"])
+                if partial_gaps and b["spec"]["gap"] == 0.:
+                    require("error" in b and "mesh" not in b, b)
+                else:
+                    require(a == b or "error" in a and b["valid"], c["spec"])
                 require(("jacobian" in c) == b.get("valid", False), c["spec"])
                 if b.get("valid"):
                     require(slots.valid(b["mesh"]), c["spec"])
@@ -69,7 +75,7 @@ def solids(folder):
             jac.append(error(row["jacobian"], ref))
             naive.append(error(np.asarray(row["expected"]).T, ref))
             rev.append(error(row["reverse"], ref @ [.2, -.5, .6, .1]))
-        require(len(jac) == (98 if key == "integrals" else 62), key)
+        require(len(jac) == (98 if key == "integrals" else (71 if partial_gaps else 62)), key)
         require(max(values+jac+rev) < 1e-6, key)
         print(key, "passed", len(jac), "max scaled value, Jacobian, adjoint", max(values), max(jac), max(rev))
         print("float64 reference misses", sum(x >= 1e-6 for x in naive), "max", max(naive))
@@ -78,21 +84,25 @@ def solids(folder):
     require(next(records, None) is None, "extra references")
 
 
-def motion(folder):
+def motion(folder, *, recovered=False):
     steps = (1e-7, 5e-8, 2.5e-8, 1.25e-8, 6.25e-9)
+    if recovered:
+        steps = steps[:3]
     largest = {h: [0., 0.] for h in steps}
     native, adjoint = [], []
-    for key, hs in (("repairs", steps[:3]), ("finer", steps[3:])):
+    groups = [("new", steps)] if recovered else [("repairs", steps[:3]), ("finer", steps[3:])]
+    for key, hs in groups:
         rows = read(folder, key)["rows"]
-        require(len(rows) == 7, key)
+        require(len(rows) == (9 if recovered else 7), key)
         for row in rows:
             s = row["spec"]
             require(slots.valid(row["mesh"]) and max(row["junctions"]) < 1e-8, s)
             require(row["seeds"]["local_probe_steps"] == row["seeds"]["full_fallback_params"] == 0, s)
             # Match the actual two floating-point parameters at capture.
-            d = 12.-(12.-1.7-s["gap"])
-            dy = math.sqrt(1.7**2-d*d)
-            speed = np.array([1.7, d])/dy
+            r, wall = 1.7*s["scale"], 12.*s["scale"]
+            d = wall-(wall-r-s["gap"])
+            dy = math.sqrt(r*r-d*d)
+            speed = np.array([r, d])/dy
             signs = np.array([-1., -1., 1., 1.])
             expected = speed[:, None]*signs
             target = np.zeros((2, 4, 3))

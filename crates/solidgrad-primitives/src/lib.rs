@@ -14,18 +14,9 @@ use solidgrad_geom::{
     Circle3d, CylinderSurface, GeometryStore, Line3d, Plane, SphereSurface, TorusSurface,
 };
 use solidgrad_math::{Point3, Vec3};
-use solidgrad_topo::{HalfEdgeId, Orientation, ShellType, SolidId, Topology};
+use solidgrad_topo::{HalfEdgeId, Orientation, ShellType, Topology};
 
-/// Result of constructing a B-rep primitive: topology + geometry.
-#[derive(Debug, Clone)]
-pub struct BRepSolid {
-    /// The topological structure.
-    pub topology: Topology,
-    /// The geometric data (surfaces, curves).
-    pub geometry: GeometryStore,
-    /// The solid entity.
-    pub solid_id: SolidId,
-}
+pub use solidgrad_brep::BRepSolid;
 
 /// Center and sampling radius for a quarter circle of a finished
 /// rounded plate. Both corner rails follow the larger stock radius

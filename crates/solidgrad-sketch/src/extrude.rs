@@ -6,7 +6,7 @@ use std::f64::consts::PI;
 use solidgrad_geom::{BilinearSurface, Circle3d, CylinderSurface, GeometryStore, Line3d, Plane};
 use solidgrad_math::{Dir3, Point2, Point3, Vec3};
 use solidgrad_nurbs::BSplineSurface;
-use solidgrad_primitives::BRepSolid;
+use solidgrad_brep::BRepSolid;
 use solidgrad_topo::{HalfEdgeId, Orientation, ShellType, Topology, VertexId};
 
 use crate::{pair_twin_half_edges, SketchError, SketchProfile, SketchSegment};

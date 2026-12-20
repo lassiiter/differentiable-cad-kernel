@@ -9,7 +9,8 @@ commit c0bf32b52400932038beb8ef7fca764925d167b3 (tag upstream-baseline-c0bf32b5)
 Upstream's repository-level LICENSE is the Apache License, Version 2.0; the
 upstream kernel crates also declare `license = "MIT"` in their Cargo metadata.
 That metadata is kept unchanged here. New crates added by this fork
-(solidgrad-core, solidgrad-py) and the Python package (`solidgrad`) are Apache-2.0.
+(solidgrad-brep, solidgrad-core, solidgrad-py) and the Python package
+(`solidgrad`) are Apache-2.0.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may
 not use this file except in compliance with the License. You may obtain
@@ -25,6 +26,8 @@ Modifications in this fork (summary; see git history for detail):
     the exact B-rep kernel or differentiable seam.
   - Slimmed the vcad-kernel facade (removed CAM, turning, sheet-metal, and
     topology-optimization entry points and analysis re-exports).
+  - Moved the BRepSolid definition from the primitive constructors to
+    solidgrad-brep and retained its original import path.
   - Added `SurfaceSeed::Rotate` first-order rotational sensitivities in
     vcad-kernel-diff and fixed toroidal poloidal-angle transport under axis tilt.
   - Added PyO3 bindings (solidgrad-core, solidgrad-py), the `solidgrad` Python authoring API,

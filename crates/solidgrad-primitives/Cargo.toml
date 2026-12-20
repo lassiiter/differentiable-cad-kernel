@@ -11,6 +11,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+solidgrad-brep = { workspace = true }
 solidgrad-math = { workspace = true }
 solidgrad-topo = { workspace = true }
 solidgrad-geom = { workspace = true }

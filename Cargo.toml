@@ -6,6 +6,7 @@ members = [
     "crates/solidgrad-topo",
     "crates/solidgrad-geom",
     "crates/solidgrad-nurbs",
+    "crates/solidgrad-brep",
     "crates/solidgrad-primitives",
     "crates/solidgrad-naming",
     "crates/solidgrad-tessellate",
@@ -31,6 +32,7 @@ default-members = [
     "crates/solidgrad-topo",
     "crates/solidgrad-geom",
     "crates/solidgrad-nurbs",
+    "crates/solidgrad-brep",
     "crates/solidgrad-primitives",
     "crates/solidgrad-naming",
     "crates/solidgrad-tessellate",
@@ -71,6 +73,7 @@ solidgrad-math = { path = "crates/solidgrad-math", version = "0.11.0" }
 solidgrad-topo = { path = "crates/solidgrad-topo", version = "0.11.0" }
 solidgrad-geom = { path = "crates/solidgrad-geom", version = "0.11.0" }
 solidgrad-nurbs = { path = "crates/solidgrad-nurbs", version = "0.11.0" }
+solidgrad-brep = { path = "crates/solidgrad-brep", version = "0.11.0" }
 solidgrad-primitives = { path = "crates/solidgrad-primitives", version = "0.11.0" }
 solidgrad-naming = { path = "crates/solidgrad-naming", version = "0.11.0" }
 solidgrad-tessellate = { path = "crates/solidgrad-tessellate", version = "0.11.0" }

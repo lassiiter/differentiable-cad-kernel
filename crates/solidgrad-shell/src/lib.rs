@@ -22,7 +22,7 @@ use std::collections::{HashMap, HashSet};
 use std::fmt;
 use solidgrad_geom::{BilinearSurface, GeometryStore, Plane, Surface, SurfaceKind};
 use solidgrad_math::{Point3, Vec3};
-use solidgrad_primitives::BRepSolid;
+use solidgrad_brep::BRepSolid;
 use solidgrad_tessellate::TriangleMesh;
 use solidgrad_topo::{FaceId, HalfEdgeId, Orientation, ShellType, Topology, VertexId};
 

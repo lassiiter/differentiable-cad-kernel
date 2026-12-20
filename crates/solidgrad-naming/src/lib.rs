@@ -41,7 +41,7 @@ use solidgrad_geom::{
     ConeSurface, CylinderSurface, Plane, SphereSurface, Surface, SurfaceKind, TorusSurface,
 };
 use solidgrad_math::{Point3, Vec3};
-use solidgrad_primitives::BRepSolid;
+use solidgrad_brep::BRepSolid;
 use solidgrad_topo::{EdgeId, FaceId};
 
 /// Absolute geometric tolerance (mm) for surface-identity matching.

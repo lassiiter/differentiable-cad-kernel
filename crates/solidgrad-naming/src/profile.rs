@@ -20,7 +20,7 @@ use std::collections::HashMap;
 
 use solidgrad_geom::{CylinderSurface, Plane, SurfaceKind};
 use solidgrad_math::{Point3, Vec3};
-use solidgrad_primitives::BRepSolid;
+use solidgrad_brep::BRepSolid;
 use solidgrad_sketch::{SketchProfile, SketchSegment};
 use solidgrad_topo::FaceId;
 

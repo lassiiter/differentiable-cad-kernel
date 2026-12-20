@@ -16,6 +16,7 @@ debug-boolean = []
 joined-bore-study = ["solidgrad-tessellate/joined-bore-study"]
 
 [dependencies]
+solidgrad-brep = { workspace = true }
 solidgrad-math = { workspace = true }
 solidgrad-nurbs = { workspace = true }
 solidgrad-topo = { workspace = true }

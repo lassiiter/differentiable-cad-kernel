@@ -12,7 +12,7 @@ use solidgrad_diff::{
 };
 use solidgrad_geom::SurfaceKind;
 use solidgrad_math::Vec3;
-use solidgrad_primitives::BRepSolid;
+use solidgrad_brep::BRepSolid;
 use solidgrad_tessellate::frozen::{capture_plan, evaluate_plan, topology_signature, FrozenPlan};
 use solidgrad_tessellate::TessellationParams;
 

@@ -41,7 +41,8 @@ use solidgrad_geom::{
     ConeSurface, CylinderSurface, Plane, SphereSurface, Surface, SurfaceKind, TorusSurface,
 };
 use solidgrad_math::{Dir3, Point3, Transform, Vec3};
-use solidgrad_primitives::{AxialTorus, BRepSolid, BandClosure, TorusBand};
+use solidgrad_brep::BRepSolid;
+use solidgrad_primitives::{AxialTorus, BandClosure, TorusBand};
 
 use crate::error::CoreError;
 use crate::expr::eval_vec3_dual;

@@ -5,7 +5,7 @@ use std::f64::consts::PI;
 use rustc_hash::FxHashMap;
 use solidgrad_geom::{BilinearSurface, Curve3d, CurveKind, GeometryStore, Plane};
 use solidgrad_math::{Dir3, Point3, Vec3};
-use solidgrad_primitives::BRepSolid;
+use solidgrad_brep::BRepSolid;
 use solidgrad_sketch::SketchProfile;
 use solidgrad_topo::{HalfEdgeId, Orientation, ShellType, Topology, VertexId};
 

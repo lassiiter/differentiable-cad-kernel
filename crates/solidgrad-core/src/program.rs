@@ -12,7 +12,7 @@ use solidgrad_fillet::{
     EdgeQuery, FilletResult,
 };
 use solidgrad_math::{Dir3, Point2, Point3, Transform, Vec3};
-use solidgrad_primitives::BRepSolid;
+use solidgrad_brep::BRepSolid;
 use solidgrad_sketch::{SketchProfile, SketchSegment};
 use solidgrad_sweep::{helical_tube, LoftMode, LoftOptions};
 

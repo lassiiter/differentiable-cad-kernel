@@ -10,7 +10,7 @@ use wall::WallCopies;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use solidgrad_primitives::BRepSolid;
+use solidgrad_brep::BRepSolid;
 use solidgrad_topo::{FaceId, HalfEdgeId, Topology};
 
 use crate::api::{boolean_op_with_ssi_mode, BooleanError, BooleanOp, BooleanReport, BooleanResult};

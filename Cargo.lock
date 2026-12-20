@@ -614,12 +614,21 @@ dependencies = [
  "criterion",
  "rayon",
  "slotmap",
+ "solidgrad-brep",
  "solidgrad-geom",
  "solidgrad-math",
  "solidgrad-nurbs",
  "solidgrad-primitives",
  "solidgrad-sketch",
  "solidgrad-tessellate",
+ "solidgrad-topo",
+]
+
+[[package]]
+name = "solidgrad-brep"
+version = "0.11.0"
+dependencies = [
+ "solidgrad-geom",
  "solidgrad-topo",
 ]
 
@@ -631,6 +640,7 @@ dependencies = [
  "serde",
  "serde_json",
  "solidgrad",
+ "solidgrad-brep",
  "solidgrad-diff",
  "solidgrad-fillet",
  "solidgrad-geom",
@@ -693,6 +703,7 @@ dependencies = [
 name = "solidgrad-naming"
 version = "0.11.0"
 dependencies = [
+ "solidgrad-brep",
  "solidgrad-geom",
  "solidgrad-math",
  "solidgrad-primitives",
@@ -713,6 +724,7 @@ dependencies = [
 name = "solidgrad-primitives"
 version = "0.11.0"
 dependencies = [
+ "solidgrad-brep",
  "solidgrad-geom",
  "solidgrad-math",
  "solidgrad-topo",
@@ -730,6 +742,7 @@ dependencies = [
 name = "solidgrad-shell"
 version = "0.11.0"
 dependencies = [
+ "solidgrad-brep",
  "solidgrad-geom",
  "solidgrad-math",
  "solidgrad-primitives",
@@ -742,10 +755,10 @@ name = "solidgrad-sketch"
 version = "0.11.0"
 dependencies = [
  "solidgrad-booleans",
+ "solidgrad-brep",
  "solidgrad-geom",
  "solidgrad-math",
  "solidgrad-nurbs",
- "solidgrad-primitives",
  "solidgrad-tessellate",
  "solidgrad-topo",
  "thiserror",
@@ -778,10 +791,10 @@ name = "solidgrad-sweep"
 version = "0.11.0"
 dependencies = [
  "rustc-hash",
+ "solidgrad-brep",
  "solidgrad-geom",
  "solidgrad-math",
  "solidgrad-nurbs",
- "solidgrad-primitives",
  "solidgrad-sketch",
  "solidgrad-tessellate",
  "solidgrad-topo",

@@ -8,7 +8,7 @@ use tang::{Dual, Scalar};
 use solidgrad_geom::{GeometryStore, Plane};
 use solidgrad_math::{Point3, Vec3};
 use solidgrad_nurbs::BSplineSurface;
-use solidgrad_primitives::BRepSolid;
+use solidgrad_brep::BRepSolid;
 use solidgrad_topo::{HalfEdgeId, Orientation, ShellType, Topology, VertexId};
 
 type D = Dual<f64>;

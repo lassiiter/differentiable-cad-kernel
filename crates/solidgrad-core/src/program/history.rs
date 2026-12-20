@@ -43,6 +43,12 @@ impl RecordedBuild<'_> {
         &self.solids
     }
 
+    /// Discard the operation records without copying or rebuilding any solid.
+    /// The returned values use the same node indices as Program::build_all_solids.
+    pub fn into_solids(self) -> Vec<Solid> {
+        self.solids
+    }
+
     /// A skipped node, a different operation or an unverified difference
     /// cannot supply a through-cut history.
     pub fn cut(&self, node: usize) -> Result<&ThroughCutHistory, HistoryError> {

@@ -4,7 +4,7 @@
 use super::{FaceRef, Fragment, Space};
 use solidgrad_geom::{Circle3d, CylinderSurface, Plane};
 use solidgrad_math::Point3;
-use solidgrad_primitives::BRepSolid;
+use solidgrad_brep::BRepSolid;
 use solidgrad_topo::{FaceId, HalfEdgeId, Topology, VertexId};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 

@@ -3237,6 +3237,24 @@ pairs. Keep this second draw unopened until the two earlier
 sets pass. Check whether any index changes alter the actual
 triangles before changing the mesh algorithm.
 
+#### Application check for stepped cavities
+
+Use a supplementary noiseless recovery test. Keep one cut at
+(5 + u, 6) on the same 20 × 15 × 10 mm plate. Cross both stock
+types, both entry sides and blind versus counterbored. Take the
+stem radius as known (1.5 mm for the counterbore). Apply a known
+17° X rotation and 2 mm Y shift. Generate independent OCCT volume
+and centroid targets for (R, d, u) = (2.75, 3, 0.25) mm. Recover
+those three variables with the existing ten-iteration plate solver
+at 48 segments from each of (2.45, 3.5, −0.1) and (3.1, 2.6, 0.5)
+mm. Use only the volume and first moments about the plate's X and
+Z midplanes in the solve. Require all 16 runs to reach absolute
+dimension error below 10⁻⁶ mm. Check a direct STEP of the result
+and the same part with 0.1 mm more depth against independent
+construction under the same shape and export gates above. Report
+the conditioning and limits of this small inverse problem separately
+from the seeded cavity checks.
+
 ### Polygon extrusion and cap closure
 
 Use the [24 development programs](results/polygon-extrusion-baseline.md)

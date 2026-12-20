@@ -2903,6 +2903,19 @@ struct CirclePolygonIntersection {
     angle: f64,
 }
 
+// Two roots on a single straight edge can be much closer than the
+// corner deduplication band. Keep them if both are interior and the
+// sagitta exceeds the same tolerance used to weld the new vertices.
+// Test sagitta > eps as (chord / 2)^2 > eps * (2r - eps), avoiding
+// subtraction of nearly equal radii at grazing incidence.
+fn resolved_secant(a: &CirclePolygonIntersection, b: &CirclePolygonIntersection, r: f64) -> bool {
+    let eps = 1e-6;
+    a.edge_index == b.edge_index
+        && [a, b].iter().all(|h| h.t_along_edge > 0. && h.t_along_edge < 1.)
+        && r > eps
+        && (a.point - b.point).norm_squared() > 4. * eps * (2. * r - eps)
+}
+
 /// A polygon hit on a sampled cylinder rim is a chord intersection.
 /// The wall uses the analytic ruling instead. Match that ruling only
 /// when the adjacent surface owns both ends and one root lies on this
@@ -3058,23 +3071,18 @@ fn find_circle_polygon_intersections(
             // Compute 3D point
             let point_3d = origin_3d + px * u_axis + py * v_axis;
 
-            // Avoid duplicate intersections (at corners)
-            let is_duplicate = intersections
-                .iter()
-                .any(|other: &CirclePolygonIntersection| {
-                    let dist_2d =
-                        ((px - other.point_2d.0).powi(2) + (py - other.point_2d.1).powi(2)).sqrt();
-                    dist_2d < 0.01
-                });
-
-            if !is_duplicate {
-                intersections.push(CirclePolygonIntersection {
-                    point: point_3d,
-                    point_2d: (px, py),
-                    edge_index: i,
-                    t_along_edge: t,
-                    angle,
-                });
+            let hit = CirclePolygonIntersection {
+                point: point_3d,
+                point_2d: (px, py),
+                edge_index: i,
+                t_along_edge: t,
+                angle,
+            };
+            let duplicate = intersections.iter().any(|other: &CirclePolygonIntersection| {
+                (hit.point - other.point).norm() < 0.01 && !resolved_secant(&hit, other, radius)
+            });
+            if !duplicate {
+                intersections.push(hit);
             }
         }
     }
@@ -3240,7 +3248,7 @@ pub fn split_planar_face_by_arc(
     let dist = ((int1.point_2d.0 - int2.point_2d.0).powi(2)
         + (int1.point_2d.1 - int2.point_2d.1).powi(2))
     .sqrt();
-    if dist < 0.01 {
+    if dist < 0.01 && !resolved_secant(int1, int2, circle.radius) {
         return SplitResult {
             sub_faces: vec![face_id],
         };
@@ -3856,7 +3864,17 @@ fn split_planar_face_by_multi_arc(
                 (a / 2.0).abs()
             };
             if area < min_area {
-                return unchanged;
+                // A short arc can isolate a genuine triangle at a corner.
+                // For a triangle, twice the area divided by perimeter is
+                // its inradius. Require clearance from all three edges.
+                let [a, b, c] = points.as_slice() else {
+                    return unchanged;
+                };
+                let perimeter = (*b - *a).norm() + (*c - *b).norm() + (*a - *c).norm();
+                split_dbg!("small cap triangle: area {area:.4e} perimeter {perimeter:.4e}");
+                if 2. * area <= tolerance * perimeter {
+                    return unchanged;
+                }
             }
             regions.push(points);
         }

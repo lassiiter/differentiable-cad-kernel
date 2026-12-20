@@ -60,11 +60,15 @@ def test_wall_clearance(gap, reverse):
 
 
 @pytest.mark.parametrize("reverse", [False, True])
-@pytest.mark.parametrize("overlap", [1e-5, 5e-5, 1e-4])
-def test_shallow_crossing_removes_strip_between_generators(overlap, reverse):
+@pytest.mark.parametrize("overlap,angle,shift", [
+    (1e-5, -21., 0.), (5e-5, -21., 0.), (1e-4, -21., 0.),
+    (6e-6, -17., .846609721826658), (6e-6, -39., .6611402336278323),
+    (6e-6, -61., -.6617087201589023), (.1, -21., 0.),
+])
+def test_shallow_crossing_removes_strip_between_generators(overlap, reverse, angle, shift):
     from collections import Counter
 
-    program = cut(-overlap, reverse)
+    program = cut(-overlap, reverse, angle=angle, shift=shift)
     t = program.initial_theta(dtype=torch.float64)
     v, faces, _, _, _, meta = program.forward_with_normals(
         t, circle_segments=48, mesh_dtype=t.dtype, retain_handle=True)
@@ -77,10 +81,10 @@ def test_shallow_crossing_removes_strip_between_generators(overlap, reverse):
     triangles = v.detach()[faces.long()]
     side = triangles[((triangles[:, :, 0]-12.).abs() < 1e-9).all(1)]
     assert len(side) >= 4
-    assert ((side[:, :, 1].mean(1)-5.).abs() >= dy-1e-9).all()
+    assert ((side[:, :, 1].mean(1)-(5.+shift)).abs() >= dy-1e-9).all()
     for sign in (-1., 1.):
         for z in (0., 10.):
-            point = t.new_tensor([12., 5.+sign*dy, z])
+            point = t.new_tensor([12., 5.+shift+sign*dy, z])
             dist, idx = (v.detach()-point).norm(dim=1).min(0)
             assert dist < 1e-8
             expected = sign*t.new_tensor([r/dy, d/dy])
@@ -91,15 +95,10 @@ def test_shallow_crossing_removes_strip_between_generators(overlap, reverse):
                 torch.testing.assert_close(speed, t.new_tensor([0., expected[i], 0.]), atol=1e-7, rtol=0.)
 
 
-@pytest.mark.parametrize("gap,reverse,angle,shift", [
-    (-6e-6, False, -17., .846609721826658),
-    (-6e-6, True, -17., .846609721826658),
-    (-.1, True, -21., 0.),
-])
-def test_open_stock_edge_rejected_before_backward(gap, reverse, angle, shift):
-    # The cap spans the mouth even after the side strip is removed.
-    # Until the cap split is repaired, do not differentiate this shell.
-    program = cut(gap, reverse, angle=angle, shift=shift)
+@pytest.mark.parametrize("reverse", [False, True])
+def test_open_stock_edge_rejected_before_backward(reverse):
+    # Below the welding tolerance the cap still spans the opening.
+    program = cut(-5e-7, reverse, angle=-18.666021677387555, shift=.6630107701912002)
     with pytest.raises(dc.CadBuildError, match="open boundary at the stock trim"):
         program.forward_with_normals(program.initial_theta(dtype=torch.float64), circle_segments=48,
                                      mesh_dtype=torch.float64, retain_handle=True)

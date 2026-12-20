@@ -64,3 +64,14 @@ def test_stl_tiny_regular_triangle(tmp_path):
     path = tmp_path/"part.stl"
     dc.export_stl([[0., 0., 0.], [1e-10, 0., 0.], [0., 1e-10, 0.]], [[0, 1, 2]], path)
     np.testing.assert_array_equal(np.frombuffer(path.read_bytes(), "<f4", 3, 84), [0., 0., 1.])
+
+
+def test_stl_checks_already_rounded_input(tmp_path):
+    path = tmp_path/"part.stl"
+    v = np.array([[0., 0., 0.], [1., 0., 0.], [2., 0., 0.]], dtype=np.float32)
+    with pytest.raises(dc.CadBuildError, match="triangle"):
+        dc.export_stl(v, [[0, 1, 2]], path)
+    assert not path.exists()
+    v[2, 1] = 1.e-20
+    dc.export_stl(v, [[0, 1, 2]], path)
+    np.testing.assert_array_equal(np.frombuffer(path.read_bytes(), "<f4", 3, 84), [0., 0., 1.])

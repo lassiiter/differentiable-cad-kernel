@@ -35,14 +35,15 @@ def _to_numpy_mesh(verts: Any, faces: Any) -> tuple[np.ndarray, np.ndarray]:
         f = faces.detach().cpu().numpy()
     else:
         f = np.asarray(faces)
-    return np.ascontiguousarray(v, dtype=np.float64), np.ascontiguousarray(f, dtype=np.int64)
+    dtype = np.float32 if v.dtype == np.float32 else np.float64
+    return np.ascontiguousarray(v, dtype=dtype), np.ascontiguousarray(f, dtype=np.int64)
 
 
 def export_stl(verts: Any, faces: Any, path: str | Path) -> Path:
     """Write binary STL, rejecting float32 triangle collapse or inversion before opening the file."""
     source, f = _to_numpy_mesh(verts, faces)
     with np.errstate(over="ignore"):
-        v = source.astype(np.float32)
+        v = source.astype(np.float32, copy=False)
     if not np.isfinite(v).all():
         raise CadBuildError("float32 STL contains non-finite coordinates")
     p0, p1, p2 = (v[f[:, j]] for j in range(3))
@@ -50,13 +51,20 @@ def export_stl(verts: Any, faces: Any, path: str | Path) -> Path:
     # cross product so small but valid triangles get a unit normal.
     a, b, c = (p.astype(np.float64) for p in (p0, p1, p2))
     normals = np.cross(b-a, c-a)
-    orig = np.cross(source[f[:, 1]]-source[f[:, 0]], source[f[:, 2]]-source[f[:, 0]])
-    bad = np.flatnonzero(np.einsum("ij,ij->i", normals, orig) <= 0.)
+    lengths = np.linalg.norm(normals, axis=-1, keepdims=True)
+    if source.dtype == np.float32:
+        # No rounding here. A caller that already cast the vertices has
+        # lost the original orientation, but we can still detect collapse.
+        bad = np.flatnonzero(lengths == 0.)
+    else:
+        p = source[f[:, 0]]
+        orig = np.cross(source[f[:, 1]] - p, source[f[:, 2]] - p)
+        bad = np.flatnonzero(np.einsum("ij,ij->i", normals, orig) <= 0.)
     if bad.size:
         raise CadBuildError(
             f"float32 STL has a flat or inverted triangle {bad[0]}. Use STEP or a local coordinate frame."
         )
-    normals /= np.linalg.norm(normals, axis=-1, keepdims=True)
+    normals /= lengths
     out = Path(path)
     out.parent.mkdir(parents=True, exist_ok=True)
 

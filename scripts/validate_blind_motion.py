@@ -43,7 +43,7 @@ def configurations(reserved=False):
         yield [5., 1.5, state["y"], 8., 19., 13., -2., state["tilt"], state["floor"], 10.], state["sign"]
 
 
-def model(x, sign, reverse, turned=False, *, fixed=False, stock_rate=0., grid=False):
+def model(x, sign, reverse, turned=False, *, fixed=False, stock_rate=0., grid=False, pure=False):
     m = dc.Model()
     stock, r, y, z, spin, pose, tx, tilt, floor, entrance = [
         m.param(k, v) for k, v in zip(NAMES, x, strict=True)]
@@ -51,14 +51,14 @@ def model(x, sign, reverse, turned=False, *, fixed=False, stock_rate=0., grid=Fa
     # The kernel samples in a world frame. Rotating only the operand
     # moves its seam. To rotate the grid, build in the opposite frame
     # and undo that rotation on the entire result.
-    if stock_rate and not grid:
-        bar = bar.rotate(0., 0., (y-x[2])*stock_rate)
+    phase = m.param("phase", 0.) if pure else (y-x[2])*stock_rate
+    if (stock_rate or pure) and not grid:
+        bar = bar.rotate(0., 0., phase)
     tool = m.cylinder(r, entrance+floor, segments=48)
     tool = tool.translate(0., 0., -floor if reverse else -entrance)
     axis = -sign if reverse else sign
     tool = tool.rotate(0., axis*90.-tilt, spin).translate(0., y, z)
     if grid:
-        phase = (y-x[2])*stock_rate
         tool = tool.rotate(0., 0., -phase)
     cut = bar.blind_drill(tool) if fixed else bar-tool
     if grid:

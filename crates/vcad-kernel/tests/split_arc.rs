@@ -1,0 +1,81 @@
+//! Check the ordinary mesh independently of the frozen capture.
+#[test]
+fn split_arc_keeps_both_ends_in_the_display_mesh() {
+    use vcad_kernel::{
+        vcad_kernel_math::{Point2, Point3},
+        vcad_kernel_sketch::{SketchProfile, SketchSegment::*},
+        Solid,
+    };
+    use vcad_kernel_math::Vec3;
+    let p = Point2::new;
+    let radius = 0.85;
+    let phi = 73_f64.to_radians();
+    let mid = p(radius * phi.cos(), radius * phi.sin());
+    for rev in [false, true] {
+        let r = if rev { -radius } else { radius };
+        let segments = vec![
+            Arc {
+                start: p(r, 0.),
+                end: mid,
+                center: p(0., 0.),
+                ccw: !rev,
+            },
+            Arc {
+                start: mid,
+                end: p(-r, 0.),
+                center: p(0., 0.),
+                ccw: !rev,
+            },
+            Line {
+                start: p(-r, 0.),
+                end: p(r, 0.),
+            },
+        ];
+        let profile =
+            SketchProfile::new(Point3::new(0., 0., 0.), Vec3::x(), Vec3::y(), segments).unwrap();
+
+        let alpha = 21_f64.to_radians();
+        for left in [false, true] {
+            let d = radius * alpha.cos() + 5e-6;
+            let x = if left { d } else { 6. - d };
+            let tool = Solid::extrude(profile.clone(), Vec3::z() * 6.)
+                .unwrap()
+                .rotate(0., 0., if left { 159. } else { -21. })
+                .translate(x, 2.565, -0.5);
+            let part = Solid::cube(6., 5., 5.).try_difference(&tool).unwrap();
+            let t = &part.as_brep().unwrap().topology;
+            assert!(t.split_arc_opening);
+            for (id, edge) in &t.half_edges {
+                let twin = edge.twin.unwrap();
+                assert_eq!(t.half_edges[twin].twin, Some(id));
+                assert_eq!(t.half_edges[twin].origin, t.half_edge_dest(id));
+            }
+            let mesh = part.to_mesh(48);
+            let mut directed = std::collections::HashSet::new();
+            for tri in mesh.indices.chunks_exact(3) {
+                for j in 0..3 {
+                    assert!(directed.insert((tri[j], tri[(j + 1) % 3])));
+                }
+            }
+            assert!(directed
+                .iter()
+                .all(|&(a, b)| a != b && directed.contains(&(b, a))));
+            let sign = if left { -1. } else { 1. };
+            for z in [0., 5.] {
+                for angle in [alpha, (d / radius).acos()] {
+                    let pt = Point3::new(
+                        x + sign * radius * angle.cos(),
+                        2.565 - sign * radius * angle.sin(),
+                        z,
+                    );
+                    assert!(mesh.vertices.chunks_exact(3).any(|p| {
+                        (Point3::new(p[0] as f64, p[1] as f64, p[2] as f64) - pt).norm() < 5e-7
+                    }));
+                }
+            }
+            let mut changed = t.clone();
+            changed.add_half_edge(t.vertices.keys().next().unwrap());
+            assert!(!changed.split_arc_opening);
+        }
+    }
+}

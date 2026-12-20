@@ -366,3 +366,16 @@ impl Section {
         })
     }
 }
+
+pub(super) fn paired_mesh(mesh: &vcad_kernel_tessellate::TriangleMesh) -> bool {
+    let mut edges = std::collections::HashSet::with_capacity(mesh.indices.len());
+    for tri in mesh.indices.chunks_exact(3) {
+        for j in 0..3 {
+            let (a, b) = (tri[j], tri[(j + 1) % 3]);
+            if a == b || !edges.insert((a, b)) {
+                return false;
+            }
+        }
+    }
+    !edges.is_empty() && edges.iter().all(|&(a, b)| edges.contains(&(b, a)))
+}

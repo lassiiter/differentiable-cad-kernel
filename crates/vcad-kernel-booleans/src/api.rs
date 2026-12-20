@@ -984,6 +984,12 @@ fn boolean_op_reported_untimed(
 /// Without the re-projection, a repair chasing a slit across a curved seam
 /// flattens it — measured 0.36 mm off a R25 sphere at 32 segments.
 pub fn repair_export_mesh(brep: &BRepSolid, mesh: &mut TriangleMesh) {
+    // The positional defect scan can fold the two ends of a short
+    // sketch arc into one cell. Preserve the shared mesh only when
+    // every directed edge already has exactly one reverse partner.
+    if brep.topology.split_arc_opening && crate::arc_opening::paired_mesh(mesh) {
+        return;
+    }
     vcad_kernel_tessellate::repair_watertightness(mesh);
     // Re-projection is for triangle-soup fallback results only: they
     // stash their operands' quadric carriers precisely so a repair here

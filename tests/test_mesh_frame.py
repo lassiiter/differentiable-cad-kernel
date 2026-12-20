@@ -125,3 +125,22 @@ def test_frame_is_fixed():
 def test_invalid_frame(origin, axes):
     with pytest.raises((TypeError, ValueError)):
         dc.MeshFrame(origin, axes)
+
+
+def test_invalid_native_frame_buffers():
+    from dcad import _dcad
+
+    axes = dc.MeshFrame((0.,0.,0.)).axes
+    for bad in ((b"x", b"x", b""), (bytes(24), b"", b""), (bytes(24), bytes(24), b"i"),
+                (bytes(24), bytes(24), bytes(8)+bytes([1,0,0,0]))):
+        with pytest.raises(dc.CadBuildError):
+            _dcad._check_mesh_frame(*bad, axes)
+
+
+def test_backward_uses_original_frame_even_when_metadata_is_reused():
+    p, t = plate()
+    frame = dc.MeshFrame((5.,12.,5.), ((0.,1.,0.), (0.,0.,1.), (1.,0.,0.)))
+    v, _, meta = p(t, mesh_frame=frame)
+    meta.mesh_frame = None
+    grad, = torch.autograd.grad(v[:, 2].sum(), t)
+    assert float(grad[7]) == pytest.approx(len(v))

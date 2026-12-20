@@ -526,6 +526,8 @@ impl PyProgram {
     }
 }
 
+mod mesh_frame;
+
 #[pymodule]
 fn _dcad(py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("DcadError", py.get_type::<DcadError>())?;
@@ -536,6 +538,7 @@ fn _dcad(py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
     )?;
     m.add("CadBuildError", py.get_type::<CadBuildError>())?;
     m.add("DiffError", py.get_type::<DiffError>())?;
+    m.add_function(wrap_pyfunction!(mesh_frame::_check_mesh_frame, m)?)?;
     m.add_class::<PyTopoSig>()?;
     m.add_class::<PyCapture>()?;
     m.add_class::<PyProgram>()?;

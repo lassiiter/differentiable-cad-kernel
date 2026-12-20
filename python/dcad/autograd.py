@@ -14,12 +14,26 @@ from ._joined import JoinedCapture
 from .mesh_frame import MeshFrame
 
 
-def _mesh_positions(cap: _dcad.CaptureHandle | JoinedCapture, dtype: torch.dtype) -> np.ndarray:
+def _mesh_positions(
+    cap: _dcad.CaptureHandle | JoinedCapture, dtype: torch.dtype, faces: bytes, frame: MeshFrame | None,
+) -> torch.Tensor:
     # Validate before transferring to the output device. Keep the double
     # capture for derivatives, STEP and a caller's higher precision retry.
+    if frame is not None:
+        return frame._positions(cap.vertices_f64_bytes(), faces, dtype)
     if dtype == torch.float32:
-        return np.frombuffer(cap.vertices_f32_bytes(), dtype=np.float32).reshape(-1, 3).copy()
-    return np.frombuffer(cap.vertices_f64_bytes(), dtype=np.float64).reshape(-1, 3).copy()
+        data = np.frombuffer(cap.vertices_f32_bytes(), dtype="<f4")
+    else:
+        data = np.frombuffer(cap.vertices_f64_bytes(), dtype="<f8")
+    return torch.from_numpy(data.reshape(-1, 3).copy())
+
+
+def _world_gradient(grad: torch.Tensor, frame: MeshFrame | None) -> bytes:
+    # For row vectors the transpose pullback of world @ axes.T is local @ axes.
+    values = grad.detach().to(device="cpu", dtype=torch.float64)
+    if frame is not None:
+        values = frame.vectors_to_world(values)
+    return np.ascontiguousarray(values.numpy(), dtype="<f8").tobytes()
 
 
 @dataclass
@@ -35,6 +49,10 @@ class CaptureMeta:
     backward_timing_ms: dict[str, float] = field(default_factory=dict)
     handle: Any = None
     mesh_frame: MeshFrame | None = None
+
+    def __post_init__(self) -> None:
+        if self.mesh_frame is not None and not isinstance(self.mesh_frame, MeshFrame):
+            raise TypeError("mesh_frame must be a MeshFrame")
 
 
 def _capture_for_forward(
@@ -139,10 +157,13 @@ class BRepDiffFunction(torch.autograd.Function):
             expected_signature, pre_captured, retain_for_grad,
         )
 
-        verts_np = _mesh_positions(cap, out_dtype)
-        faces_np = np.frombuffer(cap.triangles_u32_bytes(), dtype=np.uint32).reshape(-1, 3).astype(np.int32)
+        triangles = cap.triangles_u32_bytes()
+        # Keep the actual frame for backward, independent of edits to metadata.
+        ctx.mesh_frame = meta.mesh_frame
+        positions = _mesh_positions(cap, out_dtype, triangles, ctx.mesh_frame)
+        faces_np = np.frombuffer(triangles, dtype=np.uint32).reshape(-1, 3).astype(np.int32)
 
-        verts = torch.from_numpy(verts_np).to(device=theta.device, dtype=out_dtype)
+        verts = positions.to(device=theta.device)
         faces = torch.from_numpy(faces_np).to(device=theta.device, dtype=torch.int32)
 
         census_tuple = cap.surface_census()
@@ -181,11 +202,8 @@ class BRepDiffFunction(torch.autograd.Function):
         if grad_verts is None:
             return None, None, None, None, None, None, None, None, None, None, None
 
-        grad_np = np.ascontiguousarray(
-            grad_verts.detach().to(device="cpu", dtype=torch.float64).numpy(),
-            dtype="<f8",
-        )
-        grad_theta_list, timing = ctx.cap.backward_bytes(grad_np.tobytes(), ctx.probe_h)
+        grad = _world_gradient(grad_verts, ctx.mesh_frame)
+        grad_theta_list, timing = ctx.cap.backward_bytes(grad, ctx.probe_h)
         ctx.meta.backward_timing_ms = {
             "pullback_ms": timing[0],
             "synthesis_ms": timing[1],
@@ -270,15 +288,21 @@ class BRepDiffNormalsFunction(torch.autograd.Function):
             expected_signature, pre_captured, retain_for_grad,
         )
 
-        verts_np = _mesh_positions(cap, out_dtype)
-        faces_np = np.frombuffer(cap.triangles_u32_bytes(), dtype=np.uint32).reshape(-1, 3).astype(np.int32)
+        triangles = cap.triangles_u32_bytes()
+        # Keep the actual frame for backward, independent of edits to metadata.
+        ctx.mesh_frame = meta.mesh_frame
+        positions = _mesh_positions(cap, out_dtype, triangles, ctx.mesh_frame)
+        faces_np = np.frombuffer(triangles, dtype=np.uint32).reshape(-1, 3).astype(np.int32)
         normals_np = np.frombuffer(cap.corner_normals_f64_bytes(), dtype=np.float64).reshape(-1, 3).copy()
+        normals = torch.from_numpy(normals_np)
+        if ctx.mesh_frame is not None:
+            normals = ctx.mesh_frame.vectors_to_local(normals)
         attr_faces_np = np.frombuffer(cap.attr_triangles_u32_bytes(), dtype=np.uint32).reshape(-1, 3).astype(np.int32)
         face_ids_np = np.frombuffer(cap.triangle_faces_u32_bytes(), dtype=np.uint32).astype(np.int32)
 
-        verts = torch.from_numpy(verts_np).to(device=theta.device, dtype=out_dtype)
+        verts = positions.to(device=theta.device)
         faces = torch.from_numpy(faces_np).to(device=theta.device, dtype=torch.int32)
-        normals = torch.from_numpy(normals_np).to(device=theta.device, dtype=out_dtype)
+        normals = normals.to(device=theta.device, dtype=out_dtype)
         attr_faces = torch.from_numpy(attr_faces_np).to(device=theta.device, dtype=torch.int32)
         face_ids = torch.from_numpy(face_ids_np).to(device=theta.device, dtype=torch.int32)
 
@@ -322,23 +346,12 @@ class BRepDiffNormalsFunction(torch.autograd.Function):
         if grad_verts is None and grad_normals is None:
             return None, None, None, None, None, None, None, None, None, None, None
 
-        if grad_verts is None:
-            v_np = np.zeros((ctx.num_verts, 3), dtype="<f8")
-        else:
-            v_np = np.ascontiguousarray(
-                grad_verts.detach().to(device="cpu", dtype=torch.float64).numpy(),
-                dtype="<f8",
-            )
-        n_bytes: Optional[bytes] = None
-        if grad_normals is not None:
-            n_np = np.ascontiguousarray(
-                grad_normals.detach().to(device="cpu", dtype=torch.float64).numpy(),
-                dtype="<f8",
-            )
-            n_bytes = n_np.tobytes()
+        v_bytes = (bytes(ctx.num_verts * 3 * 8) if grad_verts is None else
+                   _world_gradient(grad_verts, ctx.mesh_frame))
+        n_bytes = None if grad_normals is None else _world_gradient(grad_normals, ctx.mesh_frame)
 
         grad_theta_list, timing = ctx.cap.backward_with_normals_bytes(
-            v_np.tobytes(), n_bytes, ctx.probe_h
+            v_bytes, n_bytes, ctx.probe_h
         )
         ctx.meta.backward_timing_ms = {
             "pullback_ms": timing[0],

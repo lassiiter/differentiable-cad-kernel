@@ -146,3 +146,22 @@ def test_directional_and_boundary_on_accepted_solid():
     for invalid in ([], [0., float("inf"), 0., 0.]):
         with pytest.raises(dc.DcadError):
             q.directional_bytes(invalid)
+
+
+def test_joined_retained_mesh_frame():
+    p, x = fixture()
+    h = capture(p, x)
+    frame = dc.MeshFrame((5., 5., 4.), ((0., 1., 0.), (0., 0., 1.), (1., 0., 0.)))
+    v, f, n, *_, meta = p.forward_with_normals(
+        x, height_segments=1, pre_captured=h, mesh_frame=frame, retain_handle=True,
+    )
+    w, g, d, *_ = forward(p, x, h)
+    assert meta.handle is h and meta.mesh_frame is frame
+    assert torch.equal(f, g)
+    torch.testing.assert_close(frame.points_to_world(v), w)
+    torch.testing.assert_close(frame.vectors_to_world(n), d)
+    actual, = torch.autograd.grad(v[:, 0].mean() + n[:, 1].mean(), x)
+    expected, = torch.autograd.grad(w[:, 1].mean() + d[:, 2].mean(), x)
+    torch.testing.assert_close(actual, expected)
+    with pytest.raises(TypeError):
+        frame.evaluate_frozen(h, x)

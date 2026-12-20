@@ -65,30 +65,18 @@ class MeshFrame:
         """Rotate world vectors or normals into local coordinates in float64."""
         return vectors.double() @ vectors.new_tensor(self.axes, dtype=torch.float64).T
 
-    def _positions(self, world: torch.Tensor, faces: torch.Tensor, dtype: torch.dtype) -> torch.Tensor:
-        # Use ordinary torch operations so the transpose of this fixed
-        # rotation feeds double cotangents to the original native VJP.
-        basis = world.new_tensor(self.axes)
-        local = ((world - world.new_tensor(self.origin)) @ basis.T).to(dtype)
-        with torch.no_grad():
-            # Even a double output can collapse if its origin is far away.
-            # Compare against world edges, before subtraction of the origin.
-            if not torch.isfinite(local).all():
-                raise _dcad.CadBuildError(f"{dtype} local mesh contains non-finite coordinates")
-            rounded = local.double()
-            for first in range(0, len(faces), 16384):
-                idx = faces[first:first+16384].long()
-                a, b, c = world[idx].unbind(1)
-                reference = torch.linalg.cross(b-a, c-a) @ basis.T
-                a, b, c = rounded[idx].unbind(1)
-                signed = (torch.linalg.cross(b-a, c-a)*reference).sum(1)
-                bad = ~(torch.isfinite(signed) & (signed > 0.))
-                if bad.any():
-                    i = first + int(bad.nonzero()[0, 0])
-                    raise _dcad.CadBuildError(
-                        f"{dtype} local mesh loses orientation at triangle {i}. "
-                        "Choose a nearer origin or higher precision."
-                    )
+    def _positions(self, world: bytes, faces: bytes, dtype: torch.dtype) -> torch.Tensor:
+        # Project and validate the capture buffers on the host, before
+        # transferring vertices to the output device. Test against world
+        # edges because even a double output can lose a far-away feature.
+        positions = torch.from_numpy(np.frombuffer(world, dtype="<f8").reshape(-1, 3).copy())
+        local = self.vectors_to_local(positions - positions.new_tensor(self.origin)).to(dtype)
+        bad = _dcad._check_mesh_frame(world, local.double().numpy().tobytes(), faces, self.axes)
+        if bad is not None:
+            raise _dcad.CadBuildError(
+                f"{dtype} local mesh loses orientation at triangle {bad}. "
+                "Choose a nearer origin or higher precision."
+            )
         return local
 
     @torch.no_grad()
@@ -108,23 +96,14 @@ class MeshFrame:
             raise TypeError("Frozen replay requires an ordinary CaptureHandle")
         if theta.ndim != 1 or theta.dtype not in (torch.float32, torch.float64):
             raise ValueError("Expected a one-dimensional float32 or float64 theta")
-        dtype = _output_dtype(self, theta, mesh_dtype)
+        dtype = theta.dtype if mesh_dtype is None else mesh_dtype
+        if dtype not in (torch.float32, torch.float64):
+            raise TypeError("Mesh output requires float32 or float64")
         values = theta.detach().cpu().tolist()
 
-        def vectors(data: bytes) -> torch.Tensor:
-            return torch.frombuffer(bytearray(data), dtype=torch.float64).reshape(-1, 3).to(theta.device)
-
-        world = vectors(handle.evaluate_frozen_f64_bytes(values))
-        faces = torch.frombuffer(bytearray(handle.triangles_u32_bytes()), dtype=torch.int32).reshape(-1, 3)
-        local = self._positions(world, faces.to(theta.device), dtype)
-        n = vectors(handle.evaluate_frozen_normals_f64_bytes(values))
-        return local, self.vectors_to_local(n).to(dtype)
-
-
-def _output_dtype(frame: MeshFrame, theta: torch.Tensor, dtype: torch.dtype | None) -> torch.dtype:
-    if not isinstance(frame, MeshFrame):
-        raise TypeError("mesh_frame must be a MeshFrame")
-    result = theta.dtype if dtype is None else dtype
-    if result not in (torch.float32, torch.float64):
-        raise TypeError("Mesh output requires float32 or float64")
-    return result
+        positions = self._positions(
+            handle.evaluate_frozen_f64_bytes(values), handle.triangles_u32_bytes(), dtype,
+        )
+        data = handle.evaluate_frozen_normals_f64_bytes(values)
+        normals = torch.from_numpy(np.frombuffer(data, dtype="<f8").reshape(-1, 3).copy())
+        return positions.to(theta.device), self.vectors_to_local(normals).to(theta.device, dtype)

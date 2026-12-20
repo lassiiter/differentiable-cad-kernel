@@ -5,10 +5,12 @@ use crate::{near::nearest, topology::extract_edges, BlendKey, EdgeQuery};
 use vcad_kernel_geom::{ConeSurface, CylinderSurface, Plane, TorusSurface};
 use vcad_kernel_math::{Dir3, Point3, Vec3};
 use vcad_kernel_primitives::BRepSolid;
-use vcad_kernel_topo::{FaceId, Orientation};
+use vcad_kernel_topo::{FaceId, LoopId, Orientation};
 
 struct Rim {
     face: FaceId,
+    ring: LoopId,
+    wall: usize,
     center: Point3,
     normal: Vec3,
     distance: f64,
@@ -27,22 +29,21 @@ pub(super) fn try_finish(
         return None;
     }
     let t = &b.topology;
-    let wall = t.rounded_bore?;
-    if !t.additional_rounded_bores.is_empty() {
+    let first = t.rounded_bore?;
+    // The two-hole cap triangulator supports at most two independent
+    // rings. Each can be the selected rim, in either drilling order.
+    if t.additional_rounded_bores.len() > 1 {
         return None;
     }
-    let cyl = b.geometry.surfaces[wall]
-        .as_any()
-        .downcast_ref::<CylinderSurface>()?;
-    let axis = *cyl.axis.as_ref();
+    let walls = std::iter::once(first).chain(t.additional_rounded_bores.iter().copied());
     let mut rims = Vec::new();
     for (id, face) in &t.faces {
         if face.inner_loops.is_empty() {
             continue;
         }
-        let [ring] = face.inner_loops.as_slice() else {
+        if face.inner_loops.len() != walls.clone().count() {
             return None;
-        };
+        }
         let plane = b.geometry.surfaces[face.surface_index]
             .as_any()
             .downcast_ref::<Plane>()?;
@@ -50,23 +51,46 @@ pub(super) fn try_finish(
         if face.orientation == Orientation::Reversed {
             normal = -normal;
         }
-        if axis.cross(normal).norm() > 1e-10 || t.loop_len(*ring) < 3 {
-            return None;
+        for &ring in &face.inner_loops {
+            // Sewing may rotate or permute the rings on each cap.
+            // The twin determines which cylinder owns this opening.
+            let twin = t.half_edges[t.loops[ring].half_edge].twin?;
+            let side = t.loops[t.half_edges[twin].loop_id?].face?;
+            let wall = t.faces[side].surface_index;
+            if !walls.clone().any(|i| i == wall) {
+                return None;
+            }
+            let cyl = b.geometry.surfaces[wall]
+                .as_any()
+                .downcast_ref::<CylinderSurface>()?;
+            let axis = *cyl.axis.as_ref();
+            if axis.cross(normal).norm() > 1e-10 || t.loop_len(ring) < 3 {
+                return None;
+            }
+            let center = cyl.center + axis * (plane.origin - cyl.center).dot(axis);
+            let v = *point - center;
+            let distance = v.dot(axis).hypot(v.cross(axis).norm() - cyl.radius);
+            rims.push(Rim {
+                face: id,
+                ring,
+                wall,
+                center,
+                normal,
+                distance,
+            });
         }
-        let center = cyl.center + axis * (plane.origin - cyl.center).dot(axis);
-        let v = *point - center;
-        let distance = v.dot(axis).hypot(v.cross(axis).norm() - cyl.radius);
-        rims.push(Rim {
-            face: id,
-            center,
-            normal,
-            distance,
-        });
     }
     rims.sort_by(|a, b| a.distance.total_cmp(&b.distance));
-    let [rim, opposite] = rims.as_slice() else {
+    let [rim, next, ..] = rims.as_slice() else {
         return None;
     };
+    let wall = rim.wall;
+    let cyl = b.geometry.surfaces[wall]
+        .as_any()
+        .downcast_ref::<CylinderSurface>()?;
+    let opposite = rims.iter().find(|r| r.wall == wall && r.face != rim.face)?;
+    // Compare against the perimeter and every other bore. At the
+    // selected center this gives the exact available expansion radius.
     let edges = extract_edges(b);
     let exterior = |p| {
         let (_, flat, curved) = nearest(b, &edges, p, Some(wall)).ok()?;
@@ -76,7 +100,7 @@ pub(super) fn try_finish(
     if outside + 1e-9 < rim.distance {
         return None;
     }
-    if rim.distance + 1e-9 >= outside.min(opposite.distance) {
+    if rim.distance + 1e-9 >= outside.min(next.distance) {
         return Some(Err("ambiguous near selection at a curved boundary"));
     }
     let size = section.size;
@@ -85,12 +109,14 @@ pub(super) fn try_finish(
         return Some(Err("bore finish must leave a positive cylindrical wall"));
     }
     if cyl.radius + size >= exterior(rim.center)? - 1e-8 {
-        return Some(Err("bore finish reaches the stock perimeter"));
+        return Some(Err(
+            "bore finish reaches the stock perimeter or another bore",
+        ));
     }
     let mut result = b.clone();
     let t = &mut result.topology;
     let cap = t.faces[rim.face].surface_index;
-    let ring = t.faces[rim.face].inner_loops[0];
+    let ring = rim.ring;
     // Match the cylinder seam. Starting the new seam at the arbitrary
     // cap loop origin can isolate a single edge between two meridians.
     // STEP then sees a chord instead of a pair of circular arcs.
@@ -164,5 +190,6 @@ pub(super) fn try_finish(
     t.shells[shell].faces.push(face);
     t.faces[face].shell = Some(shell);
     t.bore_finish = Some([cap, wall, surface]);
+    t.additional_rounded_bores = walls.filter(|&i| i != wall).collect();
     Some(Ok(result))
 }

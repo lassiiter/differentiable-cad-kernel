@@ -9,7 +9,10 @@ pub(super) fn derivatives(
 ) -> Option<Vec<SurfDeriv>> {
     let [cap, wall, band] = result.topology.bore_finish?;
     let input = &stock.geometry.surfaces;
-    if stock.topology.rounded_bore != Some(wall) || band != input.len() {
+    if band != input.len()
+        || !(stock.topology.rounded_bore == Some(wall)
+            || stock.topology.additional_rounded_bores.contains(&wall))
+    {
         return None;
     }
     let plane = input[cap].as_any().downcast_ref::<Plane>()?;

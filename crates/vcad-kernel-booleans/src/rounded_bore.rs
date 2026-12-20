@@ -2,7 +2,9 @@
 //! transverse drills. Check new tools against certified prior cuts.
 
 use std::collections::BTreeSet;
-use vcad_kernel_geom::{CylinderSurface, Plane, SphereSurface, Surface, SurfaceKind};
+use vcad_kernel_geom::{
+    ConeSurface, CylinderSurface, Plane, SphereSurface, Surface, SurfaceKind, TorusSurface,
+};
 use vcad_kernel_primitives::BRepSolid;
 use vcad_kernel_topo::{Orientation, Topology, VertexId};
 
@@ -30,6 +32,25 @@ fn same_frame(a: &dyn Surface, b: &dyn Surface) -> bool {
     }
     equal_round!(CylinderSurface);
     equal_round!(SphereSurface);
+    if let (Some(p), Some(q)) = (
+        a.downcast_ref::<ConeSurface>(),
+        b.downcast_ref::<ConeSurface>(),
+    ) {
+        return p.apex == q.apex
+            && p.axis == q.axis
+            && p.ref_dir == q.ref_dir
+            && p.half_angle == q.half_angle;
+    }
+    if let (Some(p), Some(q)) = (
+        a.downcast_ref::<TorusSurface>(),
+        b.downcast_ref::<TorusSurface>(),
+    ) {
+        return p.center == q.center
+            && p.axis == q.axis
+            && p.ref_dir == q.ref_dir
+            && p.major_radius == q.major_radius
+            && p.minor_radius == q.minor_radius;
+    }
     false
 }
 
@@ -79,7 +100,7 @@ fn plain_box(s: &BRepSolid) -> bool {
 /// spanning both caps. In particular a convex fillet is not a hole.
 pub(crate) fn meets_parallel_bore(stock: &BRepSolid, tool: &BRepSolid) -> bool {
     let t = &stock.topology;
-    let Some(first) = t.rounded_bore else {
+    let Some(first) = t.rounded_bore.or_else(|| t.bore_finish.map(|f| f[1])) else {
         return false;
     };
     let Some((cutter, lo, hi, _)) = crate::cyl_cyl::detect_simple_cylinder(tool) else {
@@ -98,9 +119,18 @@ pub(crate) fn meets_parallel_bore(stock: &BRepSolid, tool: &BRepSolid) -> bool {
         }
         let d = (wall.center - cutter.center).cross(axis).norm();
         let eps = 1e-9 * wall.radius.max(cutter.radius).max(1.);
-        if d > wall.radius + cutter.radius + eps
-            || d < (wall.radius - cutter.radius).abs() - eps
-            || d == 0.
+        // A through tool can touch just the expanded rim and miss
+        // the cylindrical stem. Reject the whole interference interval,
+        // retaining disjoint tools and cuts wholly inside the void.
+        let reach = if *index == first && t.bore_finish.is_some() {
+            finished_radius(stock).unwrap_or(wall.radius)
+        } else {
+            wall.radius
+        };
+        if d > reach + cutter.radius + eps
+            || d + cutter.radius < wall.radius - eps
+            || d + reach < cutter.radius - eps
+            || (d == 0. && reach == wall.radius)
         {
             continue;
         }
@@ -316,4 +346,160 @@ pub(crate) fn reaches_generator(
         }
     }
     false
+}
+
+fn finished_radius(stock: &BRepSolid) -> Option<f64> {
+    let t = &stock.topology;
+    let [_, wall, band] = t.bore_finish?;
+    let cyl = stock.geometry.surfaces[wall]
+        .as_any()
+        .downcast_ref::<CylinderSurface>()?;
+    let face = t.faces.values().find(|f| f.surface_index == band)?;
+    t.loop_half_edges(face.outer_loop)
+        .map(|h| {
+            let v = t.vertices[t.half_edges[h].origin].point - cyl.center;
+            v.cross(*cyl.axis.as_ref()).norm()
+        })
+        .max_by(f64::total_cmp)
+}
+
+/// A separated drill must preserve every existing rail, the two seams
+/// and all analytic supports of the previous finish. Prove that the only
+/// change is a new cylindrical opening with one complete ring on each cap.
+pub(crate) fn rebind_finish(source: &BRepSolid, result: &BRepSolid) -> Option<([usize; 3], usize)> {
+    let a = &source.topology;
+    let b = &result.topology;
+    let finish = a.bore_finish?;
+    if !a.additional_rounded_bores.is_empty()
+        || b.faces.len() != a.faces.len() + 1
+        || b.solids.len() != 1
+        || !b.solids[result.solid_id].void_shells.is_empty()
+        || b.faces.len() != result.geometry.surfaces.len()
+        || b.half_edges.len() != b.edges.len() * 2
+    {
+        return None;
+    }
+    let mut used = BTreeSet::new();
+    let mut remap = [usize::MAX; 3];
+    let mut fresh = Vec::new();
+    for old in a.faces.values() {
+        let s = &source.geometry.surfaces[old.surface_index];
+        let face = b.faces.values().find(|new| {
+            new.orientation == old.orientation
+                && same_frame(
+                    s.as_ref(),
+                    result.geometry.surfaces[new.surface_index].as_ref(),
+                )
+                && same_ring(
+                    a,
+                    &a.loop_vertices(old.outer_loop),
+                    b,
+                    &b.loop_vertices(new.outer_loop),
+                )
+        })?;
+        if !used.insert(face.surface_index) {
+            return None;
+        }
+        if let Some(i) = finish.iter().position(|&index| index == old.surface_index) {
+            remap[i] = face.surface_index;
+        }
+        match (old.inner_loops.as_slice(), face.inner_loops.as_slice()) {
+            ([], []) => {}
+            ([prior], [left, right]) => {
+                let same = |id| same_ring(a, &a.loop_vertices(*prior), b, &b.loop_vertices(id));
+                let new = match (same(*left), same(*right)) {
+                    (true, false) => *right,
+                    (false, true) => *left,
+                    _ => return None,
+                };
+                fresh.push((s.as_any().downcast_ref::<Plane>()?, new));
+            }
+            _ => return None,
+        }
+    }
+    if remap.contains(&usize::MAX) || fresh.len() != 2 {
+        return None;
+    }
+    let tool = b
+        .faces
+        .values()
+        .find(|f| !used.contains(&f.surface_index))?;
+    if tool.orientation != Orientation::Reversed || !tool.inner_loops.is_empty() {
+        return None;
+    }
+    let cyl = result.geometry.surfaces[tool.surface_index]
+        .as_any()
+        .downcast_ref::<CylinderSurface>()?;
+    let prior = source.geometry.surfaces[finish[1]]
+        .as_any()
+        .downcast_ref::<CylinderSurface>()?;
+    let axis = *cyl.axis.as_ref();
+    if (prior.center - cyl.center).cross(axis).norm() <= cyl.radius + finished_radius(source)? {
+        return None;
+    }
+    let mut count = 0;
+    for (plane, ring) in fresh {
+        if axis.cross(*plane.normal_dir.as_ref()).norm() > 1e-10 || b.loop_len(ring) < 3 {
+            return None;
+        }
+        for id in b.loop_half_edges(ring) {
+            let h = &b.half_edges[id];
+            let p = b.vertices[h.origin].point;
+            if b.half_edges[h.twin?].loop_id != Some(tool.outer_loop)
+                || (p - plane.origin).dot(axis).abs() > 1e-8
+                || ((p - cyl.center).cross(axis).norm() - cyl.radius).abs() > 1e-8
+            {
+                return None;
+            }
+            count += 1;
+        }
+    }
+    (b.loop_len(tool.outer_loop) == count + 2).then_some((remap, tool.surface_index))
+}
+
+/// A trimmed chamfer or quarter-round lies inside a cylinder bounded by
+/// its two rail heights and the larger rail radius. The untrimmed cone or
+/// torus can intersect the drill well beyond this region. Bound the
+/// distance to the cutter axis over the full axial span, including tilt.
+pub(crate) fn finish_misses_cylinder(
+    stock: &BRepSolid,
+    patch: vcad_kernel_topo::FaceId,
+    tool: &BRepSolid,
+    side: vcad_kernel_topo::FaceId,
+) -> bool {
+    let t = &stock.topology;
+    let Some([_, wall, band]) = t.bore_finish else {
+        return false;
+    };
+    let face = &t.faces[patch];
+    if face.surface_index != band {
+        return false;
+    }
+    let Some(bore) = stock.geometry.surfaces[wall]
+        .as_any()
+        .downcast_ref::<CylinderSurface>()
+    else {
+        return false;
+    };
+    let index = tool.topology.faces[side].surface_index;
+    let Some(cyl) = tool.geometry.surfaces[index]
+        .as_any()
+        .downcast_ref::<CylinderSurface>()
+    else {
+        return false;
+    };
+    let axis = *cyl.axis.as_ref();
+    let delta = bore.center - cyl.center;
+    let n = *bore.axis.as_ref();
+    let tilt = n.cross(axis).norm();
+    let mut radius = 0.0_f64;
+    let mut height = 0.0_f64;
+    for id in t.loop_half_edges(face.outer_loop) {
+        let v = t.vertices[t.half_edges[id].origin].point - bore.center;
+        radius = radius.max(v.cross(n).norm());
+        height = height.max(v.dot(n).abs());
+    }
+    let scale = bore.center.coords().norm() + cyl.center.coords().norm() + height + radius;
+    let margin = 1e-8 + 64. * f64::EPSILON * scale;
+    delta.cross(axis).norm() > radius + cyl.radius + height * tilt + margin
 }

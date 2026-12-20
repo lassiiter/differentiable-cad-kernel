@@ -3557,7 +3557,7 @@ fn tessellate_planar_face_with_holes(
     // A moving hole can change the bridge chosen by earcut. For a
     // verified rounded box use a common sweep of the two convex loops.
     // Both loops retain their original vertex buffers.
-    if topo.rounded_bore.is_some() && inner_2d.len() == 2 {
+    if (topo.rounded_bore.is_some() || topo.bore_finish.is_some()) && inner_2d.len() == 2 {
         if let Some(mesh) = convex_ring::pair(
             &outer_2d, &inner_2d, &outer_verts, &inner_loops, reversed,
         ) {
@@ -3596,7 +3596,7 @@ fn tessellate_planar_face_with_holes(
         // a different order after a small edit. Retain each orientation
         // and every diagonal, but start at the smallest boundary index
         // before numbering the triangles and their split corners.
-        if topo.rounded_bore.is_some() && inner_2d.len() == 2 {
+        if (topo.rounded_bore.is_some() || topo.bore_finish.is_some()) && inner_2d.len() == 2 {
             let (triangles, _) = mesh.indices.as_chunks_mut::<3>();
             for tri in triangles.iter_mut() {
                 if tri[1] < tri[0] && tri[1] < tri[2] {

@@ -1770,6 +1770,11 @@ pub fn signature_with_index(brep: &BRepSolid, ci: &CanonicalIndex) -> TopologySi
             .or_else(|| patch.downcast_ref::<TorusSurface>().map(|s| s.axis));
         if let (Some(c), Some(n)) = (support, axis) {
             fnv(&mut hash, b"bore-finish");
+            // Equal radii and matching tessellation counts can hide a
+            // changed pick. Include the selected support on paired bores.
+            if !topo.additional_rounded_bores.is_empty() {
+                fnv(&mut hash, &(wall as u64).to_le_bytes());
+            }
             fnv(&mut hash, &[(n.as_ref().dot(*c.axis.as_ref()) > 0.) as u8]);
         }
     }

@@ -124,3 +124,46 @@ fn checked_blend_splices_one_closed_analytic_band() {
         }
     }
 }
+
+#[test]
+fn second_parallel_cut_keeps_the_finished_bore_sampling() {
+    use vcad_kernel::vcad_kernel_geom::SurfaceKind;
+    use vcad_kernel::vcad_kernel_tessellate::{tessellate_brep_by_face, TessellationParams};
+    let params = TessellationParams {
+        circle_segments: 48,
+        ..Default::default()
+    };
+    for rounded in [false, true] {
+        let finished = drilled(rounded)
+            .edge_blend(
+                &EdgeQuery::Near {
+                    point: Point3::new(10., 7., 10.),
+                },
+                &[BlendKey {
+                    t: 0.,
+                    section: BlendSection {
+                        size: 0.5,
+                        shape: 1.,
+                    },
+                }],
+            )
+            .unwrap();
+        let second = finished.difference(&Solid::cylinder(1.5, 12., 0).translate(15., 7., -1.));
+        let samples = |s: &Solid| {
+            let b = s.as_brep().unwrap();
+            let t = &b.topology;
+            let (_, _, mesh) = tessellate_brep_by_face(b, &params)
+                .into_iter()
+                .find(|(_, k, _)| *k == SurfaceKind::Torus)
+                .unwrap();
+            println!(
+                "rounded {rounded}, finish {:?}, extra {:?}, torus triangles {}",
+                t.bore_finish,
+                t.additional_rounded_bores,
+                mesh.indices.len() / 3
+            );
+            mesh.indices.len() / 3
+        };
+        assert_eq!(samples(&finished), samples(&second));
+    }
+}

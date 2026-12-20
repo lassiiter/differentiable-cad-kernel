@@ -2,6 +2,7 @@
 import argparse
 import math
 from collections import Counter
+from itertools import product
 from pathlib import Path
 
 import check_arc_clearance as arc
@@ -45,6 +46,19 @@ def counterbores(folder):
         errors.extend(abs(x/y-1.) for x, y in zip(row["rates"], rates, strict=True))
         require("plate_moments requires" in row["mass_error"] and "mass" not in row, s)
     require(max(errors) < .01, errors)
+    motion = []
+    for s, row in zip(pilot.cases(), read(folder, "cmotion")["rows"], strict=True):
+        require(row["spec"] == s and row["ok"] and pilot.valid(row["mesh"])
+                and plate.analytical(row["seeding"]), s)
+        for (name, step), q in zip(product((*pilot.NAMES, "mixed"), (1e-5, 5e-6)), row["probes"], strict=True):
+            require(q["ok"] and q["name"] == name and q["step"] == step, s)
+            require([e["sign"] for e in q["ends"]] == [1, -1], s)
+            require(all(e["layout"] and e["fresh"] and e["signature"] and e["replay"]
+                        and e["changed"] == 0 and max(e["position"], e["normal"]) < 1e-7
+                        for e in q["ends"]), s)
+            motion.append(max(q["errors"].values()))
+    require(max(motion) < 1e-6, motion)
+    print("counterbore pairs", len(motion), "max motion", max(motion))
     print("16 counterbore moment refusals, maximum relative mesh slope error", max(errors))
 
 

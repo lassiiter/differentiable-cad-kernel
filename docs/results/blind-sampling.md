@@ -44,7 +44,7 @@ grid does not guarantee a fixed mesh for arbitrary edits.
 
 ## Why the mesh changed
 
-The [adaptive policy](../../crates/vcad-kernel-booleans/src/pipeline/transverse.rs)
+The [adaptive policy](../../crates/solidgrad-booleans/src/pipeline/transverse.rs)
 adds samples below a projected depth of half the tool radius.
 It also moves the refined portion of each cap as the tool moves
 sideways. These decisions change the triangulated volume even
@@ -57,7 +57,7 @@ surface provenance. It subdivides the entrance half of each stock
 cap into 24 intervals per original chord, uses eight times the
 ordinary opening resolution and four times the floor resolution.
 It keeps the usual shallow-cut ratio of two rim intervals to one
-floor interval. The [strip triangulator](../../crates/vcad-kernel-tessellate/src/lib.rs)
+floor interval. The [strip triangulator](../../crates/solidgrad-tessellate/src/lib.rs)
 uses the bracket between the cap intervals as a reference for
 ordering samples, including at both tips. It still checks physical
 visibility. The operation has its own signature marker so a
@@ -120,7 +120,7 @@ exactly, including rejection of every stale plan.
 4.666588 mm, tool radius 1.488432 mm, offset −0.203207 mm
 and tilt 23.4993°. The positive lateral extremum comes within
 0.0000307 mm of a refined cap station. The larger edit crosses
-that station. The [wall partition](../../crates/vcad-kernel-booleans/src/cyl_band.rs)
+that station. The [wall partition](../../crates/solidgrad-booleans/src/cyl_band.rs)
 selects existing cap nodes just outside the opening to avoid
 T-junctions. The mesh changes from 6316 to 6318 vertices.
 Both solids remain closed and both endpoints have accurate

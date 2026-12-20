@@ -10,7 +10,7 @@ import cadquery as cq
 from OCP.BRepAdaptor import BRepAdaptor_Surface
 import torch
 
-import dcad as dc
+import solidgrad as dc
 from probe_bore_finish import probe
 from probe_bore_rims import describe, header, measure, valid, volume
 from validate_loft_motion import vectors

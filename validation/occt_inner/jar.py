@@ -8,7 +8,7 @@ import re
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -19,7 +19,7 @@ from operations import attempt, mesh_check, step_check
 
 
 def build(rounded,cut):
-    m = dcad.Model()
+    m = solidgrad.Model()
     h = m.param("height",105,bounds=(60,190))
     b = (m.sketch().rounded_rect(-45,-43,90,86,7).extrude(h-14)
          if rounded else m.cube(90,86,h-14).translate(-45,-43,0))

@@ -9,8 +9,8 @@ import subprocess
 import tempfile
 
 import cadquery as cq
-import dcad as dc
-import dcad._dcad
+import solidgrad as dc
+import solidgrad._solidgrad
 
 from probe_rounded_clearance import target
 
@@ -59,6 +59,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as folder:
         data = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                    sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                    sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                     rows=[run(offset, Path(folder)/"body.step") for offset in (-.0001, -.001)])
     args.output.write_text(json.dumps(data, indent=2, allow_nan=False)+"\n")

@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import sys
 
-import dcad
+import solidgrad
 import numpy as np
 
 from models import SCRATCH, environment, exact, serialize
@@ -20,7 +20,7 @@ EDIT = np.array([2., .2, .4, -.5, -.8, -25.])
 
 
 def program(z):
-    m = dcad.Model()
+    m = solidgrad.Model()
     h, t, b, d, shift, yaw = [m.param(k, float(v)) for k, v in zip(PARAM, z)]
     stock = m.cylinder(16., h).shell(t)
     tool = m.cube(12., 2*b, d).translate(8., -b, (h-d)/2+shift)

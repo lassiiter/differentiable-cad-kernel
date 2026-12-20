@@ -31,12 +31,12 @@ requires distinct walls, compatible axes and radial clearance above
 the new pair of rims. The retained derivative pass checks the
 ordered wall owners before propagating the tools. The frozen plan
 records wall slot, cap side and seam ordinal for replay.
-See [recognition](../../crates/vcad-kernel-booleans/src/roof.rs),
-[wall verification](../../crates/vcad-kernel-booleans/src/roof/bore.rs),
-[derivatives](../../crates/dcad-core/src/seed/roof.rs)
-and [capture](../../crates/vcad-kernel-tessellate/src/frozen.rs).
+See [recognition](../../crates/solidgrad-booleans/src/roof.rs),
+[wall verification](../../crates/solidgrad-booleans/src/roof/bore.rs),
+[derivatives](../../crates/solidgrad-core/src/seed/roof.rs)
+and [capture](../../crates/solidgrad-tessellate/src/frozen.rs).
 
-On the base, the [tessellator](../../crates/vcad-kernel-tessellate/src/opening.rs)
+On the base, the [tessellator](../../crates/solidgrad-tessellate/src/opening.rs)
 projects onto axes tied to the stock diagonal to keep the cut order
 independent of the world frame. It uses the existing
 [earcutr 0.4.3](https://docs.rs/earcutr/0.4.3/earcutr/) implementation
@@ -170,7 +170,7 @@ a historical report means preserving its measured outcomes, including
 known refusals.
 
 The original single-bore manifest comparison failed because the
-[native diagnostic](../../crates/dcad-core/examples/inspect_square_pair.rs)
+[native diagnostic](../../crates/solidgrad-core/examples/inspect_square_pair.rs)
 counted only faces with exactly two holes. It now counts faces with
 as many holes as the roof. In the [new records](three-bores/single-native.json)
 this changed the count from zero to two in all 42 single-bore

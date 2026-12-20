@@ -1,8 +1,8 @@
 //! Check synthesis when poles are fixed but an internal knot moves.
-use vcad_kernel::vcad_kernel_math::{Point2, Point3};
-use vcad_kernel::vcad_kernel_primitives::{make_cube, BRepSolid};
-use vcad_kernel_diff::{lift_surface, prepare_synthesis, synthesize_from_builds};
-use vcad_kernel_nurbs::BSplineSurface;
+use solidgrad::solidgrad_math::{Point2, Point3};
+use solidgrad::solidgrad_primitives::{make_cube, BRepSolid};
+use solidgrad_diff::{lift_surface, prepare_synthesis, synthesize_from_builds};
+use solidgrad_nurbs::BSplineSurface;
 
 fn part(knot: f64, lift: f64) -> BRepSolid {
     let mut b = make_cube(12., 10., 8.);

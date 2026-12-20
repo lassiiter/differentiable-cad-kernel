@@ -6,7 +6,7 @@ from pathlib import Path
 import cadquery as cq
 import numpy as np
 import torch
-import dcad
+import solidgrad
 from OCP.BRepGProp import BRepGProp
 from OCP.GProp import GProp_GProps
 
@@ -71,7 +71,7 @@ def probe(line):
     _, r, o = laws(angle, t, k, 0.)
     # Differentiate each local vertex coordinate independently with Torch.
     x = torch.tensor(POINTS@r.T, dtype=torch.float64, requires_grad=True)
-    y = dcad.mass_properties(x, torch.tensor(FACES))["volume"]
+    y = solidgrad.mass_properties(x, torch.tensor(FACES))["volume"]
     g = torch.autograd.grad(y, x)[0].numpy().ravel()
     checks = errors(p, ref)
     checks.update({"d_"+name:v for name,v in errors(dp, rate).items()})
@@ -83,7 +83,7 @@ def probe(line):
 
 
 def native(angle, t):
-    m = dcad.Model()
+    m = solidgrad.Model()
     body = m.cube(4.,3.,2.).rotate(0.,0.,angle).translate(t,-2*t,3*t)
     h = m.compile(body).capture([])
     v, mass, com, tensor = h.mass_properties(RHO)

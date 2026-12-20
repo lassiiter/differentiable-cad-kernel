@@ -6,12 +6,12 @@ import numpy as np
 import pytest
 import torch
 
-import dcad
-from dcad.expr import cos, sin
+import solidgrad
+from solidgrad.expr import cos, sin
 
 
 def tilted_frustum(base, rim, height, sweep, origin, yaw, initial_tilt):
-    model = dcad.Model()
+    model = solidgrad.Model()
     tilt = model.param("tilt", initial_tilt)
     axis = (0.0, -sin(tilt), cos(tilt))
     radial = (math.cos(yaw), math.sin(yaw) * cos(tilt), math.sin(yaw) * sin(tilt))

@@ -1,10 +1,10 @@
 //! Structural and geometric checks on native imports of round-trip fixtures.
 use serde_json::{json, Value};
 use std::{collections::BTreeMap, env, fs, path::Path};
-use vcad_kernel_step::{
+use solidgrad_step::{
     closed_shell_edge_use, read_step_from_buffer_with_report, write_step_to_buffer,
 };
-use vcad_kernel_tessellate::{
+use solidgrad_tessellate::{
     frozen::{capture_plan, evaluate_plan},
     TessellationParams,
 };
@@ -45,7 +45,7 @@ fn inspect(data: &[u8], path: Option<&Path>) -> Result<Value, String> {
             })
             .collect::<Vec<_>>();
         out["corners"] = json!(points);
-        let asm = vcad_kernel_step::read_step_assembly_from_buffer(data).unwrap();
+        let asm = solidgrad_step::read_step_assembly_from_buffer(data).unwrap();
         out["direct"] = json!(asm
             .instances
             .iter()

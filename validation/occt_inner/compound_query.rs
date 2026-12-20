@@ -1,8 +1,8 @@
 //! Query freshly read compound-rotation STEP controls in world coordinates.
 use serde_json::{json, Value};
 use std::{env, fs, path::Path};
-use vcad_kernel_step::read_step_from_buffer;
-use vcad_kernel_tessellate::{
+use solidgrad_step::read_step_from_buffer;
+use solidgrad_tessellate::{
     frozen::{capture_plan, evaluate_plan},
     FrozenQuery, TessellationParams,
 };

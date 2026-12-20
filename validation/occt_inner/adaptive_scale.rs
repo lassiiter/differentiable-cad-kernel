@@ -1,14 +1,14 @@
 //! Dilation at unit scale with fresh captures on both sides.
-use vcad_kernel::vcad_kernel_geom::{
+use solidgrad::solidgrad_geom::{
     ConeSurface, CylinderSurface, Plane, SphereSurface, TorusSurface,
 };
-use vcad_kernel::vcad_kernel_math::Point3;
-use vcad_kernel::vcad_kernel_primitives::*;
-use vcad_kernel::vcad_kernel_tessellate::{
+use solidgrad::solidgrad_math::Point3;
+use solidgrad::solidgrad_primitives::*;
+use solidgrad::solidgrad_tessellate::{
     frozen::{capture_plan, evaluate_plan},
     TessellationParams,
 };
-use vcad_kernel_diff::{
+use solidgrad_diff::{
     evaluate_with_second_derivative, volume_with_second_derivative, SecondOrderSeeding, SurfaceSeed,
 };
 

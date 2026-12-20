@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 import torch
 
-import dcad as dc
+import solidgrad as dc
 
 
 def box():
@@ -33,7 +33,7 @@ def test_layout_check_does_not_allow_stale_reuse():
     assert not base.same_mesh_layout(box().capture([4.]))
     for settings in (dict(circle_segments=48), dict(height_segments=4)):
         assert not base.same_mesh_layout(p.capture([4.], **settings))
-    with pytest.raises(dc.DcadError, match="theta differs"):
+    with pytest.raises(dc.SolidGradError, match="theta differs"):
         p.forward(torch.tensor([4.1], dtype=torch.float64), pre_captured=base)
 
 

@@ -8,7 +8,7 @@ import tempfile
 import cadquery as cq
 import torch
 
-import dcad as dc
+import solidgrad as dc
 from probe_bore_orders import cases, expected, header, measure, model, profile, valid, volume
 
 GAPS = (-.1, -1e-6, 0., 5e-10, 5e-9, 1e-7, 1e-5, .001, .01)
@@ -25,7 +25,7 @@ def run(row, path):
         p.export_step(t, path)
         step = cq.importers.importStep(str(path)).val()
         row["step"] = profile(step, spec, row["target"]) if "target" in row else {"valid": step.isValid()}
-    except dc.DcadError as exc:
+    except dc.SolidGradError as exc:
         row["step"] = dict(refusal=str(exc)[:400])
     except Exception as exc:
         row["step"] = dict(error=repr(exc)[:400])
@@ -36,7 +36,7 @@ def run(row, path):
         row.update(mesh=mesh, valid=valid(mesh), seeding=meta.handle.analytical_seeding_stats())
         grad, = torch.autograd.grad(volume(v, f), t)
         row["rates"] = grad.tolist()
-    except dc.DcadError as exc:
+    except dc.SolidGradError as exc:
         row["refusal"] = str(exc)[:400]
 
 

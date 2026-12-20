@@ -11,7 +11,7 @@ The [test](../../../../validation/occt_inner/crossing_field.py) checks all 27,63
 | [Before](crossing_field76.json) | 108 / 108 | 0.262744 | 0.262744 | 2.628e−5 |
 | [After](crossing_field77.json) | 0 / 0 | 2.001e−9 | 2.053e−9 | 2.729e−13 |
 
-The [Rust regression](../../../../crates/vcad-kernel-diff/tests/trimmed_rim.rs) independently differentiates the cosine law for the moving intersection on the outer 90° through cut. It checks the cutter samples' first and second derivatives within 1e−9 and contracts a position gradient against the radius seed. The second position difference is sensitive to rounding. The initial 0.0002 mm step missed a 1e−5 acceleration limit. The [step sweep](trim_summary77.json) records the following maxima for four samples with acceleration norm above 0.01. Both wider steps are regression tests with the original limit. The analytic check avoids dividing small position differences by the step squared.
+The [Rust regression](../../../../crates/solidgrad-diff/tests/trimmed_rim.rs) independently differentiates the cosine law for the moving intersection on the outer 90° through cut. It checks the cutter samples' first and second derivatives within 1e−9 and contracts a position gradient against the radius seed. The second position difference is sensitive to rounding. The initial 0.0002 mm step missed a 1e−5 acceleration limit. The [step sweep](trim_summary77.json) records the following maxima for four samples with acceleration norm above 0.01. Both wider steps are regression tests with the original limit. The analytic check avoids dividing small position differences by the step squared.
 
 | Step (mm) | Fresh acceleration error (1/mm) | Replay acceleration error (1/mm) |
 |---:|---:|---:|

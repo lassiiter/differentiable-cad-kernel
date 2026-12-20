@@ -2,9 +2,9 @@
 
 [Round 258](stretch258.md) passed integral checks on axially stretched solids while losing the yaw derivative of the sampled mesh. Round 260 restores axial spin on a single cylinder or cone closed only by disks. A shared rim vertex fixes the meridian independently of the support's reference direction. A full revolution can encode its cap and wall with separate circular half-edges. Recognizing their common seam gives both cap centers the same motion as the corresponding primitive.
 
-[The rejected trial](meridian259.md) imposed the new convention on raw B-reps, breaking two existing rotation tests. The [opt-in method](../../../../crates/vcad-kernel/src/lib.rs) now leaves the low-level default intact and is enabled on program-built cylinders, cones and revolutions. Topology edits that insert half-edges or inner loops invalidate the marker. Both the axial-rotation convention and the complete rim checks are required.
+[The rejected trial](meridian259.md) imposed the new convention on raw B-reps, breaking two existing rotation tests. The [opt-in method](../../../../crates/solidgrad/src/lib.rs) now leaves the low-level default intact and is enabled on program-built cylinders, cones and revolutions. Topology edits that insert half-edges or inner loops invalidate the marker. Both the axial-rotation convention and the complete rim checks are required.
 
-The [Rust tests](../../../../crates/dcad-core/src/lib.rs) compare replay and forward velocities with the exact rigid motion at every mesh vertex. A second test synthesizes the rotation rate from perturbed solids and checks centripetal acceleration.
+The [Rust tests](../../../../crates/solidgrad-core/src/lib.rs) compare replay and forward velocities with the exact rigid motion at every mesh vertex. A second test synthesizes the rotation rate from perturbed solids and checks centripetal acceleration.
 
 ## Local checks
 

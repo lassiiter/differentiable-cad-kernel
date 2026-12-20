@@ -1,7 +1,7 @@
 //! Additional solids with rotated axes, varied aspect ratios and shifted origins.
-use vcad_kernel::vcad_kernel_math::{Point3, Transform};
-use vcad_kernel::vcad_kernel_primitives::*;
-use vcad_kernel::vcad_kernel_tessellate::{
+use solidgrad::solidgrad_math::{Point3, Transform};
+use solidgrad::solidgrad_primitives::*;
+use solidgrad::solidgrad_tessellate::{
     frozen::{capture_plan, evaluate_plan},
     tessellate_brep_with, TessellationParams,
 };

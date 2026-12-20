@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -22,7 +22,7 @@ CENTERS = ORIGINAL+CHORD*(np.sum(((POINTS+ENDS)/2-ORIGINAL)*CHORD, axis=1)
 
 
 def program(centers, blend):
-    m = dcad.Model()
+    m = solidgrad.Model()
     h = m.param("height", 18.)
     sk = m.sketch().move_to(*POINTS[0])
     for b, c in zip(ENDS, centers):

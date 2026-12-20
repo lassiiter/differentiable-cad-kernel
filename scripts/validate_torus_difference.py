@@ -16,7 +16,7 @@ import numpy as np
 from OCP.Bnd import Bnd_Box
 from OCP.BRepBndLib import BRepBndLib
 
-import dcad._dcad
+import solidgrad._solidgrad
 import validate_axial_gradients as gradients
 import validate_axial_torus as sections
 
@@ -42,7 +42,7 @@ def operands(x, above, occt=False):
         def pose(s):
             return s.rotate((0, 0, 0), (1, 0, 0), ax).rotate((0, 0, 0), (0, 1, 0), ay)
     else:
-        m = dcad.Model()
+        m = solidgrad.Model()
         R, r, h, ax, ay = [m.param(name, v) for name, v in zip(("R", "r", "h", "ax", "ay"), x)]
         ring = m.torus(R, r)
         cube = m.cube(size, size, size)
@@ -124,7 +124,7 @@ def main():
     args = parser.parse_args()
     rows = []
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   versions={k: importlib.metadata.version(k) for k in ("cadquery", "cadquery-ocp", "torch")},
                   held_out=args.held_out, rows=rows)
     with tempfile.TemporaryDirectory(dir=args.output.parent) as tmp:

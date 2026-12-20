@@ -11,8 +11,8 @@ import tempfile
 import cadquery as cq
 import numpy as np
 
-import dcad as dc
-import dcad._dcad
+import solidgrad as dc
+import solidgrad._solidgrad
 from probe_chamfer_limits import cases
 from probe_selective_fillets import selection
 from validate_all_chamfers import cost
@@ -175,7 +175,7 @@ def evaluate(r, mode, path):
 def run(args):
     meta = dict(mode=args.mode, seed=SEED if args.reserved else None, cadquery=cq.__version__,
                 revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest())
+                sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest())
     rows = []
     if args.output.exists():
         prev = json.loads(args.output.read_bytes())

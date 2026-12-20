@@ -1,6 +1,6 @@
 # Moving revolutions and shallow cones
 
-[Commands](turn_commands264.json) · [Regression summary](turn_checks264.json) · [Seed implementation and tests](../../../../crates/dcad-core/src/seed/revolve.rs)
+[Commands](turn_commands264.json) · [Regression summary](turn_checks264.json) · [Seed implementation and tests](../../../../crates/solidgrad-core/src/seed/revolve.rs)
 
 The [ten programs](../../../../validation/occt_inner/turn_rates.py) use a base radius of 8 mm, height 18 mm, five rim radii from 3 to 11 mm, a tilted axis, a rotating sketch and a translated origin. Each has a full turn and a 227.5° version. The partial sweep adds a seventh parameter. At 64 angular and two height segments, compare every node velocity to rigid motion and radial or axial interpolation. Also compare three normalized random position pullbacks (seed 37091). Both errors must be below 1e−6. Exceptions count as failures.
 

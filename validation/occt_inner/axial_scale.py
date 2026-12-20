@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -21,7 +21,7 @@ ORIGIN = (0., 0., 0.)
 
 
 def program(kind, axis, initial):
-    m = dcad.Model()
+    m = solidgrad.Model()
     r, h, s, t, u, yaw = [m.param(k, v) for k, v in zip(NAMES, initial)]
     if kind == "cylinder":
         part = m.cylinder(r, h)
@@ -90,7 +90,7 @@ def gradients(p, x, ref):
 def controls():
     tests = []
     for label in ["ellipse", "tilted", "skew_cone", "sphere", "torus", "crossed"]:
-        m = dcad.Model()
+        m = solidgrad.Model()
         a = m.param("axial", 1.7)
         part = m.cylinder(4., 10.)
         factors = (1., 1., a)

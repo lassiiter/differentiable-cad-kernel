@@ -8,7 +8,7 @@ import subprocess
 
 import numpy as np
 
-import dcad._dcad
+import solidgrad._solidgrad
 from probe_bore_arrays import model
 
 
@@ -63,7 +63,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     raw = args.source.read_bytes()
     result = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   source_sha256=hashlib.sha256(raw).hexdigest(), rows=[])
     for row in json.loads(raw)["rows"]:
         if not row["ok"]:

@@ -9,7 +9,7 @@ need the stronger layout checks.
 
 ## From a single exchange to a sequence
 
-The [base triangulator](../../crates/vcad-kernel-tessellate/src/opening/base.rs)
+The [base triangulator](../../crates/solidgrad-tessellate/src/opening/base.rs)
 retains the circular boundary stations. Its previous rounding
 guard compares the triangle's smallest altitude with four f32
 epsilons times the stock diagonal. A change just across that

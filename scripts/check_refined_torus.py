@@ -8,7 +8,7 @@ import sys
 
 import numpy as np
 
-import dcad._dcad
+import solidgrad._solidgrad
 from validate_axial_gradients import check_program
 from validate_torus_difference import operands
 
@@ -46,7 +46,7 @@ def analytic(p, x, above):
 def run(output):
     rows = []
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=rows)
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(), rows=rows)
     for gap in (0.1, 0.01, 0.001):
         for above in (False, True):
             x = (5., 2., gap-2., 35., -25.)

@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -26,7 +26,7 @@ def parameters(d):
 
 
 def program(seed):
-    m = dcad.Model()
+    m = solidgrad.Model()
     d = {k: m.param(k, float(v), bounds=(.5*v, 1.55*v)) for k, v in seed.items()}
     w, depth, h, u, drop, pitch, a, b, rise = parameters(d)
     r = (u*u+drop*drop)/(2*u)

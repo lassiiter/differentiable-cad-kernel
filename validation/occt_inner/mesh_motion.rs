@@ -1,18 +1,18 @@
 //! Check node motions of imported solids under independently known affine edits.
-use vcad_kernel::vcad_kernel_tessellate::{
+use solidgrad::solidgrad_tessellate::{
     frozen::{capture_plan, evaluate_plan, mesh_volume},
     TessellationParams,
 };
-use vcad_kernel::{
-    vcad_kernel_math::{Point3, Vec3},
-    vcad_kernel_step::read_step_with_report,
+use solidgrad::{
+    solidgrad_math::{Point3, Vec3},
+    solidgrad_step::read_step_with_report,
     Solid,
 };
-use vcad_kernel_diff::{
+use solidgrad_diff::{
     evaluate_with_pullback, evaluate_with_second_derivative, evaluate_with_sensitivity,
     volume_with_second_derivative, ParamSeeding, SecondOrderSeeding, SurfaceSeed,
 };
-use vcad_kernel_nurbs::{BSplineSurface, NurbsSurface};
+use solidgrad_nurbs::{BSplineSurface, NurbsSurface};
 
 fn main() {
     let mut args = std::env::args().skip(1);

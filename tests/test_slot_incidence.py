@@ -1,7 +1,7 @@
 """An arc sample near a tangent straight side must stay on the arc."""
 import math
 
-import dcad as dc
+import solidgrad as dc
 import pytest
 import torch
 

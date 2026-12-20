@@ -4,7 +4,7 @@ import math
 import pytest
 import torch
 
-import dcad as dc
+import solidgrad as dc
 
 
 def program(gap, reverse, *, swap=False, angle=-21., scale=1., shift=0., operation="overlap"):

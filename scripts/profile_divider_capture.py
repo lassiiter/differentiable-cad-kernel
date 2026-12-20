@@ -12,7 +12,7 @@ import sys
 
 
 def worker(stage, segments, staggered):
-    import dcad._dcad
+    import solidgrad._solidgrad
     from profile_loft_motion import measure
     from validate_divider import cases
     from validate_three_bores import model
@@ -40,7 +40,7 @@ def worker(stage, segments, staggered):
             "replay": lambda h=h, u=edited: h.evaluate_frozen_f64_bytes(u),
             "normals": lambda h=h, u=edited: h.evaluate_frozen_normals_f64_bytes(u),
         }[stage])
-    print(json.dumps(dict(sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+    print(json.dumps(dict(sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                           inputs=inputs)), flush=True)
     for line in sys.stdin:
         fn = programs[int(line)]

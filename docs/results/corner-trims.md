@@ -14,7 +14,7 @@ the bore crosses the [chord of the actual corner](#physical-corner-clearance).
    the vertical round outside the quarter that belongs to the plate.
    The imported volume was correct but there were seven cylindrical
    faces instead of five. Continuous moments and finishing then failed.
-   The [separation test](../../crates/vcad-kernel-booleans/src/bbox.rs)
+   The [separation test](../../crates/solidgrad-booleans/src/bbox.rs)
    projects the bounded strip and finite tool onto the direction
    between the parallel axes. It includes arc endpoints, angular
    extrema and axial drift. Unknown angular ranges use the full
@@ -26,7 +26,7 @@ the bore crosses the [chord of the actual corner](#physical-corner-clearance).
    and [first candidate](corner-trims/contact1.json.gz) both returned
    12 open meshes in 18 approaches to the physical wall. STEP refused
    the unsewn edges. In exact Difference with a simple cylindrical
-   cutter against tagged rounded or drilled stock, the [second candidate](../../crates/vcad-kernel-booleans/src/api.rs)
+   cutter against tagged rounded or drilled stock, the [second candidate](../../crates/solidgrad-booleans/src/api.rs)
    checks for reciprocal twins and opposite endpoints. All 12 now
    [fail before capture or export](corner-trims/contact2.json.gz).
    This adds a Rust `ValidityError::OpenBoundary` variant. Callers
@@ -103,7 +103,7 @@ At −0.001 mm, OCCT reports one valid imported solid with the expected
 face counts but volume 1,322.766 instead of 1,331.327 mm³. The
 capture is open and the moments API refuses it. The same three
 errors occur on the baseline. Inspect the polygon containment test
-in [split.rs](../../crates/vcad-kernel-booleans/src/split.rs) and
+in [split.rs](../../crates/solidgrad-booleans/src/split.rs) and
 the sampling of shared cap and wall arcs. The [next protocol](../kernel-targets.md#a-drill-inside-the-arc-and-across-its-chord)
 requires the intended material, placement and gradient on both sides
 of this artificial boundary.

@@ -40,7 +40,7 @@ independent checks.
 
 Keep the analytic surfaces, Boolean intersection vertices and STEP
 data unchanged. In differentiable capture, [identify the cylindrical
-rails](../../crates/vcad-kernel-tessellate/src/paired_chords.rs) that
+rails](../../crates/solidgrad-tessellate/src/paired_chords.rs) that
 terminate on the stock. Apply the rule to multi-interval rails on
 split arc openings. A shared pair of cap stations and their twins
 must agree even when traversed in reverse.
@@ -68,7 +68,7 @@ shifted every midpoint in the positive axis direction with narrower
 bins and a smaller margin. On the historical motion study 42 of
 3,660 edits refused replay, two more than before. Moving midpoints
 toward the stock end and revising the bins recovered the two edits.
-[Frozen replay](../../crates/vcad-kernel-tessellate/src/frozen.rs)
+[Frozen replay](../../crates/solidgrad-tessellate/src/frozen.rs)
 uses the captured count and the same midpoint function for position,
 dual evaluation and the adjoint. A bin change requires recapture,
 even if the underlying solid topology is unchanged. There is no

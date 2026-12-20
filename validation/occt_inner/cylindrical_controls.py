@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -15,7 +15,7 @@ from operations import attempt
 
 def check(label):
     r, h = 6., 11.
-    m = dcad.Model()
+    m = solidgrad.Model()
     x = m.param("h", h)
     s = m.cylinder(r, x)
     ref = None

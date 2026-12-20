@@ -7,7 +7,7 @@ import random
 import tempfile
 
 import cadquery as cq
-import dcad as dc
+import solidgrad as dc
 import numpy as np
 import torch
 

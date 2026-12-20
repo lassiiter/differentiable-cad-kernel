@@ -5,7 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 
-import dcad._dcad
+import solidgrad._solidgrad
 from validate_box_fillets import cost, inputs, model
 
 
@@ -22,7 +22,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
     path = parser.parse_args().output
-    data = dict(sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+    data = dict(sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                 rows=list(repeat()))
     path.write_text(json.dumps(data, allow_nan=False, separators=(",", ":"))+"\n")
     raise SystemExit(int(not all(r["ok"] for r in data["rows"])))

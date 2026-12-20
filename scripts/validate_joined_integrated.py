@@ -17,7 +17,7 @@ from OCP.BRepGProp import BRepGProp
 from OCP.GProp import GProp_GProps
 import torch
 
-from dcad import _dcad
+from solidgrad import _solidgrad
 from check_bore_study import require
 from joined_fields import mesh, motion
 from validate_bore_web import SCOPES
@@ -128,13 +128,13 @@ def evaluate(case, path):
 
 
 def header(held):
-    require(hasattr(_dcad, "capture_joined"), "requires joined-bore-study")
+    require(hasattr(_solidgrad, "capture_joined"), "requires joined-bore-study")
     subprocess.run(["git", "diff", "--quiet", "HEAD", "--", "scripts", "crates", "python"], check=True)
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     scripts = Path(__file__).parent
     files = ("validate_joined_integrated.py", "joined_fields.py", "validate_joined_solver.py")
     return dict(revision=revision, reserved=held, torch=torch.__version__, cadquery=cq.__version__,
-                numpy=np.__version__, extension=sha256(Path(_dcad.__file__).read_bytes()).hexdigest(),
+                numpy=np.__version__, extension=sha256(Path(_solidgrad.__file__).read_bytes()).hexdigest(),
                 sources={f: sha256((scripts/f).read_bytes()).hexdigest() for f in files})
 
 

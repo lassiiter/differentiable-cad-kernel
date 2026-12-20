@@ -10,8 +10,8 @@ import subprocess
 
 import torch
 
-import dcad as dc
-import dcad._dcad
+import solidgrad as dc
+import solidgrad._solidgrad
 from profile_bicubic_block import profile
 from validate_opening_replay import measure, valid
 from validate_polygon_extrusion import cases, model, SEED, CONFIRMATION
@@ -84,7 +84,7 @@ if __name__ == "__main__":
     seed = {"reserved": SEED, "confirmation": CONFIRMATION}.get(args.mode)
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   mode=args.mode, seed=seed,
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=[])
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(), rows=[])
     if args.mode != "cost":
         report["binary"] = hashlib.sha256(args.binary.read_bytes()).hexdigest()
     extra = args.mode == "extra"

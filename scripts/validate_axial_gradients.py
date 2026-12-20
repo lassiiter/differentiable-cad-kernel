@@ -10,7 +10,7 @@ import subprocess
 import numpy as np
 import torch
 
-import dcad._dcad
+import solidgrad._solidgrad
 from validate_axial_torus import cases, model
 
 
@@ -103,7 +103,7 @@ def main():
     args = parser.parse_args()
     rows = []
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   held_out=args.held_out, rows=rows)
     for x in cases(args.held_out):
         for reverse in (False, True):

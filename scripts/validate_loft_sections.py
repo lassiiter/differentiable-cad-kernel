@@ -11,8 +11,8 @@ import tempfile
 import cadquery as cq
 import torch
 
-import dcad as dc
-import dcad._dcad
+import solidgrad as dc
+import solidgrad._solidgrad
 
 
 def check(folder, label, order, scale):
@@ -39,7 +39,7 @@ def check(folder, label, order, scale):
         row["mesh_mm3"] = mesh.item()
         try:
             row["dh"] = torch.autograd.grad(mesh, t)[0].item()
-        except dc.DcadError as exc:
+        except dc.SolidGradError as exc:
             row["derivative_error"] = str(exc)
     except dc.CadBuildError as exc:
         row["build_error"] = str(exc)
@@ -67,7 +67,7 @@ def main():
     args = parser.parse_args()
     rows = []
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   occt=importlib.metadata.version("cadquery-ocp"), rows=rows)
     with tempfile.TemporaryDirectory(dir=args.output.parent) as tmp:
         for scale in (.25, 1., 10.):

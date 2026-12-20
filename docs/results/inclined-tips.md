@@ -11,13 +11,13 @@ appeared when the opening moved past a stock sample.
 
 Each cap and the adjacent wall must use exactly the same
 boundary vertices. Otherwise a triangle can end in the middle
-of its neighbour's edge. The [wall splitter](../../crates/vcad-kernel-booleans/src/cyl_band.rs)
+of its neighbour's edge. The [wall splitter](../../crates/solidgrad-booleans/src/cyl_band.rs)
 selects the nearest cap samples outside the opening, with a
 small setback. On an inclined cut the opening can cross one
 of those samples in a single optimizer step. The underlying
 solid can stay regular throughout.
 
-The [compiler](../../crates/dcad-core/src/program.rs) computes
+The [compiler](../../crates/solidgrad-core/src/program.rs) computes
 a reference once from transformed cylinders. This uses the
 parameters saved in the Python program's `reference` field.
 Compilation walks just the two cylinder subtrees. It skips
@@ -30,7 +30,7 @@ Let `R` be the stock radius, `o` the signed lateral offset divided
 by `R` and `r` the cutter radius divided by `R`. In this study
 the refined stock pitch `p` is `2π/(24n)`, where `n` is the base
 stock circle count at 0.001 mm sag and at least 48 segments.
-The [ordering guide](../../crates/vcad-kernel-geom/src/transverse.rs)
+The [ordering guide](../../crates/solidgrad-geom/src/transverse.rs)
 uses `m = p/32`. With unchanged angular frame and
 `|o − o₀| + |r − r₀| ≤ m`, the initial interval
 `[o₀ − r₀ − m, o₀ + r₀ + m]` contains both current extrema.
@@ -123,7 +123,7 @@ to associate lower-dimensional shapes with their parent shapes.
 Here the correspondence has to survive rebuilding the whole
 program, so the identity used by the frozen plan matters.
 
-The [signature](../../crates/vcad-kernel-tessellate/src/frozen.rs)
+The [signature](../../crates/solidgrad-tessellate/src/frozen.rs)
 now includes the canonical vertex slots used more than once by
 the stock panels of a fixed blind cut. That detects the moved
 junctions without hashing floating-point positions. The

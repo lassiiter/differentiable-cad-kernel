@@ -16,7 +16,7 @@ points along the trim. In this case the existing completion in
 For a stationary stock it gives the minimum-norm solution, even
 though the sampled points have a different motion.
 
-The [intersection routine](../../crates/vcad-kernel-booleans/src/ssi.rs)
+The [intersection routine](../../crates/solidgrad-booleans/src/ssi.rs)
 places samples around the drill relative to the stock axis. The
 optional extra sample at the tool's own seam follows the tool frame.
 On a radius edit at fixed angle in the local X-directed frame,
@@ -28,7 +28,7 @@ dx/dr = -y sin(t) / x
 d²x/dr² = -((dx/dr)² + (dy/dr)²) / x
 ```
 
-The [Boolean pipeline](../../crates/vcad-kernel-booleans/src/pipeline/transverse.rs)
+The [Boolean pipeline](../../crates/solidgrad-booleans/src/pipeline/transverse.rs)
 keeps this convention only for a difference of simple cylinders
 with the drill strictly inside the stock's cap and lateral limits
 and extending beyond both sides. Each of the two closed sample
@@ -38,15 +38,15 @@ also present on the stock. Splitting a contour clears this tag.
 STEP import, skew or blind holes and longer Boolean histories do
 not inherit a general fixed-angle guarantee.
 
-The [row assembly](../../crates/vcad-kernel-diff/src/seam.rs)
+The [row assembly](../../crates/solidgrad-diff/src/seam.rs)
 uses the drill's circumferential tangent for the third constraint.
 The right hand side includes motion of the drill axis at that axial
 station plus radius times the angular speed about the drill axis.
 The stock supplies this angular speed for regular stations and
-the drill supplies it at its seam. The [dcad seeding path](../../crates/dcad-core/src/seed.rs)
+the drill supplies it at its seam. The [dcad seeding path](../../crates/solidgrad-core/src/seed.rs)
 retains the drill's axial spin here. This reuses the same moving
 meridian rule for forward velocity, reverse accumulation and
-acceleration. [Rust tests](../../crates/vcad-kernel-diff/tests/transverse_drill.rs)
+acceleration. [Rust tests](../../crates/solidgrad-diff/tests/transverse_drill.rs)
 check both signs and the second radius derivative on three cuts.
 [Python tests](../../tests/test_cross_motion.py) check that pure
 tool spin moves exactly two additional vertices and that a mixed
@@ -104,7 +104,7 @@ stock radius, rigid rotation, translation and mixed directions.
 In 104 of 256 signed edits the layout changed. Equivalent fan
 origins on a circular cap were ranked by floating-point chord
 geometry. Switching the origin renumbered cap vertices referenced
-by the cylinder mesh. The [tessellator](../../crates/vcad-kernel-tessellate/src/lib.rs)
+by the cylinder mesh. The [tessellator](../../crates/solidgrad-tessellate/src/lib.rs)
 now uses the first loop vertex on these intact convex caps, retaining
 the existing area and orientation checks. This only affects the
 tagged construction. The exploratory JSON names the parent revision

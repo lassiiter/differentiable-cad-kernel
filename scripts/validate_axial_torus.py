@@ -17,8 +17,8 @@ import cadquery as cq
 import numpy as np
 import torch
 
-import dcad
-import dcad._dcad
+import solidgrad
+import solidgrad._solidgrad
 
 
 def cases(held_out):
@@ -35,7 +35,7 @@ def cases(held_out):
 
 
 def model(x, reverse):
-    m = dcad.Model()
+    m = solidgrad.Model()
     R, r, h, ax, ay = [m.param(name, v) for name, v in zip(["major", "tube", "offset", "ax", "ay"], x)]
     size = 6*(x[0]+x[1])
 
@@ -70,7 +70,7 @@ def check_program(p, x, reverse, folder, analytic):
         start = time.perf_counter()
         try:
             v, f, _ = p.forward(theta, circle_segments=64, mesh_dtype=torch.float64)
-        except dcad.CadBuildError as exc:
+        except solidgrad.CadBuildError as exc:
             row["error"] = str(exc)[:180]
         times.append(1000*(time.perf_counter()-start))
     row["forward_ms"] = statistics.median(times[1:])
@@ -115,7 +115,7 @@ def main():
     args = parser.parse_args()
     rows = []
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   held_out=args.held_out, rows=rows)
     with tempfile.TemporaryDirectory(dir=args.output.parent) as tmp:
         for x in cases(args.held_out):

@@ -70,12 +70,12 @@ A point sliding on a cylinder has zero normal velocity on
 that surface. The normal of a long triangle incident to
 that point can point slightly away from the cylinder normal.
 That discrepancy matters when the continuous volume rate
-is small. The [new construction](../../crates/vcad-kernel-tessellate/src/lib.rs)
+is small. The [new construction](../../crates/solidgrad-tessellate/src/lib.rs)
 bisects interior edges from the cap rail to the opening on
 the shallow stock strips. It projects each chord midpoint
 radially onto the stock. Equivalently, the new point has
 the mean axial height and the midpoint of the shorter
-angular interval. It uses the same [helical interpolation](../../crates/vcad-kernel-tessellate/src/frozen.rs)
+angular interval. It uses the same [helical interpolation](../../crates/solidgrad-tessellate/src/frozen.rs)
 as the [graded thin wall](cross-diagonals.md). The plan
 differentiates both endpoints in forward and reverse modes.
 
@@ -84,7 +84,7 @@ and last edges and the two boundary rails remain intact.
 When the winding test requires the visibility fallback
 near a stock end, discard the proposed interior samples
 and recipes before triangulating from the original rails.
-The [sewn result](../../crates/vcad-kernel-booleans/src/pipeline.rs)
+The [sewn result](../../crates/solidgrad-booleans/src/pipeline.rs)
 records whether the shallow opening grid was used.
 Topology edits that clear the verified cylinder pair also
 clear this marker. Through cuts and ordinary blind holes
@@ -276,8 +276,8 @@ It leaves full motion, trim identity and edited export open.
 
 The parallel failures reported `WatertightnessSwap` at the
 second Boolean on both routes. The kernel also logged
-unapplied [cylindrical splits](../../crates/vcad-kernel-booleans/src/split.rs).
-The [simple drill dispatcher](../../crates/vcad-kernel-booleans/src/pipeline/transverse.rs)
+unapplied [cylindrical splits](../../crates/solidgrad-booleans/src/split.rs).
+The [simple drill dispatcher](../../crates/solidgrad-booleans/src/pipeline/transverse.rs)
 expects an intact cylinder. After the first cut, the second
 opening can span the same range of longitudes and encounter
 the first wall partition even though the two cutters never

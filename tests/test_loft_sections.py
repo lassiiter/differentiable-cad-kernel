@@ -5,7 +5,7 @@ import math
 import pytest
 import torch
 
-import dcad as dc
+import solidgrad as dc
 
 
 @pytest.mark.parametrize("axis", [1., -1.])
@@ -32,7 +32,7 @@ def test_edit_to_collapsed_loft_is_rejected_on_rebuild_and_replay(axis, tmp_path
         p.forward(t.new_tensor(pinched), expected_signature=meta.signature, circle_segments=32)
     with pytest.raises(dc.CadBuildError, match="section collapses"):
         p.export_step(pinched, tmp_path / "pinched.step")
-    with pytest.raises(dc.DcadError, match="section collapses"):
+    with pytest.raises(dc.SolidGradError, match="section collapses"):
         meta.handle.evaluate_frozen_f64_bytes(pinched)
 
 

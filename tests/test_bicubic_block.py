@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 import torch
 
-import dcad as dc
+import solidgrad as dc
 
 
 def test_flat_roof_keeps_its_spline_through_edits():
@@ -43,7 +43,7 @@ def test_block_rejects_invalid_control_heights_during_replay_and_export(tmp_path
             p.capture(invalid)
         with pytest.raises(dc.CadBuildError, match="positive control height"):
             p.export_step(invalid, tmp_path / "invalid.step")
-        with pytest.raises(dc.DcadError, match="positive control height"):
+        with pytest.raises(dc.SolidGradError, match="positive control height"):
             handle.evaluate_frozen_f64_bytes(invalid)
     assert not (tmp_path / "invalid.step").exists()
 
@@ -63,7 +63,7 @@ def test_offset_count_and_ownership():
     with pytest.raises(ValueError, match="four interior offsets"):
         m.bicubic_block(2, 3, 4, [0., 0., 0.])
     foreign = dc.Model().param("lift", 1.)
-    with pytest.raises(ValueError, match="different dcad.Model"):
+    with pytest.raises(ValueError, match="different solidgrad.Model"):
         m.bicubic_block(2, 3, 4, [foreign, 0., 0., 0.])
 
 

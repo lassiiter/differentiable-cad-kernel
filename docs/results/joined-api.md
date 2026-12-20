@@ -3,7 +3,7 @@
 Round 60 exposes the [tested joined kernel](joined-reserved.md)
 as `CompiledProgram.capture_joined`. A box with two overlapping
 vertical through-cuts can now be captured directly. The
-[graph matcher](../../crates/dcad-core/src/joined/graph.rs)
+[graph matcher](../../crates/solidgrad-core/src/joined/graph.rs)
 accepts an optional X rotation, optional Z rotation and optional
 final translation, in that order. Ordinary capture and direct
 program export keep their previous exact-mode behavior.
@@ -48,7 +48,7 @@ Use the same segment settings, parameters and program instance
 for a forward call on a retained handle. The optional capture
 defaults to 24 circle segments and one height segment. Ordinary
 forward calls default to two height segments, so pass the
-settings explicitly. The [handle protocol](../../python/dcad/_joined.py)
+settings explicitly. The [handle protocol](../../python/solidgrad/_joined.py)
 covers positions, split normals, native first-order derivatives,
 topology and STEP. The `volume` property measures the signed
 mesh volume. Distance queries and simulation mass properties
@@ -94,7 +94,7 @@ was unnecessary. The [candidate](joined-api/after.json) on
 `b9ba0bbc` reads just the compatible suffix from the output
 backward, assigning literal zero expressions to omitted
 components. It then requires the two original difference
-operations. The [Python wrapper](../../python/dcad/cad.py)
+operations. The [Python wrapper](../../python/solidgrad/cad.py)
 shares the native implementation with the earlier study.
 
 All eight placement subsets on eight ordered programs at

@@ -47,7 +47,7 @@ def main():
     args = parser.parse_args()
     inputs = list(cases(args.reserved))
     command = ["cargo", "run", "--quiet", "--release", "--locked", "-p",
-               "vcad-kernel-nurbs", "--example", "parameter_scales"]
+               "solidgrad-nurbs", "--example", "parameter_scales"]
     batch = "".join(" ".join(map(str, case))+"\n" for case in inputs)
     lines = subprocess.check_output(command, text=True, input=batch).splitlines()
     rows = []

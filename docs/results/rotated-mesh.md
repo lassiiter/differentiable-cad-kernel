@@ -43,11 +43,11 @@ The final rule restored the original counts at 24, 31, 48 and 96.
 
 ## Construction
 
-For [rectangles](../../crates/vcad-kernel-tessellate/src/opening.rs)
+For [rectangles](../../crates/solidgrad-tessellate/src/opening.rs)
 the outermost grid rows use half the available gap on each side,
 capped by the usual resolution-dependent padding. All interior
 stations keep their original spacing. Only the tight rim strips need
-a different choice of triangles. For [disks](../../crates/vcad-kernel-tessellate/src/trim_ring.rs)
+a different choice of triangles. For [disks](../../crates/solidgrad-tessellate/src/trim_ring.rs)
 the pad is capped at half the gap. Move the first ring inward by
 the same fraction of each ray, half a radial step. Apply that fraction
 even when the next interior station is absent.
@@ -74,7 +74,7 @@ translations or certify every fallback.
 
 The [protocol](../kernel-targets.md#rotated-single-precision-opening-meshes)
 and [generator](../../scripts/validate_rotated_mesh.py) were frozen
-at `47222ad2`. The [native example](../../crates/dcad-core/examples/inspect_opening_mesh.rs)
+at `47222ad2`. The [native example](../../crates/solidgrad-core/examples/inspect_opening_mesh.rs)
 calls each assembler and compares the two position and index buffers.
 For each input, validation checks directed edge pairing, face coverage,
 all shared stations, signed volume, triangle area and the number of
@@ -135,7 +135,7 @@ five CUDA and nvdiffrast skips. GPU behavior remains unverified.
 The [paired-cut probe](rotated-mesh/paired.json) also matched all
 18 [previous outcomes](roof-clearance.md#a-second-opening). The four
 plain-block pairs build. All eight graph pairs still receive explicit
-refusals. The [Boolean recognizer](../../crates/vcad-kernel-booleans/src/roof.rs)
+refusals. The [Boolean recognizer](../../crates/solidgrad-booleans/src/roof.rs)
 currently requires a six-face stock and the structured roof tessellators
 expect one inner loop. The [next milestone](../kernel-targets.md#two-separated-square-through-cuts)
 starts with two separated squares.

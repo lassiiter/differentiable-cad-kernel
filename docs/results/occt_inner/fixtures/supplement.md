@@ -1,10 +1,10 @@
 # Checks excluded from the default Rust suite
 
-The [build 123 run](recut_report123.json) listed five ignored tests. This supplement runs the four Rust tests explicitly and enables the [parser example](../../../../crates/stepperoni/README.md) with assertions. Two of the Rust tests only print diagnostics. Their exit status cannot establish that a mesh is valid. The [audit](supplement_report123.json) records hashes, measurements and raw logs including one incorrect test expectation. Run the [PowerShell commands](supplement_commands123.json) from the CAD root using production kernel `33d292b0` and this revision's validation code.
+The [build 123 run](recut_report123.json) listed five ignored tests. This supplement runs the four Rust tests explicitly and enables the [parser example](../../../../crates/solidgrad-step-parser/README.md) with assertions. Two of the Rust tests only print diagnostics. Their exit status cannot establish that a mesh is valid. The [audit](supplement_report123.json) records hashes, measurements and raw logs including one incorrect test expectation. Run the [PowerShell commands](supplement_commands123.json) from the CAD root using production kernel `33d292b0` and this revision's validation code.
 
 ## Rim-only filleting still has a defect
 
-The [generic builder](../../../../crates/vcad-kernel-fillet/src/fillet_curved.rs) receives the two rims of the [six-arc extrusion](arc_blends.md). The selector omits parallel-axis cylinder junctions. Its [candidate at radius 4 mm](six_arc123.json) has **266 boundary edges and 12 non-manifold edges** when tessellated at 32 segments. The two diagnostics exit successfully while recording those defects.
+The [generic builder](../../../../crates/solidgrad-fillet/src/fillet_curved.rs) receives the two rims of the [six-arc extrusion](arc_blends.md). The selector omits parallel-axis cylinder junctions. Its [candidate at radius 4 mm](six_arc123.json) has **266 boundary edges and 12 non-manifold edges** when tessellated at 32 segments. The two diagnostics exit successfully while recording those defects.
 
 [Independent OCCT shapes](six_rims123.json) at 18 mm height clarify the requested edge sets.
 
@@ -15,7 +15,7 @@ The [generic builder](../../../../crates/vcad-kernel-fillet/src/fillet_curved.rs
 
 Both OCCT shapes are valid. Filling in the six unselected corners would change the requested shape by 64.98 mm³. The [next geometric check](rim.md) covers the separate rim-only construction.
 
-The public whole-solid fillet uses an axial construction. The [Rust regression](../../../../crates/vcad-kernel/src/lib.rs) previously allowed a decline followed by an unchanged extrusion. It now requires application at every input edge, six vertical junctions, two planes, 12 cylinders and 24 torus faces, plus a closed mesh. The initial assertion of 18 edge records failed because each cap arc is split into multiple topology edges. The successful check uses the input topology, verifies distinct outcomes and counts vertical junctions separately. All 92 default library tests and all four parser doctests passed in the targeted reruns.
+The public whole-solid fillet uses an axial construction. The [Rust regression](../../../../crates/solidgrad/src/lib.rs) previously allowed a decline followed by an unchanged extrusion. It now requires application at every input edge, six vertical junctions, two planes, 12 cylinders and 24 torus faces, plus a closed mesh. The initial assertion of 18 edge records failed because each cap arc is split into multiple topology edges. The successful check uses the input topology, verifies distinct outcomes and counts vertical junctions separately. All 92 default library tests and all four parser doctests passed in the targeted reruns.
 
 [Three public fillets](six_fields123.json) with different heights, rotations and radii match OCCT within 3.20e−14 mm at the boundary samples and 4.98e−16 relative volume. Projected position and normal derivative errors stay below 5.58e−9 over 18 probes against fresh, frozen and analytic differences. In the [density sweep](arc_density123.json) the 0.05 mm² covariance limit is missed by the plain profile at 64, 96, 128 and 192 segments and by the fillet at 64. Both pass all measured limits at 256, 384 and 512.
 

@@ -11,7 +11,7 @@ import cadquery as cq
 import numpy as np
 import torch
 
-from dcad import _dcad
+from solidgrad import _solidgrad
 from check_bore_study import require
 from probe_double_drilled_rounds import part
 from validate_joined_bores import geometry
@@ -25,7 +25,7 @@ def theta(row, x):
 
 
 def capture(p, x, n):
-    return _dcad.capture_joined(p.rust_program, x, int(n), 1)
+    return _solidgrad.capture_joined(p.rust_program, x, int(n), 1)
 
 
 def forward(p, x, q, n, dtype=torch.float64):
@@ -107,7 +107,7 @@ def probe(row, worker, root, previous):
         del q
         try:
             child.trial([1.]+edit[1:])
-        except _dcad.CadBuildError:
+        except _solidgrad.CadBuildError:
             pass
         else:
             raise ValueError("invalid stock accepted")
@@ -124,7 +124,7 @@ def probe(row, worker, root, previous):
 
 
 def inputs():
-    digest = hashlib.sha256(Path(_dcad.__file__).read_bytes()).hexdigest()
+    digest = hashlib.sha256(Path(_solidgrad.__file__).read_bytes()).hexdigest()
     for row in cohort():
         yield dict(**row, extension=digest, torch=torch.__version__)
 

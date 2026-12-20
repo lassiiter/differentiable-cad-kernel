@@ -22,7 +22,7 @@ The first two cohorts exposed failures used in development. The
 confirmation uses seed 967213 and was drawn after the ordering
 repair. Both randomized cohorts vary radii, signed gaps, center
 line angle and final rigid placement. Pose is applied after
-drilling. The [Rust test](../../crates/vcad-kernel/tests/curved_trim_conformity.rs)
+drilling. The [Rust test](../../crates/solidgrad/tests/curved_trim_conformity.rs)
 also rotates the stock before a further drill, uses a reversed
 cutter axis and tests contact with either prior hole. None of
 these data constitute the final independent evaluation.
@@ -47,13 +47,13 @@ include twelve passing runs on the wrong solid at small overlaps,
 two resolutions each on three kinds of rounded stock. Local
 derivative agreement cannot validate a Boolean construction.
 
-The [parallel cylinder routine](../../crates/vcad-kernel-booleans/src/ssi.rs)
+The [parallel cylinder routine](../../crates/solidgrad-booleans/src/ssi.rs)
 drops crossings below 0.001 times the smaller radius to avoid
 thin faces in the generic pipeline. The cap splitter
-`merge_circle_with_crossing_hole` in [split.rs](../../crates/vcad-kernel-booleans/src/split.rs)
+`merge_circle_with_crossing_hole` in [split.rs](../../crates/solidgrad-booleans/src/split.rs)
 classifies existing rim vertices and bisects a chord against
 the new circle. The lateral wall uses analytical generators.
-The [diagnostic](../../crates/vcad-kernel/examples/inspect_bore_web.rs)
+The [diagnostic](../../crates/solidgrad/examples/inspect_bore_web.rs)
 repeats that chord calculation on the original plain stock,
 compares with the true roots and examines the paired half-edges
 of the unchanged best-effort path. It runs the new exact operation
@@ -77,7 +77,7 @@ several other failure modes.
 
 ## Exact-mode protection
 
-[The guard](../../crates/vcad-kernel-booleans/src/rounded_bore.rs)
+[The guard](../../crates/solidgrad-booleans/src/rounded_bore.rs)
 compares a simple cylinder with each verified prior through-bore,
 before splitting a difference. It checks axis parallelism,
 projected axis separation relative to the sum and difference of
@@ -113,7 +113,7 @@ affected parameter direction on both programs showed identical
 oriented triangles, including multiplicity, after accounting for
 cyclic shifts and permutations. IDs 1 and 3 moved 70 and 140
 triangle rows respectively. This also changed split-corner
-numbering. The [ordering change](../../crates/vcad-kernel-tessellate/src/lib.rs)
+numbering. The [ordering change](../../crates/solidgrad-tessellate/src/lib.rs)
 applies to planar caps with two verified holes when the convex
 strip construction falls back to polygon triangulation. Rotate each
 triangle to its smallest local index without changing winding,

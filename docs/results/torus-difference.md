@@ -12,10 +12,10 @@ more when the required accuracy exceeds the sampling budget.
 
 [Round 2](axial-torus.md) defines the one-plane domain. The other five
 box half-spaces must contain the complete torus. Only then does
-[complementing the active half-space](../../crates/vcad-kernel-booleans/src/torus_clip.rs)
+[complementing the active half-space](../../crates/solidgrad-booleans/src/torus_clip.rs)
 suffice for subtraction. This preserves the original ring surface, reverses
 the cap normal and one tangent, and leaves the tool origin unchanged. The
-[derivative mapping](../../crates/dcad-core/src/seed.rs) undoes that frame
+[derivative mapping](../../crates/solidgrad-core/src/seed.rs) undoes that frame
 change for the source lookup. The test
 `axial_torus_subtraction_tracks_the_tool_without_local_probes` verified four
 analytical propagations and zero local probes at four tool positions. A
@@ -84,7 +84,7 @@ derivative. No refusal earns construction credit.
 
 The 0.001 mm weld threshold merged distinct meridian rows in thin remnants.
 At 1e-7 mm the mesh lost virtually all of the retained volume. The
-[indexed grid](../../crates/vcad-kernel-tessellate/src/axial_grid.rs) now
+[indexed grid](../../crates/solidgrad-tessellate/src/axial_grid.rs) now
 shares vertices at the two rims by construction, closes the meridian with
 the annulus and splits the cap normal from the wall normal in the frozen plan.
 

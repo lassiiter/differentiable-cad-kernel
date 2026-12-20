@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -18,7 +18,7 @@ CASES = [f"{stock}_{op}" for stock in ("solid", "hollow") for op in ("top", "bot
 def build(kind, z, native):
     stock, op = kind.split("_")
     if native:
-        m = dcad.Model()
+        m = solidgrad.Model()
         h, t, b, left, d = [m.param(k, float(v)) for k, v in zip(PARAM, z)]
     else:
         h, t, b, left, d = z

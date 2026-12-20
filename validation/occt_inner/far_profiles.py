@@ -5,7 +5,7 @@ import math
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -18,7 +18,7 @@ ANGLE = 31.
 
 
 def program(kind, t, defaults=PARAMS, angle=ANGLE):
-    m = dcad.Model()
+    m = solidgrad.Model()
     w, h, r = [m.param(k, v) for k, v in zip(("width", "height", "radius"), defaults)]
     a = (m.sketch().move_to(0, 0).line_to(w, 0).line_to(w, 5).line_to(7, 5)
          .line_to(7, 11).line_to(0, 11).close())
@@ -57,7 +57,7 @@ def check(kind, t, ref, fd):
     shell = cq.Compound.makeCompound(ref.Faces())
     boundary = max(shell.distance(cq.Vertex.makeVertex(*p)) for p in local)
     v = torch.tensor(local, dtype=torch.float64, requires_grad=True)
-    volume = dcad.mass_properties(v, torch.tensor(faces))["volume"]
+    volume = solidgrad.mass_properties(v, torch.tensor(faces))["volume"]
     g = torch.autograd.grad(volume, v)[0].numpy()
     p = dict(t=t, vertices=len(pos), triangles=len(faces), bad_edges=bad,
              euler=len(pos)-len(edges)//2+len(faces), boundary=boundary,

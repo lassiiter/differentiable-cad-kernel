@@ -36,7 +36,7 @@ blind holes and a third through cut are outside this construction.
 
 ## Construction and mesh
 
-The [cylinder check](../../crates/vcad-kernel-booleans/src/roof/bore.rs)
+The [cylinder check](../../crates/solidgrad-booleans/src/roof/bore.rs)
 verifies the first wall, its axis and radius, and the adjacency of both
 complete rims. In the orthonormal stock frame the distance between
 parallel axes is the planar center distance. Subtracting the radii
@@ -44,7 +44,7 @@ bounds the clearance along the full height. The Boolean retains
 both cylindrical walls and their rational roof intersections.
 Neither the grid nor the chord approximation determines admission.
 
-The [mesher](../../crates/vcad-kernel-tessellate/src/opening.rs)
+The [mesher](../../crates/solidgrad-tessellate/src/opening.rs)
 removes the union of two overlapping rectangular grid windows.
 After a quarter-turn reindexing, regard one center as southwest of
 the other. The union has two inward corners. Each joins the facing
@@ -166,7 +166,7 @@ the same central edge. Only 38/40 ordinary mesh checks passed.
 The native binary was an uncommitted build after `d4bb3199`.
 The trial report records the calling checkout and binary hash.
 
-The [second implementation](../../crates/vcad-kernel-tessellate/src/opening.rs)
+The [second implementation](../../crates/solidgrad-tessellate/src/opening.rs)
 at `2bac525d` retains the fixed fractions when they give an oriented
 strip. Otherwise it uses dynamic programming on pairs of facing rim
 indices. Each step advances one index and tests the new triangle's
@@ -180,7 +180,7 @@ changes, so vertices retain their existing motion rules.
 Close to an axis separation the final layout also uses the diagonal
 path if the gap is below twice the smaller radius divided by 96 and
 the perpendicular offset exceeds the smaller radius, provided the
-padded windows overlap on the roof. The [capture check](../../crates/vcad-kernel-tessellate/src/frozen.rs)
+padded windows overlap on the roof. The [capture check](../../crates/solidgrad-tessellate/src/frozen.rs)
 now rejects a missing material grid on paired openings. This prevents
 freezing a generic face mesh after the conforming layout fails.
 
@@ -217,7 +217,7 @@ All 312 fresh meshes retained the topology signature. At 30°,
 a +5e-6 degree edit to the final Z rotation changed indices in
 both orders. The frozen meshes stayed valid. At 45° the closest
 stations align exactly along the center line. The 0.001 mm gap
-matches the [vertex lookup tolerance](../../crates/vcad-kernel-tessellate/src/frozen.rs).
+matches the [vertex lookup tolerance](../../crates/solidgrad-tessellate/src/frozen.rs).
 The ambiguity check rejects a second distinct vertex within the
 search radius. All 96 refusals reported a distance between 0.00099
 and 0.001 mm. That diagnostic can show the second candidate's

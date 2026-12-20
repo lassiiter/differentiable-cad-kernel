@@ -9,7 +9,7 @@ import tempfile
 import cadquery as cq
 import torch
 
-import dcad as dc
+import solidgrad as dc
 from probe_cross_drill import exact, header, measure as inspect
 from probe_cross_drill_motion import analytical, measure, slope, valid, vectors, volume
 from validate_cross_drill import topology

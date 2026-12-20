@@ -9,7 +9,7 @@ import subprocess
 
 import torch
 
-import dcad._dcad
+import solidgrad._solidgrad
 from validate_opening_replay import measure, replay, valid
 from validate_three_bores import model
 
@@ -43,7 +43,7 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=[])
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(), rows=[])
     for case, n in itertools.product(json.loads(args.spacing.read_text())["rows"], (24, 48)):
         row = dict(x=case["x"], order=case["order"], segments=n, ok=False)
         try:

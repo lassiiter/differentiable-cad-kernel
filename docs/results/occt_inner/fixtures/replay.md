@@ -2,7 +2,7 @@
 
 Five sketch parts each produced **one STEP hash in 24 exports**, down from 24. The box control retained a single hash. Each process compiled each model once and exported it 12 times. The [reproducer](../../../../validation/occt_inner/extrusion_replay.py) rotates all six models through the same three angles.
 
-The previous extrusion builder picked a representative half-edge and assigned edge IDs in hash-table iteration order. This could swap the endpoints of the same edge and change the corresponding orientation flags. Extrusions and revolutions now [pair edges in creation order](../../../../crates/vcad-kernel-sketch/src/lib.rs). A Rust test checks the order and reciprocal twins on straight and sheared extrusions. The [revolved hollow taper](step_repeat210.json) still produced one hash in 32 exports.
+The previous extrusion builder picked a representative half-edge and assigned edge IDs in hash-table iteration order. This could swap the endpoints of the same edge and change the corresponding orientation flags. Extrusions and revolutions now [pair edges in creation order](../../../../crates/solidgrad-sketch/src/lib.rs). A Rust test checks the order and reciprocal twins on straight and sheared extrusions. The [revolved hollow taper](step_repeat210.json) still produced one hash in 32 exports.
 
 | Shape | Parent hashes | New hashes | Largest absolute difference between autograd and fresh volume slope (mm²), new build |
 |---|---:|---:|---:|

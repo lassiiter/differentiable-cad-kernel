@@ -35,7 +35,7 @@ affected the result.
   replayed vertex speeds within 2.5 × 10⁻¹⁰ mm per degree. Additional
   tests cover split normals and rigid yaw. See the
   [Python tests](../../tests/test_plate_finishes.py) and
-  [Rust controls](../../crates/vcad-kernel/tests/bore_rims.rs).
+  [Rust controls](../../crates/solidgrad/tests/bore_rims.rs).
 
 ## Shape and derivative checks
 
@@ -163,7 +163,7 @@ On the same stock, cut radii 1.5, 1.25 and 1 mm at (5,5), (15,5)
 and (10,10). Pick one opening and apply a 0.35 mm round or bevel.
 The [screen](plate-finishes/pattern.json.gz) gets 12 valid OCCT
 references and 12 explicit dcad refusals on capture and direct export.
-The [rim construction](../../crates/vcad-kernel-fillet/src/bore.rs)
+The [rim construction](../../crates/solidgrad-fillet/src/bore.rs)
 limits its input to two walls and the topology stores only two
 finish records. Check cap triangulation and correspondence before
 relaxing those limits. These results motivate the

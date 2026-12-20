@@ -51,7 +51,7 @@ SHA-256 prefix is `56e0cf7957d1`.
 
 ## Clearance measured against the curved rim
 
-The [candidate](../../crates/vcad-kernel-tessellate/src/opening.rs)
+The [candidate](../../crates/solidgrad-tessellate/src/opening.rs)
 keeps the length objective and uses a stronger visibility preference
 for the path between two circular rims. Let *g* be the actual gap in
 the stock plane, *r* the radius of the rim whose chord forms the

@@ -8,7 +8,7 @@ from pathlib import Path
 import random
 import subprocess
 
-import dcad._dcad
+import solidgrad._solidgrad
 from probe_three_bore_replay import edits
 from validate_base_anchors import placement
 from validate_divider import motion, pair
@@ -52,7 +52,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     seed = CONFIRMATION if args.confirmation else SEED if args.reserved else None
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   seed=seed, rows=[])
     for case, n in itertools.product(cases(seed is not None, seed), (24, 48)):
         row = dict(**case, segments=n)

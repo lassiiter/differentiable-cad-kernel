@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import subprocess
 
-import dcad._dcad
+import solidgrad._solidgrad
 from probe_box_blends import model, PARAMETERS, SIZE
 
 
@@ -29,7 +29,7 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   dimensions_mm=SIZE, rows=[])
     for scope in ("one", "vertical", "all"):
         for size in PARAMETERS:

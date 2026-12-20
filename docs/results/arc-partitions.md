@@ -21,7 +21,7 @@ the reverse sketches gave two watertightness fallbacks and one
 open boundary. The [baseline regression](arc-partitions/beforeTest.log.gz)
 reproduces those failures at scales 0.4 and 1.3.
 
-[The first change](../../crates/vcad-kernel-booleans/src/arc_opening.rs)
+[The first change](../../crates/solidgrad-booleans/src/arc_opening.rs)
 finds the source arc containing each intersection. It walks back from
 −β to the beginning of the profile, crosses the chord, then walks
 back from the other end to β. Neither the discarded stations nor the
@@ -37,7 +37,7 @@ the stock. An internal sketch junction can be on either side. Within
 cannot follow the disappearance of a junction across the wall.
 [Regression tests](../../tests/test_arc_partition.py) check that an
 edit across that boundary requests recapture in both directions and
-windings. The [ordinary display test](../../crates/vcad-kernel/tests/split_arc.rs)
+windings. The [ordinary display test](../../crates/solidgrad/tests/split_arc.rs)
 also checks left and right stock walls, opposite half-edges, directed
 mesh edges, station positions and surviving supports.
 

@@ -1,7 +1,7 @@
 //! Re-run only the cut after stock and the first seven tools have been fixed.
 mod tight;
-use vcad_kernel_tessellate::manifold::{check_manifold, make_manifold, DEFAULT_WELD_EPS};
-use vcad_kernel_tessellate::TriangleMesh;
+use solidgrad_tessellate::manifold::{check_manifold, make_manifold, DEFAULT_WELD_EPS};
+use solidgrad_tessellate::TriangleMesh;
 fn load(stem: &str) -> TriangleMesh {
     let read = |ext: &str| {
         std::fs::read(format!("target/occt_inner/channels/tube400/{stem}.{ext}")).unwrap()
@@ -25,7 +25,7 @@ fn main() {
         "0.001", "0.002",
     ] {
         std::env::set_var("STITCH", tol);
-        let raw = tight::mesh_csg(&a, &b, vcad_kernel_booleans::BooleanOp::Difference);
+        let raw = tight::mesh_csg(&a, &b, solidgrad_booleans::BooleanOp::Difference);
         let local = make_manifold(&raw, DEFAULT_WELD_EPS);
         println!(
             "{tol} raw {} local {}",

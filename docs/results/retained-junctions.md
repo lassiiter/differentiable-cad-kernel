@@ -16,7 +16,7 @@ station near tangency. For a junction angle q measured from the
 wall normal, fold |q| into [0, π] and multiply its absolute
 difference from the opening half-angle by the cylinder radius.
 This measures separation along the circle from the nearer crossing
-on either side. The [Boolean change](../../crates/vcad-kernel-booleans/src/arc_opening.rs)
+on either side. The [Boolean change](../../crates/solidgrad-booleans/src/arc_opening.rs)
 keeps the 10⁻⁶ mm exclusion, the chord endpoint checks, the
 tangency guard and the wider-opening path.
 

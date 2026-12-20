@@ -17,7 +17,7 @@ a change of radius can move the rim freely. Narrowing that
 search globally risks missing real intersections on sampled
 faces.
 
-The [solver](../../crates/vcad-kernel-diff/src/seam.rs) now
+The [solver](../../crates/solidgrad-diff/src/seam.rs) now
 tests a candidate plane against cylinders already constraining
 the vertex. Project the vertex onto the cylinder axis to get
 a center C. At that station the maximum projection of the

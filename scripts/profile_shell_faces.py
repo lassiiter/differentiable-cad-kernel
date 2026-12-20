@@ -9,8 +9,8 @@ import platform
 import resource
 import subprocess
 
-import dcad
-import dcad._dcad
+import solidgrad
+import solidgrad._solidgrad
 from profile_bicubic_block import profile
 from validate_shell_faces import model, stocks
 
@@ -19,7 +19,7 @@ def run(mode):
     x, pose = list(stocks(False))[6]
     try:
         measured = profile(x, 24, lambda params: model(params, pose, 0, mode))
-    except dcad.CadBuildError as exc:
+    except solidgrad.CadBuildError as exc:
         measured = dict(error=str(exc))
     return dict(mode=mode, pose=pose, face="left", **measured)
 
@@ -33,7 +33,7 @@ if __name__ == "__main__":
         parser.error("--rounds must be positive")
     rows = [run(mode) for _ in range(args.rounds) for mode in ("name", "point", "normal")]
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   system=platform.platform(), python=platform.python_version(),
                   threads={k: os.environ.get(k) for k in
                            ("RAYON_NUM_THREADS", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS")},

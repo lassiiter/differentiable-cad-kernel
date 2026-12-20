@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -46,13 +46,13 @@ def reference(kind, x):
 
 
 def program(kind, x):
-    m = dcad.Model()
+    m = solidgrad.Model()
     h, r, a = [m.param(k, float(v)) for k, v in zip(["height", "blend", "width_half"], x)]
     b = 18.
     s = m.sketch()
     if kind in ("chord", "split_chord"):
         c = m.param("chord", float(x[3]))
-        y = dcad.sqrt(a*a-c*c)
+        y = solidgrad.sqrt(a*a-c*c)
         s.move_to(c, -y)
         if kind == "split_chord":
             s.arc_to(a, 0, center=(0, 0))

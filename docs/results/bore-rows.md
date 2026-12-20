@@ -28,7 +28,7 @@ or four requested intervals this removed 384 or 1,152 vertices
 respectively. Both ten-parameter motion checks stopped on the first
 control direction because the fresh layout changed.
 
-The [sampler](../../crates/vcad-kernel-tessellate/src/lib.rs) now
+The [sampler](../../crates/solidgrad-tessellate/src/lib.rs) now
 uses the same geometric fact for single and multiple openings. Each
 edge around an inner loop on the marked graph must have a twin on the
 current cylindrical wall's outer loop. The wall must also pass the
@@ -87,7 +87,7 @@ both edited states at both resolutions. In all 84 runs the two
 ordinary one-interval mesh paths agreed with paired directed edges.
 The two-interval captures reported 28 analytical steps, eight Boolean
 provenance steps, zero local probes and zero fallback parameters.
-The [Rust tests](../../crates/dcad-core/src/program/bicubic.rs) also
+The [Rust tests](../../crates/solidgrad-core/src/program/bicubic.rs) also
 exercise both ordinary paths at two and four intervals, including a
 2 mm lift. The [Python tests](../../tests/test_bicubic_cuts.py) cover
 posed replay and forward and reverse motion.
@@ -213,7 +213,7 @@ a speedup or comparisons with other kernels.
 The [new development probe](../../scripts/probe_bore_cost_boundary.py)
 measures a different problem on two-bore stock. The
 [baseline](bore-rows/boundary.json) retains every failure. The
-layout search in [opening.rs](../../crates/vcad-kernel-tessellate/src/opening.rs)
+layout search in [opening.rs](../../crates/solidgrad-tessellate/src/opening.rs)
 rounds centers and radii before computing the cost of each strip
 between the bores. Changing one rounded radius can change the best
 path and the triangulation of a nonplanar roof. The true solid

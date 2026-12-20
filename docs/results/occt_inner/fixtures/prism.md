@@ -6,7 +6,7 @@
 
 ## Construction and limits
 
-The [kernel](../../../../crates/vcad-kernel-booleans/src/prism.rs) recognizes a translated profile from the two cap planes, the wall topology and the spline controls. Each ruled panel has a linear second parameter with the same displacement between every pair of control points. Moving a cut parallel to the caps changes only the depth interval. A control row at a new depth is the original row translated by that fraction of the displacement.
+The [kernel](../../../../crates/solidgrad-booleans/src/prism.rs) recognizes a translated profile from the two cap planes, the wall topology and the spline controls. Each ruled panel has a linear second parameter with the same displacement between every pair of control points. Moving a cut parallel to the caps changes only the depth interval. A control row at a new depth is the original row translated by that fraction of the displacement.
 
 The stock must be planar and convex. Each crossing needs one supporting face. The hull of the clipped control rows must be strictly inside all the other side planes. These checks keep the complete curved rims. The path declines oblique cuts relative to the caps, flush contacts, split panels, or a crossing that reaches a side wall. The narrow-stock regression checks the exact-mode rejection. General intersections still go through the existing pipeline. The construction uses the existing workspace NURBS crate directly.
 

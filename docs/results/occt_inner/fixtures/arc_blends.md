@@ -20,7 +20,7 @@ The analytic [section model](arc_sections25.json) supplies positions and normals
 
 At 384 segments and steps 1e−4 and 5e−5 mm, the height and radius derivatives of mesh volume agreed within 1.16e−8 relative to both fresh and frozen differences. The worst discrepancy against OCCT solid volume differences was 1.794e−4. Mesh discretization remains measurable.
 
-The [Rust test](../../../../crates/vcad-kernel-diff/tests/arc_band.rs) separately exercises a five-lobe profile with analytic radius seeds, 15,900 nodes and step 1e−4. Maximum velocity and acceleration errors versus frozen central differences were 8.30e−11 and 3.16e−6. The reverse contraction differed from the projected difference by 1.68e−9. It also tests rejection when opposite rims overlap. The [suite](suite29.json) records 993 Rust passes, four ignored by default, 28 selected Python passes and 27 passing operation examples.
+The [Rust test](../../../../crates/solidgrad-diff/tests/arc_band.rs) separately exercises a five-lobe profile with analytic radius seeds, 15,900 nodes and step 1e−4. Maximum velocity and acceleration errors versus frozen central differences were 8.30e−11 and 3.16e−6. The reverse contraction differed from the projected difference by 1.68e−9. It also tests rejection when opposite rims overlap. The [suite](suite29.json) records 993 Rust passes, four ignored by default, 28 selected Python passes and 27 passing operation examples.
 
 ## Recovery from two starts
 

@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-import dcad._dcad
+import solidgrad._solidgrad
 from inspect_three_bores import check
 from validate_spline_exchange import compare
 from validate_three_bores import model, reference, stocks
@@ -19,7 +19,7 @@ if __name__ == "__main__":
     parser.add_argument("--binary", type=Path, default=Path("target/release/examples/inspect_square_pair"))
     args = parser.parse_args()
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   native_sha256=hashlib.sha256(args.binary.read_bytes()).hexdigest(), rows=[])
     with tempfile.TemporaryDirectory(dir=args.output.parent) as tmp:
         for cx, cy in [(9., 3.), (5.2, 5.2), (6.00002, 3.), (6.01, 3.), (6.21, 3.),

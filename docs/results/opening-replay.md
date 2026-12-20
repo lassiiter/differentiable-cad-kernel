@@ -18,7 +18,7 @@ material coordinate. In the opposite direction replay stayed oriented,
 yet still sampled a different grid. The B-rep signature, triangle indices,
 edge counts and positive volume missed all four flips.
 
-The [grid](../../crates/vcad-kernel-tessellate/src/opening.rs) now uses
+The [grid](../../crates/solidgrad-tessellate/src/opening.rs) now uses
 four f32 epsilons for the thin band. Its physical width on the same
 side is 5.7220e-6 mm. The fixed material coordinates retain their
 existing derivative rule. The band still switches to a smaller dyadic
@@ -26,7 +26,7 @@ width if the gap is at most 1.5 times the thin width. The standard
 resolution-dependent inset for roomy cuts remains unchanged.
 
 Sizing the band alone cannot ensure safety on larger parts. The
-[frozen evaluator](../../crates/vcad-kernel-tessellate/src/frozen.rs)
+[frozen evaluator](../../crates/solidgrad-tessellate/src/frozen.rs)
 checks the actual roof triangles after resolving all positions, including
 moving circular samples. Let U and V be the two natural edges from the
 same corner of a marked through-cut graph. For each triangle A, B, C,
@@ -43,7 +43,7 @@ uses f64 arithmetic. It rejects nonfinite and nonpositive results.
 It does not certify arbitrary trimmed splines, global self-intersection
 or normal agreement on steep but positively projected triangles.
 
-Both [public replay paths](../../crates/dcad-core/src/diff.rs) call
+Both [public replay paths](../../crates/solidgrad-core/src/diff.rs) call
 the same evaluator. Rust callers matching `FrozenError` exhaustively
 must handle the new `InvertedTriangle` variant. Python raises `DiffError`
 with a triangle index and a request to recapture. For a fit, reject
@@ -122,7 +122,7 @@ positive orientation in f64.
   separate from refusals and actual folds.
 
 The [Python tests](../../tests/test_bicubic_cuts.py) cover both
-successful and refused replay on rotated parts. The [Rust regression](../../crates/dcad-core/src/program/bicubic.rs)
+successful and refused replay on rotated parts. The [Rust regression](../../crates/solidgrad-core/src/program/bicubic.rs)
 checks both ordinary mesh entry points on axis-aligned stock, including
 the new 1.1e-5 mm gap at 24, 31, 48 and 96 requested segments.
 
@@ -134,7 +134,7 @@ produced 2,501 triangle disagreements, compared with 2,512 on the
 earlier binary. Rounding a frozen output is a different operation from
 assembling an ordinary mesh.
 
-The [native diagnostic](../../crates/dcad-core/examples/inspect_opening_mesh.rs)
+The [native diagnostic](../../crates/solidgrad-core/examples/inspect_opening_mesh.rs)
 calls both `tessellate_solid` and `tessellate_brep_with` directly, checking
 the signed area of each roof triangle in the stock frame. In each run
 the two entry points gave identical position and index buffers, zero

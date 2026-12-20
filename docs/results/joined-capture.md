@@ -1,6 +1,6 @@
 # Persistent captures for joined through-bores
 
-Round 54 adds a [typed Rust capture](../../crates/vcad-kernel/src/joined_replay/capture.rs)
+Round 54 adds a [typed Rust capture](../../crates/solidgrad/src/joined_replay/capture.rs)
 to the `joined-bore-study` feature at `eb39d084` against
 `bea7a92a`. The [protocol](../kernel-targets.md#owned-capture-for-joined-openings)
 tests the lifetime needed for a solver to accept an edit,
@@ -45,7 +45,7 @@ identical layouts.
 
 ## Evidence
 
-The [worker](../../crates/vcad-kernel/examples/joined_bores/owned.rs)
+The [worker](../../crates/solidgrad/examples/joined_bores/owned.rs)
 drops the builder's external reference before the first
 derivative. It accepts the combined [stock edit](joined-stock-screen.md),
 checks the parent again, drops the parent, tries invalid

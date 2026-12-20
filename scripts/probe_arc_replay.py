@@ -4,7 +4,7 @@ from itertools import product
 import json
 from pathlib import Path
 import torch
-import dcad as dc
+import solidgrad as dc
 from probe_bore_finish import vectors
 from validate_arc_clearance import header, plan, plate, spec
 
@@ -35,7 +35,7 @@ def sample(s, end):
         if row["layout"]:
             row["position"] = float((v-fresh[0]).abs().max().detach())
             row["normal"] = float((n-fresh[2]).abs().max().detach())
-    except dc.DcadError as exc:
+    except dc.SolidGradError as exc:
         row["refused"] = str(exc)
     return row
 

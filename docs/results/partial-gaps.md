@@ -13,7 +13,7 @@ can return an inverted solid there.
 At 0.106 mm overlap, one end of the cutter chord lies just
 0.00691 mm inside the block. Its continuation reaches the wall
 in about 0.0074 mm. When the line crosses the notched cap, the
-[splitter](../../crates/vcad-kernel-booleans/src/split.rs)
+[splitter](../../crates/solidgrad-booleans/src/split.rs)
 previously treated intersections within 0.01 mm as the same
 vertex. On one cap that removed a real crossing and changed
 which pair bounded the cut. The order of the polygon walk
@@ -26,8 +26,8 @@ search on planar faces. The [isolated trial](partial-gaps/short.patch.gz)
 alone recovered all nine openings, while three tangent inputs
 still returned open meshes.
 
-The [boundary checks](../../crates/vcad-kernel-booleans/src/validate.rs)
-run in [exact differences with a sketch arc](../../crates/vcad-kernel-booleans/src/api.rs)
+The [boundary checks](../../crates/solidgrad-booleans/src/validate.rs)
+run in [exact differences with a sketch arc](../../crates/solidgrad-booleans/src/api.rs)
 when the tessellation reports unpaired or overused edges.
 
 - On polyhedral stock, project collinear neighbors onto each

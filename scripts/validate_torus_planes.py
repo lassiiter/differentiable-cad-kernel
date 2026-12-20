@@ -9,12 +9,12 @@ import sys
 
 import torch
 
-import dcad
-import dcad._dcad
+import solidgrad
+import solidgrad._solidgrad
 
 
 def check(scale, tilt, offset, reverse, control):
-    m = dcad.Model()
+    m = solidgrad.Model()
     torus = m.torus(5 * scale, 2 * scale)
     if control == "hole":
         # Every vertex has radial distance <= sqrt(8) < 3.
@@ -40,7 +40,7 @@ def check(scale, tilt, offset, reverse, control):
                expected_mm3=total * fraction)
     try:
         v, f, _ = p.forward(p.initial_theta(requires_grad=False), mesh_dtype=torch.float64)
-    except dcad.CadBuildError as exc:
+    except solidgrad.CadBuildError as exc:
         msg = str(exc)
         return dict(row, outcome="uncertified" if "uncertified surface-surface" in msg
                     else "other_error", error=msg[:160])
@@ -64,7 +64,7 @@ def run(path):
             for scale in (0.25, 1, 10) for rev in (False, True)
             for tilt, z, control in cases]
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  extension_sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  extension_sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   torch=torch.__version__, rows=rows)
     Path(path).write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
     for group in (False, True):

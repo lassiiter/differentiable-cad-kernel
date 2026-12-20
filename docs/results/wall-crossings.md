@@ -21,7 +21,7 @@ one of the two points is inside, the original rule treats
 the probe as contact. If every probe abstains, the classifier
 returns outside and the difference keeps the entire strip.
 
-The [classifier](../../crates/vcad-kernel-booleans/src/classify.rs)
+The [classifier](../../crates/solidgrad-booleans/src/classify.rs)
 now checks an analytical condition before returning outside
 on an empty vote. The stock must be polyhedral and the face
 must have no holes. The other solid may contain planes and
@@ -46,11 +46,11 @@ An additional smaller overlap produced the same defect. Three
 reversed variants at 0.000006 mm overlap previously refused
 the build, then returned open meshes in the trial.
 
-The [final guard](../../crates/vcad-kernel-booleans/src/api.rs)
+The [final guard](../../crates/solidgrad-booleans/src/api.rs)
 checks exact differences with an arc sketch tool when the
 mesh reports an opening. On polyhedral stock it looks for
 an unpaired segment lying on two transverse stock planes.
-It [checks for another segment](../../crates/vcad-kernel-booleans/src/validate.rs)
+It [checks for another segment](../../crates/solidgrad-booleans/src/validate.rs)
 covering the midpoint on the same line, allowing different
 subdivisions. If that test finds no covering segment, exact
 construction refuses the open boundary before backward.

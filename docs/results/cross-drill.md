@@ -23,7 +23,7 @@ is absolute relative error against the integral of the solid.
 
 ### What changed
 
-- The [intersection routine](../../crates/vcad-kernel-booleans/src/ssi.rs)
+- The [intersection routine](../../crates/solidgrad-booleans/src/ssi.rs)
   samples the two analytic branches around the drill. Its old 87-step
   grid missed the bottom seam. Interpolating the drill profile there
   placed vertices up to 0.000546 mm off the stock. Round this grid up
@@ -31,7 +31,7 @@ is absolute relative error against the integral of the solid.
   its reference frame is rotated. This changes the mesh. For example
   the 0.35 mm case went from 780 vertices to 492.
 - For stock radius R, drill radius r and signed offset d, the
-  [STEP reconstruction](../../crates/vcad-kernel-step/src/reconstruct/transverse.rs)
+  [STEP reconstruction](../../crates/solidgrad-step/src/reconstruct/transverse.rs)
   uses coordinates `y = d + r sin(t)`, `z = r cos(t)` and
   `x = ±sqrt((R-y)(R+y))` relative to the stock axis at drill height.
   Adjacent surfaces identify the pair. The ordered vertices must stay
@@ -39,7 +39,7 @@ is absolute relative error against the integral of the solid.
   The writer shares a spline between both loops using the existing
   vertices. A split that leaves an isolated edge gets the same checks.
 - A second error survived a fix to the intersection alone. The
-  [stock patch splitter](../../crates/vcad-kernel-booleans/src/cyl_band.rs)
+  [stock patch splitter](../../crates/solidgrad-booleans/src/cyl_band.rs)
   joins the extremes of a loop to existing cap samples. Straight
   lines in the unrolled wall are helices in space unless they follow
   a generator or a parallel. Reconstruct the diagonal partitions
@@ -127,7 +127,7 @@ native velocity. Maximum component error ranges from 0.0273 to
 0.112 and 0.0263 respectively for the chosen random weights.
 
 Both cylinder constraint rows hold to 4.18e−14 on the base trims.
-The [implicit solver](../../crates/vcad-kernel-diff/src/implicit.rs)
+The [implicit solver](../../crates/solidgrad-diff/src/implicit.rs)
 leaves the remaining tangential motion at minimum norm. The
 intersection builder keeps angle fixed under a radius edit. Thus
 `dy/dr = sin(t)`, `dz/dr = cos(t)` and `dx/dr = -y sin(t)/x`.

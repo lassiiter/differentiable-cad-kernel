@@ -2,7 +2,7 @@
 
 On the [earlier mesh](periodic.md), refining the wall left the original sampled polygon at each cap. The wall therefore tapered slightly near the ends. The [earlier fit](periodic_fit.md) found that the height derivative of axial variance was particularly sensitive to this approximation.
 
-For compatible spline extrusions, the wall and both planar caps now use the same refined profile. The kernel checks both trim loops, their correspondence, projections and triangle orientations before accepting the grid. Original trim vertices remain in the mesh. Added samples follow the curved support even when a planar cap is visited last. The [Rust test](../../../../crates/vcad-kernel-diff/src/seam.rs) changes the radius with the cap planes fixed.
+For compatible spline extrusions, the wall and both planar caps now use the same refined profile. The kernel checks both trim loops, their correspondence, projections and triangle orientations before accepting the grid. Original trim vertices remain in the mesh. Added samples follow the curved support even when a planar cap is visited last. The [Rust test](../../../../crates/solidgrad-diff/src/seam.rs) changes the radius with the cap planes fixed.
 
 This path covers explicit segment requests on linearly extruded periodic spline walls with matching end trims and single-loop spline caps. It requires a visible fan centre on each cap. It does not apply to arbitrary trimmed walls, holes in the caps or tolerance-driven meshing. The two cut roofs in the earlier study remain controls. Mesh consumers should rebuild cached indices.
 

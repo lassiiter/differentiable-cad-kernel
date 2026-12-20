@@ -17,7 +17,7 @@ The fixed [scales and thresholds](../../../../validation/occt_inner/bore_grad.py
 
 For the round plug intersected with the box, one complete cap loop ran in the same direction as the wall. The [topology probe](../../../../validation/occt_inner/port_topology.rs) counted 254 unpaired half-edges. The cap at 15.75 mm height sampled 127 points while the other sampled 254. Triangulation between unequally sampled rims depended on small coordinate changes. The sewing pass reverses a completely free planar loop only if every edge has exactly one matching directed use on another face. All 12 topology controls now have reciprocal twins.
 
-The rectangular opening on the drum previously split the two cylindrical walls into 18 faces. Extensions of the tool's planes created extra generators whose positions varied with the tool. When the entire polyhedral tool lies strictly inside an infinite cylinder, convexity excludes any contact with the cylindrical wall. The two cylinders now stay whole. The [Rust regression](../../../../crates/vcad-kernel/tests/closed_ports.rs) covers cuts, unions and intersections with both tool shapes.
+The rectangular opening on the drum previously split the two cylindrical walls into 18 faces. Extensions of the tool's planes created extra generators whose positions varied with the tool. When the entire polyhedral tool lies strictly inside an infinite cylinder, convexity excludes any contact with the cylindrical wall. The two cylinders now stay whole. The [Rust regression](../../../../crates/solidgrad/tests/closed_ports.rs) covers cuts, unions and intersections with both tool shapes.
 
 ## Recovery and scope
 

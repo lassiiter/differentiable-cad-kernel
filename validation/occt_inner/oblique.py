@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -27,7 +27,7 @@ N = 192
 
 
 def build(kind, seed):
-    m = dcad.Model()
+    m = solidgrad.Model()
     dx, dy, dz, r, b, cx, cy = [m.param(k,v) for k,v in zip(KEYS,seed)]
     s = m.sketch()
     if kind == "disk":

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import torch
 
-import dcad as dc
+import solidgrad as dc
 from probe_bore_rims import header, measure, valid, volume
 from validate_bore_arrays import vectors
 

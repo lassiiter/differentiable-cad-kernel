@@ -8,7 +8,7 @@ The kernel now tracks simple interior knot motion in both directions, differenti
 
 The [full measurements](knot128.json) include the previous results, fresh kernel and OCCT differences, mesh probes, fit histories, held-out samples, STEP hashes and cut volumes. The [audit](knot_report128.json) records maxima and regression counts.
 
-* The [Rust tests](../../../../crates/vcad-kernel-diff/tests/knot_motion.rs) move a knot in each direction and one interior control point of a bicubic patch. Six material locations at two steps agree with independently constructed OCCT surfaces within 2.67e-15 mm for position, 3.82e-8 for velocity and 4.95e-8 for acceleration.
+* The [Rust tests](../../../../crates/solidgrad-diff/tests/knot_motion.rs) move a knot in each direction and one interior control point of a bicubic patch. Six material locations at two steps agree with independently constructed OCCT surfaces within 2.67e-15 mm for position, 3.82e-8 for velocity and 4.95e-8 for acceleration.
 * On a frozen 272-node plan, forward and reverse contractions of position and corner-normal derivatives agree within 5e-15. Maximum errors against rebuilt surfaces evaluated with that same plan are 6.14e-8 for position rate, 2.84e-7 for acceleration and 1.32e-7 for normal rate. These tests hold the sampling plan fixed.
 * A moving quadratic knot can have a well-defined position rate and an ambiguous normal rate. An extra corner placed exactly on the knot verifies that the checked pullback rejects that direction while a pole-only contraction remains finite. The unchecked contraction returns NaN for invalid knot directions.
 

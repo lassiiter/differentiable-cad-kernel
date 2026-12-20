@@ -4,11 +4,11 @@ import numpy as np
 import pytest
 import torch
 
-import dcad
+import solidgrad
 
 
 def build():
-    m = dcad.Model()
+    m = solidgrad.Model()
     a, b, dx, angle = [m.param(name, value) for name, value in zip(
         ("a", "b", "shear", "angle"), (2., 6., .6, 31.))]
     outer = [(0, 0), (a, 0), (b, 0), (9, 0), (9, 7), (0, 7)]
@@ -62,7 +62,7 @@ def test_independent_endpoint_pullbacks():
 def test_almost_straight_hole_has_stable_triangles():
     # A cap diagonal between the neighbors of the editable station
     # makes a sliver whose orientation can flip when stored in f32.
-    m = dcad.Model()
+    m = solidgrad.Model()
     s = 9.65507801992379
     x = m.param("x", 4*s)
     hole = [(0, 0), (x, 2.525273459114842e-8*s), (10*s, 0), (10*s, 7*s), (0, 7*s)]

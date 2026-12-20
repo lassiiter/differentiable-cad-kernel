@@ -15,7 +15,7 @@ surface derivatives alone cannot recover this motion.
 
 The [old build](polygon-caps.md) at `1716dbfb` estimated the change
 of extrusion surfaces from two perturbed builds for each relevant
-parameter. The [new path](../../crates/dcad-core/src/seed/extrude.rs)
+parameter. The [new path](../../crates/solidgrad-core/src/seed/extrude.rs)
 at `a446a7f6` evaluates the sketch basis, origin, points and
 extrusion vector with dual numbers. It shares the normalized
 line-profile evaluation with lofts. For a side from A to B with
@@ -117,8 +117,8 @@ all 11 parts, with unchanged layout.
 The two wall normals differ by about (1/4 + 1/6) × |y| for small
 offsets in mm. At 2e-6 mm the independent component is about
 8.33e-7. At 5e-6 mm it is about 2.08e-6. This straddles the
-[implicit solver's](../../crates/vcad-kernel-diff/src/implicit.rs)
-1e-6 dependence threshold. The [seam](../../crates/vcad-kernel-diff/src/seam.rs)
+[implicit solver's](../../crates/solidgrad-diff/src/implicit.rs)
+1e-6 dependence threshold. The [seam](../../crates/solidgrad-diff/src/seam.rs)
 adds no material constraint for these planar walls. At zero offset
 even an exact plane intersection leaves the tangential velocity
 undetermined. Lowering a global tolerance would leave that case open.

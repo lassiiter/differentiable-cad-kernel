@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -14,7 +14,7 @@ from operations import attempt, build
 
 
 def program(kind):
-    m = dcad.Model()
+    m = solidgrad.Model()
     r = m.param("r", 6.)
     if kind == "Annulus":
         return m.compile(m.revolve([(r, 0), (10, 0), (10, 15), (r, 15)]))

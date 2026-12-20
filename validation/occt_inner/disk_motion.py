@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import sys
 
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -11,7 +11,7 @@ from models import environment, serialize
 
 
 def test(kind, segments):
-    m = dcad.Model()
+    m = solidgrad.Model()
     shift = m.param("shift", 1.125)
     base = m.cone(3., 5., 10.) if kind == "cone" else m.cylinder(3., 10.)
     p = m.compile(base.rotate(12., -21., 4.).translate(shift, .3, -.7))

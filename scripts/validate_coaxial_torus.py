@@ -17,7 +17,7 @@ from OCP.Bnd import Bnd_Box
 from OCP.BRepBndLib import BRepBndLib
 import torch
 
-import dcad._dcad
+import solidgrad._solidgrad
 import validate_axial_gradients as gradients
 import validate_axial_torus as sections
 
@@ -38,7 +38,7 @@ def cases(held, subtract=False):
 
 
 def program(x, reverse, subtract=False):
-    m = dcad.Model()
+    m = solidgrad.Model()
     R, r, C, ax, ay, shift, spin = [
         m.param(k, v) for k, v in zip(("R", "r", "C", "ax", "ay", "shift", "spin"), x)]
     height = 6*x[1]
@@ -181,7 +181,7 @@ def main():
     args = parser.parse_args()
     rows = []
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   versions={k: importlib.metadata.version(k) for k in ("cadquery", "cadquery-ocp", "torch")},
                   held_out=args.held_out, rows=rows)
     if args.subtract:

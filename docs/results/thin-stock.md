@@ -16,7 +16,7 @@ The [earlier export check](thin-stock/before/clear_step.json.gz)
 succeeded on 14 of those open meshes. We check the mesh and exported
 solid separately.
 
-The [Boolean](../../crates/vcad-kernel-booleans/src/arc_opening.rs)
+The [Boolean](../../crates/solidgrad-booleans/src/arc_opening.rs)
 now constructs the outer rectangle and inner sketch loop separately
 for a marked, through-going arc chain with a chord. The arc must span
 the direction toward the nearby wall. The clearance must exceed
@@ -33,7 +33,7 @@ puts a generator at that point unless a sketch endpoint already lies
 within 10⁻⁶ mm along the arc. This gives a sample whose motion can
 be differentiated. It initially split one original cylinder into
 [two STEP faces](thin-stock/splitTest.log.gz). The
-[writer](../../crates/vcad-kernel-step/src/writer/sketch.rs)
+[writer](../../crates/solidgrad-step/src/writer/sketch.rs)
 removes the extra generator in a private export copy, requiring a
 unique internal seam with the same marked cylinder support index
 on both sides. The original sketch junction keeps its two distinct

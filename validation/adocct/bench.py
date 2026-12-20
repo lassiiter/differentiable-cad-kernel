@@ -1,4 +1,4 @@
-"""Paired comparisons on dcad's committed analytical fixtures. See README.md."""
+"""Paired comparisons on SolidGrad's committed analytical fixtures. See README.md."""
 
 import argparse
 import gzip
@@ -15,13 +15,13 @@ import tempfile
 from pathlib import Path
 from time import perf_counter_ns as now
 
-import dcad._dcad
+import solidgrad._solidgrad
 import numpy as np
 import torch
-from dcad.sim import mass_properties
+from solidgrad.sim import mass_properties
 
 HERE = Path(__file__).resolve().parent
-D = Path(os.environ.get("D", HERE.parent / "differentiable-cad-kernel")).resolve()
+D = Path(os.environ.get("D", HERE.parent / "solidgrad")).resolve()
 sys.path[:0] = [str(D / "scripts"), str(D / "tests")]
 import cadquery as cq
 import probe_obround_slots as slots
@@ -122,7 +122,7 @@ def program(c):
     return p, t
 
 
-def dcad_run(c, p, t, w, check, folder, n=48):
+def solidgrad_run(c, p, t, w, check, folder, n=48):
     if c["family"] == "inertia":
         v, f, _ = p(t, circle_segments=n, mesh_dtype=t.dtype)
         m = mass_properties(v, f)["inertia"]
@@ -255,7 +255,7 @@ def run(c, driver, kind, tmp, repeats, n):
     if kind == "dcad":
         p, t = program(c)
         w = t.new_tensor(weight(c))
-        run_one = lambda check: dcad_run(
+        run_one = lambda check: solidgrad_run(
             c, p, t, w, check, tmp, n if c["family"] == "inertia" else 48
         )
     else:
@@ -274,18 +274,20 @@ def run(c, driver, kind, tmp, repeats, n):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out", type=Path)
-    ap.add_argument("--only", choices=["dcad", "adocct", "both"], default="both")
+    ap.add_argument("--only", choices=["solidgrad", "dcad", "adocct", "both"], default="both")
     ap.add_argument("--repeats", type=int, default=5)
     ap.add_argument("--groups", nargs="+")
     ap.add_argument("--ids", nargs="+")
     opt = ap.parse_args()
+    if opt.only == "solidgrad":
+        opt.only = "dcad"  # Preserve the archived JSON schema.
     driver = Driver()
     print(
-        "dcad",
+        "SolidGrad",
         subprocess.check_output(
             ["git", "-C", D, "rev-parse", "HEAD"], text=True
         ).strip(),
-        hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+        hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
         torch.__version__,
         flush=True,
     )

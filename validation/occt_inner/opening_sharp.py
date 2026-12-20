@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import sys
 
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -18,7 +18,7 @@ Z = np.r_[X[:5], 31.]
 
 
 def build(pair, before):
-    m = dcad.Model()
+    m = solidgrad.Model()
     h, w, l, x, y, angle = [m.param(k, float(v)) for k, v in zip(PARAMS, Z)]
     body = m.cube(48., 32., h).translate(-24., -16., 0.)
     tools = [m.cube(w, l, h+4.).translate(x-w/2, y-l/2, -2.)]

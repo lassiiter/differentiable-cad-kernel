@@ -2,7 +2,7 @@
 
 At extreme coordinates a STEP round trip could cause one or more short arcs to be treated as straight segments. [Endpoint diagnostics](tilt_rims197.json) identified discrepancies in distance to the cap plane and in axial height. Each missed arc removed one, two or five interior samples at 96, 192 or 384 requested segments. The previous [STEP comparison](tilt_writer.md) found 18 count changes across 432 pairs.
 
-The [shared edge sampler](../../../../crates/vcad-kernel-tessellate/src/edge_samples.rs) now retries rejected plane and cylinder pairs only when the normal and axis are parallel within the existing angular test. It checks the plane, the axial height and the nominal radius of both endpoints, plus their height and radial differences. The allowance is four times f64 epsilon times the length of the circle center position vector, capped at 2 × 10⁻⁶ mm and 10⁻⁵ of the radius. If that is at or below 10⁻⁶ mm, only the original rule applies. The new samples use the section circle of the plane and cylinder.
+The [shared edge sampler](../../../../crates/solidgrad-tessellate/src/edge_samples.rs) now retries rejected plane and cylinder pairs only when the normal and axis are parallel within the existing angular test. It checks the plane, the axial height and the nominal radius of both endpoints, plus their height and radial differences. The allowance is four times f64 epsilon times the length of the circle center position vector, capped at 2 × 10⁻⁶ mm and 10⁻⁵ of the radius. If that is at or below 10⁻⁶ mm, only the original rule applies. The new samples use the section circle of the plane and cylinder.
 
 ## Native STEP results
 

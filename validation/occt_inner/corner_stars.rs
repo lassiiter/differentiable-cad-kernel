@@ -1,6 +1,6 @@
 //! Check the actual B-rep before STEP reconstruction or mesh welding.
 use std::collections::{HashMap, HashSet};
-use vcad_kernel::Solid;
+use solidgrad::Solid;
 
 fn main() {
     for (w, d, h, r) in [

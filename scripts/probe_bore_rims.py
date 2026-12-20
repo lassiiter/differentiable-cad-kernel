@@ -13,7 +13,7 @@ from OCP.BRepGProp import BRepGProp
 from OCP.GProp import GProp_GProps
 import torch
 
-import dcad as dc
+import solidgrad as dc
 from probe_joined_solver import header
 from probe_crossing_motion import volume
 from validate_bore_arrays import measure, valid
@@ -114,7 +114,7 @@ def run(row, path):
     x = p.initial_theta(dtype=torch.float64)
     try:
         p.export_step(x, path)
-    except dc.DcadError as exc:
+    except dc.SolidGradError as exc:
         row["step"] = dict(refusal=str(exc)[:400])
     else:
         try:
@@ -128,7 +128,7 @@ def run(row, path):
         row.update(mesh=mesh, valid=valid(mesh), seeding=meta.handle.analytical_seeding_stats())
         grad, = torch.autograd.grad(volume(v, f), x)
         row["rates"] = grad.tolist()
-    except dc.DcadError as exc:
+    except dc.SolidGradError as exc:
         row["refusal"] = str(exc)[:400]
 
 

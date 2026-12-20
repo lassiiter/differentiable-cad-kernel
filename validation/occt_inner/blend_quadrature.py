@@ -2,7 +2,7 @@
 import json
 import sys
 
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -70,7 +70,7 @@ def main(version):
     target = exact(ref)
     rows = []
     for i, initial in enumerate(INITIAL[kind]):
-        m = dcad.Model()
+        m = solidgrad.Model()
         program = m.compile(build(kind, m.param("t", initial), m))
         row = optimize(program, target, initial, 128, evaluator=quadrature)
         a, b = row["history"][0], row["history"][-1]

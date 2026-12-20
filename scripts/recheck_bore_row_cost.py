@@ -13,10 +13,10 @@ import sys
 def worker():
     import hashlib
     from functools import partial
-    import dcad._dcad
+    import solidgrad._solidgrad
     from profile_bore_rows import hashes, model, profile
 
-    print(hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), flush=True)
+    print(hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(), flush=True)
     for line in sys.stdin:
         x, segments, height = json.loads(line)
         result = profile(x, segments, partial(model, circle=True), height_segments=height)

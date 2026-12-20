@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 
 from fixtures import boundary
@@ -19,7 +19,7 @@ LIMIT = [.01, .005, .005, .01, .01]
 
 
 def native(start):
-    m = dcad.Model()
+    m = solidgrad.Model()
     r, h, t, x, y = [m.param(k, v) for k, v in zip(NAMES, start)]
     perforated = m.sketch().rect(-19., -15., 38., 30.).circle_hole(x, y, r).extrude(h)
     return m.compile(perforated.shell(t))

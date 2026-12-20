@@ -2,7 +2,7 @@
 import json
 import sys
 
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -32,11 +32,11 @@ def solve(kind, t, n, start, observations):
         local, faces = mesh(n if isinstance(n, int) else n[0])
         u = local @ direction
         z = local[:, 2]
-        vol = dcad.mass_properties(local, faces)["volume"]
+        vol = solidgrad.mass_properties(local, faces)["volume"]
         if isinstance(n, list):
             # Only use on this known uniform arc subdivision with doubled
             # rim count. Cancel the leading O(1/n^2) chord-volume error.
-            fine = dcad.mass_properties(*mesh(n[1]))["volume"]
+            fine = solidgrad.mass_properties(*mesh(n[1]))["volume"]
             vol = (4*fine-vol)/3
         values = torch.stack([u.max()-u.min(), z.max()-z.min(), vol])
         error = values.detach().numpy() - observations

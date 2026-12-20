@@ -1,0 +1,18 @@
+[package]
+name = "solidgrad-naming"
+description = "Persistent topological naming for the SolidGrad BRep kernel"
+readme = "README.md"
+keywords = ["cad", "kernel", "naming", "brep", "geometry"]
+categories = ["mathematics", "graphics", "science"]
+include = ["src/**/*", "README.md"]
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+solidgrad-math = { workspace = true }
+solidgrad-topo = { workspace = true }
+solidgrad-geom = { workspace = true }
+solidgrad-primitives = { workspace = true }
+solidgrad-sketch = { workspace = true }

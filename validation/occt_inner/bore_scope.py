@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 
 from arc_material import boundary
@@ -39,7 +39,7 @@ def stock(kind, m=None):
 def compare(kind, route, raw, radius):
     ref = cq.Workplane(obj=raw).edges().fillet(radius).val() if route else raw
     assert ref.isValid() and len(ref.Solids()) == len(ref.Shells()) == 1
-    m = dcad.Model()
+    m = solidgrad.Model()
     base = stock(kind, m)
     p = m.compile(getattr(base, route)(m.param("r", radius)) if route else base)
     x = np.array([radius] if route else [], dtype=np.float64)

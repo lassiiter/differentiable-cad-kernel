@@ -1,12 +1,12 @@
 //! Test the independently assembled conical tab before exchange.
 #[allow(dead_code)]
 mod cone_wall;
-use vcad_kernel::vcad_kernel_math::Vec3;
-use vcad_kernel::vcad_kernel_tessellate::{
+use solidgrad::solidgrad_math::Vec3;
+use solidgrad::solidgrad_tessellate::{
     frozen::{capture_plan, evaluate_plan},
     TessellationParams,
 };
-use vcad_kernel_diff::{
+use solidgrad_diff::{
     evaluate_with_sensitivity, volume_with_derivative, ParamSeeding, SurfaceSeed,
 };
 

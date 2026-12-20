@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -19,7 +19,7 @@ CASES = dict(base=BASE, reverse=BASE, near=[36., 32., 5., 4., -2.95, -8.],
 
 def make(kind, z, native):
     if native:
-        m = dcad.Model()
+        m = solidgrad.Model()
         h, w, a, e, x, y = [m.param(name, float(v)) for name, v in zip(NAMES, z)]
     else:
         h, w, a, e, x, y = map(float, z)

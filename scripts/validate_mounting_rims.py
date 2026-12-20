@@ -9,7 +9,7 @@ import resource
 import tempfile
 
 import cadquery as cq
-import dcad as dc
+import solidgrad as dc
 
 from check_bore_geometry import geometry
 from probe_pattern_rims import CENTERS, RADII, describe, header
@@ -115,10 +115,10 @@ if __name__ == "__main__":
                     row["ok"] = all(map(plate.good, row["edits"]))
             except Exception as exc:
                 row.update(error=repr(exc)[:450], ok=False)
-                if args.mode == "nominal" and isinstance(exc, dc.DcadError):
+                if args.mode == "nominal" and isinstance(exc, dc.SolidGradError):
                     try:
                         p.export_step(s["q"], path)
-                    except dc.DcadError as direct:
+                    except dc.SolidGradError as direct:
                         row["direct_error"] = repr(direct)[:450]
             print(i, row["ok"], row.get("error", ""), flush=True)
             data["rss_kib"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss

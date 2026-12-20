@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace
@@ -210,7 +210,7 @@ def attempt(fn):
 def run(kind, value, frozen_steps=STEPS):
     x = np.array([value])
     ref = reference(kind, value)
-    m = dcad.Model()
+    m = solidgrad.Model()
     p = m.compile(build(kind, m.param("t", value), m))
     row = dict(parameter=value, reference=exact(ref), area_mm2=ref.Area(),
                shells=len(ref.Shells()), solids=len(ref.Solids()))
@@ -236,7 +236,7 @@ def run(kind, value, frozen_steps=STEPS):
 
 def main(path, selected, frozen_steps):
     SCRATCH.mkdir(exist_ok=True, parents=True)
-    src = Path("crates/dcad-core/src/program.rs").read_text(encoding="utf8")
+    src = Path("crates/solidgrad-core/src/program.rs").read_text(encoding="utf8")
     variants = re.findall(r"^    (\w+) \{", src.split("pub enum NodeOp {")[1].split("\n}")[0], re.M)
     if set(variants) != set(START):
         raise ValueError(f"Update operation coverage for {set(variants) ^ set(START)}")

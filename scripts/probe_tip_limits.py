@@ -5,7 +5,7 @@ import json
 import math
 from pathlib import Path
 
-import dcad as dc
+import solidgrad as dc
 import torch
 
 from probe_blind_sampling import header, measure, model, valid, vectors
@@ -34,7 +34,7 @@ def sample(row):
             try:
                 replay = vectors(evaluate(u.tolist()))
                 end[name] = float((replay-value).abs().max()) if replay.shape == value.shape else "size"
-            except dc.DcadError as exc:
+            except dc.SolidGradError as exc:
                 end[name] = type(exc).__name__
 
 

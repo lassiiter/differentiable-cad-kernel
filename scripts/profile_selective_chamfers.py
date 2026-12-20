@@ -9,7 +9,7 @@ import subprocess
 from time import perf_counter_ns
 
 import numpy as np
-import dcad._dcad
+import solidgrad._solidgrad
 from probe_box_blends import model, PARAMETERS
 
 
@@ -54,7 +54,7 @@ if __name__ == "__main__":
     parser.add_argument("--replay-only", action="store_true")
     args = parser.parse_args()
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=[])
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(), rows=[])
     for scope in ("one", "vertical"):
         for d in PARAMETERS:
             row = sample(scope, d, args.replay_only)

@@ -6,14 +6,14 @@ import json
 from pathlib import Path
 import sys
 
-import dcad
-import dcad._dcad as native
+import solidgrad
+import solidgrad._solidgrad as native
 import numpy as np
 import torch
 
 from models import environment, serialize
 
-STUB = Path("python/dcad/_dcad.pyi")
+STUB = Path("python/solidgrad/_solidgrad.pyi")
 
 
 def signatures():
@@ -36,6 +36,8 @@ def signatures():
             stubs[c.name][f.name] = "property" if prop else [names, defaults]
 
     for cls, typ in vars(native).items():
+        if cls == "DcadError" and typ is native.SolidGradError:
+            continue  # Compatibility alias for dcad._dcad.
         if cls.startswith("_") or not inspect.isclass(typ):
             continue
         live[cls] = {}
@@ -64,7 +66,7 @@ def signatures():
 
 
 def probe():
-    m = dcad.Model()
+    m = solidgrad.Model()
     values = [32., 33., 97.]
     p = [m.param(name, v) for name, v in zip("abh", values)]
     model = m.compile(m.cone(*p, segments=96))

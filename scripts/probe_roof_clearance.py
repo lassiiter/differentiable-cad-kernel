@@ -10,7 +10,7 @@ import tempfile
 
 import torch
 
-import dcad._dcad
+import solidgrad._solidgrad
 from validate_roof_cuts import check, model
 
 
@@ -52,7 +52,7 @@ if __name__ == "__main__":
     parser.add_argument("--mesh", action="store_true")
     args = parser.parse_args()
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   occt=importlib.metadata.version("cadquery-ocp"), rows=[])
     with tempfile.TemporaryDirectory(dir=args.output.parent) as tmp:
         for i, gap in enumerate((.5, .12, .03, .003, .00003, .000005)):

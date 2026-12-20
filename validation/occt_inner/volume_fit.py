@@ -2,7 +2,7 @@
 import json
 import sys
 
-import dcad
+import solidgrad
 import numpy as np
 from scipy.optimize import least_squares
 import torch
@@ -26,7 +26,7 @@ def design(x):
 
 
 def solve(kind, start, target, correct):
-    m = dcad.Model()
+    m = solidgrad.Model()
     p = build(kind, False, design([m.param(k, v) for k, v in zip(NAMES, start)]), m)
     history = []
     phi = 2*np.pi/N

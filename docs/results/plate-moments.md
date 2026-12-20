@@ -1,7 +1,7 @@
 # Recovering dimensions with continuous plate moments
 
 [Round 84 protocol](../kernel-targets.md#continuous-volume-and-first-moments-for-recovery)
-was committed in `6c480d8e`. The [native changes](../../crates/dcad-core/src/seed/plate.rs)
+was committed in `6c480d8e`. The [native changes](../../crates/solidgrad-core/src/seed/plate.rs)
 landed in `7aeb429b`. The four original plates passed before freezing the
 [driver](../../scripts/probe_plate_moments.py) at `2a88cc75` and running
 the twelve reserved cases. All 16 recovered both hole radii and the rim

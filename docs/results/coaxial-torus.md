@@ -14,9 +14,9 @@ entire torus. Both axis directions are supported. The existing regression
 with R = 5, r = 2, C = 3.23 mm and cylinder height 6 mm now checks the
 volume and its radius derivative at two scales in both argument orders.
 
-[Tool recognition](../../crates/vcad-kernel-booleans/src/torus_clip.rs)
+[Tool recognition](../../crates/solidgrad-booleans/src/torus_clip.rs)
 checks the primitive loops, outward end planes and full axial clearance.
-The [material band](../../crates/vcad-kernel-primitives/src/torus_band.rs)
+The [material band](../../crates/solidgrad-primitives/src/torus_band.rs)
 requires |C−R| < r and R > r, each with clearance exceeding 1e-8 max(R, 1)
 in mm. Axis cross product and lateral distance tolerances are respectively
 64 machine epsilons and 128 machine epsilons times max(R, 1). End clearance
@@ -25,9 +25,9 @@ are required. These bounds have limited validation at large world offsets.
 
 The result has two faces and four edges. The toroidal wall and cylinder
 share both circular rims. Their seams join the same vertices, one by a
-circular arc and one by a straight generator. [STEP export](../../crates/vcad-kernel-step/src/writer.rs)
+circular arc and one by a straight generator. [STEP export](../../crates/solidgrad-step/src/writer.rs)
 uses the owning face to distinguish them. The
-[mesh grid](../../crates/vcad-kernel-tessellate/src/axial_grid.rs)
+[mesh grid](../../crates/solidgrad-tessellate/src/axial_grid.rs)
 uses the torus material frame for both walls and splits normals at the rims.
 In this round only intersection used this construction. A [later round](coaxial-difference.md) adds torus minus cylinder. The general
 torus–cylinder surface query still falls back to a sampled method outside
@@ -47,7 +47,7 @@ Put u = C−R, d = √(r²−u²), and α = acos(−u/r). The retained arc spans
 Integrating the radial first moment adds the term −2d³/3. Neglecting it
 would place the segment centroid on the tube centerline. The volume
 derivative equals the area of the exposed cylindrical wall. In the
-[analytical motion](../../crates/vcad-kernel-diff/src/band.rs),
+[analytical motion](../../crates/solidgrad-diff/src/band.rs),
 α′ = (C′−R′−ur′/r)/d. It contributes to forward velocities, reverse
 cotangents and second derivatives. Independent tool spin and axial travel
 leave the solid unchanged. A relative tilt or transverse displacement

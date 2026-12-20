@@ -6,7 +6,7 @@ import cadquery as cq
 import pytest
 import torch
 
-import dcad as dc
+import solidgrad as dc
 
 
 def plate(rounded, method, near, second=False):
@@ -88,7 +88,7 @@ def test_moving_stock_can_change_the_selected_cap(method):
     upper = part.capture([4.])
     lower = part.capture([6.])
     assert lower.signature != upper.signature
-    with pytest.raises(dc.DcadError):
+    with pytest.raises(dc.SolidGradError):
         upper.evaluate_frozen_f64_bytes([6.])
 
 

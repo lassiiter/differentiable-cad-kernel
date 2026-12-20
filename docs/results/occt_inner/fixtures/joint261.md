@@ -2,7 +2,7 @@
 
 After the [single-wall correction](meridian260.md), five full-turn profiles still had incorrect sampled motion. In the program path the kernel now uses a common angular rate on intact circular walls. Two coaxial supports can constrain their shared latitude even when neither is planar. Annular caps with matching angular grids connect the two rims directly. This removes interior triangulation points that did not track radial or tangential motion. It also changes the vertex count on these caps. The direction marker is absent on raw solids by default.
 
-[Exact PowerShell commands](joint_commands261.json) · [Summary, suite and operation survey](joint_checks261.json) · [Rust motion tests](../../../../crates/dcad-core/src/lib.rs)
+[Exact PowerShell commands](joint_commands261.json) · [Summary, suite and operation survey](joint_checks261.json) · [Rust motion tests](../../../../crates/solidgrad-core/src/lib.rs)
 
 ## Comparisons with OCCT
 

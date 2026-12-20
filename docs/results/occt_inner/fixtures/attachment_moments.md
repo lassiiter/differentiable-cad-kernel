@@ -1,6 +1,6 @@
 # Recovering off-center attachments on tapered vessels
 
-**All 64 fits passed, including 32 on new shapes.** The largest dimension error was 0.00335 mm. [Build 250](bracket_bias.md) passed 18 of the same 32 development fits. The [new triangulation](../../../../crates/vcad-kernel-tessellate/src/cone_strip.rs) bounds the opening separately on the left and right. This shortens the triangles on the narrow side of an offset bracket.
+**All 64 fits passed, including 32 on new shapes.** The largest dimension error was 0.00335 mm. [Build 250](bracket_bias.md) passed 18 of the same 32 development fits. The [new triangulation](../../../../crates/solidgrad-tessellate/src/cone_strip.rs) bounds the opening separately on the left and right. This shortens the triangles on the narrow side of an offset bracket.
 
 For connectivity, round the trim endpoint angles to the nearest quarter of a cap interval. Interpolate between their transverse coordinates and convert each midpoint back to an angle. Merge adjacent chains by midpoint angle, breaking ties in opposite directions on opposite sides. The actual coordinates stay on the analytic surfaces. This preserves symmetry and reduces diagonal changes during small edits. [Ten repeat probes](bracket_flip253.json) at the previous failure found no changed triangles after vertex matching and a maximum scaled derivative error below 1.41e-9. Crossing a rounding threshold can still change the mesh.
 

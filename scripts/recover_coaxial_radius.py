@@ -13,7 +13,7 @@ import time
 import cadquery as cq
 import torch
 
-import dcad._dcad
+import solidgrad._solidgrad
 from validate_coaxial_torus import metrics, program, reference
 
 
@@ -92,7 +92,7 @@ def main():
     args = parser.parse_args()
     rows = []
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   reserved=args.reserved, rows=rows)
     if args.subtract:
         report["operation"] = "difference"

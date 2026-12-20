@@ -3,7 +3,7 @@ import math
 
 import pytest
 import torch
-import dcad as dc
+import solidgrad as dc
 
 
 def model(*, reverse=False, rounded=False, pick=(11., 10., 10.), second_x=15.):

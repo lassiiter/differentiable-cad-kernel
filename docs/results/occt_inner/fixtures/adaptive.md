@@ -33,7 +33,7 @@ The [raw results](adaptive131.json) include the [previous measurements](rational
 
 The combined setting selects the same meshes as the 0.01 mm chord setting. The [OCCT audit](../../../../validation/occt_inner/adaptive_patch.py) reads the actual [triangle corners](../../../../validation/occt_inner/rational_quad.rs) with their material UVs. Seven distinct roof meshes give 186,392 edges and 745,568 held-out evaluations. Maximum vertex discrepancy is 1.25e-14 mm.
 
-The [motion test](../../../../crates/vcad-kernel-diff/tests/rational.rs) fixes material coordinates and compares with independently rebuilt solids at ±0.0001. All fourteen settings preserved connectivity across those edits. Maximum velocity discrepancies are 3.50e-9 over 87,726 node comparisons against fresh kernel differences and 1.63e-9 over 182 sampled positions against independent OCCT differences. Samples repeat across identical meshes. The test does not establish differentiability at a change of grid level.
+The [motion test](../../../../crates/solidgrad-diff/tests/rational.rs) fixes material coordinates and compares with independently rebuilt solids at ±0.0001. All fourteen settings preserved connectivity across those edits. Maximum velocity discrepancies are 3.50e-9 over 87,726 node comparisons against fresh kernel differences and 1.63e-9 over 182 sampled positions against independent OCCT differences. Samples repeat across identical meshes. The test does not establish differentiability at a change of grid level.
 
 ## Limits and replay
 

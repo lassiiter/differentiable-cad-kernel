@@ -228,6 +228,6 @@ lot exactly where the quadratic bites.
 
 ## Regression
 
-`cargo test` green on `vcad-kernel-diff`, `vcad-kernel-tessellate`,
-`vcad-kernel-geom`, `vcad-kernel-fillet`; `cargo clippy --all-targets -D
+`cargo test` green on `solidgrad-diff`, `solidgrad-tessellate`,
+`solidgrad-geom`, `solidgrad-fillet`; `cargo clippy --all-targets -D
 warnings` clean on the four; `cargo fmt --all --check` clean.

@@ -2,7 +2,7 @@
 import math
 import pytest
 import torch
-import dcad as dc
+import solidgrad as dc
 
 
 def program(angle, gap):
@@ -62,7 +62,7 @@ def test_frozen_corner_requires_recapture_after_subdivision_change():
     moved[0] += .0009
     fresh = p.capture(moved, circle_segments=48)
     assert not h.same_mesh_layout(fresh)
-    with pytest.raises(dc.DcadError, match="corner subdivision changed"):
+    with pytest.raises(dc.SolidGradError, match="corner subdivision changed"):
         h.evaluate_frozen_f64_bytes(moved.tolist())
 
 

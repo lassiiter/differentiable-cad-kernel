@@ -10,7 +10,7 @@ import tempfile
 
 import cadquery as cq
 import torch
-import dcad as dc
+import solidgrad as dc
 
 import validate_plate_finishes as plate
 from validate_pattern_rims import EDITS, MIX, header, profile as pattern_profile

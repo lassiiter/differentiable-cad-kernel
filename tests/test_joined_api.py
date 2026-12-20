@@ -5,11 +5,11 @@ from typing import get_type_hints
 import pytest
 import torch
 
-import dcad as dc
-from dcad import _dcad
+import solidgrad as dc
+from solidgrad import _solidgrad
 
 
-requires_study = pytest.mark.skipif(not hasattr(_dcad, "capture_joined"), reason="joined-bore-study")
+requires_study = pytest.mark.skipif(not hasattr(_solidgrad, "capture_joined"), reason="joined-bore-study")
 
 
 def model():
@@ -29,7 +29,7 @@ def test_optional_api_and_ordinary_refusal(monkeypatch):
     theta = p.initial_theta()
     with pytest.raises(dc.CadBuildError):
         p.capture(theta, height_segments=1)
-    monkeypatch.delattr(_dcad, "capture_joined", raising=False)
+    monkeypatch.delattr(_solidgrad, "capture_joined", raising=False)
     with pytest.raises(dc.CadBuildError, match="extension-module,joined-bore-study"):
         p.capture_joined(theta)
 
@@ -63,7 +63,7 @@ def test_placement_and_shared_radius(mask):
             assert grad[2+bit] == 0
     rejected = x.tolist()
     rejected[1] = .8
-    with pytest.raises(dc.DcadError):
+    with pytest.raises(dc.SolidGradError):
         q.trial(rejected)
     assert q.same_mesh_layout(q.trial(x.tolist()))
     assert b"ISO-10303-21" in q.export_step_bytes()
@@ -86,14 +86,14 @@ def test_invalid_transforms_and_options():
     p = m.compile(body)
     x = p.initial_theta()
     for kw in (dict(height_segments=2), dict(circle_segments=16)):
-        with pytest.raises(dc.DcadError):
+        with pytest.raises(dc.SolidGradError):
             p.capture_joined(x, **kw)
     with pytest.raises(TypeError):
         p.capture_joined(x, height_segments=1.5)
     value = p.capture_joined(x, retain_for_grad=False)
     with pytest.raises(TypeError, match="distance_samples"):
         p.signed_distance(x, x.new_zeros((1, 3)), height_segments=1, pre_captured=value)
-    with pytest.raises(dc.DcadError):
+    with pytest.raises(dc.SolidGradError):
         value.trial(x.tolist())
     other = dc.Model()
     sig = other.compile(other.cube(2., 3., 4.)).capture([]).signature

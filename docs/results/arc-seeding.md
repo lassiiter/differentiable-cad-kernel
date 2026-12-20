@@ -10,7 +10,7 @@ correspondence and stable triangulation remain open.
 
 ## Scope
 
-The [wall calculation](../../crates/dcad-core/src/seed/extrude/arc.rs)
+The [wall calculation](../../crates/solidgrad-core/src/seed/extrude/arc.rs)
 uses the same forward-mode dual numbers as the polygon path.
 For a center C and point P on a circular arc, the radius rate is
 the projection of P′ − C′ onto the outward radial unit vector.

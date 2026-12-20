@@ -11,7 +11,7 @@ import subprocess
 
 import numpy as np
 
-import dcad._dcad
+import solidgrad._solidgrad
 from profile_bicubic_block import profile
 from validate_bore_rows import cases
 from validate_roof_cuts import model
@@ -34,7 +34,7 @@ def hashes(h, x):
 def run(output, kernel):
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     report = dict(revision=revision, kernel_revision=kernel or revision,
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=[])
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(), rows=[])
     build = partial(model, circle=True)
     for curved, segments, height in itertools.product((False, True), (24, 48), (1, 2, 4)):
         x = list(cases(False))[1]

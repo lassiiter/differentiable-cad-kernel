@@ -16,9 +16,9 @@ also apply here. The operation is torus minus cylinder. The builder
 excludes cylinder minus torus, union, offset axes, oblique tools and
 cuts that involve an end face. General curved intersections remain open.
 
-[Tool recognition](../../crates/vcad-kernel-booleans/src/torus_clip.rs)
+[Tool recognition](../../crates/solidgrad-booleans/src/torus_clip.rs)
 checks both ends before taking the complement. The
-[band construction](../../crates/vcad-kernel-primitives/src/torus_band.rs)
+[band construction](../../crates/solidgrad-primitives/src/torus_band.rs)
 keeps the original cylinder frame, reverses its face and traces the outer
 meridian from the lower rim to the upper rim. This exchanges the heights
 of the two seam endpoints. Rim circles change direction accordingly.
@@ -33,7 +33,7 @@ as the remainder shrinks.
 - V = 2π[R(r² acos(u/r) − ud) + 2d³/3].
 - dV/dC = −4πCd.
 - The retained tube angle is centered on zero with half-width acos(u/r).
-  Its signed chord height in the [derivative frame](../../crates/vcad-kernel-diff/src/band.rs)
+  Its signed chord height in the [derivative frame](../../crates/solidgrad-diff/src/band.rs)
   is R − C. Both the velocity and the reverse product use this sign.
 
 ## Independent evaluation

@@ -10,10 +10,10 @@ remains sensitive to cancellation.
 
 ## Construction and limits
 
-The [shell builder](../../crates/vcad-kernel-shell/src/lib.rs) copies each
+The [shell builder](../../crates/solidgrad-shell/src/lib.rs) copies each
 outer plane. An opening adds a hole to that plane, while a kept wall adds
 a separate offset plane with reversed face orientation. The [analytical
-path](../../crates/dcad-core/src/seed/shell.rs) verifies these copies
+path](../../crates/solidgrad-core/src/seed/shell.rs) verifies these copies
 against the source, including frame, origin, orientation, surface index,
 loop count and total number of surfaces. A mismatch returns control
 to the existing probe path. No nearest-plane assignment is needed.
@@ -28,7 +28,7 @@ v_inner = v_outer + thickness_rate * n + ω × (t * n)
 
 The rotation term follows from differentiating the unit normal. The
 orientation flag reverses the face while preserving the plane frame.
-The [dual lift](../../crates/vcad-kernel-diff/src/lift.rs) consumes the
+The [dual lift](../../crates/solidgrad-diff/src/lift.rs) consumes the
 origin velocity and frame rotation separately. The existing surface
 intersection and normal pullbacks handle the resulting seeds.
 
@@ -47,7 +47,7 @@ The [fixed-pose sweep](../../scripts/validate_shell_faces.py) retains the
 base solids through autograd. The [corner check](../../scripts/probe_shell_replay.py)
 originally kept only the frozen plan with gradients disabled. That
 handle deliberately uses the full numerical path in
-[`Capture::forward_velocities`](../../crates/dcad-core/src/diff.rs).
+[`Capture::forward_velocities`](../../crates/solidgrad-core/src/diff.rs).
 We preserve that independent control. A second pass with
 `--retain-for-grad` explicitly captures the same parameters and verifies
 the layout before measuring retained velocities. Both use the same

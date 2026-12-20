@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-import dcad as dc
+import solidgrad as dc
 
 
 @pytest.mark.parametrize("axis", [0, 1])

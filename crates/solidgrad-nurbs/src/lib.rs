@@ -1,0 +1,2062 @@
+#![warn(missing_docs)]
+
+//! B-spline and NURBS evaluation for the SolidGrad kernel.
+//!
+//! Provides non-rational B-spline and rational NURBS curves and surfaces,
+//! evaluated via De Boor's algorithm. Implements the `Curve3d` and `Surface`
+//! traits from `solidgrad-geom` so they integrate directly into the B-rep
+//! kernel.
+//!
+//! # Key types
+//!
+//! - [`BSplineCurve`] — non-rational B-spline curve in 3D
+//! - [`BSplineSurface`] — non-rational tensor-product B-spline surface
+//! - [`NurbsCurve`] — rational B-spline (NURBS) curve in 3D
+//! - [`NurbsSurface`] — rational tensor-product NURBS surface
+//!
+//! # Algorithms
+//!
+//! - **De Boor's algorithm** for stable B-spline evaluation
+//! - **Boehm's algorithm** for knot insertion (refinement)
+
+use std::any::Any;
+use tang::Scalar;
+use solidgrad_geom::{CurveKind, SurfaceKind, TangentFrame};
+use solidgrad_math::{Dir3, Point2, Point3, Transform, Vec3};
+
+// =============================================================================
+// Knot vector utilities
+// =============================================================================
+
+/// Validate a knot vector: non-decreasing, length = n_control_points + degree + 1.
+fn validate_knots(knots: &[f64], n_points: usize, degree: usize) -> bool {
+    if knots.len() != n_points + degree + 1 {
+        return false;
+    }
+    for i in 1..knots.len() {
+        if knots[i] < knots[i - 1] {
+            return false;
+        }
+    }
+    true
+}
+
+/// Find the knot span index for parameter `t`.
+///
+/// Returns `i` such that `knots[i] <= t < knots[i+1]`, clamped to valid range.
+/// For `t` at the end of the domain, returns the last valid span.
+fn find_span(knots: &[f64], n: usize, degree: usize, t: f64) -> usize {
+    // n = number of control points - 1 (last index)
+    if t >= knots[n + 1] {
+        return n; // last valid span
+    }
+    if t <= knots[degree] {
+        return degree; // first valid span
+    }
+    // Binary search
+    let mut low = degree;
+    let mut high = n + 1;
+    let mut mid = (low + high) / 2;
+    while t < knots[mid] || t >= knots[mid + 1] {
+        if t < knots[mid] {
+            high = mid;
+        } else {
+            low = mid;
+        }
+        mid = (low + high) / 2;
+    }
+    mid
+}
+
+/// Compute non-zero basis function values at parameter `t`.
+///
+/// Returns a vector of `degree + 1` values `N[span-degree..=span]` at `t`.
+fn basis_functions(knots: &[f64], span: usize, degree: usize, t: f64) -> Vec<f64> {
+    let mut n = vec![0.0; degree + 1];
+    let mut left = vec![0.0; degree + 1];
+    let mut right = vec![0.0; degree + 1];
+    n[0] = 1.0;
+
+    for j in 1..=degree {
+        left[j] = t - knots[span + 1 - j];
+        right[j] = knots[span + j] - t;
+        let mut saved = 0.0;
+        for r in 0..j {
+            let denom = right[r + 1] + left[j - r];
+            if denom == 0. {
+                // Only exact repeats have zero span. A positive interval
+                // can be arbitrarily short in the chosen parameter units.
+                n[j] = saved;
+                continue;
+            }
+            let temp = n[r] / denom;
+            n[r] = saved + right[r + 1] * temp;
+            saved = left[j - r] * temp;
+        }
+        n[j] = saved;
+    }
+
+    n
+}
+
+/// Piegl & Tiller Algorithm A2.3 (`DersBasisFuns`): compute non-zero basis
+/// functions and derivatives up to order `n_ders` at `t` in knot span `span`.
+///
+/// Returns `ders[k][j] = d^k N_{span - degree + j, degree}(t) / dt^k`
+/// for `k in 0..=n_ders` and `j in 0..=degree`.
+fn ders_basis_funs(
+    knots: &[f64],
+    span: usize,
+    degree: usize,
+    t: f64,
+    n_ders: usize,
+) -> Vec<Vec<f64>> {
+    let p = degree;
+    let m = n_ders.min(p);
+    let mut ders = vec![vec![0.0; p + 1]; n_ders + 1];
+    let mut ndu = vec![vec![0.0; p + 1]; p + 1];
+    let mut left = vec![0.0; p + 1];
+    let mut right = vec![0.0; p + 1];
+    ndu[0][0] = 1.0;
+
+    for j in 1..=p {
+        left[j] = t - knots[span + 1 - j];
+        right[j] = knots[span + j] - t;
+        let mut saved = 0.0;
+        for r in 0..j {
+            ndu[j][r] = right[r + 1] + left[j - r];
+            let temp = if ndu[j][r] != 0. {
+                ndu[r][j - 1] / ndu[j][r]
+            } else {
+                0.0
+            };
+            ndu[r][j] = saved + right[r + 1] * temp;
+            saved = left[j - r] * temp;
+        }
+        ndu[j][j] = saved;
+    }
+
+    for j in 0..=p {
+        ders[0][j] = ndu[j][p];
+    }
+
+    let mut a = [vec![0.0; p + 1], vec![0.0; p + 1]];
+    for r in 0..=p {
+        let mut s1 = 0usize;
+        let mut s2 = 1usize;
+        a[0][0] = 1.0;
+        for k in 1..=m {
+            let mut d = 0.0;
+            let rk = r as isize - k as isize;
+            let pk = p as isize - k as isize;
+            if r >= k {
+                let denom = ndu[(pk + 1) as usize][rk as usize];
+                a[s2][0] = if denom != 0. { a[s1][0] / denom } else { 0.0 };
+                d = a[s2][0] * ndu[rk as usize][pk as usize];
+            }
+            let j1 = if rk >= -1 { 1 } else { (-rk) as usize };
+            let j2 = if (r as isize - 1) <= pk { k - 1 } else { p - r };
+            for j in j1..=j2 {
+                let denom = ndu[(pk + 1) as usize][(rk + j as isize) as usize];
+                a[s2][j] = if denom != 0. {
+                    (a[s1][j] - a[s1][j - 1]) / denom
+                } else {
+                    0.0
+                };
+                d += a[s2][j] * ndu[(rk + j as isize) as usize][pk as usize];
+            }
+            if r as isize <= pk {
+                let denom = ndu[(pk + 1) as usize][r];
+                a[s2][k] = if denom != 0. {
+                    -a[s1][k - 1] / denom
+                } else {
+                    0.0
+                };
+                d += a[s2][k] * ndu[r][pk as usize];
+            }
+            ders[k][r] = d;
+            std::mem::swap(&mut s1, &mut s2);
+        }
+    }
+
+    let mut r_fac = p as f64;
+    for k in 1..=m {
+        for j in 0..=p {
+            ders[k][j] *= r_fac;
+        }
+        r_fac *= (p - k) as f64;
+    }
+
+    ders
+}
+
+// =============================================================================
+// B-spline curve
+// =============================================================================
+
+/// A non-rational B-spline curve in 3D.
+///
+/// Defined by control points, a knot vector, and a polynomial degree.
+/// Evaluated using De Boor's algorithm.
+#[derive(Debug, Clone)]
+pub struct BSplineCurve {
+    /// Control points in 3D.
+    pub control_points: Vec<Point3>,
+    /// Knot vector. Length = control_points.len() + degree + 1.
+    pub knots: Vec<f64>,
+    /// Polynomial degree (order = degree + 1).
+    pub degree: usize,
+}
+
+impl BSplineCurve {
+    /// Create a B-spline curve.
+    ///
+    /// # Panics
+    /// Panics if the knot vector length doesn't match `n + degree + 1`.
+    pub fn new(control_points: Vec<Point3>, knots: Vec<f64>, degree: usize) -> Self {
+        assert!(
+            validate_knots(&knots, control_points.len(), degree),
+            "invalid knot vector: len={} but expected {} (n={}, p={})",
+            knots.len(),
+            control_points.len() + degree + 1,
+            control_points.len(),
+            degree
+        );
+        Self {
+            control_points,
+            knots,
+            degree,
+        }
+    }
+
+    /// Create a clamped uniform B-spline with the given degree.
+    ///
+    /// The knot vector is clamped (first and last knots repeated `degree+1` times)
+    /// with uniform internal spacing.
+    pub fn clamped_uniform(control_points: Vec<Point3>, degree: usize) -> Self {
+        let n = control_points.len();
+        let m = n + degree + 1;
+        let mut knots = vec![0.0; m];
+
+        // Clamped: first (degree+1) = 0, last (degree+1) = 1
+        let n_internal = m - 2 * (degree + 1);
+        for i in 0..=degree {
+            knots[i] = 0.0;
+            knots[m - 1 - i] = 1.0;
+        }
+        for i in 1..=n_internal {
+            knots[degree + i] = i as f64 / (n_internal + 1) as f64;
+        }
+
+        Self::new(control_points, knots, degree)
+    }
+
+    /// Evaluate the curve at parameter `t` using De Boor's algorithm.
+    pub fn eval(&self, t: f64) -> Point3 {
+        let n = self.control_points.len() - 1;
+        let t = t.clamp(self.knots[self.degree], self.knots[n + 1]);
+        let span = find_span(&self.knots, n, self.degree, t);
+        let basis = basis_functions(&self.knots, span, self.degree, t);
+
+        let mut point = Point3::origin();
+        for (i, &b) in basis.iter().enumerate() {
+            let idx = span - self.degree + i;
+            let cp = &self.control_points[idx];
+            point.x += b * cp.x;
+            point.y += b * cp.y;
+            point.z += b * cp.z;
+        }
+        point
+    }
+
+    /// Compute the tangent vector at parameter `t`.
+    ///
+    /// Uses the active span at repeated knots, including the one-sided
+    /// derivatives at both endpoints.
+    pub fn tangent(&self, t: f64) -> Vec3 {
+        let (lo, hi) = self.parameter_domain();
+        let t = t.clamp(lo, hi);
+        let span = find_span(&self.knots, self.control_points.len() - 1, self.degree, t);
+        let d = ders_basis_funs(&self.knots, span, self.degree, t, 1);
+        let start = span - self.degree;
+        let origin = self.control_points[start];
+        d[1].iter()
+            .enumerate()
+            .fold(Vec3::zeros(), |sum, (i, &db)| {
+                sum + (self.control_points[start + i] - origin) * db
+            })
+    }
+
+    /// Parameter domain `(t_min, t_max)`.
+    pub fn parameter_domain(&self) -> (f64, f64) {
+        (
+            self.knots[self.degree],
+            self.knots[self.control_points.len()],
+        )
+    }
+
+    /// Number of control points.
+    pub fn num_control_points(&self) -> usize {
+        self.control_points.len()
+    }
+
+    /// Insert a knot value using Boehm's algorithm.
+    ///
+    /// Returns a new curve with one additional control point.
+    pub fn insert_knot(&self, t: f64) -> Self {
+        let n = self.control_points.len() - 1;
+        let p = self.degree;
+        let span = find_span(&self.knots, n, p, t);
+
+        // New knot vector
+        let mut new_knots = Vec::with_capacity(self.knots.len() + 1);
+        new_knots.extend_from_slice(&self.knots[..=span]);
+        new_knots.push(t);
+        new_knots.extend_from_slice(&self.knots[span + 1..]);
+
+        // New control points
+        let mut new_pts = Vec::with_capacity(self.control_points.len() + 1);
+
+        // Points before the affected range
+        new_pts.extend_from_slice(&self.control_points[..=span.saturating_sub(p)]);
+
+        // Affected points
+        for i in (span - p + 1)..=span {
+            let alpha = (t - self.knots[i]) / (self.knots[i + p] - self.knots[i]);
+            let pt = Point3::new(
+                (1.0 - alpha) * self.control_points[i - 1].x + alpha * self.control_points[i].x,
+                (1.0 - alpha) * self.control_points[i - 1].y + alpha * self.control_points[i].y,
+                (1.0 - alpha) * self.control_points[i - 1].z + alpha * self.control_points[i].z,
+            );
+            new_pts.push(pt);
+        }
+
+        // Points after the affected range
+        new_pts.extend_from_slice(&self.control_points[span..=n]);
+
+        Self::new(new_pts, new_knots, p)
+    }
+}
+
+impl solidgrad_geom::Curve3d for BSplineCurve {
+    fn evaluate(&self, t: f64) -> Point3 {
+        self.eval(t)
+    }
+
+    fn tangent(&self, t: f64) -> Vec3 {
+        BSplineCurve::tangent(self, t)
+    }
+
+    fn domain(&self) -> (f64, f64) {
+        self.parameter_domain()
+    }
+
+    fn curve_type(&self) -> CurveKind {
+        CurveKind::BSpline
+    }
+
+    fn clone_box(&self) -> Box<dyn solidgrad_geom::Curve3d> {
+        Box::new(self.clone())
+    }
+}
+
+// =============================================================================
+// B-spline surface
+// =============================================================================
+
+/// A non-rational tensor-product B-spline surface.
+///
+/// Control points are stored in row-major order: `points[v_idx * n_u + u_idx]`.
+/// Knot vectors remain `f64` (they are parametric positions, not differentiated).
+#[derive(Debug, Clone)]
+pub struct BSplineSurface<S = f64> {
+    /// Control points in row-major order.
+    pub control_points: Vec<tang::Point3<S>>,
+    /// Number of control points in the u direction.
+    pub n_u: usize,
+    /// Number of control points in the v direction.
+    pub n_v: usize,
+    /// Knot vector in u. Length = n_u + degree_u + 1.
+    pub knots_u: Vec<f64>,
+    /// Knot vector in v. Length = n_v + degree_v + 1.
+    pub knots_v: Vec<f64>,
+    /// Polynomial degree in u.
+    pub degree_u: usize,
+    /// Polynomial degree in v.
+    pub degree_v: usize,
+}
+
+impl BSplineSurface {
+    /// Create a B-spline surface.
+    ///
+    /// `control_points` is in row-major order: `[v=0,u=0], [v=0,u=1], ..., [v=1,u=0], ...`
+    ///
+    /// # Panics
+    /// Panics if dimensions don't match.
+    pub fn new(
+        control_points: Vec<Point3>,
+        n_u: usize,
+        n_v: usize,
+        knots_u: Vec<f64>,
+        knots_v: Vec<f64>,
+        degree_u: usize,
+        degree_v: usize,
+    ) -> Self {
+        assert_eq!(
+            control_points.len(),
+            n_u * n_v,
+            "control points count mismatch: {} != {} * {}",
+            control_points.len(),
+            n_u,
+            n_v
+        );
+        assert!(
+            validate_knots(&knots_u, n_u, degree_u),
+            "invalid u knot vector"
+        );
+        assert!(
+            validate_knots(&knots_v, n_v, degree_v),
+            "invalid v knot vector"
+        );
+        Self {
+            control_points,
+            n_u,
+            n_v,
+            knots_u,
+            knots_v,
+            degree_u,
+            degree_v,
+        }
+    }
+
+    /// Exact analytical partial derivative with respect to u.
+    pub fn deriv_u(&self, u: f64, v: f64) -> Vec3 {
+        let (_, du, _, _, _, _) = self.eval_derivs(u, v);
+        du
+    }
+
+    /// Exact analytical partial derivative with respect to v.
+    pub fn deriv_v(&self, u: f64, v: f64) -> Vec3 {
+        let (_, _, dv, _, _, _) = self.eval_derivs(u, v);
+        dv
+    }
+
+    /// Promote this B-spline surface to a generic scalar type.
+    pub fn lift<T: Scalar>(&self) -> BSplineSurface<T> {
+        BSplineSurface {
+            control_points: self
+                .control_points
+                .iter()
+                .map(|p| tang::Point3::new(T::from_f64(p.x), T::from_f64(p.y), T::from_f64(p.z)))
+                .collect(),
+            n_u: self.n_u,
+            n_v: self.n_v,
+            knots_u: self.knots_u.clone(),
+            knots_v: self.knots_v.clone(),
+            degree_u: self.degree_u,
+            degree_v: self.degree_v,
+        }
+    }
+}
+
+impl<S: Scalar> BSplineSurface<S> {
+    /// Get a control point at `(u_idx, v_idx)`.
+    fn cp(&self, u_idx: usize, v_idx: usize) -> &tang::Point3<S> {
+        &self.control_points[v_idx * self.n_u + u_idx]
+    }
+
+    /// Evaluate the surface at `(u, v)` using tensor-product De Boor.
+    ///
+    /// Basis functions are computed from the f64 knot vectors; the weighted
+    /// sum of control points carries the generic scalar type.
+    pub fn eval(&self, u: f64, v: f64) -> tang::Point3<S> {
+        let nu = self.n_u - 1;
+        let nv = self.n_v - 1;
+        let u = u.clamp(self.knots_u[self.degree_u], self.knots_u[nu + 1]);
+        let v = v.clamp(self.knots_v[self.degree_v], self.knots_v[nv + 1]);
+
+        let span_u = find_span(&self.knots_u, nu, self.degree_u, u);
+        let span_v = find_span(&self.knots_v, nv, self.degree_v, v);
+        let basis_u = basis_functions(&self.knots_u, span_u, self.degree_u, u);
+        let basis_v = basis_functions(&self.knots_v, span_v, self.degree_v, v);
+
+        let mut px = S::ZERO;
+        let mut py = S::ZERO;
+        let mut pz = S::ZERO;
+        for (j, &bv) in basis_v.iter().enumerate() {
+            let v_idx = span_v - self.degree_v + j;
+            for (i, &bu) in basis_u.iter().enumerate() {
+                let u_idx = span_u - self.degree_u + i;
+                let w = S::from_f64(bu * bv);
+                let cp = self.cp(u_idx, v_idx);
+                px += w * cp.x;
+                py += w * cp.y;
+                pz += w * cp.z;
+            }
+        }
+        tang::Point3::new(px, py, pz)
+    }
+
+    /// Evaluate position, first partials, and second partials analytically at `(u, v)`:
+    /// returns `(S, S_u, S_v, S_uu, S_uv, S_vv)` for any scalar type `S` (including `Dual<f64>`).
+    #[allow(clippy::type_complexity)]
+    pub fn eval_derivs(
+        &self,
+        u: f64,
+        v: f64,
+    ) -> (
+        tang::Point3<S>,
+        tang::Vec3<S>,
+        tang::Vec3<S>,
+        tang::Vec3<S>,
+        tang::Vec3<S>,
+        tang::Vec3<S>,
+    ) {
+        let nu = self.n_u - 1;
+        let nv = self.n_v - 1;
+        let u = u.clamp(self.knots_u[self.degree_u], self.knots_u[nu + 1]);
+        let v = v.clamp(self.knots_v[self.degree_v], self.knots_v[nv + 1]);
+
+        let span_u = find_span(&self.knots_u, nu, self.degree_u, u);
+        let span_v = find_span(&self.knots_v, nv, self.degree_v, v);
+        let du_b = ders_basis_funs(&self.knots_u, span_u, self.degree_u, u, 2);
+        let dv_b = ders_basis_funs(&self.knots_v, span_v, self.degree_v, v, 2);
+
+        let acc = |ku: usize, kv: usize| -> tang::Vec3<S> {
+            let mut sx = S::ZERO;
+            let mut sy = S::ZERO;
+            let mut sz = S::ZERO;
+            for (j, &bv) in dv_b[kv].iter().enumerate() {
+                if bv == 0.0 {
+                    continue;
+                }
+                let v_idx = span_v - self.degree_v + j;
+                for (i, &bu) in du_b[ku].iter().enumerate() {
+                    if bu == 0.0 {
+                        continue;
+                    }
+                    let u_idx = span_u - self.degree_u + i;
+                    let w = S::from_f64(bu * bv);
+                    let cp = self.cp(u_idx, v_idx);
+                    sx += w * cp.x;
+                    sy += w * cp.y;
+                    sz += w * cp.z;
+                }
+            }
+            tang::Vec3::new(sx, sy, sz)
+        };
+
+        let p = acc(0, 0);
+        (
+            tang::Point3::new(p.x, p.y, p.z),
+            acc(1, 0),
+            acc(0, 1),
+            acc(2, 0),
+            acc(1, 1),
+            acc(0, 2),
+        )
+    }
+
+    /// Derivatives (index, dB/du, dB/dv) of the tensor product weights.
+    pub fn basis_partials(&self, u: f64, v: f64) -> Vec<(usize, f64, f64)> {
+        self.basis_with_partials(u, v)
+            .into_iter()
+            .map(|(i, _, du, dv)| (i, du, dv))
+            .collect()
+    }
+
+    /// Local (index, B, dB/du, dB/dv), including zero values with nonzero
+    /// partials on the boundary. Unlike basis_weights, this is a dense span.
+    pub fn basis_with_partials(&self, u: f64, v: f64) -> Vec<(usize, f64, f64, f64)> {
+        let ((u0, u1), (v0, v1)) = self.parameter_domain();
+        let (u, v) = (u.clamp(u0, u1), v.clamp(v0, v1));
+        let iu = find_span(&self.knots_u, self.n_u - 1, self.degree_u, u);
+        let iv = find_span(&self.knots_v, self.n_v - 1, self.degree_v, v);
+        let bu = ders_basis_funs(&self.knots_u, iu, self.degree_u, u, 1);
+        let bv = ders_basis_funs(&self.knots_v, iv, self.degree_v, v, 1);
+        let mut out = Vec::with_capacity((self.degree_u + 1) * (self.degree_v + 1));
+        for j in 0..=self.degree_v {
+            for i in 0..=self.degree_u {
+                let k = (iv - self.degree_v + j) * self.n_u + iu - self.degree_u + i;
+                out.push((
+                    k,
+                    bu[0][i] * bv[0][j],
+                    bu[1][i] * bv[0][j],
+                    bu[0][i] * bv[1][j],
+                ));
+            }
+        }
+        out
+    }
+
+    /// Non-zero `(control_point_index, basis_weight)` pairs at `(u, v)`.
+    ///
+    /// Because B-spline evaluation is linear in the control points, `S(u, v) = Σ w_k P_k`
+    /// and `∂S(u, v)/∂P_k = w_k I_3` for the `(degree_u + 1) * (degree_v + 1)` active
+    /// control points returned here.
+    pub fn basis_weights(&self, u: f64, v: f64) -> Vec<(usize, f64)> {
+        let nu = self.n_u - 1;
+        let nv = self.n_v - 1;
+        let u = u.clamp(self.knots_u[self.degree_u], self.knots_u[nu + 1]);
+        let v = v.clamp(self.knots_v[self.degree_v], self.knots_v[nv + 1]);
+
+        let span_u = find_span(&self.knots_u, nu, self.degree_u, u);
+        let span_v = find_span(&self.knots_v, nv, self.degree_v, v);
+        let basis_u = basis_functions(&self.knots_u, span_u, self.degree_u, u);
+        let basis_v = basis_functions(&self.knots_v, span_v, self.degree_v, v);
+
+        let mut out = Vec::with_capacity(basis_u.len() * basis_v.len());
+        for (j, &bv) in basis_v.iter().enumerate() {
+            let v_idx = span_v - self.degree_v + j;
+            for (i, &bu) in basis_u.iter().enumerate() {
+                let u_idx = span_u - self.degree_u + i;
+                let w = bu * bv;
+                if w != 0.0 {
+                    out.push((v_idx * self.n_u + u_idx, w));
+                }
+            }
+        }
+        out
+    }
+
+    /// All `(degree_u + 1) * (degree_v + 1)` control-point indices belonging to
+    /// the active knot span at `(u, v)` (including boundary-span neighbors whose
+    /// value weight is zero at a clamped endpoint but whose derivative weight is non-zero).
+    pub fn active_control_point_indices(&self, u: f64, v: f64) -> Vec<usize> {
+        let nu = self.n_u - 1;
+        let nv = self.n_v - 1;
+        let u = u.clamp(self.knots_u[self.degree_u], self.knots_u[nu + 1]);
+        let v = v.clamp(self.knots_v[self.degree_v], self.knots_v[nv + 1]);
+
+        let span_u = find_span(&self.knots_u, nu, self.degree_u, u);
+        let span_v = find_span(&self.knots_v, nv, self.degree_v, v);
+
+        let mut out = Vec::with_capacity((self.degree_u + 1) * (self.degree_v + 1));
+        for j in 0..=self.degree_v {
+            let v_idx = span_v - self.degree_v + j;
+            for i in 0..=self.degree_u {
+                let u_idx = span_u - self.degree_u + i;
+                out.push(v_idx * self.n_u + u_idx);
+            }
+        }
+        out
+    }
+
+    /// Parameter domain.
+    pub fn parameter_domain(&self) -> ((f64, f64), (f64, f64)) {
+        (
+            (self.knots_u[self.degree_u], self.knots_u[self.n_u]),
+            (self.knots_v[self.degree_v], self.knots_v[self.n_v]),
+        )
+    }
+}
+
+impl solidgrad_geom::Surface for BSplineSurface {
+    fn evaluate(&self, uv: Point2) -> Point3 {
+        self.eval(uv.x, uv.y)
+    }
+
+    fn normal(&self, uv: Point2) -> Dir3 {
+        let (_, du, dv, ..) = self.eval_derivs(uv.x, uv.y);
+        // Surface::normal requires a direction even at a singularity.
+        Dir3::new_unchecked(TangentFrame::new(du, dv).map_or_else(Vec3::z, |f| f.normal))
+    }
+
+    fn d_du(&self, uv: Point2) -> Vec3 {
+        self.deriv_u(uv.x, uv.y)
+    }
+
+    fn d_dv(&self, uv: Point2) -> Vec3 {
+        self.deriv_v(uv.x, uv.y)
+    }
+
+    fn domain(&self) -> ((f64, f64), (f64, f64)) {
+        self.parameter_domain()
+    }
+
+    fn is_extruded_in_v(&self) -> bool {
+        if self.n_v != 2 || self.degree_v != 1 || self.n_u < 2 {
+            return false;
+        }
+        let (a, b) = self.control_points.split_at(self.n_u);
+        let d = b[0] - a[0];
+        d.norm() > 1e-9
+            && a.iter()
+                .zip(b)
+                .all(|(&x, &y)| (y - x - d).norm() < 1e-10 * d.norm())
+    }
+
+    fn has_linear_boundary(&self) -> bool {
+        // Straight edges do not need affine UV speed. The variation
+        // diminishing property preserves the strictly ordered scalar
+        // projections of the poles onto each chord, also for positive
+        // rational weights. Exclude discontinuous internal breaks.
+        let clamped = |k: &[f64], n: usize, p: usize| {
+            (1..=3).contains(&p)
+                && n > p
+                && k[..=p].iter().all(|&q| q == k[0])
+                && k[n..].iter().all(|&q| q == k[n])
+                && k[p + 1] > k[p]
+                && k[n - 1] < k[n]
+                && (p + 1..n).all(|i| k[i] < k[i + p])
+        };
+        if !clamped(&self.knots_u, self.n_u, self.degree_u)
+            || !clamped(&self.knots_v, self.n_v, self.degree_v)
+        {
+            return false;
+        }
+        let linear = |a: usize, step: usize, n: usize| {
+            let p = self.control_points[a];
+            let d = self.control_points[a + (n - 1) * step] - p;
+            let length = d.norm();
+            if length <= 1e-8 {
+                return false;
+            }
+            let e = d / length;
+            let mut last = 0.;
+            for i in 1..n - 1 {
+                let delta = self.control_points[a + i * step] - p;
+                let x = delta.dot(e);
+                if !(last < x && x < length && (delta - e * x).norm() <= 1e-10) {
+                    return false;
+                }
+                last = x;
+            }
+            true
+        };
+        linear(0, 1, self.n_u)
+            && linear((self.n_v - 1) * self.n_u, 1, self.n_u)
+            && linear(0, self.n_u, self.n_v)
+            && linear(self.n_u - 1, self.n_u, self.n_v)
+    }
+
+    fn surface_type(&self) -> SurfaceKind {
+        SurfaceKind::BSpline
+    }
+
+    fn clone_box(&self) -> Box<dyn solidgrad_geom::Surface> {
+        Box::new(self.clone())
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn transform(&self, t: &Transform) -> Box<dyn solidgrad_geom::Surface> {
+        let new_pts = self
+            .control_points
+            .iter()
+            .map(|p| t.apply_point(p))
+            .collect();
+        Box::new(BSplineSurface {
+            control_points: new_pts,
+            n_u: self.n_u,
+            n_v: self.n_v,
+            knots_u: self.knots_u.clone(),
+            knots_v: self.knots_v.clone(),
+            degree_u: self.degree_u,
+            degree_v: self.degree_v,
+        })
+    }
+}
+
+// =============================================================================
+// NURBS (rational B-spline) curve
+// =============================================================================
+
+/// A weighted control point for NURBS (homogeneous coordinates).
+#[derive(Debug, Clone, Copy)]
+pub struct WeightedPoint {
+    /// 3D position (in Cartesian coordinates, not weighted).
+    pub point: Point3,
+    /// Weight (must be > 0).
+    pub weight: f64,
+}
+
+impl WeightedPoint {
+    /// Create a weighted point.
+    pub fn new(point: Point3, weight: f64) -> Self {
+        Self { point, weight }
+    }
+
+    /// Create with unit weight.
+    pub fn unweighted(point: Point3) -> Self {
+        Self { point, weight: 1.0 }
+    }
+
+    /// Convert to homogeneous coordinates: `(w*x, w*y, w*z, w)`.
+    pub fn to_homogeneous(&self) -> [f64; 4] {
+        [
+            self.weight * self.point.x,
+            self.weight * self.point.y,
+            self.weight * self.point.z,
+            self.weight,
+        ]
+    }
+
+    /// Convert from homogeneous coordinates.
+    pub fn from_homogeneous(h: [f64; 4]) -> Self {
+        let w = h[3];
+        if w == 0. {
+            Self {
+                point: Point3::origin(),
+                weight: 0.0,
+            }
+        } else {
+            Self {
+                point: Point3::new(h[0] / w, h[1] / w, h[2] / w),
+                weight: w,
+            }
+        }
+    }
+}
+
+/// A rational B-spline (NURBS) curve in 3D.
+///
+/// Evaluated by computing a 4D non-rational B-spline in homogeneous
+/// coordinates and dividing by the weight.
+#[derive(Debug, Clone)]
+pub struct NurbsCurve {
+    /// Weighted control points.
+    pub control_points: Vec<WeightedPoint>,
+    /// Knot vector.
+    pub knots: Vec<f64>,
+    /// Polynomial degree.
+    pub degree: usize,
+}
+
+impl NurbsCurve {
+    /// Create a NURBS curve.
+    pub fn new(control_points: Vec<WeightedPoint>, knots: Vec<f64>, degree: usize) -> Self {
+        assert!(
+            validate_knots(&knots, control_points.len(), degree),
+            "invalid knot vector"
+        );
+        Self {
+            control_points,
+            knots,
+            degree,
+        }
+    }
+
+    /// Evaluate the curve at parameter `t`.
+    pub fn eval(&self, t: f64) -> Point3 {
+        let n = self.control_points.len() - 1;
+        let t = t.clamp(self.knots[self.degree], self.knots[n + 1]);
+        let span = find_span(&self.knots, n, self.degree, t);
+        let basis = basis_functions(&self.knots, span, self.degree, t);
+
+        let active = &self.control_points[span - self.degree..=span];
+        let scale = active.iter().map(|p| p.weight.abs()).fold(0., f64::max);
+        let origin = active[0].point;
+        let mut sum = Vec3::zeros();
+        let mut weight = 0.;
+        for (cp, b) in active.iter().zip(basis) {
+            let w = b * (cp.weight / scale);
+            sum += (cp.point - origin) * w;
+            weight += w;
+        }
+        origin + sum / weight
+    }
+
+    /// Parameter domain.
+    pub fn parameter_domain(&self) -> (f64, f64) {
+        (
+            self.knots[self.degree],
+            self.knots[self.control_points.len()],
+        )
+    }
+
+    /// Create a NURBS circle in the XY plane.
+    ///
+    /// A full circle requires 9 control points with degree 2.
+    pub fn circle(center: Point3, radius: f64) -> Self {
+        let w = 1.0_f64 / 2.0_f64.sqrt(); // cos(45°)
+        let r = radius;
+        let c = center;
+
+        // 9 control points for a full circle (quadratic NURBS)
+        let pts = vec![
+            WeightedPoint::new(Point3::new(c.x + r, c.y, c.z), 1.0),
+            WeightedPoint::new(Point3::new(c.x + r, c.y + r, c.z), w),
+            WeightedPoint::new(Point3::new(c.x, c.y + r, c.z), 1.0),
+            WeightedPoint::new(Point3::new(c.x - r, c.y + r, c.z), w),
+            WeightedPoint::new(Point3::new(c.x - r, c.y, c.z), 1.0),
+            WeightedPoint::new(Point3::new(c.x - r, c.y - r, c.z), w),
+            WeightedPoint::new(Point3::new(c.x, c.y - r, c.z), 1.0),
+            WeightedPoint::new(Point3::new(c.x + r, c.y - r, c.z), w),
+            WeightedPoint::new(Point3::new(c.x + r, c.y, c.z), 1.0),
+        ];
+
+        let knots = vec![
+            0.0, 0.0, 0.0, 0.25, 0.25, 0.5, 0.5, 0.75, 0.75, 1.0, 1.0, 1.0,
+        ];
+
+        Self::new(pts, knots, 2)
+    }
+
+    /// Create a NURBS circle lying in the plane spanned by `x_dir` / `y_dir`.
+    ///
+    /// The parameter domain is `[0, 2π]` and coincides with the STEP circle
+    /// angle convention at the quadrant points (rational quadratic arcs
+    /// reparameterize nonlinearly between them, so intermediate parameters
+    /// are only approximately the geometric angle).
+    pub fn circle_in_frame(center: Point3, x_dir: Dir3, y_dir: Dir3, radius: f64) -> Self {
+        use std::f64::consts::{FRAC_1_SQRT_2, TAU};
+        let w = FRAC_1_SQRT_2;
+        let x = *x_dir.as_ref();
+        let y = *y_dir.as_ref();
+        let p = |a: f64, b: f64| center + x * (radius * a) + y * (radius * b);
+
+        let pts = vec![
+            WeightedPoint::new(p(1.0, 0.0), 1.0),
+            WeightedPoint::new(p(1.0, 1.0), w),
+            WeightedPoint::new(p(0.0, 1.0), 1.0),
+            WeightedPoint::new(p(-1.0, 1.0), w),
+            WeightedPoint::new(p(-1.0, 0.0), 1.0),
+            WeightedPoint::new(p(-1.0, -1.0), w),
+            WeightedPoint::new(p(0.0, -1.0), 1.0),
+            WeightedPoint::new(p(1.0, -1.0), w),
+            WeightedPoint::new(p(1.0, 0.0), 1.0),
+        ];
+
+        let knots = vec![
+            0.0,
+            0.0,
+            0.0,
+            0.25 * TAU,
+            0.25 * TAU,
+            0.5 * TAU,
+            0.5 * TAU,
+            0.75 * TAU,
+            0.75 * TAU,
+            TAU,
+            TAU,
+            TAU,
+        ];
+
+        Self::new(pts, knots, 2)
+    }
+
+    /// Insert a knot using Boehm's algorithm (rational version).
+    pub fn insert_knot(&self, t: f64) -> Self {
+        let n = self.control_points.len() - 1;
+        let p = self.degree;
+        let span = find_span(&self.knots, n, p, t);
+
+        // New knot vector
+        let mut new_knots = Vec::with_capacity(self.knots.len() + 1);
+        new_knots.extend_from_slice(&self.knots[..=span]);
+        new_knots.push(t);
+        new_knots.extend_from_slice(&self.knots[span + 1..]);
+
+        // New control points — interpolate in homogeneous space
+        let mut new_pts = Vec::with_capacity(self.control_points.len() + 1);
+
+        new_pts.extend_from_slice(&self.control_points[..=span.saturating_sub(p)]);
+
+        for i in (span - p + 1)..=span {
+            let alpha = (t - self.knots[i]) / (self.knots[i + p] - self.knots[i]);
+            let h0 = self.control_points[i - 1].to_homogeneous();
+            let h1 = self.control_points[i].to_homogeneous();
+            let h_new = [
+                (1.0 - alpha) * h0[0] + alpha * h1[0],
+                (1.0 - alpha) * h0[1] + alpha * h1[1],
+                (1.0 - alpha) * h0[2] + alpha * h1[2],
+                (1.0 - alpha) * h0[3] + alpha * h1[3],
+            ];
+            new_pts.push(WeightedPoint::from_homogeneous(h_new));
+        }
+
+        new_pts.extend_from_slice(&self.control_points[span..=n]);
+
+        Self::new(new_pts, new_knots, p)
+    }
+}
+
+impl solidgrad_geom::Curve3d for NurbsCurve {
+    fn evaluate(&self, t: f64) -> Point3 {
+        self.eval(t)
+    }
+
+    fn tangent(&self, t: f64) -> Vec3 {
+        let (lo, hi) = self.parameter_domain();
+        let t = t.clamp(lo, hi);
+        let span = find_span(&self.knots, self.control_points.len() - 1, self.degree, t);
+        let d = ders_basis_funs(&self.knots, span, self.degree, t, 1);
+        let active = &self.control_points[span - self.degree..=span];
+        let scale = active.iter().map(|p| p.weight.abs()).fold(0., f64::max);
+        let point = self.eval(t);
+        let mut sum = Vec3::zeros();
+        let mut weight = 0.;
+        for (i, cp) in active.iter().enumerate() {
+            let w = cp.weight / scale;
+            sum += (cp.point - point) * (d[1][i] * w);
+            weight += d[0][i] * w;
+        }
+        sum / weight
+    }
+
+    fn domain(&self) -> (f64, f64) {
+        self.parameter_domain()
+    }
+
+    fn curve_type(&self) -> CurveKind {
+        CurveKind::BSpline
+    }
+
+    fn clone_box(&self) -> Box<dyn solidgrad_geom::Curve3d> {
+        Box::new(self.clone())
+    }
+}
+
+/// The half-edges follow the loop, which can traverse the curve backwards.
+#[derive(Debug, Clone)]
+pub struct SplineTrace<H> {
+    /// Spline supporting the entire edge.
+    pub curve: NurbsCurve,
+    /// Directed parameter interval of the sampled portion.
+    pub range: (f64, f64),
+    /// Ordered handles of the segments, local to the owning solid.
+    pub chain: Vec<H>,
+}
+
+impl<H: Copy + Send + Sync + std::fmt::Debug + 'static> solidgrad_geom::Curve3d
+    for SplineTrace<H>
+{
+    fn evaluate(&self, t: f64) -> Point3 {
+        self.curve.eval(t)
+    }
+    fn tangent(&self, t: f64) -> Vec3 {
+        self.curve.tangent(t)
+    }
+    fn domain(&self) -> (f64, f64) {
+        (
+            self.range.0.min(self.range.1),
+            self.range.0.max(self.range.1),
+        )
+    }
+    fn curve_type(&self) -> CurveKind {
+        CurveKind::BSpline
+    }
+    fn clone_box(&self) -> Box<dyn solidgrad_geom::Curve3d> {
+        Box::new(self.clone())
+    }
+}
+
+impl<H> SplineTrace<H> {
+    /// Evaluate the material point at fraction i/n of the parameter interval.
+    pub fn sample(&self, i: usize, n: usize) -> Point3 {
+        self.curve
+            .eval(self.range.0 + (self.range.1 - self.range.0) * (i as f64 / n as f64))
+    }
+}
+
+// =============================================================================
+// NURBS surface
+// =============================================================================
+
+/// Project a tensor product in homogeneous coordinates and differentiate
+/// the quotient through order two. The caller supplies active basis rows
+/// [B, B', B''] and a Cartesian point and weight at local indices (i, j).
+/// Weights must be positive and can be scaled by any common factor.
+#[allow(clippy::type_complexity)]
+pub fn rational_derivatives<S: Scalar>(
+    bu: &[[S; 3]],
+    bv: &[[S; 3]],
+    pole: impl Fn(usize, usize) -> (tang::Point3<S>, S),
+) -> (
+    tang::Point3<S>,
+    tang::Vec3<S>,
+    tang::Vec3<S>,
+    tang::Vec3<S>,
+    tang::Vec3<S>,
+    tang::Vec3<S>,
+) {
+    let origin = pole(0, 0).0;
+    let mut a = [tang::Vec3::new(S::ZERO, S::ZERO, S::ZERO); 6];
+    let mut w = [S::ZERO; 6];
+    for (j, y) in bv.iter().enumerate() {
+        for (i, x) in bu.iter().enumerate() {
+            let (p, weight) = pole(i, j);
+            let d = p - origin;
+            for (k, (r, s)) in [(0, 0), (1, 0), (0, 1), (2, 0), (1, 1), (0, 2)]
+                .into_iter()
+                .enumerate()
+            {
+                let f = x[r] * y[s] * weight;
+                a[k] += d * f;
+                w[k] += f;
+            }
+        }
+    }
+    let p = a[0] / w[0];
+    let du = (a[1] - p * w[1]) / w[0];
+    let dv = (a[2] - p * w[2]) / w[0];
+    let duu = (a[3] - p * w[3] - du * (w[1] + w[1])) / w[0];
+    let duv = (a[4] - p * w[4] - du * w[2] - dv * w[1]) / w[0];
+    let dvv = (a[5] - p * w[5] - dv * (w[2] + w[2])) / w[0];
+    (origin + p, du, dv, duu, duv, dvv)
+}
+
+/// A rational tensor-product NURBS surface.
+#[derive(Debug, Clone)]
+pub struct NurbsSurface {
+    /// Weighted control points in row-major order.
+    pub control_points: Vec<WeightedPoint>,
+    /// Number of control points in u.
+    pub n_u: usize,
+    /// Number of control points in v.
+    pub n_v: usize,
+    /// Knot vector in u.
+    pub knots_u: Vec<f64>,
+    /// Knot vector in v.
+    pub knots_v: Vec<f64>,
+    /// Degree in u.
+    pub degree_u: usize,
+    /// Degree in v.
+    pub degree_v: usize,
+}
+
+impl NurbsSurface {
+    /// Create a NURBS surface.
+    pub fn new(
+        control_points: Vec<WeightedPoint>,
+        n_u: usize,
+        n_v: usize,
+        knots_u: Vec<f64>,
+        knots_v: Vec<f64>,
+        degree_u: usize,
+        degree_v: usize,
+    ) -> Self {
+        assert_eq!(control_points.len(), n_u * n_v);
+        assert!(validate_knots(&knots_u, n_u, degree_u));
+        assert!(validate_knots(&knots_v, n_v, degree_v));
+        Self {
+            control_points,
+            n_u,
+            n_v,
+            knots_u,
+            knots_v,
+            degree_u,
+            degree_v,
+        }
+    }
+
+    /// Get a weighted control point at `(u_idx, v_idx)`.
+    fn wcp(&self, u_idx: usize, v_idx: usize) -> &WeightedPoint {
+        &self.control_points[v_idx * self.n_u + u_idx]
+    }
+
+    /// Evaluate at `(u, v)`.
+    pub fn eval(&self, u: f64, v: f64) -> Point3 {
+        let nu = self.n_u - 1;
+        let nv = self.n_v - 1;
+        let u = u.clamp(self.knots_u[self.degree_u], self.knots_u[nu + 1]);
+        let v = v.clamp(self.knots_v[self.degree_v], self.knots_v[nv + 1]);
+
+        let span_u = find_span(&self.knots_u, nu, self.degree_u, u);
+        let span_v = find_span(&self.knots_v, nv, self.degree_v, v);
+        let basis_u = basis_functions(&self.knots_u, span_u, self.degree_u, u);
+        let basis_v = basis_functions(&self.knots_v, span_v, self.degree_v, v);
+
+        let (i0, j0) = (span_u - self.degree_u, span_v - self.degree_v);
+        let scale = self.active_scale(i0, j0);
+        let origin = self.wcp(i0, j0).point;
+        let mut sum = Vec3::zeros();
+        let mut weight = 0.;
+        for (j, &bv) in basis_v.iter().enumerate() {
+            for (i, &bu) in basis_u.iter().enumerate() {
+                let cp = self.wcp(i0 + i, j0 + j);
+                let w = bu * bv * (cp.weight / scale);
+                sum += (cp.point - origin) * w;
+                weight += w;
+            }
+        }
+        origin + sum / weight
+    }
+
+    /// Cartesian pole grid with the same knots. Its polynomial basis gives
+    /// the unweighted factors for rational control and weight sensitivities.
+    pub fn pole_grid(&self) -> BSplineSurface {
+        BSplineSurface::new(
+            self.control_points.iter().map(|cp| cp.point).collect(),
+            self.n_u,
+            self.n_v,
+            self.knots_u.clone(),
+            self.knots_v.clone(),
+            self.degree_u,
+            self.degree_v,
+        )
+    }
+
+    /// Position and analytic first and second partials on the active span.
+    pub fn eval_derivs(&self, u: f64, v: f64) -> (Point3, Vec3, Vec3, Vec3, Vec3, Vec3) {
+        let rows = |k: &[f64], n: usize, p: usize, x: f64| {
+            let x = x.clamp(k[p], k[n]);
+            let span = find_span(k, n - 1, p, x);
+            let d = ders_basis_funs(k, span, p, x, 2);
+            let basis: Vec<_> = (0..=p).map(|i| [d[0][i], d[1][i], d[2][i]]).collect();
+            (span - p, basis)
+        };
+        let (i, bu) = rows(&self.knots_u, self.n_u, self.degree_u, u);
+        let (j, bv) = rows(&self.knots_v, self.n_v, self.degree_v, v);
+        let scale = self.active_scale(i, j);
+        rational_derivatives(&bu, &bv, |a, b| {
+            let cp = self.wcp(i + a, j + b);
+            (cp.point, cp.weight / scale)
+        })
+    }
+
+    // Use a common scale for all terms, including the derivative sums.
+    fn active_scale(&self, i: usize, j: usize) -> f64 {
+        (j..=j + self.degree_v)
+            .flat_map(|v| (i..=i + self.degree_u).map(move |u| self.wcp(u, v).weight.abs()))
+            .fold(0., f64::max)
+    }
+
+    /// Parameter domain.
+    pub fn parameter_domain(&self) -> ((f64, f64), (f64, f64)) {
+        (
+            (self.knots_u[self.degree_u], self.knots_u[self.n_u]),
+            (self.knots_v[self.degree_v], self.knots_v[self.n_v]),
+        )
+    }
+
+    /// Create an exact surface of revolution: the full 360° sweep of
+    /// `profile` about the axis through `axis_point` along `axis_dir`.
+    ///
+    /// Uses the standard 9-control-point rational quadratic circle
+    /// construction (Piegl & Tiller, *The NURBS Book*, §8.3): each profile
+    /// control point is swept into 9 weighted control points around the
+    /// axis, which reproduces the surface of revolution exactly.
+    ///
+    /// The `u` parameter is the sweep angle with domain `[0, 2π]` (matching
+    /// the STEP `SURFACE_OF_REVOLUTION` convention of `u` = angle); `v` is
+    /// the profile curve parameter (its knot vector is reused verbatim), so
+    /// the surface normal `∂u × ∂v` points the same way as the STEP surface
+    /// normal.
+    pub fn revolution(profile: &NurbsCurve, axis_point: Point3, axis_dir: Dir3) -> Self {
+        use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_4, SQRT_2, TAU};
+        const N_U: usize = 9;
+
+        let a = *axis_dir.as_ref();
+        let mut pts = Vec::with_capacity(profile.control_points.len() * N_U);
+        for wp in &profile.control_points {
+            let rel = wp.point - axis_point;
+            let foot = axis_point + a * rel.dot(a);
+            let radial = wp.point - foot;
+            let r = radial.norm();
+            let (x, y) = if r > 1e-14 {
+                let x = radial / r;
+                (x, a.cross(x))
+            } else {
+                // Control point on the axis: all 9 swept points coincide.
+                (Vec3::zeros(), Vec3::zeros())
+            };
+            for i in 0..N_U {
+                let theta = FRAC_PI_4 * i as f64;
+                // Even indices lie on the swept circle; odd indices are the
+                // tangent-intersection corners at distance r·√2 with weight
+                // scaled by cos(45°).
+                let (scale, w) = if i % 2 == 0 {
+                    (r, wp.weight)
+                } else {
+                    (r * SQRT_2, wp.weight * FRAC_1_SQRT_2)
+                };
+                let p = foot + (x * theta.cos() + y * theta.sin()) * scale;
+                pts.push(WeightedPoint::new(p, w));
+            }
+        }
+
+        let knots_u = vec![
+            0.0,
+            0.0,
+            0.0,
+            0.25 * TAU,
+            0.25 * TAU,
+            0.5 * TAU,
+            0.5 * TAU,
+            0.75 * TAU,
+            0.75 * TAU,
+            TAU,
+            TAU,
+            TAU,
+        ];
+
+        Self::new(
+            pts,
+            N_U,
+            profile.control_points.len(),
+            knots_u,
+            profile.knots.clone(),
+            2,
+            profile.degree,
+        )
+    }
+
+    /// Create an exact extruded (translational sweep) surface: `profile`
+    /// swept along `direction`.
+    ///
+    /// The `u` parameter is the profile curve parameter (knot vector reused
+    /// verbatim, matching the STEP `SURFACE_OF_LINEAR_EXTRUSION` convention
+    /// of `u` = curve parameter); `v ∈ [0, 1]` sweeps from the profile to
+    /// `profile + direction`, so the surface normal `∂u × ∂v` matches the
+    /// STEP normal `C'(u) × direction`.
+    pub fn extrusion(profile: &NurbsCurve, direction: Vec3) -> Self {
+        let n_u = profile.control_points.len();
+        let mut pts = Vec::with_capacity(n_u * 2);
+        pts.extend_from_slice(&profile.control_points);
+        for wp in &profile.control_points {
+            pts.push(WeightedPoint::new(wp.point + direction, wp.weight));
+        }
+        Self::new(
+            pts,
+            n_u,
+            2,
+            profile.knots.clone(),
+            vec![0.0, 0.0, 1.0, 1.0],
+            profile.degree,
+            1,
+        )
+    }
+}
+
+impl solidgrad_geom::Surface for NurbsSurface {
+    fn evaluate(&self, uv: Point2) -> Point3 {
+        self.eval(uv.x, uv.y)
+    }
+
+    fn normal(&self, uv: Point2) -> Dir3 {
+        let (_, du, dv, ..) = self.eval_derivs(uv.x, uv.y);
+        // Surface::normal requires a direction even at a singularity.
+        Dir3::new_unchecked(TangentFrame::new(du, dv).map_or_else(Vec3::z, |f| f.normal))
+    }
+
+    fn d_du(&self, uv: Point2) -> Vec3 {
+        self.eval_derivs(uv.x, uv.y).1
+    }
+
+    fn d_dv(&self, uv: Point2) -> Vec3 {
+        self.eval_derivs(uv.x, uv.y).2
+    }
+
+    fn domain(&self) -> ((f64, f64), (f64, f64)) {
+        self.parameter_domain()
+    }
+
+    fn is_extruded_in_v(&self) -> bool {
+        self.n_v == 2
+            && self.n_u >= 2
+            && (self.control_points[..self.n_u]
+                .iter()
+                .zip(&self.control_points[self.n_u..])
+                .all(|(x, y)| x.weight.is_finite() && x.weight > 0. && x.weight == y.weight))
+            && solidgrad_geom::Surface::is_extruded_in_v(&self.pole_grid())
+    }
+
+    fn has_linear_boundary(&self) -> bool {
+        self.control_points
+            .iter()
+            .all(|cp| cp.weight.is_finite() && cp.weight > 0.)
+            && solidgrad_geom::Surface::has_linear_boundary(&self.pole_grid())
+    }
+
+    fn surface_type(&self) -> SurfaceKind {
+        SurfaceKind::BSpline
+    }
+
+    fn clone_box(&self) -> Box<dyn solidgrad_geom::Surface> {
+        Box::new(self.clone())
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn transform(&self, t: &Transform) -> Box<dyn solidgrad_geom::Surface> {
+        let new_pts = self
+            .control_points
+            .iter()
+            .map(|wp| WeightedPoint::new(t.apply_point(&wp.point), wp.weight))
+            .collect();
+        Box::new(NurbsSurface {
+            control_points: new_pts,
+            n_u: self.n_u,
+            n_v: self.n_v,
+            knots_u: self.knots_u.clone(),
+            knots_v: self.knots_v.clone(),
+            degree_u: self.degree_u,
+            degree_v: self.degree_v,
+        })
+    }
+}
+
+// =============================================================================
+// Tests
+// =============================================================================
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn repeated_knots_preserve_curve_positions_and_tangents() {
+        use solidgrad_geom::Curve3d;
+        let circle = NurbsCurve::circle(Point3::origin(), 7.);
+        let cubic = BSplineCurve::clamped_uniform(
+            (0..7)
+                .map(|i| Point3::new(i as f64, (i * i) as f64, 2.))
+                .collect(),
+            3,
+        )
+        .insert_knot(0.5)
+        .insert_knot(0.5);
+        for scale in [1e-40, 1e-30, 1., 1e40] {
+            let mut rational = circle.clone();
+            let mut polynomial = cubic.clone();
+            for k in rational.knots.iter_mut().chain(&mut polynomial.knots) {
+                *k *= scale;
+            }
+            for t in [0., 0.125, 0.25, 0.5, 0.75, 0.9, 1.] {
+                let u = t * scale;
+                assert!((rational.eval(u) - circle.eval(t)).norm() < 1e-12);
+                assert!((rational.tangent(u) * scale - circle.tangent(t)).norm() < 1e-10);
+                assert!((polynomial.eval(u) - cubic.eval(t)).norm() < 1e-12);
+                assert!((polynomial.tangent(u) * scale - cubic.tangent(t)).norm() < 1e-10);
+            }
+        }
+    }
+
+    /// Derivatives must hold at the domain edges, where
+    /// STEP face boundaries live: a clamped one-sided stencil divided by
+    /// the full 2h halved them (B-spline), and a forward-only stencil at the
+    /// upper edge evaluated one clamped point twice — zero (NURBS), so the
+    /// normal fell back to +Z and closest-point inversion stalled.
+    #[test]
+    fn derivatives_hold_at_domain_edges() {
+        // Flat patch S(u, v) = (10u, -20v, 0): normal -z, so the +Z
+        // fallback cannot pass for it.
+        let pts = vec![
+            Point3::new(0.0, 0.0, 0.0),
+            Point3::new(10.0, 0.0, 0.0),
+            Point3::new(0.0, -20.0, 0.0),
+            Point3::new(10.0, -20.0, 0.0),
+        ];
+        let knots = vec![0.0, 0.0, 1.0, 1.0];
+        let b = BSplineSurface::new(pts.clone(), 2, 2, knots.clone(), knots.clone(), 1, 1);
+        let w: Vec<WeightedPoint> = pts.iter().map(|p| WeightedPoint::new(*p, 2.0)).collect();
+        let n = NurbsSurface::new(w, 2, 2, knots.clone(), knots, 1, 1);
+        use solidgrad_geom::Surface;
+        for (u, v) in [(0.0, 0.0), (1.0, 1.0), (1.0, 0.0), (0.5, 1.0)] {
+            let uv = Point2::new(u, v);
+            for s in [&b as &dyn Surface, &n as &dyn Surface] {
+                assert!(
+                    (s.d_du(uv) - Vec3::new(10.0, 0.0, 0.0)).norm() < 1e-6,
+                    "d_du at {uv:?}"
+                );
+                assert!(
+                    (s.d_dv(uv) - Vec3::new(0.0, -20.0, 0.0)).norm() < 1e-6,
+                    "d_dv at {uv:?}"
+                );
+                assert!(s.normal(uv).as_ref().z < -0.999);
+            }
+        }
+    }
+
+    #[test]
+    fn rational_endpoints_and_projective_scaling() {
+        use solidgrad_geom::{Curve3d, Surface};
+        let mut circle = NurbsCurve::circle(Point3::origin(), 7.);
+        let reference = circle.clone();
+        for scale in [1e-40, 1., 1e40] {
+            for (p, base) in circle
+                .control_points
+                .iter_mut()
+                .zip(&reference.control_points)
+            {
+                p.weight = base.weight * scale;
+            }
+            let inserted = circle.insert_knot(0.12);
+            let barrel = NurbsSurface::extrusion(&circle, Vec3::z() * 12.);
+            for u in [0., 0.12, 0.25, 0.83, 1.] {
+                let p = reference.eval(u);
+                assert!((circle.eval(u) - p).norm() < 1e-12);
+                assert!((inserted.eval(u) - p).norm() < 1e-12);
+                let (_, du, dv, duu, duv, dvv) = barrel.eval_derivs(u, 0.7);
+                assert!((circle.tangent(u) - du).norm() < 1e-12);
+                assert!((dv - Vec3::z() * 12.).norm() < 1e-12);
+                assert!(duv.norm() < 1e-12 && dvv.norm() < 1e-12);
+                assert!(
+                    (barrel.normal(Point2::new(u, 0.7)).as_ref().dot(p.coords()) - 7.).abs()
+                        < 1e-12
+                );
+                assert!((p.coords().dot(duu) + du.dot(du)).abs() < 1e-10);
+            }
+            for t in [0., 1.] {
+                assert!((circle.tangent(t) - Vec3::y() * (56. * 0.5_f64.sqrt())).norm() < 1e-12);
+            }
+        }
+    }
+
+    #[test]
+    fn polynomial_curve_endpoint_tangents() {
+        let curve = BSplineCurve::new(
+            vec![
+                Point3::origin(),
+                Point3::new(5., 0., 0.),
+                Point3::new(5., 10., 0.),
+            ],
+            vec![-2., -2., -2., 3., 3., 3.],
+            2,
+        );
+        assert!((curve.tangent(-2.) - Vec3::x() * 2.).norm() < 1e-12);
+        assert!((curve.tangent(3.) - Vec3::y() * 4.).norm() < 1e-12);
+    }
+
+    // ---- B-spline curve tests ----
+
+    #[test]
+    fn test_bspline_line() {
+        // Degree 1 B-spline = polyline
+        let pts = vec![Point3::new(0.0, 0.0, 0.0), Point3::new(10.0, 0.0, 0.0)];
+        let knots = vec![0.0, 0.0, 1.0, 1.0];
+        let curve = BSplineCurve::new(pts, knots, 1);
+
+        let p0 = curve.eval(0.0);
+        assert!((p0.x - 0.0).abs() < 1e-10);
+        let p1 = curve.eval(1.0);
+        assert!((p1.x - 10.0).abs() < 1e-10);
+        let mid = curve.eval(0.5);
+        assert!((mid.x - 5.0).abs() < 1e-10);
+    }
+
+    #[test]
+    fn test_bspline_quadratic() {
+        // Quadratic B-spline with 4 control points
+        let pts = vec![
+            Point3::new(0.0, 0.0, 0.0),
+            Point3::new(1.0, 2.0, 0.0),
+            Point3::new(3.0, 2.0, 0.0),
+            Point3::new(4.0, 0.0, 0.0),
+        ];
+        let knots = vec![0.0, 0.0, 0.0, 0.5, 1.0, 1.0, 1.0];
+        let curve = BSplineCurve::new(pts, knots, 2);
+
+        // Endpoints should interpolate
+        let start = curve.eval(0.0);
+        assert!((start.x - 0.0).abs() < 1e-10);
+        assert!((start.y - 0.0).abs() < 1e-10);
+
+        let end = curve.eval(1.0);
+        assert!((end.x - 4.0).abs() < 1e-10);
+        assert!((end.y - 0.0).abs() < 1e-10);
+
+        // Midpoint should be elevated (y > 0)
+        let mid = curve.eval(0.5);
+        assert!(mid.y > 0.0, "midpoint y should be positive: {}", mid.y);
+    }
+
+    #[test]
+    fn test_bspline_clamped_uniform() {
+        let pts = vec![
+            Point3::new(0.0, 0.0, 0.0),
+            Point3::new(1.0, 1.0, 0.0),
+            Point3::new(2.0, 0.0, 0.0),
+            Point3::new(3.0, 1.0, 0.0),
+            Point3::new(4.0, 0.0, 0.0),
+        ];
+        let curve = BSplineCurve::clamped_uniform(pts.clone(), 3);
+
+        // Clamped: endpoints should interpolate
+        let start = curve.eval(0.0);
+        assert!((start - pts[0]).norm() < 1e-10);
+        let end = curve.eval(1.0);
+        assert!((end - pts[4]).norm() < 1e-10);
+    }
+
+    #[test]
+    fn test_bspline_tangent() {
+        // Straight line — tangent should be constant
+        let pts = vec![Point3::new(0.0, 0.0, 0.0), Point3::new(10.0, 0.0, 0.0)];
+        let knots = vec![0.0, 0.0, 1.0, 1.0];
+        let curve = BSplineCurve::new(pts, knots, 1);
+
+        let t = curve.tangent(0.5);
+        assert!((t.x - 10.0).abs() < 1e-8, "tangent x: {}", t.x);
+        assert!(t.y.abs() < 1e-8);
+    }
+
+    #[test]
+    fn test_bspline_knot_insertion() {
+        let pts = vec![
+            Point3::new(0.0, 0.0, 0.0),
+            Point3::new(1.0, 2.0, 0.0),
+            Point3::new(3.0, 2.0, 0.0),
+            Point3::new(4.0, 0.0, 0.0),
+        ];
+        let knots = vec![0.0, 0.0, 0.0, 0.5, 1.0, 1.0, 1.0];
+        let curve = BSplineCurve::new(pts, knots, 2);
+
+        // Insert a knot at t=0.25
+        let refined = curve.insert_knot(0.25);
+
+        // The refined curve should have one more control point
+        assert_eq!(refined.num_control_points(), 5);
+
+        // Evaluate at several points — should match original
+        for i in 0..=10 {
+            let t = i as f64 / 10.0;
+            let p_orig = curve.eval(t);
+            let p_ref = refined.eval(t);
+            assert!(
+                (p_orig - p_ref).norm() < 1e-8,
+                "mismatch at t={}: orig={:?}, ref={:?}",
+                t,
+                p_orig,
+                p_ref
+            );
+        }
+    }
+
+    #[test]
+    fn test_bspline_curve3d_trait() {
+        use solidgrad_geom::Curve3d;
+
+        let pts = vec![Point3::new(0.0, 0.0, 0.0), Point3::new(10.0, 0.0, 0.0)];
+        let curve = BSplineCurve::clamped_uniform(pts, 1);
+
+        let p = curve.evaluate(0.5);
+        assert!((p.x - 5.0).abs() < 1e-10);
+
+        let (t_min, t_max) = curve.domain();
+        assert!((t_min - 0.0).abs() < 1e-10);
+        assert!((t_max - 1.0).abs() < 1e-10);
+    }
+
+    // ---- B-spline surface tests ----
+
+    #[test]
+    fn test_bspline_surface_bilinear() {
+        // Degree (1,1) surface = bilinear patch
+        let pts = vec![
+            Point3::new(0.0, 0.0, 0.0),
+            Point3::new(10.0, 0.0, 0.0),
+            Point3::new(0.0, 10.0, 0.0),
+            Point3::new(10.0, 10.0, 0.0),
+        ];
+        let knots_u = vec![0.0, 0.0, 1.0, 1.0];
+        let knots_v = vec![0.0, 0.0, 1.0, 1.0];
+        let surf = BSplineSurface::new(pts, 2, 2, knots_u, knots_v, 1, 1);
+
+        let p00 = surf.eval(0.0, 0.0);
+        assert!((p00 - Point3::new(0.0, 0.0, 0.0)).norm() < 1e-10);
+
+        let p11 = surf.eval(1.0, 1.0);
+        assert!((p11 - Point3::new(10.0, 10.0, 0.0)).norm() < 1e-10);
+
+        let mid = surf.eval(0.5, 0.5);
+        assert!((mid - Point3::new(5.0, 5.0, 0.0)).norm() < 1e-10);
+    }
+
+    #[test]
+    fn test_bspline_surface_quadratic() {
+        // 3x3 control grid, degree (2,2) = biquadratic
+        let pts = vec![
+            Point3::new(0.0, 0.0, 0.0),
+            Point3::new(5.0, 0.0, 0.0),
+            Point3::new(10.0, 0.0, 0.0),
+            Point3::new(0.0, 5.0, 0.0),
+            Point3::new(5.0, 5.0, 5.0), // center elevated
+            Point3::new(10.0, 5.0, 0.0),
+            Point3::new(0.0, 10.0, 0.0),
+            Point3::new(5.0, 10.0, 0.0),
+            Point3::new(10.0, 10.0, 0.0),
+        ];
+        let knots_u = vec![0.0, 0.0, 0.0, 1.0, 1.0, 1.0];
+        let knots_v = vec![0.0, 0.0, 0.0, 1.0, 1.0, 1.0];
+        let surf = BSplineSurface::new(pts, 3, 3, knots_u, knots_v, 2, 2);
+
+        // Corners should interpolate
+        let p00 = surf.eval(0.0, 0.0);
+        assert!((p00 - Point3::new(0.0, 0.0, 0.0)).norm() < 1e-10);
+
+        let p11 = surf.eval(1.0, 1.0);
+        assert!((p11 - Point3::new(10.0, 10.0, 0.0)).norm() < 1e-10);
+
+        // Center should be elevated (z > 0)
+        let mid = surf.eval(0.5, 0.5);
+        assert!(mid.z > 0.0, "center z should be positive: {}", mid.z);
+    }
+
+    #[test]
+    fn test_bspline_surface_normal() {
+        // Flat surface in XY plane
+        let pts = vec![
+            Point3::new(0.0, 0.0, 0.0),
+            Point3::new(10.0, 0.0, 0.0),
+            Point3::new(0.0, 10.0, 0.0),
+            Point3::new(10.0, 10.0, 0.0),
+        ];
+        let knots_u = vec![0.0, 0.0, 1.0, 1.0];
+        let knots_v = vec![0.0, 0.0, 1.0, 1.0];
+        let surf = BSplineSurface::new(pts, 2, 2, knots_u, knots_v, 1, 1);
+
+        use solidgrad_geom::Surface;
+        let n = surf.normal(Point2::new(0.5, 0.5));
+        // Normal should point along Z
+        assert!(
+            (n.as_ref().z.abs() - 1.0).abs() < 1e-8,
+            "normal z: {}",
+            n.as_ref().z
+        );
+    }
+
+    #[test]
+    fn test_bspline_surface_transform() {
+        use solidgrad_geom::Surface;
+
+        let pts = vec![
+            Point3::new(0.0, 0.0, 0.0),
+            Point3::new(10.0, 0.0, 0.0),
+            Point3::new(0.0, 10.0, 0.0),
+            Point3::new(10.0, 10.0, 0.0),
+        ];
+        let knots_u = vec![0.0, 0.0, 1.0, 1.0];
+        let knots_v = vec![0.0, 0.0, 1.0, 1.0];
+        let surf = BSplineSurface::new(pts, 2, 2, knots_u, knots_v, 1, 1);
+
+        let t = Transform::translation(100.0, 0.0, 0.0);
+        let surf2 = surf.transform(&t);
+
+        let p = surf2.evaluate(Point2::new(0.0, 0.0));
+        assert!((p.x - 100.0).abs() < 1e-10);
+    }
+
+    // ---- NURBS curve tests ----
+
+    #[test]
+    fn test_nurbs_circle() {
+        // A NURBS circle should have all points at radius distance from center
+        let circle = NurbsCurve::circle(Point3::origin(), 5.0);
+
+        // Sample points around the circle
+        let (t_min, t_max) = circle.parameter_domain();
+        for i in 0..=20 {
+            let t = t_min + (t_max - t_min) * i as f64 / 20.0;
+            let p = circle.eval(t);
+            let r = (p.x * p.x + p.y * p.y).sqrt();
+            assert!(
+                (r - 5.0).abs() < 1e-8,
+                "radius at t={}: {} (expected 5.0)",
+                t,
+                r
+            );
+            assert!(p.z.abs() < 1e-10);
+        }
+    }
+
+    #[test]
+    fn test_nurbs_circle_specific_points() {
+        let circle = NurbsCurve::circle(Point3::origin(), 10.0);
+
+        // t=0: should be at (10, 0, 0)
+        let p0 = circle.eval(0.0);
+        assert!((p0.x - 10.0).abs() < 1e-8);
+        assert!(p0.y.abs() < 1e-8);
+
+        // t=0.25: should be at (0, 10, 0)
+        let p25 = circle.eval(0.25);
+        assert!(p25.x.abs() < 1e-8, "x at 0.25: {}", p25.x);
+        assert!((p25.y - 10.0).abs() < 1e-8, "y at 0.25: {}", p25.y);
+
+        // t=0.5: should be at (-10, 0, 0)
+        let p50 = circle.eval(0.5);
+        assert!((p50.x + 10.0).abs() < 1e-8, "x at 0.5: {}", p50.x);
+        assert!(p50.y.abs() < 1e-8, "y at 0.5: {}", p50.y);
+    }
+
+    #[test]
+    fn test_nurbs_unit_weights() {
+        // NURBS with all weights = 1 should match B-spline
+        let pts_bs = vec![
+            Point3::new(0.0, 0.0, 0.0),
+            Point3::new(1.0, 2.0, 0.0),
+            Point3::new(3.0, 2.0, 0.0),
+            Point3::new(4.0, 0.0, 0.0),
+        ];
+        let knots = vec![0.0, 0.0, 0.0, 0.5, 1.0, 1.0, 1.0];
+        let bspline = BSplineCurve::new(pts_bs.clone(), knots.clone(), 2);
+
+        let pts_nurbs: Vec<_> = pts_bs
+            .iter()
+            .map(|p| WeightedPoint::unweighted(*p))
+            .collect();
+        let nurbs = NurbsCurve::new(pts_nurbs, knots, 2);
+
+        for i in 0..=10 {
+            let t = i as f64 / 10.0;
+            let pb = bspline.eval(t);
+            let pn = nurbs.eval(t);
+            assert!(
+                (pb - pn).norm() < 1e-10,
+                "mismatch at t={}: bs={:?}, nurbs={:?}",
+                t,
+                pb,
+                pn
+            );
+        }
+    }
+
+    #[test]
+    fn test_nurbs_knot_insertion() {
+        let circle = NurbsCurve::circle(Point3::origin(), 5.0);
+
+        // Insert a knot at t=0.125
+        let refined = circle.insert_knot(0.125);
+        assert_eq!(
+            refined.control_points.len(),
+            circle.control_points.len() + 1
+        );
+
+        // Should still be a circle
+        let (t_min, t_max) = refined.parameter_domain();
+        for i in 0..=20 {
+            let t = t_min + (t_max - t_min) * i as f64 / 20.0;
+            let p = refined.eval(t);
+            let r = (p.x * p.x + p.y * p.y).sqrt();
+            assert!(
+                (r - 5.0).abs() < 1e-6,
+                "radius at t={}: {} (expected 5.0)",
+                t,
+                r
+            );
+        }
+    }
+
+    // ---- NURBS surface tests ----
+
+    #[test]
+    fn test_nurbs_surface_flat() {
+        // NURBS surface with unit weights = B-spline surface
+        let pts: Vec<_> = vec![
+            Point3::new(0.0, 0.0, 0.0),
+            Point3::new(10.0, 0.0, 0.0),
+            Point3::new(0.0, 10.0, 0.0),
+            Point3::new(10.0, 10.0, 0.0),
+        ]
+        .into_iter()
+        .map(WeightedPoint::unweighted)
+        .collect();
+
+        let surf = NurbsSurface::new(
+            pts,
+            2,
+            2,
+            vec![0.0, 0.0, 1.0, 1.0],
+            vec![0.0, 0.0, 1.0, 1.0],
+            1,
+            1,
+        );
+
+        let mid = surf.eval(0.5, 0.5);
+        assert!((mid - Point3::new(5.0, 5.0, 0.0)).norm() < 1e-10);
+    }
+
+    #[test]
+    fn test_nurbs_surface_trait() {
+        use solidgrad_geom::Surface;
+
+        let pts: Vec<_> = vec![
+            Point3::new(0.0, 0.0, 0.0),
+            Point3::new(10.0, 0.0, 0.0),
+            Point3::new(0.0, 10.0, 0.0),
+            Point3::new(10.0, 10.0, 0.0),
+        ]
+        .into_iter()
+        .map(WeightedPoint::unweighted)
+        .collect();
+
+        let surf = NurbsSurface::new(
+            pts,
+            2,
+            2,
+            vec![0.0, 0.0, 1.0, 1.0],
+            vec![0.0, 0.0, 1.0, 1.0],
+            1,
+            1,
+        );
+
+        let p = surf.evaluate(Point2::new(0.5, 0.5));
+        assert!((p.x - 5.0).abs() < 1e-10);
+
+        let n = surf.normal(Point2::new(0.5, 0.5));
+        assert!((n.as_ref().z.abs() - 1.0).abs() < 1e-6);
+    }
+
+    // ---- Revolution / extrusion tests ----
+
+    #[test]
+    fn test_circle_in_frame_arbitrary_plane() {
+        // Circle in the XZ plane (normal = Y), radius 4, centered at (10, 2, 0)
+        let center = Point3::new(10.0, 2.0, 0.0);
+        let x = Dir3::new_normalize(Vec3::x());
+        let y = Dir3::new_normalize(Vec3::z());
+        let circle = NurbsCurve::circle_in_frame(center, x, y, 4.0);
+
+        let (t_min, t_max) = circle.parameter_domain();
+        assert!((t_max - std::f64::consts::TAU).abs() < 1e-12);
+        for i in 0..=32 {
+            let t = t_min + (t_max - t_min) * i as f64 / 32.0;
+            let p = circle.eval(t);
+            let d = p - center;
+            assert!(d.y.abs() < 1e-10, "point should stay in plane: {}", d.y);
+            assert!(
+                (d.norm() - 4.0).abs() < 1e-8,
+                "radius at t={}: {}",
+                t,
+                d.norm()
+            );
+        }
+    }
+
+    #[test]
+    fn test_revolution_of_parallel_line_is_cylinder() {
+        // Segment at x=5 from z=0 to z=8, revolved about the Z axis.
+        let profile = NurbsCurve::new(
+            vec![
+                WeightedPoint::unweighted(Point3::new(5.0, 0.0, 0.0)),
+                WeightedPoint::unweighted(Point3::new(5.0, 0.0, 8.0)),
+            ],
+            vec![0.0, 0.0, 1.0, 1.0],
+            1,
+        );
+        let surf =
+            NurbsSurface::revolution(&profile, Point3::origin(), Dir3::new_normalize(Vec3::z()));
+
+        let ((u0, u1), (v0, v1)) = surf.parameter_domain();
+        for i in 0..=16 {
+            for j in 0..=8 {
+                let u = u0 + (u1 - u0) * i as f64 / 16.0;
+                let v = v0 + (v1 - v0) * j as f64 / 8.0;
+                let p = surf.eval(u, v);
+                let r = (p.x * p.x + p.y * p.y).sqrt();
+                assert!((r - 5.0).abs() < 1e-8, "radius at ({u},{v}): {r}");
+                assert!((-1e-9..=8.0 + 1e-9).contains(&p.z), "z: {}", p.z);
+            }
+        }
+        // v sweeps the profile: v=0 at z=0, v=1 at z=8
+        assert!(surf.eval(0.0, 0.0).z.abs() < 1e-9);
+        assert!((surf.eval(0.0, 1.0).z - 8.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn test_revolution_normal_orientation() {
+        use solidgrad_geom::Surface;
+        // Profile line going UP parallel to +Z at x=5: STEP normal
+        // (du × dv) must point radially outward.
+        let profile = NurbsCurve::new(
+            vec![
+                WeightedPoint::unweighted(Point3::new(5.0, 0.0, 0.0)),
+                WeightedPoint::unweighted(Point3::new(5.0, 0.0, 8.0)),
+            ],
+            vec![0.0, 0.0, 1.0, 1.0],
+            1,
+        );
+        let surf =
+            NurbsSurface::revolution(&profile, Point3::origin(), Dir3::new_normalize(Vec3::z()));
+        let n = surf.normal(Point2::new(0.1, 0.5));
+        let p = surf.eval(0.1, 0.5);
+        let outward = Vec3::new(p.x, p.y, 0.0).normalize();
+        assert!(
+            n.as_ref().dot(outward) > 0.9,
+            "normal should be outward: {:?}",
+            n
+        );
+    }
+
+    #[test]
+    fn test_revolution_of_offset_circle_is_torus() {
+        // Circle of radius 2 centered at (10, 0, 0) in the XZ plane,
+        // revolved about Z: torus R=10, r=2.
+        let profile = NurbsCurve::circle_in_frame(
+            Point3::new(10.0, 0.0, 0.0),
+            Dir3::new_normalize(Vec3::x()),
+            Dir3::new_normalize(Vec3::z()),
+            2.0,
+        );
+        let surf =
+            NurbsSurface::revolution(&profile, Point3::origin(), Dir3::new_normalize(Vec3::z()));
+
+        let ((u0, u1), (v0, v1)) = surf.parameter_domain();
+        for i in 0..=12 {
+            for j in 0..=12 {
+                let u = u0 + (u1 - u0) * i as f64 / 12.0;
+                let v = v0 + (v1 - v0) * j as f64 / 12.0;
+                let p = surf.eval(u, v);
+                // Torus implicit: (sqrt(x²+y²) - R)² + z² = r²
+                let ring = (p.x * p.x + p.y * p.y).sqrt() - 10.0;
+                let dist = (ring * ring + p.z * p.z).sqrt();
+                assert!((dist - 2.0).abs() < 1e-8, "torus dist at ({u},{v}): {dist}");
+            }
+        }
+    }
+
+    #[test]
+    fn test_extrusion_of_circle_is_cylinder() {
+        let profile = NurbsCurve::circle_in_frame(
+            Point3::origin(),
+            Dir3::new_normalize(Vec3::x()),
+            Dir3::new_normalize(Vec3::y()),
+            3.0,
+        );
+        let surf = NurbsSurface::extrusion(&profile, Vec3::new(0.0, 0.0, 12.0));
+
+        let ((u0, u1), (v0, v1)) = surf.parameter_domain();
+        for i in 0..=16 {
+            for j in 0..=4 {
+                let u = u0 + (u1 - u0) * i as f64 / 16.0;
+                let v = v0 + (v1 - v0) * j as f64 / 4.0;
+                let p = surf.eval(u, v);
+                let r = (p.x * p.x + p.y * p.y).sqrt();
+                assert!((r - 3.0).abs() < 1e-8, "radius at ({u},{v}): {r}");
+            }
+        }
+        assert!(surf.eval(0.0, 0.0).z.abs() < 1e-9);
+        assert!((surf.eval(0.0, 1.0).z - 12.0).abs() < 1e-9);
+    }
+
+    // ---- Knot utilities tests ----
+
+    #[test]
+    fn test_find_span() {
+        let knots = vec![0.0, 0.0, 0.0, 0.5, 1.0, 1.0, 1.0];
+        // 4 control points, degree 2, n=3
+        assert_eq!(find_span(&knots, 3, 2, 0.0), 2);
+        assert_eq!(find_span(&knots, 3, 2, 0.25), 2);
+        assert_eq!(find_span(&knots, 3, 2, 0.5), 3);
+        assert_eq!(find_span(&knots, 3, 2, 1.0), 3); // end of domain
+    }
+
+    #[test]
+    fn test_basis_partition_of_unity() {
+        // Basis functions should sum to 1 at any parameter value
+        let knots = vec![0.0, 0.0, 0.0, 0.25, 0.5, 0.75, 1.0, 1.0, 1.0];
+        let degree = 2;
+        let n = 5; // 6 control points, n = last index
+
+        for i in 0..=20 {
+            let t = i as f64 / 20.0;
+            let t = t.clamp(knots[degree], knots[n + 1]);
+            let span = find_span(&knots, n, degree, t);
+            let basis = basis_functions(&knots, span, degree, t);
+            let sum: f64 = basis.iter().sum();
+            assert!(
+                (sum - 1.0).abs() < 1e-10,
+                "partition of unity failed at t={}: sum={}",
+                t,
+                sum
+            );
+        }
+    }
+}

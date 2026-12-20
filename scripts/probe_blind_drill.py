@@ -11,7 +11,7 @@ import tempfile
 import cadquery as cq
 import torch
 
-import dcad as dc
+import solidgrad as dc
 from probe_cross_drill import header, measure
 from probe_cross_drill_motion import analytical, measure as quality, valid, volume
 from validate_oblique_motion import integral
@@ -74,7 +74,7 @@ def run(row, path):
                 path.write_bytes(meta.handle.export_step_bytes())
             shape, = cq.importers.importStep(str(path)).vals()
             result["step"] = measure(shape, ref["volume"])
-        except dc.DcadError as exc:
+        except dc.SolidGradError as exc:
             result["refusal"] = str(exc)[:300]
         except Exception as exc:
             result["error"] = repr(exc)[:300]

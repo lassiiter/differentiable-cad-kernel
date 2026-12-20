@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import subprocess
 
-import dcad._dcad
+import solidgrad._solidgrad
 import numpy as np
 from probe_bore_arrays import model
 
@@ -54,7 +54,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     raw = args.source.read_bytes()
     data = json.loads(raw)
-    sha = hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest()
+    sha = hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest()
     if data["sha256"] != sha:
         raise ValueError("use the extension from the motion study")
     result = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),

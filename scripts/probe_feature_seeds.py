@@ -8,7 +8,7 @@ import subprocess
 
 import torch
 
-import dcad._dcad
+import solidgrad._solidgrad
 from probe_kernel_features import FEATURES, build, volume
 
 
@@ -30,7 +30,7 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   circle_segments=96, rows=[])
     for name in FEATURES:
         for h in (1e-4, 1e-6, 1e-8):

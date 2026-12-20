@@ -9,7 +9,7 @@ The [previous kernel](void_exchange87.json) selected the periodic writer only wh
 | Box with two spherical voids | 3 | 2 | Invalid | 0 | Valid |
 | Box with two spherical voids and a toroidal void | 4 | 4 | Invalid | 0 | Valid |
 
-The other five fixtures retained identical SHA-256 values for their native STEP outputs in these two runs. They cover hollow boxes, spheres, tori, cylinders and a perforated block. The [reader tests](../../../../crates/vcad-kernel-step/src/reader.rs) also count cavity faces in import progress and require a sphere inside a cube to emit one vertex loop and only twelve ordinary edge curves.
+The other five fixtures retained identical SHA-256 values for their native STEP outputs in these two runs. They cover hollow boxes, spheres, tori, cylinders and a perforated block. The [reader tests](../../../../crates/solidgrad-step/src/reader.rs) also count cavity faces in import progress and require a sphere inside a cube to emit one vertex loop and only twelve ordinary edge curves.
 
 ## Reproduction and limits
 

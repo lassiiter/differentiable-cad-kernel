@@ -15,6 +15,6 @@ The loft objectives differ because the tessellator adds vertices. The [earlier r
 
 ## Python type coverage
 
-The [original binding check](bindings210.json) exited with status 1. The cone probe passed, but the stub lacked `CaptureHandle.distance_samples`. The [corrected declaration](../../../../python/dcad/_dcad.pyi) brings the names, argument lists and defaults of all 35 public members checked by the [signature comparison](../../../../validation/occt_inner/bindings.py) into agreement. No native change was needed.
+The [original binding check](bindings210.json) exited with status 1. The cone probe passed, but the stub lacked `CaptureHandle.distance_samples`. The [corrected declaration](../../../../python/solidgrad/_solidgrad.pyi) brings the names, argument lists and defaults of all 35 public members checked by the [signature comparison](../../../../validation/occt_inner/bindings.py) into agreement. No native change was needed.
 
 The [box probe](distance_stub211.json) calls the method using the keyword `points`. Each point requires three coordinates. The returned list contains a tuple per point with signed distance, three vertex indices, three barycentric weights and an optional point gradient. The three probes project to (0, 1, 2). Exterior and interior gradients both equal (−1, 0, 0). The on-face sample returns `None` for its gradient. An empty batch returns an empty list.

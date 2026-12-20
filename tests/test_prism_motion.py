@@ -3,7 +3,7 @@
 import pytest
 import torch
 
-import dcad as dc
+import solidgrad as dc
 
 
 def bracket(sign):
@@ -64,11 +64,11 @@ def test_invalid_extrusion_and_stale_capture():
     p = bracket(1)
     x = p.initial_theta(dtype=torch.float64)
     base = p.capture(x)
-    with pytest.raises(dc.DcadError, match="theta differs"):
+    with pytest.raises(dc.SolidGradError, match="theta differs"):
         p.forward(x+1e-5, pre_captured=base)
-    with pytest.raises(dc.DcadError):
+    with pytest.raises(dc.SolidGradError):
         bracket(1).forward(x, pre_captured=base)
-    with pytest.raises(dc.DcadError):
+    with pytest.raises(dc.SolidGradError):
         p.forward(x, pre_captured=base, circle_segments=51)
-    with pytest.raises(dc.DcadError):
+    with pytest.raises(dc.SolidGradError):
         p.capture([12., 2., 0., .2])

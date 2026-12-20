@@ -1,10 +1,10 @@
 //! Replay the actual Rust fixtures without substituting a Python model.
 use std::{env, fs, path::Path};
-use vcad_kernel::{
-    vcad_kernel_booleans::{boolean_op, BooleanOp},
-    vcad_kernel_math::Transform,
-    vcad_kernel_primitives::{make_cube, make_cylinder, BRepSolid},
-    vcad_kernel_tessellate::tessellate_brep,
+use solidgrad::{
+    solidgrad_booleans::{boolean_op, BooleanOp},
+    solidgrad_math::Transform,
+    solidgrad_primitives::{make_cube, make_cylinder, BRepSolid},
+    solidgrad_tessellate::tessellate_brep,
     Solid,
 };
 

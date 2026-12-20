@@ -9,7 +9,7 @@ import tempfile
 import cadquery as cq
 import torch
 
-import dcad as dc
+import solidgrad as dc
 from probe_bore_finish import probe
 from probe_bore_rims import describe, header, measure, valid, volume
 
@@ -68,30 +68,30 @@ def run(row, path):
     try:
         p.export_step(t, path)
         row["direct"] = describe(cq.importers.importStep(str(path)).val(), expected)
-    except (dc.DcadError, ValueError, RuntimeError) as exc:
+    except (dc.SolidGradError, ValueError, RuntimeError) as exc:
         row["direct_error"] = repr(exc)
     try:
         v, f, n, a, _, meta = p.forward_with_normals(t, circle_segments=48, mesh_dtype=t.dtype, retain_handle=True)
         h = meta.handle
         row.update(mesh=measure(v.detach(), f, n.detach(), a), seeds=h.analytical_seeding_stats())
         row["closed"] = valid(row["mesh"])
-    except dc.DcadError as exc:
+    except dc.SolidGradError as exc:
         row["capture_error"] = repr(exc)
         return
     try:
         path.write_bytes(h.export_step_bytes())
         row["retained"] = describe(cq.importers.importStep(str(path)).val(), expected)
-    except (dc.DcadError, ValueError, RuntimeError) as exc:
+    except (dc.SolidGradError, ValueError, RuntimeError) as exc:
         row["retained_error"] = repr(exc)
     try:
         row["rates"] = torch.autograd.grad(volume(v, f), t)[0].tolist()
-    except (dc.DcadError, RuntimeError) as exc:
+    except (dc.SolidGradError, RuntimeError) as exc:
         row["grad_error"] = repr(exc)
     try:
         mass = p.plate_moments(t, pre_captured=h, circle_segments=48)
         row["mass"] = mass.tolist()
         row["grad"] = torch.autograd.grad(mass[0], t)[0].tolist()
-    except (dc.DcadError, RuntimeError) as exc:
+    except (dc.SolidGradError, RuntimeError) as exc:
         row["mass_error"] = repr(exc)
 
 
@@ -110,7 +110,7 @@ if __name__ == "__main__":
                 try:
                     probe(row, p, p.initial_theta(dtype=torch.float64), *target(s, INITIAL),
                           NAMES, (.3, -.4, .6))
-                except dc.DcadError as exc:
+                except dc.SolidGradError as exc:
                     row.update(ok=False, error=repr(exc))
                 print(i, row["ok"], sum(r["ok"] for r in row.get("probes", [])), flush=True)
             else:

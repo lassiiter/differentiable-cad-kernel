@@ -13,7 +13,7 @@ import time
 
 
 def worker(full):
-    import dcad._dcad
+    import solidgrad._solidgrad
     from validate_paired_squares import cases, model
 
     x = list(cases(False))[-1]
@@ -36,7 +36,7 @@ def worker(full):
                              normals=sha(h.corner_normals_f64_bytes()), attrs=sha(h.attr_triangles_u32_bytes()),
                              replay=hashes[i], replay_normals=sha(h.evaluate_frozen_normals_f64_bytes(y)),
                              velocity=sha(h.forward_velocities_bytes(3)), reverse=sha(np.array(gradients).tobytes()))
-    print(json.dumps(dict(sha256=sha(Path(dcad._dcad.__file__).read_bytes()),
+    print(json.dumps(dict(sha256=sha(Path(solidgrad._solidgrad.__file__).read_bytes()),
                           outputs=hashes, x=x, edited=y)), flush=True)
     for line in sys.stdin:
         if full:

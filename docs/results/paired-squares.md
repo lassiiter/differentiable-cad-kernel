@@ -40,7 +40,7 @@ edits and reject steps that lose orientation or correspondence.
 
 ## What changed
 
-The [Boolean recognizer](../../crates/vcad-kernel-booleans/src/roof.rs)
+The [Boolean recognizer](../../crates/solidgrad-booleans/src/roof.rs)
 formerly required six stock faces. After one square cut there are ten.
 The new path recognizes a marked graph roof, one rectangular cut,
 the original six exterior supports, four planar hole walls and the
@@ -57,15 +57,15 @@ The [geometry-only trial](paired-squares/geometry.json) passed all
 split-normal indices during local edits in all six cases. At 48
 segments the maximum scaled volume gradient error reached 71.4%.
 
-The [structured mesher](../../crates/vcad-kernel-tessellate/src/opening.rs)
+The [structured mesher](../../crates/solidgrad-tessellate/src/opening.rs)
 now removes two sets of cells from a common grid and connects each
 opening to its own rows. On the base it orders the two rectangular
 loops along a separating axis and connects them with a central strip.
 [This trial](paired-squares/grids.json) passed all six motion checks
 but still used numerical derivative probes. The [surface derivative
-code](../../crates/dcad-core/src/seed/roof.rs) now copies the previous
+code](../../crates/solidgrad-core/src/seed/roof.rs) now copies the previous
 tool's rates with the stock and assigns the new wall rates from the
-second tool. The [Rust test](../../crates/dcad-core/src/program/bicubic.rs)
+second tool. The [Rust test](../../crates/solidgrad-core/src/program/bicubic.rs)
 checks that local probe and full fallback counts are zero.
 
 ### Spacing limits
@@ -83,7 +83,7 @@ The [shared-row trial](paired-squares/rail.json) restored closure.
 On the 0.00002 mm curved web, however, triangles with positive
 projected areas still pointed away from the surface normal at one
 or more corners. This affected 48 triangles at 24 segments and
-45 at 48. The [differentiable mesher](../../crates/vcad-kernel-tessellate/src/frozen.rs)
+45 at 48. The [differentiable mesher](../../crates/solidgrad-tessellate/src/frozen.rs)
 now checks both projected orientation and agreement with analytic
 corner normals on multi-opening graph roofs during capture and replay.
 
@@ -140,7 +140,7 @@ All published inputs now count as regression cases.
 
 ## Native meshes and derivative sources
 
-The [Rust diagnostic](../../crates/dcad-core/examples/inspect_square_pair.rs)
+The [Rust diagnostic](../../crates/solidgrad-core/examples/inspect_square_pair.rs)
 compares the two ordinary f32 mesh entry points and inspects each
 differentiable capture. [All 38 orders](paired-squares/native.json)
 passed at 24 and 48 segments. Each solid had 376 trim stations and

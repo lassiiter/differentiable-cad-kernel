@@ -6,7 +6,7 @@ import cadquery as cq
 import pytest
 import torch
 
-import dcad as dc
+import solidgrad as dc
 
 
 def part(order, method, *, pick=False):
@@ -66,5 +66,5 @@ def test_equal_radius_selection_switch_requires_a_new_plan(method):
     left = p.capture([*dims, 10.])
     right = p.capture([*dims, 13.])
     assert left.signature != right.signature
-    with pytest.raises(dc.DcadError):
+    with pytest.raises(dc.SolidGradError):
         left.evaluate_frozen_f64_bytes([*dims, 13.])

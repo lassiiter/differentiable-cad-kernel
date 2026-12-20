@@ -12,8 +12,8 @@ from time import perf_counter_ns
 
 import cadquery as cq
 import numpy as np
-import dcad as dc
-import dcad._dcad
+import solidgrad as dc
+import solidgrad._solidgrad
 
 from probe_drilled_motion import part
 from probe_rounded_clearance import OFFSETS, target
@@ -99,7 +99,7 @@ def trial(p, x, path):
         try:
             result = build()
             q = dict(accepted=True)
-        except (dc.CadBuildError, dcad._dcad.DcadError) as exc:
+        except (dc.CadBuildError, solidgrad._solidgrad.SolidGradError) as exc:
             q = dict(accepted=False, reason=str(exc)[:300])
         q["ms"] = (perf_counter_ns()-t)/1e6
         if name == "capture" and q["accepted"]:
@@ -133,7 +133,7 @@ def evaluate(row, mode, path):
 def run(args, *, generate=cases, test=evaluate, seed=SEED):
     meta = dict(mode=args.mode, seed=seed if args.reserved else None, cadquery=cq.__version__,
                 revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest())
+                sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest())
     rows = []
     if args.output.exists():
         prev = json.loads(args.output.read_bytes())

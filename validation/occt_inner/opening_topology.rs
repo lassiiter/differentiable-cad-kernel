@@ -1,7 +1,7 @@
 //! Distinguish the raw Boolean shell, the fillet report and the rebuilt topology.
-use vcad_kernel::vcad_kernel_math::{Point2, Point3, Vec3};
-use vcad_kernel::vcad_kernel_sketch::{extrude_with_holes, SketchProfile, SketchSegment};
-use vcad_kernel::Solid;
+use solidgrad::solidgrad_math::{Point2, Point3, Vec3};
+use solidgrad::solidgrad_sketch::{extrude_with_holes, SketchProfile, SketchSegment};
+use solidgrad::Solid;
 
 fn main() {
     let base = SketchProfile::rectangle(Point3::origin(), Vec3::x(), Vec3::y(), 48., 32.);

@@ -52,18 +52,18 @@ the earlier 120 single-hole builds and 144 directional pairs.
 
 ## What changed
 
-The [rim selector](../../crates/vcad-kernel-fillet/src/bore.rs)
+The [rim selector](../../crates/solidgrad-fillet/src/bore.rs)
 uses each loop's twin to identify the correct wall, compares
 all four rims and checks expansion against the perimeter
 and the other opening. The frozen signature identifies the
 chosen wall so switching between equal holes requires a new
-capture. The [native seed](../../crates/dcad-core/src/seed/bore.rs)
+capture. The [native seed](../../crates/solidgrad-core/src/seed/bore.rs)
 can follow either tool. Only one finish is supported.
 
 The [original failing test](bore-orders/first.log.gz) found
 3,200 triangles on the fillet before the next cut, 2,400
 after it. Losing the finish record reduced the quarter-arc
-subdivision count from 16 to 12. The [Boolean checks](../../crates/vcad-kernel-booleans/src/rounded_bore.rs)
+subdivision count from 16 to 12. The [Boolean checks](../../crates/solidgrad-booleans/src/rounded_bore.rs)
 now compare the existing analytic frames and oriented loops
 after sewing. Only an intact finish with a new, separate
 cylinder touching both caps receives the same sampling rule.

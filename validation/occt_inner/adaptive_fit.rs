@@ -1,11 +1,11 @@
 //! Mesh volume and its derivative at a trial interior weight. No targets.
-use vcad_kernel::vcad_kernel_math::Point3;
-use vcad_kernel::vcad_kernel_primitives::make_cube;
-use vcad_kernel::vcad_kernel_tessellate::{frozen::capture_plan, TessellationParams};
-use vcad_kernel_diff::{
+use solidgrad::solidgrad_math::Point3;
+use solidgrad::solidgrad_primitives::make_cube;
+use solidgrad::solidgrad_tessellate::{frozen::capture_plan, TessellationParams};
+use solidgrad_diff::{
     evaluate_with_sensitivity, volume_with_derivative, ParamSeeding, SurfaceSeed,
 };
-use vcad_kernel_nurbs::{NurbsSurface, WeightedPoint};
+use solidgrad_nurbs::{NurbsSurface, WeightedPoint};
 
 fn main() {
     let mut arg = std::env::args().skip(1);
@@ -59,7 +59,7 @@ fn main() {
     }
     let p = surface.eval(u, v);
     assert!((p.x - 2.).abs().max((p.y - 2.).abs()) < 1e-10);
-    let row = vcad_kernel_diff::constraint_row(
+    let row = solidgrad_diff::constraint_row(
         &surface,
         &[SurfaceSeed::NurbsWeight {
             index: n + 1,
@@ -71,7 +71,7 @@ fn main() {
     let dz = row.rhs / row.gradient.z;
     if chord == 0. {
         use std::io::Read;
-        use vcad_kernel_diff::{lift_surface_second, DualSurface2};
+        use solidgrad_diff::{lift_surface_second, DualSurface2};
         let mut input = String::new();
         std::io::stdin().read_to_string(&mut input).unwrap();
         let rule: Vec<f64> = input

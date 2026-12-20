@@ -3,7 +3,7 @@ import json
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 from OCP.BRepGProp import BRepGProp
 from OCP.GProp import GProp_GProps
@@ -46,7 +46,7 @@ def evaluate(p,q):
 
 
 def fit(target,start,segments):
-    m = dcad.Model()
+    m = solidgrad.Model()
     a,b,u,w = [m.param(name,val) for name,val in zip(("a","b","back","width"),start)]
     block = m.cube(25.,w,6.).translate(u,w*(-.5),17.)
     p = m.compile(m.cone(a,b,40.,segments=segments).intersection(block))

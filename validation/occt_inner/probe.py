@@ -2,7 +2,7 @@
 
 import json
 
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -10,7 +10,7 @@ from models import OUT, TARGETS, environment, moments, serialize
 
 
 def program(rounded, bored):
-    m = dcad.Model()
+    m = solidgrad.Model()
     w, h, d, r = [m.param(key, 10.) for key in ("width", "height", "depth", "bore_r")]
     sketch = m.sketch()
     if rounded:
@@ -35,14 +35,14 @@ def trial(p, x):
                 frozen = meta.handle.evaluate_frozen_f64_bytes(t.tolist())
                 vf = torch.from_numpy(np.frombuffer(frozen, np.float64).copy().reshape(-1, 3))
                 value = moments(vf, f)[6].item()
-            except dcad.DcadError as e:
+            except solidgrad.SolidGradError as e:
                 value = repr(e)
             return [value, moments(vr, fr)[6].item()]
 
         vp, fp, _ = p(theta, circle_segments=96, probe_h=h)
         try:
             grad = torch.autograd.grad(moments(vp, fp)[6], theta)[0][1].item()
-        except dcad.DcadError as e:
+        except solidgrad.SolidGradError as e:
             grad = repr(e)
         plus, minus = values(h), values(-h)
         frozen = None

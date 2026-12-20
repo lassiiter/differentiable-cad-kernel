@@ -22,7 +22,7 @@ surface. Both walls and the roof still have the same rim samples.
 The previous weld used its 0.001 mm spatial hash on this path,
 merging stations on opposite cylinders. The unrotated meshes lost
 16 shared vertices apiece. On the rotated stocks the loss was
-between 5 and 12. In the [Rust regression](../../crates/dcad-core/src/program/bicubic.rs)
+between 5 and 12. In the [Rust regression](../../crates/solidgrad-core/src/program/bicubic.rs)
 the centered Y case failed on a non-manifold edge even though
 the boundary edge test passed.
 
@@ -31,10 +31,10 @@ nearly tangent triangle on the planar base to f32 reversed its
 winding. It was visible in both ordinary meshes and both rounded
 captures. Edge pairing alone passed. So did the f64 motion tests.
 
-At `06cd092b` the [ordinary tessellators](../../crates/vcad-kernel-tessellate/src/lib.rs)
+At `06cd092b` the [ordinary tessellators](../../crates/solidgrad-tessellate/src/lib.rs)
 use the fine seam weld for marked circular arrays with four or
 more bores, including the general trim path. On the
-[base](../../crates/vcad-kernel-tessellate/src/opening/base.rs)
+[base](../../crates/solidgrad-tessellate/src/opening/base.rs)
 the triangulator checks each triangle's minimum altitude against
 four f32 epsilons times the stock diagonal. When it is unsafe,
 the code looks for the triangle across the longest side. It

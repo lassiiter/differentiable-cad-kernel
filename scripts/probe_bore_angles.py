@@ -9,14 +9,14 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-import dcad._dcad
+import solidgrad._solidgrad
 from probe_square_separation import probe
 from validate_paired_squares import cases
 
 
 def run(output):
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=[])
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(), rows=[])
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         for gap, angle, reverse in itertools.product((.1, .5, 1.25), range(0, 91, 15), (False, True)):
             x = list(cases(False))[1]

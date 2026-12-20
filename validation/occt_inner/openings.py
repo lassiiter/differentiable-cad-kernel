@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 
 from arc_material import boundary
@@ -28,7 +28,7 @@ def points(kind, w, l, x, y):
 
 
 def program(kind, values, route="fillet", rotate_first=False):
-    m = dcad.Model()
+    m = solidgrad.Model()
     h, w, l, x, y, r = [m.param(key, float(v)) for key, v in zip(NAMES, values)]
     stock = m.sketch().rect(-24., -16., 48., 32.)
     if kind == "boolean":

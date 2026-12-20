@@ -5,7 +5,7 @@ import json
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -17,7 +17,7 @@ PARAM = ["outer", "bore", "height"]
 
 def make(offset, x, native):
     if native:
-        m = dcad.Model()
+        m = solidgrad.Model()
         r, b, h = [m.param(k, float(v)) for k, v in zip(PARAM, x)]
         tool = m.cylinder(b, h+4.).translate(offset, 0., -2.)
         return m.compile(m.cylinder(r, h)-tool)

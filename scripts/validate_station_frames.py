@@ -10,8 +10,8 @@ import subprocess
 import numpy as np
 import torch
 
-import dcad
-import dcad._dcad
+import solidgrad
+import solidgrad._solidgrad
 from probe_prism_slide import vectors
 from validate_opening_replay import measure, valid
 
@@ -30,7 +30,7 @@ def rings(a, b, hole, bend=0.):
 
 
 def build(r, *, bend=0.):
-    m = dcad.Model()
+    m = solidgrad.Model()
     a, b, dx, h, tilt, tx, angle = [m.param(k, x) for k, x in zip(
         ("a", "b", "dx", "h", "tilt", "tx", "angle"), r["x"], strict=True)]
     outer, holes = rings(a, b, r["hole"], bend)
@@ -129,7 +129,7 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=[])
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(), rows=[])
     for row in cases():
         try:
             row["ok"] = check(row)

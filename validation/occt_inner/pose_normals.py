@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import sys
 
-import dcad
+import solidgrad
 import numpy as np
 from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation
@@ -42,7 +42,7 @@ def world(z, stretch):
 
 def trial(kind):
     stretch = kind.endswith("Stretch")
-    m = dcad.Model()
+    m = solidgrad.Model()
     p = m.compile(shape(kind, [m.param(name, v) for name, v in zip(NAMES, X)], m))
     x = torch.tensor(X, dtype=torch.float64, requires_grad=True)
     v, f, n, af, _, meta = p.forward_with_normals(x, circle_segments=SEG, height_segments=2,

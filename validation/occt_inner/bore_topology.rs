@@ -1,8 +1,8 @@
 //! Summarize axial trims and incidences before a whole-solid fillet.
-use vcad_kernel::vcad_kernel_geom::{CylinderSurface, Plane};
-use vcad_kernel::vcad_kernel_math::{Point3, Vec3};
-use vcad_kernel::vcad_kernel_sketch::SketchProfile;
-use vcad_kernel::Solid;
+use solidgrad::solidgrad_geom::{CylinderSurface, Plane};
+use solidgrad::solidgrad_math::{Point3, Vec3};
+use solidgrad::solidgrad_sketch::SketchProfile;
+use solidgrad::Solid;
 
 fn main() {
     let rect =

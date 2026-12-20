@@ -16,7 +16,7 @@ separate failure on interior floors.
 
 ## A joint bound for the two cylinders
 
-In the [drill frame](../../crates/vcad-kernel-geom/src/transverse.rs),
+In the [drill frame](../../crates/solidgrad-geom/src/transverse.rs),
 write μ for the axis dot product and s for the length of the
 cross product. Reflect the lateral coordinate y so the offset d
 is nonnegative. At any y the two cylinder interiors obey
@@ -62,7 +62,7 @@ cannot authorize one in exact arithmetic.
 
 The code compares against the nearer end on each axis,
 after intersecting the wall span with the two measured
-[cap plane positions](../../crates/vcad-kernel-booleans/src/pipeline/transverse.rs).
+[cap plane positions](../../crates/solidgrad-booleans/src/pipeline/transverse.rs).
 It excludes additional loops, nonperpendicular cap normals
 and nonfinite ranges. In sine-scaled length units it reserves
 
@@ -80,7 +80,7 @@ This is a numerical safety margin. A formal floating-point
 proof for arbitrary magnitudes and conditioning remains open.
 
 When the bound succeeds, no point on a finite cap lies
-inside both cylinders. The [Boolean pipeline](../../crates/vcad-kernel-booleans/src/pipeline.rs)
+inside both cylinders. The [Boolean pipeline](../../crates/solidgrad-booleans/src/pipeline.rs)
 therefore intersects only the walls. Intersections with
 the unbounded cap planes caused extra failures in the
 [earlier diagnostic](inclined-drill.md#isolated-experiments).
@@ -88,7 +88,7 @@ The existing checks for two complete rings, sewn vertex
 identity and reciprocal edges remain in effect. Other
 operations retain their existing dispatch.
 
-The [native tests](../../crates/vcad-kernel-geom/tests/drill_span.rs)
+The [native tests](../../crates/solidgrad-geom/tests/drill_span.rs)
 exercise exact end contact, negative and tiny positive
 clearance, both offset and inclination signs, asymmetric
 ends, a placed frame and scale factors from 0.001 to 1,000.
@@ -122,7 +122,7 @@ unscored diagnostic disabled gradient capture and so could
 not query seeding statistics on successful builds. The
 archived candidate sweep uses retained gradients.
 
-The [strip tessellator](../../crates/vcad-kernel-tessellate/src/lib.rs)
+The [strip tessellator](../../crates/solidgrad-tessellate/src/lib.rs)
 connects two lists of boundary points, the flat cap and
 the curved opening, in order of increasing longitude.
 When the opening comes close to the cap, a diagonal can

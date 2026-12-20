@@ -13,8 +13,8 @@ import cadquery as cq
 import numpy as np
 import torch
 
-import dcad as dc
-import dcad._dcad
+import solidgrad as dc
+import solidgrad._solidgrad
 from probe_bore_arrays import cases as screen, model, reference
 from profile_bicubic_block import profile
 from validate_loft_motion import vectors
@@ -212,7 +212,7 @@ def run(args):
     mode, path = args.mode, args.output
     digest = lambda path: hashlib.sha256(Path(path).read_bytes()).hexdigest()
     metadata = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                    sha256=digest(dcad._dcad.__file__), mode=mode, shard=args.shard, count=args.count,
+                    sha256=digest(solidgrad._solidgrad.__file__), mode=mode, shard=args.shard, count=args.count,
                     seed=SEED if args.reserved else None)
     if mode == "native":
         metadata["native_sha256"] = digest(args.binary)

@@ -4,7 +4,7 @@ import math
 import pytest
 import torch
 
-import dcad as dc
+import solidgrad as dc
 
 
 def plate(method_a, method_b, *, lower=False, selector=False):
@@ -61,5 +61,5 @@ def test_first_cap_switch_invalidates_paired_replay():
     assert torch.autograd.grad(p.plate_moments(t).sum(), t)[0][-1].item() == 0.
     with pytest.raises(dc.CadBuildError):
         p.capture([15., .5, .35, 5.])
-    with pytest.raises(dc.DcadError):
+    with pytest.raises(dc.SolidGradError):
         top.evaluate_frozen_f64_bytes([15., .5, .35, 0.])

@@ -9,7 +9,7 @@ import sys
 
 import torch
 
-import dcad._dcad
+import solidgrad._solidgrad
 from validate_torus_difference import operands
 
 
@@ -42,11 +42,11 @@ def main(output):
                 row = dict(gap=gap, short=short, subtract=subtract)
                 try:
                     row.update(measure(gap, short, subtract))
-                except dcad.DcadError as exc:
+                except solidgrad.SolidGradError as exc:
                     row.update(outcome="refused", error=str(exc)[:250])
                 rows.append(row)
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=rows)
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(), rows=rows)
     output.write_text(json.dumps(report, indent=2, allow_nan=False)+"\n")
     counts = {s: sum(r["outcome"] == s for r in rows) for s in ("pass", "inaccurate", "refused")}
     print(counts)

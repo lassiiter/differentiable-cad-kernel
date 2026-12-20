@@ -5,7 +5,7 @@ import json
 import math
 from pathlib import Path
 
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -13,7 +13,7 @@ from models import environment
 
 
 def program(n):
-    model = dcad.Model()
+    model = solidgrad.Model()
     height = model.param("height", 200., bounds=(100., 300.))
     radius = model.param("radius", 48., bounds=(25., 60.))
     aspect = model.param("depth_ratio", .6, bounds=(.3, 1.2))
@@ -46,7 +46,7 @@ def study(n):
         try:
             g = torch.autograd.grad(loss, x)[0].tolist()
             row.update(gradient=g, ok=bool(np.allclose(g, fd, rtol=1e-6, atol=1e-5)))
-        except dcad.DcadError as exc:
+        except solidgrad.SolidGradError as exc:
             row["error"] = str(exc)
         yield row
 

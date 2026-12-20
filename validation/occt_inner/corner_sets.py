@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -39,7 +39,7 @@ def topology(n):
 
 def model(dims):
     w,d,h,r,x,y,z,depth = dims
-    m = dcad.Model()
+    m = solidgrad.Model()
     high = m.param("height", h)
     radius = m.param("radius", r)
     start = high/2 if z > 0 else z
@@ -83,7 +83,7 @@ def gradient(dims, n):
     repeated = len(directed)-len(np.unique(directed,axis=0))
     a,b,c = v[f.long()].unbind(1)
     min_area = torch.linalg.cross(b-a,c-a).norm(dim=1).min().item()/2
-    vol = dcad.mass_properties(v,f)["volume"]
+    vol = solidgrad.mass_properties(v,f)["volume"]
     g = torch.autograd.grad(vol,t)[0].numpy()
     rel = vol.item()/reference(dims,args).Volume()-1
     trials = []

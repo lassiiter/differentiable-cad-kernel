@@ -5,7 +5,7 @@ import math
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -18,10 +18,10 @@ N = 191  # Keep each subdivision count fixed at 180 degrees.
 
 def make(kind, z, native):
     if native:
-        m = dcad.Model()
+        m = solidgrad.Model()
         r, angle, h = [m.param(name, float(v)) for name, v in zip(NAMES, z)]
         a = angle*(math.pi/180)
-        s = (m.sketch().move_to(r, 0).arc_to(r*dcad.cos(a), r*dcad.sin(a),
+        s = (m.sketch().move_to(r, 0).arc_to(r*solidgrad.cos(a), r*solidgrad.sin(a),
                                              center=(0., 0.), ccw=True).close())
         return m.compile(s.extrude(h))
     r, angle, h = z

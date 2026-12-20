@@ -40,15 +40,15 @@ mesh losses and frozen replay across the switch.
 
 The earlier [boundary integrals](trimmed-moments.md#method-and-limits)
 used inward-facing circular walls around a removed opening. The
-[capture](../../crates/dcad-core/src/diff.rs) now records which
+[capture](../../crates/solidgrad-core/src/diff.rs) now records which
 material survives. For intersections it requires the
-[shared contour builder](../../crates/vcad-kernel-booleans/src/arc_opening.rs)
+[shared contour builder](../../crates/solidgrad-booleans/src/arc_opening.rs)
 and checks both uncut operands in either order. This excludes
 unverified general Boolean assemblies. The extrusion must span
 the block with clearance at both ends. The existing subtraction
 checks still exclude tangent support planes.
 
-The [integrator](../../crates/dcad-core/src/seed/plate/trimmed.rs)
+The [integrator](../../crates/solidgrad-core/src/seed/plate/trimmed.rs)
 follows both cap rails. Adjacent retained faces use the same
 boundary vertices, so projected joins can use identical coordinates
 even when distinct stations are closer than the support tolerance.

@@ -26,7 +26,7 @@ The [first local trial](local132.json) checked three interior fractions and miss
 
 ## Differentiation across edits
 
-The [motion test](../../../../crates/vcad-kernel-diff/tests/rational.rs) uses simultaneous changes to three weights, one pole and the applicable knot positions, as in the [rational study](rational_motion.md). Against central differences on the same material mesh at ±0.0001, maximum velocity error was 3.50e-9 across 103,186 nodes. The 26 OCCT velocity comparisons had maximum error 1.99e-9. The fourteen earlier chord and angular settings retained their node and triangle counts and passed fresh velocity checks again.
+The [motion test](../../../../crates/solidgrad-diff/tests/rational.rs) uses simultaneous changes to three weights, one pole and the applicable knot positions, as in the [rational study](rational_motion.md). Against central differences on the same material mesh at ±0.0001, maximum velocity error was 3.50e-9 across 103,186 nodes. The 26 OCCT velocity comparisons had maximum error 1.99e-9. The fourteen earlier chord and angular settings retained their node and triangle counts and passed fresh velocity checks again.
 
 | Absolute volume derivative difference | Single span | Multiple spans |
 |---|---:|---:|

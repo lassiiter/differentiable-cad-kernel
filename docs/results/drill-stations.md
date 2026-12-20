@@ -19,7 +19,7 @@ separated controls. All results below concern this domain.
 
 ## Remove the length comparison
 
-The [strip tessellator](../../crates/vcad-kernel-tessellate/src/frozen/drill_rows.rs)
+The [strip tessellator](../../crates/solidgrad-tessellate/src/frozen/drill_rows.rs)
 splits each triangle joining an opening to a stock rim into a
 stack of quadrilaterals ending in a triangle. Sampling on each
 shared edge follows a helix on the stock cylinder. Previously
@@ -78,7 +78,7 @@ cases are development evidence. One row retains 114 misses.
 For a fraction f between two points a and b on the same
 cylinder, the station q has the transverse radius of a.
 Its short-arc azimuth and its axial coordinate interpolate
-with weights 1−f and f. The [pullback](../../crates/vcad-kernel-diff/src/rim.rs)
+with weights 1−f and f. The [pullback](../../crates/solidgrad-diff/src/rim.rs)
 uses those weights on the angular and axial components and
 sends the radius component to a. Translating or rotating
 the axis together with both endpoints moves q rigidly.

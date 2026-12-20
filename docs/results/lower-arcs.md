@@ -30,7 +30,7 @@ both the inaccurate cap split and the subsequent weld in place.
 
 ## Construction and limits
 
-The [new construction](../../crates/vcad-kernel-booleans/src/arc_opening.rs)
+The [new construction](../../crates/solidgrad-booleans/src/arc_opening.rs)
 takes a difference of a verified rectangular block and a through
 extrusion. The profile must have two caps, one chord and an intact
 chain of positively swept circular arcs with common center, axis and
@@ -52,10 +52,10 @@ splitting the marked topology clears the marker. Rust callers using
 a `Topology` struct literal must account for the new `split_arc_opening`
 field. `Topology::new()` defaults it to false.
 
-[Ordinary welding](../../crates/vcad-kernel-tessellate/src/lib.rs)
-and [frozen capture](../../crates/vcad-kernel-tessellate/src/frozen.rs)
+[Ordinary welding](../../crates/solidgrad-tessellate/src/lib.rs)
+and [frozen capture](../../crates/solidgrad-tessellate/src/frozen.rs)
 use their existing precise shared-boundary paths for these solids.
-[Incidence](../../crates/vcad-kernel-diff/src/seam.rs) comes directly
+[Incidence](../../crates/solidgrad-diff/src/seam.rs) comes directly
 from twins. Proximity to another wall cannot introduce a fourth
 constraint. In the [first build](lower-arcs/firstBuild.log.gz) STEP
 was correct while mesh endpoints could still coincide. After fixing
@@ -120,7 +120,7 @@ program passed every fresh and frozen column.
 
 ## Display repair
 
-The [ordinary mesh test](../../crates/vcad-kernel/tests/split_arc.rs)
+The [ordinary mesh test](../../crates/solidgrad/tests/split_arc.rs)
 first [failed](lower-arcs/displayArc.log.gz) on `207fd3d10`.
 The [trace](lower-arcs/diagArc.log.gz) shows a closed mesh of 67
 vertices and 130 triangles before export repair. Its defect scan

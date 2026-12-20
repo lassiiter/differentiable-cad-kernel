@@ -1,6 +1,6 @@
 # Signed distance queries on frozen meshes
 
-The new Rust [FrozenQuery](../../../../crates/vcad-kernel-tessellate/src/query/frozen.rs) builds a bounding volume hierarchy from double-precision offsets relative to a mesh vertex. It takes world coordinates and keeps the mapping from the spatial index to the original frozen triangle indices. Rebuild the query whenever the mesh changes. The existing single-precision display path remains available.
+The new Rust [FrozenQuery](../../../../crates/solidgrad-tessellate/src/query/frozen.rs) builds a bounding volume hierarchy from double-precision offsets relative to a mesh vertex. It takes world coordinates and keeps the mapping from the spatial index to the original frozen triangle indices. Rebuild the query whenever the mesh changes. The existing single-precision display path remains available.
 
 ## Native point classification
 
@@ -22,7 +22,7 @@ These are distances to triangles. The comparison uses exact OCCT faces in the lo
 
 ## Derivatives
 
-Let q be the query, p its closest point and d the signed distance, negative inside. With a unique smooth nearest feature and nonzero distance, the query derivative is (q − p)/d. The derivative for each active vertex is the negative query derivative times its barycentric weight. The [BVH](../../../../crates/vcad-kernel-tessellate/src/clearance.rs) returns the winning triangle and weights from the actual projection. At a tie the result describes one branch. At zero distance no derivative is returned. A consistently oriented, closed mesh is required for the signed interpretation. Interior faces of overlapping shells are still candidates for the minimum.
+Let q be the query, p its closest point and d the signed distance, negative inside. With a unique smooth nearest feature and nonzero distance, the query derivative is (q − p)/d. The derivative for each active vertex is the negative query derivative times its barycentric weight. The [BVH](../../../../crates/solidgrad-tessellate/src/clearance.rs) returns the winning triangle and weights from the actual projection. At a tie the result describes one branch. At zero distance no derivative is returned. A consistently oriented, closed mesh is required for the signed interpretation. Interior faces of overlapping shells are still candidates for the minimum.
 
 The [box probe](../../../../validation/occt_inner/query_grad.rs) tests five face, edge and corner locations at three offsets including the origin. It compares against independent analytical distances and fresh queries after changing each coordinate or rebuilding each dimension at central steps 1/1024 and 1/2048 mm. The [90 point and 90 dimension derivatives](query_grad184.json) each agreed within 2.26e−7 absolute. The probe also checks contact and a point equidistant from opposite walls. The Rust unit tests separately perturb individual active vertices and reject malformed triangles.
 

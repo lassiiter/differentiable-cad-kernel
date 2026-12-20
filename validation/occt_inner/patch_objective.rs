@@ -1,9 +1,9 @@
 //! Volume and centered y-moment for a trial roof. No target input.
-use vcad_kernel::vcad_kernel_math::{Point3, Vec3};
-use vcad_kernel::vcad_kernel_primitives::make_cube;
-use vcad_kernel::vcad_kernel_tessellate::{frozen::capture_plan, TessellationParams};
-use vcad_kernel_diff::{evaluate_with_pullback, ParamSeeding, SurfaceSeed};
-use vcad_kernel_nurbs::BSplineSurface;
+use solidgrad::solidgrad_math::{Point3, Vec3};
+use solidgrad::solidgrad_primitives::make_cube;
+use solidgrad::solidgrad_tessellate::{frozen::capture_plan, TessellationParams};
+use solidgrad_diff::{evaluate_with_pullback, ParamSeeding, SurfaceSeed};
+use solidgrad_nurbs::BSplineSurface;
 
 fn main() {
     let mut args = std::env::args().skip(1);

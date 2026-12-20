@@ -5,7 +5,7 @@ import math
 from pathlib import Path
 import sys
 
-import dcad
+import solidgrad
 from OCP.BRepClass3d import BRepClass3d_SolidClassifier
 from OCP.gp import gp_Pnt
 
@@ -18,7 +18,7 @@ EXPECTED = dict(cylinder=math.pi*9, bore=16*14-math.pi*9, shell=math.pi*6.75,
 
 
 def model(kind, angle, tx, axis):
-    m = dcad.Model()
+    m = solidgrad.Model()
     part = m.cylinder(3, 8)
     if kind == "bore":
         block = m.cube(16, 14, 8).translate(-8, -7, 0)

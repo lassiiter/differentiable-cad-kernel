@@ -1,6 +1,6 @@
 # Exporting cylinders far from the origin
 
-The [STEP writer](../../../../crates/vcad-kernel-step/src/writer.rs) now emits an exact circular extrusion for a cylinder whose axis lies more than one million radii from the world origin, subject to a precision check. The reference frame and unit axial vector keep the same angular and axial parameters. The STEP reader recognizes this sweep as an analytic cylinder.
+The [STEP writer](../../../../crates/solidgrad-step/src/writer.rs) now emits an exact circular extrusion for a cylinder whose axis lies more than one million radii from the world origin, subject to a precision check. The reference frame and unit axial vector keep the same angular and axial parameters. The STEP reader recognizes this sweep as an analytic cylinder.
 
 The threshold is an empirical choice. Tilted axes retain the elementary cylinder when f64 epsilon times the largest absolute center coordinate exceeds 1e−7 mm. An axis is treated as aligned when only one component exceeds 1e−14 in magnitude. The [unrestricted experiments](far_surface.md) found tilted extrusions with invalid trims beyond that precision. The guard prevents both observed validity regressions but leaves tilted cases with orientation failures.
 

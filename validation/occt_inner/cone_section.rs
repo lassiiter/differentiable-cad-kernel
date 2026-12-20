@@ -1,7 +1,7 @@
 //! Compare the sampled branch and the bounded section with OCCT independently.
-use vcad_kernel::vcad_kernel_booleans::ssi::{intersect_surfaces, IntersectionCurve as Curve};
-use vcad_kernel::vcad_kernel_geom::{ConeSurface, Plane};
-use vcad_kernel::vcad_kernel_math::{Dir3, Point3, Vec3};
+use solidgrad::solidgrad_booleans::ssi::{intersect_surfaces, IntersectionCurve as Curve};
+use solidgrad::solidgrad_geom::{ConeSurface, Plane};
+use solidgrad::solidgrad_math::{Dir3, Point3, Vec3};
 
 fn main() {
     for (a, b, h) in [
@@ -42,7 +42,7 @@ fn main() {
                         }
                         #[cfg(bounded)]
                         if let Some(curves) =
-                            vcad_kernel::vcad_kernel_booleans::ssi::axial_cone_section(
+                            solidgrad::solidgrad_booleans::ssi::axial_cone_section(
                                 &plane, &cone, lo, hi,
                             )
                         {

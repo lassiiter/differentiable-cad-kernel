@@ -1,11 +1,11 @@
 //! Six faces meeting along two cone sections, without using the Boolean splitter.
 use std::collections::HashMap;
 use std::path::PathBuf;
-use vcad_kernel::vcad_kernel_geom::{ConeSurface, GeometryStore, Plane};
-use vcad_kernel::vcad_kernel_math::{Point3, Vec3};
-use vcad_kernel::vcad_kernel_primitives::BRepSolid;
-use vcad_kernel::vcad_kernel_step::write_step_to_buffer_checked;
-use vcad_kernel::vcad_kernel_topo::{Orientation, ShellType, Topology, VertexId};
+use solidgrad::solidgrad_geom::{ConeSurface, GeometryStore, Plane};
+use solidgrad::solidgrad_math::{Point3, Vec3};
+use solidgrad::solidgrad_primitives::BRepSolid;
+use solidgrad::solidgrad_step::write_step_to_buffer_checked;
+use solidgrad::solidgrad_topo::{Orientation, ShellType, Topology, VertexId};
 
 pub(crate) fn solid(a: f64, b: f64, w: f64, n: usize, flip: bool) -> BRepSolid {
     let mut t = Topology::new();

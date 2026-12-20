@@ -4,7 +4,7 @@ import math
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -12,7 +12,7 @@ from far_axes import OUT, environment
 
 
 def make(kind, angle, axis, tx):
-    m = dcad.Model()
+    m = solidgrad.Model()
     r, h = m.param("radius", 3.), m.param("height", 8.)
     if kind == "bore":
         stock = m.cube(16, 14, h).translate(-8, -7, 0)
@@ -46,7 +46,7 @@ def probe(case, t, n):
     def get(y):
         v, f, _ = model.forward(y, circle_segments=n, height_segments=2, mesh_dtype=torch.float64)
         # Fixed placement. Subtract before multiplying coordinates.
-        vol = dcad.mass_properties(v-v.new_tensor(t), f)["volume"]
+        vol = solidgrad.mass_properties(v-v.new_tensor(t), f)["volume"]
         return vol, [len(v), len(f)]
 
     exact = reference(kind, base)

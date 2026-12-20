@@ -4,7 +4,7 @@ import json
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 from scipy.integrate import quad
 
@@ -70,7 +70,7 @@ def run(x,n):
     expected = [*parts[:2],parts[0]+parts[1]-parts[2]]
     assert all(q.isValid() and len(q.Solids())==1 and abs(q.Volume()/v-1)<1e-7
                for q,v in zip(targets,expected))
-    m = dcad.Model()
+    m = solidgrad.Model()
     t = m.revolve(profile)
     g = m.extrude(points,(0,-10,0),origin=(0,5,0),x_dir=(1,0,0),y_dir=(0,0,1))
 

@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -30,7 +30,7 @@ def bores(kind,d,x,y):
 
 
 def build(kind,t,reverse):
-    m = dcad.Model()
+    m = solidgrad.Model()
     a,b,h,angle,d,x,y = [m.param(name,float(v)) for name,v in zip(NAMES,t)]
     poly = profile(kind,a,b,h)
     body = m.revolve(poly[::-1] if reverse else poly,angle_deg=angle)

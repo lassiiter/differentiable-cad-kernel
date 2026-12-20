@@ -1,13 +1,13 @@
 //! Adaptive single-opening closure and rigid angular derivatives.
-use vcad_kernel::vcad_kernel_booleans::{boolean_op_reported, BooleanOp, BooleanResult};
-use vcad_kernel::vcad_kernel_geom::Plane;
-use vcad_kernel::vcad_kernel_math::{Point3, Transform, Vec3};
-use vcad_kernel::vcad_kernel_primitives::{make_cone, make_cube};
-use vcad_kernel::vcad_kernel_tessellate::{
+use solidgrad::solidgrad_booleans::{boolean_op_reported, BooleanOp, BooleanResult};
+use solidgrad::solidgrad_geom::Plane;
+use solidgrad::solidgrad_math::{Point3, Transform, Vec3};
+use solidgrad::solidgrad_primitives::{make_cone, make_cube};
+use solidgrad::solidgrad_tessellate::{
     frozen::{capture_plan, evaluate_plan},
     TessellationParams,
 };
-use vcad_kernel_diff::{
+use solidgrad_diff::{
     evaluate_with_second_derivative, volume_with_second_derivative, SecondOrderSeeding, SurfaceSeed,
 };
 

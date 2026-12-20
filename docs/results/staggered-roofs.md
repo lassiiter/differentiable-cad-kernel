@@ -18,7 +18,7 @@ That stopped frozen capture. Ordinary rendering could take another
 path, which explains the valid display meshes in the
 [old run](staggered-roofs/before.json).
 
-The [implementation](../../crates/vcad-kernel-tessellate/src/opening.rs)
+The [implementation](../../crates/solidgrad-tessellate/src/opening.rs)
 at `2371a05f` recognizes a chain of three circular windows with
 equal station counts and disjoint end windows. It chooses an
 axis-separated pair by the fraction of transverse extent shared
@@ -246,9 +246,9 @@ raised and rotated asymmetric roofs. All eight programs for
 2×2, 3×2, 3×3 and 4×3 arrays stopped at the fourth difference.
 STEP and both capture settings report an uncertified spline
 and cylinder intersection at node 12. The
-[stock recognizer](../../crates/vcad-kernel-booleans/src/roof.rs)
+[stock recognizer](../../crates/solidgrad-booleans/src/roof.rs)
 accepts at most two prior circular openings. The mesh and
-[frozen station](../../crates/vcad-kernel-tessellate/src/frozen.rs)
+[frozen station](../../crates/solidgrad-tessellate/src/frozen.rs)
 paths also assume at most three holes. This is a measured limit
 on history length even when cutters have ample clearance. The
 [next gate](../kernel-targets.md#arrays-of-through-bores) includes

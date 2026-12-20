@@ -9,14 +9,14 @@ from time import perf_counter
 
 import torch
 
-from dcad import _dcad
+from solidgrad import _solidgrad
 from time_joined_replay import inputs
 from validate_joined_torch import capture, mixed, part, RES, theta
 
 
 def header():
     return dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                extension=hashlib.sha256(Path(_dcad.__file__).read_bytes()).hexdigest(), torch=torch.__version__)
+                extension=hashlib.sha256(Path(_solidgrad.__file__).read_bytes()).hexdigest(), torch=torch.__version__)
 
 
 def baseline(row, n):
@@ -25,7 +25,7 @@ def baseline(row, n):
     start = perf_counter()
     try:
         p.capture(x, circle_segments=int(n), height_segments=1)
-    except _dcad.DcadError as e:
+    except _solidgrad.SolidGradError as e:
         error = str(e)
     else:
         raise ValueError("unexpected ordinary admission")

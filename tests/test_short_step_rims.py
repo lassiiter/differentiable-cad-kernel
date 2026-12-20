@@ -118,7 +118,7 @@ def test_short_rim_keeps_circle_after_notch_repair(tmp_path, reverse, sign, widt
 
 
 def competing_cut(k, width, reverse, tilt, depth=5e-7, phase=73.):
-    import dcad as dc
+    import solidgrad as dc
 
     model = dc.Model()
     radius = 1.7*k

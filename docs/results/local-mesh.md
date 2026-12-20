@@ -36,7 +36,7 @@ unsupported. Use the same frame for all steps in a fit.
   Use the program for gradients. The optional joined handle
   uses its own trial interface for edits.
 
-The [Rust check](../../crates/dcad-py/src/mesh_frame.rs) compares
+The [Rust check](../../crates/solidgrad-py/src/mesh_frame.rs) compares
 rounded triangle orientation with the rotated original area vector
 on the host before device transfer. A bad origin can still cause a
 collapse or inversion and raise `CadBuildError`. Positive orientation

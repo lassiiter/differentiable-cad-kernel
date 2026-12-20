@@ -6,7 +6,7 @@ from pathlib import Path
 from time import perf_counter
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -110,7 +110,7 @@ def gradients(p, x, segments):
 
 def trial(case, segments):
     x = np.array([SIZES[case], 3.5, 24., 1.1, .42])
-    m = dcad.Model()
+    m = solidgrad.Model()
     p = m.compile(shape(case, [m.param(k, v) for k, v in zip(NAMES, x)], m))
     ref = shape(case, x)
     row = dict(x=x, reference=exact(ref))

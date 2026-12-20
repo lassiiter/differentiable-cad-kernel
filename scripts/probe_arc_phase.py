@@ -8,7 +8,7 @@ import sys
 import probe_obround_slots as slots
 import torch
 
-import dcad as dc
+import solidgrad as dc
 
 
 def measure(depth, cut, split, path_step):

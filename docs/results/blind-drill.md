@@ -18,12 +18,12 @@ Use the [frame and finite span bound](finite-drill.md#a-joint-bound-for-the-two-
 for two nonparallel cylinders with stock radius R, tool radius r,
 signed offset d, axis dot product μ and cross product length s.
 Require |d| + r strictly below R with the existing guard. The
-[Boolean pipeline](../../crates/vcad-kernel-booleans/src/pipeline/transverse.rs)
+[Boolean pipeline](../../crates/solidgrad-booleans/src/pipeline/transverse.rs)
 requires a difference of two simple cylinders with perpendicular
 end planes. Check the trimmed axial ranges and measured end
 planes. Retain both rings for a verified through-cut.
 
-For the [single opening](../../crates/vcad-kernel-geom/src/transverse.rs),
+For the [single opening](../../crates/solidgrad-geom/src/transverse.rs),
 use the same support bound to prove that both stock caps and
 the outer tool end clear the overlap of the infinite cylinders.
 For the other tool end at station L relative to the nearest
@@ -61,7 +61,7 @@ all sampled opening vertices on both walls, and every other
 tool wall vertex on one planar disk disjoint from the stock
 wall. Check radial distance, floor plane and one angular
 turn. An absent or unverified intersection fails in exact
-mode. [Frozen evaluation](../../crates/vcad-kernel-tessellate/src/frozen.rs)
+mode. [Frozen evaluation](../../crates/solidgrad-tessellate/src/frozen.rs)
 checks phase and branch on the vertices shared by the two
 cylinders. A floor vertex may pass through zero projected
 coordinate while staying on the same disk.
@@ -74,10 +74,10 @@ It used the existing world-aligned circle grid for the floor.
 The [tiny tilt run](blind-drill/first-tiny.json.gz) still
 lost the 16 cases with L = 0. In the [motion run](blind-drill/first-rates.json.gz)
 eight signed floor edits and 16 signed tilt edits failed.
-The [canonical arc sampler](../../crates/vcad-kernel-tessellate/src/canonical_arc.rs)
+The [canonical arc sampler](../../crates/solidgrad-tessellate/src/canonical_arc.rs)
 snaps individual coordinates with magnitude below 10⁻⁶ mm
 to zero. Near the origin this can move a station off its disk
-by more than the 10⁻⁸ mm plane check. A [native reproducer](../../crates/vcad-kernel-booleans/tests/blind_drill.rs)
+by more than the 10⁻⁸ mm plane check. A [native reproducer](../../crates/solidgrad-booleans/tests/blind_drill.rs)
 failed at zero inclination and L = 10⁻⁶ mm. The two operands
 had closed post-split meshes and classification kept the
 floor. The sewn result failed certification.
@@ -91,7 +91,7 @@ stations that stayed fixed to numerical precision on rebuild.
 Only the seam already followed the material. The discrepancy
 approaches the speed of the circumference, rπ/180.
 
-For a verified blind tool, [freeze the circle](../../crates/vcad-kernel-booleans/src/freeze.rs)
+For a verified blind tool, [freeze the circle](../../crates/solidgrad-booleans/src/freeze.rs)
 once for the two adjacent faces. Take the seam arm and its
 perpendicular in the disk as a basis. Use a uniform angular
 grid with the usual sag-based count rounded up to a multiple

@@ -7,7 +7,7 @@ from pathlib import Path
 import tempfile
 
 import cadquery as cq
-import dcad as dc
+import solidgrad as dc
 
 from check_bore_study import require
 from check_separated_motion import read

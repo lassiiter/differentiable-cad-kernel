@@ -9,7 +9,7 @@ import tempfile
 import cadquery as cq
 import torch
 
-import dcad as dc
+import solidgrad as dc
 from probe_cross_drill_motion import analytical, valid
 from validate_finite_drill import header, margins, measure, model, reaches, step, target
 
@@ -34,7 +34,7 @@ def run(row, path):
     try:
         v, f, m, a, _, meta = p.forward_with_normals(
             t, circle_segments=48, height_segments=1, mesh_dtype=t.dtype, retain_handle=True)
-    except dc.DcadError as exc:
+    except dc.SolidGradError as exc:
         row["refusal"] = str(exc)[:300]
         return
     mesh = row["mesh"] = measure(v.detach(), f, m.detach(), a)

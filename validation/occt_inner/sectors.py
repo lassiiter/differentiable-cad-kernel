@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -35,7 +35,7 @@ def points(kind,a,b,h):
 
 
 def make(kind,z,reverse):
-    m = dcad.Model()
+    m = solidgrad.Model()
     a,b,h,angle,pose = [m.param(k,float(v)) for k,v in zip(NAMES,z)]
     p = points(kind,a,b,h)
     if reverse:

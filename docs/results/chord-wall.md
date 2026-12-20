@@ -27,7 +27,7 @@ topology signature, 16 more refused frozen evaluation and another
 30 changed indexing. Matching the counts or just checking the
 two physical endpoints would miss these failures.
 
-The [construction](../../crates/vcad-kernel-booleans/src/arc_opening.rs)
+The [construction](../../crates/solidgrad-booleans/src/arc_opening.rs)
 uses the endpoint distances from the wall. If they have opposite
 signs, interpolate the crossing on the line segment. For distances
 `a` and `b` the fraction from the first endpoint is `a / (a − b)`.
@@ -44,9 +44,9 @@ side and at most π/16 between the discarded tip and the corresponding
 circle intersection. The wall must clear the circle extremum, center,
 chord ends and sketch junctions by more than 10⁻⁶ mm. Other cases
 go through the existing dispatch. There is no new numerical probe,
-matching tolerance or replay exception. The [replay test](../../crates/vcad-kernel-diff/tests/cap_replay.rs)
+matching tolerance or replay exception. The [replay test](../../crates/solidgrad-diff/tests/cap_replay.rs)
 still corrupts a real subdivision on the unmarked path. The
-[STEP test](../../crates/vcad-kernel/tests/short_rim.rs) keeps
+[STEP test](../../crates/solidgrad/tests/short_rim.rs) keeps
 the original two and three intervals per cap on that path.
 Both windings now give two intervals per cap on the marked path.
 
@@ -97,7 +97,7 @@ error was 6.45e−9 in Euclidean norm. The maximum absolute weighted
 normal error was 8.45e−10. No fallback parameter or local probe
 was recorded. [Additional tests](../../tests/test_chord_endpoint.py)
 cover a chord away from the diameter and reject edits restoring a
-second arc. [Display checks](../../crates/vcad-kernel/tests/split_arc.rs)
+second arc. [Display checks](../../crates/solidgrad/tests/split_arc.rs)
 cover left and right stock walls, upper and lower chord crossings,
 both windings, opposite edge pairs, surviving supports and f32
 endpoint positions.

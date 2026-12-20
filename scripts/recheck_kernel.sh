@@ -40,7 +40,7 @@ python scripts/validate_spline_scales.py "$d/dev.json"
 python scripts/validate_spline_scales.py "$d/reserved.json" --reserved
 python scripts/validate_spline_exchange.py "$d/exchange.json"
 python scripts/validate_spline_exchange.py "$d/exchange-reserved.json" --reserved
-DCAD_RATIONAL_DIR="$out/step" cargo test --release --locked -p vcad-kernel-diff \
+SOLIDGRAD_RATIONAL_DIR="$out/step" cargo test --release --locked -p solidgrad-diff \
     --test rational parameter_units_preserve_bicubic_roof_motion
 python scripts/validate_spline_step.py "$out/step" "$d/step-after.json"
 

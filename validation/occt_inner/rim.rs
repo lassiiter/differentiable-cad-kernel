@@ -1,14 +1,14 @@
 //! Exercise the native rim selection without invoking the whole-body fillet.
 use std::io::{BufWriter, Write};
 use std::path::Path;
-use vcad_kernel::vcad_kernel_math::{Point2, Point3, Vec3};
-use vcad_kernel::vcad_kernel_sketch::{SketchProfile, SketchSegment};
-use vcad_kernel::vcad_kernel_tessellate::{
+use solidgrad::solidgrad_math::{Point2, Point3, Vec3};
+use solidgrad::solidgrad_sketch::{SketchProfile, SketchSegment};
+use solidgrad::solidgrad_tessellate::{
     frozen::{capture_plan, evaluate_plan},
     TessellationParams,
 };
-use vcad_kernel::Solid;
-use vcad_kernel::{collect_fillet_target_edges, vcad_kernel_fillet::fillet_edges_detailed};
+use solidgrad::Solid;
+use solidgrad::{collect_fillet_target_edges, solidgrad_fillet::fillet_edges_detailed};
 
 fn porkchop_segments() -> Vec<SketchSegment> {
     // The original six centers missed the perpendicular bisectors.

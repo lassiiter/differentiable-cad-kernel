@@ -8,7 +8,7 @@ import subprocess
 import sys
 import time
 
-import dcad._dcad
+import solidgrad._solidgrad
 from validate_loft_intervals import model
 
 
@@ -34,7 +34,7 @@ def main(path):
             rows.append(dict(x=x, step_ms=step, capture_ms=capture,
                              vertices=len(handle.vertices_f64_bytes())//24))
     data = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                 peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss, rows=rows)
     path.write_text(json.dumps(data, indent=2, allow_nan=False)+"\n")
 

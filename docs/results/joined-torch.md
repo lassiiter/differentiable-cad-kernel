@@ -1,8 +1,8 @@
 # Joined through-bores through PyTorch
 
 Round 56 exposes the [dcad graph binding](joined-program.md)
-to the two existing [PyTorch mesh functions](../../python/dcad/autograd.py)
-through a [feature-gated PyO3 handle](../../crates/dcad-py/src/joined.rs).
+to the two existing [PyTorch mesh functions](../../python/solidgrad/autograd.py)
+through a [feature-gated PyO3 handle](../../crates/solidgrad-py/src/joined.rs).
 The tested code is `b83d8833` on `6f60e56c`. The
 [protocol](../kernel-targets.md#joined-openings-through-pytorch)
 covers first-order CPU gradients, reuse and exchange. This
@@ -52,7 +52,7 @@ and all existing material and orientation guards apply.
 
 The [driver](../../scripts/validate_joined_torch.py) builds all
 232 serialized graphs. It checks both circle settings and the
-original and edited stocks. A [separate Rust process](../../crates/dcad-core/examples/joined_program.rs)
+original and edited stocks. A [separate Rust process](../../crates/solidgrad-core/examples/joined_program.rs)
 constructs the same two states from the physical inputs and
 returns arrays without going through the dcad binding or
 Python byte conversion. Compare ordered positions, indices,

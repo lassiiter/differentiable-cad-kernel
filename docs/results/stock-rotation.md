@@ -37,7 +37,7 @@ closure or STEP alone would miss the mesh defect.
 
 A primitive cylinder's longitudinal seam is arbitrary. Previously it
 could land just beside a world-frame cap station. The tiny interval
-changed the pitch passed to the [wall splitter](../../crates/vcad-kernel-booleans/src/pipeline/transverse.rs).
+changed the pitch passed to the [wall splitter](../../crates/solidgrad-booleans/src/pipeline/transverse.rs).
 The new path checks the two-vertex blank, wall and end planes, then
 uses the projected drill direction as the seam. It chooses the sign
 by the dominant coordinate of the initial projection and retains that
@@ -48,7 +48,7 @@ its own spin.
 
 The [first attempt](stock-rotation/earlygrid.json.gz) fixed the seam
 test on three cuts but still refused 3/33 grid builds and changed
-21 layouts. A later [partial-arc pass](../../crates/vcad-kernel-booleans/src/freeze.rs)
+21 layouts. A later [partial-arc pass](../../crates/solidgrad-booleans/src/freeze.rs)
 was replacing the full refined rings. It runs when the opposite
 operand's vertex bounds overlap on all three axes by more than
 10⁻⁶ mm. Even a tiny turn can give a two-vertex tool seam that much
@@ -63,7 +63,7 @@ the normalized projected direction around z is
 
 This follows by differentiating u − z(z · u) and retaining its
 component perpendicular to both axes. The transverse classifier
-excludes parallel axes. The [native seed](../../crates/dcad-core/src/seed.rs)
+excludes parallel axes. The [native seed](../../crates/solidgrad-core/src/seed.rs)
 keeps changes to the stock axis, replaces its axial spin by ω and
 applies the same rate to the seam and intermediate stations.
 Subsequent rigid transforms still act on the result. The support
@@ -213,7 +213,7 @@ This is a construction and selection issue before differentiation.
 The [next protocol](../kernel-targets.md#combining-an-outside-finish-and-a-bore-rim)
 keeps the same examples and adds bottom caps, edits, placement,
 web limits and new cases. Do not use an edge chord to bypass the
-[distance check](../../crates/vcad-kernel-fillet/src/near.rs).
+[distance check](../../crates/solidgrad-fillet/src/near.rs).
 
 ## Reproduction
 

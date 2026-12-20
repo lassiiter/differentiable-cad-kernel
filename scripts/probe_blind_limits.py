@@ -12,7 +12,7 @@ import cadquery as cq
 from scipy.optimize import minimize_scalar
 import torch
 
-import dcad as dc
+import solidgrad as dc
 from probe_blind_drill import build, header, measure, quality, valid
 from validate_cross_drill import topology
 from validate_oblique_motion import integral
@@ -70,7 +70,7 @@ def run(row, path):
             shape, = cq.importers.importStep(str(path)).vals()
             result["step"] = measure(shape, expected)
             result["shared"] = topology(path.read_bytes())
-        except dc.DcadError as exc:
+        except dc.SolidGradError as exc:
             result["refusal"] = str(exc)[:300]
         except Exception as exc:
             result["error"] = repr(exc)[:300]

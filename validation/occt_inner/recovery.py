@@ -2,7 +2,7 @@
 
 import json
 
-import dcad
+import solidgrad
 import numpy as np
 import torch
 from scipy.optimize import least_squares
@@ -26,7 +26,7 @@ def solve(case, program, start, observation, method, steps=STEPS):
         def loss(v, f, meta):
             return (((moments(v, f) - goal) / scale) ** 2).sum()
 
-        fit = dcad.TrustRegionAdam(program, **ADAM).optimize(
+        fit = solidgrad.TrustRegionAdam(program, **ADAM).optimize(
             torch.from_numpy(start), loss, steps=steps, tol=TOL)
         return fit.best_theta.numpy(), dict(
             best_loss=fit.best_loss, steps=len(fit.history), backtracks=fit.total_backtracks,
@@ -91,7 +91,7 @@ def main():
                         row.update(info, **score(case, x, truth, obs))
                         print(row["name"], n, method, row["ok"], row["error"]["parameter_mm_or_deg"],
                               info.get("backtracks", ""), flush=True)
-                    except (dcad.DcadError, ValueError, RuntimeError) as exc:
+                    except (solidgrad.SolidGradError, ValueError, RuntimeError) as exc:
                         row["exception"] = repr(exc)
                         print(row["name"], n, method, repr(exc), flush=True)
                     data["runs"].append(row)

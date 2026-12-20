@@ -12,7 +12,7 @@ import subprocess
 
 import torch
 
-import dcad._dcad
+import solidgrad._solidgrad
 from probe_three_bore_replay import edits
 from profile_bicubic_block import profile
 from validate_loft_motion import vectors
@@ -102,7 +102,7 @@ if __name__ == "__main__":
     reserved = args.mode in ("reserved", "confirmation")
     seed = CONFIRMATION if args.mode == "confirmation" else SEED
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   mode=args.mode, seed=seed if reserved else None, rows=[])
     for case in cases(reserved, seed):
         if args.mode == "cost" and case["id"] != 0:

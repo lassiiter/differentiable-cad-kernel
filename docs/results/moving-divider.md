@@ -18,7 +18,7 @@ stock width. Frozen replay kept the old value. For an edit of 1e-6 mm
 the fresh grid could jump 2.86e-6 mm. The indices stayed identical,
 so comparing indices alone could not detect this failure.
 
-The [new construction](../../crates/vcad-kernel-tessellate/src/opening.rs)
+The [new construction](../../crates/solidgrad-tessellate/src/opening.rs)
 keeps the exact midpoint for that bridge. It locates the two extremal
 stations on opposite rims after rotating the windows into strip order.
 On an X separator, each surviving node of the column follows
@@ -30,11 +30,11 @@ change is scoped to the squeezed three-window bridge. Wider independent
 windows can still use a rounded divider. The existing two-hole grid
 and diagonal layouts retain their separate limitations.
 
-[Capture and replay](../../crates/vcad-kernel-tessellate/src/frozen.rs)
+[Capture and replay](../../crates/solidgrad-tessellate/src/frozen.rs)
 reuse the moving spline samples introduced for [sliding
 normals](sliding-normals.md). Each station at position x on surface
 S has chart rate q′ given by solving `[S_u S_v] q′ = x′ − S_θ`.
-The [derivative code](../../crates/vcad-kernel-diff/src/slide.rs)
+The [derivative code](../../crates/solidgrad-diff/src/slide.rs)
 averages the two chart rates in the sliding coordinate. The reverse
 pass sums projected forces on the line and sends half to each
 station, accounting for the motion of the surface itself. Only

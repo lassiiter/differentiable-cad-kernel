@@ -1,19 +1,19 @@
 //! Round through-cut API, native trim motion and fresh central differences.
-use vcad_kernel::vcad_kernel_step::write_step_to_buffer;
-use vcad_kernel::vcad_kernel_tessellate::{
+use solidgrad::solidgrad_step::write_step_to_buffer;
+use solidgrad::solidgrad_tessellate::{
     frozen::{capture_plan, evaluate_plan, mesh_volume},
     tessellate_brep_with, TessellationParams,
 };
-use vcad_kernel::{
-    vcad_kernel_math::{Point3, Vec3},
-    vcad_kernel_primitives::{make_cube, BRepSolid},
+use solidgrad::{
+    solidgrad_math::{Point3, Vec3},
+    solidgrad_primitives::{make_cube, BRepSolid},
     Solid,
 };
-use vcad_kernel_diff::{
+use solidgrad_diff::{
     evaluate_with_pullback, evaluate_with_second_derivative, evaluate_with_sensitivity,
     volume_with_second_derivative, ParamSeeding, SecondOrderSeeding, SurfaceSeed,
 };
-use vcad_kernel_nurbs::BSplineSurface;
+use solidgrad_nurbs::BSplineSurface;
 
 pub(crate) fn build([z, x, y, radius]: [f64; 4], angle: f64) -> BRepSolid {
     let mut b = make_cube(12., 10., 8.);

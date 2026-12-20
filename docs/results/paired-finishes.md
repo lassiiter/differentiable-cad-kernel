@@ -44,7 +44,7 @@ toroidal band. It also clears the unfinished bore certificate.
 The single-finish builder required that certificate, while the
 general proximity solver could not measure the new rails.
 
-The [builder](../../crates/vcad-kernel-fillet/src/bore.rs)
+The [builder](../../crates/solidgrad-fillet/src/bore.rs)
 now considers the other wall only when a certified pair remains.
 It keeps the old rails in the proximity competition. The distance
 from a point to a complete rail of radius R is the hypotenuse of

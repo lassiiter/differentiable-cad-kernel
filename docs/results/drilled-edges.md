@@ -1,7 +1,7 @@
 # Exterior edges after drilling
 
 [Round 86 protocol](../kernel-targets.md#exterior-edges-after-drilling)
-was frozen in `6ac64346`. The [candidate](../../crates/vcad-kernel-fillet/src/drilled_edge.rs)
+was frozen in `6ac64346`. The [candidate](../../crates/solidgrad-fillet/src/drilled_edge.rs)
 is `85d28eee`. All 32 sharp-stock examples passed before testing
 the 16 reserved cases. Seed 862193 is now regression data.
 [Manifest and checksums](drilled-edges/manifest.json) identify each
@@ -44,14 +44,14 @@ certified drilled cap. It separates each endpoint into two
 setback stations, splices the transverse edges into the two
 end faces and pairs the new strip with the four surrounding
 half-edges. The original cap and side supports remain in place.
-The [topology tests](../../crates/vcad-kernel/tests/bore_rims.rs)
+The [topology tests](../../crates/solidgrad/tests/bore_rims.rs)
 verify reciprocal twins, edge ownership, outgoing vertex links
 and unchanged drill contour identities. The new strip is a
 plane or a quarter cylinder. Include the selected supports in
 the frozen signature to distinguish opposite edges with equal
 face counts.
 
-The [surface rates and integrated moments](../../crates/dcad-core/src/seed/plate.rs)
+The [surface rates and integrated moments](../../crates/solidgrad-core/src/seed/plate.rs)
 use the two support normals and their angular velocities. The
 fillet center follows the end-plane midpoint, one radius inside
 both supports. The chamfer normal velocity equals the sum of

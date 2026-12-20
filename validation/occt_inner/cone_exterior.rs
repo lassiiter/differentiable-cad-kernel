@@ -4,15 +4,15 @@
 mod cone_wall;
 use std::collections::HashMap;
 use std::path::PathBuf;
-use vcad_kernel::vcad_kernel_geom::{ConeSurface, GeometryStore, Plane};
-use vcad_kernel::vcad_kernel_math::{Point3, Vec3};
-use vcad_kernel::vcad_kernel_primitives::BRepSolid;
-use vcad_kernel::vcad_kernel_step::write_step_to_buffer_checked;
-use vcad_kernel::vcad_kernel_tessellate::{
+use solidgrad::solidgrad_geom::{ConeSurface, GeometryStore, Plane};
+use solidgrad::solidgrad_math::{Point3, Vec3};
+use solidgrad::solidgrad_primitives::BRepSolid;
+use solidgrad::solidgrad_step::write_step_to_buffer_checked;
+use solidgrad::solidgrad_tessellate::{
     frozen::{capture_plan, evaluate_plan},
     TessellationParams,
 };
-use vcad_kernel::vcad_kernel_topo::{Orientation, ShellType, Topology};
+use solidgrad::solidgrad_topo::{Orientation, ShellType, Topology};
 
 fn part(a: f64, b: f64, w: f64, join: bool) -> BRepSolid {
     let seed = cone_wall::solid(a, b, w, 12, false);

@@ -3,7 +3,7 @@ import json
 import sys
 from pathlib import Path
 
-import dcad
+import solidgrad
 import cadquery as cq
 import numpy as np
 import torch
@@ -20,7 +20,7 @@ OUT=Path("docs/results/occt_inner/fixtures")
 
 
 def compile_op(x,points,reverse=False):
-    m=dcad.Model()
+    m=solidgrad.Model()
     a,b,h,u,v,w,yaw=[m.param(k,p) for k,p in zip(NAMES,x)]
     cup=m.revolve([(0,0),(a,0),(b,h),(b-3,h),(a-3,4),(0,4)])
     grip=m.extrude(points,(0,-10,0),origin=(0,5,0),x_dir=(1,0,0),y_dir=(0,0,1))

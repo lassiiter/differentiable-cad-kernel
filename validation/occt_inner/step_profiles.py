@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 
 from models import environment, SCRATCH, serialize
 from operations import attempt, step_check
@@ -22,7 +22,7 @@ PROFILES = {
 def run(folder, points, angle):
     ref = cq.Workplane("XZ").polyline(points).close().revolve(angle,(0,0),(0,1)).val()
     assert ref.isValid() and len(ref.Solids()) == len(ref.Shells()) == 1
-    m = dcad.Model()
+    m = solidgrad.Model()
     param = m.param("angle",angle)
     model = m.compile(m.revolve(points,angle_deg=param))
     hashes = []

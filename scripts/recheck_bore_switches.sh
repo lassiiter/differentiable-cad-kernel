@@ -15,7 +15,7 @@ baseline=
 for pair in "$@"; do
     name=${pair%%:*}
     pkg=${pair#*:}
-    if [[ ! $name =~ ^[a-zA-Z0-9_-]+$ || ! -d $pkg/dcad || -e $out/$name.json ]]; then
+    if [[ ! $name =~ ^[a-zA-Z0-9_-]+$ || ! -d $pkg/solidgrad || -e $out/$name.json ]]; then
         echo "Invalid or repeated package: $pair" >&2
         exit 2
     fi

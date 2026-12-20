@@ -1,7 +1,7 @@
 """Autograd, shape and error handling for the signed distance API."""
 import json
 import sys
-import dcad
+import solidgrad
 from far_profiles import OUT, environment, torch
 
 
@@ -16,7 +16,7 @@ def expect(errors, label, exc, operation):
 
 def main(version):
     dt = torch.float64
-    m = dcad.Model()
+    m = solidgrad.Model()
     dims = [m.param(k, v) for k, v in zip("wdh", [4., 5., 6.])]
     part = m.compile(m.cube(*dims))
     x = torch.tensor([4., 5., 6.], dtype=dt, requires_grad=True)
@@ -50,11 +50,11 @@ def main(version):
     masked = torch.autograd.grad(exact[1], x, retain_graph=True)[0]
     torch.testing.assert_close(masked, torch.tensor([-1., 0., 0.], dtype=dt))
     errors = {}
-    expect(errors, "contact", dcad._dcad.DiffError, lambda: torch.autograd.grad(exact[0], x))
+    expect(errors, "contact", solidgrad._solidgrad.DiffError, lambda: torch.autograd.grad(exact[0], x))
     expect(errors, "shape", ValueError, lambda: part.signed_distance(x, p[..., :2]))
     expect(errors, "dtype", TypeError, lambda: part.signed_distance(x, p.long()))
     expect(errors, "nan", ValueError, lambda: part.signed_distance(x, p*float("nan")))
-    expect(errors, "stale", (ValueError, dcad._dcad.DcadError),
+    expect(errors, "stale", (ValueError, solidgrad._solidgrad.SolidGradError),
            lambda: part.signed_distance(x+1, p, pre_captured=cap))
     data = dict(environment=environment(), gradcheck=ok, points=p.tolist(), values=values.tolist(),
                 expected=truth.tolist(), dimension_grad=g.tolist(), point_grad=gp.tolist(),

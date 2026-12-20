@@ -17,7 +17,7 @@ a mesh node could keep either vertex depending on traversal
 order. On replay both vertices were close enough to match.
 The ambiguity check rejected even an edit of size zero.
 
-The [frozen plan](../../crates/vcad-kernel-tessellate/src/frozen.rs)
+The [frozen plan](../../crates/solidgrad-tessellate/src/frozen.rs)
 now distinguishes two cases using short edges with reciprocal
 twins and the set of incident surfaces at each endpoint.
 
@@ -111,7 +111,7 @@ programs within 0.1° of −33°. It selects a vertex at half
 height with no neighboring vertices at that height. Six
 larger cuts lack this pattern. In all 114 remaining programs
 the point is the center of a fan of six or eight triangles.
-The [small-arc tessellator](../../crates/vcad-kernel-tessellate/src/lib.rs)
+The [small-arc tessellator](../../crates/solidgrad-tessellate/src/lib.rs)
 averages the boundary positions. Its mesh rounds the mean
 to f32 before the frozen plan projects it onto the cylinder.
 Reproducing those steps places the center within 10⁻⁸ mm.

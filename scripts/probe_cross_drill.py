@@ -10,7 +10,7 @@ import tempfile
 import cadquery as cq
 from scipy.integrate import quad
 
-import dcad as dc
+import solidgrad as dc
 from probe_joined_solver import header
 from validate_blend_contact import inspect
 
@@ -72,11 +72,11 @@ def run(y, path):
             row[str(n)] = dict(volume=cap.volume, rel=abs(cap.volume/expected-1),
                                vertices=cap.num_vertices, triangles=cap.num_triangles,
                                analytic=cap.all_analytic())
-        except dc.DcadError as exc:
+        except dc.SolidGradError as exc:
             row[str(n)] = dict(refusal=repr(exc))
     try:
         p.export_step(t, path)
-    except dc.DcadError as exc:
+    except dc.SolidGradError as exc:
         row["step"] = dict(refusal=repr(exc))
     else:
         try:

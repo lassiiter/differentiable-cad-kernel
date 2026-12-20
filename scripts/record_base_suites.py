@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 
-import dcad._dcad
+import solidgrad._solidgrad
 
 
 def describe(rust, python):
@@ -42,7 +42,7 @@ if __name__ == "__main__":
     parser.add_argument("python_log", type=Path)
     args = parser.parse_args()
     root = args.folder
-    loaded = Path(dcad._dcad.__file__).resolve()
+    loaded = Path(solidgrad._solidgrad.__file__).resolve()
     first = json.loads((root/"initial/static.json").read_bytes())
     current = json.loads((root/"static.json").read_bytes())
     previous = json.loads((root/"before.json").read_bytes())

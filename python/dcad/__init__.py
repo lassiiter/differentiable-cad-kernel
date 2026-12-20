@@ -1,112 +1,17 @@
-"""dcad: Differentiable frozen-topology B-rep CAD kernel for PyTorch, nvdiffrast, USD, and MuJoCo."""
+"""Compatibility imports for existing dcad programs. New code uses solidgrad."""
 
-from ._dcad import (
-    CadBuildError,
-    CaptureHandle,
-    DcadError,
-    DiffError,
-    Program,
-    TopologyChangedError,
-    TopologySignature,
-    UnsupportedSurfaceError,
-)
-from ._joined import JoinedCapture
-from .autograd import BRepDiffFunction, BRepDiffNormalsFunction, CaptureMeta
-from .cad import CompiledProgram, Frame, Model, ParamSpec, Sketch2D, SolidRef, Workplane
-from .export import export_stl
-from .mesh_frame import MeshFrame
-from .expr import (
-    Expr,
-    acos,
-    as_expr,
-    asin,
-    atan,
-    atan2,
-    clamp,
-    cos,
-    degrees,
-    exp,
-    log,
-    maximum,
-    minimum,
-    radians,
-    sin,
-    sqrt,
-    tan,
-)
-from .optim import OptimizeResult, StepRecord, TrustRegionAdam, clamp_bounds
-from .sim import (
-    Assembly,
-    InertialSI,
-    Joint,
-    Link,
-    export_part,
-    mass_properties,
-    validate_mjcf,
-    validate_usd,
-)
-from .transforms import (
-    apply_prismatic_joint,
-    apply_revolute_joint,
-    apply_rigid_transform,
-    rodrigues_matrix,
-    rpy_to_matrix_torch,
-)
+import sys as _sys
+from importlib import import_module as _import_module
 
-__all__ = [
-    "Assembly",
-    "BRepDiffFunction",
-    "BRepDiffNormalsFunction",
-    "CadBuildError",
-    "CaptureHandle",
-    "CaptureMeta",
-    "CompiledProgram",
-    "DcadError",
-    "DiffError",
-    "Expr",
-    "Frame",
-    "InertialSI",
-    "JoinedCapture",
-    "Joint",
-    "Link",
-    "MeshFrame",
-    "Model",
-    "OptimizeResult",
-    "ParamSpec",
-    "Program",
-    "Sketch2D",
-    "SolidRef",
-    "StepRecord",
-    "TopologyChangedError",
-    "TopologySignature",
-    "TrustRegionAdam",
-    "UnsupportedSurfaceError",
-    "Workplane",
-    "acos",
-    "apply_prismatic_joint",
-    "apply_revolute_joint",
-    "apply_rigid_transform",
-    "as_expr",
-    "asin",
-    "atan",
-    "atan2",
-    "clamp",
-    "clamp_bounds",
-    "cos",
-    "degrees",
-    "exp",
-    "export_part",
-    "export_stl",
-    "log",
-    "mass_properties",
-    "maximum",
-    "minimum",
-    "radians",
-    "rodrigues_matrix",
-    "rpy_to_matrix_torch",
-    "sin",
-    "sqrt",
-    "tan",
-    "validate_mjcf",
-    "validate_usd",
-]
+from solidgrad import *  # noqa: F401,F403
+from solidgrad import SolidGradError as DcadError
+from solidgrad import __all__ as _exports
+from solidgrad import _solidgrad as _dcad
+
+__all__ = [*_exports, "DcadError"]
+_sys.modules[__name__ + "._dcad"] = _dcad
+for _name in ("cad", "expr", "autograd", "export", "optim", "sim", "transforms",
+              "mesh_frame", "_extrusion", "_joined"):
+    _module = _import_module("solidgrad." + _name)
+    globals()[_name] = _module
+    _sys.modules[__name__ + "." + _name] = _module

@@ -23,7 +23,7 @@ the B-rep signature stays fixed and positions match replay to
 during the projected Earcut sweep. The [new test](../../tests/test_three_bore_base.py)
 at `7fcfddd9` failed at both resolutions.
 
-The [implementation](../../crates/vcad-kernel-tessellate/src/opening/base.rs)
+The [implementation](../../crates/solidgrad-tessellate/src/opening/base.rs)
 keeps the existing sweep to select the outer fans, junctions and
 strip endpoints. For each pair of circular holes it collects the
 triangles with all vertices on those two rims and points on both.
@@ -157,7 +157,7 @@ and 64 ordinary mesh checks passed. Frozen capture passed only
 All refusals have the moving bore at X = 6.01 mm. The projected
 gap to the first bore is 0.01 mm. The bounding rectangles of the
 moving and far bores overlap in X by 0.01 mm. The available Y
-gap between those two is 4 − Y mm. The [roof partition](../../crates/vcad-kernel-tessellate/src/opening.rs)
+gap between those two is 4 − Y mm. The [roof partition](../../crates/solidgrad-tessellate/src/opening.rs)
 first tries to separate overlapping windows when a projected gap
 exceeds half a grid cell. It can then handle one remaining pair.
 For these inputs the second gap in cells is

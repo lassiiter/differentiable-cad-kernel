@@ -11,8 +11,8 @@ import subprocess
 import numpy as np
 import torch
 
-import dcad
-import dcad._dcad
+import solidgrad
+import solidgrad._solidgrad
 from probe_prism_slide import OFFSETS, vectors
 from validate_opening_replay import measure, valid
 
@@ -42,7 +42,7 @@ def offsets():
 def build(r):
     s = r["scale"]
     x, y = 4*s, r["bend"]*s
-    m = dcad.Model()
+    m = solidgrad.Model()
     k = m.param("station", x)
     profile = [(0., 0.), (k, y), (10*s, 0.), (10*s, 7*s), (0., 7*s)]
     if r["reverse"]:
@@ -120,7 +120,7 @@ if __name__ == "__main__":
     choice.add_argument("--offsets", action="store_true")
     args = parser.parse_args()
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=[])
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(), rows=[])
     if args.seed is not None:
         report["seed"] = args.seed
     for row in offsets() if args.offsets else cases(args.seed is not None, args.seed or SEED):

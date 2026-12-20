@@ -5,13 +5,13 @@ import gc
 import pytest
 import torch
 
-import dcad as dc
-from dcad import _dcad
-from dcad.expr import as_expr
+import solidgrad as dc
+from solidgrad import _solidgrad
+from solidgrad.expr import as_expr
 
 
-if not hasattr(_dcad, "capture_joined"):
-    pytest.skip("requires dcad-py/joined-bore-study", allow_module_level=True)
+if not hasattr(_solidgrad, "capture_joined"):
+    pytest.skip("requires solidgrad-py/joined-bore-study", allow_module_level=True)
 
 
 def fixture(*, tie=False, blind=False):
@@ -30,7 +30,7 @@ def fixture(*, tie=False, blind=False):
 
 
 def capture(p, x, **kw):
-    return _dcad.capture_joined(p.rust_program, x.tolist(), **kw)
+    return _solidgrad.capture_joined(p.rust_program, x.tolist(), **kw)
 
 
 def forward(p, x, q):
@@ -73,18 +73,18 @@ def test_retention_reuse_and_failed_trial():
     val = capture(p, x, retain_for_grad=False)
     with torch.no_grad():
         assert not forward(p, x, val)[0].requires_grad
-    with pytest.raises(dc.DcadError):
+    with pytest.raises(dc.SolidGradError):
         forward(p, x, val)
-    with pytest.raises(dc.DcadError):
+    with pytest.raises(dc.SolidGradError):
         val.trial(x.tolist())
-    with pytest.raises(dc.DcadError):
+    with pytest.raises(dc.SolidGradError):
         forward(fixture()[0], x, q)
     stale = x.detach().clone()
     stale[-1] = -0.
-    with pytest.raises(dc.DcadError):
+    with pytest.raises(dc.SolidGradError):
         forward(p, stale, q)
     for settings in (dict(height_segments=2), dict(height_segments=1, circle_segments=48)):
-        with pytest.raises(dc.DcadError):
+        with pytest.raises(dc.SolidGradError):
             p.forward(x, pre_captured=q, **settings)
     sig = capture(p, x).signature
     assert sig == q.signature
@@ -111,7 +111,7 @@ def test_unsupported_graph_or_derivative(options):
 
 def test_invalid_cotangents_and_ordinary_refusal():
     p, x = fixture()
-    with pytest.raises(dc.DcadError):
+    with pytest.raises(dc.SolidGradError):
         p.capture(x, height_segments=1)
     q = capture(p, x)
     v, n = bytes(24*q.num_vertices), bytes(24*q.num_corners)
@@ -141,10 +141,10 @@ def test_directional_and_boundary_on_accepted_solid():
     for buf, plus, minus in zip(q.directional_bytes(d.tolist()), *probes, strict=True):
         rate = torch.frombuffer(bytearray(buf), dtype=x.dtype).view(-1, 3)
         torch.testing.assert_close(rate, (plus-minus)/2e-5, rtol=0., atol=1e-6)
-    with pytest.raises(dc.DcadError):
+    with pytest.raises(dc.SolidGradError):
         trial.directional_bytes(d.tolist())
     for invalid in ([], [0., float("inf"), 0., 0.]):
-        with pytest.raises(dc.DcadError):
+        with pytest.raises(dc.SolidGradError):
             q.directional_bytes(invalid)
 
 

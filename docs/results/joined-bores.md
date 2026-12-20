@@ -1,7 +1,7 @@
 # One opening from two overlapping bores
 
 Round 47 builds two exposed cylinder walls on one shared wire per
-cap. The [staged Rust constructor](../../crates/vcad-kernel-booleans/src/joined_bore.rs)
+cap. The [staged Rust constructor](../../crates/solidgrad-booleans/src/joined_bore.rs)
 is available with `joined-bore-study`. It is separate from public
 Boolean dispatch. **Exact capture and export still refuse the
 overlap.** This prevents a solver from assuming it can reuse
@@ -36,7 +36,7 @@ reproduces on the starting build. Here the two circles define both
 walls and both cap loops before any triangles are generated.
 
 Start with one certified through-bore. Reuse the [finite cutter
-checks](../../crates/vcad-kernel-booleans/src/roof/bore.rs) to
+checks](../../crates/solidgrad-booleans/src/roof/bore.rs) to
 require a simple cylinder, parallel to the bore and spanning
 both cap planes with clearance. Require both disks inside
 every inward half-space of each convex outer rim. On a curved
@@ -88,8 +88,8 @@ which compares distances to **endpoints**. Three edges tie at a
 corner. The test rounded an edge of length 12 mm, instead of the
 intended 8 mm vertical edge. The measured volume difference equals
 4 × (1−π/4) × 1.25² mm³. The Python program already resolves
-the nearest segment in [program.rs](../../crates/dcad-core/src/program.rs).
-The [corrected example](../../crates/vcad-kernel/examples/joined_bores.rs)
+the nearest segment in [program.rs](../../crates/solidgrad-core/src/program.rs).
+The [corrected example](../../crates/solidgrad/examples/joined_bores.rs)
 specifies its two endpoints. The [corrected control](joined-bores/guard.json)
 and [repeat](joined-bores/geometry.json) keep all cases. The
 [original control](joined-bores/before.json) retains the selection tie.
@@ -176,7 +176,7 @@ counts](joined-bores/layout.json).
 
 On plain stock at g = −0.00001 mm, reduce the first radius by
 0.000001 mm. Cap 4 replaces 39 triangles while retaining all
-392 vertex indices. The [planar tessellator](../../crates/vcad-kernel-tessellate/src/lib.rs)
+392 vertex indices. The [planar tessellator](../../crates/solidgrad-tessellate/src/lib.rs)
 uses earcut for this nonconvex opening. A different bridge or
 diagonal cannot be repaired by sorting. Next, use the junctions
 as fixed boundaries for a cap partition and test visibility,

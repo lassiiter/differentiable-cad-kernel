@@ -32,6 +32,6 @@ Bounds rounded up. The other 16 controls stayed below 4.09e−10 in both runs. T
 
 ## When the resolution request does not control the mesh
 
-At the reference dimensions the [sample-count probe](operation_counts177.json) measured 431 vertices for the drilled Difference at requests 64 and 128, then 854 and 1,700 at 256 and 512. All four EdgeBlend meshes had 1,540 vertices and essentially the same volume error of −0.0017742 mm³. The [selective plane fillet](../../../../crates/vcad-kernel-fillet/src/fillet_subset.rs) samples each quarter arc with 128 segments during construction. Equal counts do not imply identical array ordering.
+At the reference dimensions the [sample-count probe](operation_counts177.json) measured 431 vertices for the drilled Difference at requests 64 and 128, then 854 and 1,700 at 256 and 512. All four EdgeBlend meshes had 1,540 vertices and essentially the same volume error of −0.0017742 mm³. The [selective plane fillet](../../../../crates/solidgrad-fillet/src/fillet_subset.rs) samples each quarter arc with 128 segments during construction. Equal counts do not imply identical array ordering.
 
 The [128 and 256 pair](operation_fit178.json) reduced worst relative error to 5.13e−9 for Difference and 2.38e−6 for Sphere. The [256 and 512 pair](operation_fit179.json) reached 8.26e−10 and 1.35e−9 respectively. EdgeBlend stayed near 4.54e−5 for both pairs. All twelve follow-ups passed fresh derivative and STEP checks. Mesh comparison in this runner is limited to the 128 request, so it applies to the first six follow-ups only.

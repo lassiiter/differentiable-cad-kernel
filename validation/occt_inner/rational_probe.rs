@@ -1,8 +1,8 @@
 //! Quarter cylinder, knots deliberately outside the unit square.
-use vcad_kernel::vcad_kernel_geom::{Curve3d, Surface};
-use vcad_kernel::vcad_kernel_math::{Point2, Point3, Vec3};
-use vcad_kernel_diff::{lift_surface, lift_surface_second, SurfaceSeed};
-use vcad_kernel_nurbs::{BSplineCurve, NurbsCurve, NurbsSurface, WeightedPoint};
+use solidgrad::solidgrad_geom::{Curve3d, Surface};
+use solidgrad::solidgrad_math::{Point2, Point3, Vec3};
+use solidgrad_diff::{lift_surface, lift_surface_second, SurfaceSeed};
+use solidgrad_nurbs::{BSplineCurve, NurbsCurve, NurbsSurface, WeightedPoint};
 fn cylinder(scale: f64) -> NurbsSurface {
     let mut net = vec![];
     for z in [0., 12.] {

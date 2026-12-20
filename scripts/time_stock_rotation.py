@@ -7,7 +7,7 @@ from time import perf_counter
 
 import torch
 
-import dcad as dc
+import solidgrad as dc
 from probe_stock_rotation import header, model, samples
 
 
@@ -24,7 +24,7 @@ def run():
                 try:
                     result = p.forward_with_normals(t, circle_segments=48, height_segments=1,
                                                     mesh_dtype=t.dtype, retain_handle=True)
-                except dc.DcadError as e:
+                except dc.SolidGradError as e:
                     row["ms"] = 1000.*(perf_counter()-start)
                     row["error"] = str(e)[:300]
                 else:

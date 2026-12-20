@@ -8,7 +8,7 @@ import tempfile
 
 import cadquery as cq
 import torch
-import dcad as dc
+import solidgrad as dc
 from probe_bore_rims import describe, header, measure
 
 
@@ -46,7 +46,7 @@ def sample(row, path):
         v, f, n, a, _, meta = p.forward_with_normals(t, circle_segments=48, mesh_dtype=t.dtype, retain_handle=True)
         row["mesh"] = measure(v.detach(), f, n.detach(), a)
         row["mass"] = meta.handle.plate_moments()
-    except dc.DcadError as exc:
+    except dc.SolidGradError as exc:
         row["error"] = repr(exc)[:350]
 
 

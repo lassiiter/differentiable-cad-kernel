@@ -1,0 +1,1106 @@
+//! Revolve operation: create a solid by rotating a profile around an axis.
+
+use std::collections::HashMap;
+use std::f64::consts::PI;
+
+use solidgrad_geom::{ConeSurface, CylinderSurface, GeometryStore, Plane};
+use solidgrad_math::{Dir3, Point3, Tolerance, Vec3};
+use solidgrad_primitives::BRepSolid;
+use solidgrad_topo::{HalfEdgeId, Orientation, ShellType, Topology, VertexId};
+
+use crate::{pair_twin_half_edges, SketchError, SketchProfile, SketchSegment};
+
+/// Revolve a closed profile around an axis to create a B-rep solid.
+///
+/// # Arguments
+///
+/// * `profile` - The closed 2D profile to revolve (must be line-only for now)
+/// * `axis_origin` - A point on the axis of revolution
+/// * `axis_dir` - Direction of the axis of revolution
+/// * `angle` - Angle of revolution in radians (must be in (0, 2π])
+///
+/// # Returns
+///
+/// A B-rep solid with surfaces of revolution.
+///
+/// # Errors
+///
+/// - `ZeroAxis` if the axis direction is zero
+/// - `InvalidAngle` if angle is not in (0, 2π]
+/// - `ArcNotSupported` if the profile contains arc segments
+/// - `AxisIntersection` if the profile crosses the axis (vertices on both
+///   sides of it). Vertices *on* the axis are supported: an edge lying on
+///   the axis contributes no face, an edge perpendicular to the axis from
+///   it becomes a full disc, and a slanted edge to it becomes a cone with
+///   its apex on the axis.
+///
+/// # Current Limitations
+///
+/// Arc segments in the profile would produce torus surfaces, which are not
+/// yet supported. Use line-only profiles.
+///
+/// # Example
+///
+/// ```
+/// use solidgrad_sketch::{SketchProfile, revolve};
+/// use solidgrad_math::{Point3, Vec3};
+/// use std::f64::consts::PI;
+///
+/// // Create a rectangle profile offset from the axis
+/// let profile = SketchProfile::rectangle(
+///     Point3::new(5.0, 0.0, 0.0),  // Offset from Y axis
+///     Vec3::x(),
+///     Vec3::z(),
+///     3.0, 10.0,
+/// );
+///
+/// // Revolve 360° around Y axis → hollow cylinder
+/// let solid = revolve(&profile, Point3::origin(), Vec3::y(), 2.0 * PI).unwrap();
+/// ```
+pub fn revolve(
+    profile: &SketchProfile,
+    axis_origin: Point3,
+    axis_dir: Vec3,
+    angle: f64,
+) -> Result<BRepSolid, SketchError> {
+    // Validate axis
+    if axis_dir.norm() < 1e-12 {
+        return Err(SketchError::ZeroAxis);
+    }
+    let axis = Dir3::new_normalize(axis_dir);
+
+    // Validate angle
+    if angle <= 0.0 || angle > 2.0 * PI + 1e-9 {
+        return Err(SketchError::InvalidAngle(angle));
+    }
+
+    // Check for arc segments (not supported)
+    if !profile.is_line_only() {
+        return Err(SketchError::ArcNotSupported);
+    }
+
+    let tol = Tolerance::DEFAULT;
+    let is_full = (angle - 2.0 * PI).abs() < 1e-9;
+
+    // The profile may touch the axis but not cross it: every off-axis
+    // vertex must lie on the same side, measured along the radial
+    // direction of the first off-axis vertex (the profile is planar and
+    // contains the axis direction, so one reference suffices). A profile
+    // entirely on the axis has no area and is rejected too.
+    let radial = |p: &Point3| -> Vec3 {
+        let v = p - axis_origin;
+        v - v.dot(axis.as_ref()) * axis.as_ref()
+    };
+    let reference = profile
+        .segments
+        .iter()
+        .map(|seg| radial(&profile.to_3d(seg.start())))
+        .find(|r| r.norm() >= tol.linear)
+        .ok_or(SketchError::AxisIntersection)?
+        .normalize();
+    for seg in &profile.segments {
+        let r = radial(&profile.to_3d(seg.start()));
+        if r.norm() >= tol.linear && r.dot(reference) < tol.linear {
+            return Err(SketchError::AxisIntersection);
+        }
+    }
+    let on_axis: Vec<bool> = profile
+        .segments
+        .iter()
+        .map(|seg| radial(&profile.to_3d(seg.start())).norm() < tol.linear)
+        .collect();
+
+    let mut topo = Topology::new();
+    let mut geom = GeometryStore::new();
+
+    // Vertex cache
+    let mut vertex_cache: HashMap<[i64; 3], VertexId> = HashMap::new();
+
+    let quantize_pt = |p: Point3| -> [i64; 3] {
+        [
+            (p.x * 1e9).round() as i64,
+            (p.y * 1e9).round() as i64,
+            (p.z * 1e9).round() as i64,
+        ]
+    };
+
+    let get_or_create_vertex =
+        |cache: &mut HashMap<[i64; 3], VertexId>, topo: &mut Topology, pos: Point3| -> VertexId {
+            let key = quantize_pt(pos);
+            *cache.entry(key).or_insert_with(|| topo.add_vertex(pos))
+        };
+
+    let n_segments = profile.segments.len();
+
+    // Per-vertex (radius, axial) coordinates and the profile's winding in
+    // the (r, t) half-plane. The winding sign orients every generated
+    // face: for a counterclockwise profile (positive shoelace area), the
+    // outward normal of the surface swept by a segment with direction
+    // (dr, dt) is (dt·radial − dr·axis).
+    let rt: Vec<(f64, f64)> = profile
+        .segments
+        .iter()
+        .map(|seg| {
+            let p = profile.to_3d(seg.start());
+            let t = (p - axis_origin).dot(axis.as_ref());
+            let proj = axis_origin + t * axis.as_ref();
+            ((p - proj).norm(), t)
+        })
+        .collect();
+    let mut shoelace = 0.0;
+    for i in 0..n_segments {
+        let (r0, t0) = rt[i];
+        let (r1, t1) = rt[(i + 1) % n_segments];
+        shoelace += r0 * t1 - r1 * t0;
+    }
+    let ccw = shoelace > 0.0;
+
+    // Keep the rim sampling fixed as the angle varies. Each entire arc
+    // bounds a single pair of analytic faces, including across half turns.
+    let n_steps = 192;
+
+    // Vertex rings: rings[j][i] = profile vertex i rotated by j·angle/n.
+    // Full revolutions only need ring 0 (the seam).
+    let n_rings = if is_full { 1 } else { n_steps + 1 };
+    let mut rings: Vec<Vec<VertexId>> = Vec::with_capacity(n_rings);
+    for j in 0..n_rings {
+        let theta = angle * j as f64 / n_steps as f64;
+        let ring = profile
+            .segments
+            .iter()
+            .map(|seg| {
+                let p = profile.to_3d(seg.start());
+                let pr = if radial(&p).norm() < tol.linear {
+                    p
+                } else {
+                    rotate_point(&p, &axis_origin, axis.as_ref(), theta)
+                };
+                get_or_create_vertex(&mut vertex_cache, &mut topo, pr)
+            })
+            .collect();
+        rings.push(ring);
+    }
+    let start_verts: Vec<VertexId> = rings[0].clone();
+    let end_verts: Vec<VertexId> = rings[n_rings - 1].clone();
+
+    let mut all_faces = Vec::new();
+    let mut strips = std::collections::BTreeMap::new();
+    let mut carriers = vec![None; n_segments];
+    let mut he_map: HashMap<([i64; 3], [i64; 3]), HalfEdgeId> = HashMap::new();
+
+    // Build revolution faces for each line segment
+    for (i, seg) in profile.segments.iter().enumerate() {
+        let next_i = (i + 1) % n_segments;
+
+        let SketchSegment::Line { start, end } = seg else {
+            unreachable!("already checked line-only");
+        };
+
+        let p_start = profile.to_3d(*start);
+        let p_end = profile.to_3d(*end);
+
+        // An edge lying on the axis sweeps no area.
+        if on_axis[i] && on_axis[next_i] {
+            continue;
+        }
+
+        // Classify the line segment relative to the axis
+        let surf_type = classify_line_segment(&p_start, &p_end, &axis_origin, axis.as_ref());
+        let (dr, dt) = (rt[next_i].0 - rt[i].0, rt[next_i].1 - rt[i].1);
+
+        if is_full {
+            match surf_type {
+                RevolveSurfaceType::Cylinder { radius } => {
+                    // Outward radial ⇔ the profile walks up (+t) on a CCW
+                    // profile; otherwise the wall faces the axis.
+                    let outward = if ccw { dt > 0.0 } else { dt < 0.0 };
+                    all_faces.push(build_full_cylinder_face(
+                        &mut topo,
+                        &mut geom,
+                        &axis_origin,
+                        axis.as_ref(),
+                        radius,
+                        &start_verts[i],
+                        &start_verts[next_i],
+                        outward,
+                        &mut he_map,
+                        quantize_pt,
+                    ));
+                }
+                RevolveSurfaceType::Plane { .. } => {
+                    // Annular planar face: degenerate outer circle loop plus
+                    // a densely sampled inner hole.
+                    let axis_sign = if ccw { -dr.signum() } else { dr.signum() };
+                    all_faces.push(build_full_annular_face(
+                        &mut topo,
+                        &mut geom,
+                        &mut vertex_cache,
+                        &axis_origin,
+                        axis.as_ref(),
+                        rt[i],
+                        rt[next_i],
+                        &start_verts[i],
+                        &start_verts[next_i],
+                        axis_sign,
+                        quantize_pt,
+                    ));
+                }
+                RevolveSurfaceType::Cone { apex, half_angle } => {
+                    // One analytic cone face, shaped like the full-cylinder
+                    // face (two circle edges + a seam) — or, with its apex
+                    // on the axis, like a pointed `make_cone` (one circle +
+                    // a seam to the apex). It used to be 32 planar facets:
+                    // every boolean against it then split 32 faces instead
+                    // of one, a coaxial union with a cylinder came back with
+                    // 1000+ faces, and a revolved-triangle ring unioned onto
+                    // a flange took 15x the time of the same ring built as a
+                    // cylinder minus a cone.
+                    // The profile's outward direction: (dt·radial − dr·axis)
+                    // for a CCW profile (see `rt` above), negated otherwise.
+                    let outward_dir = {
+                        let mid = Point3::new(
+                            0.5 * (p_start.x + p_end.x),
+                            0.5 * (p_start.y + p_end.y),
+                            0.5 * (p_start.z + p_end.z),
+                        );
+                        let rad = radial(&mid).normalize();
+                        let d = rad * dt - *axis.as_ref() * dr;
+                        if ccw {
+                            d
+                        } else {
+                            -d
+                        }
+                    };
+                    all_faces.push(build_full_cone_face(
+                        &mut topo,
+                        &mut geom,
+                        apex,
+                        reference,
+                        axis.as_ref(),
+                        half_angle,
+                        (&start_verts[i], on_axis[i]),
+                        (&start_verts[next_i], on_axis[next_i]),
+                        outward_dir,
+                        &mut he_map,
+                        quantize_pt,
+                    ));
+                }
+            }
+        } else {
+            // One trimmed support per generator. A common angular grid
+            // makes the two adjacent rims identical in opposite directions.
+            let mut verts: Vec<_> = rings.iter().map(|r| r[i]).collect();
+            verts.extend(rings.iter().rev().map(|r| r[next_i]));
+            verts.dedup();
+            if !ccw {
+                verts.reverse();
+            }
+            let outward = if ccw { dt > 0. } else { dt < 0. };
+            let orient = if outward {
+                Orientation::Forward
+            } else {
+                Orientation::Reversed
+            };
+            let support: Box<dyn solidgrad_geom::Surface> =
+                match surf_type {
+                    RevolveSurfaceType::Plane { .. } => {
+                        let sign = if ccw { -dr.signum() } else { dr.signum() };
+                        Box::new(Plane::from_normal(p_start, *axis.as_ref() * sign))
+                    }
+                    RevolveSurfaceType::Cylinder { radius } => Box::new(
+                        CylinderSurface::with_axis(axis_origin, *axis.as_ref(), radius),
+                    ),
+                    RevolveSurfaceType::Cone { apex, half_angle } => {
+                        let base = if on_axis[i] { p_end } else { p_start };
+                        let sense = (base - apex).dot(axis.as_ref()).signum();
+                        Box::new(ConeSurface {
+                            apex,
+                            half_angle,
+                            axis: Dir3::new_normalize(*axis.as_ref() * sense),
+                            ref_dir: Dir3::new_normalize(reference),
+                        })
+                    }
+                };
+            let orientation = if matches!(surf_type, RevolveSurfaceType::Plane { .. }) {
+                Orientation::Forward
+            } else {
+                orient
+            };
+            let idx = geom.add_surface(support);
+            let id = add_loop_face(
+                &mut topo,
+                idx,
+                orientation,
+                &verts,
+                &mut he_map,
+                quantize_pt,
+            );
+            all_faces.push(id);
+            if !matches!(surf_type, RevolveSurfaceType::Plane { .. }) {
+                carriers[i] = Some(id);
+                carriers[next_i] = Some(id);
+            }
+            let order = if ccw { [i, next_i] } else { [next_i, i] };
+            strips.insert(id, order.map(|k| rings.iter().map(|r| r[k]).collect()));
+        }
+    }
+
+    // Close the two meridians against the swept faces.
+    if !is_full {
+        let start_face = build_side_face(
+            &mut topo,
+            &mut geom,
+            &start_verts,
+            &mut he_map,
+            quantize_pt,
+            !ccw,
+        );
+        all_faces.push(start_face);
+
+        let end_face = build_side_face(
+            &mut topo,
+            &mut geom,
+            &end_verts,
+            &mut he_map,
+            quantize_pt,
+            ccw,
+        );
+        all_faces.push(end_face);
+        if let Some(axis_face) = carriers.iter().flatten().copied().next() {
+            let mut stations = std::collections::BTreeMap::new();
+            for (j, ring) in rings.iter().enumerate() {
+                for (i, &v) in ring.iter().enumerate() {
+                    let fraction = j as f64 / n_steps as f64;
+                    stations.insert(v, (carriers[i].unwrap_or(axis_face), fraction));
+                }
+            }
+            topo.partial_turn = Some(Box::new(solidgrad_topo::PartialTurn {
+                meridians: [start_face, end_face],
+                strips,
+                stations,
+            }));
+        }
+    }
+
+    // Pair twin half-edges
+    pair_twin_half_edges(&mut topo, &he_map);
+
+    // Build shell and solid
+    let shell = topo.add_shell(all_faces, ShellType::Outer);
+    let solid_id = topo.add_solid(shell);
+
+    Ok(BRepSolid {
+        topology: topo,
+        geometry: geom,
+        solid_id,
+    })
+}
+
+/// Classification of a line segment for revolve surface type.
+#[derive(Debug)]
+#[allow(dead_code)]
+enum RevolveSurfaceType {
+    /// Line parallel to axis at distance r → cylinder
+    Cylinder { radius: f64 },
+    /// Line perpendicular to axis → annular plane
+    Plane { height: f64 },
+    /// Line at angle to axis → cone
+    Cone { apex: Point3, half_angle: f64 },
+}
+
+fn classify_line_segment(
+    p_start: &Point3,
+    p_end: &Point3,
+    axis_origin: &Point3,
+    axis: &Vec3,
+) -> RevolveSurfaceType {
+    let tol = Tolerance::DEFAULT;
+
+    // Project points onto axis
+    let t_start = (p_start - axis_origin).dot(axis);
+    let t_end = (p_end - axis_origin).dot(axis);
+
+    // Radial distances
+    let proj_start = *axis_origin + t_start * axis;
+    let proj_end = *axis_origin + t_end * axis;
+    let r_start = (p_start - proj_start).norm();
+    let r_end = (p_end - proj_end).norm();
+
+    let delta_t = (t_end - t_start).abs();
+    let delta_r = (r_end - r_start).abs();
+
+    // Perpendicular to axis (same t, different r)
+    if delta_t < tol.linear && delta_r > tol.linear {
+        return RevolveSurfaceType::Plane { height: t_start };
+    }
+
+    // Parallel to axis (same r, different t)
+    if delta_r < tol.linear && delta_t > tol.linear {
+        return RevolveSurfaceType::Cylinder { radius: r_start };
+    }
+
+    // Angled: compute cone apex and half-angle
+    let s_apex = -r_start / (r_end - r_start);
+    let t_apex = t_start + s_apex * (t_end - t_start);
+    let apex = *axis_origin + t_apex * axis;
+    let half_angle = (delta_r / delta_t).atan();
+
+    RevolveSurfaceType::Cone { apex, half_angle }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn build_full_cylinder_face<F>(
+    topo: &mut Topology,
+    geom: &mut GeometryStore,
+    axis_origin: &Point3,
+    axis: &Vec3,
+    radius: f64,
+    v_bot: &VertexId,
+    v_top: &VertexId,
+    outward: bool,
+    he_map: &mut HashMap<([i64; 3], [i64; 3]), HalfEdgeId>,
+    quantize_pt: F,
+) -> solidgrad_topo::FaceId
+where
+    F: Fn(Point3) -> [i64; 3],
+{
+    // The end disks and neighboring conical walls use the profile
+    // meridian as their first sample. An arbitrary perpendicular here
+    // would rotate just the cylindrical grid, leaving both rims open.
+    let offset = topo.vertices[*v_bot].point - axis_origin;
+    let cyl_surface = CylinderSurface {
+        center: *axis_origin,
+        axis: Dir3::new_normalize(*axis),
+        ref_dir: Dir3::new_normalize(offset - *axis * offset.dot(axis)),
+        radius,
+    };
+    let surf_idx = geom.add_surface(Box::new(cyl_surface));
+
+    // Full revolution: degenerate quad with seam
+    // Two half-edges for seam (vertical), two for circles (degenerate)
+    let he_bot = topo.add_half_edge(*v_bot); // bottom circle (degenerate)
+    let he_seam_up = topo.add_half_edge(*v_bot); // seam going up
+    let he_top = topo.add_half_edge(*v_top); // top circle (degenerate)
+    let he_seam_down = topo.add_half_edge(*v_top); // seam going down
+
+    let loop_id = topo.add_loop(&[he_bot, he_seam_up, he_top, he_seam_down]);
+    // The cylinder surface normal points radially outward; an inner wall
+    // (e.g. the bore of a revolved washer) faces the axis instead.
+    let orientation = if outward {
+        Orientation::Forward
+    } else {
+        Orientation::Reversed
+    };
+    let face_id = topo.add_face(loop_id, surf_idx, orientation);
+
+    // Record in he_map
+    for &he_id in &[he_bot, he_seam_up, he_top, he_seam_down] {
+        let he = &topo.half_edges[he_id];
+        let origin = topo.vertices[he.origin].point;
+        if let Some(next) = he.next {
+            let dest = topo.vertices[topo.half_edges[next].origin].point;
+            he_map.insert((quantize_pt(origin), quantize_pt(dest)), he_id);
+        }
+    }
+
+    face_id
+}
+
+/// Analytic cone face for a full revolution of a segment slanted to the
+/// axis. Topology mirrors [`build_full_cylinder_face`] (degenerate circle
+/// edges at both ends joined by a seam) or, when one end lies on the axis,
+/// the pointed `make_cone` lateral face (one circle edge + the seam to the
+/// apex). `outward_dir` is any direction pointing out of the solid across
+/// this face; it picks the orientation.
+#[allow(clippy::too_many_arguments)]
+fn build_full_cone_face<F>(
+    topo: &mut Topology,
+    geom: &mut GeometryStore,
+    apex: Point3,
+    ref_dir: Vec3,
+    axis: &Vec3,
+    half_angle: f64,
+    a: (&VertexId, bool),
+    b: (&VertexId, bool),
+    outward_dir: Vec3,
+    he_map: &mut HashMap<([i64; 3], [i64; 3]), HalfEdgeId>,
+    quantize_pt: F,
+) -> solidgrad_topo::FaceId
+where
+    F: Fn(Point3) -> [i64; 3],
+{
+    let (pa, pb) = (topo.vertices[*a.0].point, topo.vertices[*b.0].point);
+    // The cone axis runs from the apex toward the material (the base).
+    let base = if a.1 { pb } else { pa };
+    let cone_axis = if (base - apex).dot(axis) >= 0.0 {
+        *axis
+    } else {
+        -*axis
+    };
+    // Use the profile meridian computed at the sketch origin. Projecting
+    // from the remote apex of a shallow cone loses the transverse direction.
+    let cone = ConeSurface {
+        apex,
+        axis: Dir3::new_normalize(cone_axis),
+        ref_dir: Dir3::new_normalize(ref_dir),
+        half_angle,
+    };
+    // Surface normal at the seam midpoint vs the solid's outward direction.
+    let mid = Point3::new(
+        0.5 * (pa.x + pb.x),
+        0.5 * (pa.y + pb.y),
+        0.5 * (pa.z + pb.z),
+    );
+    let v = (mid - apex).dot(cone_axis) / half_angle.cos();
+    let n_surf = cone.normal(solidgrad_math::Point2::new(0.0, v));
+    let orientation = if n_surf.as_ref().dot(outward_dir) >= 0.0 {
+        Orientation::Forward
+    } else {
+        Orientation::Reversed
+    };
+    let surf_idx = geom.add_surface(Box::new(cone));
+
+    let hes: Vec<HalfEdgeId> = if a.1 || b.1 {
+        // Pointed: circle at the off-axis end, seam to the apex and back.
+        let (v_base, v_tip) = if a.1 { (*b.0, *a.0) } else { (*a.0, *b.0) };
+        vec![
+            topo.add_half_edge(v_base), // base circle (degenerate)
+            topo.add_half_edge(v_base), // seam to the apex
+            topo.add_half_edge(v_tip),  // seam back
+        ]
+    } else {
+        vec![
+            topo.add_half_edge(*a.0), // circle at a (degenerate)
+            topo.add_half_edge(*a.0), // seam a → b
+            topo.add_half_edge(*b.0), // circle at b (degenerate)
+            topo.add_half_edge(*b.0), // seam b → a
+        ]
+    };
+    let loop_id = topo.add_loop(&hes);
+    let face_id = topo.add_face(loop_id, surf_idx, orientation);
+    for &he_id in &hes {
+        let he = &topo.half_edges[he_id];
+        let origin = topo.vertices[he.origin].point;
+        if let Some(next) = he.next {
+            let dest = topo.vertices[topo.half_edges[next].origin].point;
+            he_map.insert((quantize_pt(origin), quantize_pt(dest)), he_id);
+        }
+    }
+    face_id
+}
+
+/// Annular (or disk) planar face for a full revolution of a segment
+/// perpendicular to the axis. The outer boundary is a degenerate
+/// single-vertex circle loop, matching the primitive cylinder-cap
+/// representation the tessellator and boolean pipeline special-case; the
+/// inner hole is a densely sampled polygon, matching how boolean splits
+/// encode circular holes (`split_planar_face_by_circle`) — degenerate
+/// inner loops are filtered out by the hole-aware tessellation.
+#[allow(clippy::too_many_arguments)]
+fn build_full_annular_face(
+    topo: &mut Topology,
+    geom: &mut GeometryStore,
+    vertex_cache: &mut HashMap<[i64; 3], VertexId>,
+    axis_origin: &Point3,
+    axis: &Vec3,
+    rt_a: (f64, f64),
+    rt_b: (f64, f64),
+    v_a: &VertexId,
+    v_b: &VertexId,
+    axis_sign: f64,
+    quantize_pt: impl Fn(Point3) -> [i64; 3],
+) -> solidgrad_topo::FaceId {
+    let t_plane = rt_a.1;
+    let center = *axis_origin + t_plane * axis;
+    let plane = Plane::from_normal(center, *axis * axis_sign);
+    let surf_idx = geom.add_surface(Box::new(plane));
+
+    // Outer boundary at the larger radius, inner hole at the smaller.
+    let (v_outer, v_inner) = if rt_a.0 >= rt_b.0 {
+        (v_a, v_b)
+    } else {
+        (v_b, v_a)
+    };
+
+    let he_outer = topo.add_half_edge(*v_outer);
+    let outer_loop = topo.add_loop(&[he_outer]);
+    let face_id = topo.add_face(outer_loop, surf_idx, Orientation::Forward);
+
+    // An inner end on the axis makes a full disc: no hole.
+    if rt_a.0.min(rt_b.0) < Tolerance::DEFAULT.linear {
+        return face_id;
+    }
+
+    // Dense inner circle through the inner seam vertex.
+    const INNER_SEGMENTS: usize = 32;
+    let p_inner = topo.vertices[*v_inner].point;
+    let mut inner_hes = Vec::with_capacity(INNER_SEGMENTS);
+    for k in 0..INNER_SEGMENTS {
+        let theta = 2.0 * PI * k as f64 / INNER_SEGMENTS as f64;
+        let p = rotate_point(&p_inner, axis_origin, axis, theta);
+        let key = quantize_pt(p);
+        let vid = *vertex_cache
+            .entry(key)
+            .or_insert_with(|| topo.add_vertex(p));
+        inner_hes.push(topo.add_half_edge(vid));
+    }
+    let inner_loop = topo.add_loop(&inner_hes);
+    topo.add_inner_loop(face_id, inner_loop);
+
+    face_id
+}
+
+/// Close a meridian with a plane oriented by the complete boundary.
+fn build_side_face<F>(
+    topo: &mut Topology,
+    geom: &mut GeometryStore,
+    verts: &[VertexId],
+    he_map: &mut HashMap<([i64; 3], [i64; 3]), HalfEdgeId>,
+    quantize_pt: F,
+    reversed: bool,
+) -> solidgrad_topo::FaceId
+where
+    F: Fn(Point3) -> [i64; 3],
+{
+    let ordered_verts: Vec<VertexId> = if reversed {
+        verts.iter().rev().copied().collect()
+    } else {
+        verts.to_vec()
+    };
+
+    let anchor = topo.vertices[ordered_verts[0]].point;
+    let normal = ordered_verts
+        .windows(2)
+        .fold(Vec3::new(0., 0., 0.), |sum, pair| {
+            sum + (topo.vertices[pair[0]].point - anchor)
+                .cross(topo.vertices[pair[1]].point - anchor)
+        });
+    let idx = geom.add_surface(Box::new(Plane::from_normal(anchor, normal)));
+    add_loop_face(
+        topo,
+        idx,
+        Orientation::Forward,
+        &ordered_verts,
+        he_map,
+        quantize_pt,
+    )
+}
+
+fn add_loop_face<F>(
+    topo: &mut Topology,
+    surface: usize,
+    orientation: Orientation,
+    verts: &[VertexId],
+    he_map: &mut HashMap<([i64; 3], [i64; 3]), HalfEdgeId>,
+    quantize_pt: F,
+) -> solidgrad_topo::FaceId
+where
+    F: Fn(Point3) -> [i64; 3],
+{
+    let hes: Vec<HalfEdgeId> = verts.iter().map(|&v| topo.add_half_edge(v)).collect();
+    let loop_id = topo.add_loop(&hes);
+    let face_id = topo.add_face(loop_id, surface, orientation);
+    for &he_id in &hes {
+        let he = &topo.half_edges[he_id];
+        let origin = topo.vertices[he.origin].point;
+        if let Some(next) = he.next {
+            let dest = topo.vertices[topo.half_edges[next].origin].point;
+            he_map.insert((quantize_pt(origin), quantize_pt(dest)), he_id);
+        }
+    }
+
+    face_id
+}
+
+fn rotate_point(point: &Point3, axis_origin: &Point3, axis: &Vec3, angle: f64) -> Point3 {
+    let v = point - axis_origin;
+
+    let (sin_a, cos_a) = angle.sin_cos();
+    let one_minus_cos = 1.0 - cos_a;
+
+    let (x, y, z) = (axis.x, axis.y, axis.z);
+
+    // Rodrigues' rotation formula
+    let rotated = Vec3::new(
+        (cos_a + one_minus_cos * x * x) * v.x
+            + (one_minus_cos * x * y - sin_a * z) * v.y
+            + (one_minus_cos * x * z + sin_a * y) * v.z,
+        (one_minus_cos * x * y + sin_a * z) * v.x
+            + (cos_a + one_minus_cos * y * y) * v.y
+            + (one_minus_cos * y * z - sin_a * x) * v.z,
+        (one_minus_cos * x * z - sin_a * y) * v.x
+            + (one_minus_cos * y * z + sin_a * x) * v.y
+            + (cos_a + one_minus_cos * z * z) * v.z,
+    );
+
+    *axis_origin + rotated
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn full_cylinder_grid_matches_rotated_profile_seam() {
+        use solidgrad_tessellate::{frozen::capture_plan, TessellationParams};
+        let origin = Point3::new(3.5, -2., 1.);
+        let (s, c) = 0.27_f64.sin_cos();
+        let (u, v) = (-0.42_f64).sin_cos();
+        let axis = Vec3::new(0., -u, v);
+        let radial = Vec3::new(c, s * v, s * u);
+        let profile = SketchProfile::rectangle(origin, radial, axis, 8., 18.);
+        let solid = revolve(&profile, origin, axis, 2. * PI).unwrap();
+        for n in [31, 128] {
+            let mut params = TessellationParams::from_segments(n);
+            params.height_segments = 2;
+            let mesh = capture_plan(&solid, &params).unwrap();
+            let mut edges = std::collections::HashSet::new();
+            for &[a, b, c] in &mesh.triangles {
+                for edge in [(a, b), (b, c), (c, a)] {
+                    assert!(edges.insert(edge), "duplicate directed edge {edge:?}");
+                }
+            }
+            assert!(edges.iter().all(|&(a, b)| edges.contains(&(b, a))));
+            assert_eq!(mesh.nodes.len(), 3 * n as usize + 2);
+            for height in [0., 9., 18.] {
+                let seam = origin + axis * height + radial * 8.;
+                assert!(mesh.base_positions.iter().any(|&p| (p - seam).norm() < 1e-9));
+            }
+        }
+    }
+
+    #[test]
+    fn test_revolve_rectangle_full() {
+        // Rectangle offset from Y-axis, revolve full 360° → hollow cylinder
+        let profile = SketchProfile::rectangle(
+            Point3::new(5.0, 0.0, 0.0),
+            Vec3::x(),
+            Vec3::z(),
+            3.0,  // radial extent: 5 to 8
+            10.0, // height
+        );
+
+        let solid = revolve(&profile, Point3::origin(), Vec3::z(), 2.0 * PI).unwrap();
+
+        // 4 segments → 4 revolution faces
+        // Full revolution: no side faces
+        assert_eq!(solid.topology.faces.len(), 4);
+    }
+
+    #[test]
+    fn test_revolve_rectangle_90_degrees() {
+        let profile =
+            SketchProfile::rectangle(Point3::new(5.0, 0.0, 0.0), Vec3::x(), Vec3::z(), 3.0, 10.0);
+
+        let solid = revolve(&profile, Point3::origin(), Vec3::z(), PI / 2.0).unwrap();
+
+        let topo = &solid.topology;
+        assert_eq!(topo.faces.len(), 6);
+        assert_eq!(
+            topo.faces
+                .values()
+                .filter(|f| solid.geometry.surfaces[f.surface_index]
+                    .as_any()
+                    .is::<CylinderSurface>())
+                .count(),
+            2
+        );
+        assert_eq!(unpaired(&solid), 0);
+        assert_eq!(topo.vertices.len() + topo.faces.len(), topo.edges.len() + 2);
+    }
+
+    #[test]
+    fn test_revolve_triangle_to_cone() {
+        // Profile in XZ plane, offset from Z-axis
+        let profile =
+            SketchProfile::rectangle(Point3::new(2.0, 0.0, 0.0), Vec3::x(), Vec3::z(), 5.0, 10.0);
+
+        let solid = revolve(&profile, Point3::origin(), Vec3::z(), 2.0 * PI).unwrap();
+
+        // Should have 4 faces (one per profile segment)
+        assert_eq!(solid.topology.faces.len(), 4);
+    }
+
+    #[test]
+    fn test_revolve_zero_axis_error() {
+        let profile =
+            SketchProfile::rectangle(Point3::new(5.0, 0.0, 0.0), Vec3::x(), Vec3::z(), 5.0, 10.0);
+
+        let result = revolve(&profile, Point3::origin(), Vec3::zeros(), PI);
+        assert!(matches!(result, Err(SketchError::ZeroAxis)));
+    }
+
+    #[test]
+    fn test_revolve_invalid_angle_error() {
+        let profile =
+            SketchProfile::rectangle(Point3::new(5.0, 0.0, 0.0), Vec3::x(), Vec3::z(), 3.0, 10.0);
+
+        // Negative angle
+        let result = revolve(&profile, Point3::origin(), Vec3::z(), -1.0);
+        assert!(matches!(result, Err(SketchError::InvalidAngle(_))));
+
+        // Zero angle
+        let result = revolve(&profile, Point3::origin(), Vec3::z(), 0.0);
+        assert!(matches!(result, Err(SketchError::InvalidAngle(_))));
+
+        // Angle > 2π
+        let result = revolve(&profile, Point3::origin(), Vec3::z(), 3.0 * PI);
+        assert!(matches!(result, Err(SketchError::InvalidAngle(_))));
+    }
+
+    #[test]
+    fn test_revolve_arc_not_supported() {
+        let profile = SketchProfile::circle(Point3::new(10.0, 0.0, 0.0), Vec3::x(), 3.0, 4);
+
+        let result = revolve(&profile, Point3::origin(), Vec3::z(), PI);
+        assert!(matches!(result, Err(SketchError::ArcNotSupported)));
+    }
+
+    #[test]
+    fn test_revolve_axis_crossing_error() {
+        // Rectangle straddling the Z axis (x from -2 to 3) crosses it.
+        let profile =
+            SketchProfile::rectangle(Point3::new(-2.0, 0.0, 0.0), Vec3::x(), Vec3::z(), 5.0, 5.0);
+
+        let result = revolve(&profile, Point3::origin(), Vec3::z(), PI);
+        assert!(matches!(result, Err(SketchError::AxisIntersection)));
+    }
+
+    fn unpaired(solid: &BRepSolid) -> usize {
+        solid
+            .topology
+            .half_edges
+            .values()
+            .filter(|he| he.twin.is_none())
+            .count()
+    }
+
+    #[test]
+    fn revolved_seams_follow_half_edge_order() {
+        use solidgrad_math::Point2;
+        let points = [
+            (0., 0.),
+            (23., 0.),
+            (29., 58.),
+            (26., 58.),
+            (20., 4.),
+            (0., 4.),
+        ]
+        .map(|(x, y)| Point2::new(x, y));
+        let profile = SketchProfile::new(
+            Point3::origin(),
+            Vec3::x(),
+            Vec3::z(),
+            (0..points.len())
+                .map(|i| SketchSegment::Line {
+                    start: points[i],
+                    end: points[(i + 1) % points.len()],
+                })
+                .collect(),
+        )
+        .unwrap();
+        for angle in [2. * PI, PI / 2.] {
+            let solid = revolve(&profile, Point3::origin(), Vec3::z(), angle).unwrap();
+            let t = &solid.topology;
+            let first: Vec<_> = t.edges.values().map(|e| e.half_edge).collect();
+            assert!(first.len() >= 2);
+            assert!(first.windows(2).all(|w| w[0] < w[1]));
+            for h in first {
+                let twin = t.half_edges[h].twin.unwrap();
+                assert!(h < twin);
+                assert_eq!(t.half_edges[twin].twin, Some(h));
+            }
+        }
+    }
+
+    #[test]
+    fn revolve_rectangle_on_axis_is_solid_cylinder() {
+        // Rectangle with one edge on the Z axis → solid cylinder r=5 h=10.
+        let profile = SketchProfile::rectangle(Point3::origin(), Vec3::x(), Vec3::z(), 5.0, 10.0);
+
+        let solid = revolve(&profile, Point3::origin(), Vec3::z(), 2.0 * PI).unwrap();
+        // Axis edge contributes nothing: wall + two discs.
+        assert_eq!(solid.topology.faces.len(), 3);
+
+        let mesh = solidgrad_tessellate::tessellate_brep(&solid, 128);
+        let vol = compute_mesh_volume(&mesh);
+        let expected = PI * 25.0 * 10.0;
+        assert!(
+            (vol - expected).abs() < 0.01 * expected,
+            "vol {vol} vs {expected}"
+        );
+    }
+
+    #[test]
+    fn revolve_triangle_to_axis_is_cone() {
+        // Right triangle (0,0)-(4,0)-(0,6) in the XZ plane around Z: cone
+        // r=4 h=6 with its apex on the axis.
+        use solidgrad_math::Point2;
+        let (a, b, c) = (
+            Point2::new(0.0, 0.0),
+            Point2::new(4.0, 0.0),
+            Point2::new(0.0, 6.0),
+        );
+        let line = |start, end| SketchSegment::Line { start, end };
+        let profile = SketchProfile::new(
+            Point3::origin(),
+            Vec3::x(),
+            Vec3::z(),
+            vec![line(a, b), line(b, c), line(c, a)],
+        )
+        .unwrap();
+
+        for angle in [2.0 * PI, PI / 2.0] {
+            let solid = revolve(&profile, Point3::origin(), Vec3::z(), angle).unwrap();
+            if angle < 2.0 * PI {
+                assert_eq!(unpaired(&solid), 0, "partial cone must be closed");
+            }
+            let mesh = solidgrad_tessellate::tessellate_brep(&solid, 128);
+            let vol = compute_mesh_volume(&mesh);
+            let expected = PI * 16.0 * 6.0 / 3.0 * angle / (2.0 * PI);
+            assert!(
+                vol > 0.9 * expected && vol < 1.01 * expected,
+                "angle {angle}: vol {vol} vs {expected}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_revolve_90_degrees_volume() {
+        // Rectangle profile: inner radius 5, outer radius 8, height 10
+        // Quarter-annulus volume = π * (R² - r²) * h / 4 = π * (64 - 25) * 10 / 4 ≈ 306.3
+        let profile =
+            SketchProfile::rectangle(Point3::new(5.0, 0.0, 0.0), Vec3::x(), Vec3::z(), 3.0, 10.0);
+
+        let solid = revolve(&profile, Point3::origin(), Vec3::z(), PI / 2.0).unwrap();
+
+        // All half-edges should be paired
+        let unpaired = solid
+            .topology
+            .half_edges
+            .values()
+            .filter(|he| he.twin.is_none())
+            .count();
+        assert_eq!(unpaired, 0, "all half-edges should be paired");
+
+        let mesh = solidgrad_tessellate::tessellate_brep(&solid, 64);
+        let vol = compute_mesh_volume(&mesh);
+
+        let expected = PI * (8.0 * 8.0 - 5.0 * 5.0) * 10.0 / 4.0;
+        // Using planar approximation for curved faces
+        // Planar quads for 90° arcs underestimate significantly (~36% error)
+        // Just verify we get a reasonable positive volume
+        assert!(
+            vol > expected * 0.5 && vol < expected * 1.2,
+            "expected volume ~{expected:.1} (±50%), got {vol:.1}"
+        );
+    }
+
+    #[test]
+    fn test_classify_parallel_line() {
+        let p_start = Point3::new(5.0, 0.0, 0.0);
+        let p_end = Point3::new(5.0, 0.0, 10.0);
+        let axis_origin = Point3::origin();
+        let axis = Vec3::z();
+
+        let result = classify_line_segment(&p_start, &p_end, &axis_origin, &axis);
+        match result {
+            RevolveSurfaceType::Cylinder { radius } => {
+                assert!((radius - 5.0).abs() < 1e-10);
+            }
+            _ => panic!("expected cylinder"),
+        }
+    }
+
+    #[test]
+    fn test_classify_perpendicular_line() {
+        let p_start = Point3::new(5.0, 0.0, 5.0);
+        let p_end = Point3::new(8.0, 0.0, 5.0);
+        let axis_origin = Point3::origin();
+        let axis = Vec3::z();
+
+        let result = classify_line_segment(&p_start, &p_end, &axis_origin, &axis);
+        match result {
+            RevolveSurfaceType::Plane { height } => {
+                assert!((height - 5.0).abs() < 1e-10);
+            }
+            _ => panic!("expected plane"),
+        }
+    }
+
+    #[test]
+    fn test_classify_angled_line() {
+        let p_start = Point3::new(5.0, 0.0, 0.0);
+        let p_end = Point3::new(10.0, 0.0, 10.0);
+        let axis_origin = Point3::origin();
+        let axis = Vec3::z();
+
+        let result = classify_line_segment(&p_start, &p_end, &axis_origin, &axis);
+        match result {
+            RevolveSurfaceType::Cone { .. } => {
+                // Expected
+            }
+            _ => panic!("expected cone"),
+        }
+    }
+
+    /// Revolve's sibling of the extrude orientation trap: the same 3D
+    /// profile described on frames of opposite handedness must produce the
+    /// same *positively* wound solid, whichever way the frame normal points
+    /// relative to the axis. (Revolve derives its outward sense from the
+    /// profile's own shoelace, so this holds — the test pins it.)
+    #[test]
+    fn revolve_is_positive_volume_for_either_frame_handedness() {
+        let expected = PI * (8.0 * 8.0 - 5.0 * 5.0) * 10.0 / 4.0;
+        // Same 3D rectangle (r ∈ [5,8], z ∈ [0,10]) described on frames of
+        // opposite handedness: (X,Z) → normal −Y, (Z,X) → normal +Y.
+        for (x_dir, y_dir, w, h) in [
+            (Vec3::x(), Vec3::z(), 3.0, 10.0),
+            (Vec3::z(), Vec3::x(), 10.0, 3.0),
+        ] {
+            let profile = SketchProfile::rectangle(Point3::new(5.0, 0.0, 0.0), x_dir, y_dir, w, h);
+            let solid = revolve(&profile, Point3::origin(), Vec3::z(), PI / 2.0).unwrap();
+            let mesh = solidgrad_tessellate::tessellate_brep(&solid, 64);
+            let verts = &mesh.vertices;
+            let mut vol = 0.0;
+            for tri in mesh.indices.chunks(3) {
+                let (i0, i1, i2) = (
+                    tri[0] as usize * 3,
+                    tri[1] as usize * 3,
+                    tri[2] as usize * 3,
+                );
+                let v0 = [verts[i0] as f64, verts[i0 + 1] as f64, verts[i0 + 2] as f64];
+                let v1 = [verts[i1] as f64, verts[i1 + 1] as f64, verts[i1 + 2] as f64];
+                let v2 = [verts[i2] as f64, verts[i2 + 1] as f64, verts[i2 + 2] as f64];
+                vol += v0[0] * (v1[1] * v2[2] - v2[1] * v1[2])
+                    - v1[0] * (v0[1] * v2[2] - v2[1] * v0[2])
+                    + v2[0] * (v0[1] * v1[2] - v1[1] * v0[2]);
+            }
+            vol /= 6.0;
+            assert!(
+                vol > expected * 0.5 && vol < expected * 1.2,
+                "frame ({x_dir:?},{y_dir:?}): expected ~+{expected:.1}, got {vol:.1}"
+            );
+        }
+    }
+
+    fn compute_mesh_volume(mesh: &solidgrad_tessellate::TriangleMesh) -> f64 {
+        let verts = &mesh.vertices;
+        let indices = &mesh.indices;
+        let mut vol = 0.0;
+        for tri in indices.chunks(3) {
+            let (i0, i1, i2) = (
+                tri[0] as usize * 3,
+                tri[1] as usize * 3,
+                tri[2] as usize * 3,
+            );
+            let v0 = [verts[i0] as f64, verts[i0 + 1] as f64, verts[i0 + 2] as f64];
+            let v1 = [verts[i1] as f64, verts[i1 + 1] as f64, verts[i1 + 2] as f64];
+            let v2 = [verts[i2] as f64, verts[i2 + 1] as f64, verts[i2 + 2] as f64];
+            vol += v0[0] * (v1[1] * v2[2] - v2[1] * v1[2])
+                - v1[0] * (v0[1] * v2[2] - v2[1] * v0[2])
+                + v2[0] * (v0[1] * v1[2] - v1[1] * v0[2]);
+        }
+        (vol / 6.0).abs()
+    }
+}

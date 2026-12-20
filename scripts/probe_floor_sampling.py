@@ -9,7 +9,7 @@ from pathlib import Path
 
 import torch
 
-import dcad as dc
+import solidgrad as dc
 from probe_blind_limits import depth_limit
 from probe_cross_drill_motion import valid, vectors
 from probe_floor_slopes import header, measure, model, sample, volume
@@ -66,7 +66,7 @@ def transition(row):
                                ("normals", meta.handle.evaluate_frozen_normals_f64_bytes)):
             try:
                 result[name] = dict(size=len(evaluate(u.tolist())))
-            except dc.DcadError as exc:
+            except dc.SolidGradError as exc:
                 result[name] = dict(kind=type(exc).__name__, refusal=str(exc)[:300])
         if all("size" in record for record in result.values()):
             v = vectors(meta.handle.evaluate_frozen_f64_bytes(u.tolist()))

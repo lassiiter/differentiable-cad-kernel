@@ -48,7 +48,7 @@ def test_volume_tracks_circle_segment(reverse, segments, overlap):
 
 @pytest.mark.parametrize("reverse", [False, True])
 def test_changed_chord_sampling_needs_recapture(reverse):
-    import dcad as dc
+    import solidgrad as dc
 
     # Four rail steps. The mean angular interval crosses the second
     # bin edge even though the sketch and its topology stay the same.
@@ -112,7 +112,7 @@ def check_crossing_motion(reverse, segments, angle, depth):
     (.012, 2.*math.asin(math.sqrt(2.e-7/1.7)), False),
 ])
 def test_fan_to_strip_reuse(beta, width, reuse, direction):
-    import dcad as dc
+    import solidgrad as dc
 
     def depth(offset):
         return 3.4*math.sin((beta+offset)/2.)**2

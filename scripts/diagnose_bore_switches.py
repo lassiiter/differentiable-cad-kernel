@@ -10,7 +10,7 @@ import subprocess
 import numpy as np
 import torch
 
-import dcad._dcad
+import solidgrad._solidgrad
 from check_bore_study import read, require
 from validate_bore_correspondence import match, stations
 from validate_paired_squares import model
@@ -99,7 +99,7 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--smooth", action="store_true", help="diagnose the two aligned radius switches of the smooth trial")
     args = parser.parse_args()
-    digest = hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest()
+    digest = hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest()
     require(json.loads(args.source.read_text())["sha256"] == digest, "different source build")
     inputs = [r for r in read(args.source) if r["failures"]]
     for case in ([] if args.smooth else read(Path("docs/results/bore-costs/audit-failures.json"))):

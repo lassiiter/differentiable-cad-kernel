@@ -1,6 +1,6 @@
 """CPU comparison of native mesh derivatives and STEP against OpenCASCADE.
 
-Run with the dcad extension, CadQuery, PyTorch and NumPy installed. A nonzero
+Run with the SolidGrad extension, CadQuery, PyTorch and NumPy installed. A nonzero
 exit after writing the report signals one or more failing comparisons.
 """
 
@@ -15,7 +15,7 @@ import re
 import tempfile
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -116,7 +116,7 @@ def geometry_check(kind, scale, folder):
         reference_volume_mm3=target_volume,
         reference_center_mm=target_center.tolist(),
     )
-    m = dcad.Model()
+    m = solidgrad.Model()
     p = m.compile(build(kind, scale, m))
     theta = p.initial_theta()
     v, f, _ = p.forward(theta, circle_segments=SEGMENTS, height_segments=2)
@@ -165,7 +165,7 @@ def gradient_check(scale, *, external_pose):
     # Use dimensionless multipliers so finite-difference steps have the same
     # fractional size for every dimension and at every physical scale.
     names = ["base", "rim", "height", "wall", "floor", "translate_x", "tilt_x"]
-    model = dcad.Model()
+    model = solidgrad.Model()
     count = 5 if external_pose else 7
     params = [model.param(k, 1.0) for k in names[:count]]
     shape = "flared_cup" if external_pose else "tilted_cup"
@@ -179,8 +179,8 @@ def gradient_check(scale, *, external_pose):
             offset = (
                 torch.stack([7 * x[5], x.new_tensor(-3.0), x.new_tensor(4.0)]) * scale
             )
-            v = dcad.apply_rigid_transform(v, offset, angle)
-            n = dcad.apply_rigid_transform(n, rotvec=angle)
+            v = solidgrad.apply_rigid_transform(v, offset, angle)
+            n = solidgrad.apply_rigid_transform(n, rotvec=angle)
         volume, center = mass_properties(v / scale, f)
         # Index-invariant averages of the actual split-corner normals.
         orientation = (
@@ -298,7 +298,7 @@ def main(path):
         name: importlib.metadata.version(name)
         for name in ("numpy", "torch", "cadquery", "cadquery-ocp")
     }
-    module = Path(dcad._dcad.__file__)
+    module = Path(solidgrad._solidgrad.__file__)
     data = dict(
         versions=versions,
         extension_sha256=hashlib.sha256(module.read_bytes()).hexdigest(),

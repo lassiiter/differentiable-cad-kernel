@@ -13,7 +13,7 @@ public Boolean continues to refuse these joined openings.
 The [previous precision diagnostic](joined-replay.md#precision-before-differentiation)
 repeated exactly on 176 programs. All 2,112 pairs exceeded
 1e−6 when differencing the rounding residuals. The new
-[analytic map](../../crates/vcad-kernel/src/joined_replay/motion.rs)
+[analytic map](../../crates/solidgrad/src/joined_replay/motion.rs)
 uses double positions from the rebuilt cap wires and double
 normals from the moving circular arcs. The original f32
 triangle checks remain active. The stock and pose are fixed.
@@ -29,7 +29,7 @@ point once. Preserve each wall's own endpoint normal and
 the cap normal separately. The binding covers 384 moving
 positions and 1,152 wall triangle corners.
 
-A [guarded evaluation](../../crates/vcad-kernel/src/joined_replay.rs)
+A [guarded evaluation](../../crates/solidgrad/src/joined_replay.rs)
 builds the joined solid once, checks its posed display mesh
 and stores each local station's analytic derivative data.
 It also tests the unrounded normals against the rounded
@@ -37,7 +37,7 @@ triangles. The forward map rotates station rates into world
 coordinates and writes them to the recorded vertex and corner
 slots. The reverse map sums both axial layers and all repeated
 corner forces at their respective stations, applies the inverse
-rotation and runs one [station pullback](../../crates/vcad-kernel-booleans/src/joined_bore.rs)
+rotation and runs one [station pullback](../../crates/solidgrad-booleans/src/joined_bore.rs)
 per occurrence on the two arcs. Neither derivative direction
 rebuilds a Boolean or perturbs an input. The caller must
 provide the originating plan and the same ordered tools.
@@ -46,7 +46,7 @@ incorrect force lengths fail explicitly.
 
 ## Independent checks
 
-The [Rust reader](../../crates/vcad-kernel/examples/joined_bores/gradients.rs)
+The [Rust reader](../../crates/solidgrad/examples/joined_bores/gradients.rs)
 returns complete indexed buffers and all six velocity fields.
 The [Python validator](../../scripts/validate_joined_gradients.py)
 matches slots to an independent placed arc formula by position

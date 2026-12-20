@@ -1,10 +1,10 @@
 use std::collections::BTreeMap;
-use vcad_kernel::vcad_kernel_step::{read_step_with_report, write_step_to_buffer};
-use vcad_kernel::vcad_kernel_tessellate::{
+use solidgrad::solidgrad_step::{read_step_with_report, write_step_to_buffer};
+use solidgrad::solidgrad_tessellate::{
     frozen::{capture_plan, mesh_volume},
     tessellate_brep_with, TessellationParams,
 };
-use vcad_kernel::Solid;
+use solidgrad::Solid;
 fn main() {
     let root = std::path::Path::new("target/occt_inner/trim");
     let mode = std::env::args().nth(1).unwrap();
@@ -32,7 +32,7 @@ fn main() {
             for &[a, b, c] in disp.indices.as_chunks::<3>().0 {
                 let p = |i: u32| {
                     let j = i as usize * 3;
-                    vcad_kernel::vcad_kernel_math::Vec3::new(
+                    solidgrad::solidgrad_math::Vec3::new(
                         disp.vertices[j] as f64,
                         disp.vertices[j + 1] as f64,
                         disp.vertices[j + 2] as f64,
@@ -78,7 +78,7 @@ fn main() {
             let mut original = b.clone();
             for pass in 1..=3 {
                 let bytes = write_step_to_buffer(&original).unwrap();
-                let next = vcad_kernel::vcad_kernel_step::read_step_from_buffer_with_report(&bytes)
+                let next = solidgrad::solidgrad_step::read_step_from_buffer_with_report(&bytes)
                     .unwrap();
                 assert!(next.report.is_clean());
                 assert_eq!(next.solids.len(), 1);

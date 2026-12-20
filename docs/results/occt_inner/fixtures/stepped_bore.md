@@ -16,7 +16,7 @@ The [topology logs and summary](stepped_summary70.json) include the two cut orde
 
 The first change walks complete paired walls and floors as a component. It checks both uses of each edge, seam pairing, transverse end planes and complete end rings before committing any reversal. The intermediate test found a different case in the opposite order. A previously drilled blind floor already has the correct traversal and a paired outer rim. The pilot meets its new inner loop in the same direction, just as it does at the stock opening. The final change lets that loop serve as a fixed boundary and reverses the new pilot wall.
 
-The [Rust test](../../../../crates/vcad-kernel-booleans/tests/stepped_bore.rs) inspects all 1,388 half-edges of each result for reciprocal twins, matching edge identifiers and opposite endpoints. All four cases passed. Directed triangle edges paired exactly once with their reverses at 79, 128, 192 and 257 requested intervals. The Euler count matched a genus-one shell.
+The [Rust test](../../../../crates/solidgrad-booleans/tests/stepped_bore.rs) inspects all 1,388 half-edges of each result for reciprocal twins, matching edge identifiers and opposite endpoints. All four cases passed. Directed triangle edges paired exactly once with their reverses at 79, 128, 192 and 257 requested intervals. The Euler count matched a genus-one shell.
 
 ## Geometry and derivatives
 

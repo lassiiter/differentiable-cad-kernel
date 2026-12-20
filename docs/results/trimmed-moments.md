@@ -39,7 +39,7 @@ gradient, = torch.autograd.grad(volume, t)
 
 ## Method and limits
 
-[Source](../../crates/dcad-core/src/seed/plate/trimmed.rs) at
+[Source](../../crates/solidgrad-core/src/seed/plate/trimmed.rs) at
 `3cd4e5fbf`. Inspect both operands at capture, including inference.
 Require a box, one through extrusion with one chord and coaxial
 circular arcs, no holes in the tool and strict clearance beyond

@@ -13,7 +13,7 @@ import tempfile
 import numpy as np
 import torch
 
-import dcad._dcad
+import solidgrad._solidgrad
 from validate_bicubic_block import roof
 from validate_loft_motion import vectors
 from validate_opening_replay import measure, replay, valid
@@ -84,7 +84,7 @@ def inspect(row, p, x, param):
 
 def run(output, reserved):
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   occt=importlib.metadata.version("cadquery-ocp"), seed=SEED if reserved else None, rows=[])
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         for i, x in enumerate(cases(reserved)):

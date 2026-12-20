@@ -10,7 +10,7 @@ import resource
 import subprocess
 import tempfile
 
-import dcad._dcad
+import solidgrad._solidgrad
 from validate_paired_squares import cases, check
 
 SEED = 709251
@@ -22,7 +22,7 @@ def run(output, reserved, bores=False, generator=cases, seed=None, evaluate=chec
         seed = BORE_SEED if bores else SEED
     layouts = ("both",) if bores else (0, 1)
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   occt=importlib.metadata.version("cadquery-ocp"), seed=seed if reserved else None, rows=[])
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         for i, x in enumerate(generator(reserved, seed)):

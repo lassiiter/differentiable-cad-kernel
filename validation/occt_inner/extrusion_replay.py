@@ -5,14 +5,14 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import torch
 
 from far_axes import OUT, environment, single
 
 
 def make(kind):
-    m = dcad.Model()
+    m = solidgrad.Model()
     d = m.param("depth", 8.)
     if kind in ("triangle", "concave", "oblique"):
         pts = dict(triangle=[(0, 0), (21, 0), (9, 13)],
@@ -50,7 +50,7 @@ def test(kind, path):
         part.export_step([8.], path)
         shape = single(path)
         v, f, _ = part.forward(x, circle_segments=192, mesh_dtype=torch.float64)
-        vol = dcad.mass_properties(v, f)["volume"]
+        vol = solidgrad.mass_properties(v, f)["volume"]
         grad = torch.autograd.grad(vol, x)[0].item()
         fd = (part.capture([8.001], circle_segments=192).volume
               -part.capture([7.999], circle_segments=192).volume)/.002

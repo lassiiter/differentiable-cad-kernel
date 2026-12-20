@@ -19,7 +19,7 @@ needs a separate argument.
 
 The [finite span checks](finite-drill.md) first establish
 clearance from the stock ends and prove that the entrance
-end of the tool clears both branches. The [floor check](../../crates/vcad-kernel-geom/src/transverse.rs)
+end of the tool clears both branches. The [floor check](../../crates/solidgrad-geom/src/transverse.rs)
 now uses a tighter bound when the rectangle around the
 projected disk is too wide.
 
@@ -52,7 +52,7 @@ bisection points. A search that runs out of trials cannot
 certify a cut. The floating-point guard is conservative,
 without formal interval arithmetic.
 
-For each tool end the [dispatcher](../../crates/vcad-kernel-booleans/src/pipeline/transverse.rs)
+For each tool end the [dispatcher](../../crates/solidgrad-booleans/src/pipeline/transverse.rs)
 checks full exterior separation or strict disk containment.
 When the stock span is established but an end remains
 uncertain, exact mode returns an uncertified cylinder
@@ -88,7 +88,7 @@ before fresh capture and direct export. Starting from
 also refuse all 48 moves with `CadBuildError`. No geometry
 from the last valid iterate is substituted.
 
-The [span tests](../../crates/vcad-kernel-geom/tests/drill_span.rs)
+The [span tests](../../crates/solidgrad-geom/tests/drill_span.rs)
 check both axial limits, both cutter orientations and scales
 0.001, 1 and 1,000. These are tests of the classifier.
 The [end-to-end cases](../../tests/test_blind_drill.py)

@@ -10,7 +10,7 @@ import subprocess
 import numpy as np
 import torch
 
-import dcad._dcad
+import solidgrad._solidgrad
 from validate_loft_motion import vectors
 from validate_opening_replay import measure, valid
 from validate_shell_faces import direction, model, rotation, stocks
@@ -92,7 +92,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     report = dict(probe_h=args.probe_h, retain_for_grad=args.retain_for_grad,
                   revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   reserved=args.reserved, rows=[])
     for i, (x, pose) in enumerate(stocks(args.reserved)):
         row = dict(id=i, x=x, pose=pose, ok=False, edits=[])

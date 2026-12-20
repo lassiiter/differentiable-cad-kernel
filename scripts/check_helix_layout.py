@@ -46,7 +46,7 @@ def grids(folder, clear):
 def survey(folder):
     data = read(folder, "survey")
     ops = data["operations"]
-    src = Path("crates/dcad-core/src/program.rs").read_text()
+    src = Path("crates/solidgrad-core/src/program.rs").read_text()
     variants = re.findall(r"^    (\w+) \{", src.split("pub enum NodeOp {")[1].split("\n}")[0], re.M)
     require(len(ops) == 28 and set(ops) == set(variants), "operation set")
     require(data["segments"] == 128 and data["frozen_steps"] == [1e-5, 5e-6], "settings")

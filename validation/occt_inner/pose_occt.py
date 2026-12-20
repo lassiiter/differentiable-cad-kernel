@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 from time import perf_counter
 
-import dcad
+import solidgrad
 import numpy as np
 
 from geometry import central
@@ -18,7 +18,7 @@ STEPS = [1e-4, 5e-5]
 
 def run(case):
     x = np.array([SIZES[case], 3.5, 24., 1.1, .42])
-    m = dcad.Model()
+    m = solidgrad.Model()
     p = m.compile(shape(case, [m.param(k, v) for k, v in zip(NAMES, x)], m))
     values = {}
     for n in [48, 96, 256]:

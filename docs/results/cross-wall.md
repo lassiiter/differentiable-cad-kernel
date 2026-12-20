@@ -33,18 +33,18 @@ baseline reruns all 72 configurations with the corrected measurement.
 
 ## Implementation and experiments
 
-- [Stock caps](../../crates/vcad-kernel-booleans/src/pipeline/transverse.rs)
+- [Stock caps](../../crates/solidgrad-booleans/src/pipeline/transverse.rs)
   use the simple perpendicular through-drill eligibility test.
   Refine both circular boundaries before splitting. Halve a rim
   interval while four times its width exceeds both θ and the
   angular distance of its midpoint from the thin section. Each
   normalized midpoint depends on the stock endpoints. The
-  [freezer](../../crates/vcad-kernel-booleans/src/freeze.rs) shares
+  [freezer](../../crates/solidgrad-booleans/src/freeze.rs) shares
   the resulting vertices with both faces of each rim. A cap with
   a fine interval below three quarters of its mean pitch reserves
   a quarter of that fine interval outside each extremum. Uniform
   caps retain the chord sag rule.
-- [Cylinder intersection](../../crates/vcad-kernel-booleans/src/ssi.rs)
+- [Cylinder intersection](../../crates/solidgrad-booleans/src/ssi.rs)
   evaluates both branches at the same angles. Near the drill's
   closest approach, the axial half-chord behaves locally like
   `sqrt(2 R (g + r δ²/2))` where δ measures angle from the
@@ -54,7 +54,7 @@ baseline reruns all 72 configurations with the corrected measurement.
   unequal perpendicular cylinder formula. Only the verified
   through-cut gets the specialized stock and derivative paths.
   Both refinements stop at depth eight.
-- [Tessellation](../../crates/vcad-kernel-tessellate/src/lib.rs)
+- [Tessellation](../../crates/solidgrad-tessellate/src/lib.rs)
   checks the range mismatch against the largest actual interval
   on a tagged stock. Previously, refinement at one end reduced
   the mean enough to divert the other end into general trimming,
@@ -219,7 +219,7 @@ accepted the files. All eight missed shared edge, support and
 volume checks, with maximum residual 0.000904 mm and relative
 volume error 2.12e−5. The first release run also exposed a stale
 test expecting 88 stations per branch at 0.01 mm clearance.
-The [velocity and acceleration test](../../crates/vcad-kernel-diff/tests/transverse_drill.rs)
+The [velocity and acceleration test](../../crates/solidgrad-diff/tests/transverse_drill.rs)
 now checks all 104 refined stations and the 128 stations at
 0.0001 mm, without changing the derivative thresholds.
 
@@ -234,13 +234,13 @@ The coarse 0.0015 mm weld merged distinct stations while their
 edges still had matching traversal directions. Reversing the
 drill traversal later could no longer pair the rims.
 
-[The final sewing path](../../crates/vcad-kernel-booleans/src/sew.rs)
+[The final sewing path](../../crates/solidgrad-booleans/src/sew.rs)
 at `f26f882f` uses fine repair on the identified through-drill.
 The reversed cutter still goes through the normal orientation
 and pairing checks. Exact mode rejects an unverified cut. Every
 outer-loop edge must have a reciprocal twin traversing the same
 endpoints in reverse, and the analytic intersection samples must
-survive. [The STEP regression](../../crates/vcad-kernel-step/tests/circle_reconstruction.rs)
+survive. [The STEP regression](../../crates/solidgrad-step/tests/circle_reconstruction.rs)
 checks the scaled topology and resulting curve types. The final
 validation used the default weld settings.
 

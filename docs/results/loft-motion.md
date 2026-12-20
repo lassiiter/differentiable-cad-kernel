@@ -34,12 +34,12 @@ r = ±2, H = 10 mm, eight k values and three local steps.
 At k = 1e-4, a local step of 1e-4 landed on a planar loft for
 r = 2 and a collapsed intermediate section for r = −2. Smaller steps
 could amplify roundoff. The worst absolute error among returned
-gradients fell from 2.22e-6 to 1.14e-13. The [Rust tests](../../crates/dcad-core/src/seed/loft.rs)
+gradients fell from 2.22e-6 to 1.14e-13. The [Rust tests](../../crates/solidgrad-core/src/seed/loft.rs)
 check all 36 smooth calls for zero local probes and zero full fallbacks,
 using explicit line segments for the negative scales. They also check a
 planar taper built in the negative height direction.
 
-The [shared profile evaluator](../../crates/dcad-core/src/seed.rs)
+The [shared profile evaluator](../../crates/solidgrad-core/src/seed.rs)
 differentiates the sketch origin, normalized basis directions and vertex
 expressions. It requires structural continuity for explicit segments.
 The loft path checks whether construction reversed the rings, verifies
@@ -133,7 +133,7 @@ initialization, especially on the first shape in each process.
 
 The 32-parameter warm capture median rose 14.2%. Individual process
 medians ran from 0.574 to 0.707 ms on the candidate. The
-[capture constructor](../../crates/dcad-core/src/diff.rs) does not run
+[capture constructor](../../crates/solidgrad-core/src/diff.rs) does not run
 the changed derivative code. A second three-process candidate run gave
 0.596–0.610 ms and a median of 0.599 ms, 2.5% above baseline. The
 increase above 10% did not repeat. A small difference remains possible.

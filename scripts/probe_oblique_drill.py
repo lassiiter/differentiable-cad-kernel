@@ -11,7 +11,7 @@ import tempfile
 import cadquery as cq
 import torch
 
-import dcad as dc
+import solidgrad as dc
 from check_cross_drill import smooth_volume
 from probe_cross_drill import header, measure
 from probe_cross_drill_motion import analytical, measure as quality, slope, valid, volume

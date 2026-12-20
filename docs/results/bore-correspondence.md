@@ -43,7 +43,7 @@ for all 13 parameters.
 
 ## What changed
 
-[Replay](../../crates/vcad-kernel-tessellate/src/frozen.rs) now records
+[Replay](../../crates/solidgrad-tessellate/src/frozen.rs) now records
 the wall, cap and position around the loop for each rim vertex in this
 specific graph construction. It requires two distinct cylindrical walls,
 matching cap subdivisions, consistent seam starts and reciprocal half-edge
@@ -52,7 +52,7 @@ the canonical table. Only those vertices may use the verified station
 instead of a geometric search. The displacement limit still applies.
 The generic ambiguity check remains active elsewhere.
 
-[Triangulation](../../crates/vcad-kernel-tessellate/src/opening.rs) first
+[Triangulation](../../crates/solidgrad-tessellate/src/opening.rs) first
 tries the original facing quadrants. On an obscured base it can now
 extend the strip through three quadrants of each circle, keeping the
 two far quadrants and four stock edges fixed. The strip chooses
@@ -63,7 +63,7 @@ circles for the costs. A 0.6 mm radius gives a 1/64 mm grid.
 Visibility, winding, emitted positions, normals and derivatives use
 the actual samples. The cost grid never sets physical clearance.
 
-[Rust tests](../../crates/dcad-core/src/program/bicubic.rs) change the
+[Rust tests](../../crates/solidgrad-core/src/program/bicubic.rs) change the
 seam origin, swap upper loops, remove the graph marker and revert to
 one cut. [Python tests](../../tests/test_bicubic_cuts.py) cover both
 orders, signed pose and radius edits, contact, overlap, negative stock

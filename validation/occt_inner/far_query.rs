@@ -1,8 +1,8 @@
 //! Compare point classifications of the same STEP solid at different precisions.
 use serde_json::{json, Value};
 use std::{env, fs, path::Path};
-use vcad_kernel_step::read_step_from_buffer;
-use vcad_kernel_tessellate::{
+use solidgrad_step::read_step_from_buffer;
+use solidgrad_tessellate::{
     frozen::{capture_plan, evaluate_plan},
     tessellate_solid, FrozenQuery, SolidQuery, TessellationParams, TriangleMesh,
 };

@@ -20,27 +20,27 @@ one triangle spanning each entire side. On a rapidly changing slope
 the analytical normals could disagree with that triangle or the
 neighboring fan even on a closed mesh of positive volume.
 
-The [Boolean builder](../../crates/vcad-kernel-booleans/src/roof.rs)
+The [Boolean builder](../../crates/solidgrad-booleans/src/roof.rs)
 now records the identity of the face retaining its natural outside
 edges after cutting a complete patch. The untrimmed grid stays disabled.
-[Topology](../../crates/vcad-kernel-topo/src/lib.rs) clears the new
+[Topology](../../crates/solidgrad-topo/src/lib.rs) clears the new
 reference on half-edge insertion and additional inner loops. Code
 constructing a Rust `Topology` literal must account for the new optional
 field. The Python API and exact STEP construction are unchanged.
 
-For explicit segment counts the [edge sampler](../../crates/vcad-kernel-tessellate/src/edge_samples.rs)
+For explicit segment counts the [edge sampler](../../crates/solidgrad-tessellate/src/edge_samples.rs)
 uses the same material coordinates on the wall and the roof, reversing
 the order on the twin edge. Each face has four corners and 4(n − 1)
-additional shared samples. The [square](../../crates/vcad-kernel-tessellate/src/opening.rs)
-and [circular](../../crates/vcad-kernel-tessellate/src/trim_ring.rs)
+additional shared samples. The [square](../../crates/solidgrad-tessellate/src/opening.rs)
+and [circular](../../crates/solidgrad-tessellate/src/trim_ring.rs)
 meshes connect corresponding intervals to the first inset row with two
 triangles each. The diagonals are fixed by index. The inner rim,
 moving circular rays and wall stations retain their existing recipes.
-The [frozen plan](../../crates/vcad-kernel-tessellate/src/frozen.rs)
+The [frozen plan](../../crates/solidgrad-tessellate/src/frozen.rs)
 keeps the spline recipe at the shared seam. The ordinary welder keeps
 the private inset range separate from both shared boundaries.
 
-The [Rust test](../../crates/dcad-core/src/program/bicubic.rs) checks
+The [Rust test](../../crates/solidgrad-core/src/program/bicubic.rs) checks
 two ordinary mesh entry points against the frozen plan, including
 closure, nonmanifold edges and matching vertex and triangle counts
 at 24, 31 and 48 requested segments. The grid rounds 31 up to 32.

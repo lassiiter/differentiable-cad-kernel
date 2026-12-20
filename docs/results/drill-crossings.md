@@ -42,12 +42,12 @@ end of the overlap and set h = w sin²(t). The two signed chords are
 - x = sin(t) √(w (2b−h))
 - y = cos(t) √(w (2a−w+h))
 
-The [curve](../../crates/vcad-kernel-geom/src/crossing.rs)
+The [curve](../../crates/solidgrad-geom/src/crossing.rs)
 stays regular through all four turning points. Each point has
 a recoverable phase. Both walls use the same samples. STEP uses
 endpoint positions and first and second derivatives for adaptive
 quintic spans with the existing radial checks on both supports.
-The [Boolean path](../../crates/vcad-kernel-booleans/src/pipeline/crossing.rs)
+The [Boolean path](../../crates/solidgrad-booleans/src/pipeline/crossing.rs)
 checks the cutter caps, bar clearance and axis directions before
 splitting. A single loop can cover more than half the circumference.
 Only this verified path can take the wider span on a full wall.
@@ -59,7 +59,7 @@ The [geometry-only pilot](drill-crossings/pilot.json.gz) passed all
 14 regular solids but [0/140 overlap directions](drill-crossings/pilot-motion.json.gz).
 For motion, hold the height fraction h/w fixed. At a turning point
 this condition duplicates one of the wall equations. Use the
-extremal generator instead. The [same linear constraint](../../crates/vcad-kernel-diff/src/crossing.rs)
+extremal generator instead. The [same linear constraint](../../crates/solidgrad-diff/src/crossing.rs)
 supplies the forward rate and adjoint terms. Two-ring motion uses
 the smaller cutter's meridians and seam. Frozen replay checks
 phase, branch and displacement before using canonical vertices.
@@ -127,8 +127,8 @@ All **16 overlapping orders refuse** on every dcad path. This
 includes two-ring and single-loop cases. Keep these as explicit
 coverage misses when extending the construction.
 
-The two-ring formula in [DrillFrame](../../crates/vcad-kernel-geom/src/transverse.rs)
-already projects nonparallel axes. The [generic cylinder dispatch](../../crates/vcad-kernel-booleans/src/ssi.rs)
+The two-ring formula in [DrillFrame](../../crates/solidgrad-geom/src/transverse.rs)
+already projects nonparallel axes. The [generic cylinder dispatch](../../crates/solidgrad-booleans/src/ssi.rs)
 uses it only for |axis dot product| ≤ 10⁻⁶. The specialized
 crossing certificate requires perpendicular directions more
 strictly. A future change needs finite-wall clearance and

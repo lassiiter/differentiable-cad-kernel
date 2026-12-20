@@ -2,7 +2,7 @@
 
 The [mass integration fix](far_mass.md) recovered accurate properties on closed f64 meshes. Eight of the 16 native box captures still lost corners, triangles or edge balance. In package 166 all 16 have eight shared vertices, twelve triangles and directed edge balance. The largest volume error was 1.34e−7 mm³ or less, and the largest absolute error in a central tensor component was 2.09e−6 or less at density 2.5.
 
-Planar faces now pass their original positions to frozen capture alongside the f32 display mesh. Both buffers follow the same fan rotation, duplicate removal, clipping and hole winding. Planar area tests use the original ring, with cross products relative to a local vertex. A [Rust test](../../../../crates/vcad-kernel-diff/tests/far_capture.rs) goes through the actual solid and capture APIs. Consumers reading f32 world coordinates still face the normal f32 resolution limit.
+Planar faces now pass their original positions to frozen capture alongside the f32 display mesh. Both buffers follow the same fan rotation, duplicate removal, clipping and hole winding. Planar area tests use the original ring, with cross products relative to a local vertex. A [Rust test](../../../../crates/solidgrad-diff/tests/far_capture.rs) goes through the actual solid and capture APIs. Consumers reading f32 world coordinates still face the normal f32 resolution limit.
 
 ## Independent profile checks
 

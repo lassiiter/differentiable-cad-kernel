@@ -3,7 +3,7 @@
 import json
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 
 from geometry import central, compare, frozen_checks, step_check, samples
@@ -19,7 +19,7 @@ def reference(x):
 
 
 def main():
-    m = dcad.Model()
+    m = solidgrad.Model()
     x = np.array([2., 10., 3., -5., 7., 1., 2., 3.])
     p = [m.param(f"x{i}", v) for i, v in enumerate(x)]
     program = m.compile(m.sweep_circle(*p[:2], path_center=p[2:5], path_normal=p[5:]))
@@ -45,7 +45,7 @@ def main():
     for values in [[0., 10., *x[2:]], [10., 10., *x[2:]], [11., 10., *x[2:]], [*x[:5], 0., 0., 0.]]:
         try:
             program.capture(values)
-        except dcad.CadBuildError as e:
+        except solidgrad.CadBuildError as e:
             data["rejected"].append(dict(x=values, reason=str(e)))
     (SCRATCH / "sweep_ring.json").write_text(json.dumps(data, default=serialize, allow_nan=False,
                                                          indent=2)+"\n", encoding="utf8")

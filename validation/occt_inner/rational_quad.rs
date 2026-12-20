@@ -1,9 +1,9 @@
 //! Integrate the exact lifted roof on each base span. Read quadrature
 //! abscissas and weights on [-1, 1] from the validation harness.
 use std::io::Read;
-use vcad_kernel::vcad_kernel_math::{Point3, Vec3};
-use vcad_kernel_diff::{lift_surface_second, DualSurface2, SurfaceSeed};
-use vcad_kernel_nurbs::{NurbsSurface, WeightedPoint};
+use solidgrad::solidgrad_math::{Point3, Vec3};
+use solidgrad_diff::{lift_surface_second, DualSurface2, SurfaceSeed};
+use solidgrad_nurbs::{NurbsSurface, WeightedPoint};
 
 fn main() {
     let mut input = String::new();
@@ -123,8 +123,8 @@ fn main() {
 
 fn grid(s: &NurbsSurface) {
     use std::io::Write;
-    use vcad_kernel::vcad_kernel_primitives::make_cube;
-    use vcad_kernel::vcad_kernel_tessellate::{frozen::capture_plan, TessellationParams};
+    use solidgrad::solidgrad_primitives::make_cube;
+    use solidgrad::solidgrad_tessellate::{frozen::capture_plan, TessellationParams};
     let mut body = make_cube(12., 10., 8.);
     body.geometry.surfaces[1] = Box::new(s.clone());
     let arg = |i| {
@@ -152,8 +152,8 @@ fn grid(s: &NurbsSurface) {
 }
 
 fn adaptive(s: &NurbsSurface) {
-    use vcad_kernel::vcad_kernel_primitives::make_cube;
-    use vcad_kernel::vcad_kernel_tessellate::{frozen::capture_plan, TessellationParams};
+    use solidgrad::solidgrad_primitives::make_cube;
+    use solidgrad::solidgrad_tessellate::{frozen::capture_plan, TessellationParams};
     let mut body = make_cube(12., 10., 8.);
     body.geometry.surfaces[1] = Box::new(s.clone());
     let chords = if let Some(arg) = std::env::args().nth(3) {

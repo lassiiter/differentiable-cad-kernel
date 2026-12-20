@@ -1,4 +1,4 @@
-# Differentiable CAD kernel · Layer 1
+# SolidGrad · Layer 1
 
 ## What we are building
 
@@ -8,13 +8,13 @@ Judge progress by 3D and feature accuracy, valid solids and faithful edits. Reco
 runtime as a cost. More optimizer steps or a better silhouette alone do not establish
 better reconstruction.
 
-This repository owns **dcad**. The sibling **inverse-differentiable-renderer** owns
+This repository owns **SolidGrad**. The sibling **inverse-differentiable-renderer** owns
 the reconstruction experiment. Its `CadAssembly` is a separate implementation and
 remains the default pending a verified end-to-end comparison. Distinguish the CAD
 backend from the gradient method when reporting results.
 
 The [single-photo reconstruction goal](docs/single-photo-reconstruction-goal.md)
-is for the renderer thread. The kernel-completeness thread owns dcad internals
+is for the renderer thread. The kernel-completeness thread owns SolidGrad internals
 and independent kernel validation. Share reproducers and verified fixes between them.
 
 ## How the four layers work together
@@ -49,11 +49,11 @@ and independent kernel validation. Share reproducers and verified fixes between 
   substitute sampled geometry.
 - **Export.** Reimport fitted and edited STEP with OpenCASCADE. Check validity,
   expected solid count, bounds, volume and geometry against the fit. Track units
-  and placement. Report native dcad and external rebuilds separately. Check
+  and placement. Report native SolidGrad and external rebuilds separately. Check
   mass, joint frames and loading in the relevant USD, MJCF or URDF consumer when
   changing simulation exports.
 
-Start with the [roadmap](docs/dcad-layer-1-roadmap.md). Historical reproducers
+Start with the [roadmap](docs/solidgrad-layer-1-roadmap.md). Historical reproducers
 cover [full revolutions and pose](docs/results/revolved-solids.md),
 [rounded profile gradients](docs/results/occt_inner/geometry.md) and
 [controlled recovery](docs/results/occt_inner/README.md). Check the tested revision

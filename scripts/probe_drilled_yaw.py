@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 
-import dcad as dc
+import solidgrad as dc
 from probe_bore_finish import probe
 from probe_drilled_edges import chain_cases, cases, closed, header
 

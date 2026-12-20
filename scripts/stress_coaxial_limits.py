@@ -11,7 +11,7 @@ import sys
 
 import torch
 
-import dcad._dcad
+import solidgrad._solidgrad
 from validate_coaxial_torus import program, reference
 
 
@@ -38,7 +38,7 @@ def measure(gap, inner, reverse, subtract):
 def main(output, subtract=False):
     rows = []
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=rows)
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(), rows=rows)
     if subtract:
         report.update(operation="difference", reverse_means="flip cylinder axis")
     for gap in (1., .1, .01, .001, .0001, .00001, 1e-6, 1e-7, 1e-8, 0.):
@@ -47,7 +47,7 @@ def main(output, subtract=False):
                 row = dict(gap=gap, inner=inner, reverse=reverse)
                 try:
                     row.update(measure(gap, inner, reverse, subtract))
-                except dcad.DcadError as exc:
+                except solidgrad.SolidGradError as exc:
                     reason = str(exc)
                     known = "too close to tangency" in reason or "uncertified" in reason
                     row.update(outcome="refused" if known else "unexpected_error", error=reason)

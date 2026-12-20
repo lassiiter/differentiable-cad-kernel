@@ -13,7 +13,7 @@ import cadquery as cq
 import numpy as np
 import torch
 
-import dcad as dc
+import solidgrad as dc
 from probe_blind_limits import depth_limit
 from probe_blind_drill import cases, header, measure as step_measure
 from probe_cross_drill_motion import measure, volume, vectors

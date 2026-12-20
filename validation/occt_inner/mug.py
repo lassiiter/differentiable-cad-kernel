@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -19,7 +19,7 @@ TRIALS = dict(base=[40., 90., 5., 6., 22., 8., 12.],
 
 def build(kind, z, native):
     if native:
-        m = dcad.Model()
+        m = solidgrad.Model()
         r, h, t, floor, radius, thick, width = [m.param(k, float(v)) for k, v in zip(PARAM, z)]
     else:
         r, h, t, floor, radius, thick, width = map(float, z)

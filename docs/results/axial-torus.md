@@ -13,7 +13,7 @@ kind of cut. General torus Booleans remain open.
 Intersect an intact ring torus with a convex box. Exactly one outward face
 must cross the tube transversely with its normal parallel or antiparallel
 to the axis. The other five face half-spaces must strictly contain the whole
-torus. [Recognition](../../crates/vcad-kernel-booleans/src/torus_clip.rs)
+torus. [Recognition](../../crates/solidgrad-booleans/src/torus_clip.rs)
 checks the support extent, plane distances and box topology. The axis cross
 product must be at most 64 double-precision machine epsilons. Clearance from
 tangency and from the horn-torus limit must exceed 1e-8 max(R, 1) in mm.
@@ -22,7 +22,7 @@ Let R and r be major and tube radii, n the outward cap normal, and h the
 plane offset from the torus center along n. With d = √(r²−h²) and
 α = acos(−h/r), the retained segment area is A = r²α + hd. Its centroid is
 −2d³/(3A) along n. Rotation about the torus axis gives V = 2πRA by symmetry.
-The [chart](../../crates/vcad-kernel-primitives/src/axial_torus.rs) joins
+The [chart](../../crates/solidgrad-primitives/src/axial_torus.rs) joins
 the wall and annular cap on two circles of radii R ± d. One meridian seam
 runs in both directions on the wall. STEP carries all three circular edge
 supports. A shortest-arc reconstruction would remove the wrong material
@@ -84,8 +84,8 @@ independent construction and STEP reader. These checks do not rank kernels.
 
 ## Derivatives
 
-The [frozen plan](../../crates/vcad-kernel-tessellate/src/frozen.rs) stores
-a signed fraction of the retained half angle. Its [motion](../../crates/vcad-kernel-diff/src/band.rs)
+The [frozen plan](../../crates/solidgrad-tessellate/src/frozen.rs) stores
+a signed fraction of the retained half angle. Its [motion](../../crates/solidgrad-diff/src/band.rs)
 includes α′ = (h′ − hr′/r)/d. This term also contributes to the reverse
 pullback and acceleration. Conditioning deteriorates as d approaches zero.
 Independent plane tilt changes the intersection family. The program rejects
@@ -109,7 +109,7 @@ factor gives the mesh volume
 The largest absolute error against its analytical gradient was below 1e-10
 on the held-out set at both resolutions. The continuous target is
 dV/dh = 4πRd. All 48 errors decreased at 64 segments and fell below 1%.
-A separate [second-order test](../../crates/vcad-kernel-diff/tests/m10_second_order.rs)
+A separate [second-order test](../../crates/solidgrad-diff/tests/m10_second_order.rs)
 moves the cap and tube radius together at three heights and checks volume
 acceleration against fresh differences of the first derivative to 1e-6.
 General second-order coverage remains open.

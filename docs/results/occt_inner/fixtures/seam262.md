@@ -1,6 +1,6 @@
 # Full revolutions in a moving sketch frame
 
-A tilted cylinder exported as valid STEP on [e47f38a5](joint261.md) while its sampled mesh had two open rims. [Full-cylinder construction](../../../../crates/vcad-kernel-sketch/src/revolve.rs) previously chose a reference direction just from the axis. The caps and adjoining cones sample their first angle at the profile meridian. The cylinder now projects the starting profile vertex onto the plane perpendicular to the axis to obtain that same direction. The Rust test checks directed edge pairing and the seam at both ends and mid-height, at 31 and 128 segments.
+A tilted cylinder exported as valid STEP on [e47f38a5](joint261.md) while its sampled mesh had two open rims. [Full-cylinder construction](../../../../crates/solidgrad-sketch/src/revolve.rs) previously chose a reference direction just from the axis. The caps and adjoining cones sample their first angle at the profile meridian. The cylinder now projects the starting profile vertex onto the plane perpendicular to the axis to obtain that same direction. The Rust test checks directed edge pairing and the seam at both ends and mid-height, at 31 and 128 segments.
 
 [Commands](seam_commands262.json) · [Regression summary and operation survey](seam_checks262.json) · [Moving frames](../../../../validation/occt_inner/turn_frame.py) · [Before](frame261.json) · [After](frame262.json)
 

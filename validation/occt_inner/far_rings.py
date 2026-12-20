@@ -2,7 +2,7 @@
 import json
 import sys
 
-from far_profiles import Counter, OUT, PARAMS, dcad, environment, np, program, torch
+from far_profiles import Counter, OUT, PARAMS, solidgrad, environment, np, program, torch
 
 
 def trial(model, t, angle, radius, n):
@@ -34,7 +34,7 @@ def trial(model, t, angle, radius, n):
     area = 5*w+42-k*radius**2
     exact = [5*h, area, -2*k*radius*h]
     pos = torch.tensor(v, requires_grad=True)
-    y = dcad.mass_properties(pos, torch.tensor(f))["volume"]
+    y = solidgrad.mass_properties(pos, torch.tensor(f))["volume"]
     dv = torch.autograd.grad(y, pos)[0].numpy()
     grad = a.backward_bytes(dv.tobytes())[0]
     return dict(vertices=len(v), triangles=len(f), bad_edges=bad, wall=len(wall),

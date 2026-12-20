@@ -10,8 +10,8 @@ import time
 
 import torch
 
-import dcad
-import dcad._dcad
+import solidgrad
+import solidgrad._solidgrad
 from check_bore_study import read
 from validate_bore_correspondence import layouts
 from validate_loft_motion import vectors
@@ -58,7 +58,7 @@ def evaluate(r, guarded, *, program=None, segments=24):
 
     opts = dict(require_same_mesh_layout=True) if guarded else {}
     bounds = [(z, z) if i != param else None for i, z in enumerate(x)]
-    opt = dcad.TrustRegionAdam(p, lr=abs(delta), bounds=bounds, allow_topology_change=False,
+    opt = solidgrad.TrustRegionAdam(p, lr=abs(delta), bounds=bounds, allow_topology_change=False,
                                circle_segments=segments, **opts)
     begin = time.perf_counter()
     result = opt.optimize(t, loss, steps=1)
@@ -89,7 +89,7 @@ if __name__ == "__main__":
     parser.add_argument("--independent", action="store_true")
     args = parser.parse_args()
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   guarded=args.guarded, independent=args.independent, rows=[])
     for i, row in enumerate(inputs(args.independent)):
         try:

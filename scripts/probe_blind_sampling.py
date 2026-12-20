@@ -11,7 +11,7 @@ from time import perf_counter
 from scipy.integrate import quad
 import torch
 
-import dcad as dc
+import solidgrad as dc
 from probe_floor_sampling import header, measure, model, valid, vectors
 from probe_shallow_alignment import boundaries
 from validate_blind_motion import target, volume
@@ -113,7 +113,7 @@ def run(row, fixed):
                     vf = rebuilt
                 elif isinstance(result["position"], float):
                     result["valid"] = valid(measure(vf, f, rebuilt, a))
-            except dc.DcadError as exc:
+            except dc.SolidGradError as exc:
                 result[name] = type(exc).__name__
         row["replay"].append(result)
 

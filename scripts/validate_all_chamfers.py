@@ -12,7 +12,7 @@ from time import perf_counter_ns
 import cadquery as cq
 import numpy as np
 
-import dcad._dcad
+import solidgrad._solidgrad
 from probe_all_chamfers import cases, evaluate, model, RESOLUTIONS
 from validate_bore_arrays import motion
 
@@ -74,7 +74,7 @@ def cost(r, p, *, details=False):
 
 def run(args):
     data = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                 cadquery=cq.__version__, seed=SEED if args.reserved else None, mode=args.mode)
     rows = []
     if args.output.exists():

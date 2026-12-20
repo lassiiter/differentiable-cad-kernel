@@ -66,11 +66,11 @@ and [ordering trials](step-notches/before/ordered.json.gz).
 
 ## Writer limits
 
-The [writer](../../crates/vcad-kernel-step/src/writer.rs) leads
+The [writer](../../crates/solidgrad-step/src/writer.rs) leads
 with an adjacent straight wall when the short arc projects inside
 the wall segment within 10⁻⁷ mm on a qualifying split opening.
 It retains the earlier plane reversal for a unique candidate.
-The [precision checks](../../crates/vcad-kernel-step/src/writer/sketch.rs)
+The [precision checks](../../crates/solidgrad-step/src/writer/sketch.rs)
 restrict the finer file uncertainty to one body and shell with
 planes, cylinders, no inner loops and open fitted arc chains
 without synthetic points. The budget of 2.5 × 10⁻¹¹ mm covers
@@ -81,7 +81,7 @@ radius mismatch where applicable and the radius times the sine
 of the axis misalignment on both carriers. This is an engineering
 margin. General coordinate ranges and other readers need separate
 validation. Distant and compound exports retain the usual 10⁻⁶ mm
-uncertainty in the [Rust regression](../../crates/vcad-kernel/tests/short_rim.rs).
+uncertainty in the [Rust regression](../../crates/solidgrad/tests/short_rim.rs).
 
 Of 320 parts, 148 used the finer uncertainty. Across both builds,
 hashes of the serialized entities agree after normalizing the

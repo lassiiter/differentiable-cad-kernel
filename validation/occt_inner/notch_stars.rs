@@ -1,7 +1,7 @@
 //! Check reciprocal topology and single connected vertex stars on the
 //! analytic path. A mesh conversion could mask a hole in the input.
 use std::collections::HashSet;
-use vcad_kernel::Solid;
+use solidgrad::Solid;
 fn main() {
     for (i, (h, t, b, l)) in [
         (18., 2.25, 2.5, 10.),

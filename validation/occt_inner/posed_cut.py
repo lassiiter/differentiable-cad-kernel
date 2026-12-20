@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 
 from arc_material import boundary
@@ -19,7 +19,7 @@ NAMES = ["height", "radius", "yaw", "dx"]
 def check(dims, path):
     w,d,h,r,x,y,z,length = dims
     args = [h,r,-42.,7.]
-    m = dcad.Model()
+    m = solidgrad.Model()
     high, radius, yaw, dx = [m.param(k,v) for k,v in zip(NAMES,args)]
     tool = m.cylinder(radius, high+length-h, segments=32).translate(x,y,high/2 if z>0 else z)
     p = m.compile((m.cube(w,d,high)-tool).rotate(11.,23.,yaw).translate(dx,-5.,4.))

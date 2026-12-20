@@ -4,11 +4,11 @@
 
 ## What changed
 
-The [wall diagnostic](wall_terms.md) located a large contribution in long triangles on the cone. The [new triangulator](../../../../crates/vcad-kernel-tessellate/src/cone_strip.rs) projects each chain of the opening along straight generators onto its cap. Adjacent rays define planar strips. A triangle spanning just two generators has zero signed volume relative to the apex. The caps share the new rim points. Their centers use the midpoint of a fixed diameter, since the nonuniform point mean would move.
+The [wall diagnostic](wall_terms.md) located a large contribution in long triangles on the cone. The [new triangulator](../../../../crates/solidgrad-tessellate/src/cone_strip.rs) projects each chain of the opening along straight generators onto its cap. Adjacent rays define planar strips. A triangle spanning just two generators has zero signed volume relative to the apex. The caps share the new rim points. Their centers use the midpoint of a fixed diameter, since the nonuniform point mean would move.
 
-The mesher merges nearby projected directions to avoid point welding and interpolates angles to fixed transverse anchors outside the opening. The untouched back semicircle uses at least 192 intervals. The [construction mesh](../../../../crates/vcad-kernel-booleans/src/cone_block.rs) now uses at least 128 intervals across an opening on a retained stock wall. This costs vertices. Requests of 96 and 384 give identical errors on the combined cases.
+The mesher merges nearby projected directions to avoid point welding and interpolates angles to fixed transverse anchors outside the opening. The untouched back semicircle uses at least 192 intervals. The [construction mesh](../../../../crates/solidgrad-booleans/src/cone_block.rs) now uses at least 128 intervals across an opening on a retained stock wall. This costs vertices. Requests of 96 and 384 give identical errors on the combined cases.
 
-[Replay](../../../../crates/vcad-kernel-tessellate/src/frozen.rs) reconstructs the azimuth from a trim station and the cap's diameter and seam. [Forward mode](../../../../crates/vcad-kernel-diff/src/seam.rs) and [second derivatives](../../../../crates/vcad-kernel-diff/src/second_order.rs) differentiate the same expression with dual numbers. [Reverse mode](../../../../crates/vcad-kernel-diff/src/rim.rs) sends each projected node's cotangent to all four anchors. Finite differences are reserved for tests.
+[Replay](../../../../crates/solidgrad-tessellate/src/frozen.rs) reconstructs the azimuth from a trim station and the cap's diameter and seam. [Forward mode](../../../../crates/solidgrad-diff/src/seam.rs) and [second derivatives](../../../../crates/solidgrad-diff/src/second_order.rs) differentiate the same expression with dual numbers. [Reverse mode](../../../../crates/solidgrad-diff/src/rim.rs) sends each projected node's cotangent to all four anchors. Finite differences are reserved for tests.
 
 ## Comparisons
 

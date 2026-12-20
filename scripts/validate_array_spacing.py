@@ -10,7 +10,7 @@ import tempfile
 
 import torch
 
-import dcad._dcad
+import solidgrad._solidgrad
 from probe_array_spacing import cases as original, model, screen
 from validate_bore_arrays import motion, native, RESOLUTIONS
 from validate_opening_replay import measure, valid
@@ -68,7 +68,7 @@ if __name__ == "__main__":
     parser.add_argument("--motion", action="store_true")
     args = parser.parse_args()
     meta = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                 native_sha256=hashlib.sha256(args.binary.read_bytes()).hexdigest(), motion=args.motion,
                 seed=SEED if args.reserved else None)
     rows = []

@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -22,7 +22,7 @@ def make(key,x,native,*,occt_scale=1.):
     assert occt_scale>0 and (not native or occt_scale==1.)
     w,d = tr.W,tr.D
     if native:
-        m = dcad.Model()
+        m = solidgrad.Model()
         r,dx,h,z,t,roll,pitch = [m.param(k,v) for k,v in zip(KEYS,x)]
         sketch = (m.sketch().move_to(r,0).arc_to(-r,0,center=(0,0),ccw=True)
                   .arc_to(r,0,center=(0,0),ccw=True).close())

@@ -2,10 +2,10 @@
 //! no access to the optimizer's target observations or withheld parameters.
 #[allow(dead_code)]
 mod rim;
-use vcad_kernel::vcad_kernel_geom::TorusSurface;
-use vcad_kernel::vcad_kernel_math::Vec3;
-use vcad_kernel::vcad_kernel_tessellate::{frozen::capture_plan, TessellationParams};
-use vcad_kernel_diff::{evaluate_with_pullback, ParamSeeding, SurfaceSeed};
+use solidgrad::solidgrad_geom::TorusSurface;
+use solidgrad::solidgrad_math::Vec3;
+use solidgrad::solidgrad_tessellate::{frozen::capture_plan, TessellationParams};
+use solidgrad_diff::{evaluate_with_pullback, ParamSeeding, SurfaceSeed};
 
 fn main() {
     let args: Vec<_> = std::env::args().collect();

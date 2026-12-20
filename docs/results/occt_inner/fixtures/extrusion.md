@@ -16,7 +16,7 @@ d = part.extrusion_distance(x, p)  # [1, -1] mm, negative in material
 dr, dp = torch.autograd.grad(d.sum(), (x, p))  # dr = [2]
 ```
 
-The [implementation](../../../../python/dcad/_extrusion.py) evaluates the compiled expression tree. For each arc it selects the radial projection if it lies on the trimmed arc and the closer endpoint otherwise. Replacing a chord with an arc flips the polygon parity inside the corresponding circular segment. This works on either side of a half turn. The planar result and the signed distance to the axial interval determine whether a wall, cap or rim is closest.
+The [implementation](../../../../python/solidgrad/_extrusion.py) evaluates the compiled expression tree. For each arc it selects the radial projection if it lies on the trimmed arc and the closer endpoint otherwise. Replacing a chord with an arc flips the polygon parity inside the corresponding circular segment. This works on either side of a half turn. The planar result and the signed distance to the axial interval determine whether a wall, cap or rim is closest.
 
 Use valid single extrusions with simple closed contours and disjoint interior through holes. The sketch axes must be fixed and orthonormal. Scalar depth, constant normal vectors, variable depth along a principal axis, rotations and translations are supported. Shears and other solid operations are rejected. This path evaluates the sketch directly and does not certify the B-rep or test for self-intersections. Gradients assume smooth active features and regular expressions. Avoid medial axes and ties. Exact zero distance raises `DiffError` in backward for nonzero upstream weights. Inputs may be float32 or float64. Use float64 before placing points at large offsets.
 

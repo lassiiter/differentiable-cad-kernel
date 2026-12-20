@@ -9,8 +9,8 @@ import tempfile
 
 import cadquery as cq
 import numpy as np
-import dcad as dc
-import dcad._dcad
+import solidgrad as dc
+import solidgrad._solidgrad
 from validate_box_fillets import expected
 
 OFFSETS = (.5, .1, .001, .00001, 0., -.00001, -.0001, -.001, -.01, -.05, -.1, -.2, -.3, -.4, -.5, -1.)
@@ -70,7 +70,7 @@ if __name__ == "__main__":
     p.add_argument("--wide", action="store_true")
     args = p.parse_args()
     data = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=[])
+                sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(), rows=[])
     if args.wide:
         data["width"] = 16.
     with tempfile.TemporaryDirectory() as folder:

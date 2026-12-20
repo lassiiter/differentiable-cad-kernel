@@ -1,4 +1,4 @@
-differentiable-cad-kernel (dcad) — sim-native differentiable B-rep CAD kernel
+SolidGrad — sim-native differentiable B-rep CAD kernel
 Copyright 2026 Municipal Robotics Corporation (upstream vcad kernel)
 Copyright 2026 Tristan Lassiter (fork modifications, Python bindings, sim export)
 
@@ -9,7 +9,7 @@ commit c0bf32b52400932038beb8ef7fca764925d167b3 (tag upstream-baseline-c0bf32b5)
 Upstream's repository-level LICENSE is the Apache License, Version 2.0; the
 upstream kernel crates also declare `license = "MIT"` in their Cargo metadata.
 That metadata is kept unchanged here. New crates added by this fork
-(dcad-core, dcad-py) and the Python package (`dcad`) are Apache-2.0.
+(solidgrad-core, solidgrad-py) and the Python package (`solidgrad`) are Apache-2.0.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may
 not use this file except in compliance with the License. You may obtain
@@ -18,13 +18,16 @@ a copy of the License at
     http://www.apache.org/licenses/LICENSE-2.0
 
 Modifications in this fork (summary; see git history for detail):
+  - Renamed the workspace crates and Python API for SolidGrad. The bundled
+    stepperoni parser is now solidgrad-step-parser and retains its original
+    MIT OR Apache-2.0 licensing and copyright notices.
   - Removed 84 crates and the JS/web/Apple/mecheval trees that are not part of
     the exact B-rep kernel or differentiable seam.
   - Slimmed the vcad-kernel facade (removed CAM, turning, sheet-metal, and
     topology-optimization entry points and analysis re-exports).
   - Added `SurfaceSeed::Rotate` first-order rotational sensitivities in
     vcad-kernel-diff and fixed toroidal poloidal-angle transport under axis tilt.
-  - Added PyO3 bindings (dcad-core, dcad-py), the `dcad` Python authoring API,
+  - Added PyO3 bindings (solidgrad-core, solidgrad-py), the `solidgrad` Python authoring API,
     PyTorch autograd integration, and OpenUSD / MJCF / URDF / STEP export.
 
 Third-party crates.io dependency from Municipal Robotics:

@@ -1,7 +1,7 @@
 """Regressions for the mesh-independent normal extrusion distance."""
 import math
 
-import dcad
+import solidgrad
 import pytest
 import torch
 
@@ -9,7 +9,7 @@ DT = torch.float64
 
 
 def part():
-    m = dcad.Model()
+    m = solidgrad.Model()
     d = m.param("depth", 8.)
     r = m.param("radius", 2.)
     return m.compile(m.sketch().rect(-10, -10, 20, 20).circle_hole(0, 0, r).extrude(d))
@@ -33,12 +33,12 @@ def test_contact_and_mask():
     d = model.extrusion_distance(x, p)
     assert d[0].item() == 0
     torch.testing.assert_close(torch.autograd.grad(d[1], x)[0], x.new_tensor([0., 1.]))
-    with pytest.raises(dcad.DiffError):
+    with pytest.raises(solidgrad.DiffError):
         model.extrusion_distance(x, p[0]).backward()
 
 
 def test_negative_principal_depth():
-    m = dcad.Model()
+    m = solidgrad.Model()
     d = m.param("d", -4.)
     prism = m.extrude([(0, 0), (6, 0), (6, 6), (0, 6)], (0, 0, d))
     model = m.compile(prism)
@@ -51,7 +51,7 @@ def test_negative_principal_depth():
 
 
 def test_disconnected_parameters_and_empty_batch():
-    m = dcad.Model()
+    m = solidgrad.Model()
     m.param("unused", 7.)
     model = m.compile(m.sketch().rect(0, 0, 5, 6).extrude((0, 0, 3)))
     x = model.initial_theta()
@@ -63,7 +63,7 @@ def test_disconnected_parameters_and_empty_batch():
 
 
 def test_reject_shear_even_at_zero():
-    m = dcad.Model()
+    m = solidgrad.Model()
     s = m.param("s", 0.)
     sketch = m.sketch().rect(0, 0, 5, 6)
     for part in (sketch.extrude((1, 0, 4)), sketch.extrude((s*s, 0, 4)),
@@ -74,7 +74,7 @@ def test_reject_shear_even_at_zero():
 
 
 def test_arc_chord_interior():
-    m = dcad.Model()
+    m = solidgrad.Model()
     for reverse in (False, True):
         start, end = ((0., -2.), (0., 2.))
         if reverse:

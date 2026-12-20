@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 import torch
 
-import dcad as dc
+import solidgrad as dc
 
 
 @pytest.mark.parametrize("method", ["fillet", "fillet_edges"])

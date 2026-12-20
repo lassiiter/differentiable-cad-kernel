@@ -23,7 +23,7 @@ Newton solution of `{g_a(x) = 0, g_b(x) = 0, t·(x − anchor) = 0}` with `t`
 the intersection tangent (the frozen-parameter branch choice), and its
 velocity comes from the same two-row implicit system used for rim topology
 vertices. The node tracks the moving trim **no matter which surface carries
-θ**. Implicit forms `(g, ∇g)` moved to `vcad-kernel-geom::implicit_form`
+θ**. Implicit forms `(g, ∇g)` moved to `solidgrad-geom::implicit_form`
 (their natural home) so both the tessellate-side Newton solve and the
 diff-side seeded rows share one source of truth.
 
@@ -54,7 +54,7 @@ which is exactly the consistency a phyz adjoint's `∂J/∂x` will inherit.
 
 **Status of true phyz coupling:** this sandbox cannot build the `phyz`
 sibling repo (session repo scope), so the rollout adapter itself — a small
-function in `vcad-kernel-physics` mapping a rollout objective's mesh
+function in `solidgrad-physics` mapping a rollout objective's mesh
 gradient into `contract_sensitivity` — is deferred to a session with phyz
 access. The interface it targets is frozen here and exercised by the
 analytic physics objectives (inertia, spin-up ∝ I/τ are mass-property
@@ -109,5 +109,5 @@ on-ramp: the Newton system's rows are exactly the fillet's defining
 contact equations, but the tangency makes `∇g_a × ∇g_b` degenerate at the
 contact line, so M4 needs the curvature-aware (second-order) version of
 the boundary solve, plus torus/cone implicit forms in
-`vcad-kernel-geom::implicit_form` — both localized, neither touching the
+`solidgrad-geom::implicit_form` — both localized, neither touching the
 recipe or seam interfaces.

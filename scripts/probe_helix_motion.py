@@ -9,7 +9,7 @@ from pathlib import Path
 
 import torch
 
-import dcad as dc
+import solidgrad as dc
 from probe_helix_clearance import cases, header, reserved, witness
 from validate_bore_arrays import analytical, measure, valid, vectors
 from probe_crossing_motion import volume

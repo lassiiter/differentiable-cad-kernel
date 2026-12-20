@@ -11,8 +11,8 @@ import time
 
 import torch
 
-import dcad
-import dcad._dcad
+import solidgrad
+import solidgrad._solidgrad
 from validate_bore_correspondence import layouts
 from validate_mesh_guard import same
 from validate_paired_squares import model
@@ -43,7 +43,7 @@ def profile(n):
             raw["native" if native else "python"] = (time.perf_counter_ns()-start)/1e5
         results = []
         for guarded in order:
-            opt = dcad.TrustRegionAdam(p, lr=1e-5, circle_segments=n, bounds=bounds,
+            opt = solidgrad.TrustRegionAdam(p, lr=1e-5, circle_segments=n, bounds=bounds,
                                        require_same_mesh_layout=guarded)
             start = time.perf_counter_ns()
             result = opt.optimize(t, lambda v, f, meta: (v.square().mean()-100.).square(), steps=1)
@@ -66,7 +66,7 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   rows=[profile(n) for n in (24, 48)],
                   peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
     args.output.write_text(json.dumps(report, indent=2, allow_nan=False)+"\n")

@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 
 from arc_material import boundary
@@ -17,7 +17,7 @@ OPS = ("intersection","pocket","outside","union")
 
 
 def compile_op(x,op,segments=64):
-    m = dcad.Model()
+    m = solidgrad.Model()
     a,b,h,u,v,w,d,k,r,s = [m.param(name,z) for name,z in zip(NAMES,x)]
     c = m.cone(a,b,h,segments=segments).rotate(0.,0.,s)
     t = m.cube(23.,d,k).translate(u,v,w).rotate(0.,0.,r)

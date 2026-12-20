@@ -32,7 +32,7 @@ intersection is unchanged by swapping the tool and stock.
 
 ## Why boundaries failed
 
-The [Boolean builder](../../crates/vcad-kernel-booleans/src/arc_opening.rs)
+The [Boolean builder](../../crates/solidgrad-booleans/src/arc_opening.rs)
 previously sent many placements to general sewing when a sketch
 endpoint came within 10⁻⁶ mm of the stock wall. A small radial
 gap can coexist with well separated stations along a circle.
@@ -42,13 +42,13 @@ times the sum of center norm, radius and wall distance.
 It checks the surviving wall width separately. The existing
 roundoff test for true endpoint contact runs first. An uncertain
 sign in the tested single-endpoint cases returns an uncertified
-intersection error. The [exact mode guard](../../crates/vcad-kernel-booleans/src/api.rs)
+intersection error. The [exact mode guard](../../crates/solidgrad-booleans/src/api.rs)
 also checks for a mesh defect together with unpaired boundary
 uses on sketch intersections, for either operand order.
 
 In the [first trial](clip-clearance/after/micro.json.gz) four
 meshes still failed. Matching vertices within 10⁻⁸ mm erased
-short but real intervals. The [frozen mesh](../../crates/vcad-kernel-tessellate/src/frozen.rs)
+short but real intervals. The [frozen mesh](../../crates/solidgrad-tessellate/src/frozen.rs)
 now uses 10⁻¹⁰ mm when the stock clipping wall is known. The
 paired cap and upright share double precision stations. Other
 tessellations retain their existing tolerances.
@@ -121,7 +121,7 @@ Use a gradient-enabled capture for the analytical path.
 The first trial returned 24 files that CadQuery 2.8.0 with
 cadquery-ocp 7.9.3.1.1 classified as valid shapes containing
 **zero solids**. [Changing file uncertainty](clip-clearance/after/precision134.json.gz)
-to 10⁻¹⁰ or 10⁻¹² mm recovered none. The [checked writer](../../crates/vcad-kernel-step/src/writer.rs)
+to 10⁻¹⁰ or 10⁻¹² mm recovered none. The [checked writer](../../crates/solidgrad-step/src/writer.rs)
 now refuses a marked clip wall or circular rail whose endpoints
 are separated by at most 10⁻⁷ mm. The underlying unchecked Rust
 writer remains available. This threshold is a compatibility
@@ -130,7 +130,7 @@ decision based on the tested reader.
 A second issue survived the volume checks. In 176 of the 192
 exportable full-segment removals the [intermediate build](clip-clearance/fine/stations134.json.gz)
 gave four circular edges instead of six. Short intervals passed
-a straight-line fit. The [writer](../../crates/vcad-kernel-step/src/writer/sketch.rs)
+a straight-line fit. The [writer](../../crates/solidgrad-step/src/writer/sketch.rs)
 recovers a complete marked rail only when the cap plane and
 cylindrical support agree on every interval with a consistent
 turn. It also distinguishes the direction of a short single
@@ -198,7 +198,7 @@ remain open.
 The [screen](clip-clearance/verified/integrals134.json.gz) records
 the original parameters, analytic target and unsupported
 `plate_moments` call for 168 exact contacts and 1,120 neighboring
-intersections. The [existing through-cut integration](../../crates/dcad-core/src/seed/plate/trimmed.rs)
+intersections. The [existing through-cut integration](../../crates/solidgrad-core/src/seed/plate/trimmed.rs)
 requires a difference node. The native volume and first-moment
 Jacobian for intersections remains open. Keep pointwise motion
 and integral derivatives separate at exact contact.

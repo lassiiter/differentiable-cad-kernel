@@ -10,7 +10,7 @@ import tempfile
 
 import torch
 
-import dcad._dcad
+import solidgrad._solidgrad
 from validate_paired_squares import cases, model, reference
 from validate_spline_exchange import compare
 from validate_opening_replay import measure, valid
@@ -85,7 +85,7 @@ if __name__ == "__main__":
     mode.add_argument("--bores", action="store_true")
     args = parser.parse_args()
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=[])
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(), rows=[])
     if args.sweep:
         web_sweep(args.output, report)
         raise SystemExit

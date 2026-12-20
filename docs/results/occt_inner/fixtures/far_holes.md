@@ -4,7 +4,7 @@
 
 ## Winding and sampling
 
-A strip voted on its winding using f32 display positions. If the coordinates rounded to one point, the vote was zero. Cylindrical strips and rolling corners now use the original f64 positions for this decision. For shared arcs we use atan2 of cross magnitude and dot product, so each endpoint can have its own rounded radius. The integer subdivision test accounts for uncertainty from subtracting large centre coordinates, capped at 0.001 of a segment. See the [arc regression](../../../../crates/vcad-kernel-tessellate/src/edge_samples.rs) and [through-hole test](../../../../crates/vcad-kernel-diff/tests/far_capture.rs).
+A strip voted on its winding using f32 display positions. If the coordinates rounded to one point, the vote was zero. Cylindrical strips and rolling corners now use the original f64 positions for this decision. For shared arcs we use atan2 of cross magnitude and dot product, so each endpoint can have its own rounded radius. The integer subdivision test accounts for uncertainty from subtracting large centre coordinates, capped at 0.001 of a segment. See the [arc regression](../../../../crates/solidgrad-tessellate/src/edge_samples.rs) and [through-hole test](../../../../crates/solidgrad-diff/tests/far_capture.rs).
 
 The [sweep](far_rings167.json) crosses four rotations about Z (0°, 31°, 90°, 177°), four placements t × (1, −2, 3) mm (t = 0, 10⁵, 10⁷, 10⁹), three radii (0.625, 1.25, 2.3 mm) and three resolution requests. All 144 meshes paired every directed edge once with its reverse, with the expected number of wall triangles, each pointing into the bore. Each rim used the same count across offsets. The request sets a lower bound. The 48-segment request gave 64 samples.
 

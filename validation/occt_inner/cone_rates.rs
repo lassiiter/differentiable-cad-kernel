@@ -1,12 +1,12 @@
 //! Pointwise velocity diagnostics on unchanged connectivity and replay.
 #[allow(dead_code)]
 mod cone_wall;
-use vcad_kernel::vcad_kernel_math::Vec3;
-use vcad_kernel::vcad_kernel_tessellate::{
+use solidgrad::solidgrad_math::Vec3;
+use solidgrad::solidgrad_tessellate::{
     frozen::{capture_plan, evaluate_plan},
     TessellationParams,
 };
-use vcad_kernel_diff::{evaluate_with_sensitivity, ParamSeeding, SurfaceSeed};
+use solidgrad_diff::{evaluate_with_sensitivity, ParamSeeding, SurfaceSeed};
 
 fn main() {
     for n in [2, 8] {

@@ -1,4 +1,4 @@
-"""Fit independent rim targets with a fixed dcad material plan on CPU."""
+"""Fit independent rim targets with a fixed SolidGrad material plan on CPU."""
 
 import argparse
 import json
@@ -14,7 +14,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 import torch
 
-from dcad import TrustRegionAdam
+from solidgrad import TrustRegionAdam
 from check_bore_study import require
 from probe_joined_solver import header, inputs
 from validate_drilled_rounds import matrix

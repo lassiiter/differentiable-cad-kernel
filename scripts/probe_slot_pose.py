@@ -75,7 +75,7 @@ if __name__ == "__main__":
         data["rows"].append(row)
         try:
             run(row)
-        except (slots.dc.DcadError, ValueError, RuntimeError) as exc:
+        except (slots.dc.SolidGradError, ValueError, RuntimeError) as exc:
             row.update(error=str(exc), ok=False)
         print(i, row["ok"], sum(e["ok"] for e in row.get("probes", [])), row.get("error", ""), flush=True)
         args.output.write_text(json.dumps(data, allow_nan=False)+"\n")

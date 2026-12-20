@@ -7,7 +7,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 
 from arc_material import boundary
 from models import SCRATCH, environment, serialize
@@ -22,7 +22,7 @@ def profile(a,b,h,wall,floor):
 
 
 def compile_part():
-    m = dcad.Model()
+    m = solidgrad.Model()
     params = [m.param(k,v,bounds=(v*.5,v*1.55)) for k,v in PARAMS.items()]
     return m.compile(m.revolve(profile(*params)))
 

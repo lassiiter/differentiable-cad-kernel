@@ -1,5 +1,5 @@
 //! Show live edge incidence before tessellation on boolean port features.
-use vcad_kernel::Solid;
+use solidgrad::Solid;
 
 fn main() {
     for (kind, stock) in [

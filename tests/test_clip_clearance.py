@@ -4,7 +4,7 @@ import math
 import pytest
 import torch
 
-import dcad as dc
+import solidgrad as dc
 from test_arc_intersection import program
 
 
@@ -63,9 +63,9 @@ def test_fine_clip(reverse, swap, index, depth, sign, delta, tmp_path):
 
     path = tmp_path/"clip.step"
     if shortest <= 1e-7:
-        with pytest.raises(dc.DcadError, match="clipped sketch edge"):
+        with pytest.raises(dc.SolidGradError, match="clipped sketch edge"):
             model.export_step(t, path)
-        with pytest.raises(dc.DcadError, match="clipped sketch edge"):
+        with pytest.raises(dc.SolidGradError, match="clipped sketch edge"):
             meta.handle.export_step_bytes()
         assert not path.exists()
         return

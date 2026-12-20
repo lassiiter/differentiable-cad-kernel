@@ -21,7 +21,7 @@ Python passed 1,103 with 18 skipped. The optional run passed
 113. GPU and production kernel parity remain unverified.
 
 The [adOCCT comparison](adocct.md) at `122a57748` confirmed all 400
-dcad first-moment and gradient cases. adOCCT matched 200/208 continuous
+SolidGrad first-moment and gradient cases. adOCCT matched 200/208 continuous
 inertia cases and built all eight wall-crossing solids. Four of those
 crossings passed the volume gradient check. Preserve both construction
 orders when repeating the comparison. The benchmark is optional.
@@ -37,7 +37,7 @@ orders when repeating the comparison. The benchmark is optional.
    `PYTHONPATH=tests:scripts python path/to/inertia136.py path/to/inertia136.json`.
    The 208 formulas use centered second moments, xx, yy, zz,
    xy, xz and yz inertia components. Compare all rates. Extend
-   the [section flux](../../crates/dcad-core/src/seed/plate/trimmed.rs)
+   the [section flux](../../crates/solidgrad-core/src/seed/plate/trimmed.rs)
    with position products in the moving midplane. Start with
    the slot families. Preserve existing plate and simulation
    interfaces. Track costs separately. Reserve seed 137218 until

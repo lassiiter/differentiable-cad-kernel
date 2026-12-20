@@ -9,8 +9,8 @@ import subprocess
 import numpy as np
 import torch
 
-import dcad as dc
-import dcad._dcad
+import solidgrad as dc
+import solidgrad._solidgrad
 from validate_bicubic_block import cases, model, rotation
 
 
@@ -56,7 +56,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     rows = []
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=rows)
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(), rows=rows)
     for i, x in enumerate(cases(True)):
         for circle in ((False, True) if args.cuts else (None,)):
             row = dict(id=i, x=x)

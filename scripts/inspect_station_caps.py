@@ -9,7 +9,7 @@ import subprocess
 
 import torch
 
-import dcad._dcad
+import solidgrad._solidgrad
 from validate_opening_replay import measure, valid
 from validate_prism_stations import cases, build, SEED, ADDITIONAL
 
@@ -55,7 +55,7 @@ if __name__ == "__main__":
     parser.add_argument("--binary", type=Path, default=Path("target/release/examples/inspect_prism"))
     args = parser.parse_args()
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   binary=hashlib.sha256(args.binary.read_bytes()).hexdigest(), rows=[])
     for row in inputs():
         try:

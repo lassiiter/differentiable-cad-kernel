@@ -5,7 +5,7 @@ built the adjoint that prices every parameter from one pullback. Both left the
 same sentence in their notes: *the phyz coupling needs the sibling repo in the
 session scope; the interface is frozen here and exercised by an analytic
 functional.* M8 is that session. The real `phyz` and `loon` repos are cloned,
-`vcad-kernel-physics` builds and passes against them, and this milestone closes
+`solidgrad-physics` builds and passes against them, and this milestone closes
 the loop the whole seam was built toward: **the gradient of a physics-rollout
 objective with respect to a CAD parameter**, `dJ/dθ`, validated end to end
 against a rebuild-and-resimulate finite difference.
@@ -71,7 +71,7 @@ is an implementation detail it isolates.
 
 ## What landed
 
-### The adapter — `vcad_kernel_physics::diff`
+### The adapter — `solidgrad_physics::diff`
 
 `rollout_gradient(bodies, rollout, θ, fd) -> Result<(J, dJ/dθ), DiffError>`.
 

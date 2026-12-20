@@ -5,9 +5,9 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
-from dcad.expr import sin, cos
+from solidgrad.expr import sin, cos
 
 from arc_material import boundary
 from models import environment, exact, SCRATCH, serialize
@@ -34,7 +34,7 @@ def observe(t):
 
 
 def program(start):
-    m = dcad.Model()
+    m = solidgrad.Model()
     a,b,h,angle,r,f,deg = [m.param(k,v) for k,v in zip(NAMES,start)]
     d = a-f*r
     phi = deg*(math.pi/180.)

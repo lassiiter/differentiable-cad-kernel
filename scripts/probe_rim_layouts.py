@@ -8,14 +8,14 @@ import subprocess
 
 import torch
 
-import dcad._dcad
+import solidgrad._solidgrad
 from validate_bore_correspondence import layouts
 from validate_paired_squares import model
 
 
 def run(output, seed=74109):
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   seed=seed, rows=[])
     for i, x in enumerate(layouts(True, seed)):
         reverse = bool(i % 2)

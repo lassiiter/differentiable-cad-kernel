@@ -45,7 +45,7 @@ cylinder bordered the outer loop of the shoulder and the other
 bordered its inner loop. Treating both cylinders as full thickness
 would count the same volume twice.
 
-After a difference, the [cavity checks](../../crates/vcad-kernel-booleans/src/rounded_bore/segments.rs)
+After a difference, the [cavity checks](../../crates/solidgrad-booleans/src/rounded_bore/segments.rs)
 verify unchanged exterior supports and wires on previously verified
 stock, one shell, reciprocal edge uses and parallel walls. Each
 circular wire must trace a single turn in the expected direction.
@@ -56,14 +56,14 @@ the stock perimeter including the true corner arcs. Where axial
 intervals overlap require separate projected disks. Only a wall
 with both verified ends receives an integration interval.
 
-The [new list](../../crates/vcad-kernel-topo/src/lib.rs) stores
+The [new list](../../crates/solidgrad-topo/src/lib.rs) stores
 surface indices of the wall, low plane and high plane along a common
 axis. Editing the wires invalidates these entries. Through-rim
 selection remains separate. Code that uses exhaustive Rust
 `Topology` literals needs to initialize `plate_segments`. The
 constructor supplies an empty list.
 
-The [integrator](../../crates/dcad-core/src/seed/plate.rs) measures
+The [integrator](../../crates/solidgrad-core/src/seed/plate.rs) measures
 the endpoints a and b relative to the moving intersection P of
 the wall axis and the stock midplane. For axis z, the removed
 volume is πr²(b − a) and its center is P + z(a + b)/2.
@@ -101,7 +101,7 @@ hidden the error from a loss that depends on individual samples.
 For the intermediate candidate the remaining 14 failures occurred
 on tilt and mixed probes of rounded plates. The opposite intact
 cap could switch its own fan. On these certified plates a planar
-face without holes is convex, so the [tessellator](../../crates/vcad-kernel-tessellate/src/lib.rs)
+face without holes is convex, so the [tessellator](../../crates/solidgrad-tessellate/src/lib.rs)
 uses the first material station. Faces with holes still go through
 the existing trim triangulator. The [failed gate](stepped-cavities/dev964.log.gz)
 kept the reserve closed.
@@ -273,7 +273,7 @@ the radius test at a 10⁻⁵ step. All 79 are closer than 0.0001 mm
 to the extended wall plane. The extra constraint predicts the
 observed forward velocity to within 1.1 × 10⁻⁶. The worst error
 against replay is 0.00609. Inspect
-[geometric incidence](../../crates/vcad-kernel-diff/src/seam.rs),
+[geometric incidence](../../crates/solidgrad-diff/src/seam.rs),
 where a plane's bounding box can include its curved neighbors.
 A [trace of the 27° case](stepped-cavities/traceB966.log.gz)
 confirms the extra plane. At each cap, the arc vertex touches

@@ -4,7 +4,7 @@ import json
 import math
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 from scipy.spatial import cKDTree
 import torch
@@ -30,7 +30,7 @@ def reference(x, n):
 
 
 def program(x, n):
-    m = dcad.Model()
+    m = solidgrad.Model()
     args = [m.param(name, value) for name, value in zip(["height", "radius", "ratio"], x)]
     t = [math.tau*i/n for i in range(n)]
     profiles = [dict(origin=(0., 0., z), points=[(a*math.cos(u), b*math.sin(u)) for u in t])

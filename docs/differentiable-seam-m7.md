@@ -11,8 +11,8 @@ architecture changes; each of the six extension points gains two arms.
 One arm per new surface kind at each seam extension point, kept mutually
 consistent:
 
-1. **Implicit forms** — `vcad_kernel_geom::implicit_form` (the `(g, ∇g)` the
-   Newton/boundary path uses) and `vcad_kernel_diff::implicit::implicit_terms`
+1. **Implicit forms** — `solidgrad_geom::implicit_form` (the `(g, ∇g)` the
+   Newton/boundary path uses) and `solidgrad_diff::implicit::implicit_terms`
    (the single diff-side source of truth for both constraint rows and
    incidence residuals) gained cone and torus arms, algebra identical
    term-for-term so both paths can share a vertex.
@@ -164,6 +164,6 @@ price the `torus_major` / `torus_minor` slots independently.
 
 ## Regression
 
-`cargo test -p vcad-kernel-diff -p vcad-kernel-tessellate -p vcad-kernel-geom`
+`cargo test -p solidgrad-diff -p solidgrad-tessellate -p solidgrad-geom`
 green (M0–M5 suites unchanged — the refactors are behavior-preserving);
 `cargo clippy … -D warnings` and `cargo fmt --check` clean.

@@ -20,20 +20,20 @@ compared penetration itself with a 10⁻⁶ mm weld distance.
 It sent these cuts to general splitting and sewing. A cap could
 still span the gap and exact mode refused the open boundary.
 
-The [paired construction](../../crates/vcad-kernel-booleans/src/arc_opening.rs)
+The [paired construction](../../crates/solidgrad-booleans/src/arc_opening.rs)
 now also handles an opening with total angular width at most
 π/16. Evaluate the half angle as `atan2(s,d)` for this narrow
 opening. The product for `s²` avoids subtracting nearly equal
 squares or first rounding `d/r` near one. Keep the 10⁻⁶ mm
 clearance on the half width and sketch junctions. Require
 penetration greater than 10⁻⁸ mm, consistent with the separate
-[tangency check](../../crates/dcad-core/src/seed/plate/trimmed.rs)
+[tangency check](../../crates/solidgrad-core/src/seed/plate/trimmed.rs)
 on continuous moments. Wider openings keep the previous selection
 and angle calculation. The shape still needs a box, a single
 through extrusion with a chord and circular arc chain, intact
 sketch provenance and just one wall crossing the circle.
 
-No global tolerance or frozen matcher changed. The [display test](../../crates/vcad-kernel/tests/split_arc.rs)
+No global tolerance or frozen matcher changed. The [display test](../../crates/solidgrad/tests/split_arc.rs)
 checks both f32 generators on both ends of the solid, opposite
 edge pairs and the left and right walls. Removing one rail marker
 forces general splitting and still produces an explicit open-boundary

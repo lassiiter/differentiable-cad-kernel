@@ -9,7 +9,7 @@ Public exact mode continues to refuse the joined cut.
 
 ## What the plan owns
 
-The [stock constructor](../../crates/vcad-kernel/src/joined_replay/stock.rs)
+The [stock constructor](../../crates/solidgrad/src/joined_replay/stock.rs)
 builds an explicit box and applies the selected rounds. It
 requires the expected number of edges to be requested and
 blended. The plan borrows this construction and a fixed
@@ -57,7 +57,7 @@ programs accepted the low side of the [published threshold](joined-stock-screen.
 rejected the threshold and high side, and succeeded on a new
 high-side capture. Each program also rejected a stock edit
 into a bore and an invalid radius, then restored the original
-positions and normals. The [example tests](../../crates/vcad-kernel/examples/joined_bores/stock.rs)
+positions and normals. The [example tests](../../crates/solidgrad/examples/joined_bores/stock.rs)
 exercise mismatched captures, stale parameters, malformed
 forces, nonfinite directions, collapsed rounds and a mixed
 15-input edit at both difference steps.

@@ -2,7 +2,7 @@
 
 import json
 
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -13,7 +13,7 @@ LIMIT = 1e-7
 
 
 def build(kind, values):
-    m = dcad.Model()
+    m = solidgrad.Model()
     x = [m.param(f"x{i}", v) for i, v in enumerate(values)]
     if kind == "sphere":
         return m.compile(m.sphere(x[0]).translate(*x[1:]))

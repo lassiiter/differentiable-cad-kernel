@@ -4,7 +4,7 @@ A 90° sector cut by a cylinder at the moving end exposed two independent corres
 
 For clipped sectors the evaluator now intersects the sets of faces incident to each replayed topology vertex of the captured patch. It requires a unique one-to-one assignment. When a small patch shares every sampled boundary vertex with another patch, the other patch's remaining witnesses can force the assignment. If the mapping remains ambiguous the evaluator reports an error.
 
-The [first trial](last_meridian80.json) rejected the 227.5° blind case. The [diagnostic](normal_replay_report81.json) shows two possible owners for one patch and a single owner for its neighbor. Removing each forced owner from the other candidate sets resolves this case. The [Rust tests](../../../../crates/vcad-kernel-diff/tests/replay_normals.rs) check end-plane rotation through 90° and unchanged normals under an outer-radius edit of a reversed blind sector.
+The [first trial](last_meridian80.json) rejected the 227.5° blind case. The [diagnostic](normal_replay_report81.json) shows two possible owners for one patch and a single owner for its neighbor. Removing each forced owner from the other candidate sets resolves this case. The [Rust tests](../../../../crates/solidgrad-diff/tests/replay_normals.rs) check end-plane rotation through 90° and unchanged normals under an outer-radius edit of a reversed blind sector.
 
 ## Field and geometry checks
 

@@ -9,7 +9,7 @@ import tempfile
 
 import cadquery as cq
 
-import dcad._dcad
+import solidgrad._solidgrad
 from inspect_three_bores import check
 from probe_three_bore_replay import edits
 from validate_divider import cases, pair
@@ -55,7 +55,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     seed = {"independent": 295817, "base": 839167, "extra": 638021}.get(args.mode)
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=digest(dcad._dcad.__file__), mode=args.mode, seed=seed, rows=[])
+                  sha256=digest(solidgrad._solidgrad.__file__), mode=args.mode, seed=seed, rows=[])
     if args.mode == "static":
         report["binary_hash"] = digest(args.binary)
     if args.output.exists():

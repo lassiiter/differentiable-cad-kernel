@@ -11,8 +11,8 @@ import tempfile
 
 import torch
 
-import dcad as dc
-import dcad._dcad
+import solidgrad as dc
+import solidgrad._solidgrad
 from validate_bicubic_block import cases, rotation
 from validate_loft_motion import motion_errors
 from validate_roof_cuts import moments
@@ -85,7 +85,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     seed = 653117 if args.reserved else 317293
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   occt=importlib.metadata.version("cadquery-ocp"), seed=seed, rows=[])
     with tempfile.TemporaryDirectory(dir=args.output.parent) as tmp:
         for i, x in enumerate(cases(True, seed)):

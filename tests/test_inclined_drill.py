@@ -5,7 +5,7 @@ import math
 import pytest
 import torch
 
-import dcad as dc
+import solidgrad as dc
 
 
 @pytest.mark.parametrize("tilt,sign", [(0., 1), (30., 1), (-30., -1), (math.degrees(5e-7), -1)])
@@ -122,9 +122,9 @@ def test_finite_ends_do_not_move_the_cut_until_contact(tilt, sign):
         u[i] -= .06
         with pytest.raises(dc.CadBuildError, match="uncertified surface-surface intersection"):
             p.capture(u, circle_segments=48, height_segments=1)
-        with pytest.raises(dc.DcadError):
+        with pytest.raises(dc.SolidGradError):
             handle.evaluate_frozen_f64_bytes(u.tolist())
-        with pytest.raises(dc.DcadError):
+        with pytest.raises(dc.SolidGradError):
             handle.evaluate_frozen_normals_f64_bytes(u.tolist())
 
 

@@ -23,9 +23,9 @@ reconstruction for paired edges. The point fitter
 requires at least five points on an open circle.
 Reducing that minimum would also admit sparse polygons.
 
-During the existing junction scan, the [writer](../../crates/vcad-kernel-step/src/writer.rs)
+During the existing junction scan, the [writer](../../crates/solidgrad-step/src/writer.rs)
 now indexes orphan half-edges by unordered vertex IDs.
-[Short runs](../../crates/vcad-kernel-step/src/writer/short_rim.rs)
+[Short runs](../../crates/solidgrad-step/src/writer/short_rim.rs)
 of one to three chords may use this index only when
 each segment has exactly two uses by the same two
 distinct faces. The plane must be perpendicular to
@@ -80,7 +80,7 @@ four circles and [found two](short-rims/oldRim.log.gz)
 on the original forward sketch. The first corrected
 export [had six](short-rims/newRim.log.gz) on the reverse
 sketch. Its additional partition produces three intervals
-per end. The [final test](../../crates/vcad-kernel/tests/short_rim.rs)
+per end. The [final test](../../crates/solidgrad/tests/short_rim.rs)
 checks both counts with incidence validation. The first
 [diagnostic](short-rims/traceRim.log.gz) tried to follow a
 detached half-edge. The [corrected diagnostic](short-rims/trace.rs.gz)

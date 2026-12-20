@@ -1,14 +1,14 @@
 //! Move a closed spline extrusion inside larger, fixed planar supports.
 //! The topology and edge curves move with the profile in every rebuild.
-use vcad_kernel::vcad_kernel_math::{Point3, Vec3};
-use vcad_kernel::vcad_kernel_step::read_step_with_report;
-use vcad_kernel::vcad_kernel_tessellate::{
+use solidgrad::solidgrad_math::{Point3, Vec3};
+use solidgrad::solidgrad_step::read_step_with_report;
+use solidgrad::solidgrad_tessellate::{
     frozen::{capture_plan, evaluate_plan, mesh_volume},
     TessellationParams,
 };
-use vcad_kernel::Solid;
-use vcad_kernel_diff::{evaluate_with_sensitivity, ParamSeeding, SurfaceSeed};
-use vcad_kernel_nurbs::NurbsSurface;
+use solidgrad::Solid;
+use solidgrad_diff::{evaluate_with_sensitivity, ParamSeeding, SurfaceSeed};
+use solidgrad_nurbs::NurbsSurface;
 
 fn main() {
     let base = Solid::from_brep(

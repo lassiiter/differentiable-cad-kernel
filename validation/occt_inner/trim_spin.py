@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 
 from arc_material import boundary
@@ -17,7 +17,7 @@ from trim_fields import check_model, LIMIT, SEED
 def check(center, blind, angle, count, path):
     x = [angle, -37., 0., 7.5 if blind else -2.]
     names = ["tool", "pose", "shared", "start"]
-    m = dcad.Model()
+    m = solidgrad.Model()
     tool, pose, shared, start = [m.param(k, v) for k,v in zip(names,x)]
     offset = 10. if center else 0.
     cutter = (m.cylinder(4.,24.,segments=32).rotate(0.,0.,tool+shared)

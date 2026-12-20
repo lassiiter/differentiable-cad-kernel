@@ -167,36 +167,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "460fbee9c2c2f33933d720630a6a0bac33ba7053db5344fac858d4b8952d77d5"
 
 [[package]]
-name = "dcad-core"
-version = "0.11.0"
-dependencies = [
- "rayon",
- "serde",
- "serde_json",
- "tang",
- "thiserror",
- "vcad-kernel",
- "vcad-kernel-diff",
- "vcad-kernel-fillet",
- "vcad-kernel-geom",
- "vcad-kernel-math",
- "vcad-kernel-nurbs",
- "vcad-kernel-primitives",
- "vcad-kernel-sketch",
- "vcad-kernel-sweep",
- "vcad-kernel-tessellate",
- "vcad-kernel-topo",
-]
-
-[[package]]
-name = "dcad-py"
-version = "0.11.0"
-dependencies = [
- "dcad-core",
- "pyo3",
-]
-
-[[package]]
 name = "earcutr"
 version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -618,10 +588,229 @@ dependencies = [
 ]
 
 [[package]]
-name = "stepperoni"
+name = "solidgrad"
+version = "0.11.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "solidgrad-booleans",
+ "solidgrad-fillet",
+ "solidgrad-geom",
+ "solidgrad-math",
+ "solidgrad-naming",
+ "solidgrad-primitives",
+ "solidgrad-shell",
+ "solidgrad-sketch",
+ "solidgrad-step",
+ "solidgrad-sweep",
+ "solidgrad-tessellate",
+ "solidgrad-topo",
+]
+
+[[package]]
+name = "solidgrad-booleans"
+version = "0.11.0"
+dependencies = [
+ "criterion",
+ "rayon",
+ "slotmap",
+ "solidgrad-geom",
+ "solidgrad-math",
+ "solidgrad-nurbs",
+ "solidgrad-primitives",
+ "solidgrad-sketch",
+ "solidgrad-tessellate",
+ "solidgrad-topo",
+]
+
+[[package]]
+name = "solidgrad-core"
+version = "0.11.0"
+dependencies = [
+ "rayon",
+ "serde",
+ "serde_json",
+ "solidgrad",
+ "solidgrad-diff",
+ "solidgrad-fillet",
+ "solidgrad-geom",
+ "solidgrad-math",
+ "solidgrad-nurbs",
+ "solidgrad-primitives",
+ "solidgrad-sketch",
+ "solidgrad-sweep",
+ "solidgrad-tessellate",
+ "solidgrad-topo",
+ "tang",
+ "thiserror",
+]
+
+[[package]]
+name = "solidgrad-diff"
+version = "0.11.0"
+dependencies = [
+ "solidgrad",
+ "solidgrad-fillet",
+ "solidgrad-geom",
+ "solidgrad-math",
+ "solidgrad-nurbs",
+ "solidgrad-primitives",
+ "solidgrad-sketch",
+ "solidgrad-tessellate",
+ "solidgrad-topo",
+ "tang",
+ "tang-optim",
+]
+
+[[package]]
+name = "solidgrad-fillet"
+version = "0.11.0"
+dependencies = [
+ "solidgrad-geom",
+ "solidgrad-math",
+ "solidgrad-nurbs",
+ "solidgrad-primitives",
+ "solidgrad-tessellate",
+ "solidgrad-topo",
+]
+
+[[package]]
+name = "solidgrad-geom"
+version = "0.11.0"
+dependencies = [
+ "solidgrad-math",
+ "tang",
+]
+
+[[package]]
+name = "solidgrad-math"
+version = "0.11.0"
+dependencies = [
+ "tang",
+]
+
+[[package]]
+name = "solidgrad-naming"
+version = "0.11.0"
+dependencies = [
+ "solidgrad-geom",
+ "solidgrad-math",
+ "solidgrad-primitives",
+ "solidgrad-sketch",
+ "solidgrad-topo",
+]
+
+[[package]]
+name = "solidgrad-nurbs"
+version = "0.11.0"
+dependencies = [
+ "solidgrad-geom",
+ "solidgrad-math",
+ "tang",
+]
+
+[[package]]
+name = "solidgrad-primitives"
+version = "0.11.0"
+dependencies = [
+ "solidgrad-geom",
+ "solidgrad-math",
+ "solidgrad-topo",
+]
+
+[[package]]
+name = "solidgrad-py"
+version = "0.11.0"
+dependencies = [
+ "pyo3",
+ "solidgrad-core",
+]
+
+[[package]]
+name = "solidgrad-shell"
+version = "0.11.0"
+dependencies = [
+ "solidgrad-geom",
+ "solidgrad-math",
+ "solidgrad-primitives",
+ "solidgrad-tessellate",
+ "solidgrad-topo",
+]
+
+[[package]]
+name = "solidgrad-sketch"
+version = "0.11.0"
+dependencies = [
+ "solidgrad-booleans",
+ "solidgrad-geom",
+ "solidgrad-math",
+ "solidgrad-nurbs",
+ "solidgrad-primitives",
+ "solidgrad-tessellate",
+ "solidgrad-topo",
+ "thiserror",
+]
+
+[[package]]
+name = "solidgrad-step"
+version = "0.11.0"
+dependencies = [
+ "solidgrad-booleans",
+ "solidgrad-geom",
+ "solidgrad-math",
+ "solidgrad-nurbs",
+ "solidgrad-primitives",
+ "solidgrad-step-parser",
+ "solidgrad-tessellate",
+ "solidgrad-topo",
+ "thiserror",
+]
+
+[[package]]
+name = "solidgrad-step-parser"
 version = "0.1.0"
 dependencies = [
  "thiserror",
+]
+
+[[package]]
+name = "solidgrad-sweep"
+version = "0.11.0"
+dependencies = [
+ "rustc-hash",
+ "solidgrad-geom",
+ "solidgrad-math",
+ "solidgrad-nurbs",
+ "solidgrad-primitives",
+ "solidgrad-sketch",
+ "solidgrad-tessellate",
+ "solidgrad-topo",
+ "tang",
+ "thiserror",
+]
+
+[[package]]
+name = "solidgrad-tessellate"
+version = "0.11.0"
+dependencies = [
+ "earcutr",
+ "rayon",
+ "serde",
+ "serde_json",
+ "solidgrad-geom",
+ "solidgrad-math",
+ "solidgrad-primitives",
+ "solidgrad-step",
+ "solidgrad-topo",
+ "tang",
+]
+
+[[package]]
+name = "solidgrad-topo"
+version = "0.11.0"
+dependencies = [
+ "slotmap",
+ "solidgrad-math",
 ]
 
 [[package]]
@@ -733,195 +922,6 @@ name = "unindent"
 version = "0.2.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7264e107f553ccae879d21fbea1d6724ac785e8c3bfc762137959b5802826ef3"
-
-[[package]]
-name = "vcad-kernel"
-version = "0.11.0"
-dependencies = [
- "serde",
- "serde_json",
- "vcad-kernel-booleans",
- "vcad-kernel-fillet",
- "vcad-kernel-geom",
- "vcad-kernel-math",
- "vcad-kernel-naming",
- "vcad-kernel-primitives",
- "vcad-kernel-shell",
- "vcad-kernel-sketch",
- "vcad-kernel-step",
- "vcad-kernel-sweep",
- "vcad-kernel-tessellate",
- "vcad-kernel-topo",
-]
-
-[[package]]
-name = "vcad-kernel-booleans"
-version = "0.11.0"
-dependencies = [
- "criterion",
- "rayon",
- "slotmap",
- "vcad-kernel-geom",
- "vcad-kernel-math",
- "vcad-kernel-nurbs",
- "vcad-kernel-primitives",
- "vcad-kernel-sketch",
- "vcad-kernel-tessellate",
- "vcad-kernel-topo",
-]
-
-[[package]]
-name = "vcad-kernel-diff"
-version = "0.11.0"
-dependencies = [
- "tang",
- "tang-optim",
- "vcad-kernel",
- "vcad-kernel-fillet",
- "vcad-kernel-geom",
- "vcad-kernel-math",
- "vcad-kernel-nurbs",
- "vcad-kernel-primitives",
- "vcad-kernel-sketch",
- "vcad-kernel-tessellate",
- "vcad-kernel-topo",
-]
-
-[[package]]
-name = "vcad-kernel-fillet"
-version = "0.11.0"
-dependencies = [
- "vcad-kernel-geom",
- "vcad-kernel-math",
- "vcad-kernel-nurbs",
- "vcad-kernel-primitives",
- "vcad-kernel-tessellate",
- "vcad-kernel-topo",
-]
-
-[[package]]
-name = "vcad-kernel-geom"
-version = "0.11.0"
-dependencies = [
- "tang",
- "vcad-kernel-math",
-]
-
-[[package]]
-name = "vcad-kernel-math"
-version = "0.11.0"
-dependencies = [
- "tang",
-]
-
-[[package]]
-name = "vcad-kernel-naming"
-version = "0.11.0"
-dependencies = [
- "vcad-kernel-geom",
- "vcad-kernel-math",
- "vcad-kernel-primitives",
- "vcad-kernel-sketch",
- "vcad-kernel-topo",
-]
-
-[[package]]
-name = "vcad-kernel-nurbs"
-version = "0.11.0"
-dependencies = [
- "tang",
- "vcad-kernel-geom",
- "vcad-kernel-math",
-]
-
-[[package]]
-name = "vcad-kernel-primitives"
-version = "0.11.0"
-dependencies = [
- "vcad-kernel-geom",
- "vcad-kernel-math",
- "vcad-kernel-topo",
-]
-
-[[package]]
-name = "vcad-kernel-shell"
-version = "0.11.0"
-dependencies = [
- "vcad-kernel-geom",
- "vcad-kernel-math",
- "vcad-kernel-primitives",
- "vcad-kernel-tessellate",
- "vcad-kernel-topo",
-]
-
-[[package]]
-name = "vcad-kernel-sketch"
-version = "0.11.0"
-dependencies = [
- "thiserror",
- "vcad-kernel-booleans",
- "vcad-kernel-geom",
- "vcad-kernel-math",
- "vcad-kernel-nurbs",
- "vcad-kernel-primitives",
- "vcad-kernel-tessellate",
- "vcad-kernel-topo",
-]
-
-[[package]]
-name = "vcad-kernel-step"
-version = "0.11.0"
-dependencies = [
- "stepperoni",
- "thiserror",
- "vcad-kernel-booleans",
- "vcad-kernel-geom",
- "vcad-kernel-math",
- "vcad-kernel-nurbs",
- "vcad-kernel-primitives",
- "vcad-kernel-tessellate",
- "vcad-kernel-topo",
-]
-
-[[package]]
-name = "vcad-kernel-sweep"
-version = "0.11.0"
-dependencies = [
- "rustc-hash",
- "tang",
- "thiserror",
- "vcad-kernel-geom",
- "vcad-kernel-math",
- "vcad-kernel-nurbs",
- "vcad-kernel-primitives",
- "vcad-kernel-sketch",
- "vcad-kernel-tessellate",
- "vcad-kernel-topo",
-]
-
-[[package]]
-name = "vcad-kernel-tessellate"
-version = "0.11.0"
-dependencies = [
- "earcutr",
- "rayon",
- "serde",
- "serde_json",
- "tang",
- "vcad-kernel-geom",
- "vcad-kernel-math",
- "vcad-kernel-primitives",
- "vcad-kernel-step",
- "vcad-kernel-topo",
-]
-
-[[package]]
-name = "vcad-kernel-topo"
-version = "0.11.0"
-dependencies = [
- "slotmap",
- "vcad-kernel-math",
-]
 
 [[package]]
 name = "version_check"

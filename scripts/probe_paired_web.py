@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import tempfile
 
-import dcad as dc
+import solidgrad as dc
 from probe_paired_finishes import cases, cq, header, model, profile, reference, describe
 from validate_bore_arrays import measure, valid
 

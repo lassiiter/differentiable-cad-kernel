@@ -45,7 +45,7 @@ agents over MCP: the selection language is declarative data, not click
 coordinates in a session.
 
 Current queries (`crates/vcad-ir` → `EdgeQuery`, mirrored in
-`vcad-kernel-fillet`):
+`solidgrad-fillet`):
 
 | Query | Meaning |
 |---|---|
@@ -82,7 +82,7 @@ exactly on a sampled section. This one mechanism covers:
 
 ## Kernel construction (why it's watertight)
 
-`crates/vcad-kernel-fillet/src/blend_loft.rs`, following the architecture of
+`crates/solidgrad-fillet/src/blend_loft.rs`, following the architecture of
 `fillet_subset`:
 
 - Every section ring is sampled once and reused verbatim by the blend strip,
@@ -103,7 +103,7 @@ watertightness (`boundary_edges() == 0`) on every case including keyed
 
 ## Evaluation semantics
 
-`Solid::edge_blend(query, keys)` in `vcad-kernel`:
+`Solid::edge_blend(query, keys)` in `solidgrad`:
 
 - `All` + constant pure fillet/chamfer routes to the existing analytic
   whole-solid pipelines (cylindrical/toric blend surfaces, sphere corner

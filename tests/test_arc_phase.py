@@ -4,7 +4,7 @@ import math
 import pytest
 import torch
 
-import dcad as dc
+import solidgrad as dc
 
 
 @pytest.mark.parametrize("depth,cut", [(5., False), (-5., False), (12., True)])

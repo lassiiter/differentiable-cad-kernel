@@ -5,7 +5,7 @@ import math
 import pytest
 import torch
 
-import dcad as dc
+import solidgrad as dc
 
 
 @pytest.mark.parametrize("offset,sign", [(.35, 1), (-3.4, -1), (3.49, 1)])

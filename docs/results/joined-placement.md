@@ -11,7 +11,7 @@ continues to refuse joined openings.
 ## Why a rigid transform needed a sampling change
 
 Starting at `e9cbc490`, the [previous gradient audit](joined-gradients.md)
-passed. The first [placement implementation](../../crates/vcad-kernel/src/joined_replay/placement.rs)
+passed. The first [placement implementation](../../crates/solidgrad/src/joined_replay/placement.rs)
 at `10313516` passed the transform and derivative checks. On stock
 with one or four rounded vertical edges, however, the outside
 fillets used a world-aligned angular grid. Rotating the part moved
@@ -31,7 +31,7 @@ To isolate the effect, vary the outside radius over 0.625,
 left quarter circle on both end caps against equal steps starting
 at the edge endpoint. The [original grid](joined-placement/arcs-before.json)
 matched 8 of 48 arcs within 2e−6 mm. At `cfe290cb` the
-[edge sampler](../../crates/vcad-kernel-tessellate/src/edge_samples.rs)
+[edge sampler](../../crates/solidgrad-tessellate/src/edge_samples.rs)
 subdivides the shared arc between its ends at the existing
 0.001 mm sag density. The rule requires the study feature, an
 outer edge on a planar cap with a single recognized joined hole
@@ -42,7 +42,7 @@ matched 48 of 48 arcs. Pose-zero layout matches rose from
 
 ## Motion and precision
 
-[Capture](../../crates/vcad-kernel/src/joined_replay.rs) recovers
+[Capture](../../crates/solidgrad/src/joined_replay.rs) recovers
 double positions from B-rep vertices and native surface samples
 by their welded display coordinates. Missing bindings or competing
 samples more than 1e−9 mm apart fail capture. The [two-tool map](joined-gradients.md)

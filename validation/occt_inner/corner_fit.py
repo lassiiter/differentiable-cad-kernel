@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -35,7 +35,7 @@ def observe(x):
 
 
 def model(x):
-    m = dcad.Model()
+    m = solidgrad.Model()
     w,d,h,r = [m.param(k,float(v)) for k,v in zip(PARAMS,x)]
     return m.compile(m.cube(w,d,h)-m.cylinder(r,h+4).translate(0,0,-2))
 
@@ -44,7 +44,7 @@ def slopes(x, n):
     p = model(x)
     t = torch.tensor(x, dtype=torch.float64, requires_grad=True)
     v, f, _ = p.forward(t, circle_segments=n, mesh_dtype=torch.float64)
-    volume = dcad.mass_properties(v,f)["volume"]
+    volume = solidgrad.mass_properties(v,f)["volume"]
     grad = torch.autograd.grad(volume,t)[0].numpy()
     w,d,h,r = x
     analytic = np.array([d*h,w*h,w*d-np.pi*r*r/4,-np.pi*r*h/2])

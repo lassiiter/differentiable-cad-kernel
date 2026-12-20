@@ -7,8 +7,8 @@ from pathlib import Path
 import subprocess
 from time import perf_counter
 
-import dcad as dc
-from dcad import _dcad
+import solidgrad as dc
+from solidgrad import _solidgrad
 from time_joined_replay import inputs
 from validate_joined_torch import capture, part, RES
 
@@ -58,7 +58,7 @@ def completion(row):
 
 def header():
     return dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                extension=sha256(Path(_dcad.__file__).read_bytes()).hexdigest(),
+                extension=sha256(Path(_solidgrad.__file__).read_bytes()).hexdigest(),
                 probe=sha256(Path(__file__).read_bytes()).hexdigest())
 
 
@@ -79,7 +79,7 @@ def baseline(row):
         try:
             q = capture(graph, graph.initial_theta().tolist(), row["segments"])
             result[name] = dict(seconds=perf_counter()-start, mesh=fingerprint(q))
-        except dc.DcadError as exc:
+        except dc.SolidGradError as exc:
             result[name] = dict(seconds=perf_counter()-start, error=repr(exc))
     return result
 

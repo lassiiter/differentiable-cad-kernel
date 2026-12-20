@@ -14,7 +14,7 @@ edition = "2021"
 name = "occt-fixtures"
 path = "../../../validation/occt_inner/fixtures.rs"
 [dependencies]
-vcad-kernel = { path = "../../../crates/vcad-kernel" }
+solidgrad = { path = "../../../crates/solidgrad" }
 '@ | Set-Content -Encoding ASCII "$dir/Cargo.toml"
 Copy-Item Cargo.lock "$dir/Cargo.lock"
 cargo run --offline --release --manifest-path "$dir/Cargo.toml" -- $out

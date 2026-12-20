@@ -6,7 +6,7 @@ import math
 import pytest
 import torch
 
-import dcad as dc
+import solidgrad as dc
 
 
 @pytest.mark.parametrize("tilt,sign", [(0., 1), (0., -1), (30., 1), (-30., -1)])
@@ -292,7 +292,7 @@ def test_blind_drill_rejects_through_or_unresolved_floor(tmp_path):
         with pytest.raises(dc.CadBuildError, match="blind_drill"):
             p.export_step(values, tmp_path/"bad.step")
         assert not (tmp_path/"bad.step").exists()
-        with pytest.raises(dc.DcadError):
+        with pytest.raises(dc.SolidGradError):
             handle.evaluate_frozen_f64_bytes(values)
 
 
@@ -400,7 +400,7 @@ def test_blind_drill_reference_persistence_and_legacy_input():
 
     compare(restored.capture(t, 48, 1), p.capture(t, circle_segments=48, height_segments=1))
     node["reference"] = [0.]
-    with pytest.raises(dc.DcadError, match="invalid reference"):
+    with pytest.raises(dc.SolidGradError, match="invalid reference"):
         program.from_json(json.dumps(spec))
 
     # Invalid initial tool height cannot provide anchors. It must not

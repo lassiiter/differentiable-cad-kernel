@@ -18,7 +18,7 @@ The minimum-norm solution gave zero even as the intersection
 slid. Reversing the winding in case 11 changes the order of
 the Boolean subdivisions. There is no such seam in that case.
 
-The [solver](../../crates/vcad-kernel-diff/src/seam.rs) now
+The [solver](../../crates/solidgrad-diff/src/seam.rs) now
 follows a reciprocal pair of half-edges across two distinct
 faces sharing one cap plane. It checks both endpoints against
 the cap and cutter planes, the outer point against its stock

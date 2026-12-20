@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 from scipy.spatial.transform import Rotation
@@ -42,7 +42,7 @@ def observe(x):
 
 
 def program(x):
-    m = dcad.Model()
+    m = solidgrad.Model()
     h,r,z,yaw,tx,ty = [m.param(k,v) for k,v in zip(NAMES,x)]
     s = m.cube(26.,20.,h)-m.cylinder(r,30.).translate(0.,0.,z)
     return m.compile(s.rotate(11.,23.,yaw).translate(tx,ty,4.))

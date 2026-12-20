@@ -17,7 +17,7 @@ normal values and derivative formulas stay the same.
 ## Why the same surface changed triangles
 
 A fan connects one boundary vertex to the other edges. On a
-standalone tool the [fan selection](../../crates/vcad-kernel-tessellate/src/lib.rs)
+standalone tool the [fan selection](../../crates/solidgrad-tessellate/src/lib.rs)
 scores each corner by its angle divided by the sum of its adjacent
 edge lengths plus 0.001. Four junctions are symmetric. On the
 [original traces](cap-indexing/before/trace.json.gz), the largest
@@ -31,7 +31,7 @@ the winding test. This keeps the comparison for sorting transitive.
 The regular area and coverage checks still apply. This rule can
 affect other planar fans with nearly tied scores.
 
-For an enclosed opening, the [ring triangulator](../../crates/vcad-kernel-tessellate/src/trim_ring.rs)
+For an enclosed opening, the [ring triangulator](../../crates/solidgrad-tessellate/src/trim_ring.rs)
 joins each stock side to a support vertex of the convex opening.
 At parallel edges a small rotation interchanges the two minimizers.
 For rims with at least 12 vertices, consider the earlier adjacent

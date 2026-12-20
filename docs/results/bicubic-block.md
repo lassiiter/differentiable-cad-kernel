@@ -37,14 +37,14 @@ cover both local reuse and a larger edit via fresh capture.
 
 ## Representation and reference
 
-The [Rust implementation](../../crates/dcad-core/src/program/bicubic.rs)
+The [Rust implementation](../../crates/solidgrad-core/src/program/bicubic.rs)
 uses the box topology and its five planar supports. It replaces the sixth
 support with a degree (3,3) B-spline clamped at 0 and 1. The regular XY
 control lattice gives x = Xu and y = Yv. Each boundary segment agrees
 with its straight topological edge. The surface remains a spline when
 all offsets vanish, so raising a flat roof needs no support change.
 
-The [seed path](../../crates/dcad-core/src/seed.rs) differentiates the
+The [seed path](../../crates/solidgrad-core/src/seed.rs) differentiates the
 scalar expressions, applies the same linear map to the rates of all 16
 poles and moves the positive side planes with X and Y. The native test
 checks all seven parameter velocities against Bernstein basis functions,
@@ -96,7 +96,7 @@ indices on side face 3 while the B-rep signature stayed the same.
 A score based on the angles and lengths of the neighboring edges could
 choose either of two equally good corners due to floating-point noise.
 
-At `9dc19818` the [planar triangulator](../../crates/vcad-kernel-tessellate/src/lib.rs)
+At `9dc19818` the [planar triangulator](../../crates/solidgrad-tessellate/src/lib.rs)
 chooses the first opposite corner in loop order on a quad with one
 subdivided straight edge. The existing winding, sliver and total area
 checks still apply. This choice also applies to other planar quads
@@ -159,7 +159,7 @@ height, common lift and half-width or radius.
 For d = 0, 2 and −4 mm, [six through cuts](bicubic-block/cuts.json)
 each reimported as one valid solid. At 48 segments the largest relative
 mesh volume and gradient errors were 1.12e-4 and 9.53e-4. The exact
-[cut builder](../../crates/vcad-kernel-booleans/src/roof.rs) uses
+[cut builder](../../crates/solidgrad-booleans/src/roof.rs) uses
 the convex hull to certify clearance and trims the patch. Adding the
 inner loop clears its full-grid flag.
 
@@ -204,7 +204,7 @@ The raw records include the first calls and the individual warm times.
 
 The 48-segment batch showed a 14.5% increase in median build and
 STEP time. A repeat yielded 0.1034 ms, still 11.1% above the inset
-baseline. [STEP export](../../crates/dcad-core/src/program.rs) builds
+baseline. [STEP export](../../crates/solidgrad-core/src/program.rs) builds
 the same B-rep independently of the requested mesh resolution. The
 new constructor locates the roof face and sets grid metadata. The
 STEP writer does not read that flag. Pooling the two identical STEP

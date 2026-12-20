@@ -51,7 +51,7 @@ error from the seeding mechanism in further testing.
 
 ## Failure isolation
 
-- The [general blend loft](../../crates/vcad-kernel-fillet/src/blend_loft.rs)
+- The [general blend loft](../../crates/solidgrad-fillet/src/blend_loft.rs)
   samples 32 profile intervals and 24 axial intervals. Two
   triangles per cell explain the observed face count exactly.
   A straight constant chamfer between planes needs one plane.
@@ -64,7 +64,7 @@ error from the seeding mechanism in further testing.
   identify the failing validation predicate.
 - For all twelve edges at 3.9 mm even the nominal build fails.
   OCCT retains 363.768 of 960 mm³. The current
-  [blend validator](../../crates/vcad-kernel/src/lib.rs)
+  [blend validator](../../crates/solidgrad/src/lib.rs)
   requires at least half the input volume. Even a geometrically
   correct result would fail that condition. This observation
   alone cannot certify dcad's rejected result. Check the
@@ -185,7 +185,7 @@ independent OCCT rebuilds via CadQuery 2.8.0 and analytic predictions.
 Worst reimport vertex error was 1.30e-14 mm, centroid error below
 1.10e-14 mm and relative volume error below 4.45e-16. All
 [25 invalid inputs](box-blends/limits.json) now fail both capture
-and export, up from 18. The [new constructor](../../crates/vcad-kernel-fillet/src/box_chamfer.rs)
+and export, up from 18. The [new constructor](../../crates/solidgrad-fillet/src/box_chamfer.rs)
 checks a rectangular solid and the full selected set before constructing
 any faces. It deducts the setback once per cut endpoint from each
 transverse edge. Both sides of a cut share stations identified by
@@ -197,7 +197,7 @@ chamfers are a separate operation.
 
 With the geometric repair alone (`99f23480`), all 90 development
 gradients were accurate but required 810 local probes. The
-[plane derivative](../../crates/dcad-core/src/seed/chamfer.rs)
+[plane derivative](../../crates/solidgrad-core/src/seed/chamfer.rs)
 uses both supporting walls of each bevel. For outward normals a
 and b and wall origins A and B, the plane satisfies
 `a·(P−A) + b·(P−B) + d = 0`. Its normal speed is the sum of the
@@ -379,7 +379,7 @@ polyhedral chamfer coverage.
 
 ### Why the two guards failed
 
-The [Rust inspection](../../crates/vcad-kernel/examples/inspect_box_chamfers.rs)
+The [Rust inspection](../../crates/solidgrad/examples/inspect_box_chamfers.rs)
 calls the planar constructor directly to observe its result before
 the high-level volume guard. In the [original run](box-blends/all-raw-before.json)
 the four large valid cuts passed every raw shape check. Each had
@@ -393,12 +393,12 @@ A collapse can still have a plausible mesh volume. Case 28 had
 16 vertices and invalid face loops. Case 29 had only 32 paired
 edges and 16 inconsistent mesh edges. Their predicted fractions
 were both above 51%, and the world-axis size bound missed both
-after rotation. The [revised construction](../../crates/vcad-kernel-fillet/src/box_chamfer.rs)
+after rotation. The [revised construction](../../crates/solidgrad-fillet/src/box_chamfer.rs)
 checks all twelve local lengths against twice the setback, with
 a roundoff margin based on endpoint scale. It retains the existing
 trimming code. It checks the B-rep counts, twins, turns, plane
 incidence and convex support. For these verified boxes only,
-[Solid::chamfer](../../crates/vcad-kernel/src/lib.rs) requires one
+[Solid::chamfer](../../crates/solidgrad/src/lib.rs) requires one
 manifold shell, no duplicate triangles and positive signed mesh
 volume within 1e-5 relative of the analytic value. This internal f32
 defect check is separate from the stricter STEP and f64 tests.
@@ -414,7 +414,7 @@ mutually perpendicular original walls. If nᵢ and Oᵢ are their
 outward normals and origins, the equation at position P is
 `Σ nᵢ·(P−Oᵢ) + (m−1)d = 0`. Differentiate this equation to obtain
 the normal speed. The normal rate is the sum of the supporting
-normal rates divided by √m. The [native path](../../crates/dcad-core/src/seed/chamfer.rs)
+normal rates divided by √m. The [native path](../../crates/solidgrad-core/src/seed/chamfer.rs)
 requires a rigidly placed cube primitive. It recovers the wall
 sets from the output normals and checks their offsets, uniqueness
 and counts. Unrecognized histories retain the local probe path.
@@ -518,7 +518,7 @@ Rust tests with four ignored and 298 Python tests with five
 CUDA and nvdiffrast skips.
 
 Use the CPU setup and scripts from the checkpoint, including the
-[raw Rust inspector](../../crates/vcad-kernel/examples/inspect_box_chamfers.rs).
+[raw Rust inspector](../../crates/solidgrad/examples/inspect_box_chamfers.rs).
 For the earlier build use the source at `209c2a26`. Its native
 code is identical to `3d7244bb`. The [suite metadata](box-blends/all-suites.json)
 records the binaries used here. Load a fresh interpreter after

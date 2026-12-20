@@ -3,7 +3,7 @@ import json
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 
 from axial_scale import geometry, gradients, OUT
@@ -44,7 +44,7 @@ def run(version):
     x = np.array([8.5, 16., -37., 4., 28., 1.15, .7])
     for kind in profiles(*x[:2]):
         for reverse in (False, True):
-            m = dcad.Model()
+            m = solidgrad.Model()
             p = build(kind, reverse, [m.param(k, v) for k, v in zip(NAMES, x)], m)
             ref = lambda z: build(kind, reverse, z)
             shape = ref(x)

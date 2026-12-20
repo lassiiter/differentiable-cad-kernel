@@ -3,13 +3,13 @@
 import pytest
 import torch
 
-import dcad
+import solidgrad
 
 
 @pytest.mark.parametrize("count", [1, 2, 5])
 @pytest.mark.parametrize("reverse", [False, True])
 def test_notched_extrusion_preserves_collinear_hole_stations(count, reverse):
-    m = dcad.Model()
+    m = solidgrad.Model()
     r = m.param("radius", .8)
     w = 6.*count
     outline = [(0., 0.), (w, 0.), (w, 5.), (6. if count > 1 else 4., 5.),

@@ -26,7 +26,7 @@ edits were unavailable because eight captures failed. Another
 threshold. The largest position error was 1.10e−7 mm and the
 worst derivative discrepancy was 0.02163, rounded up.
 
-- **Surviving faces.** In `c983978d` the [classification after a cut](../../crates/vcad-kernel-booleans/src/rounded_bore.rs)
+- **Surviving faces.** In `c983978d` the [classification after a cut](../../crates/solidgrad-booleans/src/rounded_bore.rs)
   checks unchanged stock support frames, outer rings and all
   previous tool frames. Each independent inner cylinder must
   account for one loop on each of two common, opposite planes.
@@ -37,7 +37,7 @@ worst derivative discrepancy was 0.02163, rounded up.
   large-radius tests passed, while all four layout tests still
   failed. This classification does not certify an arbitrary
   pattern of cuts.
-- **Moving caps.** In `a8d9583f` the [two-loop triangulator](../../crates/vcad-kernel-tessellate/src/convex_ring.rs)
+- **Moving caps.** In `a8d9583f` the [two-loop triangulator](../../crates/solidgrad-tessellate/src/convex_ring.rs)
   finds the two external supporting lines between convex holes.
   Starting along the line between mean points, it updates both
   support vertices until their connecting direction selects the
@@ -54,7 +54,7 @@ worst derivative discrepancy was 0.02163, rounded up.
 - **Clearance.** A full sphere may intersect the drill while its
   trimmed corner is clear. The first version tested only the
   corner octant. After the boundary experiment below, `d06b3e95`
-  requires [clearance from all four sides](../../crates/vcad-kernel-booleans/src/bbox.rs)
+  requires [clearance from all four sides](../../crates/solidgrad-booleans/src/bbox.rs)
   before skipping an uncertified pair in exact mode. Two planes
   must be normal to the drill and four parallel. The center of
   the corner sphere defines the inside of each support plane.

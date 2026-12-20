@@ -3,7 +3,7 @@
 import pytest
 import torch
 
-import dcad as dc
+import solidgrad as dc
 
 
 @pytest.mark.parametrize("distance", [0., .24, .26, 1., 2.24])

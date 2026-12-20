@@ -52,9 +52,9 @@ The [previous Boolean recognizer](mixed-openings.md#construction-and-failed-tria
 already checked the cylinder and both rims before accepting a square
 as the second cut. It explicitly declined another circular tool.
 
-The [Boolean path](../../crates/vcad-kernel-booleans/src/roof.rs)
+The [Boolean path](../../crates/solidgrad-booleans/src/roof.rs)
 now applies the same separation proof to the bounding intervals of
-both cylinders. The [bore construction](../../crates/vcad-kernel-booleans/src/roof/bore.rs)
+both cylinders. The [bore construction](../../crates/solidgrad-booleans/src/roof/bore.rs)
 verifies the original support radius, axis and cap incidence. The
 new cylinder is parallel to that axis. Strict separation of their
 projected intervals proves that adding its wall cannot cross the old
@@ -63,21 +63,21 @@ trim. Each bore retains four rational spline traces on the roof and
 STEP intersection curves come from composing the original polynomial
 patch with rational quarter circles.
 
-The [seeding code](../../crates/dcad-core/src/seed/roof.rs) follows the
+The [seeding code](../../crates/solidgrad-core/src/seed/roof.rs) follows the
 twin of a trim edge to identify each cylinder. It verifies that the
 first six stock surfaces and the first wall survive, then adds the
 new cylinder's motion. Both walls retain the angular motion of the
 stock frame. Axial spin of an individual drill leaves its stations
-unchanged. The [Rust tests](../../crates/dcad-core/src/program/bicubic.rs)
+unchanged. The [Rust tests](../../crates/solidgrad-core/src/program/bicubic.rs)
 check first-rim identities, a single twin pair for each periodic seam,
 native derivatives and mesh agreement. The [Python tests](../../tests/test_bicubic_cuts.py)
 cover both orders, horizontal and vertical pairs, motion on rotated
 stock, contact and overlap.
 
 A single circular cut uses the radial grid. The
-[mesh dispatcher](../../crates/vcad-kernel-tessellate/src/lib.rs)
+[mesh dispatcher](../../crates/solidgrad-tessellate/src/lib.rs)
 now distinguishes a second bore using the loop count. The pair uses
-the [shared grid](../../crates/vcad-kernel-tessellate/src/opening.rs)
+the [shared grid](../../crates/solidgrad-tessellate/src/opening.rs)
 with one window for each opening. Each angular quadrant connects to
 its window corner and retains every shared station. The bottom face
 uses the separating axis with the largest projected gap. Opposite

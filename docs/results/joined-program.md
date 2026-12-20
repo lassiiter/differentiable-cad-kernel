@@ -1,8 +1,8 @@
 # Joined through-bores in dcad programs
 
 Round 55 connects the [owned analytic capture](joined-capture.md)
-to validated dcad programs. The [adapter](../../crates/dcad-core/src/joined.rs)
-and [worker](../../crates/dcad-core/examples/joined_program.rs)
+to validated dcad programs. The [adapter](../../crates/solidgrad-core/src/joined.rs)
+and [worker](../../crates/solidgrad-core/examples/joined_program.rs)
 are behind `dcad-core/joined-bore-study` at `9b5056f1`.
 The baseline is `cae94a07`. The [acceptance criteria](../kernel-targets.md#binding-joined-openings-to-the-dcad-program)
 cover the Rust side of the solver boundary. PyTorch, solver
@@ -12,7 +12,7 @@ integration and ordinary public admission remain open.
 
 The [fixtures](../../scripts/probe_double_drilled_rounds.py)
 compile to a cube, an optional blend, two successive differences,
-two rotations and a translation. The [recognizer](../../crates/dcad-core/src/joined/graph.rs)
+two rotations and a translation. The [recognizer](../../crates/solidgrad-core/src/joined/graph.rs)
 starts at the validated output node and follows the referenced
 operands. It ignores parameter names, unused nodes and the
 order in which independent nodes were created. It preserves
@@ -35,7 +35,7 @@ the same four edges as the typed 0.01° query on a box. For
 proximity, require X and Y to be literal zero and the evaluated
 Z point to stay more than 1e−7 mm from both ends inside the
 origin vertical. Only this edge then has zero segment distance
-under [dcad's selector](../../crates/dcad-core/src/program.rs).
+under [dcad's selector](../../crates/solidgrad-core/src/program.rs).
 Recheck after every trial. This excludes other valid selections
 and deliberately rejects ties at a corner. The kernel still
 requires two transverse intersecting drills strictly inside
@@ -47,7 +47,7 @@ The serialized plain program has 11 parameters. Rounded ones
 have 12. The world shift is constant in these fixtures.
 The adapter evaluates the author expressions for 15 physical
 slots including the optional fillet radius and translation.
-For each slot it calls [expression duals](../../crates/dcad-core/src/expr.rs)
+For each slot it calls [expression duals](../../crates/solidgrad-core/src/expr.rs)
 only for referenced parameters and retains those coefficients.
 A forward direction multiplies by this sparse Jacobian. A
 reverse pass contracts the native geometry once and applies
@@ -64,8 +64,8 @@ new parameters. Reuse checks the original dcad program
 allocation and every parameter bit before delegating to the
 kernel's own input, settings, signature and retention checks.
 
-The [unit tests](../../crates/dcad-core/src/joined/tests.rs)
-mutate a [serialized example](../../crates/dcad-core/src/joined/one.json).
+The [unit tests](../../crates/solidgrad-core/src/joined/tests.rs)
+mutate a [serialized example](../../crates/solidgrad-core/src/joined/one.json).
 One variation shares a parameter across a squared rotation,
 a second rotation and a sine translation, reorders a tool
 radius, makes one center coordinate constant and leaves a

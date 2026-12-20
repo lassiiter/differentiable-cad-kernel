@@ -12,7 +12,7 @@ import tempfile
 
 import torch
 
-import dcad._dcad
+import solidgrad._solidgrad
 from probe_square_separation import probe
 from validate_mixed_openings import run
 from validate_opening_replay import measure, replay, valid
@@ -62,7 +62,7 @@ def crossing(row):
 
 def controls(output, transitions):
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=[])
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(), rows=[])
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         for sign, reverse in itertools.product((1, -1), (False, True)):
             def stock(features):

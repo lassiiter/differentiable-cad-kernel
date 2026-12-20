@@ -4,7 +4,7 @@ import json
 
 import numpy as np
 import torch
-from dcad.sim import mass_properties
+from solidgrad.sim import mass_properties
 
 from bench import Driver, cases, program, scaled
 

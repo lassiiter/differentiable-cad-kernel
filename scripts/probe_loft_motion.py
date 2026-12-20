@@ -8,8 +8,8 @@ import subprocess
 
 import torch
 
-import dcad as dc
-import dcad._dcad
+import solidgrad as dc
+import solidgrad._solidgrad
 
 
 def program(r, k):
@@ -36,7 +36,7 @@ def run(r, k, step):
         err = (grad - theta.new_tensor(row["expected_grad"])).abs().max().item()
         row.update(gradient=grad.tolist(), absolute_error=err,
                    outcome="pass" if err < 1e-6 else "inaccurate")
-    except dc.DcadError as exc:
+    except dc.SolidGradError as exc:
         row.update(outcome=type(exc).__name__, error=str(exc))
     return row
 
@@ -49,7 +49,7 @@ def main():
             for k in (0., 1e-7, 1e-6, 1e-5, 1e-4, .01, .1, .5)
             for step in (1e-4, 1e-6, 1e-8)]
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=rows)
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(), rows=rows)
     args.output.write_text(json.dumps(report, indent=2, allow_nan=False)+"\n")
     for r in (2., -2.):
         for k in sorted({row["k"] for row in rows}):

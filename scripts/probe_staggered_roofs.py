@@ -8,7 +8,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-import dcad._dcad
+import solidgrad._solidgrad
 from validate_base_anchors import placement
 from validate_narrow_web import static
 from validate_three_bores import model
@@ -46,7 +46,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     seed = CONFIRMATION if args.confirmation else SEED if args.reserved else None
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   binary_hash=None if args.captures else hashlib.sha256(args.binary.read_bytes()).hexdigest(), rows=[])
     if seed is not None:
         report["seed"] = seed

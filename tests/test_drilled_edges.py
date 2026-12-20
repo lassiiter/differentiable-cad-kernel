@@ -4,7 +4,7 @@ import math
 import pytest
 import torch
 
-import dcad as dc
+import solidgrad as dc
 
 
 def plate(method, *, rounded=False, pick=False):
@@ -43,7 +43,7 @@ def test_exterior_guards(method, tmp_path):
     front = p.capture([*dims, 0.])
     back = p.capture([*dims, 15.])
     assert front.signature != back.signature
-    with pytest.raises(dc.DcadError):
+    with pytest.raises(dc.SolidGradError):
         front.evaluate_frozen_f64_bytes([*dims, 15.])
     for y in (2.4, 2.5, 2.500000005):
         values = [20., 10., y, 2., .5, 0.]

@@ -3,12 +3,12 @@
 import pytest
 import torch
 
-import dcad as dc
-from dcad import _dcad
+import solidgrad as dc
+from solidgrad import _solidgrad
 
 
-if not hasattr(_dcad, "capture_joined"):
-    pytest.skip("requires dcad-py/joined-bore-study", allow_module_level=True)
+if not hasattr(_solidgrad, "capture_joined"):
+    pytest.skip("requires solidgrad-py/joined-bore-study", allow_module_level=True)
 
 
 def setup():
@@ -20,7 +20,7 @@ def setup():
         solid = solid.difference(m.cylinder(1., h+2., segments=48).translate(x, 5., -1.))
     p = m.compile(solid.rotate(0., 0., 0.).rotate(0., 0., 0.).translate(0., 0., 0.))
     t = p.initial_theta()
-    return p, t, _dcad.capture_joined(p.rust_program, t.tolist())
+    return p, t, _solidgrad.capture_joined(p.rust_program, t.tolist())
 
 
 def validate(result, p):
@@ -122,7 +122,7 @@ def test_last_and_best_can_differ():
 def test_no_fallback_on_stale_capture_or_nonfinite_loss():
     p, t, q = setup()
     opt = dc.TrustRegionAdam(p, height_segments=1)
-    with pytest.raises(dc.DcadError):
+    with pytest.raises(dc.SolidGradError):
         opt.optimize(t+.001, lambda v, f, meta: v.sum(), initial_capture=q)
     with pytest.raises(FloatingPointError):
         opt.optimize(t, lambda v, f, meta: v.sum()*float("inf"), initial_capture=q)

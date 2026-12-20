@@ -15,11 +15,11 @@ regression data.
 
 The planar fan heuristic ranked corners by angle and adjacent
 chord lengths. On a circle, mathematically equivalent corners
-changed rank under roundoff. A [tube panel](../../crates/vcad-kernel-sweep/src/helical_tube.rs)
+changed rank under roundoff. A [tube panel](../../crates/solidgrad-sweep/src/helical_tube.rs)
 now carries its identity through sewing. Adding an inner loop
 clears the intact panel flag. If a planar cap has no holes
 and all of its edges are cross sections of intact panels, the
-[tessellator](../../crates/vcad-kernel-tessellate/src/lib.rs)
+[tessellator](../../crates/solidgrad-tessellate/src/lib.rs)
 starts the fan at the first loop station. The existing winding
 and coverage checks still apply. Rust code constructing a
 `Face` literal directly must supply the new `helical_panel`
@@ -148,7 +148,7 @@ For example, the 1 mm chamfer removes 10 mm³ instead of
 7.33038 mm³. Its mesh reports −20 mm² for the size slope
 instead of −15.708 mm². Each plain finish has 1,542 planes
 and one cylinder. The intended chamfer adds a cone and the
-intended fillet adds a torus. The [near selector](../../crates/dcad-core/src/program.rs)
+intended fillet adds a torus. The [near selector](../../crates/solidgrad-core/src/program.rs)
 resolves a planar edge whenever it finds one before considering
 curved rims. This is a safety issue for the next milestone.
 

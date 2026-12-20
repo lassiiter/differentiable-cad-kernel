@@ -9,7 +9,7 @@ import subprocess
 
 import torch
 
-import dcad._dcad
+import solidgrad._solidgrad
 from validate_diagonal_bores import pair
 from validate_opening_replay import measure, replay, valid
 from validate_paired_squares import model
@@ -41,7 +41,7 @@ def inspect(row):
 
 def run(output, kernel_revision=None):
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=[])
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(), rows=[])
     if kernel_revision:
         report["kernel_revision"] = kernel_revision
     sizes = (("control", .6), ("rounding", 38.5/64), ("grid", .5))

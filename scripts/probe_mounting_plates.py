@@ -9,7 +9,7 @@ import tempfile
 import cadquery as cq
 import torch
 
-import dcad as dc
+import solidgrad as dc
 from probe_bore_rims import describe, header, measure, volume
 
 
@@ -59,7 +59,7 @@ def run(row, path):
     try:
         p.export_step(t, path)
         row["direct"] = describe(cq.importers.importStep(str(path)).val(), expected)
-    except dc.DcadError as exc:
+    except dc.SolidGradError as exc:
         row["direct_error"] = str(exc)
     try:
         v, f, n, a, _, meta = p.forward_with_normals(t, circle_segments=48, mesh_dtype=t.dtype, retain_handle=True)
@@ -71,7 +71,7 @@ def run(row, path):
         mass = p.plate_moments(t, pre_captured=h, circle_segments=48)
         row["mass"] = mass.tolist()
         row["grad"] = torch.autograd.grad(mass[0], t)[0].tolist()
-    except dc.DcadError as exc:
+    except dc.SolidGradError as exc:
         row["error"] = str(exc)
 
 

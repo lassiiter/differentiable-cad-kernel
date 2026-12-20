@@ -1,4 +1,4 @@
-// Sample a true conical face, at the same 63 interior angular stations as dcad.
+// Sample a true conical face, at the same 63 interior angular stations as SolidGrad.
 #include <BRepAdaptor_Surface.hxx>
 #include <BRepCheck_Analyzer.hxx>
 #include <BRepPrimAPI_MakeCone.hxx>

@@ -2,9 +2,9 @@
 #[allow(dead_code)]
 mod roof_bore;
 use roof_bore::{build, seed};
-use vcad_kernel::vcad_kernel_math::Vec3;
-use vcad_kernel::vcad_kernel_tessellate::{frozen::capture_plan, TessellationParams};
-use vcad_kernel_diff::{
+use solidgrad::solidgrad_math::Vec3;
+use solidgrad::solidgrad_tessellate::{frozen::capture_plan, TessellationParams};
+use solidgrad_diff::{
     evaluate_corner_normals, evaluate_corner_normals_with_sensitivity,
     evaluate_with_normals_pullback, evaluate_with_second_derivative, evaluate_with_sensitivity,
     ParamSeeding, SecondOrderSeeding,

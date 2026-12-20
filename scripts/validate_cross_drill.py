@@ -13,7 +13,7 @@ from time import perf_counter
 import cadquery as cq
 import numpy as np
 
-import dcad as dc
+import solidgrad as dc
 from probe_cross_drill import exact, header, measure, model
 
 
@@ -124,7 +124,7 @@ def run(path, y, direction, spin, r, azimuth=0.):
                 data = cap.export_step_bytes()
             rec["ms"] = (perf_counter()-start)*1000
             rec.update(imported(data, path, volume, y, r, azimuth))
-        except dc.DcadError as exc:
+        except dc.SolidGradError as exc:
             rec.update(refusal=str(exc))
         except Exception as exc:
             rec.update(error=repr(exc))

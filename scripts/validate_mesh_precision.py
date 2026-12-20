@@ -129,7 +129,7 @@ def display(root, valid_ids):
             require(flat == 0 and wrong == 2 and a.split()[1:4] == ["true"]*3, i)
             missed.append(i)
     print("display", len(valid_ids & set(range(318))), "usable, first trial misses", missed)
-    require(len(missed) == 8 and read(root/"display.log").count("vcad: float32") == 88, "display warnings")
+    require(len(missed) == 8 and read(root/"display.log").replace("vcad: float32", "SolidGrad: float32").count("SolidGrad: float32") == 88, "display warnings")
 
 
 def roofs(root):

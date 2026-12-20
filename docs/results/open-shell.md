@@ -35,8 +35,8 @@ cases. Checking only the topology signature misses this failure.
 
 ## Design and limits
 
-* The [Python API](../../python/dcad/cad.py) accepts a normal alone.
-  [Resolution](../../crates/vcad-kernel/src/lib.rs) previously required
+* The [Python API](../../python/solidgrad/cad.py) accepts a normal alone.
+  [Resolution](../../crates/solidgrad/src/lib.rs) previously required
   a name or point. It now compares finite nonzero directions, normalized
   after scaling, against oriented planar B-rep faces. One face must match
   within 1e-8 Euclidean unit-vector distance. This avoids tessellation,
@@ -48,7 +48,7 @@ cases. Checking only the topology signature misses this failure.
 * The projected inner loop can have two equally extreme corners.
   [earcutr 0.4.3](https://docs.rs/earcutr/0.4.3/src/earcutr/lib.rs.html)
   bridges holes using a leftmost vertex. Ties can change after rotation
-  and projection. We extended the existing [support construction](../../crates/vcad-kernel-tessellate/src/trim_ring.rs)
+  and projection. We extended the existing [support construction](../../crates/solidgrad-tessellate/src/trim_ring.rs)
   to a convex four-sided frame with four matching supports. For each outer
   side the two inner endpoints must be tied within 1e-13 times the squared
   longest outer edge in projected determinant units. Pick the first endpoint
@@ -56,7 +56,7 @@ cases. Checking only the topology signature misses this failure.
   must be strictly nested and consistently oriented, and the fan must
   contain eight positive triangles. Other four-sided holes keep the general
   fallback. No snapping, added vertices or cached previous mesh is needed.
-* [Rust](../../crates/vcad-kernel/tests/shell_open_faces.rs) and
+* [Rust](../../crates/solidgrad/tests/shell_open_faces.rs) and
   [Python tests](../../tests/test_shell_selectors.py) cover ambiguity,
   curved walls, extreme scales of the direction, stale names, dynamic
   expressions, and the rotated index regression. These checks concern

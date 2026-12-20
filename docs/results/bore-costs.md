@@ -38,7 +38,7 @@ as seeds 516293 and 934817.
 
 ## What changes the choice of diagonal
 
-The [strip solver](../../crates/vcad-kernel-tessellate/src/opening.rs)
+The [strip solver](../../crates/solidgrad-tessellate/src/opening.rs)
 walks two facing arcs one station at a time. The path may start and
 end at different pairs of stations if the adjacent corner fans are
 visible. The previous objective summed squared edge lengths using
@@ -301,8 +301,8 @@ from a full bicubic block.
 
 The third disjoint through cut under a bicubic roof returned an
 uncertified intersection on build and export. The current
-[block recognition](../../crates/vcad-kernel-booleans/src/roof.rs)
-recognizes at most one prior opening and the [mesh grid](../../crates/vcad-kernel-tessellate/src/opening.rs)
+[block recognition](../../crates/solidgrad-booleans/src/roof.rs)
+recognizes at most one prior opening and the [mesh grid](../../crates/solidgrad-tessellate/src/opening.rs)
 supports at most two. The other two refusals occurred at the first
 open shell operation, before either a mesh or the optional drill.
 
@@ -319,13 +319,13 @@ base, using the same mesh and STEP checks.
 | Point and normal | 2/2 | Same result |
 | `n0:top` | 2/2 | Uses the scoped name assigned during program evaluation |
 
-The [Rust resolver](../../crates/vcad-kernel/src/lib.rs) expects a
-point if a unique name is unavailable. The [DAG](../../crates/dcad-core/src/program.rs)
+The [Rust resolver](../../crates/solidgrad/src/lib.rs) expects a
+point if a unique name is unavailable. The [DAG](../../crates/solidgrad-core/src/program.rs)
 uses node scopes to avoid collisions between primitives.
 Keep that distinction. A single normal can select a unique flat
 support on a box, but a stepped block can have several faces with
 the same normal. A selector must detect that ambiguity. In addition,
-[seed propagation](../../crates/dcad-core/src/seed.rs) uses local
+[seed propagation](../../crates/solidgrad-core/src/seed.rs) uses local
 probes for shells. Measure this directly before claiming analytical
 shell motion.
 

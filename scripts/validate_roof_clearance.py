@@ -10,7 +10,7 @@ import random
 import subprocess
 import tempfile
 
-import dcad._dcad
+import solidgrad._solidgrad
 from probe_roof_clearance import inspect_mesh
 from validate_roof_cuts import check
 
@@ -63,7 +63,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     seed = CONFIRMATION if args.confirmation else SEED if args.reserved else None
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   occt=importlib.metadata.version("cadquery-ocp"),
                   seed=seed, rows=[])
     with tempfile.TemporaryDirectory(dir=args.output.parent) as tmp:

@@ -13,8 +13,8 @@ import tempfile
 
 import torch
 
-import dcad as dc
-import dcad._dcad
+import solidgrad as dc
+import solidgrad._solidgrad
 from validate_opening_replay import measure, replay, valid
 from validate_paired_squares import check_openings
 from validate_roof_cuts import moments
@@ -129,7 +129,7 @@ if __name__ == "__main__":
     parser.add_argument("--order", type=int, choices=range(6))
     args = parser.parse_args()
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   occt=importlib.metadata.version("cadquery-ocp"), mode=args.mode,
                   seed=SEED if args.mode == "reserved" else None, rows=[])
     with tempfile.TemporaryDirectory(dir=args.output.parent) as tmp:

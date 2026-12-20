@@ -15,11 +15,11 @@ the [plate study](helix-layout.md#finishing-a-bore-after-drilling).
 
 ## Selection
 
-The [program](../../crates/dcad-core/src/program.rs) used to
+The [program](../../crates/solidgrad-core/src/program.rs) used to
 convert a near point into a planar endpoint pair whenever a
 straight edge existed. The lower-level Rust query independently
 ranked planar edges by endpoint distance. Both now use the
-[same calculation](../../crates/vcad-kernel-fillet/src/near.rs)
+[same calculation](../../crates/solidgrad-fillet/src/near.rs)
 before building a planar blend. Project onto the bounded segment
 for straight edges. For plane–cylinder sections perpendicular to
 the axis, project onto the circle and use the nearest endpoint
@@ -39,7 +39,7 @@ need explicit trim information. Ties between planar edges
 retain deterministic ordering. Avoid picking at corners.
 No new derivative rule is needed for a refused operation.
 
-The [Rust regressions](../../crates/vcad-kernel/tests/bore_rims.rs)
+The [Rust regressions](../../crates/solidgrad/tests/bore_rims.rs)
 test four rays at both caps on both plates, including points
 between rim samples. Of 48 picks, 16 on the planar side select
 the intended straight edge and 32 on the bore side or tied

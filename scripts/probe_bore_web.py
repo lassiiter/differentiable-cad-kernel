@@ -11,8 +11,8 @@ import tempfile
 
 import cadquery as cq
 import torch
-import dcad._dcad
-from dcad import CadBuildError
+import solidgrad._solidgrad
+from solidgrad import CadBuildError
 from probe_double_drilled_rounds import mass, part
 from validate_blend_contact import steps
 from validate_bore_arrays import motion
@@ -25,7 +25,7 @@ GAPS = (.5, .1, .01, .001, .0001, .00001, 0., -.00001, -.0001, -.001, -.01, -.1,
 
 
 def plain(x):
-    m = dcad.Model()
+    m = solidgrad.Model()
     stock = m.cube(*x[:3])
     for u in (x[5], m.param("u", x[10])):
         stock = stock.difference(m.cylinder(1., 10., segments=48).translate(u, 5., -1.))
@@ -60,7 +60,7 @@ def screen(scope, gap, path):
         try:
             build()
             row["calls"][name] = dict(accepted=True)
-        except (CadBuildError, dcad._dcad.DcadError) as exc:
+        except (CadBuildError, solidgrad._solidgrad.SolidGradError) as exc:
             row["calls"][name] = dict(accepted=False, reason=str(exc)[:400])
     if row["calls"]["step"]["accepted"]:
         try:
@@ -92,7 +92,7 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     data = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=[])
+                sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(), rows=[])
     with tempfile.TemporaryDirectory() as folder:
         for i, (scope, gap) in enumerate(cases()):
             row = screen(scope, gap, Path(folder)/f"{i}.step")

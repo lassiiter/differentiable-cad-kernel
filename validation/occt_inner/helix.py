@@ -3,7 +3,7 @@
 import json
 import math
 
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -22,7 +22,7 @@ def analytic(x):
 
 
 def program(x, profile, path):
-    m = dcad.Model()
+    m = solidgrad.Model()
     params = [m.param(f"x{i}", v) for i, v in enumerate(x)]
     return m.compile(m.sweep_helix(*params, profile_segments=profile, path_segments=path))
 
@@ -50,7 +50,7 @@ def main():
             err = abs(jac-truth["dvolume"])
             ratio = err/(LIMITS["occt"]["atol"]*10000 + LIMITS["occt"]["rtol"]*np.abs(truth["dvolume"]))
             row.update(dvolume=jac, ratio=ratio, derivative_ok=bool((ratio <= 1).all()))
-        except dcad.DcadError as e:
+        except solidgrad.SolidGradError as e:
             row.update(exception=str(e), derivative_ok=False)
         print(profile, path, row["mesh"]["error"]["volume_rel"], row["mesh"]["bad_directed_edges"],
               row.get("ratio", row.get("exception")), flush=True)

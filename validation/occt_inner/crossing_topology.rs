@@ -1,8 +1,8 @@
 //! Count out-of-surface vertices and open topology after crossing a sector rim.
-use vcad_kernel::vcad_kernel_geom::CylinderSurface;
-use vcad_kernel::vcad_kernel_math::{Point3, Vec3};
-use vcad_kernel::vcad_kernel_sketch::SketchProfile;
-use vcad_kernel::Solid;
+use solidgrad::solidgrad_geom::CylinderSurface;
+use solidgrad::solidgrad_math::{Point3, Vec3};
+use solidgrad::solidgrad_sketch::SketchProfile;
+use solidgrad::Solid;
 fn main() {
     for (i, rad) in [11.7, 7.3, 9.5].into_iter().enumerate() {
         for z in [-1., 5.] {

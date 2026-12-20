@@ -20,7 +20,7 @@ In the [13-angle sweep](cross-diagonals/tilt.json.gz), both
 exports succeeded on only three inputs. Four more produced a
 closed mesh with points outside the 1e−8 mm support tolerance.
 
-The [shared frame](../../crates/vcad-kernel-geom/src/transverse.rs)
+The [shared frame](../../crates/solidgrad-geom/src/transverse.rs)
 uses both axes. For stock axis Z and tool axis D, set μ = Z·D,
 s = |Z×D|, Y = (Z×D)/s, X = Y×Z, and E = D×Y. Let O be the
 point on the stock axis closest to the drill axis, and O + dY
@@ -38,9 +38,9 @@ p = O + x X + y Y + z Z
 For both roots the stock radius follows from x² + y² = R².
 The tool sees transverse coordinates y − d and sz − μx.
 The two signs are distinct under strict lateral clearance.
-The [intersection sampler](../../crates/vcad-kernel-booleans/src/ssi.rs)
+The [intersection sampler](../../crates/solidgrad-booleans/src/ssi.rs)
 retains both lateral extrema, both branches and the actual
-tool seam. The [STEP writer](../../crates/vcad-kernel-step/src/reconstruct/transverse.rs)
+tool seam. The [STEP writer](../../crates/solidgrad-step/src/reconstruct/transverse.rs)
 uses the same analytic branch and its first two angular
 derivatives for the quintic spans. The existing Bernstein
 coefficient test still bounds radial error against both
@@ -49,7 +49,7 @@ branches between samples.
 
 ### Finite tools
 
-The [Boolean dispatch](../../crates/vcad-kernel-booleans/src/pipeline/transverse.rs)
+The [Boolean dispatch](../../crates/solidgrad-booleans/src/pipeline/transverse.rs)
 requires subtraction of simple cylinders with perpendicular
 planar caps and no additional loops for the new full-ring path.
 For points inside both infinite solids, |x| ≤ R and |w| ≤ r
@@ -60,7 +60,7 @@ their axial ranges. These conservative bounds can exclude some
 valid cuts. Exclusion leaves the operation to the existing
 dispatch. A missing intersection is never a separation proof.
 
-The [pipeline](../../crates/vcad-kernel-booleans/src/pipeline.rs)
+The [pipeline](../../crates/solidgrad-booleans/src/pipeline.rs)
 requires both rings after filtering a certified crossing.
 The material tag also requires reciprocal half-edges and
 exactly the sampled trim vertex set on the sewn wall. Tests
@@ -86,18 +86,18 @@ A = (D − μ Z)/(1 − μ²)
 
 This follows by differentiating E and taking its component
 along D×E. A common rotation gives D·Ω. At μ = 0 the stock
-supplies the whole angular rate. The [forward row](../../crates/vcad-kernel-diff/src/seam.rs)
-and [adjoint](../../crates/vcad-kernel-diff/src/adjoint.rs)
+supplies the whole angular rate. The [forward row](../../crates/solidgrad-diff/src/seam.rs)
+and [adjoint](../../crates/solidgrad-diff/src/adjoint.rs)
 use the same two angular coefficients. The [acceleration
-row](../../crates/vcad-kernel-diff/src/second_order.rs)
-also differentiates A. The [native regression](../../crates/vcad-kernel-diff/tests/transverse_drill.rs)
+row](../../crates/solidgrad-diff/src/second_order.rs)
+also differentiates A. The [native regression](../../crates/solidgrad-diff/tests/transverse_drill.rs)
 checks a simultaneous unit yaw and tilt at three inclinations.
 In the co-rotating frame a fixed drill angle has
 `z′ = x + z tan β` and `z″ = z′ tan β + z sec² β`
 for z relative to the drill midpoint. The test checks both
 branches, including the centripetal acceleration in X and Y.
 
-[Frozen correspondence](../../crates/vcad-kernel-tessellate/src/frozen.rs)
+[Frozen correspondence](../../crates/solidgrad-tessellate/src/frozen.rs)
 identifies each branch in the stock cross-section and measures
 the material phase in the (E, Y) basis. Projecting out motion
 along the drill axis preserves the previous thin-wall replay
@@ -145,7 +145,7 @@ On a uniform cap, the outer stations of each strip bracket
 the two drill extrema. Take the midpoint of the first and
 last cap intervals and project each onto Y in stock-radius
 units. Use their mean as the reference offset and half their
-separation as the reference radius. [Order](../../crates/vcad-kernel-geom/src/transverse.rs)
+separation as the reference radius. [Order](../../crates/solidgrad-geom/src/transverse.rs)
 each interior drill sample at the same material angle on
 this reference cylinder. This keeps the interior comparison
 fixed while those anchors, stock frame and material angles
@@ -158,7 +158,7 @@ thin-wall regression tests refused capture. The next
 [trial](inclined-drill/outer-anchor.json.gz) kept physical
 ordering for the outermost cap intervals. All 96 edits
 preserved layout but one thin-wall volume regression still
-failed. The [strip tessellator](../../crates/vcad-kernel-tessellate/src/lib.rs)
+failed. The [strip tessellator](../../crates/solidgrad-tessellate/src/lib.rs)
 can also encounter one flat and one non-flat rail on a side
 panel. The reference requires endpoints at the two opposite
 lateral extrema of a single branch. Graded caps retain their

@@ -36,7 +36,7 @@ inconsistent constraint has residual one. The same conflict
 occurs at 0.8 × 10⁻⁶ mm. Above the old 10⁻⁶ mm clearance
 threshold the cut already uses explicit paired edges.
 
-[The revised construction](../../crates/vcad-kernel-booleans/src/arc_opening/tangent.rs)
+[The revised construction](../../crates/solidgrad-booleans/src/arc_opening/tangent.rs)
 keeps the two contours separate. For each lateral stock plane,
 a line has an extremum at an endpoint. On a circular arc,
 also check the point whose outward radius is the plane normal
@@ -69,7 +69,7 @@ tests](../../tests/test_slot_incidence.py) still used one local
 probe. They close the arc with `-1 * radius` and start with
 `-radius`. Writing both as `-radius` removed that step in a
 [controlled run](slot-clearance/closing.log.gz).
-[Native sketch seeding](../../crates/dcad-core/src/seed/extrude/arc.rs)
+[Native sketch seeding](../../crates/solidgrad-core/src/seed/extrude/arc.rs)
 now compares the sign and expression remaining after peeling
 negation and multiplication by exactly ±1. Distinct parameters
 remain distinct even at coincident values. Other expression
@@ -115,7 +115,7 @@ requests were refused. A rotated mesh can miss the extremum
 between samples, so a successful display conversion alone
 cannot establish the exact clearance. All 60 cases at contact,
 below the guard or crossing slightly were rejected. A
-[tilted stock test](../../crates/vcad-kernel/tests/tangent_opening.rs)
+[tilted stock test](../../crates/solidgrad/tests/tangent_opening.rs)
 also checks the interior maximum of a quarter arc.
 
 The [previous study](cap-indexing.md) reproduced all 496

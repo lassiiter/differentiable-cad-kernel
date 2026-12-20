@@ -19,7 +19,7 @@ the [old trace](weld-corners/weldBefore.txt.gz) and the
 [new trace](weld-corners/traceWeld.log.gz). The upper cap
 now keeps vertex 68 at y = 1.705547308 mm.
 
-[Boundary repair](../../crates/vcad-kernel-booleans/src/repair.rs)
+[Boundary repair](../../crates/solidgrad-booleans/src/repair.rs)
 now receives the geometry during sewing. Consider only
 existing groups of three with two unpaired internal links
 on different supports meeting at one point. Require exactly
@@ -109,7 +109,7 @@ one supporting plane lies 0.000752212 mm from a cap, chord
 and cylinder junction at the far end of the chord. In row
 58 a cap point lies 0.000943101 mm from a wall subdivision,
 itself 0.000238675 mm from the three-plane corner. The
-[frozen matcher](../../crates/vcad-kernel-tessellate/src/frozen.rs)
+[frozen matcher](../../crates/solidgrad-tessellate/src/frozen.rs)
 reports the second distance as the nearest distance. On
 all eight failures the [instrumented matcher](weld-corners/frozenWeld.log.gz)
 has an exact first match at distance zero. On row 30 it

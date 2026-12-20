@@ -3,7 +3,7 @@ import json
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 
 from axial_scale import geometry, gradients, OUT
@@ -39,7 +39,7 @@ def run(version):
                segments=SEGMENTS, rows=rows)
     SCRATCH.mkdir(parents=True, exist_ok=True)
     for kind in profiles(*x[:2]):
-        m = dcad.Model()
+        m = solidgrad.Model()
         r, h, yaw, shift = [m.param(k, v) for k, v in zip(NAMES, x)]
         p = m.compile(m.revolve(profiles(r, h)[kind]).rotate(0, 0, yaw).translate(shift, 0, 0))
         ref = lambda z: reference(kind, z)

@@ -8,7 +8,7 @@ import subprocess
 
 import torch
 
-import dcad._dcad
+import solidgrad._solidgrad
 from validate_diagonal_bores import pair
 from validate_loft_motion import motion_errors
 from validate_opening_replay import measure, valid
@@ -40,7 +40,7 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     output = parser.parse_args().output
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=[])
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(), rows=[])
     for angle in (30, 45, 60):
         for reverse in (False, True):
             x = [8., 2., 2., 2., 2., *pair(.001, angle, (2., .6)), 24., -37.]

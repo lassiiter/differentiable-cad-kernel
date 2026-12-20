@@ -11,7 +11,7 @@ from time import perf_counter_ns
 
 
 def sample():
-    import dcad._dcad
+    import solidgrad._solidgrad
     from probe_bore_arrays import cases, model
 
     rows = []
@@ -29,7 +29,7 @@ def sample():
             finish = perf_counter_ns()
             times.append(dict(capture=(end-start)/1e6, replay=(finish-end)/1e6))
         rows.append(dict(**case, segments=segments, ms=times, positions_sha256=hashlib.sha256(xyz).hexdigest()))
-    return dict(sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=rows)
+    return dict(sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(), rows=rows)
 
 
 if __name__ == "__main__":

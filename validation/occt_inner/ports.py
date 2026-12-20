@@ -5,7 +5,7 @@ import json
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -22,7 +22,7 @@ PARAM = ["height", "wall", "radius", "x"]
 def build(kind, z, native):
     stock, tool, op = kind.split("_")
     if native:
-        m = dcad.Model()
+        m = solidgrad.Model()
         h, t, r, x = [m.param(k, float(v)) for k, v in zip(PARAM, z)]
     else:
         h, t, r, x = z

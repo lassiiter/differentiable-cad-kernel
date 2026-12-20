@@ -88,7 +88,7 @@ def test_close_subdivision_keeps_chord_on_both_caps(reverse):
 @pytest.mark.parametrize("reverse", [False, True])
 @pytest.mark.parametrize("offset,j,step", [(.0005, 0, .00015), (1e-5, 1, -2.5e-7)])
 def test_chord_replay_tracks_the_active_wall_crossing(reverse, offset, j, step):
-    import dcad as dc
+    import solidgrad as dc
     from test_rim_clearance import vectors
 
     k = .5
@@ -182,7 +182,7 @@ def test_weld_keeps_both_planar_corners(scale, angle, shift, advance):
 @pytest.mark.parametrize("scale", [.5, 1., 3.])
 @pytest.mark.parametrize("reverse", [False, True])
 def test_distinct_lower_arc_ends(scale, reverse):
-    import dcad as dc
+    import solidgrad as dc
     from test_rim_clearance import vectors
 
     a = math.radians(21.)
@@ -222,7 +222,7 @@ def test_distinct_lower_arc_ends(scale, reverse):
 
 
 def test_inconsistent_wall_corner_stays_unsupported(endpoint):
-    import dcad as dc
+    import solidgrad as dc
 
     # Only exact contact places both planes and the cylinder at one vertex.
     p, t, *_ = endpoint
@@ -266,7 +266,7 @@ def test_short_cap_edge_keeps_the_trim_and_replays(scale, shift, gap, reverse):
 @pytest.mark.parametrize("mirror", [False, True])
 def test_off_center_chord_interpolation_and_replay(mirror, reverse):
     """A chord away from the diameter moves with both radius and center."""
-    import dcad as dc
+    import solidgrad as dc
     from test_rim_clearance import vectors
 
     sign = -1. if mirror else 1.

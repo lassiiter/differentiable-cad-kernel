@@ -15,7 +15,7 @@ double-precision mesh, native pullback and STEP solid remain available.
   supports `vertices_f32_bytes()` and `evaluate_frozen_f32_bytes(theta)`.
   Replay checks the new positions. An earlier valid capture cannot
   guarantee representability after an edit.
-- Binary STL always stores single precision. [Export](../../python/dcad/export.py)
+- Binary STL always stores single precision. [Export](../../python/solidgrad/export.py)
   checks the rounded positions and computes unit normals from the
   resulting triangles in double precision before opening the file.
   Passing float64 inputs to STL still requires this check. Prefer STEP
@@ -28,13 +28,13 @@ double-precision mesh, native pullback and STEP solid remain available.
   `TriangleMesh::check_precision` checks finite positions, index
   buffers and nonzero areas on a stored mesh.
 
-The [native conversion](../../crates/vcad-kernel-tessellate/src/precision.rs)
+The [native conversion](../../crates/solidgrad-tessellate/src/precision.rs)
 widens the rounded coordinates back to double before testing
 triangle areas. This avoids a fixed minimum area and avoids float32
 underflow for small but representable triangles. With both position
 buffers available, require a positive dot product of the two oriented
 area vectors. The Rust display path already stores float32 positions.
-Its [facade](../../crates/vcad-kernel/src/lib.rs) also compares tagged
+Its [facade](../../crates/solidgrad/src/lib.rs) also compares tagged
 planar triangles on paired arc cuts against the original oriented
 support normals. The [first display trial](mesh-precision/initial.txt.gz)
 missed eight oblique cuts when testing area alone. Each had two

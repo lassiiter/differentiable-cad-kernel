@@ -13,7 +13,7 @@ import tempfile
 import cadquery as cq
 import numpy as np
 
-import dcad._dcad
+import solidgrad._solidgrad
 from probe_drilled_motion import part
 from validate_all_chamfers import cost
 from validate_bore_arrays import motion, RESOLUTIONS
@@ -209,7 +209,7 @@ def run(args):
     cases, seed = (double_inputs, DOUBLE_SEED) if args.double else (inputs, SEED)
     meta = dict(mode=args.mode, seed=seed if args.reserved else None, cadquery=cq.__version__,
                 revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest())
+                sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest())
     rows = []
     if args.output.exists():
         prev = json.loads(args.output.read_bytes())

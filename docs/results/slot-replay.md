@@ -20,7 +20,7 @@ The second follows the rotating endpoint. Both surfaces were
 present, but a world-aligned sample and a material junction
 coincided at capture. A centered difference averaged their rates.
 
-The [new Boolean construction](../../crates/vcad-kernel-booleans/src/arc_opening/tangent.rs)
+The [new Boolean construction](../../crates/solidgrad-booleans/src/arc_opening/tangent.rs)
 uses the original sketch stations as the through-cut rails.
 It checks an intact extrusion, a rectangular stock, perpendicular
 caps, full penetration and clearance of all supporting disks and
@@ -30,18 +30,18 @@ normals must agree. Positive circular sweeps turning through a
 total 2π with straight segments certify a convex tangent profile.
 Require at least two straight runs. Each stock cap takes a reversed
 copy of the cutter boundary. Both ends of each generator keep
-their support and phase. The [paired rail builder](../../crates/vcad-kernel-booleans/src/arc_opening.rs)
+their support and phase. The [paired rail builder](../../crates/solidgrad-booleans/src/arc_opening.rs)
 is shared with the earlier one-chord construction. Other inputs
 continue through the existing paths.
 
 This removes a choice between competing samples at a junction.
 The first candidate already passes the native motion checks.
 On handles created with `retain_for_grad=False`, the existing
-[numerical seed synthesis](../../crates/dcad-core/src/diff.rs)
+[numerical seed synthesis](../../crates/solidgrad-core/src/diff.rs)
 fits an infinite cylinder and drops its axial spin. The first
 candidate gave the wrong speed at 184 samples on each affected
 split profile, up from four on several cuts. The final change
-[recovers the angular speed](../../crates/dcad-core/src/seed/extrude.rs)
+[recovers the angular speed](../../crates/solidgrad-core/src/seed/extrude.rs)
 at a marked sketch seam using the same two probes. For axis a
 and reference direction u, it measures (a × u) · (u₊ − u₋)/(2h).
 The wall ID, surface, orientation, interval count and frame
@@ -115,7 +115,7 @@ stopped within each failed case. The second records the gradient
 error and continues through export and editing.
 
 The [rotation and radius tests](../../tests/test_slot_incidence.py)
-and [rotated block checks](../../crates/vcad-kernel/tests/tangent_opening.rs)
+and [rotated block checks](../../crates/solidgrad/tests/tangent_opening.rs)
 exercise the new paths. All 900 [previous volume comparisons](depth-slopes.md)
 and 96 sampling transitions reproduce their measured records.
 

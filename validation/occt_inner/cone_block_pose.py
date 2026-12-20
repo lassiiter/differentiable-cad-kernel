@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 
 from arc_material import boundary
@@ -17,7 +17,7 @@ from trim_fields import check_model, LIMIT, SEED
 def case(a,b,side,before,path):
     t = [a,b,side,31.,-19.,43.,6.]
     names = ["lower","upper","side","rx","ry","rz","offset"]
-    m = dcad.Model()
+    m = solidgrad.Model()
     l,u,v,rx,ry,rz,offset = [m.param(k,x) for k,x in zip(names,t)]
     cone = m.cone(l,u,49.,segments=128)
     tab = m.cube(25.,6.,11.).translate(10.,v,18.)

@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 from OCP.BRep import BRep_Tool
 
 from models import SCRATCH, environment, serialize
@@ -27,7 +27,7 @@ def inspect(body):
 
 
 def compare(kind, v):
-    m = dcad.Model()
+    m = solidgrad.Model()
     p = m.compile(build(kind, m.param("t", v), m))
     ref = reference(kind, v)
     source = inspect(ref)

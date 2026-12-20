@@ -12,24 +12,24 @@ exercise different clearance regimes.
 
 The baseline is `7e13bc27` with the last kernel change at `b0df4c34`.
 The [protocol](../../scripts/validate_bore_arrays.py) and extended
-[native inspection](../../crates/dcad-core/examples/inspect_square_pair.rs)
+[native inspection](../../crates/solidgrad-core/examples/inspect_square_pair.rs)
 were frozen at `77038530`. Eight new positive tests failed on the
 old binary. The overlap test passed for the wrong reason, since
 it never reached the intended tool. The study checks the exact
 failing Boolean node for each negative case.
 
 The first candidate `9b6ed52c` removed two count limits in the
-[roof Boolean](../../crates/vcad-kernel-booleans/src/roof.rs).
+[roof Boolean](../../crates/solidgrad-booleans/src/roof.rs).
 It still checks the stock, the counts of faces, edges and vertices
 for the entire history, cutter clearance to every earlier bore,
 and the wall and rim geometry. At capture, the rim stations
 and their twins must be consistent. More than three holes need
 separate padded grid windows on the roof. The
-[flat base](../../crates/vcad-kernel-tessellate/src/opening.rs)
+[flat base](../../crates/solidgrad-tessellate/src/opening.rs)
 uses one Earcut offset per loop. A base with V boundary points
 and H internal loops requires V + 2H − 2 triangles. Indexing by
 rim pair avoids rescanning all triangles for every possible
-[strip](../../crates/vcad-kernel-tessellate/src/opening/base.rs).
+[strip](../../crates/solidgrad-tessellate/src/opening/base.rs).
 Junctions stay in the original triangulation.
 
 All [24 development solids](bore-arrays/static-initial.json)
@@ -44,7 +44,7 @@ Worse, forward and reverse rules agreed with each other to
 per degree. The [rigid rotation test](../../tests/test_bore_arrays.py)
 at `f8784e4d` missed 9,184 of 15,819 components on just four bores.
 
-The [derivative fix](../../crates/dcad-core/src/seed/roof.rs)
+The [derivative fix](../../crates/solidgrad-core/src/seed/roof.rs)
 at `dd02e0a7` identifies circular walls by their complete ordered
 support indices and propagates the roof frame and earlier wall
 rates through each new cut. Eleven faces can mean five cylinders

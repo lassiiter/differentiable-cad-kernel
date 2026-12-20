@@ -16,7 +16,7 @@ def ids(stations):
 
 
 def worker(mode):
-    import dcad._dcad
+    import solidgrad._solidgrad
     from profile_bicubic_block import profile
     if mode != "polygon":
         from functools import partial
@@ -26,7 +26,7 @@ def worker(mode):
     else:
         from validate_polygon_extrusion import cases, model
         fixtures = list(cases(False))
-    print(hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), flush=True)
+    print(hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(), flush=True)
     for line in sys.stdin:
         case = fixtures[int(line)]
         stats = profile(case["x"], 32, lambda _: model(case))

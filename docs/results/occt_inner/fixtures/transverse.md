@@ -4,7 +4,7 @@ The [parallel section path](prism.md) built only the level control among [15 inp
 
 ## Construction
 
-The [Boolean routine](../../../../crates/vcad-kernel-booleans/src/prism.rs) intersects one straight generator with the half-spaces of a convex planar solid. The entering and leaving faces are candidates. For each spline control point and straight edge endpoint, it checks that these same faces bound a positive interval inside the extrusion, strictly clear of every competing plane. All tests are affine in the starting point. Consequently the same inequalities hold over the entire control hull.
+The [Boolean routine](../../../../crates/solidgrad-booleans/src/prism.rs) intersects one straight generator with the half-spaces of a convex planar solid. The entering and leaving faces are candidates. For each spline control point and straight edge endpoint, it checks that these same faces bound a positive interval inside the extrusion, strictly clear of every competing plane. All tests are affine in the starting point. Consequently the same inequalities hold over the entire control hull.
 
 Projection of a point p along the extrusion displacement d onto the plane through o with normal n gives p − d ((p − o) · n) / (d · n). This affine map acts on every control in a row. Projecting both cap axes preserves the winding and frame under tilt. The method is exact for the polynomial walls supplied to it. A circular sketch already uses [polynomial approximations](oblique_fix.md). The method still declines contacts lacking clearance, split panels and cuts where different parts of the rim meet different stock faces.
 

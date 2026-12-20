@@ -20,7 +20,7 @@ __pycache__/
 
 # Test fixtures are inputs, not build output
 *.stl
-!crates/vcad-kernel-tessellate/tests/fixtures/**/*.stl
+!crates/solidgrad-tessellate/tests/fixtures/**/*.stl
 
 # Local-only overrides and editor/agent state
 /.cargo/config.toml

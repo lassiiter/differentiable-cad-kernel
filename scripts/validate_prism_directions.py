@@ -9,7 +9,7 @@ import subprocess
 import numpy as np
 import torch
 
-import dcad._dcad
+import solidgrad._solidgrad
 from validate_loft_motion import vectors
 from validate_opening_replay import measure, valid
 from validate_polygon_extrusion import cases, model, SEED, CONFIRMATION
@@ -120,7 +120,7 @@ if __name__ == "__main__":
     parser.add_argument("--confirmation", action="store_true")
     args = parser.parse_args()
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=[])
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(), rows=[])
     seeds = (CONFIRMATION,) if args.confirmation else (None, SEED)
     for seed in seeds:
         for r in cases(seed is not None, seed or SEED):

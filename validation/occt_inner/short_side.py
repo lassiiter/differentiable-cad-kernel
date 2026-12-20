@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -19,7 +19,7 @@ BASE = [45.80244976870581, 32.90401593316443, 35.64152880768148,
 def build(kind, t, native):
     w, d, h, u, v = t
     if native:
-        m = dcad.Model()
+        m = solidgrad.Model()
         w, d, h, u, v = [m.param(k, float(x)) for k, x in zip(NAMES, t)]
     x, z = w/2, h-v
     r = (u*u+v*v)/(2*u)

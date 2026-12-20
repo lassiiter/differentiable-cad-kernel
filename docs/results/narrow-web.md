@@ -18,7 +18,7 @@ The [new sweep](narrow-web/sweep-before.json) added 27 switches.
 A valid solid and matching coordinates alone do not make a loss
 indexed by triangle safe to differentiate across fresh captures.
 
-The [implementation](../../crates/vcad-kernel-tessellate/src/opening.rs)
+The [implementation](../../crates/solidgrad-tessellate/src/opening.rs)
 uses two changes. Both reuse existing wall vertices, derivatives
 and the same B-rep.
 

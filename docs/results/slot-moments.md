@@ -34,7 +34,7 @@ the 12 mm extrusion. The stock subtraction removes only 10 mm.
 
 ## Method and scope
 
-The [section integrator](../../crates/dcad-core/src/seed/plate/trimmed.rs)
+The [section integrator](../../crates/solidgrad-core/src/seed/plate/trimmed.rs)
 had required a single straight chord and coaxial circles. The
 [existing boundary flux](trimmed-moments.md#method-and-limits)
 already uses the center, radius and velocity of each arc. This
@@ -48,7 +48,7 @@ walls and two parallel caps. Check matching rails, oriented
 boundary closure, nonnegative normal turns at junctions within
 10⁻¹⁰ radians and total turning of 2π including the arc sweeps.
 This excludes concave corners and repeated circuits. The
-[enclosed cut builder](../../crates/vcad-kernel-booleans/src/arc_opening/tangent.rs)
+[enclosed cut builder](../../crates/solidgrad-booleans/src/arc_opening/tangent.rs)
 also checks tangent joins, stock clearance over each arc and
 strict penetration of both caps. Its paired contour is required
 for cuts with multiple straight sides. General sewing gives
@@ -125,7 +125,7 @@ At 10⁻¹⁰, 12 of 208 tensor comparisons exceeded the scaled
 10⁻⁸ threshold. At 10⁻¹² and 10⁻¹⁴ all passed, with maxima
 5.32 × 10⁻⁹ and 1.17 × 10⁻¹⁰ respectively.
 
-The [triangle integral](../../python/dcad/sim.py) computes the
+The [triangle integral](../../python/solidgrad/sim.py) computes the
 properties of the sampled mesh. Against the continuous formulas,
 zero of 208 tensor values and zero of 208 Jacobians met 10⁻⁸ at
 either resolution. Maximum scaled errors at 48 segments were

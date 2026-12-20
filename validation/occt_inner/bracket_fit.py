@@ -6,7 +6,7 @@ import torch
 from OCP.BRepGProp import BRepGProp
 from OCP.GProp import GProp_GProps
 
-from grip_gradient import OUT, attempt, cq, dcad, environment, serialize
+from grip_gradient import OUT, attempt, cq, solidgrad, environment, serialize
 from arc_material import boundary
 
 # Fixed manufacturing dimensions, shared across every fit.
@@ -40,7 +40,7 @@ def measure(q):
 
 
 def compile_model(start):
-    m = dcad.Model()
+    m = solidgrad.Model()
     x,z,d,u = [m.param(k,v) for k,v in zip(NAMES,start)]
     stock = m.revolve(PROFILE)
     arm = m.extrude(outline(x,z),(0,-d,0),origin=(0,0,0),x_dir=(1,0,0),y_dir=(0,0,1))

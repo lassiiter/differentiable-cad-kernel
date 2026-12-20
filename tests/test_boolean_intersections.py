@@ -6,7 +6,7 @@ from collections import Counter
 import pytest
 import torch
 
-import dcad as dc
+import solidgrad as dc
 
 
 def test_fillet_step_corner_edges_are_circular(tmp_path):
@@ -333,7 +333,7 @@ def test_coaxial_strip_follows_ring_under_edits(flip, subtract, tmp_path):
     assert grad[1:].abs().max().item() < 1e-9
     # Cross the center of the tube then check the exported wall.
     edit = theta.detach().new_tensor([6.5, -1., 121.])
-    with pytest.raises(dc.DcadError, match="theta differs"):
+    with pytest.raises(dc.SolidGradError, match="theta differs"):
         p.forward_with_normals(edit, pre_captured=meta.handle)
     p.forward(edit, expected_signature=meta.signature)
     path = p.export_step(edit, tmp_path / "long.step")

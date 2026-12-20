@@ -8,7 +8,7 @@ import subprocess
 
 import torch
 
-import dcad._dcad
+import solidgrad._solidgrad
 from validate_loft_motion import vectors
 from validate_three_bores import model
 
@@ -75,7 +75,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     source = json.loads(args.input.read_text())
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   source_sha256=hashlib.sha256(args.input.read_bytes()).hexdigest(), rows=[])
     if source["sha256"] != report["sha256"]:
         raise ValueError("load the same build used to produce the input")

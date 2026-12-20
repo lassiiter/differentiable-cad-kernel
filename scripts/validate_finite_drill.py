@@ -13,7 +13,7 @@ import cadquery as cq
 from scipy.optimize import minimize_scalar
 import torch
 
-import dcad as dc
+import solidgrad as dc
 from probe_drill_span import cases
 from probe_oblique_chords import rings
 from validate_cross_drill import branches, topology

@@ -1,9 +1,9 @@
-"""Empirical capability & precision audit of dcad across CAD operations."""
+"""Empirical capability & precision audit of SolidGrad across CAD operations."""
 
 from __future__ import annotations
 
 import torch
-import dcad as dc
+import solidgrad as dc
 import numpy as np
 
 

@@ -8,7 +8,7 @@ from pathlib import Path
 import subprocess
 import time
 
-import dcad._dcad
+import solidgrad._solidgrad
 from validate_roof_cuts import cases, model
 
 
@@ -38,7 +38,7 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   threads={k: os.environ.get(k) for k in
                            ("RAYON_NUM_THREADS", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS")},
                   rows=[profile(n) for n in (24, 48)])

@@ -176,7 +176,7 @@ cannot certify those indices. A solver can check a proposed step
 before using its loss. This policy is independent of which diagonal
 the tessellator prefers.
 
-The [implementation](../../crates/dcad-core/src/diff.rs) in
+The [implementation](../../crates/solidgrad-core/src/diff.rs) in
 `b870a830` compares two captures directly in Rust. It requires the
 same program instance, effective tessellation settings and B-rep
 signature, equal position and split-normal counts, and exact equality
@@ -187,7 +187,7 @@ arrays agree. It does not certify material correspondence or allow
 stale capture reuse.
 
 Use `a.same_mesh_layout(b)` on two capture handles, or set
-`require_same_mesh_layout=True` in [TrustRegionAdam](../../python/dcad/optim.py).
+`require_same_mesh_layout=True` in [TrustRegionAdam](../../python/solidgrad/optim.py).
 The option defaults to false. When enabled, it rejects incompatible
 trials before the trial loss, even if the loss ratio check is off.
 It uses the optimizer's existing bisection and rollback. The count

@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 
 from arc_material import boundary
@@ -27,7 +27,7 @@ def ref(t):
 
 
 def build(t):
-    m = dcad.Model()
+    m = solidgrad.Model()
     h,r,w,floor = [m.param(k,float(q)) for k,q in zip(["h","r","wall","floor"],t)]
     box = m.cube(90,86,h-14).translate(-45,-43,0)
     neck = m.cylinder(r+w,16).translate(0,0,h-16)

@@ -15,7 +15,7 @@ Joining them by a straight segment discards part of the cap. For a
 circular tool the polygon test could choose a partial arc split even
 with over 0.8 mm of material between the hole and the real edge.
 
-The [cap splitter](../../crates/vcad-kernel-booleans/src/split.rs)
+The [cap splitter](../../crates/solidgrad-booleans/src/split.rs)
 now checks a disk against the four planes and four rounded corners of
 an intact plate. For a corner of radius R with perpendicular outward
 endpoint directions u and v, project the offset of the bore center
@@ -28,7 +28,7 @@ apply. This is specific to certified stock and short convex quarters.
 The first implementation still failed all 36 development cases.
 A [trace](arc-clearance/debug941.log.gz) showed the first inner
 loop invalidated the rounded stock tag. The second cap went back
-to using the chord. The [pipeline](../../crates/vcad-kernel-booleans/src/pipeline.rs)
+to using the chord. The [pipeline](../../crates/solidgrad-booleans/src/pipeline.rs)
 now remembers the starting stock type for the original faces while
 checking each actual trim independently. The result must still
 qualify for an independent bore history.
@@ -43,14 +43,14 @@ qualify for an independent bore history.
 | `04d5405f` | Precise point matching and actual angular fractions restore the 36 planned programs and 18 extra placements. A larger edit can still replay a mesh through the wall. |
 | `d737583c` | Replaying a different subdivision requests recapture. The planned and extra motion checks still pass. |
 
-The [edge sampler](../../crates/vcad-kernel-tessellate/src/edge_samples.rs)
+The [edge sampler](../../crates/solidgrad-tessellate/src/edge_samples.rs)
 bisects individual angular intervals until the inscribed chord leaves
 at least half the clearance to the bore disk, subject to a depth limit
 of 16. The cap and wall use the same stations. The former 0.001 mm
 weld could identify distinct points across the gap. Shared analytic
 rails permit tighter matching. For the nonuniform subdivision the
 fraction of angular travel is no longer the fraction of the point
-count. Capture the actual angle for the [frozen plan](../../crates/vcad-kernel-tessellate/src/frozen.rs)
+count. Capture the actual angle for the [frozen plan](../../crates/solidgrad-tessellate/src/frozen.rs)
 and its derivative.
 
 In a [48-edit probe](arc-clearance/replay4.json.gz) a change in radius

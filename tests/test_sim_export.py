@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 import torch
 
-import dcad as dc
+import solidgrad as dc
 
 mujoco = pytest.importorskip("mujoco")
 pxr = pytest.importorskip("pxr")

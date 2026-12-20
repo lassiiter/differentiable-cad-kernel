@@ -12,8 +12,8 @@ import tempfile
 import cadquery as cq
 import torch
 
-import dcad as dc
-import dcad._dcad
+import solidgrad as dc
+import solidgrad._solidgrad
 from validate_opening_replay import measure, valid
 from validate_roof_cuts import moments
 
@@ -127,7 +127,7 @@ if __name__ == "__main__":
     parser.add_argument("--selectors", action="store_true", help="compare five references to the same top face")
     args = parser.parse_args()
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   occt=importlib.metadata.version("cadquery-ocp"), rows=[])
     cases = [(name, None) for name in FEATURES]
     if args.selectors:

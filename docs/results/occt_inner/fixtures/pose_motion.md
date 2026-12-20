@@ -7,7 +7,7 @@ On [the previous build](corner_links.md) a yaw change gave the correct volume bu
 1. The cylinder can spin around its axis without changing its infinite support. Removing this spin everywhere also removed the motion of sampled vertices carried by a Boolean rim. The intersection grid follows transforms applied after the Boolean. A reference seam on that grid also follows the tool's earlier axial rotation. The kernel now records both angular rates, selects the rate at each free tangential constraint and applies the same rule in forward mode, the adjoint and the acceleration calculation. The implicit surface constraints retain their existing rotation convention.
 2. A blind bore reaching a stock wall can split it at floor height. The distant end of the split touches two stock walls outside the floor's trimmed box. Its axial motion was unconstrained. For a straight split along the actual floor trace with a transverse second wall, the incidence calculation now adds the floor plane as a constraint.
 
-[The Rust tests](../../../../crates/dcad-core/src/lib.rs) compare per-node velocities and a reverse contraction with replay on a blind and a through cut. A separate analytic test checks centripetal acceleration at the rotating reference seam of a centered bore and zero acceleration elsewhere.
+[The Rust tests](../../../../crates/solidgrad-core/src/lib.rs) compare per-node velocities and a reverse contraction with replay on a blind and a through cut. A separate analytic test checks centripetal acceleration at the rotating reference seam of a centered bore and zero acceleration elsewhere.
 
 ## Validation
 

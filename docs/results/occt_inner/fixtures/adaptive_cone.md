@@ -2,7 +2,7 @@
 
 **36/36 adaptive frozen meshes now close.** Before this change, the [same 36 runs](adaptive253.json) had 320 to 1,200 unbalanced edges each. The signed tetrahedron sum of those open surfaces differed from OCCT volume by up to 0.6813%. A rigid turn of the block gave a spurious volume derivative as large as 449.91 mm³/rad. The frustum is rotationally symmetric, so the result should turn as a rigid body and preserve volume.
 
-With explicit chord or angular tolerances the frozen plan skipped the [conical strip](../../../../crates/vcad-kernel-tessellate/src/cone_strip.rs) and the grid used by both caps. Removing both exclusions keeps the trim stations, cap samples and derivative recipes on the same rays. The existing minimum sampling density already exceeds the requested density in these cases. The [Rust regression](../../../../crates/vcad-kernel-booleans/src/cone_block.rs) now checks closure and volume identities for the intersection, both differences and the union at all four settings.
+With explicit chord or angular tolerances the frozen plan skipped the [conical strip](../../../../crates/solidgrad-tessellate/src/cone_strip.rs) and the grid used by both caps. Removing both exclusions keeps the trim stations, cap samples and derivative recipes on the same rays. The existing minimum sampling density already exceeds the requested density in these cases. The [Rust regression](../../../../crates/solidgrad-booleans/src/cone_block.rs) now checks closure and volume identities for the intersection, both differences and the union at all four settings.
 
 ## Geometry and motion
 

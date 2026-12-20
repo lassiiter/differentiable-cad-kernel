@@ -13,7 +13,7 @@ import numpy as np
 from OCP.Bnd import Bnd_Box
 from OCP.BRepBndLib import BRepBndLib
 
-import dcad._dcad
+import solidgrad._solidgrad
 from validate_axial_torus import cases, model, reference
 
 
@@ -64,7 +64,7 @@ def run(output):
                     row.update(error=repr(exc))
                 rows.append(row)
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=rows)
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(), rows=rows)
     output.write_text(json.dumps(report, indent=2, allow_nan=False)+"\n")
     print(sum(r["ok"] for r in rows), "/", len(rows))
     return all(r["ok"] for r in rows)

@@ -1,6 +1,6 @@
 # Build a world-class, natively differentiable CAD kernel
 
-Develop **dcad** into a production-quality, general-purpose CAD kernel that matches
+Develop **SolidGrad** into a production-quality, general-purpose CAD kernel that matches
 or exceeds leading alternatives in geometric correctness, modeling capability,
 robustness and performance. Preserve native differentiability as a first-class
 architectural property throughout the modeling pipeline.
@@ -34,19 +34,19 @@ renderer work out of this effort. Follow the single-photo evaluation rules in
 
 ## 2. Start or resume a session
 
-1. Read this file, applicable repository instructions, the [Layer 1 roadmap](docs/dcad-layer-1-roadmap.md),
+1. Read this file, applicable repository instructions, the [Layer 1 roadmap](docs/solidgrad-layer-1-roadmap.md),
    [kernel status](docs/results/kernel-status.md) and the latest development
    checkpoint. Inspect Git status, diffs, branch history and remote revisions.
    Preserve unrelated edits. Look for a newer checkpoint on the development
    branch before repeating work from an older checkout.
 2. Resume `codex/kernel-development`. If starting from scratch, create it
    from current `origin/main`. The owner authorizes pushing every verified
-   dcad checkpoint to both `codex/kernel-development` and `main` for this
+   SolidGrad checkpoint to both `codex/kernel-development` and `main` for this
    goal. Keep NVlabs/USDCraft PR branches untouched.
 3. In the prepared Cloud workspace, run `source /workspace/activate.sh` and
-   enter `/workspace/differentiable-cad-kernel`. Elsewhere follow the
+   enter `/workspace/solidgrad`. Elsewhere follow the
    [CPU quick start](README.md#cpu-quick-start). The default Cloud setup
-   includes dcad validation dependencies and both source repositories.
+   includes SolidGrad validation dependencies and both source repositories.
    Install the optional renderer runtime only when needed.
 4. Verify the revision, toolchain, package versions and loaded extension.
    After native changes, rebuild with `maturin develop --release --locked --uv`
@@ -67,7 +67,7 @@ outputs separately. Classify missing prerequisites, skipped tests and reference
 disagreements explicitly. Continue CPU work when GPU access is unavailable and
 record outstanding GPU checks.
 
-## 3. Establish the state of the art and audit dcad
+## 3. Establish the state of the art and audit SolidGrad
 
 Evaluate Open CASCADE, Parasolid, ACIS, C3D, CGAL, Manifold and relevant
 differentiable geometry systems where accessible. Study their strengths,
@@ -134,7 +134,7 @@ as face selection, Boolean classification and remeshing outside the AD trace.
   rigid transforms and continuous integrals where they are accurate and cheap.
 - **Local automatic differentiation (AD).** For complex smooth functions,
   reuse the same equations for values and derivatives. Extend the existing
-  [dual-number evaluation](crates/dcad-core/src/expr.rs) to surface, blend
+  [dual-number evaluation](crates/solidgrad-core/src/expr.rs) to surface, blend
   and constraint calculations where it reduces hand-maintained formulas.
 - **Implicit differentiation.** For intersections, tangency and other solved
   geometry, differentiate the defining equations on the converged branch.
@@ -145,7 +145,7 @@ as face selection, Boolean classification and remeshing outside the AD trace.
   an intersection curve, document how correspondence fixes that freedom.
 
 For example, a fillet can use analytical motion of its supporting surfaces,
-local AD for the tangency equations and an [implicit solve](crates/vcad-kernel-diff/src/implicit.rs)
+local AD for the tangency equations and an [implicit solve](crates/solidgrad-diff/src/implicit.rs)
 for the moving contact points. Verify that the same contacts remain active.
 
 ### Validate derivatives and expose their limits

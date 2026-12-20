@@ -3,8 +3,8 @@ import json
 import sys
 
 import cadquery as cq
-import dcad
-from dcad.expr import cos, sin
+import solidgrad
+from solidgrad.expr import cos, sin
 import numpy as np
 import torch
 
@@ -19,7 +19,7 @@ TOL = 1e-6
 
 
 def program(x):
-    m = dcad.Model()
+    m = solidgrad.Model()
     a, b, h, yaw, tilt, dx, *sweep = [m.param(k, v) for k, v in zip(NAMES, x)]
     origin = (dx, -2., 1.)
     axis = (0., -sin(tilt), cos(tilt))

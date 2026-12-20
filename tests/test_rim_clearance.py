@@ -4,7 +4,7 @@ import math
 import pytest
 import torch
 
-import dcad as dc
+import solidgrad as dc
 
 
 def cut(gap, reverse, scale=1., shift=0., angle=-21.):

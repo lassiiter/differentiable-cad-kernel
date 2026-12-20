@@ -81,7 +81,7 @@ def main():
                   occt=importlib.metadata.version("cadquery-ocp"), reserved=args.reserved, rows=rows)
     with tempfile.TemporaryDirectory(dir=args.output.parent) as tmp:
         command = ["cargo", "run", "--quiet", "--locked", "--release", "-p",
-                   "vcad-kernel-step", "--example", "spline_exchange", "--", tmp]
+                   "solidgrad-step", "--example", "spline_exchange", "--", tmp]
         batch = "".join(" ".join(map(str, case))+"\n" for case in inputs)
         run = subprocess.run(command, input=batch, text=True, check=True, stderr=subprocess.PIPE)
         report["diagnostics"] = run.stderr.splitlines()

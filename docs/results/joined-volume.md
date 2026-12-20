@@ -29,7 +29,7 @@ print(q.solid_volume_pullback(1.0))
 Without `pre_captured`, `joined_volume` builds a new joined
 capture. With an existing handle, pass its settings and exact
 parameters on the original program. Use an accepted child
-after a trial. The [PyTorch bridge](../../python/dcad/autograd.py)
+after a trial. The [PyTorch bridge](../../python/solidgrad/autograd.py)
 supports first derivatives and returns the input tensor's
 dtype and device. Use float64 for quantitative comparisons.
 The gradient is in declared parameter order. A value-only
@@ -51,7 +51,7 @@ all pass that gate. Under the stricter 1e−6 absolute
 continuous gradient criterion, 2,516 mesh slopes miss at
 each setting. These remain separate mesh results.
 
-The [native measure](../../crates/vcad-kernel/src/joined_replay/capture/volume.rs)
+The [native measure](../../crates/solidgrad/src/joined_replay/capture/volume.rs)
 reads the accepted dimensions and ordered tool axes in
 stock coordinates. It uses the construction's guarantee
 that both tools span the stock and lie inside its flat core.
@@ -71,7 +71,7 @@ arc length. The derivative with respect to center separation
 is the shared chord length, distributed along the center
 line with opposite signs. This avoids subtracting large
 endpoint velocities near contact. Subtract height times
-the union area from the stock volume. The [graph binding](../../crates/dcad-core/src/joined.rs)
+the union area from the stock volume. The [graph binding](../../crates/solidgrad-core/src/joined.rs)
 applies the same sparse expression Jacobian as the existing
 mesh derivatives, accumulating all uses of a shared parameter.
 
@@ -233,7 +233,7 @@ reported analytic surfaces and mesh volume errors below
 alone missed the export defect. The separated control
 passed STEP but its coarse mesh missed 1% with error
 1.1384%, improving to 0.2853% at 48 segments.
-The [existing regression](../../crates/vcad-kernel-booleans/tests/curved_face_classification.rs)
+The [existing regression](../../crates/solidgrad-booleans/tests/curved_face_classification.rs)
 checks removal of material on a different transverse cut.
 It cannot certify these trims. The [next priority](../kernel-targets.md#perpendicular-hole-through-round-stock)
 is to trace the first loss of curve accuracy and fix or

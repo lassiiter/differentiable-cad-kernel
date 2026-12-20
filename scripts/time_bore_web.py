@@ -11,10 +11,10 @@ def worker():
     import hashlib
     from tempfile import TemporaryDirectory
 
-    import dcad._dcad
+    import solidgrad._solidgrad
     from validate_bore_web import active, inputs, part, trial
 
-    print(hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), flush=True)
+    print(hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(), flush=True)
     with TemporaryDirectory() as directory:
         for line in sys.stdin:
             r = next(r for r in inputs(False) if r["id"] == int(line))

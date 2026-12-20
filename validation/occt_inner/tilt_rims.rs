@@ -1,8 +1,8 @@
 //! Measure distances that govern the shared circular-edge sampling decision.
 use serde_json::json;
 use std::{env, fs, path::Path};
-use vcad_kernel_geom::{CylinderSurface, Plane};
-use vcad_kernel_step::read_step_from_buffer_with_report;
+use solidgrad_geom::{CylinderSurface, Plane};
+use solidgrad_step::read_step_from_buffer_with_report;
 
 fn main() {
     let root = env::args().nth(1).unwrap();

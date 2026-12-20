@@ -17,7 +17,7 @@ also contains a subdivision of the stock edge where the
 circle crossed it, at y = 2.259736768 mm. These distinct
 points are only 0.00074644 mm apart.
 
-[Frozen capture](../../crates/vcad-kernel-tessellate/src/frozen.rs)
+[Frozen capture](../../crates/solidgrad-tessellate/src/frozen.rs)
 merged the pair within its 0.001 mm tolerance. The first
 topology vertex won, so the top cap kept the subdivision
 and the bottom cap kept the corner. Increasing the cutter
@@ -104,7 +104,7 @@ derivative measurements.
 
 - On new rows 24, 25, 48 and 49 the three topological
   planes meet at the corner. The [incidence
-  search](../../crates/vcad-kernel-diff/src/seam.rs) also
+  search](../../crates/solidgrad-diff/src/seam.rs) also
   adds cylinders with residual about 0.0000827 mm, inside
   its 0.0001 mm tolerance. These impose incompatible motion.
   Check whether those cylinders actually bound the corner.
@@ -135,7 +135,7 @@ straight spans where the two controls have arcs. For each
 chord of length l on radius r, let φ = 2 asin(l/(2r)).
 The sum of r²(φ − sin φ)/2 matches the excess cap area
 on each end to within 10⁻¹⁰ mm². Inspect [analytic edge
-reconstruction](../../crates/vcad-kernel-step/src/reconstruct.rs)
+reconstruction](../../crates/solidgrad-step/src/reconstruct.rs)
 before changing any integration threshold.
 
 ## Cost and regressions

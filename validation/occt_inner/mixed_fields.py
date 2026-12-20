@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import sys
 
-import dcad
+import solidgrad
 import numpy as np
 from scipy.spatial.transform import Rotation
 
@@ -14,7 +14,7 @@ from operations import attempt
 
 
 def program(x):
-    m = dcad.Model()
+    m = solidgrad.Model()
     h, r, a, angle = [m.param(k, float(t)) for k, t in zip("hrat", x)]
     sk = m.sketch().move_to(0, -a).arc_to(0, a, center=(0, 0)).line_to(0, -a)
     return m.compile(sk.extrude(h).fillet(r).rotate_axis(tuple(AXIS), angle))

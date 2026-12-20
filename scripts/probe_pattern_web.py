@@ -5,7 +5,7 @@ import math
 from pathlib import Path
 import tempfile
 
-import dcad as dc
+import solidgrad as dc
 from validate_pattern_rims import edit, header, plan, plate, specs
 
 

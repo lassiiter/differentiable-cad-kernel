@@ -8,7 +8,7 @@ import time
 import pytest
 import torch
 
-import dcad as dc
+import solidgrad as dc
 
 try:
     import nvdiffrast.torch as dr  # type: ignore[import-not-found]
@@ -162,7 +162,7 @@ def compute_iou(pred: torch.Tensor, target: torch.Tensor) -> float:
 
 def test_nvdiffrast_inverse_filleted_drilled_bracket() -> None:
     """Recover ALL 6 CAD params (box dims, rolling-ball fillet radius, Boolean hole radius & offset)
-    purely from 8 calibrated multi-view silhouettes via nvdiffrast.backward() -> vcad-kernel-diff VJP.
+    purely from 8 calibrated multi-view silhouettes via nvdiffrast.backward() -> solidgrad-diff VJP.
     """
     device = torch.device("cuda")
     glctx = dr.RasterizeCudaContext(device=device)
@@ -231,7 +231,7 @@ def test_nvdiffrast_inverse_filleted_drilled_bracket() -> None:
 
     fwd_ms = sum(h.forward_ms for h in res.history) / len(res.history)
     bwd_ms = sum(h.backward_ms for h in res.history) / len(res.history)
-    print("\n=== nvdiffrast.backward() -> vcad-kernel-diff: Filleted Boolean Bracket (6 params) ===")
+    print("\n=== nvdiffrast.backward() -> solidgrad-diff: Filleted Boolean Bracket (6 params) ===")
     print(f"  IoU: {iou_init:.4f} -> {iou_final:.4f} in {len(res.history)} steps ({elapsed_s:.2f}s)")
     print(f"  Mean Rust forward={fwd_ms:.2f}ms/step, backward={bwd_ms:.2f}ms/step, backtracks={res.total_backtracks}")
     for i, name in enumerate(prog.param_names):

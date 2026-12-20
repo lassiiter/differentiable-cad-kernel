@@ -24,7 +24,7 @@ These are development cases.
 
 ## Two different failures
 
-The previous [intersection builder](../../crates/vcad-kernel-booleans/src/arc_opening.rs)
+The previous [intersection builder](../../crates/solidgrad-booleans/src/arc_opening.rs)
 retained two arc intervals and the entire closing chord.
 It declined the construction if the stock plane crossed the
 chord. It also required the unwrapped arc to pass through the

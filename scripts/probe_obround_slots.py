@@ -9,7 +9,7 @@ import tempfile
 import cadquery as cq
 import torch
 
-import dcad as dc
+import solidgrad as dc
 from probe_bore_finish import probe
 from probe_bore_rims import describe, header, measure, valid, volume
 
@@ -58,7 +58,7 @@ def run(row, path):
     try:
         p.export_step(t, path)
         row["direct"] = describe(cq.importers.importStep(str(path)).val(), expected)
-    except (dc.DcadError, ValueError, RuntimeError) as exc:
+    except (dc.SolidGradError, ValueError, RuntimeError) as exc:
         row["direct_error"] = repr(exc)[:450]
     try:
         v, f, n, a, _, meta = p.forward_with_normals(t, circle_segments=48, mesh_dtype=t.dtype, retain_handle=True)
@@ -68,7 +68,7 @@ def run(row, path):
         row["rates"] = torch.autograd.grad(volume(v, f), t)[0].tolist()
         path.write_bytes(h.export_step_bytes())
         row["retained"] = describe(cq.importers.importStep(str(path)).val(), expected)
-    except (dc.DcadError, ValueError, RuntimeError) as exc:
+    except (dc.SolidGradError, ValueError, RuntimeError) as exc:
         row["error"] = repr(exc)[:450]
 
 
@@ -87,7 +87,7 @@ if __name__ == "__main__":
                 try:
                     probe(row, p, p.initial_theta(dtype=torch.float64), *target(spec, spec["q"]),
                           ("radius", "span"), (.3, -.4))
-                except dc.DcadError as exc:
+                except dc.SolidGradError as exc:
                     row.update(ok=False, error=repr(exc))
                 print(i, sum(q["ok"] for q in row.get("probes", ())), row.get("error", ""), flush=True)
             else:

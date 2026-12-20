@@ -35,11 +35,11 @@ of the selected edge.
 
 ## Geometry and motion
 
-The [builder](../../crates/vcad-kernel-fillet/src/drilled_chain.rs)
+The [builder](../../crates/solidgrad-fillet/src/drilled_chain.rs)
 walks the selected cap in a deterministic order, checking the four
 straight supports and four tangent quarter cylinders. It reuses
 the side walls and cap, shortens the vertical corners and splices
-in eight strips. The [topology test](../../crates/vcad-kernel/tests/bore_rims.rs)
+in eight strips. The [topology test](../../crates/solidgrad/tests/bore_rims.rs)
 checks reciprocal twins, outgoing vertex ownership and the original
 hole coedges. A bevel adds four planes and four conical patches.
 A round adds four horizontal cylinders and four torus patches.
@@ -78,7 +78,7 @@ Integrating from u = 0 to 1 gives the following coefficients.
 | Chamfer | 1/2 | 1/3 | 1/6 | 1/12 |
 | Fillet | 1−π/4 | 5/3−π/2 | 5/6−π/4 | 19/12−π/2 |
 
-The [native integrator](../../crates/dcad-core/src/seed/plate.rs)
+The [native integrator](../../crates/solidgrad-core/src/seed/plate.rs)
 combines the first two columns with Pc² and −πc³ for removed
 volume. The other two columns use Pc³ and −πc⁴ for first moment
 measured inward from the cap. Symmetry puts the removed section

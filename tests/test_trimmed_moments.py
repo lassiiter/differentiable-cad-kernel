@@ -4,7 +4,7 @@ import math
 import pytest
 import torch
 
-import dcad as dc
+import solidgrad as dc
 
 
 def program(gap, reverse, chord=0., angle=-21., depth=12., tilt=13., shift=0., scale=1.):
@@ -72,5 +72,5 @@ def test_trimmed_moments(reverse, gap, chord):
 @pytest.mark.parametrize("depth,gap", [(6., .2), (12., 0.)])
 def test_refuse_incomplete_or_tangent_arc(depth, gap):
     p = program(gap, False, depth=depth, tilt=0.)
-    with pytest.raises(dc.DcadError):
+    with pytest.raises(dc.SolidGradError):
         p.plate_moments(p.initial_theta(dtype=torch.float64))

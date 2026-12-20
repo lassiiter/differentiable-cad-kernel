@@ -12,7 +12,7 @@ import cadquery as cq
 from scipy.integrate import quad
 import torch
 
-import dcad as dc
+import solidgrad as dc
 from probe_cross_drill import header, measure as step_measure
 from probe_cross_drill_motion import measure, volume
 from probe_oblique_drill import cases

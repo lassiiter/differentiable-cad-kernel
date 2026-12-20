@@ -2,8 +2,8 @@
 import json
 import sys
 
-import dcad
-from dcad.expr import cos, sin
+import solidgrad
+from solidgrad.expr import cos, sin
 import numpy as np
 
 from models import environment, serialize, exact, measure, UNITS
@@ -11,7 +11,7 @@ from turn_frame import NAMES, LIMITS, OUT, STEPS, outlines, reference
 
 
 def native(kind, x):
-    m = dcad.Model()
+    m = solidgrad.Model()
     r, h, yaw, tilt, dx = [m.param(k, v) for k, v in zip(NAMES, x)]
     axis = (0., -sin(tilt), cos(tilt))
     x_dir = (cos(yaw), sin(yaw)*cos(tilt), sin(yaw)*sin(tilt))

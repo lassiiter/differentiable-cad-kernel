@@ -9,7 +9,7 @@ import tempfile
 
 import cadquery as cq
 import torch
-import dcad as dc
+import solidgrad as dc
 
 from check_bore_geometry import geometry
 

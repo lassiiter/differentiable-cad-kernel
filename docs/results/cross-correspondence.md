@@ -36,7 +36,7 @@ The latter include two different effects.
 
 ## Preserving material identity
 
-The [capture and replay code](../../crates/vcad-kernel-tessellate/src/frozen.rs)
+The [capture and replay code](../../crates/solidgrad-tessellate/src/frozen.rs)
 uses the existing verified transverse-drill tag. All faces of this
 cut share double-precision stations. Capture uses the existing 1e−8 mm
 coincidence test for precise grids. The usual weld can still handle
@@ -53,7 +53,7 @@ to the drill axis within 0.001 mm. These checks determine the axial
 root even when proximity in 3D would be ambiguous. Stock cap points
 retain the usual spatial checks.
 
-The [Rust regression](../../crates/vcad-kernel-diff/tests/transverse_drill.rs)
+The [Rust regression](../../crates/solidgrad-diff/tests/transverse_drill.rs)
 reverses the tool reference meridian while keeping the topology and
 support unchanged. The old plan is rejected. The [Python regressions](../../tests/test_cross_motion.py)
 check changed sampling density as well as signed edits, triangle
@@ -63,9 +63,9 @@ replaces a native derivative.
 ## Selecting partitions and diagonals
 
 Let p be the smallest angular interval of the refined cap. The
-[dyadic cap rule](../../crates/vcad-kernel-booleans/src/pipeline/transverse.rs)
+[dyadic cap rule](../../crates/solidgrad-booleans/src/pipeline/transverse.rs)
 ordinarily puts the nearest extremum between 4p and 8p from the
-thin section. The [angular guide](../../crates/vcad-kernel-geom/src/transverse.rs)
+thin section. The [angular guide](../../crates/solidgrad-geom/src/transverse.rs)
 uses a reference radius to order samples for discrete decisions.
 For actual radius r, lateral center offset d, stock radius R and
 stock angle u relative to the lateral direction, a point has lateral
@@ -73,11 +73,11 @@ coordinate `R cos(u)`. At the same tool angle on a reference drill
 of radius q that coordinate is `d + (q/r)(R cos(u) − d)`. Use the sign
 of sin(u) to recover the same branch and preserve the unwrapped turn.
 
-- [Partitioning](../../crates/vcad-kernel-booleans/src/cyl_band.rs)
+- [Partitioning](../../crates/solidgrad-booleans/src/cyl_band.rs)
   takes the wider of the real opening and the one with the nearest
   tip at 4p, then keeps the existing quarter-pitch margin. This
   chooses an existing cap station outside the actual opening.
-- [Triangulation](../../crates/vcad-kernel-tessellate/src/lib.rs)
+- [Triangulation](../../crates/solidgrad-tessellate/src/lib.rs)
   compares interval midpoints. The first candidate used 6p
   throughout the level. The final version uses 5p when the actual
   tip angle is below 6p and 7p otherwise. This halves the maximum
@@ -217,7 +217,7 @@ edit, so the final tests exercise this boundary directly.
 
 ## Final placement results
 
-The [revised guide](../../crates/vcad-kernel-geom/src/transverse.rs)
+The [revised guide](../../crates/solidgrad-geom/src/transverse.rs)
 keeps the 4p partition envelope and chooses the diagonal reference
 in the nearer half of the refinement level. This limits the mismatch
 at the tip to one pitch in the usual 4p–8p range. The second screen

@@ -3,9 +3,9 @@ requires = ["maturin>=1.7,<2.0"]
 build-backend = "maturin"
 
 [project]
-name = "differentiable-cad-kernel"
+name = "solidgrad"
 version = "0.1.0"
-description = "Sim-native differentiable B-rep CAD: Python authoring, PyTorch/nvdiffrast gradients, OpenUSD/MJCF/URDF/STEP export"
+description = "SolidGrad, a natively differentiable CAD kernel for parametric solid modeling, inverse design and simulation"
 readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.10"
@@ -23,8 +23,9 @@ test = ["pytest>=7"]
 testpaths = ["tests"]
 
 [tool.maturin]
-manifest-path = "crates/dcad-py/Cargo.toml"
+manifest-path = "crates/solidgrad-py/Cargo.toml"
 features = ["extension-module"]
 python-source = "python"
-module-name = "dcad._dcad"
+python-packages = ["solidgrad", "dcad"]
+module-name = "solidgrad._solidgrad"
 profile = "release"

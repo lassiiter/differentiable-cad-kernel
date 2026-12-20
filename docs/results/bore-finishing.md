@@ -54,7 +54,7 @@ with maximum absolute error below 3.3 × 10⁻¹⁰.
 
 ## Implementation and failure analysis
 
-- [Selection and construction](../../crates/vcad-kernel-fillet/src/bore.rs)
+- [Selection and construction](../../crates/solidgrad-fillet/src/bore.rs)
   require a certified single through bore. Compare each circle
   with bounded exterior edges. Reject ties, loss of cylinder
   depth and contact with the outer boundary. Split the selected
@@ -64,7 +64,7 @@ with maximum absolute error below 3.3 × 10⁻¹⁰.
   seams left a straight chord about 0.126 mm long on a radius
   2 mm rim even though STEP validity and mass checks passed.
   The circular length checks now catch this.
-- [Native seeding](../../crates/dcad-core/src/seed/bore.rs)
+- [Native seeding](../../crates/solidgrad-core/src/seed/bore.rs)
   intersects the moving cylinder axis and cap. For radius r,
   setback c and outward cap normal n, the cone apex is the
   rim center displaced by −(r+c)n. The torus center moves by
@@ -83,7 +83,7 @@ with maximum absolute error below 3.3 × 10⁻¹⁰.
 - The [first density screen](bore-finishing/res.json.gz)
   found four open meshes at 128 and 256 segments. A cylinder
   acquired extra angular samples while the torus kept its
-  coarse rail. The [shared sampler](../../crates/vcad-kernel-tessellate/src/edge_samples.rs)
+  coarse rail. The [shared sampler](../../crates/solidgrad-tessellate/src/edge_samples.rs)
   uses the larger radius for all three toroidal finish rings.
   The [retest](bore-finishing/density.json.gz) passes all
   32 checks from 12 to 256 segments. High-density derivative

@@ -1,6 +1,6 @@
 # Closed shells around perforated solids
 
-The closed-shell builder copied only the outer trim of each face. Holes in the caps disappeared while their walls remained. The new builder copies every inner loop and preserves explicit half-edge twins on both the original and offset boundaries. The [Rust regression](../../../../crates/vcad-kernel/tests/closed_offsets.rs) checks hole counts, reciprocal edge pairs and signed volume for a sketched hole and a boolean drill.
+The closed-shell builder copied only the outer trim of each face. Holes in the caps disappeared while their walls remained. The new builder copies every inner loop and preserves explicit half-edge twins on both the original and offset boundaries. The [Rust regression](../../../../crates/solidgrad/tests/closed_offsets.rs) checks hole counts, reciprocal edge pairs and signed volume for a sketched hole and a boolean drill.
 
 | Input | [Previous](offset_shells81.json) bad directed edges | [Repaired](offset_shells82.json) | Previous STEP shell count | New count |
 |---|---:|---:|---:|---:|

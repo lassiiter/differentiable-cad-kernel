@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 import cadquery as cq
-import dcad
+import solidgrad
 
 from arc_material import boundary
 from models import environment
@@ -20,7 +20,7 @@ def one(a,b,angle,op,depth,path):
     tool = cq.Solid.makeBox(18.,width,6.,o)
     ctrl = dict(union=ref.fuse, difference=ref.cut, intersection=ref.intersect)[op](tool)
     assert ctrl.isValid() and len(ctrl.Solids())==1
-    m = dcad.Model()
+    m = solidgrad.Model()
     part = m.cone(a,b,h,segments=64).rotate(0.,0.,angle)
     tab = m.cube(18.,width,6.).translate(*o)
     p = m.compile(getattr(part,op)(tab))
@@ -30,7 +30,7 @@ def one(a,b,angle,op,depth,path):
     path.write_bytes(marker)
     try:
         p.export_step([],path)
-    except dcad._dcad.DcadError as e:
+    except solidgrad._solidgrad.SolidGradError as e:
         return dict(**row,error=str(e),status="refused" if path.read_bytes()==marker else "overwritten")
     roots = cq.importers.importStep(str(path)).vals()
     if len(roots)!=1:

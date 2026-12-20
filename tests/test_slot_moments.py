@@ -4,7 +4,7 @@ import math
 import pytest
 import torch
 
-import dcad as dc
+import solidgrad as dc
 
 
 def profile(slope, split, cut, *, angle=27., shift=.3, tilt=17., depth=12.):
@@ -77,13 +77,13 @@ def test_refuse_concave_sketch():
     wire.line_to(r, 4.).arc_to(-r, 4., center=(0., 4.), ccw=False).line_to(-3., 4.).close()
     p = model.compile(wire.extrude(2.))
     h = p.capture(p.initial_theta(dtype=torch.float64))
-    with pytest.raises(dc.DcadError, match="convex perpendicular"):
+    with pytest.raises(dc.SolidGradError, match="convex perpendicular"):
         h.plate_moments()
 
 
 def test_refuse_partial_depth():
     p = profile(.0, True, True, depth=6.)
-    with pytest.raises(dc.DcadError):
+    with pytest.raises(dc.SolidGradError):
         p.plate_moments(p.initial_theta(dtype=torch.float64))
 
 
@@ -115,7 +115,7 @@ def test_inward_line_turn_rejected():
     wire.arc_to(4.-r, 3.+r, center=(4.-r, 3.)).line_to(2., 2.).line_to(0., 4.)
     p = model.compile(wire.close().extrude(3.))
     h = p.capture(p.initial_theta(dtype=torch.float64))
-    with pytest.raises(dc.DcadError, match="convex perpendicular"):
+    with pytest.raises(dc.SolidGradError, match="convex perpendicular"):
         h.plate_moments()
 
 
@@ -128,5 +128,5 @@ def test_reject_numerical_angle_rate():
     t = p.initial_theta(dtype=torch.float64)
     m = p.plate_moments(t)
     assert m[0].item() == pytest.approx(6.*(math.pi/2.-.2))
-    with pytest.raises(dc.DcadError, match="analytic surface rates"):
+    with pytest.raises(dc.SolidGradError, match="analytic surface rates"):
         torch.autograd.grad(m[0], t)

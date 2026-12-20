@@ -166,7 +166,7 @@ topology change (a through-hole appearing at θ > θ₀) errors as
   budget here and the optimizer loop already satisfies the contract naturally.
 - **Stretch (document parameter gradient) — rejected as unreachable.** A
   Rust-side .vcad document → BRep evaluator is not reachable from the
-  non-excluded crates: `vcad-kernel` does not depend on `vcad-ir`, and the
+  non-excluded crates: `solidgrad` does not depend on `vcad-ir`, and the
   IR's own path to geometry routes through `vcad-loon` (converting to loon
   source), which needs the excluded `loon` sibling. Document evaluation in the
   product is the TypeScript `packages/engine/src/evaluate.ts`. So a

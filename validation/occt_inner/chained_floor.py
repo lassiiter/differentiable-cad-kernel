@@ -5,7 +5,7 @@ import json
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -18,7 +18,7 @@ NAMES = ["stock","recess","pilot","counterbore"]
 
 
 def build(k,t):
-    m = dcad.Model()
+    m = solidgrad.Model()
     outer,r,b,c = [m.param(name,float(v)) for name,v in zip(NAMES,t)]
     solid = m.cylinder(outer,40.)
     for radius,h,z in [(r,30.,10.),(b,10.,0.),(c,10.,30.)][:k]:

@@ -1,0 +1,25 @@
+[package]
+name = "solidgrad-sweep"
+description = "Sweep and loft operations for SolidGrad kernel"
+readme = "README.md"
+keywords = ["cad", "kernel", "sweep", "brep", "geometry"]
+categories = ["mathematics", "graphics", "science"]
+include = ["src/**/*", "README.md"]
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+tang.workspace = true
+solidgrad-nurbs.workspace = true
+solidgrad-math = { workspace = true }
+solidgrad-topo = { workspace = true }
+solidgrad-geom = { workspace = true }
+solidgrad-primitives = { workspace = true }
+solidgrad-sketch = { workspace = true }
+rustc-hash = "1.1"
+thiserror.workspace = true
+
+[dev-dependencies]
+solidgrad-tessellate = { workspace = true }

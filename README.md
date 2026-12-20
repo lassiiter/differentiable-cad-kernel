@@ -1,25 +1,45 @@
-# differentiable-cad-kernel (`dcad`)
+# SolidGrad
 
-dcad builds editable boundary-representation (B-rep) solids in Rust from Python programs. Use PyTorch to fit dimensions, then export the accepted part to STEP, OpenUSD, MJCF or URDF.
+**A natively differentiable CAD kernel for parametric solid modeling, inverse design and simulation.**
 
-[Current kernel checks](docs/results/kernel-status.md) · [Reconstruction roadmap](docs/dcad-layer-1-roadmap.md) · [OpenCASCADE experiments](docs/results/occt_inner/README.md)
+SolidGrad builds editable boundary-representation (B-rep) solids in Rust from Python programs. Use PyTorch to fit dimensions, then export the accepted part to STEP, OpenUSD, MJCF or URDF.
+
+[Current kernel checks](docs/results/kernel-status.md) · [Reconstruction roadmap](docs/solidgrad-layer-1-roadmap.md) · [OpenCASCADE experiments](docs/results/occt_inner/README.md)
 
 A local gradient describes positions and split-corner normals on a frozen tessellation plan. Some operations use numerical probes. Recheck topology after an edit and verify the rebuilt solid independently before relying on its export.
 
-Forked from [`muni-works/vcad`](https://github.com/muni-works/vcad) at `c0bf32b5` (tag `upstream-baseline-c0bf32b5`) and pruned to the exact B-rep kernel plus its differentiable seam.
+Derived from [`muni-works/vcad`](https://github.com/muni-works/vcad) at `c0bf32b5` (tag `upstream-baseline-c0bf32b5`) and pruned to the exact B-rep kernel plus its differentiable seam.
+
+## Migrating from dcad
+
+The Python distribution and import are now `solidgrad`. Build from this
+checkout using the [CPU quick start](#cpu-quick-start). Use `import solidgrad as sg`
+and catch `sg.SolidGradError`. A compatibility package keeps `import dcad`
+and `dcad.DcadError` working for existing programs. Remove the old
+`differentiable-cad-kernel` distribution before installing in the same environment.
+
+Rust consumers should use `solidgrad` for the former `vcad-kernel` facade,
+`solidgrad-*` for its subcrates, `solidgrad-step-parser` for the bundled
+`stepperoni` parser, and `solidgrad-core` and `solidgrad-py` for the bridges.
+Use the `SOLIDGRAD_` prefix for kernel diagnostics. Archived studies retain
+their original names, identifiers and measurements.
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `crates/vcad-kernel-*`, `crates/stepperoni` | Upstream exact B-rep kernel: math, topology, analytic + NURBS surfaces, primitives, sketch/extrude/revolve, sweep/loft, Booleans, fillets/chamfers, shells, tessellation, STEP |
-| `crates/vcad-kernel-diff` | Differentiable seam: frozen tessellation plans, forward + reverse-mode position & split-corner analytical normal sensitivities across all 7 surface kinds (Plane, Cylinder, Sphere, Cone, Torus, Bilinear, BSpline) |
-| `crates/dcad-core` | CAD DAG evaluator (Python-authored programs run natively in Rust), analytical surface seeding with checked fallback probes, and reverse-mode VJP bridge |
-| `crates/dcad-py` | PyO3 `abi3` extension module `dcad._dcad` |
-| `python/dcad` | Python API (`import dcad`): `Model`, `Frame`, `Sketch2D`, `Assembly`, `torch.autograd.Function` (`forward` + `forward_with_normals`), `TrustRegionAdam`, GPU pose/joint transforms, sim export |
+| `crates/solidgrad`, `crates/solidgrad-*` | SolidGrad B-rep kernel: math, topology, analytic + NURBS surfaces, primitives, sketch/extrude/revolve, sweep/loft, Booleans, fillets/chamfers, shells, tessellation, STEP |
+| `crates/solidgrad-diff` | Differentiable seam: frozen tessellation plans, forward + reverse-mode position & split-corner analytical normal sensitivities across all 7 surface kinds (Plane, Cylinder, Sphere, Cone, Torus, Bilinear, BSpline) |
+| `crates/solidgrad-core` | CAD DAG evaluator (Python-authored programs run natively in Rust), analytical surface seeding with checked fallback probes, and reverse-mode VJP bridge |
+| `crates/solidgrad-py` | PyO3 `abi3` extension module `solidgrad._solidgrad` |
+| `python/solidgrad` | Python API (`import solidgrad`): `Model`, `Frame`, `Sketch2D`, `Assembly`, `torch.autograd.Function` (`forward` + `forward_with_normals`), `TrustRegionAdam`, GPU pose/joint transforms, sim export |
 | `tests/` | Gradient checks, live `nvdiffrast` inverse rendering, USD/MJCF/URDF export + MuJoCo simulation |
 
+[Validation tools](validation/) include the [adOCCT comparison](validation/adocct/README.md). [Benchmark reports](docs/results/) include historical records from before the rename.
+
 ## CPU quick start
+
+For a reusable Linux workspace with both repositories, see the [cloud setup](scripts/cloud/README.md). Renderer dependencies are optional.
 
 From the repository root, use a fresh virtual environment with Python 3.12, Rust and a C toolchain. The commands below use [uv](https://docs.astral.sh/uv/) and Bash on Linux.
 
@@ -38,18 +58,18 @@ Rebuild with the same Maturin command after Rust changes. Run `cargo test --lock
 
 ```python
 import torch
-import dcad as dc
+import solidgrad as sg
 
-m = dc.Model()
+m = sg.Model()
 r_bot, r_top, h = m.param("r_bot", 30.0), m.param("r_top", 38.0), m.param("height", 90.0)
 cup = m.compile(m.revolve([(0, 0), (r_bot, 0), (r_top, h), (r_top - 4, h), (r_bot - 4, 6), (0, 6)]))
 
 theta = cup.initial_theta(dtype=torch.float64)
 verts, faces, meta = cup(theta)                 # exact B-rep -> mesh, differentiable in theta
-mp = dc.mass_properties(verts * 1e-3, faces, density=1100.0)
+mp = sg.mass_properties(verts * 1e-3, faces, density=1100.0)
 mp["mass"].backward()                           # d(mass)/d(r_bot, r_top, height) through the B-rep
 
-dc.export_part(cup, "out/cup", name="cup", density=1100.0)   # cup.usda, cup.xml, cup.urdf, step/
+sg.export_part(cup, "out/cup", name="cup", density=1100.0)   # cup.usda, cup.xml, cup.urdf, step/
 ```
 
 ## Fit a blind hole in a round bar
@@ -128,7 +148,7 @@ skips that check and can [lose orientation](docs/results/opening-replay.md#ordin
 
 Use double-precision dimensions and mesh output for small features.
 Both PyTorch forward methods and binary STL export raise
-`dcad.CadBuildError` on a detected float32 collapse or inversion.
+`solidgrad.CadBuildError` on a detected float32 collapse or inversion.
 For checked Rust output use `Solid::try_to_mesh`,
 `try_to_mesh_with_chord` or `try_to_preview_mesh`. The infallible
 methods warn and return the original buffers. See the
@@ -142,10 +162,10 @@ its outer wall at x = 12 mm and the feature near y = z = 5 mm,
 use double-precision `theta` and the following output transform.
 
 ```python
-import dcad as dc
+import solidgrad as sg
 import torch
 
-frame = dc.MeshFrame(origin=(12., 5., 5.))
+frame = sg.MeshFrame(origin=(12., 5., 5.))
 v, f, n, attrs, ids, meta = program.forward_with_normals(
     theta, mesh_frame=frame, mesh_dtype=torch.float32, retain_handle=True
 )
@@ -178,7 +198,7 @@ diagonal. If a loss uses particular mesh indices, enable the
 on the optimizer.
 
 ```python
-optimizer = dc.TrustRegionAdam(program, require_same_mesh_layout=True)
+optimizer = sg.TrustRegionAdam(program, require_same_mesh_layout=True)
 result = optimizer.optimize(theta, loss_fn)
 rejections = sum(step.layout_rejections for step in result.history)
 ```
@@ -206,7 +226,7 @@ The following measurements were recorded on an RTX 2080 SUPER (Windows, Python 3
 | Tapered ruled loft + internal `.rotate()` | 5 | Silhouette | 0.776 → 0.9980 | 0.42 s, loft dims `≤ 0.013 mm`, yaw err `0.20°` |
 | Shaded RGB hollow cup interior (`forward_with_normals`) | 5 | Shaded RGB + mask (64-seg GT) | 0.545 → 0.9958 | 1.18 s, RGB MSE `0.232 → 0.00216`, interior `wall_t` err `0.011 mm`, `floor_t` err `0.188 mm` |
 
-**Analytical seeding on selected programs** (`crates/dcad-core/src/seed.rs`):
+**Analytical seeding on selected programs** (`crates/solidgrad-core/src/seed.rs`):
 - Propagates exact forward-mode dual sensitivities (`Expr::eval_dual`) analytically across primitives, rigid/axis/Euler transforms, mirrors, scales, patterns, and Boolean surface provenance without rebuilding Booleans during backward.
 - **30-parameter 9-Boolean plate** (`test_thirty_param_multi_boolean_o1_analytical_backward`): forward `252.3 ms`, backward synthesis **`0.215 ms`**, total backward **`6.15 ms`** (`41×` faster than forward).
 - **7-parameter hollow mug with curved D-handle** (`hollow_mug_d_handle`, 9 Planes + 4 Cylinders): forward `755 ms`, total backward **`18.1 ms`** (`41×` faster than forward).
@@ -220,10 +240,14 @@ The following measurements were recorded on an RTX 2080 SUPER (Windows, Python 3
 
 | Limit | Effect today |
 |---|---|
-| Rust second-order seam evaluation has partial coverage | Bilinear and spline patches support second-order lifting and smooth sliding constraints. At a knot with unequal one-sided derivatives the solver can reject the acceleration. See the [constraint code](crates/vcad-kernel-diff/src/implicit.rs). The Python autograd bridge exposes first-order gradients. |
+| Rust second-order seam evaluation has partial coverage | Bilinear and spline patches support second-order lifting and smooth sliding constraints. At a knot with unequal one-sided derivatives the solver can reject the acceleration. See the [constraint code](crates/solidgrad-diff/src/implicit.rs). The Python autograd bridge exposes first-order gradients. |
 | Ruled lofts | [Parallel section checks](docs/results/loft-sections.md) reject collapses and crossings between corresponding polygon sections in open stacks. General self-intersection checks for tilted or closed lofts remain open. [Stable polygonal lofts](docs/results/loft-motion.md) differentiate shared corners and plane normals analytically. Changes of surface type can still require a new capture. |
 | Curved Boolean intersections outside supported SSI routines | Exact-mode CAD raises `CadBuildError` for candidate face pairs that require the generic proximity sampler (for example, off-axis `Torus × Cylinder` crossings). A [coaxial cylinder](docs/results/coaxial-torus.md) can intersect a ring torus or [bore through it](docs/results/coaxial-difference.md) when both ends clear the tube. A box can clip a ring torus with a single perpendicular face by [intersection](docs/results/axial-torus.md) or [subtracting the box](docs/results/torus-difference.md). Unresolved [plane cuts](docs/results/torus-planes.md) still raise this error. Specialized sampled intersections still have coverage limits. |
 
 ## License and attribution
 
-Upstream vcad is © 2026 Municipal Robotics Corporation; the repository LICENSE is Apache-2.0 and the upstream kernel crates declare MIT in their Cargo metadata (kept unchanged). Code added by this fork is Apache-2.0. See [`NOTICE`](NOTICE). Depends on [`tang`](https://github.com/muni-works/tang) (MIT OR Apache-2.0) from crates.io.
+Upstream vcad is © 2026 Municipal Robotics Corporation. The repository and
+SolidGrad additions use Apache-2.0. The upstream kernel crates retain MIT
+in their Cargo metadata, and the STEP parser retains its MIT OR Apache-2.0
+license. See [NOTICE](NOTICE) for attribution and the original revision.
+The kernel uses [tang](https://github.com/muni-works/tang) (MIT OR Apache-2.0).

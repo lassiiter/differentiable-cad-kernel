@@ -19,12 +19,12 @@ surface index as a tie breaker picked that earlier frame.
 The [previous diagnostic](arc-seeding.md#measurements) found a
 missing 0.0174533 mm/degree at radius 1 mm.
 
-The [carry row](../../crates/vcad-kernel-diff/src/seam.rs) now
+The [carry row](../../crates/solidgrad-diff/src/seam.rs) now
 selects the frame whose zero angle coincides with that edge.
 Require two matching cylinders, a unique zero-angle witness
 and a reciprocal axial edge shared by their outer loops. This
 decision depends on geometry and topology alone. Forward motion
-and the transpose use the same row. The [seed conversion](../../crates/dcad-core/src/seed.rs)
+and the transpose use the same row. The [seed conversion](../../crates/solidgrad-core/src/seed.rs)
 retains axial rotation at a marked sketch arc's reference seam.
 Other material stations on an intact arc still interpolate from
 its endpoints. A cut keeps the existing separate rates for the

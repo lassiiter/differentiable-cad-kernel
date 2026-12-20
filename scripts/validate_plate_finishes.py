@@ -10,7 +10,7 @@ from time import perf_counter
 
 import cadquery as cq
 import torch
-import dcad as dc
+import solidgrad as dc
 
 from probe_bore_finish import probe
 from probe_drilled_edges import closed, CHAIN_EDITS, mass_errors

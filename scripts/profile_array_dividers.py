@@ -7,7 +7,7 @@ from pathlib import Path
 import resource
 import subprocess
 
-import dcad._dcad
+import solidgrad._solidgrad
 from probe_array_rows import cases
 from probe_bore_arrays import model
 from profile_bicubic_block import profile
@@ -26,6 +26,6 @@ if __name__ == "__main__":
     stock = case(args.close)
     samples = [profile(stock["x"], n, lambda x: model(x, stock["order"])) for n in (24, 48)]
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   stock=stock, samples=samples, peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
     args.output.write_text(json.dumps(report, indent=2, allow_nan=False)+"\n")

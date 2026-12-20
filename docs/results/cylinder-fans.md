@@ -25,7 +25,7 @@ correspondence through larger changes.
 
 ## How the center moves
 
-[Small cylindrical strips](../../crates/vcad-kernel-tessellate/src/lib.rs)
+[Small cylindrical strips](../../crates/solidgrad-tessellate/src/lib.rs)
 can triangulate as a fan when the angular span is at most
 π/16. The old center came from a mean rounded to f32 and
 then projected onto the wall. Replay kept the surface
@@ -36,7 +36,7 @@ would leave this angular velocity missing.
 Capture now marks this construction explicitly and keeps
 its f64 points. After welding, only an interior sample
 owned by the same face can become a
-[`NodeRecipe::CylinderFan`](../../crates/vcad-kernel-tessellate/src/frozen.rs).
+[`NodeRecipe::CylinderFan`](../../crates/solidgrad-tessellate/src/frozen.rs).
 External Rust code matching all variants must handle the
 new variant. The Python interface is unchanged.
 
@@ -48,7 +48,7 @@ length at or below R/2 before normalizing, check rim
 dependencies and retain displacement checks on replay.
 The stored UV still participates in face matching.
 
-[Native differentiation](../../crates/vcad-kernel-diff/src/fan.rs)
+[Native differentiation](../../crates/solidgrad-diff/src/fan.rs)
 runs the projection on dual numbers and nested duals
 after the boundary moves. In reverse, take t = z × n.
 For output weight w, send g = z(z·w) + (R/r)t(t·w)

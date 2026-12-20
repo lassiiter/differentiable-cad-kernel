@@ -4,7 +4,7 @@ import math
 import pytest
 import torch
 
-import dcad as dc
+import solidgrad as dc
 from test_arc_intersection import program
 
 
@@ -92,5 +92,5 @@ def test_endpoint_flux_is_defined_even_when_vertices_switch(angle):
                                program(-.02, True, operation="carve"),
                                clipped(.1, .05, .02, 1., False, True, 0., length=6.)])
 def test_unsupported_sections(p):
-    with pytest.raises(dc.DcadError):
+    with pytest.raises(dc.SolidGradError):
         p.plate_moments(p.initial_theta(dtype=torch.float64))

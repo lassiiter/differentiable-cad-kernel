@@ -45,8 +45,8 @@ cases at the second Boolean. A bore leaves seven faces and a square
 leaves ten. The previous recognizer required six faces for a new
 bore and a rectangular footprint for an existing opening.
 
-The [stock checks](../../crates/vcad-kernel-booleans/src/roof.rs)
-now accept a marked single bore as well. The [bore check](../../crates/vcad-kernel-booleans/src/roof/bore.rs)
+The [stock checks](../../crates/solidgrad-booleans/src/roof.rs)
+now accept a marked single bore as well. The [bore check](../../crates/solidgrad-booleans/src/roof/bore.rs)
 requires both 384-edge loops to border the same inward-facing
 periodic wall. It checks the axis, station radii, base plane and
 topology counts. The clearance proof uses the full cylinder radius
@@ -58,7 +58,7 @@ The result appends the new walls and retains the first opening's
 vertices, wall identities, spline traces and linear station constraints.
 As in the [single-cut construction](roof-cuts.md), each circular
 quarter arc is composed with the polynomial roof in rational Bernstein
-form. The [surface derivative path](../../crates/dcad-core/src/seed/roof.rs)
+form. The [surface derivative path](../../crates/solidgrad-core/src/seed/roof.rs)
 copies prior rates and matches the new wall supports to the current
 tool. It finds the cylinder through the rim's twin edges in either
 order. The bore's angular stations move with the stock frame.
@@ -68,7 +68,7 @@ imports. Generic meshing left all 24 meshes open at 24 and 48 segments.
 Split-normal indices changed under local edits. At 48 segments the
 largest scaled volume gradient error reached 70.8%.
 
-The [shared grid](../../crates/vcad-kernel-tessellate/src/opening.rs)
+The [shared grid](../../crates/solidgrad-tessellate/src/opening.rs)
 reserves a rectangular window around each trim, retaining the common
 outer band and, for close openings, the shared grid line from
 [the square study](paired-squares.md#spacing-limits). For the ellipse
@@ -85,10 +85,10 @@ That [grid trial](mixed-openings/fan.json) closed all 24 meshes and
 passed 8/12 development cases. The four flat cases failed on small
 lift edits. When the top of the cylinder ceased to be planar, the
 wall mesher dropped an interior row of 384 vertices. The
-[cylinder strip](../../crates/vcad-kernel-tessellate/src/lib.rs)
+[cylinder strip](../../crates/solidgrad-tessellate/src/lib.rs)
 now interpolates the requested height rows between corresponding
 endpoints on multi-opening graph blocks, including on a nonplanar
-upper rim. The [Rust regression](../../crates/dcad-core/src/program/bicubic.rs)
+upper rim. The [Rust regression](../../crates/solidgrad-core/src/program/bicubic.rs)
 checks that the seam remains a twin pair on the same wall, the first
 rim and stations survive the second cut and derivatives need no probes.
 The [Python tests](../../tests/test_bicubic_cuts.py) cover both orders,
@@ -166,7 +166,7 @@ The [initial native audit](mixed-openings/before-refinement.json)
 at `8de486af` found different display buffers on every mixed pair.
 The main assembler split large triangles inside the bottom plane.
 The other entry point kept the initial triangulation. At
-`1f4bfdcd`, [both paths](../../crates/vcad-kernel-tessellate/src/lib.rs)
+`1f4bfdcd`, [both paths](../../crates/solidgrad-tessellate/src/lib.rs)
 apply the same interior refinement to the planar cap of a marked
 multi-opening block. This additional change affects the ordinary
 Rust mesh. Frozen capture keeps the original material stations.

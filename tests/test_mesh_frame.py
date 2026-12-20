@@ -5,7 +5,7 @@ import math
 import pytest
 import torch
 
-import dcad as dc
+import solidgrad as dc
 from test_trimmed_moments import program
 
 
@@ -90,7 +90,7 @@ def test_replay_checks_the_edit_in_the_selected_frame():
 def test_reuse_is_validated_and_a_bad_frame_cannot_hide_collapsed_geometry():
     p, t = plate()
     h = p.capture(t, circle_segments=48)
-    with pytest.raises(dc.DcadError):
+    with pytest.raises(dc.SolidGradError):
         p(t+0.01, mesh_frame=dc.MeshFrame((12.,5.,5.)), circle_segments=48, pre_captured=h)
     with pytest.raises(dc.CadBuildError, match="triangle"):
         p(t, mesh_frame=dc.MeshFrame((1.e30, 0., 0.)))
@@ -128,13 +128,13 @@ def test_invalid_frame(origin, axes):
 
 
 def test_invalid_native_frame_buffers():
-    from dcad import _dcad
+    from solidgrad import _solidgrad
 
     axes = dc.MeshFrame((0.,0.,0.)).axes
     for bad in ((b"x", b"x", b""), (bytes(24), b"", b""), (bytes(24), bytes(24), b"i"),
                 (bytes(24), bytes(24), bytes(8)+bytes([1,0,0,0]))):
         with pytest.raises(dc.CadBuildError):
-            _dcad._check_mesh_frame(*bad, axes)
+            _solidgrad._check_mesh_frame(*bad, axes)
 
 
 def test_backward_uses_original_frame_even_when_metadata_is_reused():

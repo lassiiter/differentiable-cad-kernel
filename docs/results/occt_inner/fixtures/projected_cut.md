@@ -2,7 +2,7 @@
 
 The [moving arc fix](trimmed_rim.md) corrected velocity between trim endpoints. A separate error remained below a blind opening in the radial wall. The floor intersection extends to the opposite cap by a straight split of the stock. Its endpoint sees only two independent constraints. The earlier implementation carried the cutter constraint across split cylindrical walls alone.
 
-The fix follows a paired axial edge on a sector meridian to the floor and checks the transverse cutter intersection. For a radius of 0.9 mm and center (9.5, 0.3) mm, the projected x coordinates are 9.5 ± √0.72. Their derivatives with respect to radius are ±1.06066017, with respect to center x are both 1, and with respect to center y are ∓0.35355339. [Both vertices returned zero for all three derivatives](trim_local77.json). The [analytic regression](../../../../crates/vcad-kernel-diff/tests/projected_cut.rs) checks both endpoints at 90°, 180° and 227.5°, including reverse, forward and second derivatives.
+The fix follows a paired axial edge on a sector meridian to the floor and checks the transverse cutter intersection. For a radius of 0.9 mm and center (9.5, 0.3) mm, the projected x coordinates are 9.5 ± √0.72. Their derivatives with respect to radius are ±1.06066017, with respect to center x are both 1, and with respect to center y are ∓0.35355339. [Both vertices returned zero for all three derivatives](trim_local77.json). The [analytic regression](../../../../crates/solidgrad-diff/tests/projected_cut.rs) checks both endpoints at 90°, 180° and 227.5°, including reverse, forward and second derivatives.
 
 ## Seven-parameter field checks
 

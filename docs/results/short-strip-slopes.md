@@ -16,7 +16,7 @@ boundary to a projected center. Both the center and endpoints
 can have accurate velocities while the tessellation loses enough
 volume to reverse the sign of the solid derivative.
 
-The [sampling rule](../../crates/vcad-kernel-tessellate/src/paired_chords.rs)
+The [sampling rule](../../crates/solidgrad-tessellate/src/paired_chords.rs)
 now uses at least four [paired chord intervals](mesh-slopes.md#paired-chords)
 on each qualifying short rail in a differentiable capture. The five
 or more stations allow the existing ruled tessellator to connect
@@ -32,7 +32,7 @@ c² ≤ 8r × 10⁻⁷ mm or c ≤ 2 × 10⁻⁴ r. The first guard uses a
 lower bound on the sagitta. The second keeps the angular spacings
 above the strip builder’s direction threshold. Tiny retained
 junctions and deeper fan cases stay on their previous paths.
-[Frozen replay](../../crates/vcad-kernel-tessellate/src/frozen.rs)
+[Frozen replay](../../crates/solidgrad-tessellate/src/frozen.rs)
 checks the sampling choice in addition to the topology and
 the subdivision bin.
 

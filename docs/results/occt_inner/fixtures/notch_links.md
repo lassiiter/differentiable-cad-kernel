@@ -13,7 +13,7 @@ The stock face and cutter face followed the opening in the same direction. The r
 | [96](notch_links96.json) | Keeping the original first vertex passed exact topology and all field comparisons on the returned samples. It dropped 734 positions and 734 normal slots across the hollow parts. |
 | [97](notch_fields97.json) | Reversing the full vertex sequence preserves the physical closing edge, including the generator linking the two cylinder rails. All 6,288 positions and 11,164 normal slots returned. All 48 field comparisons passed. |
 
-The [Rust regression](../../../../crates/vcad-kernel/tests/closed_ports.rs) checks the mid-height row against the number of inner rim samples, excluding its two end generators. Comparing positions within a single build can miss a lost row. The [verifier](../../../../validation/occt_inner/notch_links.py) therefore also requires all six sets of counts to match trial 94. Maximum differences between fresh and frozen velocities were 1.30e−10 for positions and 9.56e−12 for normals. The maximum random projection errors against reverse mode were 5.67e−10 and 9.66e−13 respectively.
+The [Rust regression](../../../../crates/solidgrad/tests/closed_ports.rs) checks the mid-height row against the number of inner rim samples, excluding its two end generators. Comparing positions within a single build can miss a lost row. The [verifier](../../../../validation/occt_inner/notch_links.py) therefore also requires all six sets of counts to match trial 94. Maximum differences between fresh and frozen velocities were 1.30e−10 for positions and 9.56e−12 for normals. The maximum random projection errors against reverse mode were 5.67e−10 and 9.66e−13 respectively.
 
 ## Independent rotations
 

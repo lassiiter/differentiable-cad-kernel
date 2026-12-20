@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 
 from arc_material import boundary
@@ -23,7 +23,7 @@ def holes(kind, b, x, y):
 
 
 def program(kind, z, rotate_first=False, route="fillet"):
-    m = dcad.Model()
+    m = solidgrad.Model()
     h, r, b, x, y = [m.param(key, float(v)) for key, v in zip(KEYS, z)]
     s = m.sketch()
     if kind == "rounded":

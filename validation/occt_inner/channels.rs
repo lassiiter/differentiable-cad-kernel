@@ -1,8 +1,8 @@
 // Appended to the original integration test by channels.ps1.
 fn main() {
     use std::fs;
-    use vcad_kernel_tessellate::manifold::{make_manifold, DEFAULT_WELD_EPS};
-    use vcad_kernel_tessellate::mesh_ray::remove_interior_membranes;
+    use solidgrad_tessellate::manifold::{make_manifold, DEFAULT_WELD_EPS};
+    use solidgrad_tessellate::mesh_ray::remove_interior_membranes;
     let folder = std::env::args().nth(1).unwrap();
     let write = |name: &str, mesh: &TriangleMesh| {
         fs::write(

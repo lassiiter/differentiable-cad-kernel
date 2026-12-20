@@ -66,7 +66,7 @@ All [336 signed edits](pattern-rims/layout.json.gz) on a subset of 12
 histories retained their layout. Maximum rigid velocity error was below
 1.17 × 10⁻¹⁶ mm per degree. The [Python tests](../../tests/test_pattern_rims.py)
 also rotate a single untouched tool independently. The
-[Rust test](../../crates/vcad-kernel/tests/bore_rims.rs) checks wall
+[Rust test](../../crates/solidgrad/tests/bore_rims.rs) checks wall
 identity, cap loop counts, twins and edge ownership in both cut orders.
 
 ## Measurements

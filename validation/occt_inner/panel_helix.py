@@ -5,7 +5,7 @@ from math import ceil, floor, pi
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 from scipy.spatial import cKDTree
 import torch
@@ -24,7 +24,7 @@ TESTS = [[.75,5.,4.,9.,-1.25,30.],[.45,7.,2.,-6.,.72,24.]]
 
 
 def build(x):
-    m = dcad.Model()
+    m = solidgrad.Model()
     *dims,p = [m.param(k,v) for k,v in zip(KEYS,x)]
     return m.compile(m.sweep_helix(*dims,profile_segments=6,path_segments=16)
                      .linear_pattern((1,0,0),2,p))

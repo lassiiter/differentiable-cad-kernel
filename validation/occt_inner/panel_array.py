@@ -5,7 +5,7 @@ import sys
 from math import pi
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -24,7 +24,7 @@ STEPS = (1e-4,5e-5)
 
 
 def build(kind,x):
-    m = dcad.Model()
+    m = solidgrad.Model()
     dx,h,r,p,a,s = [m.param(k,v) for k,v in zip(KEYS,x)]
     plate = m.sketch().rect(-20,-15,40,30).circle_hole(2,-2,r).extrude((dx,3,h))
     if kind in ("mirror","mirrored","cavity_mirror"):

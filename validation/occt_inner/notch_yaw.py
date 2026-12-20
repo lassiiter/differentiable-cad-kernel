@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import sys
 
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -18,7 +18,7 @@ def build(kind, z, native):
         s = slot.build(kind, z[:4], False).rotate((0., 0., 0.), (0., 0., 1.), z[4])
         assert s.isValid() and len(s.Solids()) == 1
         return s
-    m = dcad.Model()
+    m = solidgrad.Model()
     h, t, b, left, angle = [m.param(k, float(v)) for k, v in zip(PARAM, z)]
     stock = m.cylinder(16., h)
     if kind == "hollow":

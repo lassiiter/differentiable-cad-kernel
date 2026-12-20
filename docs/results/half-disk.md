@@ -18,7 +18,7 @@ same cap. Coarse boundary repair could keep the chord point.
 The error exceeded the curve reconstruction tolerance, so STEP
 contained line segments on a nominal cylinder.
 
-The [repair](../../crates/vcad-kernel-booleans/src/repair.rs)
+The [repair](../../crates/solidgrad-booleans/src/repair.rs)
 still uses the original clusters and 0.0015 mm tolerance.
 Only consider two vertices joined by an unpaired half-edge in
 a two-point cluster. Prefer a vertex with a reciprocal edge
@@ -30,7 +30,7 @@ support identity in the sewn solid. Separate indices can still
 represent coincident geometry. It does not solve the general
 problem of choosing weld tolerances for thin features.
 
-The [native test](../../crates/vcad-kernel/tests/half_disk.rs)
+The [native test](../../crates/solidgrad/tests/half_disk.rs)
 checks that each point on either cylinder is on the expected
 radius and all four diameter endpoints are present. It
 [failed before](half-disk/base100.log.gz). The
@@ -120,7 +120,7 @@ The peak measured error of 0.20625 is in case 38. Preserve
 both windings when fixing correspondence on the subdivision.
 
 All 48 topology changes occur on radius and mixed probes at
-radius 2.15 mm. The [canonical sampler](../../crates/vcad-kernel-tessellate/src/canonical_arc.rs)
+radius 2.15 mm. The [canonical sampler](../../crates/solidgrad-tessellate/src/canonical_arc.rs)
 uses a 0.001 mm sag limit. The transition from 103 to 104
 segments is at 0.001 / (1 − cos(π / 103)) ≈ 2.149999549 mm.
 A [supplementary sweep](half-disk/after/threshold.json.gz)

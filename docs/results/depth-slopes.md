@@ -43,7 +43,7 @@ Height cancels. This estimate concerns the two moving short arcs.
 It does not bound unrelated discretization errors, contact,
 unresolved micro arcs or topology changes.
 
-The [tessellator](../../crates/vcad-kernel-tessellate/src/paired_chords.rs)
+The [tessellator](../../crates/solidgrad-tessellate/src/paired_chords.rs)
 uses [paired stations](mesh-slopes.md#paired-chords) above that
 budget. It keeps the existing π/32 shallow rule, minimum sag and
 direction guards. It identifies both pieces of the stock wall by

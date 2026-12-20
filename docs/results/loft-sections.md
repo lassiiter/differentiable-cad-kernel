@@ -34,7 +34,7 @@ For both regular orders, area is quadratic in normalized height. Use
 Simpson integration to determine volume and its derivative with respect
 to height. The same failure classes repeated at 0.25× and 10×.
 
-Originally the [loft builder](../../crates/vcad-kernel-sweep/src/loft.rs) oriented
+Originally the [loft builder](../../crates/solidgrad-sweep/src/loft.rs) oriented
 the stack using its first section. The ruled construction then assumed
 the given correspondence stays regular throughout the stack. Changing
 individual vertex order would change the requested geometry.
@@ -43,7 +43,7 @@ individual vertex order would change the requested geometry.
 
 For parallel planes at distinct heights, the ruled side at each
 intermediate height is the line segment between the interpolated
-vertices. The [section validator](../../crates/vcad-kernel-sweep/src/loft/sections.rs)
+vertices. The [section validator](../../crates/solidgrad-sweep/src/loft/sections.rs)
 runs before topology construction for each parallel pair in an open
 stack. It preserves the user's correspondence.
 
@@ -75,7 +75,7 @@ rebuild, frozen replay and export.
 A translation test exposed another failure. At x = y = 1e10 mm,
 multiplying coordinates by 1e9 and casting to signed 64-bit integers
 saturated several keys. The 2 × 2 × 8 mm example had three paired edges
-instead of twelve. The [builder](../../crates/vcad-kernel-sweep/src/loft.rs)
+instead of twelve. The [builder](../../crates/solidgrad-sweep/src/loft.rs)
 now pairs the actual vertex IDs and computes winding using relative
 coordinates. The test requires twelve edges, all twins and an outward
 end cap. Large-world STEP precision was not tested.
@@ -157,7 +157,7 @@ five raised topology errors and ten raised build errors.
   Two additional topology errors came from perturbing a nonzero k
   exactly onto zero. All six accuracy misses used the 1e-8 step.
 
-At this revision the [seeding path](../../crates/dcad-core/src/seed.rs)
+At this revision the [seeding path](../../crates/solidgrad-core/src/seed.rs)
 probed an isolated loft node. The [follow-up study](loft-motion.md)
 checks analytical derivatives and the policy at representation changes.
 

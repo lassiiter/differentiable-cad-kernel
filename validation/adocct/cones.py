@@ -15,7 +15,7 @@ import torch
 HERE = Path(__file__).resolve().parent
 sys.path.insert(
     0,
-    str(Path(os.environ.get("D", HERE.parent / "differentiable-cad-kernel")) / "tests"),
+    str(Path(os.environ.get("D", HERE.parent / "solidgrad")) / "tests"),
 )
 from test_shallow_cones import tilted_frustum
 
@@ -114,6 +114,6 @@ if __name__ == "__main__":
     for args in cases():
         ref = reference(*args)
         entry = {"args": args, "dcad": metrics(run_dc(args, ref[0]), ref)}
-        if "--dcad" not in sys.argv:
+        if "--dcad" not in sys.argv and "--solidgrad" not in sys.argv:
             entry["adocct"] = metrics(run_ad(*args), ref)
         print(json.dumps(entry, allow_nan=False), flush=True)

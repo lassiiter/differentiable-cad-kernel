@@ -38,7 +38,7 @@ The respective volume errors, 5.03e−6 and 1.59e−4 mm³, show why the
 1e−8 relative mass gate misses the first example. The independent
 OCCT cuts use two spline trims there.
 
-The [direct Rust probe](../../crates/vcad-kernel/examples/inspect_blend_contact.rs)
+The [direct Rust probe](../../crates/solidgrad/examples/inspect_blend_contact.rs)
 finds one shared topological edge for each span before writing
 STEP, with no degradation event. The [original endpoints and
 chord residuals](blend-contact/trim-before.json) match the bad
@@ -50,7 +50,7 @@ every fourth sample can miss the entire part inside the fillet.
 An unsplit face can survive into the result. Checking the endpoints
 alone cannot certify the curve.
 
-The [Boolean guard](../../crates/vcad-kernel-booleans/src/rounded_bore.rs)
+The [Boolean guard](../../crates/solidgrad-booleans/src/rounded_bore.rs)
 runs before that membership filter in exact mode, in either operand
 order. For a recognized rounded-stock strip and simple cylindrical
 tool it clips each straight generator to the finite tool axis range.
@@ -92,7 +92,7 @@ the incidence tolerance of the extension of the cylinder. This
 extra constraint moved a fixed bore when only the fillet radius
 changed. At W = 16 and g = 0.001 mm, for instance, the point
 (2.501979, 8.044233, 0) had velocity (1, 22.58525, 0) instead of
-zero. The [seam code](../../crates/vcad-kernel-diff/src/seam.rs)
+zero. The [seam code](../../crates/solidgrad-diff/src/seam.rs)
 now trusts paired half-edges on verified bore rims and excludes
 unrelated drill constraints at stock vertices. This relies on
 the intact stock and paired rim checks introduced for independent
@@ -149,7 +149,7 @@ alone does not settle whether the boundary is manifold.
 | −0.01 | Valid import and correct mass. Trim support and derivatives still need checking. |
 | −0.5 | Valid import but relative volume error up to 6.02e−7. |
 
-This affects plain boxes too. The [parallel cylinder routine](../../crates/vcad-kernel-booleans/src/ssi.rs)
+This affects plain boxes too. The [parallel cylinder routine](../../crates/solidgrad-booleans/src/ssi.rs)
 returns an empty intersection when penetration is below 0.001
 times the smaller radius. That includes real overlaps. The
 larger failures need an independent trace through splitting and

@@ -1,4 +1,4 @@
-// Native adOCCT port of the line/arc profiles used in dcad's moment studies.
+// Native adOCCT port of the line/arc profiles used in SolidGrad's moment studies.
 #include <BRepAlgoAPI_Common.hxx>
 #include <BRepAlgoAPI_Cut.hxx>
 #include <BRepBuilderAPI_MakeEdge.hxx>

@@ -18,7 +18,7 @@ radial velocity equation that contradicts the planes. Reducing
 the search radius globally could lose needed constraints at
 a sampled seam.
 
-The [shared incidence check](../../crates/vcad-kernel-diff/src/seam.rs)
+The [shared incidence check](../../crates/solidgrad-diff/src/seam.rs)
 keeps existing supports. When a **new** cylindrical candidate
 passes the broad search, use only the original adjacency set
 to test for three independent planes. With coordinate scale S
@@ -41,7 +41,7 @@ now [pass](corner-incidence/newCorners.log.gz) in both sketch
 directions. The [unit test](corner-incidence/unitCorners.log.gz)
 covers exact contact, small residuals, dependent planes,
 a poorly conditioned triple and a displaced corner. The
-[second-order regression](../../crates/vcad-kernel-diff/tests/corner_incidence.rs)
+[second-order regression](../../crates/solidgrad-diff/tests/corner_incidence.rs)
 checks both cap heights and both sketch directions under a
 radius edit. At fixed wall distance d and radius r the chord
 endpoint is stationary. With s = √(r² − d²) the upper endpoint
@@ -108,7 +108,7 @@ y = 1.705547308 mm. Three close points on each cap compete
 during boundary repair. Vertex 1 wins on the bottom. On the
 top, vertices 68 and 166 merge into 67 at y = 1.705331909 mm,
 leaving the top off by 0.000215398 mm. Inspect the
-[boundary weld](../../crates/vcad-kernel-booleans/src/repair.rs)
+[boundary weld](../../crates/solidgrad-booleans/src/repair.rs)
 and preserve the common point on both caps. Original rows
 6, 10, 24, 28 and 42 also remain unsupported. See the
 [remaining conflicting equations](corner-incidence/diagnoseCorners.log.gz).

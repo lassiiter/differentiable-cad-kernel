@@ -10,8 +10,8 @@ import tempfile
 import cadquery as cq
 import numpy as np
 
-import dcad as dc
-import dcad._dcad
+import solidgrad as dc
+import solidgrad._solidgrad
 from probe_chamfer_limits import cases
 from validate_bore_arrays import motion
 from validate_opening_replay import measure
@@ -79,7 +79,7 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     data = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                 cadquery=cq.__version__, rows=[])
     with tempfile.TemporaryDirectory() as folder:
         for j, r in enumerate(fixtures()):

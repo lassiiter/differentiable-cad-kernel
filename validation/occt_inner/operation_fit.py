@@ -4,7 +4,7 @@ import json
 import re
 from pathlib import Path
 
-import dcad
+import solidgrad
 import numpy as np
 
 from geometry import central
@@ -85,7 +85,7 @@ def compare_fd(program, item, segments, evaluator=measure):
 
 
 def run(name, initial, observed, segments, out):
-    m = dcad.Model()
+    m = solidgrad.Model()
     program = m.compile(build(name, m.param("t", initial), m))
     result = optimize(program, observed, initial, segments)
     first, last = result["history"][0], result["history"][-1]
@@ -101,7 +101,7 @@ def run(name, initial, observed, segments, out):
 
 
 def main(version, selected, segments):
-    source = Path("crates/dcad-core/src/program.rs").read_text(encoding="utf8")
+    source = Path("crates/solidgrad-core/src/program.rs").read_text(encoding="utf8")
     variants = re.findall(r"^    (\w+) \{", source.split("pub enum NodeOp {")[1].split("\n}")[0], re.M)
     assert set(variants) == set(START) == set(INITIAL)
     rows = {}

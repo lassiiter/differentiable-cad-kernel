@@ -1,6 +1,6 @@
 # Fitting CAD dimensions with signed distances in PyTorch
 
-`CompiledProgram.signed_distance(theta, points)` evaluates distances in mm to a closed, oriented triangle mesh. Negative means material. The [Python API](../../../../python/dcad/cad.py) accepts points of shape (..., 3) and returns float64 distances with the last dimension removed. The [backward pass](../../../../python/dcad/autograd.py) combines contributions at shared vertices before applying the CAD pullback. Both parameter and point derivatives use the same capture.
+`CompiledProgram.signed_distance(theta, points)` evaluates distances in mm to a closed, oriented triangle mesh. Negative means material. The [Python API](../../../../python/solidgrad/cad.py) accepts points of shape (..., 3) and returns float64 distances with the last dimension removed. The [backward pass](../../../../python/solidgrad/autograd.py) combines contributions at shared vertices before applying the CAD pullback. Both parameter and point derivatives use the same capture.
 
 ```python
 import dcad

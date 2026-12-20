@@ -1,6 +1,6 @@
 # Controlled recovery on joined through-bores
 
-Round 57 connects [TrustRegionAdam](../../python/dcad/optim.py)
+Round 57 connects [TrustRegionAdam](../../python/solidgrad/optim.py)
 to the experimental [PyTorch capture](joined-torch.md).
 The tested solver is `aaf27426` on `f5268051`. All 96
 development fits recovered their selected parameters within

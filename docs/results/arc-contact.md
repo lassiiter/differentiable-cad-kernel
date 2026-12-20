@@ -45,7 +45,7 @@ wall segment area `r² (β − sin β cos β)` and its first moment
 stock thickness. The endpoint, line and arc checks use the
 actual sketch junction, reflected when appropriate.
 
-The [new construction](../../crates/vcad-kernel-booleans/src/arc_opening.rs)
+The [new construction](../../crates/solidgrad-booleans/src/arc_opening.rs)
 uses the original sketch endpoint for contact. The other endpoint
 must be inside by more than 10⁻⁶ mm. Contact uses 64 times machine
 epsilon scaled by the sum of center norm, radius and plane distance,
@@ -78,9 +78,9 @@ above provide an independent reference for those integrals.
 ## One-sided motion
 
 At contact the old build refused backward on eight of the 28
-originals. The new [derivative check](../../crates/vcad-kernel-diff/src/seam.rs)
+originals. The new [derivative check](../../crates/solidgrad-diff/src/seam.rs)
 preserves those refusals and covers the other 20. The
-[frozen signature](../../crates/vcad-kernel-tessellate/src/frozen.rs)
+[frozen signature](../../crates/solidgrad-tessellate/src/frozen.rs)
 includes the event even if a nearby solid has the same face and
 loop counts. All 336 captures reject position and normal pullbacks
 and forward motion in either parameter with an explicit

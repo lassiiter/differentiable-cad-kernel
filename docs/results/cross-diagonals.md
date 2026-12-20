@@ -29,14 +29,14 @@ independent continuous integral.
 
 ## Keep the boundary and refine the interior
 
-The [guide](../../crates/vcad-kernel-geom/src/transverse.rs)
+The [guide](../../crates/solidgrad-geom/src/transverse.rs)
 now uses 6p for the whole level, retaining the old fallback
 if that reference drill would have nonpositive radius. The
 partition still uses the opening envelope from round 66.
 Only ordering uses the guide. The requested radii determine
 every physical point, surface, trim and derivative.
 
-The [tessellator](../../crates/vcad-kernel-tessellate/src/lib.rs)
+The [tessellator](../../crates/solidgrad-tessellate/src/lib.rs)
 walks the ordered edges of the two rails. Each advance joins
 a cap station and a trim station across the wall. Adjacent
 triangles can share one new midpoint on this edge. The first
@@ -52,7 +52,7 @@ midpoint back onto the cylinder along its radial direction.
 It is also the midpoint of a straight segment in unrolled
 cylinder coordinates, so it preserves the winding test there.
 
-The [frozen plan](../../crates/vcad-kernel-tessellate/src/frozen.rs)
+The [frozen plan](../../crates/solidgrad-tessellate/src/frozen.rs)
 records both endpoints and the stock face. The midpoint must
 belong to that face and have one verified drill station and
 one cap vertex. The same topology, station and face checks
@@ -64,11 +64,11 @@ even if it travels farther than the usual nearest-point search
 distance. Nonfinite results still fail. Ordinary circular
 edge samples retain their original distance check and height.
 
-The [native derivatives](../../crates/vcad-kernel-diff/src/rim.rs)
+The [native derivatives](../../crates/solidgrad-diff/src/rim.rs)
 use this same expression with dual numbers for forward and
 second-order motion. The adjoint sends the midpoint load to
 the endpoints and cylinder axis before the primary nodes are
-processed. The [Rust regression](../../crates/vcad-kernel-diff/tests/transverse_drill.rs)
+processed. The [Rust regression](../../crates/solidgrad-diff/tests/transverse_drill.rs)
 checks both orders against angular and axial interpolation,
 including the radial acceleration required on a cylinder.
 
@@ -244,9 +244,9 @@ the Boolean itself refused construction. This measures STEP
 availability only at these angles. The [probe](../../scripts/probe_drill_tilt_limit.py)
 checks mesh support separately from file generation.
 
-The [intersection code](../../crates/vcad-kernel-booleans/src/ssi.rs)
+The [intersection code](../../crates/solidgrad-booleans/src/ssi.rs)
 accepts axis dot products up to 1e−6 for the perpendicular
-formula. The [STEP reconstruction](../../crates/vcad-kernel-step/src/reconstruct/transverse.rs)
+formula. The [STEP reconstruction](../../crates/solidgrad-step/src/reconstruct/transverse.rs)
 requires orthogonality within 1e−12 and checks both supports.
 Keep the support tests in place. The [next milestone](../kernel-targets.md#inclined-through-drills-on-round-stock)
 needs one construction valid through zero tilt.

@@ -11,7 +11,7 @@ import tempfile
 import cadquery as cq
 from scipy.optimize import minimize_scalar
 
-import dcad as dc
+import solidgrad as dc
 from check_cross_drill import smooth_volume
 from probe_cross_drill import header, measure
 from validate_cross_drill import branches, topology
@@ -83,7 +83,7 @@ def run(row, path):
             sample.update(measure(shape, expected))
             sample.update(shared=topology(path.read_bytes()),
                           rings=branches(shape.translate((0., 0., 8.-z)), y, 1.5, tilt=angle))
-        except dc.DcadError as exc:
+        except dc.SolidGradError as exc:
             sample["refusal"] = str(exc)[:500]
         except Exception as exc:
             sample["error"] = repr(exc)[:300]

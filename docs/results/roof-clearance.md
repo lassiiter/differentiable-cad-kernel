@@ -20,11 +20,11 @@ exactly on the earlier binary, including the failing rows.
   chords between neighboring rays could cross the rim. Both cases
   fell back to a general triangulation. A 1e-5 mm height change
   preserved the B-rep signature but changed the triangle indices.
-- At 3e-5 mm clearance the [incidence search](../../crates/vcad-kernel-diff/src/seam.rs)
+- At 3e-5 mm clearance the [incidence search](../../crates/solidgrad-diff/src/seam.rs)
   could add the nearby exterior plane to a rim vertex. The tool center
   moved while the side stayed fixed. The resulting velocity equations
-  had residual 1 for both tools. The [frozen](../../crates/vcad-kernel-tessellate/src/frozen.rs)
-  and [ordinary](../../crates/vcad-kernel-tessellate/src/lib.rs)
+  had residual 1 for both tools. The [frozen](../../crates/solidgrad-tessellate/src/frozen.rs)
+  and [ordinary](../../crates/solidgrad-tessellate/src/lib.rs)
   mesh welders also needed to distinguish close samples.
 
 ## Construction and motion
@@ -36,7 +36,7 @@ the extra geometric search. Explicit shared grids use a 1e-8 mm match
 tolerance for frozen vertices and 1e-8 mm hash cells for ordinary seam
 samples. Interior samples stay private in the ordinary mesh.
 
-The [square grid](../../crates/vcad-kernel-tessellate/src/opening.rs)
+The [square grid](../../crates/solidgrad-tessellate/src/opening.rs)
 clips the quarter-cell buffer to the outermost row. Both tools use an
 inset of 1/(n+2)² in normalized coordinates if the gap exceeds twice
 that amount. Otherwise a thinner fixed band of eight single-precision
@@ -46,7 +46,7 @@ the gap is used. These choices keep the material coordinates fixed
 within each regime. Changes across a band or cell threshold can require
 a new plan.
 
-For normalized gaps below 1/128 the [circular grid](../../crates/vcad-kernel-tessellate/src/trim_ring.rs)
+For normalized gaps below 1/128 the [circular grid](../../crates/solidgrad-tessellate/src/trim_ring.rs)
 pairs one ray with each of the 384 existing trim stations. The side
 nearest the hole needs only one inset point on its shortest ray,
 avoiding nearly coincident samples when positions are rounded to f32.
@@ -122,7 +122,7 @@ components. STEP metrics take the worse of the initial and edited solid.
 | Relative STEP volume | 1.50e-15 / 7.96e-15 / 1.09e-14 | 6.66e-16 / 9.75e-15 / 1.15e-14 | 9.99e-16 / 1.18e-14 / 1.53e-14 |
 | STEP centroid in mm | 3.50e-13 / 5.00e-12 / 1.00e-11 | 6.62e-13 / 1.51e-11 / 2.17e-11 | 4.62e-13 / 2.26e-11 / 3.18e-11 |
 
-The [Rust regression](../../crates/dcad-core/src/program/bicubic.rs)
+The [Rust regression](../../crates/solidgrad-core/src/program/bicubic.rs)
 also checks both ordinary mesh paths against the frozen node and
 triangle counts at 24, 31, 48 and 96 segments for a square, a circle
 and a smaller off-center bore. It checks boundary and nonmanifold
@@ -182,7 +182,7 @@ relative mesh volume error below 0.020% and relative height and size
 gradient errors below 0.106%. The reference sums two independently
 integrated single cuts and subtracts one uncut stock volume. All eight
 failures were explicit refusals on the second operation. The
-[through-cut recognizer](../../crates/vcad-kernel-booleans/src/roof.rs)
+[through-cut recognizer](../../crates/solidgrad-booleans/src/roof.rs)
 requires six stock faces, no existing openings and a complete patch.
 Future work needs a construction record for validated prior trims and
 support for multiple boundary loops in tessellation and differentiation.

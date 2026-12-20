@@ -1,4 +1,4 @@
-"""Finite-difference gradient verification & honest capability audit for dcad."""
+"""Finite-difference gradient verification & honest capability audit for solidgrad."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 import torch
 
-import dcad as dc
+import solidgrad as dc
 
 
 def mesh_signed_volume(verts: torch.Tensor, faces: torch.Tensor) -> torch.Tensor:
@@ -353,7 +353,7 @@ def test_helical_sweep_and_gpu_pose_composition() -> None:
         rel = abs(float(th_sw.grad[i] - fd_sw[i])) / max(abs(float(fd_sw[i])), 1.0)
         assert rel < 1e-6, f"sweep_circle {name} rel={rel:.2e}"
 
-    # 2. Composing vcad-kernel-diff shape gradients with PyTorch GPU-native 6-DoF rigid + revolute joint.
+    # 2. Composing solidgrad-diff shape gradients with PyTorch GPU-native 6-DoF rigid + revolute joint.
     m_arm = dc.Model()
     sx = m_arm.param("sx", 10.0)
     sy = m_arm.param("sy", 4.0)
@@ -509,9 +509,9 @@ def test_sprint1_rodrigues_float32_and_autograd_hardening() -> None:
     ma, mb = dc.Model(), dc.Model()
     pa = ma.param("a", 5.0)
     pb = mb.param("b", 6.0)
-    with pytest.raises(ValueError, match="different dcad.Model"):
+    with pytest.raises(ValueError, match="different solidgrad.Model"):
         _ = pa + pb
-    with pytest.raises(ValueError, match="different dcad.Model"):
+    with pytest.raises(ValueError, match="different solidgrad.Model"):
         mb.cube(pa, 5.0, 5.0)
 
     mc = dc.Model()
@@ -954,19 +954,19 @@ def test_pre_captured_must_match_forward_request(forward: str) -> None:
         torch.autograd.grad(valid[:, 0].square().sum(), theta)[0],
         torch.autograd.grad(fresh[:, 0].square().sum(), theta)[0],
     )
-    with pytest.raises(dc.DcadError, match="theta differs"):
+    with pytest.raises(dc.SolidGradError, match="theta differs"):
         run(theta + 3.0, pre_captured=handle)
     resized_theta = theta + 3.0
     resized = run(resized_theta)[0]
     assert resized[:, 0].max().item() == 5.0
     assert torch.autograd.grad(resized[:, 0].square().sum(), resized_theta)[0].item() == 40.0
-    with pytest.raises(dc.DcadError, match="different program"):
+    with pytest.raises(dc.SolidGradError, match="different program"):
         getattr(cylinder, forward)(theta, pre_captured=handle)
-    with pytest.raises(dc.DcadError, match="tessellation differs"):
+    with pytest.raises(dc.SolidGradError, match="tessellation differs"):
         run(theta, circle_segments=32, pre_captured=handle)
     with pytest.raises(dc.TopologyChangedError):
         run(theta, pre_captured=handle, expected_signature=cylinder.capture(theta).signature)
-    with pytest.raises(dc.DcadError, match="without gradient state"):
+    with pytest.raises(dc.SolidGradError, match="without gradient state"):
         run(theta, pre_captured=inference_handle)
     with torch.no_grad():
         torch.testing.assert_close(run(theta, pre_captured=inference_handle)[0], fresh)

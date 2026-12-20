@@ -12,7 +12,7 @@ The failure rate measures this stress set alone.
 
 ## What to reproduce
 
-The Rust [surface probe](../../crates/vcad-kernel-nurbs/examples/parameter_scales.rs)
+The Rust [surface probe](../../crates/solidgrad-nurbs/examples/parameter_scales.rs)
 builds a degree (1,1) tensor product over [0,a] × [0,b]. Its poles are
 (0,0,0), (0,1,0), (0,0,1), (h,1,1) in row-major order. Second-column
 weights are w and all other weights are 1. For normalized coordinates
@@ -32,7 +32,7 @@ every vector. A null discrepancy identifies a nonfinite result.
 | 1, 1e-35 and 1e-40, 1e-40 and 1e40, 1e-40 | 0/18 | Basis functions discard nonzero spans |
 
 For example at u = v = 0 and a = b = 1e9 the correct normal is +X.
-[Both surface implementations](../../crates/vcad-kernel-nurbs/src/lib.rs)
+[Both surface implementations](../../crates/solidgrad-nurbs/src/lib.rs)
 substitute +Z for a cross product shorter than 1e-15. At a = 1e-30
 the basis routine treats the denominator as nonzero but the derivative
 routine discards it. Below that value both routines discard it.
@@ -46,13 +46,13 @@ basis and derivative recurrences (Piegl and Tiller, *The NURBS Book*,
 2nd edition, algorithms A2.2 and A2.3). Changing a cutoff from 1e-30
 to a smaller absolute constant would just move the failure.
 
-A [shared tangent frame](../../crates/vcad-kernel-geom/src/tangent.rs)
+A [shared tangent frame](../../crates/solidgrad-geom/src/tangent.rs)
 divides each partial by its largest absolute component before taking
 their cross product. The reciprocal vectors U and V are tangent and
 satisfy U·Su = V·Sv = 1 and U·Sv = V·Su = 0. Differentiating the unit
 normal gives dn = −U(n·dSu) − V(n·dSv). The
-[normal pullback](../../crates/vcad-kernel-diff/src/normals.rs) transposes
-that same expression. [Sliding constraints](../../crates/vcad-kernel-diff/src/implicit.rs)
+[normal pullback](../../crates/solidgrad-diff/src/normals.rs) transposes
+that same expression. [Sliding constraints](../../crates/solidgrad-diff/src/implicit.rs)
 use the reciprocal vectors for parameter rates. Inversion terminates
 only when both updates are small relative to their own domain widths
 or the iteration budget is exhausted.
@@ -74,7 +74,7 @@ the maximum within each group per probe.
 
 Additional Rust tests cover repeated knots on a cubic and a rational
 circle, velocity and acceleration on a sliding saddle, and a
-[bicubic solid](../../crates/vcad-kernel-diff/tests/rational.rs) with
+[bicubic solid](../../crates/solidgrad-diff/tests/rational.rs) with
 moving poles and weights. The solid kept its triangles and matched the
 unit-domain velocities, accelerations, normals and normal velocities
 to 1e-9 at three additional scales. Its projected forward and reverse
@@ -90,7 +90,7 @@ The mixed-domain solid was also invalid. Each failure repeated after
 an edit. These are measurements of the full exchange path. They do
 not isolate a specific reader routine.
 
-The [writer](../../crates/vcad-kernel-step/src/writer/parameter.rs)
+The [writer](../../crates/solidgrad-step/src/writer/parameter.rs)
 now changes units on each surface axis whose active width falls outside
 [√ε, 1/√ε] for binary64 machine epsilon ε. It uses a power of two and
 checks that each knot maps back exactly. Associated 2D trim controls
@@ -141,7 +141,7 @@ bicubic blocks. General tensor-product surface authoring remains open.
 
 ## Cost and regressions
 
-The [bicubic microbenchmark](../../crates/vcad-kernel-nurbs/examples/profile_spline.rs)
+The [bicubic microbenchmark](../../crates/solidgrad-nurbs/examples/profile_spline.rs)
 uses a fixed unit-domain graph on an AMD EPYC 9V74. Each process
 runs one warmup batch then seven measured batches. The table gives
 the median of three process medians in ns per call. Batches contain

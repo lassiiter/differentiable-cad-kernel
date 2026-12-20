@@ -15,7 +15,7 @@ steps. Keep the reserve closed until the entire protocol passes.
    lies 0.00664 mm beyond the end of the straight wall but only
    0.000022 mm from its infinite plane. A broad bounding box
    covering the neighboring cylinder let that plane enter the
-   velocity solve. [Geometric incidence](../../crates/vcad-kernel-diff/src/seam.rs)
+   velocity solve. [Geometric incidence](../../crates/solidgrad-diff/src/seam.rs)
    now also checks the projected interval of a straight wall with
    a tangent generator. Each outer edge must have a reciprocal
    mate and be either an intersection of transverse planes or
@@ -30,7 +30,7 @@ steps. Keep the reserve closed until the entire protocol passes.
    samples. An [attempt at pairing them first](slot-incidence/paired.patch.gz)
    created [ambiguous replay](slot-incidence/screen972.log.gz).
    Keeping both points would lose 26 of 42 fine probes.
-3. The final [boundary repair](../../crates/vcad-kernel-booleans/src/repair.rs)
+3. The final [boundary repair](../../crates/solidgrad-booleans/src/repair.rs)
    retains the existing clusters. In a two-point cluster connected
    by an unpaired edge, prefer the vertex that also belongs to an
    already paired edge. Preserve the existing behavior for a tie,

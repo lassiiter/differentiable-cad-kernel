@@ -9,7 +9,7 @@ import random
 import subprocess
 import tempfile
 
-import dcad._dcad
+import solidgrad._solidgrad
 from probe_diagonal_mesh import cases
 from probe_paired_native import valid
 from probe_square_separation import probe
@@ -38,7 +38,7 @@ def examples(data, reserved):
 def run(output, reserved, binary):
     from validate_paired_squares import model
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   native_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(),
                   seed=SEED if reserved else None, rows=[])
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:

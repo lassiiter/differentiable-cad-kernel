@@ -1,6 +1,6 @@
 # Independent axial and radial scale
 
-Round 258 supports positive stretches on coordinate-aligned circular cylinders and cones when the two transverse factors agree. The transform updates the cone angle using the two stretched generator components. The analytical derivative includes both the input angle and the two scale rates, including at equal initial values. The [Rust regression](../../../../crates/dcad-core/src/lib.rs) checks the velocity of each sampled vertex and the probe counters.
+Round 258 supports positive stretches on coordinate-aligned circular cylinders and cones when the two transverse factors agree. The transform updates the cone angle using the two stretched generator components. The analytical derivative includes both the input angle and the two scale rates, including at equal initial values. The [Rust regression](../../../../crates/solidgrad-core/src/lib.rs) checks the velocity of each sampled vertex and the probe counters.
 
 [CPU probe](../../../../validation/occt_inner/axial_scale.py) · [PowerShell commands](stretch_commands258.json) · [baseline](axial_scale257.json) · [round 258](axial_scale258.json) · [suite and survey](stretch_checks258.json)
 

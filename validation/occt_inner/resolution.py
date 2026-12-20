@@ -4,7 +4,7 @@ import math
 from pathlib import Path
 import sys
 
-import dcad
+import solidgrad
 import numpy as np
 import torch
 from scipy.spatial import cKDTree
@@ -48,7 +48,7 @@ def probe(kind, n):
         expected, target = polygon(n, x[0])
     else:
         x = np.array([6.])
-        m = dcad.Model()
+        m = solidgrad.Model()
         model = m.compile(ops.build("Cylinder", m.param("r", x[0]), m))
         ref = ops.reference("Cylinder", x[0])
         expected = None

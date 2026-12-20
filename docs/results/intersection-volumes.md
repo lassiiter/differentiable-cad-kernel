@@ -39,7 +39,7 @@ Gauss–Kronrod integration agree about which five fail. See
 The problem is the boundary reconstructed at the end of the arc.
 Changing integration tolerance cannot recover the missing material.
 
-The [Boolean builder](../../crates/vcad-kernel-booleans/src/arc_opening.rs)
+The [Boolean builder](../../crates/solidgrad-booleans/src/arc_opening.rs)
 now reuses the verified through-cut profile. It checks the stock,
 paired tool boundary, caps, cylinder supports, axial extent and
 ordered circular rails. For intersection it walks the retained
@@ -82,8 +82,8 @@ The two planar sides of the intersection both face outwards.
 The previous [paired chord rule](mesh-slopes.md#paired-chords)
 used opposite orientations to identify the moving end of an
 arc on a subtraction. The builder now records the clipping face
-in the [topology](../../crates/vcad-kernel-topo/src/lib.rs).
-The [tessellator](../../crates/vcad-kernel-tessellate/src/paired_chords.rs)
+in the [topology](../../crates/solidgrad-topo/src/lib.rs).
+The [tessellator](../../crates/solidgrad-tessellate/src/paired_chords.rs)
 uses this face to select the moving end and the direction for the
 outward rim. This keeps chord area loss constant as the angle
 changes within a sampling interval. Capture, replay and backward

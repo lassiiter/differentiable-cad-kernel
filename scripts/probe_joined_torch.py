@@ -9,7 +9,7 @@ import resource
 import subprocess
 from time import perf_counter_ns
 
-from dcad import _dcad
+from solidgrad import _solidgrad
 import torch
 
 from check_bore_study import require
@@ -49,7 +49,7 @@ def graph(row, p):
         start = perf_counter_ns()
         try:
             child.trial([1.]+edit[1:])
-        except _dcad.CadBuildError:
+        except _solidgrad.CadBuildError:
             reject = (perf_counter_ns()-start)/1000
         else:
             raise ValueError("unsafe trial")
@@ -84,7 +84,7 @@ def pose():
                 start = perf_counter_ns()
                 try:
                     child = q.trial(x)
-                except _dcad.TopologyChangedError as e:
+                except _solidgrad.TopologyChangedError as e:
                     require(ref["min_mm2"] < 0 and ref["error"] in str(e), str(e))
                     outcome = ref["error"]
                 else:
@@ -106,7 +106,7 @@ if __name__ == "__main__":
     cpu = min(os.sched_getaffinity(0))
     os.sched_setaffinity(0, {cpu})
     info = dict(cpu=cpu, revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                extension=hashlib.sha256(Path(_dcad.__file__).read_bytes()).hexdigest(), torch=torch.__version__)
+                extension=hashlib.sha256(Path(_solidgrad.__file__).read_bytes()).hexdigest(), torch=torch.__version__)
     if args.pose:
         info["rows"] = list(pose())
     else:

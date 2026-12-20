@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import tempfile
 
-import dcad as dc
+import solidgrad as dc
 from validate_plate_finishes import GAPS, edit, good, header, plan, specs
 
 

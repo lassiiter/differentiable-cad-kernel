@@ -9,7 +9,7 @@ import tempfile
 import cadquery as cq
 import torch
 
-import dcad as dc
+import solidgrad as dc
 from probe_bore_rims import describe, header, measure, volume
 from probe_drilled_edges import closed
 
@@ -64,7 +64,7 @@ def run(s, path):
     row = dict(spec=s, target=expected, occt=describe(body, expected))
     try:
         p.export_step(x, path)
-    except dc.DcadError as exc:
+    except dc.SolidGradError as exc:
         row["direct"] = dict(error=str(exc)[:400])
     else:
         row["direct"] = describe(cq.importers.importStep(str(path)).val(), expected)
@@ -79,7 +79,7 @@ def run(s, path):
         mass = p.plate_moments(x, circle_segments=48, pre_captured=h)
         row["mass"] = mass.tolist()
         row["slopes"] = torch.autograd.grad(mass[0], x)[0].tolist()
-    except dc.DcadError as exc:
+    except dc.SolidGradError as exc:
         row["error"] = str(exc)[:400]
     return row
 

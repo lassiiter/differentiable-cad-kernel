@@ -20,7 +20,7 @@ slightly smaller angular separation than a full revolution.
 Conversely, a 1.5 mm rise can be safe at 0.999 turns. The
 remaining angular gap matters.
 
-The [clearance calculation](../../crates/vcad-kernel-sweep/src/helical_tube/clearance.rs)
+The [clearance calculation](../../crates/solidgrad-sweep/src/helical_tube/clearance.rs)
 implements the [normal-plane minimum](drill-stations.md#proposed-geometric-test)
 for a finite circular helix. It tests the two end disks if the
 admissible interval ends while the required disk radius is
@@ -31,7 +31,7 @@ height and signed turn count. The separate pitch input retains
 zero derivative.
 
 Both geometry and dual control nets pass through
-[TubePanels::new](../../crates/vcad-kernel-sweep/src/helical_tube.rs).
+[TubePanels::new](../../crates/solidgrad-sweep/src/helical_tube.rs).
 The existing curvature, straight and flat-path checks still
 apply. Near nonlocal contact the guard reserves a distance of
 10⁻⁸ × (path radius + section radius) for numerical error and

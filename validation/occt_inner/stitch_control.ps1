@@ -2,13 +2,13 @@
 param([switch]$InspectCut)
 $ErrorActionPreference = 'Stop'
 $dir='target/occt_inner/channels'
-$src=Get-Content -Raw -Encoding UTF8 crates/vcad-kernel-booleans/tests/rana_60c_shell.rs
-$src=$src.Replace('use vcad_kernel_booleans::mesh::csg::mesh_csg;', 'mod tight; use tight::{mesh_csg,manifold_csg};').Replace('use vcad_kernel_booleans::{manifold_csg, BooleanOp};','use vcad_kernel_booleans::BooleanOp;')
+$src=Get-Content -Raw -Encoding UTF8 crates/solidgrad-booleans/tests/rana_60c_shell.rs
+$src=$src.Replace('use solidgrad_booleans::mesh::csg::mesh_csg;', 'mod tight; use tight::{mesh_csg,manifold_csg};').Replace('use solidgrad_booleans::{manifold_csg, BooleanOp};','use solidgrad_booleans::BooleanOp;')
 $fn=Get-Content -Raw validation/occt_inner/channels.rs
 @($src,$fn) | Set-Content -Encoding UTF8 "$dir/replay.rs"
-$code=(git show 418b2195:crates/vcad-kernel-booleans/src/mesh/csg.rs | Out-String).Replace('crate::api::BooleanOp','vcad_kernel_booleans::BooleanOp').Replace('crate::mesh::MeshRayIndex','vcad_kernel_tessellate::mesh_ray::MeshRayIndex').Replace('super::remove_interior_membranes','vcad_kernel_tessellate::mesh_ray::remove_interior_membranes').Replace('TJUNCTION_EPS * TJUNCTION_EPS','std::env::var("STITCH").unwrap().parse::<f64>().unwrap().powi(2)')
+$code=(git show 418b2195:crates/solidgrad-booleans/src/mesh/csg.rs | Out-String).Replace('crate::api::BooleanOp','solidgrad_booleans::BooleanOp').Replace('crate::mesh::MeshRayIndex','solidgrad_tessellate::mesh_ray::MeshRayIndex').Replace('super::remove_interior_membranes','solidgrad_tessellate::mesh_ray::remove_interior_membranes').Replace('TJUNCTION_EPS * TJUNCTION_EPS','std::env::var("STITCH").unwrap().parse::<f64>().unwrap().powi(2)')
 $code | Set-Content -Encoding UTF8 "$dir/tight.rs"
-if (!(Select-String -Quiet -Pattern 'vcad-kernel-math' "$dir/Cargo.toml")) { Add-Content -Encoding ASCII -Path "$dir/Cargo.toml" -Value 'vcad-kernel-math = { path = "../../../crates/vcad-kernel-math" }' }
+if (!(Select-String -Quiet -Pattern 'solidgrad-math' "$dir/Cargo.toml")) { Add-Content -Encoding ASCII -Path "$dir/Cargo.toml" -Value 'solidgrad-math = { path = "../../../crates/solidgrad-math" }' }
 if (!(Select-String -Quiet -Pattern 'rayon' "$dir/Cargo.toml")) { Add-Content -Encoding ASCII -Path "$dir/Cargo.toml" -Value 'rayon = "1.10"' }
 if ($InspectCut) {
     Copy-Item validation/occt_inner/channel_cut.rs "$dir/replay.rs"

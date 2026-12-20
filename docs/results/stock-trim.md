@@ -17,7 +17,7 @@ a 0.01 mm corner threshold to collapse them, then applied the
 same threshold to the minimum span. The stock wall had two
 separate endpoints. The caps had no corresponding split.
 
-The [splitter](../../crates/vcad-kernel-booleans/src/split.rs)
+The [splitter](../../crates/solidgrad-booleans/src/split.rs)
 at `c5cd688c2` retains a close pair when both roots lie inside
 the same edge and the arc height exceeds the 10⁻⁶ mm vertex
 weld tolerance. For radius r, chord length c and tolerance ε,

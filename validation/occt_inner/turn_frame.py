@@ -3,8 +3,8 @@ import json
 import sys
 
 import cadquery as cq
-import dcad
-from dcad.expr import cos, sin
+import solidgrad
+from solidgrad.expr import cos, sin
 import numpy as np
 
 from axial_scale import geometry, gradients, OUT
@@ -38,7 +38,7 @@ def run(version):
                segments=SEGMENTS, rows=rows)
     SCRATCH.mkdir(parents=True, exist_ok=True)
     for kind in outlines(*x[:2]):
-        m = dcad.Model()
+        m = solidgrad.Model()
         r, h, yaw, tilt, dx = [m.param(k, v) for k, v in zip(NAMES, x)]
         axis = (0., -sin(tilt), cos(tilt))
         x_dir = (cos(yaw), sin(yaw)*cos(tilt), sin(yaw)*sin(tilt))

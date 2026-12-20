@@ -64,7 +64,7 @@ failure modes. A stable signature alone cannot certify either one.
 1. The Boolean reconstruction clears `rounded_box`. The staggered
    middle row reverted to aligned cylinder samples, and removing
    axial velocity and spin treated material coordinates as arbitrary
-   surface parameters. [Frame recovery](../../crates/vcad-kernel-booleans/src/rounded_bore.rs)
+   surface parameters. [Frame recovery](../../crates/solidgrad-booleans/src/rounded_bore.rs)
    in `bfe17df5` verifies unchanged parameter frames and oriented
    outer rings up to cyclic shift. It requires one additional
    reversed cylinder paired to both hole loops on opposing planar
@@ -75,7 +75,7 @@ failure modes. A stable signature alone cannot certify either one.
    Three of the five [focused tests](../../tests/test_drilled_rounds.py)
    now passed. Both cap layout cases still failed.
 2. A generic hole bridge can switch even when the vertex buffers
-   agree. The [convex strip](../../crates/vcad-kernel-tessellate/src/convex_ring.rs)
+   agree. The [convex strip](../../crates/solidgrad-tessellate/src/convex_ring.rs)
    in `ead54831` walks both projected rings counterclockwise,
    merging their edge directions. Each outer edge connects to the
    inner support point and each inner edge to the outer support

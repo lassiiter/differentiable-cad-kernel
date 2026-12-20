@@ -4,7 +4,7 @@ from itertools import product
 import json
 from pathlib import Path
 import tempfile
-import dcad as dc
+import solidgrad as dc
 import validate_corner_trims as trim
 
 
@@ -48,7 +48,7 @@ def run(row, path, motion, sweep=False):
             try:
                 method()
                 row[k] = "accepted"
-            except dc.DcadError as exc:
+            except dc.SolidGradError as exc:
                 row[k] = str(exc)
         row["ok"] = "reaches the stock perimeter" in row["direct"] == row["capture"]
 

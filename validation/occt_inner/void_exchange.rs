@@ -1,12 +1,12 @@
 //! Export externally generated cavity fixtures for independent OCCT checks.
 use std::path::PathBuf;
-use vcad_kernel_step::{read_step_with_report, write_step_to_buffer};
+use solidgrad_step::{read_step_with_report, write_step_to_buffer};
 
 #[test]
-#[ignore = "requires CadQuery fixtures and DCAD_OCCT_VOID_REFERENCE"]
+#[ignore = "requires CadQuery fixtures and SOLIDGRAD_OCCT_VOID_REFERENCE"]
 fn exchange_closed_voids() {
-    let folder = PathBuf::from(std::env::var_os("DCAD_OCCT_VOID_REFERENCE").unwrap());
-    let output = PathBuf::from(std::env::var_os("DCAD_OCCT_VOID_OUTPUT").unwrap());
+    let folder = PathBuf::from(std::env::var_os("SOLIDGRAD_OCCT_VOID_REFERENCE").unwrap());
+    let output = PathBuf::from(std::env::var_os("SOLIDGRAD_OCCT_VOID_OUTPUT").unwrap());
     std::fs::create_dir_all(&output).unwrap();
     for kind in ["block", "sphere", "torus", "cylinder", "bore", "multiple", "mixed"] {
         let file = format!("{kind}.step");

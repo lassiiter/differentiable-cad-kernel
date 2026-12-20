@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -43,7 +43,7 @@ def bounds(key,x):
 def make(key,x,native,*,occt_scale=1.):
     assert occt_scale>0 and (not native or occt_scale==1.)
     if native:
-        m = dcad.Model()
+        m = solidgrad.Model()
         x = [m.param(k,v) for k,v in zip(KEYS,x)]
     r,dx,h,*_ = x
 

@@ -1,8 +1,8 @@
 //! Translating the same f64 closed box must preserve its mass tensor
 //! and shape derivatives. Input vertices are constructed independently
 //! of the display and seam tessellators.
-use vcad_kernel::vcad_kernel_math::{Point3, Vec3};
-use vcad_kernel_diff::{
+use solidgrad::solidgrad_math::{Point3, Vec3};
+use solidgrad_diff::{
     contract_sensitivity, mass_properties_with_derivative, mesh_volume, volume_gradient,
     volume_with_derivative, volume_with_second_derivative, SeamMesh, SeamMeshSecond,
 };
@@ -76,7 +76,7 @@ fn main() {
                 let g = volume_gradient(&pos, &faces);
                 let rev = contract_sensitivity(&m, &g);
                 let volume = mesh_volume(&pos, &faces);
-                let pack = |p: vcad_kernel_diff::MassProperties<f64>| {
+                let pack = |p: solidgrad_diff::MassProperties<f64>| {
                     let mut x = vec![p.volume, p.mass, p.centroid.x, p.centroid.y, p.centroid.z];
                     x.extend(p.inertia_centroid.into_iter().flatten());
                     x.extend(p.inertia_origin.into_iter().flatten());

@@ -24,7 +24,7 @@ differentiable capture retained it.
 | [Boundary order](polygon-caps/front/) `aa3f862b` | 1,032/1,032 | 0/648 | 0/648 |
 | [Final](polygon-caps/) `b47a1c7c` | 1,032/1,032 | 0/648 | 0/648 |
 
-The first repair generalized [conform_planar_bridges](../../crates/vcad-kernel-tessellate/src/lib.rs).
+The first repair generalized [conform_planar_bridges](../../crates/solidgrad-tessellate/src/lib.rs).
 Order all collinear stations by projected distance on the long
 edge. Require one exposed edge on each consecutive interval, no
 previous use of the proposed spokes, consistent winding and room
@@ -33,7 +33,7 @@ meshes, including edits. But triangulation still changed on 331
 edits, and seven rotated controls gave nonpositive signed areas
 in f32. This repair alone was insufficient.
 
-The [second approach](../../crates/vcad-kernel-tessellate/src/planar_cap.rs)
+The [second approach](../../crates/solidgrad-tessellate/src/planar_cap.rs)
 advances from directed boundary edges. Material lies to the left.
 Choose the first outstanding edge and then the first feasible third
 corner by station index. This choice is independent of the order of
@@ -72,7 +72,7 @@ implementation are unchanged.
 
 The [edit generator](../../scripts/validate_polygon_extrusion.py)
 and thresholds were in `b29cdeb8`. The [native controls](../../scripts/inspect_polygon_caps.py)
-and [face checks](../../crates/dcad-core/examples/inspect_prism.rs)
+and [face checks](../../crates/solidgrad-core/examples/inspect_prism.rs)
 were added at `c909f640` and `7d232295`, before the repair.
 The independent set uses seed 921463, first evaluated after
 `b47a1c7c`. The old extension was then rerun on the same sample.

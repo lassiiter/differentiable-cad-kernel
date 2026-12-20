@@ -20,7 +20,7 @@ For radius r and center-to-wall distance d, the half-angle β is
 q from the wall normal has distance `r (β − |q|)` to the nearer
 cut along the discarded arc. In the existing narrow-opening
 path, a distance above 10⁻⁶ mm proves that both intersections
-are clear of this discarded junction. The [Boolean code](../../crates/vcad-kernel-booleans/src/arc_opening.rs)
+are clear of this discarded junction. The [Boolean code](../../crates/solidgrad-booleans/src/arc_opening.rs)
 keeps the original plane guard at the chord ends and on surviving
 junctions. Tangency and half-width guards remain in place.
 The change uses the existing analytic cylinder construction,

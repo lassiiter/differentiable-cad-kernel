@@ -13,8 +13,8 @@ import cadquery as cq
 import numpy as np
 import torch
 
-import dcad as dc
-import dcad._dcad
+import solidgrad as dc
+import solidgrad._solidgrad
 from validate_bore_arrays import analytical, motion, RESOLUTIONS
 from validate_opening_replay import measure, valid
 
@@ -179,7 +179,7 @@ def evaluate(row, mode, path):
 
 def run(args):
     meta = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), mode=args.mode,
+                sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(), mode=args.mode,
                 seed=SEED if args.reserved else None, shard=args.shard, cadquery=cq.__version__)
     rows = []
     if args.output.exists():

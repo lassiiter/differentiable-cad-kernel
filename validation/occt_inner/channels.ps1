@@ -14,13 +14,13 @@ edition = "2021"
 name = "occt-channels"
 path = "replay.rs"
 [dependencies]
-vcad-kernel-booleans = { path = "../../../crates/vcad-kernel-booleans" }
-vcad-kernel-tessellate = { path = "../../../crates/vcad-kernel-tessellate" }
+solidgrad-booleans = { path = "../../../crates/solidgrad-booleans" }
+solidgrad-tessellate = { path = "../../../crates/solidgrad-tessellate" }
 '@ | Set-Content -Encoding ASCII "$dir/Cargo.toml"
 Copy-Item Cargo.lock "$dir/Cargo.lock"
 # Append a main function to a scratch copy so the private test builders
 # are the single source of truth for the original actuator dimensions.
-$src = "crates/vcad-kernel-booleans/tests/rana_60c_shell.rs"
+$src = "crates/solidgrad-booleans/tests/rana_60c_shell.rs"
 $fixture = Get-Content -Encoding UTF8 -Raw $src
 $original = 'const TUBE_SEGMENTS: usize = 360;'
 if (!$fixture.Contains($original)) { throw "Tube resolution definition changed" }

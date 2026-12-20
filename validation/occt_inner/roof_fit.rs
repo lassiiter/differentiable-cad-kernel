@@ -4,9 +4,9 @@
 mod roof_bore;
 #[allow(dead_code)]
 mod roof_cut;
-use vcad_kernel::vcad_kernel_math::{Point3, Vec3};
-use vcad_kernel::vcad_kernel_tessellate::{frozen::capture_plan, TessellationParams};
-use vcad_kernel_diff::evaluate_with_sensitivity;
+use solidgrad::solidgrad_math::{Point3, Vec3};
+use solidgrad::solidgrad_tessellate::{frozen::capture_plan, TessellationParams};
+use solidgrad_diff::evaluate_with_sensitivity;
 
 fn main() {
     let mut args = std::env::args().skip(1);
@@ -26,9 +26,9 @@ fn main() {
 }
 
 fn moments<const N: usize>(
-    b: vcad_kernel::vcad_kernel_primitives::BRepSolid,
+    b: solidgrad::solidgrad_primitives::BRepSolid,
     n: u32,
-    seed: fn(f64, usize) -> vcad_kernel_diff::ParamSeeding,
+    seed: fn(f64, usize) -> solidgrad_diff::ParamSeeding,
 ) {
     let plan = capture_plan(&b, &TessellationParams::from_segments(n)).unwrap();
     if N == 4 {

@@ -6,7 +6,7 @@ import re
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 from scipy.optimize import brentq
 import torch
@@ -110,7 +110,7 @@ def main(output, run=22):
 
     # The smooth optimum lies at the upper bore bound. See the derivation in the report.
     optimum = np.array([12., brentq(lambda b: grad([12., b])[1], 2., 8.)])
-    m = dcad.Model()
+    m = solidgrad.Model()
     p = m.compile(shape([m.param(k, v) for k, v in zip(["bore", "lightening"], start)], m))
     data = dict(environment=environment(), rust=dict(log=raw, history=history,
                 exe_sha256=json.loads(text(f"fly{run}hash.json").lstrip("\ufeff"))["Hash"]),

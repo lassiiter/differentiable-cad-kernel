@@ -1,6 +1,6 @@
 //! Incidence and exactness in finite axial slots and windows.
 use std::collections::BTreeMap;
-use vcad_kernel::Solid;
+use solidgrad::Solid;
 fn main() {
     let stock = Solid::cylinder(16., 18., 32);
     let hollow = stock.shell(2.25).unwrap();

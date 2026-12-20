@@ -4,9 +4,9 @@
 #[allow(dead_code)]
 mod roof_bore;
 use std::f64::consts::TAU;
-use vcad_kernel::vcad_kernel_math::{Point2, Point3};
-use vcad_kernel::vcad_kernel_primitives::BRepSolid;
-use vcad_kernel_diff::lift_surface;
+use solidgrad::solidgrad_math::{Point2, Point3};
+use solidgrad::solidgrad_primitives::BRepSolid;
+use solidgrad_diff::lift_surface;
 
 // Ten-point Gauss-Legendre rule on [0,1], exact through degree 19.
 fn nodes() -> impl Iterator<Item = (f64, f64)> + Clone {

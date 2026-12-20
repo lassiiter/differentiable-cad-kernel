@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -17,7 +17,7 @@ TRIALS = [[20., 2.75, 3.1, 8., 6., -2., 37.], [15., 1.8, 2., 9.25, 5., 1., -118.
 
 def build(kind, z, native):
     if native:
-        m = dcad.Model()
+        m = solidgrad.Model()
         h, t, b, left, d, shift, yaw = [m.param(k, float(v)) for k, v in zip(PARAM, z)]
         s = m.cylinder(16., h)
         if kind == "hollow":

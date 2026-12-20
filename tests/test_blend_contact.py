@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-import dcad as dc
+import solidgrad as dc
 
 
 def program(width):

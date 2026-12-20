@@ -13,7 +13,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 import torch
 
-from dcad import TrustRegionAdam
+from solidgrad import TrustRegionAdam
 from check_bore_study import require
 from joined_fields import backward, buffers, xyz
 from probe_joined_api import cases, completion, fingerprint, header, program

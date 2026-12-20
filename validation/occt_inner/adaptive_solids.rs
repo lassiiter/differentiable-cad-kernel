@@ -1,8 +1,8 @@
 //! Compare adaptive frozen meshes with the ordinary welded output.
-use vcad_kernel::vcad_kernel_booleans::{boolean_op_reported, BooleanOp, BooleanResult};
-use vcad_kernel::vcad_kernel_math::Transform;
-use vcad_kernel::vcad_kernel_primitives::*;
-use vcad_kernel::vcad_kernel_tessellate::{
+use solidgrad::solidgrad_booleans::{boolean_op_reported, BooleanOp, BooleanResult};
+use solidgrad::solidgrad_math::Transform;
+use solidgrad::solidgrad_primitives::*;
+use solidgrad::solidgrad_tessellate::{
     frozen::{capture_plan, evaluate_plan},
     tessellate_brep_with, TessellationParams,
 };
@@ -61,7 +61,7 @@ fn peak(name: &str, points: &[[f64; 3]], faces: &[[u32; 3]]) -> f64 {
 }
 
 fn max_angle(name: &str, points: &[[f64; 3]], faces: &[[u32; 3]]) -> f64 {
-    use vcad_kernel::vcad_kernel_math::Vec3;
+    use solidgrad::solidgrad_math::Vec3;
     let normal = |[x, y, z]: [f64; 3]| {
         let rho = x.hypot(y);
         match name {

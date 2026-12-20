@@ -18,7 +18,7 @@ go unapplied. Reversing the order did not restore the
 missing split. Treating a missed split as a disjoint tool
 would silently omit the second hole.
 
-[Join the bands](../../crates/vcad-kernel-booleans/src/pipeline/bands.rs)
+[Join the bands](../../crates/solidgrad-booleans/src/pipeline/bands.rs)
 only if the entire affected axial intervals are strictly
 on opposite sides of the stock midplane. For radius R,
 tool radius r and inclination β from perpendicular, project
@@ -76,12 +76,12 @@ the STEP change closed the meshes but only passed 14 of
 are a single pitch apart, the edge chain has no intermediate
 vertex for circle fitting. Straight chords missed their
 supports by up to 0.000989 mm even though OCCT accepted
-the solids. The [writer](../../crates/vcad-kernel-step/src/reconstruct.rs)
+the solids. The [writer](../../crates/solidgrad-step/src/reconstruct.rs)
 can use the known circle. A later Boolean may clear the
 motion metadata. For isolated spans on a drilled stock,
 require two copies of the same cylinder chart, equal
 height, both radii and a short nonzero turn before using
-the oriented arc. See the [three-hole test](../../crates/vcad-kernel-step/tests/circle_reconstruction.rs).
+the oriented arc. See the [three-hole test](../../crates/solidgrad-step/tests/circle_reconstruction.rs).
 
 ## Motion and pose
 
@@ -109,7 +109,7 @@ The two stock charts lie on the same infinite surface.
 After a large rotation their padded boxes can overlap
 at a drill rim. Searching for nearby surfaces added
 an extraneous chart and disabled the two-surface phase
-constraint. The [incidence fix](../../crates/vcad-kernel-diff/src/seam.rs)
+constraint. The [incidence fix](../../crates/solidgrad-diff/src/seam.rs)
 uses actual face adjacency on these fully paired solids.
 The test at −60° failed in both orders before this fix.
 The [regression](../../tests/test_separated_drills.py)

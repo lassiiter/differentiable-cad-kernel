@@ -1,8 +1,8 @@
 //! Implicit derivatives for the wall-plane-cap intersections.
-use vcad_kernel::vcad_kernel_booleans::ssi::axial_cone_section;
-use vcad_kernel::vcad_kernel_geom::{ConeSurface, Plane};
-use vcad_kernel::vcad_kernel_math::{Point3, Vec3};
-use vcad_kernel_diff::{
+use solidgrad::solidgrad_booleans::ssi::axial_cone_section;
+use solidgrad::solidgrad_geom::{ConeSurface, Plane};
+use solidgrad::solidgrad_math::{Point3, Vec3};
+use solidgrad_diff::{
     constraint_row, constraint_row_2, row_pullbacks, solve_vertex_velocity, SurfaceSeed,
 };
 

@@ -4,7 +4,7 @@
 
 ## Why the second cut failed
 
-The [section routine](../../../../crates/vcad-kernel-booleans/src/prism.rs) expected the same displacement between both ends of every straight line spanning a wall. Two nonparallel cutting planes leave those lines parallel but of different lengths. The routine now verifies both rows of spline controls and the endpoints of straight edges. Each pair must lie on the two supporting planes, face in the same direction and have clearance. Affine projection along that direction takes each affected row onto its new plane. The tests include a moved interior control with unchanged corners and a flush contact. Both are rejected by the specialized path.
+The [section routine](../../../../crates/solidgrad-booleans/src/prism.rs) expected the same displacement between both ends of every straight line spanning a wall. Two nonparallel cutting planes leave those lines parallel but of different lengths. The routine now verifies both rows of spline controls and the endpoints of straight edges. Each pair must lie on the two supporting planes, face in the same direction and have clearance. Affine projection along that direction takes each affected row onto its new plane. The tests include a moved interior control with unchanged corners and a flush contact. Both are rejected by the specialized path.
 
 This path requires complete ruled panels and one pair of active end planes across the control hull. It does not cover changes of active plane within a wall, grazing contact or general spline intersections.
 

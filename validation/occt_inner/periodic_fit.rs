@@ -1,11 +1,11 @@
 //! Fit three dimensions and a translation by sending trial inputs only.
 //! A single 3 mm radius by 6 mm high rational template is shared by every trial.
-use vcad_kernel::vcad_kernel_math::{Point3, Vec3};
-use vcad_kernel::vcad_kernel_step::read_step_with_report;
-use vcad_kernel::vcad_kernel_tessellate::{frozen::capture_plan, TessellationParams};
-use vcad_kernel::Solid;
-use vcad_kernel_diff::{evaluate_with_sensitivity, ParamSeeding, SurfaceSeed};
-use vcad_kernel_nurbs::{BSplineSurface, NurbsSurface};
+use solidgrad::solidgrad_math::{Point3, Vec3};
+use solidgrad::solidgrad_step::read_step_with_report;
+use solidgrad::solidgrad_tessellate::{frozen::capture_plan, TessellationParams};
+use solidgrad::Solid;
+use solidgrad_diff::{evaluate_with_sensitivity, ParamSeeding, SurfaceSeed};
+use solidgrad_nurbs::{BSplineSurface, NurbsSurface};
 
 fn main() {
     let mut args = std::env::args().skip(1);

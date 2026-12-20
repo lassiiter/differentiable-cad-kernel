@@ -2,7 +2,7 @@
 import json
 import sys
 
-import dcad
+import solidgrad
 import numpy as np
 from scipy.optimize import least_squares
 import torch
@@ -28,7 +28,7 @@ def vertices(p, t):
 
 
 def fit(kind, start, target):
-    m = dcad.Model()
+    m = solidgrad.Model()
     p = build(kind, False, [m.param(k, v) for k, v in zip(NAMES, start)]+SCALE, m)
     # Bind labels by matching an OCCT part at the starting guess.
     # Keep the same topological order for the target measurements.

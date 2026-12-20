@@ -32,7 +32,7 @@ and 914 vertices respectively and paired all uses. Order
 could pair the remaining edges again but could not recover
 the lost stations. Checking only the last STEP file missed it.
 
-The [sewer](../../crates/vcad-kernel-booleans/src/sew.rs) now
+The [sewer](../../crates/solidgrad-booleans/src/sew.rs) now
 tries orientation repair after fine pairing for a difference
 with equal nonzero counts of open forward and reversed
 cylindrical uses. The existing side-opening code requires
@@ -41,7 +41,7 @@ and consistent twins on the connected tool patches before
 editing. It reverses the loop traversal and pairs the edges.
 Only complete closure bypasses ordinary gap repair. This
 retains the coarse pass for actual gaps without changing
-weld distances. The [Rust regression](../../crates/vcad-kernel-booleans/tests/drill_order.rs)
+weld distances. The [Rust regression](../../crates/solidgrad-booleans/tests/drill_order.rs)
 checks every prefix of eight histories, including short
 edge survival, reciprocal twins and Euler characteristic.
 
@@ -135,7 +135,7 @@ and [after](drill-order/normals.json.gz), the native gradient
 is **zero in all 32 checks**. Sixteen fresh differences agree
 with π/180 to within 1.53e-10 and the other sixteen change
 layout. The underlying error predates the sewing change.
-The [two-band construction](../../crates/vcad-kernel-booleans/src/pipeline/bands.rs)
+The [two-band construction](../../crates/solidgrad-booleans/src/pipeline/bands.rs)
 stores only two drill frames. Trace where the first frame
 is lost in ordinary subsequent cuts before extending that
 representation.

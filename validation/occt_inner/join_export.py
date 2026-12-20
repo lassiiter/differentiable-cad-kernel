@@ -3,7 +3,7 @@ from pathlib import Path
 import json
 import sys
 
-from taper_handle import OUT, cq, dcad, environment, parts, sha256, stats
+from taper_handle import OUT, cq, solidgrad, environment, parts, sha256, stats
 
 
 def export(model, theta, path, ref, capture):
@@ -18,7 +18,7 @@ def export(model, theta, path, ref, capture):
             path.write_bytes(handle.export_step_bytes())
         else:
             model.export_step(theta,path)
-    except dcad._dcad.DcadError as exc:
+    except solidgrad._solidgrad.SolidGradError as exc:
         out.update(refused=True, error=str(exc), unchanged=path.read_bytes()==sentinel)
         return out
     solids = cq.importers.importStep(str(path)).vals()

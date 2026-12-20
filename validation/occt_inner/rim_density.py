@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -19,7 +19,7 @@ KINDS = ["plain", "drilled", "tilted", "remote"]
 
 
 def native(kind):
-    m = dcad.Model()
+    m = solidgrad.Model()
     r, h = [m.param(k, v) for k, v in zip(PARAM, X)]
     body = m.sketch().rounded_rect(-40., -32., 80., 64., r).extrude(h)
     if kind != "plain":

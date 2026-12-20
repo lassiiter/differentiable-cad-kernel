@@ -49,7 +49,7 @@ that distance bracket the transition in this family.
 
 ## Writer change and independent checks
 
-[The writer](../../crates/vcad-kernel-step/src/writer/sketch.rs)
+[The writer](../../crates/solidgrad-step/src/writer/sketch.rs)
 looks for a single eligible cap on a split arc opening. The arc
 precedes a straight edge and the far end of the arc projects inside
 that segment within 10⁻⁷ mm. The check requires a single interval

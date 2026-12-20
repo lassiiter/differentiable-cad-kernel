@@ -8,7 +8,7 @@ import tempfile
 
 import torch
 
-import dcad as dc
+import solidgrad as dc
 from probe_cross_drill import header
 from probe_cross_drill_motion import measure, valid
 

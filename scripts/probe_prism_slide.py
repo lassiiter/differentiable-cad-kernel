@@ -9,8 +9,8 @@ import subprocess
 import numpy as np
 import torch
 
-import dcad
-import dcad._dcad
+import solidgrad
+import solidgrad._solidgrad
 from validate_opening_replay import measure, valid
 
 OFFSETS = (0., 1e-8, 1e-7, 5e-7, 1e-6, 2e-6, 5e-6, 1e-5, 1e-4, .01, 1.)
@@ -21,7 +21,7 @@ def vectors(data):
 
 
 def check(row):
-    m = dcad.Model()
+    m = solidgrad.Model()
     x = m.param("station", 4.)
     y = row["offset_mm"]
     p = m.compile(m.extrude([(0., 0.), (x, y), (10., 0.), (10., 7.), (0., 7.)], (0., 0., 8.)))
@@ -61,7 +61,7 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=[])
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(), rows=[])
     for y in OFFSETS:
         row = dict(offset_mm=y)
         try:

@@ -1,7 +1,7 @@
 //! Active branch derivatives against fresh box builds and analytic distances.
 use serde_json::{json, Value};
-use vcad_kernel_primitives::make_cube;
-use vcad_kernel_tessellate::{
+use solidgrad_primitives::make_cube;
+use solidgrad_tessellate::{
     frozen::{capture_plan, evaluate_plan},
     FrozenQuery,
 };

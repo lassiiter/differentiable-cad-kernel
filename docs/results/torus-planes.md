@@ -45,14 +45,14 @@ so the split could also be discarded as too short. Oblique planes could
 reach a sampled tracing routine even in exact mode. Subsequent classification
 could retain the complete torus, a lone disk or nothing.
 
-- [Surface intersection](../../crates/vcad-kernel-booleans/src/ssi.rs)
+- [Surface intersection](../../crates/solidgrad-booleans/src/ssi.rs)
   uses R ± √((r−|h|)(r+|h|)) for the two radii. Exact tangency has one
   circle. The public surface query remains best effort for oblique cuts.
-- [Bounds](../../crates/vcad-kernel-booleans/src/bbox.rs) use the projected
+- [Bounds](../../crates/solidgrad-booleans/src/bbox.rs) use the projected
   major circle plus the tube radius. Along unit normal n the half-width
   is R‖axis × n‖ + r. Computing the cross product preserves small tilts
   where the dot product rounds to one.
-- [Boolean filtering](../../crates/vcad-kernel-booleans/src/pipeline.rs)
+- [Boolean filtering](../../crates/solidgrad-booleans/src/pipeline.rs)
   can exclude a polyhedron whose vertices are all strictly inside the open
   bore. The bore cylinder is convex. A plane beyond the projected width
   also misses the torus. For remaining candidates, exact mode reports

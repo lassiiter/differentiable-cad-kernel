@@ -9,7 +9,7 @@ import subprocess
 import numpy as np
 import torch
 
-import dcad._dcad
+import solidgrad._solidgrad
 from check_bore_study import require
 from validate_bore_correspondence import AUDIT, CONFIRMATION, SEED, layouts
 from validate_opening_replay import measure, valid
@@ -55,7 +55,7 @@ def difference(points, before, after, pose):
 
 
 def run(folder, output):
-    digest = hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest()
+    digest = hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest()
     header = folder/"source.json"
     if output is None:
         folder.mkdir()

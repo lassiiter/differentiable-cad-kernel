@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 import torch
-import dcad as dc
+import solidgrad as dc
 
 from probe_plate_corners import corners
 from validate_plate_finishes import plan, header, measure
@@ -31,7 +31,7 @@ def sample(row):
             try:
                 y = vectors(fun(u.tolist()))
                 end[name] = float((y-dst).abs().max()) if y.shape == dst.shape else "size"
-            except dc.DcadError as exc:
+            except dc.SolidGradError as exc:
                 end[name] = type(exc).__name__
 
 

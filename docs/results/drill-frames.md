@@ -23,7 +23,7 @@ third. In the latter case the stock midpoint separated the
 first two cutters. The former went through general splitting
 and lost the verified drill frames at the second cut. Once
 the frame was lost, axial tool spin was projected away by
-[seed handling](../../crates/dcad-core/src/seed.rs). A correct
+[seed handling](../../crates/solidgrad-core/src/seed.rs). A correct
 radius derivative of volume could hide that error.
 
 Across six angled and two parallel histories the old code
@@ -38,7 +38,7 @@ passes to 32, all with compatible fresh differences.
 
 ## Construction and safety
 
-In [the new join](../../crates/vcad-kernel-booleans/src/pipeline/bands.rs),
+In [the new join](../../crates/solidgrad-booleans/src/pipeline/bands.rs),
 let z be the unit stock axis, a the cutter axis, R the
 stock radius and r the tool radius. The in-stock projection
 along the transverse component of a has magnitude at most R.
@@ -55,7 +55,7 @@ the first choice. A fixed fraction follows the stock ends
 and stays still under small changes to a tool. A continuous
 midpoint between **tools** would add new motion constraints.
 The fixed choice has a cost too. When the fraction changes,
-[replay](../../crates/vcad-kernel-tessellate/src/frozen.rs)
+[replay](../../crates/solidgrad-tessellate/src/frozen.rs)
 rejects the old plan even if the topology signature agrees.
 The [test](../../tests/test_separated_drills.py) exercises
 position and normal replay across an axial

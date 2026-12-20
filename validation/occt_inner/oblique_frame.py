@@ -3,7 +3,7 @@ from pathlib import Path
 import json
 import sys
 
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -32,14 +32,14 @@ def shear(mode,a,b,cos):
 
 
 def build(mode,seed):
-    m = dcad.Model()
+    m = solidgrad.Model()
     t,a,b,h,r = [m.param(k,v) for k,v in zip(KEYS,seed)]
     # Degrees keep both central steps inside the 0.001 mm replay
     # radius at the farthest corner of the plate.
     t = t*(np.pi/180)
-    c,s = dcad.cos(t),dcad.sin(t)
+    c,s = solidgrad.cos(t),solidgrad.sin(t)
     plate = m.sketch(x_dir=(c,0.,-s),y_dir=(0.,1.,0.)).rect(-20,-15,40,30).circle_hole(2,-2,r)
-    d = shear(mode,a,b,dcad.cos)
+    d = shear(mode,a,b,solidgrad.cos)
     if mode == "depth":
         part = plate.extrude(h)
     elif mode == "zero":

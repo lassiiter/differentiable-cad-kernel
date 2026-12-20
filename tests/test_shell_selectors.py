@@ -5,7 +5,7 @@ import math
 import pytest
 import torch
 
-import dcad as dc
+import solidgrad as dc
 
 
 def test_rotated_open_face_references_and_layout():
@@ -49,7 +49,7 @@ def test_capture_seeding_counts():
     stats = p.capture([12.]).analytical_seeding_stats()
     assert stats == dict(analytical_steps=1, boolean_provenance_steps=0,
                          local_probe_steps=0, full_fallback_params=0)
-    with pytest.raises(dc.DcadError, match="retain_for_grad"):
+    with pytest.raises(dc.SolidGradError, match="retain_for_grad"):
         p.capture([12.], retain_for_grad=False).analytical_seeding_stats()
 
 

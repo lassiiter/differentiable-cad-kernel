@@ -16,7 +16,7 @@ translations and up to 48 bicubic pole coordinates repeated the
 projection and dual normal evaluation at every sliding corner.
 A circular opening has an entire ring grid of these corners.
 
-The [new implementation](../../crates/vcad-kernel-diff/src/normals.rs)
+The [new implementation](../../crates/solidgrad-diff/src/normals.rs)
 solves for the coordinates once per sliding corner. It reuses one 5 × 5
 grid of initial guesses per surface within that call. Rebuilding the
 grid each evaluation keeps it consistent with the edited surface.
@@ -25,7 +25,7 @@ Primal replay now evaluates the analytical normal directly.
 For a regular patch, let U and V be the reciprocal tangent vectors,
 with U·Sᵤ = V·Sᵥ = 1 and U·Sᵥ = V·Sᵤ = 0. A point displacement dx
 and a fixed-coordinate surface change dS give du = U·(dx − dS) and
-dv = V·(dx − dS). The [tangent frame](../../crates/vcad-kernel-geom/src/tangent.rs)
+dv = V·(dx − dS). The [tangent frame](../../crates/solidgrad-geom/src/tangent.rs)
 first maps the normal gradient to sensitivity vectors a and b for the
 two tangents. The extra position gradient is then
 
@@ -39,7 +39,7 @@ position term −g·dS. The existing moving quadratic knot guard stays
 in place. Fixed-coordinate corners have g = 0. The production
 forward derivative remains an independent dual evaluation.
 
-The [rational test](../../crates/vcad-kernel-diff/tests/rational.rs)
+The [rational test](../../crates/solidgrad-diff/tests/rational.rs)
 forces the projection path on two regular surfaces by clearing
 stored coordinates while retaining the position recipes. It checks
 the cancellation of spurious coordinate drift with simultaneous

@@ -1,0 +1,33 @@
+# Optional CPU renderer and USDCraft dependencies, including editable build tools.
+-r requirements-solidgrad-validation.txt
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+click==8.5.1
+cma==4.6.0
+cython==3.3.2
+editables==0.6
+fastapi==0.168.3
+greenlet==3.5.6
+h11==0.16.0
+hatchling==1.33.0
+manifold3d==4.0.0
+markdown-it-py==4.4.0
+mdurl==0.1.2
+opentelemetry-api==1.46.2
+pathspec==1.1.1
+playwright==1.66.1
+pydantic-core==2.50.5
+pydantic==2.14.4
+python-dotenv==1.2.4
+python-fcl==0.7.0.11
+rich==15.0.0
+rtree==1.4.1
+starlette==1.11.1
+tomlkit==0.15.3
+trimesh==5.2.5
+trove-classifiers==2026.9.21.13
+typing-inspection==0.4.5
+uvicorn==0.58.0
+warp-lang==1.20.1
+wheel==0.48.0

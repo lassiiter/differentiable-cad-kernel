@@ -10,7 +10,7 @@ uses this experimental plan.
 
 ## What the plan checks
 
-A [Program](../../crates/vcad-kernel/src/joined_replay.rs)
+A [Program](../../crates/solidgrad/src/joined_replay.rs)
 owns fixed stock, thickness, initial tools and placement.
 Capture binds an immutable reference to that instance and one
 resolution. Only the radius and XY center of each drill can
@@ -70,7 +70,7 @@ cosines exceeded 0.98310 and 0.99573 respectively. Maximum
 relative volume errors against the disk union were below
 0.168% and 0.040%. No invalid rotation returned a mesh.
 
-The [regression](../../crates/vcad-kernel/examples/joined_bores/replay.rs)
+The [regression](../../crates/solidgrad/examples/joined_bores/replay.rs)
 starts at 1.875° and adds 0.000005 mm to the first radius.
 It checks stale identity including a separately constructed
 identical program, different stock, swapped order, changed pose,

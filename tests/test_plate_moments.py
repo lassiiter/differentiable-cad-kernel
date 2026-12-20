@@ -5,7 +5,7 @@ import math
 import pytest
 import torch
 
-import dcad as dc
+import solidgrad as dc
 
 
 def drilled(rounded=False, finish=None):
@@ -56,7 +56,7 @@ def test_handle_and_grad_mode():
         torch.testing.assert_close(out, p.plate_moments(t, pre_captured=detached))
     for program, q, n, handle in [(drilled(), t, 24, h), (p, t+1., 24, h),
                                   (p, t, 32, h), (p, t, 24, detached)]:
-        with pytest.raises(dc.DcadError):
+        with pytest.raises(dc.SolidGradError):
             program.plate_moments(q, circle_segments=n, pre_captured=handle)
     with pytest.raises(TypeError):
         p.plate_moments(t, pre_captured=object())
@@ -67,5 +67,5 @@ def test_handle_and_grad_mode():
 def test_unsupported_stock():
     m = dc.Model()
     p = m.compile(m.cube(10., 5., m.param("h", 3.)))
-    with pytest.raises(dc.DcadError, match="certified"):
+    with pytest.raises(dc.SolidGradError, match="certified"):
         p.plate_moments(p.initial_theta())

@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -17,7 +17,7 @@ PARAM = ["height", "wall", "half_width", "left"]
 
 def build(kind, z, native):
     if native:
-        m = dcad.Model()
+        m = solidgrad.Model()
         h, t, b, left = [m.param(k, float(v)) for k, v in zip(PARAM, z)]
         s = m.cylinder(16., h)
         if kind == "hollow":

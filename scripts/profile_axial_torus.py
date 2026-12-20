@@ -12,7 +12,7 @@ import time
 
 import numpy as np
 
-import dcad._dcad
+import solidgrad._solidgrad
 from validate_axial_torus import model
 
 
@@ -71,7 +71,7 @@ if __name__ == "__main__":
     else:
         rows = [dict(x=x, **profile(x, n)) for n in (16, 32, 64, 128)]
     data = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                 python=platform.python_version(), system=platform.platform(),
                 threads={k: os.environ.get(k) for k in
                          ("RAYON_NUM_THREADS", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS")},

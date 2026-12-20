@@ -10,7 +10,7 @@ import tempfile
 import cadquery as cq
 import torch
 
-import dcad as dc
+import solidgrad as dc
 from probe_bore_rims import describe, header, measure, reference, valid, volume
 
 
@@ -38,7 +38,7 @@ def run(row, path):
     try:
         part.export_step(t, path)
         row["step"] = describe(cq.importers.importStep(str(path)).val(), target)
-    except dc.DcadError as exc:
+    except dc.SolidGradError as exc:
         row["step"] = dict(refusal=str(exc)[:400])
     try:
         v, f, n, a, _, meta = part.forward_with_normals(
@@ -47,7 +47,7 @@ def run(row, path):
         row.update(mesh=mesh, valid=valid(mesh), seeding=meta.handle.analytical_seeding_stats())
         grad, = torch.autograd.grad(volume(v, f), t)
         row["rates"] = dict(zip(part.param_names, grad.tolist(), strict=True))
-    except dc.DcadError as exc:
+    except dc.SolidGradError as exc:
         row["refusal"] = str(exc)[:400]
 
 

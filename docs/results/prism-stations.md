@@ -16,15 +16,15 @@ discarded a dependent wall constraint, and the plane translation
 seeds discarded in-plane motion. Both forward and reverse mode
 could report a stationary point that moved one mm per mm on rebuild.
 
-The [dcad capture](../../crates/dcad-core/src/diff.rs) now marks
+The [dcad capture](../../crates/solidgrad-core/src/diff.rs) now marks
 a direct extrusion with only line segments in all loops. Translation,
 ordinary or arbitrary-axis rotation, scaling and reflection preserve
 the mark. The analytical path retains the velocity of each plane
-origin. Where a numerical probe is required, the [seeding code](../../crates/dcad-core/src/seed/extrude.rs)
+origin. Where a numerical probe is required, the [seeding code](../../crates/solidgrad-core/src/seed/extrude.rs)
 recovers the tangent component from the same two perturbed builds.
 The retained and rebuilt captures have separate [tests](../../tests/test_sliding_stations.py).
 
-A [station](../../crates/vcad-kernel-diff/src/prism.rs) is an
+A [station](../../crates/solidgrad-diff/src/prism.rs) is an
 editable sketch point at one end of the extrusion. Use its coordinates
 only on a marked plan with the expected vertex count, two incident
 wall planes and one of the final two cap planes. The wall unit normals
@@ -37,7 +37,7 @@ A + T − B. Differentiate these coordinates first and keep the plane
 equations as consistency checks. The reverse pass makes the same
 geometric decision with no active seeds. A load on the upper
 point contributes to A and T and subtracts from B. The [Rust
-test](../../crates/vcad-kernel-diff/tests/prism_stations.rs) checks
+test](../../crates/solidgrad-diff/tests/prism_stations.rs) checks
 velocity 2, acceleration 6 and a combined pullback of 4 for
 x(t) = 4 + 2t + 3t². It also checks the unmarked plan and a
 conflicting wall velocity in both modes.
@@ -106,7 +106,7 @@ Index checks and geometric validity catch different failures.
 
 Connecting the neighbors of an almost straight hole corner makes
 a triangle whose signed area can change sign after f32 rounding.
-The [small holed cap path](../../crates/vcad-kernel-tessellate/src/planar_cap.rs)
+The [small holed cap path](../../crates/solidgrad-tessellate/src/planar_cap.rs)
 now excludes that diagonal when the middle point projects strictly
 inside the chord and its distance to the chord is at most f32
 epsilon times chord length. The ring must have more than three
@@ -119,7 +119,7 @@ offsets and stable indices across larger edits remain open.
 versus 597/600, including one unedited reference per profile.
 The two ordinary mesh paths agreed and passed 600/600 versus
 591/600. Minimum signed area improved from −2.75e-4 to +5.00e-6 mm².
-The [native check](../../crates/dcad-core/examples/inspect_prism.rs)
+The [native check](../../crates/solidgrad-core/examples/inspect_prism.rs)
 also requires closure, positive volume and directed boundary coverage.
 
 ## Controls and limits

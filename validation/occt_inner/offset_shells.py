@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -19,7 +19,7 @@ PARAM = ["radius", "height", "thickness"]
 
 
 def native(kind, z):
-    m = dcad.Model()
+    m = solidgrad.Model()
     r, h, t = [m.param(k, float(v)) for k, v in zip(PARAM, z)]
     if kind in ("block", "bore", "pair"):
         s = m.sketch().rect(-16., -12., 32., 24.)

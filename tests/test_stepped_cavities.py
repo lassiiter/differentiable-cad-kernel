@@ -1,7 +1,7 @@
 """Moving floors and shoulders must participate in both volume and first moments."""
 import math
 
-import dcad as dc
+import solidgrad as dc
 import pytest
 import torch
 
@@ -46,7 +46,7 @@ def test_partial_walls_cannot_supply_full_disk_moments(kind):
     elif kind == "clipped_floor":
         part = part - m.cube(2., 2., 12.).translate(5., 5., -1.)
     p = m.compile(part)
-    with pytest.raises(dc.DcadError):
+    with pytest.raises(dc.SolidGradError):
         p.plate_moments(p.initial_theta())
 
 

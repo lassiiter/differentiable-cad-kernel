@@ -9,7 +9,7 @@ import subprocess
 
 import torch
 
-import dcad._dcad
+import solidgrad._solidgrad
 from validate_loft_motion import vectors
 from validate_opening_replay import measure, valid
 from validate_paired_squares import model
@@ -95,7 +95,7 @@ if __name__ == "__main__":
         parser.error("--group requires --failures")
     output = args.output
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=[])
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(), rows=[])
     source = args.group+".json" if args.failures else "unequal-motion.json"
     cases = json.loads((output.parent/source).read_text())["rows"]
     if args.failures:

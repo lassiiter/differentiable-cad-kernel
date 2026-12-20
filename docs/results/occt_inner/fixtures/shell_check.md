@@ -6,9 +6,9 @@ On the nominal vessel both the direct exporter and the capture report that 72 of
 
 ## Implementation and scope
 
-The [checked STEP writer](../../../../crates/vcad-kernel-step/src/writer.rs) counts uses per edge in each final shell after reconstructing chains and seams. Mesh closure alone would miss an orphan edge in the exchange file. Where a pair runs in the same direction the writer propagates relative face reversals over the connected faces. It anchors each component on a forward surface when available and reverses the orientation flags of all bounds of a face together. This leaves the surfaces, curves and underlying native solid intact. It rejects missing or overused edges and orientation conflicts. This check does not certify surface accuracy, connectivity or absolute outward orientation.
+The [checked STEP writer](../../../../crates/solidgrad-step/src/writer.rs) counts uses per edge in each final shell after reconstructing chains and seams. Mesh closure alone would miss an orphan edge in the exchange file. Where a pair runs in the same direction the writer propagates relative face reversals over the connected faces. It anchors each component on a forward surface when available and reverses the orientation flags of all bounds of a face together. This leaves the surfaces, curves and underlying native solid intact. It rejects missing or overused edges and orientation conflicts. This check does not certify surface accuracy, connectivity or absolute outward orientation.
 
-Both [program](../../../../crates/dcad-core/src/program.rs) and [capture](../../../../crates/dcad-core/src/diff.rs) exports now use the checked entry point. The existing general Rust writer remains available for callers including single open surface fixtures. Those callers do not receive the new checks automatically.
+Both [program](../../../../crates/solidgrad-core/src/program.rs) and [capture](../../../../crates/solidgrad-core/src/diff.rs) exports now use the checked entry point. The existing general Rust writer remains available for callers including single open surface fixtures. Those callers do not receive the new checks automatically.
 
 ## Controls and rejected changes
 

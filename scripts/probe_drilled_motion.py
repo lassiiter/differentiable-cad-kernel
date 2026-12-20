@@ -6,8 +6,8 @@ import json
 from pathlib import Path
 import subprocess
 
-import dcad as dc
-import dcad._dcad
+import solidgrad as dc
+import solidgrad._solidgrad
 from validate_bore_arrays import motion
 
 
@@ -33,7 +33,7 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     data = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=[])
+                sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(), rows=[])
     for scope in ("one", "vertical", "all"):
         x = [12., 10., 8., 1.25, 1.5, 6.2, 5., 0., 0.]
         row = dict(scope=scope, x=x, segments=48, ok=False)

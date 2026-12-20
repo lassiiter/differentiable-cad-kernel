@@ -15,10 +15,10 @@ kernel or end-to-end reconstruction comparison was made.
 
 ## Why a small rotation used to fail
 
-Even with two regular rings, the [generic dispatcher](../../crates/vcad-kernel-booleans/src/ssi.rs)
+Even with two regular rings, the [generic dispatcher](../../crates/solidgrad-booleans/src/ssi.rs)
 required the axes' absolute dot product to be at most 10⁻⁶.
 The infinite-surface solution was already available for skew axes.
-The [verified cut](../../crates/vcad-kernel-booleans/src/pipeline/crossing.rs)
+The [verified cut](../../crates/solidgrad-booleans/src/pipeline/crossing.rs)
 now uses that solution locally. It checks both through spans and
 the entire overlap in a bar section. If the two absolute offsets
 plus tool radii are bounded by A and B, the farthest possible
@@ -33,11 +33,11 @@ edges cannot be verified after sewing. The global dispatcher keeps
 its existing restrictions.
 
 For one loop the two signed half-chords are distances from the
-axes in a plane normal to their common normal. The [inverse map](../../crates/vcad-kernel-geom/src/crossing.rs)
+axes in a plane normal to their common normal. The [inverse map](../../crates/solidgrad-geom/src/crossing.rs)
 uses the two axis directions divided by |sin θ|. The forward map
 uses the unit projections perpendicular to the opposite axis.
 The previous regular height parameter and turning-point generators
-still apply. [Differentiation](../../crates/vcad-kernel-diff/src/crossing.rs)
+still apply. [Differentiation](../../crates/solidgrad-diff/src/crossing.rs)
 now uses the unit common normal and the reciprocal basis to recover
 its rate from the two axis constraints. This matters for rotation
 of the part out of the original plane.
@@ -83,7 +83,7 @@ of zero.
 
 Refining just the patch interiors left the end edges coarse.
 An initial attempt also selected side panels that lacked the
-required cap and opening anchors. The [accepted refinement](../../crates/vcad-kernel-tessellate/src/frozen/drill_rows.rs)
+required cap and opening anchors. The [accepted refinement](../../crates/solidgrad-tessellate/src/frozen/drill_rows.rs)
 works after welding in the differentiable capture. Each undirected
 edge between an opening and a stock rim gets a single sequence
 of equal angular and axial steps. Neighboring patches share

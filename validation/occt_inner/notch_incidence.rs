@@ -1,6 +1,6 @@
 //! Direct half-edge audit on an external-wall notch.
 use std::collections::BTreeMap;
-use vcad_kernel::Solid;
+use solidgrad::Solid;
 fn main() {
     for (i, (h, t, b, l)) in [
         (18., 2.25, 2.5, 10.),

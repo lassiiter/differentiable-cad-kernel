@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import tempfile
 
-import dcad as dc
+import solidgrad as dc
 from probe_drilled_edges import cases, chain_cases, closed, cq, header, measure, model, profile, valid
 
 GAPS = (-.1, -1e-6, 0., 5e-9, 1e-7, 1e-5, .001)

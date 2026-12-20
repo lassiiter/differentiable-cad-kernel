@@ -45,7 +45,7 @@ are 56 triangles for 28 vertices, four short of the 60 required
 for a closed connected orientable mesh of genus two. See
 `unpaired` in rows 18 and 19.
 
-The general planar [cap triangulator](../../crates/vcad-kernel-tessellate/src/lib.rs)
+The general planar [cap triangulator](../../crates/solidgrad-tessellate/src/lib.rs)
 calls Earcut and then `conform_planar_bridges`. The latter looks
 for a single split point with both subedges already exposed.
 The observed chain has two interior points and needs a longer

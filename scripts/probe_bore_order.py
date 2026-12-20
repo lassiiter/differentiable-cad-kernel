@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 
 import numpy as np
-import dcad._dcad
+import solidgrad._solidgrad
 
 from validate_bore_web import active, part, cases, steps
 
@@ -51,7 +51,7 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     data = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=[])
+                sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(), rows=[])
     for r in cases("motion", True):
         if r["id"] in (1, 3):
             row = inspect(r)

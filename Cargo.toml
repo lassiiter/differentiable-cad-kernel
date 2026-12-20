@@ -2,48 +2,48 @@
 resolver = "2"
 members = [
     # Exact B-rep kernel.
-    "crates/vcad-kernel-math",
-    "crates/vcad-kernel-topo",
-    "crates/vcad-kernel-geom",
-    "crates/vcad-kernel-nurbs",
-    "crates/vcad-kernel-primitives",
-    "crates/vcad-kernel-naming",
-    "crates/vcad-kernel-tessellate",
-    "crates/vcad-kernel-booleans",
-    "crates/vcad-kernel-fillet",
-    "crates/vcad-kernel-sketch",
-    "crates/vcad-kernel-sweep",
-    "crates/vcad-kernel-shell",
-    "crates/vcad-kernel-step",
-    "crates/stepperoni",
-    "crates/vcad-kernel",
+    "crates/solidgrad-math",
+    "crates/solidgrad-topo",
+    "crates/solidgrad-geom",
+    "crates/solidgrad-nurbs",
+    "crates/solidgrad-primitives",
+    "crates/solidgrad-naming",
+    "crates/solidgrad-tessellate",
+    "crates/solidgrad-booleans",
+    "crates/solidgrad-fillet",
+    "crates/solidgrad-sketch",
+    "crates/solidgrad-sweep",
+    "crates/solidgrad-shell",
+    "crates/solidgrad-step",
+    "crates/solidgrad-step-parser",
+    "crates/solidgrad",
     # Differentiable seam (frozen-topology parameter gradients).
-    "crates/vcad-kernel-diff",
+    "crates/solidgrad-diff",
     # Python front door: CAD DAG + reverse-mode VJP bridge, and its PyO3 module.
-    "crates/dcad-core",
-    "crates/dcad-py",
+    "crates/solidgrad-core",
+    "crates/solidgrad-py",
 ]
 # `cargo build` / `cargo test` at the root skip the PyO3 module, which needs a
 # Python interpreter at build time (build it with maturin, or set PYO3_PYTHON
 # and pass --workspace).
 default-members = [
-    "crates/vcad-kernel-math",
-    "crates/vcad-kernel-topo",
-    "crates/vcad-kernel-geom",
-    "crates/vcad-kernel-nurbs",
-    "crates/vcad-kernel-primitives",
-    "crates/vcad-kernel-naming",
-    "crates/vcad-kernel-tessellate",
-    "crates/vcad-kernel-booleans",
-    "crates/vcad-kernel-fillet",
-    "crates/vcad-kernel-sketch",
-    "crates/vcad-kernel-sweep",
-    "crates/vcad-kernel-shell",
-    "crates/vcad-kernel-step",
-    "crates/stepperoni",
-    "crates/vcad-kernel",
-    "crates/vcad-kernel-diff",
-    "crates/dcad-core",
+    "crates/solidgrad-math",
+    "crates/solidgrad-topo",
+    "crates/solidgrad-geom",
+    "crates/solidgrad-nurbs",
+    "crates/solidgrad-primitives",
+    "crates/solidgrad-naming",
+    "crates/solidgrad-tessellate",
+    "crates/solidgrad-booleans",
+    "crates/solidgrad-fillet",
+    "crates/solidgrad-sketch",
+    "crates/solidgrad-sweep",
+    "crates/solidgrad-shell",
+    "crates/solidgrad-step",
+    "crates/solidgrad-step-parser",
+    "crates/solidgrad",
+    "crates/solidgrad-diff",
+    "crates/solidgrad-core",
 ]
 
 [workspace.package]
@@ -66,22 +66,22 @@ tang = { version = "0.2.1" }
 tang-optim = { version = "0.2.0" }
 
 # Intra-workspace crates.
-vcad-kernel = { path = "crates/vcad-kernel", version = "0.11.0" }
-vcad-kernel-math = { path = "crates/vcad-kernel-math", version = "0.11.0" }
-vcad-kernel-topo = { path = "crates/vcad-kernel-topo", version = "0.11.0" }
-vcad-kernel-geom = { path = "crates/vcad-kernel-geom", version = "0.11.0" }
-vcad-kernel-nurbs = { path = "crates/vcad-kernel-nurbs", version = "0.11.0" }
-vcad-kernel-primitives = { path = "crates/vcad-kernel-primitives", version = "0.11.0" }
-vcad-kernel-naming = { path = "crates/vcad-kernel-naming", version = "0.11.0" }
-vcad-kernel-tessellate = { path = "crates/vcad-kernel-tessellate", version = "0.11.0" }
-vcad-kernel-booleans = { path = "crates/vcad-kernel-booleans", version = "0.11.0" }
-vcad-kernel-fillet = { path = "crates/vcad-kernel-fillet", version = "0.11.0" }
-vcad-kernel-sketch = { path = "crates/vcad-kernel-sketch", version = "0.11.0" }
-vcad-kernel-sweep = { path = "crates/vcad-kernel-sweep", version = "0.11.0" }
-vcad-kernel-shell = { path = "crates/vcad-kernel-shell", version = "0.11.0" }
-vcad-kernel-step = { path = "crates/vcad-kernel-step", version = "0.11.0" }
-vcad-kernel-diff = { path = "crates/vcad-kernel-diff", version = "0.11.0" }
-stepperoni = { path = "crates/stepperoni", version = "0.1" }
+solidgrad = { path = "crates/solidgrad", version = "0.11.0" }
+solidgrad-math = { path = "crates/solidgrad-math", version = "0.11.0" }
+solidgrad-topo = { path = "crates/solidgrad-topo", version = "0.11.0" }
+solidgrad-geom = { path = "crates/solidgrad-geom", version = "0.11.0" }
+solidgrad-nurbs = { path = "crates/solidgrad-nurbs", version = "0.11.0" }
+solidgrad-primitives = { path = "crates/solidgrad-primitives", version = "0.11.0" }
+solidgrad-naming = { path = "crates/solidgrad-naming", version = "0.11.0" }
+solidgrad-tessellate = { path = "crates/solidgrad-tessellate", version = "0.11.0" }
+solidgrad-booleans = { path = "crates/solidgrad-booleans", version = "0.11.0" }
+solidgrad-fillet = { path = "crates/solidgrad-fillet", version = "0.11.0" }
+solidgrad-sketch = { path = "crates/solidgrad-sketch", version = "0.11.0" }
+solidgrad-sweep = { path = "crates/solidgrad-sweep", version = "0.11.0" }
+solidgrad-shell = { path = "crates/solidgrad-shell", version = "0.11.0" }
+solidgrad-step = { path = "crates/solidgrad-step", version = "0.11.0" }
+solidgrad-diff = { path = "crates/solidgrad-diff", version = "0.11.0" }
+solidgrad-step-parser = { path = "crates/solidgrad-step-parser", version = "0.1" }
 
 # Unwinding panics let callers catch a kernel assertion and turn it into an
 # error instead of aborting the process (the Python bindings rely on this).

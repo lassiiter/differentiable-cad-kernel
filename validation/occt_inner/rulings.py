@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -12,7 +12,7 @@ from models import environment, serialize
 
 
 def check(x, layers, cylinder=False, revolve=False):
-    m = dcad.Model()
+    m = solidgrad.Model()
     args = [m.param(name, v) for name, v in zip("abh", x)]
     if revolve:
         a, b, h = args
@@ -72,7 +72,7 @@ def check(x, layers, cylinder=False, revolve=False):
             point_error = np.max(abs(fields-field))
             samples.append(dict(mode=mode, h=h, fd=fd, max_abs=err.max(),
                                 point_max=point_error, ok=bool(err.max() < 1e-5 and point_error < 1e-5)))
-        except dcad.DcadError as e:
+        except solidgrad.SolidGradError as e:
             samples.append(dict(mode=mode, h=h, ok=False, exception=str(e)))
     ok = len(v) == count+2 and max(abs(jac[0]-expected)) < 1e-8 and all(s["ok"] for s in samples)
     return dict(x=x, cylinder=cylinder, layers=layers, vertices=len(v), values=values.detach().numpy(),

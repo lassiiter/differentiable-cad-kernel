@@ -13,7 +13,7 @@ import cadquery as cq
 import numpy as np
 import torch
 
-import dcad._dcad
+import solidgrad._solidgrad
 from probe_all_chamfers import cases, model, predicted, RESOLUTIONS
 from validate_all_chamfers import cost
 from validate_bore_arrays import analytical, motion
@@ -96,7 +96,7 @@ def static(row, p, path):
             try:
                 action()
                 row[name] = dict(ok=False, accepted=True)
-            except dcad.CadBuildError as exc:
+            except solidgrad.CadBuildError as exc:
                 row[name] = dict(ok=True, error=str(exc)[:420])
         return row["step"]["ok"] and row["capture"]["ok"]
     good = True
@@ -128,7 +128,7 @@ def static(row, p, path):
 
 def run(args):
     data = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                 cadquery=cq.__version__, seed=SEED if args.reserved else None, mode=args.mode)
     rows = []
     if args.output.exists():

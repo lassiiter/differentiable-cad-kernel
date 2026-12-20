@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -21,7 +21,7 @@ CASES = {"top": [12., 4., 7., -7., 2.], "bottom": [12., 4., 7., -7., 2.],
 
 
 def program(kind, t, angle=None):
-    m = dcad.Model()
+    m = solidgrad.Model()
     rounded = len(t) > len(CASES[kind])
     params = zip(KEYS[:len(CASES[kind])], t)
     h, a, d, x, y, *extra = [m.param(k, float(v)) for k, v in params]

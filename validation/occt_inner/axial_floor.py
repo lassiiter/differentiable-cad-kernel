@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -18,7 +18,7 @@ AXIS = (0.,1.,0.)
 
 
 def check(upper,angle,z,path):
-    m = dcad.Model()
+    m = solidgrad.Model()
     f = m.param("floor",float(z))
     stock = m.cube(90.,86.,40.).translate(-45.,-43.,0.)
     tool = m.cylinder(34.,43.-f).translate(3.,-2.,f if upper else -3.)

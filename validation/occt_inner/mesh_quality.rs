@@ -1,8 +1,8 @@
 //! Compare display and frozen meshes against independently constructed analytic surfaces.
 use std::collections::BTreeMap;
-use vcad_kernel::vcad_kernel_math::{Point3, Vec3};
-use vcad_kernel::vcad_kernel_step::read_step_with_report;
-use vcad_kernel::vcad_kernel_tessellate::{
+use solidgrad::solidgrad_math::{Point3, Vec3};
+use solidgrad::solidgrad_step::read_step_with_report;
+use solidgrad::solidgrad_tessellate::{
     frozen::{canonical_index, capture_plan, mesh_volume},
     tessellate_brep_with, TessellationParams,
 };
@@ -57,7 +57,7 @@ fn main() {
         println!(
             "face={slot} kind=\"{:?}\" reversed={} outer={} holes={} mates=\"{}\"",
             s.surface_type(),
-            f.orientation == vcad_kernel::vcad_kernel_topo::Orientation::Reversed,
+            f.orientation == solidgrad::solidgrad_topo::Orientation::Reversed,
             points.len(),
             f.inner_loops.len(),
             format!("{counts:?}").replace(" ", "")

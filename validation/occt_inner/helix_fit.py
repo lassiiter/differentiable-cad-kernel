@@ -4,7 +4,7 @@ import json
 from time import perf_counter
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 from scipy.optimize import least_squares
 import torch
@@ -25,7 +25,7 @@ def select(a):
 
 
 def model(start):
-    m = dcad.Model()
+    m = solidgrad.Model()
     r, radius, h, t = [m.param(k, v) for k, v in zip(["r", "R", "height", "turns"], start)]
     return m.compile(m.sweep_helix(r, radius, 0., h, t, profile_segments=6, path_segments=16))
 

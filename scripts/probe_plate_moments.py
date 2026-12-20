@@ -12,7 +12,7 @@ from time import perf_counter
 import cadquery as cq
 import torch
 
-import dcad as dc
+import solidgrad as dc
 from probe_bore_fit import START
 from probe_bore_orders import cases, ORDERS, profile
 from probe_bore_rims import describe, header

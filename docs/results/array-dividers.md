@@ -17,7 +17,7 @@ one moving line for several pairs would couple unrelated bores.
 For example, moving the bottom left radius must move the nearby
 divider without changing the one between the upper two tools.
 
-At `56b7eb2b` the [window partition](../../crates/vcad-kernel-tessellate/src/opening/divider.rs)
+At `56b7eb2b` the [window partition](../../crates/solidgrad-tessellate/src/opening/divider.rs)
 accepts isolated pairs whose opposing rim intervals separate
 along one coordinate and overlap along the other. Each pair
 owns the union of its window spans along the divider. The two
@@ -26,7 +26,7 @@ extrema. The grid shifts only within the owned interval. Reject
 a third overlapping window, a span crossing another window or
 an ambiguous driver. This is still a restricted grid construction.
 
-The [roof triangulator](../../crates/vcad-kernel-tessellate/src/opening.rs)
+The [roof triangulator](../../crates/solidgrad-tessellate/src/opening.rs)
 can join facing rim stations directly across a thin web when
 they remain ordered. It keeps the ends connected to the grid
 and checks orientation. Each surviving moving sample gets its

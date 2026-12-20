@@ -9,7 +9,7 @@ import subprocess
 
 import torch
 
-import dcad._dcad
+import solidgrad._solidgrad
 from validate_bore_correspondence import layouts
 from validate_opening_replay import measure, replay, valid
 from validate_paired_squares import model
@@ -40,7 +40,7 @@ def sweep(x, reverse):
 def run(output, kernel):
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     report = dict(revision=revision, kernel_revision=kernel or revision,
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(), rows=[])
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(), rows=[])
     for seed in (516293, 74109):
         x = list(layouts(True, seed))[10]
         for reverse in (False, True):

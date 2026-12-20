@@ -27,7 +27,7 @@ sketch changes the failure.
   edges enter the disk, so the third hit does not switch
   sides. Treating it as another crossing breaks the pairing.
 
-In the [splitter](../../crates/vcad-kernel-booleans/src/split.rs),
+In the [splitter](../../crates/solidgrad-booleans/src/split.rs),
 a line with exactly three hits on a face without inner loops
 now checks the midpoint of the selected interval. If it is
 outside, look for an adjacent pair with an inside midpoint.
@@ -128,7 +128,7 @@ records zero-based rows.
 - [Disabling welding](chord-endpoint/noWeld.log.gz) gives
   zero valid meshes on the 54 transition cases and 90 prior
   controls. Trace the original cap intersections and
-  [boundary repair](../../crates/vcad-kernel-booleans/src/repair.rs)
+  [boundary repair](../../crates/solidgrad-booleans/src/repair.rs)
   together before changing either tolerance. Keep the
   [mesh volume bias](wall-crossings.md#chord-error) separate
   from these solid integrals.

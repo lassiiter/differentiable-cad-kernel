@@ -1,12 +1,12 @@
 //! Directional position jets for (sweep, yaw) in radians.
 //! This evaluator takes no reference geometry or objective data.
 use std::io::{BufWriter, Write};
-use vcad_kernel::vcad_kernel_geom::{CylinderSurface, Plane};
-use vcad_kernel::vcad_kernel_math::{Point3, Vec3};
-use vcad_kernel::vcad_kernel_sketch::SketchProfile;
-use vcad_kernel::vcad_kernel_tessellate::{frozen::capture_plan, TessellationParams};
-use vcad_kernel::Solid;
-use vcad_kernel_diff::{evaluate_with_second_derivative, SecondOrderSeeding, SurfaceSeed};
+use solidgrad::solidgrad_geom::{CylinderSurface, Plane};
+use solidgrad::solidgrad_math::{Point3, Vec3};
+use solidgrad::solidgrad_sketch::SketchProfile;
+use solidgrad::solidgrad_tessellate::{frozen::capture_plan, TessellationParams};
+use solidgrad::Solid;
+use solidgrad_diff::{evaluate_with_second_derivative, SecondOrderSeeding, SurfaceSeed};
 
 fn main() {
     let args: Vec<_> = std::env::args().collect();

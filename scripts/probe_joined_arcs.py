@@ -1,7 +1,7 @@
 """Compare polygonal area derivatives of two exposed arcs in isolation.
 
 Complex step differentiates actual polygon coordinates, including the
-junctions. No dcad geometry is constructed. One half-arc spans alpha to pi.
+junctions. No SolidGrad geometry is constructed. One half-arc spans alpha to pi.
 """
 
 import argparse

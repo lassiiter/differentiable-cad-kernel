@@ -9,27 +9,27 @@ per milestone.
 
 ## What landed
 
-- `vcad_kernel_tessellate::frozen` — frozen-tessellation mode: a two-phase
+- `solidgrad_tessellate::frozen` — frozen-tessellation mode: a two-phase
   capture/evaluate split with a topology signature that turns any topology
   change under perturbation into a hard error.
-- `vcad-kernel-diff` (new crate) — the seam itself: the lift-bridge
+- `solidgrad-diff` (new crate) — the seam itself: the lift-bridge
   (`lift_surface` / `DualSurface`), explicit θ→field seeding
   (`SurfaceSeed` / `ParamSeeding`), implicit vertex differentiation
   (`constraint_row` / `solve_vertex_velocity`), assembly
   (`evaluate_with_sensitivity` → `SeamMesh`), a scalar-generic volume QoI,
   and the central-difference oracle (`fd_velocities`,
   `fd_volume_derivative`, `compare_velocities`).
-- Three milestone integration tests (`crates/vcad-kernel-diff/tests/`),
+- Three milestone integration tests (`crates/solidgrad-diff/tests/`),
   each of which *is* its acceptance gate.
 
 ## Step 0 — resolved ground truth
 
-- **Geometry store**: `GeometryStore` in `vcad-kernel-geom`
-  (`crates/vcad-kernel-geom/src/lib.rs`), element type
+- **Geometry store**: `GeometryStore` in `solidgrad-geom`
+  (`crates/solidgrad-geom/src/lib.rs`), element type
   **`Vec<Box<dyn Surface>>`** (`surfaces` field; `curves_3d` / `curves_2d`
   alongside). It lives on `BRepSolid { topology, geometry, solid_id }`,
-  which is defined in **`vcad-kernel-primitives`** (not `-topo` or the
-  unified `vcad-kernel`). `Face.surface_index` indexes `geometry.surfaces`.
+  which is defined in **`solidgrad-primitives`** (not `-topo` or the
+  unified `solidgrad`). `Face.surface_index` indexes `geometry.surfaces`.
 - The spec's ground truth held up everywhere it was checked: all seven
   surface kinds (`Plane`, `CylinderSurface`, `ConeSurface`, `SphereSurface`,
   `TorusSurface`, `BilinearSurface` in `-geom`; `BSplineSurface` in
@@ -207,17 +207,17 @@ mesh). What remains is known and deliberate:
   anchor checks are the backstop that turns such a rebuild into
   `CorrespondenceLost` rather than silent garbage.
 - **`invert_uv` supports Plane/Cylinder/Sphere.** Cone/torus projection
-  exists in `vcad-kernel-booleans::trim` but that crate sits above
+  exists in `solidgrad-booleans::trim` but that crate sits above
   tessellate in the dependency graph; sharing it means moving it into
   `-geom` — a follow-up refactor, out of the minimal-diff budget here.
 
 ## Sibling-repo caveat (local validation)
 
 This sandbox could not clone `ecto/loon` / `ecto/phyz` (session repo scope),
-which `vcad-loon`, `vcad-kernel-physics`, and `vcad-sim` need as sibling
+which `vcad-loon`, `solidgrad-physics`, and `vcad-sim` need as sibling
 checkouts. Local validation ran `cargo test`/`cargo clippy -- -D warnings`
 on the full workspace **excluding** those crates and their dependents
-(`vcad-cli`, `vcad-eval`, `vcad-ffi`, `vcad-kernel-wasm`, `vcad-render`,
+(`vcad-cli`, `vcad-eval`, `vcad-ffi`, `solidgrad-wasm`, `vcad-render`,
 `mecheval-grader`; `vcad-app`/`vcad-desktop`/`vcad-chat` are outside the
 default build set) — none of which are touched by this change. CI clones
 the real siblings and runs the full set.

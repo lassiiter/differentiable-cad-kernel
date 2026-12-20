@@ -24,13 +24,13 @@ margin at the start of the unwrapped stock. That seam is a coordinate
 choice on a complete turn. Treating it as an edge of a bounded patch
 could lose the split and trigger `WatertightnessSwap`.
 
-1. The [pipeline](../../crates/vcad-kernel-booleans/src/pipeline/transverse.rs)
+1. The [pipeline](../../crates/solidgrad-booleans/src/pipeline/transverse.rs)
    tries the two closed cuts together on a copy of the simple stock.
    It accepts the pair only if the first produces the four expected
    regions and the second divides the remaining side into five. Otherwise
    the ordinary splitter receives the unchanged input. The tagged motion
    path still requires the original intersection vertices to survive sewing.
-2. The [band splitter](../../crates/vcad-kernel-booleans/src/cyl_band.rs)
+2. The [band splitter](../../crates/solidgrad-booleans/src/cyl_band.rs)
    moves the start of the unwrapped turn and selects existing cap vertices
    outside each extremum by at least one chord sag along the arc. For
    `n` intervals this is `1 − cos(π/n)` radians or about 0.000198 here.
@@ -40,9 +40,9 @@ could lose the split and trigger `WatertightnessSwap`.
    partitions previously ran exactly along generators. All eight are
    now oblique. The original unspun fixture has six shared intersection
    arcs and eight curved partitions in STEP, with one straight drill seam.
-   A [separate test](../../crates/vcad-kernel-step/src/reconstruct/transverse.rs)
+   A [separate test](../../crates/solidgrad-step/src/reconstruct/transverse.rs)
    preserves straight generators when their ends actually coincide in angle.
-3. The [tessellator](../../crates/vcad-kernel-tessellate/src/lib.rs)
+3. The [tessellator](../../crates/solidgrad-tessellate/src/lib.rs)
    compared next angles on two rails. Two triangles swapped a diagonal
    when the last angle of the opening crossed a cap station. The candidate
    compares interval midpoints when either rail reaches its final interval

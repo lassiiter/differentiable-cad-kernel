@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation
@@ -24,7 +24,7 @@ LIMITS = dict(atol=1e-7, rtol=1e-5, position_mm=1e-8, normal=1e-8, distance_mm=1
 
 
 def build(x):
-    m = dcad.Model()
+    m = solidgrad.Model()
     h, r, angle = [m.param(k, float(v)) for k, v in zip(["height", "round", "pose"], x)]
     sk = m.sketch().move_to(*POINTS[0])
     for b, c in zip(ENDS, CENTERS):

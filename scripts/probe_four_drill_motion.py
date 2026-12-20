@@ -6,7 +6,7 @@ import math
 from pathlib import Path
 
 import torch
-import dcad as dc
+import solidgrad as dc
 
 from probe_cross_drill_motion import header, measure, volume
 from probe_separated_drills import features, histories, reference

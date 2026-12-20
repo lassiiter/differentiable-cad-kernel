@@ -5,7 +5,7 @@ import math
 import pytest
 import torch
 
-import dcad as dc
+import solidgrad as dc
 
 
 def tube(scale=1.):
@@ -38,7 +38,7 @@ def test_helix_same_panel_count_replay_refuses_new_overlap(scale):
     p = tube(scale=scale)
     cap = p.capture([4.004*scale, 2.])
     for evaluate in (cap.evaluate_frozen_f64_bytes, cap.evaluate_frozen_normals_f64_bytes):
-        with pytest.raises(dc.DcadError, match="sections intersect"):
+        with pytest.raises(dc.SolidGradError, match="sections intersect"):
             evaluate([4.002*scale, 2.])
     assert cap.export_step_bytes().startswith(b"ISO-10303-21")
 

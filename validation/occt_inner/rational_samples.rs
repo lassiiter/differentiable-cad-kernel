@@ -1,7 +1,7 @@
 //! Fixed XY heights and sensitivities of a trial rational bicubic.
-use vcad_kernel::vcad_kernel_math::{Point3, Vec3};
-use vcad_kernel_diff::{constraint_row, SurfaceSeed};
-use vcad_kernel_nurbs::{NurbsSurface, WeightedPoint};
+use solidgrad::solidgrad_math::{Point3, Vec3};
+use solidgrad_diff::{constraint_row, SurfaceSeed};
+use solidgrad_nurbs::{NurbsSurface, WeightedPoint};
 
 fn main() {
     let mut args = std::env::args().skip(1);

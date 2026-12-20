@@ -8,7 +8,7 @@ import random
 import subprocess
 import tempfile
 
-import dcad._dcad
+import solidgrad._solidgrad
 from probe_array_rows import cases as rows
 from probe_bore_arrays import model
 from validate_array_spacing import cases as four
@@ -98,7 +98,7 @@ def run(args):
         seed = VERIFICATION
     independent = args.reserved or args.confirmation or args.verification
     header = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=digest(dcad._dcad.__file__), mode=args.mode, shard=args.shard,
+                  sha256=digest(solidgrad._solidgrad.__file__), mode=args.mode, shard=args.shard,
                   seed=seed if independent else None)
     if args.mode in ("screen", "static"):
         header["native_sha256"] = digest(args.binary)

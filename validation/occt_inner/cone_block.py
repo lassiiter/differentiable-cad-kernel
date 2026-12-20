@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 from scipy.integrate import quad
 import torch
@@ -20,7 +20,7 @@ STEPS = (1e-4, 5e-5)
 
 
 def compile_part(x, rev):
-    m = dcad.Model()
+    m = solidgrad.Model()
     a,b,h,u,v,w,d,k,r,s = [m.param(name,z) for name,z in zip(NAMES,x)]
     c = m.cone(a,b,h,segments=64).rotate(0.,0.,s)
     box = m.cube(23.,d,k).translate(u,v,w).rotate(0.,0.,r)

@@ -11,7 +11,7 @@ import subprocess
 
 import numpy as np
 
-import dcad._dcad
+import solidgrad._solidgrad
 from profile_loft_motion import measure
 from validate_bicubic_block import model
 
@@ -55,7 +55,7 @@ if __name__ == "__main__":
     else:
         rows = [profile([12., 10., 8., 2., -1., 4., -3., 32.], n) for n in (24, 48)]
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   system=platform.platform(), python=platform.python_version(),
                   threads={k: os.environ.get(k) for k in
                            ("RAYON_NUM_THREADS", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS")},

@@ -39,9 +39,9 @@ the independent points. The integrated checks use the initial
 and best handles. A height fit cannot establish recovery of
 a barely intersecting pair of radii or inference from images.
 
-The experimental [Python handle](../../crates/dcad-py/src/joined.rs)
+The experimental [Python handle](../../crates/solidgrad-py/src/joined.rs)
 now exposes ordered native forward velocities and direct
-[solid observations](../../crates/dcad-core/src/joined.rs).
+[solid observations](../../crates/solidgrad-core/src/joined.rs).
 Check reciprocal half-edge incidence, one shell, two cap
 holes, two reversed cylinders and the genus-one Euler count.
 Check signed mesh volume, edge pairing and the cosine between
@@ -80,7 +80,7 @@ the smaller step and compare vertex sets bidirectionally.
 ### Independent ownership and buffer comparison
 
 `same_mesh_layout` includes
-[originating program identity](../../crates/vcad-kernel/src/joined_replay/capture.rs).
+[originating program identity](../../crates/solidgrad/src/joined_replay/capture.rs).
 A new graph binding creates another internal stock program.
 The `layout` flag in the main fresh probe therefore measures
 reuse compatibility. It cannot distinguish reordered buffers.

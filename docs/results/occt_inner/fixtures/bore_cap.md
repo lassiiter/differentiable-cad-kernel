@@ -17,6 +17,6 @@ The larger cut at radius 3.9 produced a **separate STEP volume miss** at both re
 
 ## Runs
 
-[PowerShell commands](bore_commands160.json) cover the [earlier extra cuts](corner159.json), [new extra cuts](corner160.json), [original cases rerun](bore160.json), [normal and stress checks](bore_motion160.json), and [audit](bore_report160.json). The [focused Rust regression](../../../../crates/vcad-kernel-tessellate/src/trim_ring.rs) also exercises touching, crossing and concave trims.
+[PowerShell commands](bore_commands160.json) cover the [earlier extra cuts](corner159.json), [new extra cuts](corner160.json), [original cases rerun](bore160.json), [normal and stress checks](bore_motion160.json), and [audit](bore_report160.json). The [focused Rust regression](../../../../crates/solidgrad-tessellate/src/trim_ring.rs) also exercises touching, crossing and concave trims.
 
 The [full regression report](bore_regression159.json) is for the preceding moving-grid commit `530f9f70`. It records 1,073 release tests passed, four ignored, 28 Python tests passed and 27 surveyed operations. See its [integration summary](integration_report159.json), [short tangent segment](stub_native159.json), [post](crest_fixed159.json), [jar](jar159.json), [bindings](bindings159.json), [STEP repeats](step_repeat159.json), [loft objective](loft_objective159.json), [loft points](loft_points159.json) and [six-field checks](six_fields159.json).

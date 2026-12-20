@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 import time
 
-import dcad
+import solidgrad
 import numpy as np
 from scipy.optimize import least_squares
 import torch
@@ -20,7 +20,7 @@ SEG = 128
 
 
 def program(start):
-    m = dcad.Model()
+    m = solidgrad.Model()
     h = m.param("height", start[0])
     r = m.param("radius", start[1])
     sk = m.sketch().move_to(*POINTS[0])

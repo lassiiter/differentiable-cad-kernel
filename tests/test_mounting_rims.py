@@ -1,7 +1,7 @@
 """An old finish must still affect selection, clearance and frozen replay."""
 import math
 
-import dcad as dc
+import solidgrad as dc
 import pytest
 import torch
 
@@ -19,7 +19,7 @@ def test_first_pick_changes_with_unchanged_last_two_finishes():
     left = p.capture([5.])
     right = p.capture([11.])
     assert left.signature != right.signature
-    with pytest.raises(dc.DcadError):
+    with pytest.raises(dc.SolidGradError):
         left.evaluate_frozen_f64_bytes([11.])
     with pytest.raises(dc.CadBuildError, match="ambiguous"):
         p.capture([8.])

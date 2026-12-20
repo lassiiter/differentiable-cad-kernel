@@ -5,10 +5,10 @@ import math
 import pytest
 import torch
 
-import dcad as dc
-from dcad import _dcad
+import solidgrad as dc
+from solidgrad import _solidgrad
 
-if not hasattr(_dcad, "capture_joined"):
+if not hasattr(_solidgrad, "capture_joined"):
     pytest.skip("requires the joined-bore-study extension", allow_module_level=True)
 
 
@@ -61,16 +61,16 @@ def test_seed_and_context_guards():
             q.solid_volume_rate([seed]*len(t))
     with pytest.raises(dc.DiffError):
         q.solid_volume_rate([])
-    with pytest.raises(dc.DcadError):
+    with pytest.raises(dc.SolidGradError):
         model().joined_volume(t, pre_captured=q)
-    with pytest.raises(dc.DcadError):
+    with pytest.raises(dc.SolidGradError):
         p.joined_volume(t, pre_captured=q, circle_segments=48)
     different = t.detach().clone()
     different[-1] = 2.
-    with pytest.raises(dc.DcadError):
+    with pytest.raises(dc.SolidGradError):
         p.joined_volume(different, pre_captured=q)
     value_only = p.capture_joined(t, retain_for_grad=False)
-    with pytest.raises(dc.DcadError):
+    with pytest.raises(dc.SolidGradError):
         p.joined_volume(t, pre_captured=value_only)
     with torch.no_grad():
         assert p.joined_volume(t, pre_captured=value_only).item() == q.solid_volume

@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -46,7 +46,7 @@ def measure(v, f):
 
 
 def main(path):
-    m = dcad.Model()
+    m = solidgrad.Model()
     p = m.compile(build(*[m.param(k, v) for k, v in zip(NAMES, X)], m))
     x = torch.tensor(X, dtype=torch.float64, requires_grad=True)
 

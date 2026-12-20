@@ -6,7 +6,7 @@ import sys
 from hashlib import sha256
 
 import cadquery as cq
-import dcad
+import solidgrad
 
 from far_axes import environment, OUT, single
 
@@ -17,7 +17,7 @@ def parts(trial):
     exact = cq.Solid.makeCone(a, b, h).cut(cq.Solid.makeCone(a-3, b-3, h-4, (0, 0, 4)))
     wire = cq.Workplane("XZ", origin=(0, 5, 0)).polyline(trial["outline"]).close().val()
     grip = cq.Solid.extrudeLinear(wire, [], (0, -10, 0))
-    m = dcad.Model()
+    m = solidgrad.Model()
     body = m.revolve(trial["section"])
     handle = m.extrude(trial["outline"], (0, -10, 0), origin=(0, 5, 0),
                        x_dir=(1, 0, 0), y_dir=(0, 0, 1))

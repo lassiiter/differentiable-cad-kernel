@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 from OCP.BRep import BRep_Tool
 from OCP.BRepClass3d import BRepClass3d_SolidClassifier
@@ -18,7 +18,7 @@ SEED = 502730
 
 
 def part(kind, r, h, angles, tx):
-    m = dcad.Model()
+    m = solidgrad.Model()
     body = m.cylinder(r, h)
     if kind == "bore":
         stock = m.cube(6*r, 5*r, h).translate(-3*r, -2.5*r, 0)

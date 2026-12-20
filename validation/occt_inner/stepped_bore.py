@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -62,7 +62,7 @@ def check(x, bottom, wide_first, path):
     def ref(y):
         return plate(tuple(map(float, y)), bottom, False)
     s = ref(x)
-    m = dcad.Model()
+    m = solidgrad.Model()
     args = [m.param(k, float(v)) for k, v in zip(NAMES, x)]
     body = plate(args, bottom, wide_first, m)
     p = m.compile(body)

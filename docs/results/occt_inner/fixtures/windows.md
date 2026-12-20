@@ -4,7 +4,7 @@ At `dacfcbe0`, the two side windows each had 68 unpaired native half-edges. One 
 
 ## Topology and motion
 
-The previous sewing rule required contact with a planar end cap. A window is surrounded entirely by a cylinder. The new rule checks for a unique matching forward edge and exactly one incoming and one outgoing cutter edge at each vertex of the opening. It then reverses traversal through the connected cavity as in the [earlier through-slot repair](notch_links.md). The [native inspection](../../../../validation/occt_inner/depth_incidence.rs) found zero unpaired half-edges and unchanged face and half-edge counts on all six. The [Rust regression](../../../../crates/vcad-kernel/tests/closed_ports.rs) checks single vertex stars, Euler characteristic, reciprocal edge identities and no degradation events.
+The previous sewing rule required contact with a planar end cap. A window is surrounded entirely by a cylinder. The new rule checks for a unique matching forward edge and exactly one incoming and one outgoing cutter edge at each vertex of the opening. It then reverses traversal through the connected cavity as in the [earlier through-slot repair](notch_links.md). The [native inspection](../../../../validation/occt_inner/depth_incidence.rs) found zero unpaired half-edges and unchanged face and half-edge counts on all six. The [Rust regression](../../../../crates/solidgrad/tests/closed_ports.rs) checks single vertex stars, Euler characteristic, reciprocal edge identities and no degradation events.
 
 The [final field checks](depth_fields98.json) kept all 13,310 positions and 21,706 normal slots. All 60 stencils passed, including the four previously failing height probes at the two step sizes. Maximum fresh versus frozen velocity differences were 6.41e−11 for positions and 4.97e−12 for split normals. Maximum absolute projection errors against reverse mode were 4.81e−10 and 1.43e−12.
 
@@ -38,7 +38,7 @@ A separate [post-fit diagnostic](window_bias98.json) solves the linearized least
 | 768 | 7,547 | 0.007477 |
 | 1,536 | 7,547 | 0.007477 |
 
-Accuracy is not monotonic. The [tessellator](../../../../crates/vcad-kernel-tessellate/src/lib.rs) limits explicit circular subdivisions to 512. A requested count is not a guarantee of that many distinct samples. The residual recovery error remains measurable.
+Accuracy is not monotonic. The [tessellator](../../../../crates/solidgrad-tessellate/src/lib.rs) limits explicit circular subdivisions to 512. A requested count is not a guarantee of that many distinct samples. The residual recovery error remains measurable.
 
 ## Reproduction
 

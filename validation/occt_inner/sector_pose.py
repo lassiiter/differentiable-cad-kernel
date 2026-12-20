@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -19,7 +19,7 @@ NAMES = ["sweep_deg","pose_deg","uniform_scale","mirror_x","translate_z"]
 
 def check(kind,x,path,steps):
     dims = [12.,7.,14.] if kind in ("tube","frustum","tip") else [9.,12.,18.]
-    m = dcad.Model()
+    m = solidgrad.Model()
     angle,pose,k,offset,z = [m.param(key,float(value)) for key,value in zip(NAMES,x)]
     body = m.revolve(points(kind,*dims),angle_deg=angle).rotate_axis(AXIS,pose)
     p = m.compile(body.scale(k,k,k).mirror((offset,0,0),(1,0,0)).translate(0.,0.,z))

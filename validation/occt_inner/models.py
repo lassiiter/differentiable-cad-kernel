@@ -5,7 +5,7 @@ import platform
 from pathlib import Path
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 import OCP
 import scipy
@@ -35,7 +35,7 @@ TARGETS = {
 
 
 def native(case):
-    m = dcad.Model()
+    m = solidgrad.Model()
     p = [m.param(k, (lo + hi) / 2, (lo, hi)) for k, (lo, hi) in BOUNDS[case].items()]
     if case == "elbow":
         w, h, d, s = p
@@ -117,7 +117,7 @@ def measure(program, x, segments, grad=False):
 
 
 def environment():
-    root = Path(dcad.__file__).parent
+    root = Path(solidgrad.__file__).parent
     return dict(python=platform.python_version(), cadquery=cq.__version__, OCP=OCP.__version__,
                 numpy=np.__version__, torch=torch.__version__, scipy=scipy.__version__,
                 sha256={p.name: hashlib.sha256(p.read_bytes()).hexdigest()

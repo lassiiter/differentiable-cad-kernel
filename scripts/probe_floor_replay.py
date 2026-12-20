@@ -6,7 +6,7 @@ from pathlib import Path
 
 import torch
 
-import dcad as dc
+import solidgrad as dc
 from probe_blind_drill import build, header
 from probe_blind_limits import cases
 
@@ -24,7 +24,7 @@ def replay(spec):
                             ("normal", handle.evaluate_frozen_normals_f64_bytes)):
         try:
             result[route] = dict(size=len(evaluate(values)))
-        except dc.DcadError as exc:
+        except dc.SolidGradError as exc:
             result[route] = dict(refusal=str(exc)[:300], kind=type(exc).__name__)
     return result
 

@@ -4,7 +4,7 @@ import math
 from pathlib import Path
 import sys
 
-import dcad
+import solidgrad
 import numpy as np
 import torch
 
@@ -28,7 +28,7 @@ def ring(vertices, radius, z, cx=0., cy=0.):
 def main(source, output):
     raw = json.loads(Path(source).read_text())
     assert raw["environment"] == environment() and raw["x"] == X.tolist()
-    m = dcad.Model()
+    m = solidgrad.Model()
     p = m.compile(build(*[m.param(k, v) for k, v in zip(NAMES, X)], m))
     v = p(torch.tensor(X, dtype=torch.float64), circle_segments=SEGMENTS,
           mesh_dtype=torch.float64)[0].numpy()

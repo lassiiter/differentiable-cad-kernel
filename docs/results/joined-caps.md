@@ -28,7 +28,7 @@ of 1e−6. All runs include both tool orders.
 The [previous layout study](joined-bores/layout.json) showed a
 plain stock with a 0.00001 mm overlap. Reducing the first
 radius by 0.000001 mm replaced 39 triangles on one cap with
-all 392 vertex IDs retained. The [new regression](../../crates/vcad-kernel/examples/joined_bores.rs)
+all 392 vertex IDs retained. The [new regression](../../crates/solidgrad/examples/joined_bores.rs)
 failed before the fix. The previous fresh and layout rows
 also reproduced exactly. Archive headers differed because the
 checkout advanced and the final diagnostic binary includes
@@ -36,7 +36,7 @@ vertex output.
 
 ## Partition
 
-The [opt-in triangulator](../../crates/vcad-kernel-tessellate/src/convex_ring/joined.rs)
+The [opt-in triangulator](../../crates/solidgrad-tessellate/src/convex_ring/joined.rs)
 takes one strictly convex outer boundary and one hole.
 It finds two junctions from changes of inward cylinder owner
 along the hole. Each wall contributes 96 consecutive edges

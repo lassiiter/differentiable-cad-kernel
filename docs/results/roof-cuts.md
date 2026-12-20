@@ -2,7 +2,7 @@
 
 The [protocol](../kernel-targets.md#through-cut-motion-protocol) and
 [generator](../../scripts/validate_roof_cuts.py) were frozen in
-`56309cc4`. The [motion fix](../../crates/dcad-core/src/seed/roof.rs)
+`56309cc4`. The [motion fix](../../crates/solidgrad-core/src/seed/roof.rs)
 in `6275a6d6` passed all four development cuts, all 16 reserved cuts
 and all 12 clearance checks. This covers one aligned rectangular or
 circular opening in polynomial graph stock. The measured rectangles
@@ -41,24 +41,24 @@ Rebuild after large edits and reject correspondence failures during fitting.
   cutter top at 10.00002 mm and the highest poles at 10 mm. All six
   transfers succeeded. The generic Boolean derivative probed beyond the
   guard at 1e-4, failing four of twelve backward calls. For a recognized
-  [through cut](../../crates/vcad-kernel-booleans/src/roof.rs), the new
+  [through cut](../../crates/solidgrad-booleans/src/roof.rs), the new
   path verifies the copied spline and five planes, maps each new wall to
   a unique tool support and transports its velocity to the new origin.
   Unrecognized or ambiguous layouts retain the checked general path.
 * On square openings, the locations of the trim samples move in the
   roof's parameter domain. Treating their surface coordinates as fixed
   lost the position contribution to the normal derivative. The
-  [frozen plan](../../crates/vcad-kernel-tessellate/src/frozen.rs)
+  [frozen plan](../../crates/solidgrad-tessellate/src/frozen.rs)
   leaves those coordinates free at topological vertices on holed faces.
   The interior grid retains fixed material coordinates.
-* The [circular construction](../../crates/vcad-kernel-booleans/src/roof/bore.rs)
+* The [circular construction](../../crates/solidgrad-booleans/src/roof/bore.rs)
   chooses rim angles in the stock frame. Removing all axial spin lost
   their motion under a common rotation. The angular rate now comes from
   three corner poles. Independent cutter spin leaves the samples alone.
   A derivative that tilts the tool relative to the stock or rotates the
   square out of alignment raises a differentiation error.
 
-The [native test](../../crates/dcad-core/src/seed/roof.rs) counts three
+The [native test](../../crates/solidgrad-core/src/seed/roof.rs) counts three
 Boolean provenance steps per call and no local or full probe fallback,
 at both resolutions and all three step sizes. The
 [public tests](../../tests/test_bicubic_cuts.py) also cover common

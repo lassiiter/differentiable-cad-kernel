@@ -5,7 +5,7 @@ from hashlib import sha256
 from pathlib import Path
 
 import cadquery as cq
-import dcad
+import solidgrad
 import numpy as np
 from scipy.spatial.transform import Rotation
 
@@ -25,7 +25,7 @@ def check(kind, angles, offset, path):
     assert reference.isValid() and len(reference.Solids()) == 1
     expected = np.array([v.toTuple() for v in reference.Vertices()])
     rot = Rotation.from_euler("XYZ", angles, degrees=True)
-    m = dcad.Model()
+    m = solidgrad.Model()
     base = m.extrude(profile, direction)
     model = m.compile(base.rotate(*angles).translate(*offset))
     model.export_step([], path)

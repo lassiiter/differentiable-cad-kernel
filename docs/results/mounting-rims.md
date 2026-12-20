@@ -45,9 +45,9 @@ Adding half-edges while splicing a new band clears topology-specific
 information. Keeping the third triple alone would lose an older
 surface and make both selection and derivatives unreliable.
 
-[Topology](../../crates/vcad-kernel-topo/src/lib.rs) now keeps the
+[Topology](../../crates/solidgrad-topo/src/lib.rs) now keeps the
 older triples too, in construction order. All are cleared on ordinary
-topology edits. The [rim builder](../../crates/vcad-kernel-fillet/src/bore.rs)
+topology edits. The [rim builder](../../crates/solidgrad-fillet/src/bore.rs)
 restores the previous triples only after replacing the selected
 loop with the new analytic band. Rust users constructing `Topology`
 with exhaustive struct literals need to initialize the new
@@ -59,11 +59,11 @@ The clearance test checks every prior setback, including projected
 overlap when opposite lips extend into the same axial interval.
 That last condition is conservative.
 
-The [derivative rule](../../crates/dcad-core/src/seed/bore.rs)
+The [derivative rule](../../crates/solidgrad-core/src/seed/bore.rs)
 requires the entire previous sequence followed by exactly one
 new triple on an untreated wall. The existing rail sampler, moment
 integrator, frozen signature and motion synthesis already consume
-the ordered iterator. The [Rust test](../../crates/vcad-kernel/tests/bore_rims.rs)
+the ordered iterator. The [Rust test](../../crates/solidgrad/tests/bore_rims.rs)
 checks out-of-order splices, paired edges and invalidation.
 [Python tests](../../tests/test_mounting_rims.py) switch the first
 of three picks between equal holes with the final two unchanged.

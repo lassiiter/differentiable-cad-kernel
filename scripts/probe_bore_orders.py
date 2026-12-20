@@ -11,7 +11,7 @@ import tempfile
 import cadquery as cq
 import torch
 
-import dcad as dc
+import solidgrad as dc
 from check_bore_geometry import geometry, passed
 from probe_bore_rims import reference, header, measure, valid, volume
 from probe_bore_finish import probe

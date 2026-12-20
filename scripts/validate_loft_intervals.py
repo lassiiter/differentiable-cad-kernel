@@ -16,8 +16,8 @@ import time
 import cadquery as cq
 import torch
 
-import dcad as dc
-import dcad._dcad
+import solidgrad as dc
+import solidgrad._solidgrad
 
 
 def cases(reserved):
@@ -87,7 +87,7 @@ def check(folder, x):
                 row.update(dh=grad, dh_rel=abs(grad/dh-1))
                 edit = t.detach()*1.125
                 p.forward(edit, circle_segments=32, expected_signature=meta.signature)
-            except dc.DcadError as exc:
+            except dc.SolidGradError as exc:
                 row["motion_error"] = str(exc)
     for key, factor in [("step", 1.), ("edited", 1.125)]:
         try:
@@ -119,7 +119,7 @@ def main():
     args = parser.parse_args()
     rows = []
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   occt=importlib.metadata.version("cadquery-ocp"), reserved=args.reserved, rows=rows)
     with tempfile.TemporaryDirectory(dir=args.output.parent) as tmp:
         for x in cases(args.reserved):

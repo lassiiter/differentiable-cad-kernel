@@ -10,7 +10,7 @@ import tempfile
 import cadquery as cq
 import torch
 
-import dcad as dc
+import solidgrad as dc
 from probe_blind_drill import analytical, header, measure, quality, valid, volume
 from probe_cross_drill import exact
 from probe_cross_drill_motion import slope
@@ -102,7 +102,7 @@ def compare(row, path, *, inspect_trims=False):
                 result["shared"] = topology(path.read_bytes(), len(row["order"]))
             shape, = cq.importers.importStep(str(path)).vals()
             result["step"] = measure(shape, ref["volume"])
-        except dc.DcadError as exc:
+        except dc.SolidGradError as exc:
             result["refusal"] = str(exc)[:400]
         except Exception as exc:
             result["error"] = repr(exc)[:400]

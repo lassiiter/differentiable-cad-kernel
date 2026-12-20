@@ -6,7 +6,7 @@ import arc_span
 import models
 import short_side
 from distance_fit import DT, OUT, cq, environment, np, torch
-import dcad
+import solidgrad
 
 SEED = 74126
 
@@ -18,7 +18,7 @@ def make(key, x, native):
         return short_side.build(key, x, native)
     if key == "pose":
         if native:
-            m = dcad.Model()
+            m = solidgrad.Model()
             a, b, c, r, h = [m.param(k, v) for k, v in zip("abcrh", x)]
             part = (m.sketch().rounded_rect(0, 0, 25, 18, 2).circle_hole(6, 9, r)
                     .rect_hole(14, 6, 5, 8).extrude(h).rotate(a, b, c).translate(3, -5, 4))

@@ -13,13 +13,13 @@ from OCP.BOPAlgo import BOPAlgo_ArgumentAnalyzer
 from scipy.optimize import minimize_scalar
 import torch
 
-import dcad as dc
+import solidgrad as dc
 from probe_joined_solver import header
 
 
 def cases():
     # The third input is the signed total height. The compatibility
-    # pitch argument never sets the path in dcad.
+    # pitch argument never sets the path in SolidGrad.
     for height in (3., 4., 4.002, 4.004, 12.):
         yield 1., 8., height, 2.
     yield 1., 8., -3., 2.
@@ -91,11 +91,11 @@ def inspect(spec, path):
     try:
         cap = program.capture(theta, circle_segments=24)
         row["capture"] = dict(vertices=cap.num_vertices, volume=cap.volume)
-    except dc.DcadError as exc:
+    except dc.SolidGradError as exc:
         row["capture"] = dict(refusal=str(exc)[:300])
     try:
         program.export_step(theta, path)
-    except dc.DcadError as exc:
+    except dc.SolidGradError as exc:
         row["step"] = dict(refusal=str(exc)[:300])
     else:
         row["step"] = dict(size=path.stat().st_size)

@@ -44,9 +44,9 @@ complete comparison supports switching.
   is `differentiable-cad-kernel` on `main`. Inspect status, diffs, remotes and
   recent commits in both before editing. Preserve unrelated changes. Leave
   NVlabs/USDCraft PR branches untouched.
-- **The existing kernel-completeness thread owns dcad internals**, including
+- **The existing kernel-completeness thread owns SolidGrad internals**, including
   topology, gradients, native exporters and independent OpenCASCADE validation.
-  Use a pinned, identified dcad build. If integration exposes a defect, send
+  Use a pinned, identified SolidGrad build. If integration exposes a defect, send
   that thread a minimal reproducer with versions, parameters, expected and
   actual results. Track the issue in the renderer checkpoint. Verify the fix
   in reconstruction when available. Continue independent renderer work meanwhile.
@@ -104,7 +104,7 @@ path. Demonstrate that removing or changing the feedback affects the decision.
   validity and edit tolerances, seeds, stopping conditions and failure handling.
   Choose tolerances from intended use and reference precision. Keep failed cases
   in the denominator. Count independent objects separately from views and starts.
-- Isolate solver effects by comparing dcad autograd and finite differences with
+- Isolate solver effects by comparing SolidGrad autograd and finite differences with
   identical programs, observations, initialization, bounds and convergence
   criteria. Separately compare complete systems with repair enabled, the no-repair
   control, the initial estimate and the existing CadAssembly baseline on shared

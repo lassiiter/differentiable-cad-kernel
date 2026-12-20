@@ -125,7 +125,7 @@ def run(row, path):
             out["shared"] = topology(path.read_bytes(), seams(row))
             shape, = cq.importers.importStep(str(path)).vals()
             out["step"] = measure(shape, goal["volume"])
-        except dc.DcadError as exc:
+        except dc.SolidGradError as exc:
             out["refusal"] = str(exc)[:400]
         except Exception as exc:
             out["error"] = repr(exc)[:400]

@@ -8,7 +8,7 @@ from pathlib import Path
 import resource
 import subprocess
 
-import dcad._dcad
+import solidgrad._solidgrad
 from profile_bicubic_block import profile
 from validate_paired_squares import cases, model
 from validate_roof_cuts import model as one_cut
@@ -35,7 +35,7 @@ def run(output, mixed, bores, diagonal=False, narrow=False):
         rows.append(dict(cuts=1, **profile(x[:8]+x[-2:], n, lambda y: one_cut(y, False))))
         rows.append(dict(cuts=2, **profile(x, n, model)))
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                  sha256=hashlib.sha256(Path(dcad._dcad.__file__).read_bytes()).hexdigest(),
+                  sha256=hashlib.sha256(Path(solidgrad._solidgrad.__file__).read_bytes()).hexdigest(),
                   rows=rows, peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
     output.write_text(json.dumps(report, indent=2, allow_nan=False)+"\n")
 

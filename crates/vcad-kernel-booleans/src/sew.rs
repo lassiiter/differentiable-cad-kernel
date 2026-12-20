@@ -726,7 +726,7 @@ pub(crate) fn sew_split_faces(
         repair::repair_topology_fine(&mut topo, tolerance);
         paired = reverse_b && close_cylinder_opening(&mut topo, &geom);
         if !paired {
-            repair::repair_boundary_gaps(&mut topo, tolerance);
+            repair::repair_boundary_gaps(&mut topo, tolerance, Some(&geom));
         }
     }
     if reverse_b && !paired {

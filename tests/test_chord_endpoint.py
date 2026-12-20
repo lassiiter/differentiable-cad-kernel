@@ -132,12 +132,46 @@ def test_three_planes_exclude_nearby_circle(scale, shift, reverse):
                 torch.testing.assert_close(speed, t.new_tensor([0., rate, 0.]), rtol=0., atol=1e-7)
 
 
+@pytest.mark.parametrize("scale,angle,shift,advance", [
+    (.5, 21., .065, .000005),
+    (1., 21., .13, .00001),
+    (.45, 24., -.23333480494684433, .00008005919089585),
+])
+def test_weld_keeps_both_planar_corners(scale, angle, shift, advance):
+    from test_rim_clearance import vectors
+
+    a = math.radians(angle)
+    gap = -(1.7*scale*(1.-math.cos(a))+advance)
+    p = cut(gap, False, scale=scale, shift=shift, angle=-angle)
+    t = p.initial_theta(dtype=torch.float64)
+    v, _, _, _, _, meta = p.forward_with_normals(
+        t, circle_segments=48, mesh_dtype=t.dtype, retain_handle=True)
+    h = meta.handle
+    d = 12.*scale-float(t[1].detach())
+    y = 5.*scale+shift-d*math.tan(a)
+    for z in (0., 10.*scale):
+        point = t.new_tensor([12.*scale, y, z])
+        dist, idx = (v.detach()-point).norm(dim=1).min(0)
+        assert dist < 1e-8
+        grad, = torch.autograd.grad(v[idx, 1], t, retain_graph=True)
+        torch.testing.assert_close(grad, t.new_tensor([0., math.tan(a)]), atol=1e-7, rtol=0.)
+        for j, rate in enumerate((0., math.tan(a))):
+            speed = vectors(h.forward_velocities_bytes(j))[idx]
+            torch.testing.assert_close(speed, t.new_tensor([0., rate, 0.]), atol=1e-7, rtol=0.)
+    moments = p.plate_moments(t, circle_segments=48, pre_captured=h)
+    slope, = torch.autograd.grad(moments[0], t)
+    r = float(t[0].detach())
+    expected = [-10.*scale*r*(math.pi-math.acos(d/r)-a),
+                10.*scale*(math.sqrt(r*r-d*d)+d*math.tan(a))]
+    torch.testing.assert_close(slope, t.new_tensor(expected), atol=1e-7, rtol=0.)
+
+
 def test_inconsistent_wall_corner_stays_unsupported():
     import dcad as dc
 
-    # One cap was snapped off its supporting chord. The nominal
-    # three-plane incidence cannot be used to discard constraints.
-    p = cut(-(1.7*(1.-math.cos(math.radians(21.)))+1e-5), False, shift=.13)
+    # Just outside the chord, the lower crossing belongs to the circle.
+    # An inconsistent support system must still refuse motion.
+    p = cut(-(1.7*(1.-math.cos(math.radians(21.)))-1e-5), False, shift=.13)
     t = p.initial_theta(dtype=torch.float64)
     h = p.capture(t, circle_segments=48)
     with pytest.raises(dc.DiffError, match="implicit vertex system inconsistent"):

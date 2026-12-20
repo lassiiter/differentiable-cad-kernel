@@ -8,13 +8,14 @@
 
 use std::collections::HashMap;
 
+use vcad_kernel_geom::{GeometryStore, Plane};
 use vcad_kernel_math::Point3;
-use vcad_kernel_topo::{HalfEdgeId, Topology};
+use vcad_kernel_topo::{HalfEdgeId, Topology, VertexId};
 
 /// Repair common topology issues in-place.
 pub fn repair_topology(topo: &mut Topology, tolerance: f64) {
     repair_topology_fine(topo, tolerance);
-    repair_boundary_gaps(topo, tolerance);
+    repair_boundary_gaps(topo, tolerance, None);
 }
 
 /// Repair without the coarse seam-snap round. Used before classification,
@@ -32,7 +33,11 @@ pub fn repair_topology_fine(topo: &mut Topology, tolerance: f64) {
 /// Second pass for unmatched boundaries after fine repair. A reversed
 /// tool can have an exactly matching opening that needs reorientation
 /// before these edges can be distinguished from genuine gaps.
-pub(crate) fn repair_boundary_gaps(topo: &mut Topology, tolerance: f64) {
+pub(crate) fn repair_boundary_gaps(
+    topo: &mut Topology,
+    tolerance: f64,
+    geom: Option<&GeometryStore>,
+) {
     // Coarse split-only round: split-curve discretization can leave one
     // face's seam vertex up to chord-sag off its neighbor's edge (a
     // line×polyline crossing on the cap vs the line×circle point on the
@@ -54,7 +59,7 @@ pub(crate) fn repair_boundary_gaps(topo: &mut Topology, tolerance: f64) {
         // those on still-unpaired (boundary) half-edges, so interior
         // geometry is never disturbed.
         if std::env::var("VCAD_NO_WELD2").is_err() {
-            weld_boundary_vertices(topo, SEAM_WELD_TOL);
+            weld_boundary_vertices(topo, SEAM_WELD_TOL, geom);
         }
         collapse_degenerate_half_edges(topo, tolerance);
         cleanup_loop_spikes(topo, tolerance);
@@ -65,8 +70,7 @@ pub(crate) fn repair_boundary_gaps(topo: &mut Topology, tolerance: f64) {
 
 /// Weld vertices of unpaired half-edges that lie within `tolerance` of each
 /// other: all references are rewritten to one survivor per cluster.
-fn weld_boundary_vertices(topo: &mut Topology, tolerance: f64) {
-    use vcad_kernel_topo::VertexId;
+fn weld_boundary_vertices(topo: &mut Topology, tolerance: f64, geom: Option<&GeometryStore>) {
     // Vertices on unpaired loop half-edges (either endpoint).
     let mut boundary: Vec<(VertexId, Point3)> = Vec::new();
     {
@@ -103,9 +107,12 @@ fn weld_boundary_vertices(topo: &mut Topology, tolerance: f64) {
     // Two adjacent samples of the same open rim can fall in a weld
     // cluster. Prefer the junction of two supports over a subdivision
     // of a single support, and a paired endpoint over an intermediate
-    // sample. Keep the original order for ties, larger clusters and
-    // unrelated boundaries. This never changes cluster membership.
+    // sample in pairs. Check triples separately when geometry is available.
+    // Neither rule changes cluster membership.
     preserve_rim_junctions(topo, &mut merge_map);
+    if let Some(geom) = geom {
+        preserve_planar_corners(topo, geom, &mut merge_map, tolerance);
+    }
     let he_ids: Vec<_> = topo.half_edges.keys().collect();
     for he_id in he_ids {
         let origin = topo.half_edges[he_id].origin;
@@ -121,6 +128,103 @@ fn weld_boundary_vertices(topo: &mut Topology, tolerance: f64) {
     merged.sort_unstable();
     for v_id in merged {
         topo.vertices.remove(v_id);
+    }
+}
+
+/// At a clipped planar corner, a cap and the cutter wall can each end
+/// in a short unpaired edge. Their common endpoint may be the only
+/// member of a weld cluster on all three planes. Keep that vertex,
+/// without changing cluster membership or moving any point.
+fn preserve_planar_corners(
+    topo: &Topology,
+    geom: &GeometryStore,
+    merges: &mut HashMap<VertexId, VertexId>,
+    tolerance: f64,
+) {
+    #[derive(Default)]
+    struct Cluster {
+        sources: usize,
+        supports: Vec<usize>,
+        links: Vec<(VertexId, VertexId, usize)>,
+    }
+
+    let mut groups = HashMap::<VertexId, Cluster>::new();
+    for &target in merges.values() {
+        groups.entry(target).or_default().sources += 1;
+    }
+    groups.retain(|_, group| group.sources == 2);
+    if groups.is_empty() {
+        return;
+    }
+
+    let root = |v: VertexId| merges.get(&v).copied().unwrap_or(v);
+    for (h, e) in &topo.half_edges {
+        let u = e.origin;
+        let target = root(u);
+        let Some(group) = groups.get_mut(&target) else {
+            continue;
+        };
+        let Some(ring) = e.loop_id else { continue };
+        let Some(face) = topo.loops[ring].face else {
+            continue;
+        };
+        let surface = topo.faces[face].surface_index;
+        group.supports.push(surface);
+        if e.twin.is_none() {
+            let v = topo.half_edge_dest(h);
+            if v != u && root(v) == target {
+                group.links.push((u, v, surface));
+            }
+        }
+    }
+
+    let plane = |i: usize| geom.surfaces.get(i)?.as_any().downcast_ref::<Plane>();
+    for (target, mut group) in groups {
+        let &[(a, b, p), (c, d, q)] = group.links.as_slice() else {
+            continue;
+        };
+        if p == q {
+            continue;
+        }
+        let (corner, other) = match (a == c || a == d, b == c || b == d) {
+            (true, false) => (a, b),
+            (false, true) => (b, a),
+            _ => continue,
+        };
+        if corner == target {
+            continue;
+        }
+        group.supports.sort_unstable();
+        group.supports.dedup();
+        let &[i, j, k] = group.supports.as_slice() else {
+            continue;
+        };
+        let (Some(x), Some(y), Some(z)) = (plane(i), plane(j), plane(k)) else {
+            continue;
+        };
+        let [nx, ny, nz] = [x, y, z].map(|s| *s.normal_dir.as_ref());
+        if nx.dot(ny.cross(nz)).abs() <= 1e-6 {
+            continue;
+        }
+        let on_all = |v| {
+            [x, y, z].iter().all(|s| {
+                (topo.vertices[v].point - s.origin)
+                    .dot(*s.normal_dir.as_ref())
+                    .abs()
+                    < 1e-8
+            })
+        };
+        let last = if corner == c { d } else { c };
+        let point = topo.vertices[corner].point;
+        if on_all(corner)
+            && [other, last]
+                .iter()
+                .all(|&v| !on_all(v) && (topo.vertices[v].point - point).norm() <= tolerance)
+        {
+            merges.remove(&corner);
+            merges.insert(other, corner);
+            merges.insert(last, corner);
+        }
     }
 }
 
@@ -686,6 +790,60 @@ mod tests {
             } else {
                 assert_eq!(merges, original);
             }
+        }
+    }
+
+    #[test]
+    fn triple_weld_requires_a_unique_planar_corner() {
+        use vcad_kernel_math::Vec3;
+
+        let mut t = Topology::new();
+        let origin = Point3::new(0., 0., 0.);
+        let corner = t.add_vertex(origin);
+        let wall = t.add_vertex(Point3::new(0., 0.0002, 0.));
+        let chord = t.add_vertex(Point3::new(0.0001, 0., 0.));
+        let x = t.add_vertex(Point3::new(1., 0., 0.));
+        let y = t.add_vertex(Point3::new(0., 1., 0.));
+        let z = t.add_vertex(Point3::new(0., 0., 1.));
+        let mut geom = GeometryStore::new();
+        for (vertices, normal) in [
+            ([wall, corner, x], Vec3::z()),
+            ([corner, chord, z], Vec3::y()),
+            ([wall, y, z], Vec3::x()),
+        ] {
+            let surface = geom.add_surface(Box::new(Plane::from_normal(origin, normal)));
+            let edges = vertices.map(|v| t.add_half_edge(v));
+            let ring = t.add_loop(&edges);
+            t.add_face(ring, surface, vcad_kernel_topo::Orientation::Forward);
+        }
+
+        let expected = HashMap::from([(wall, corner), (chord, corner)]);
+        for target in [wall, corner, chord] {
+            let mut merges = HashMap::new();
+            for v in [corner, wall, chord] {
+                if v != target {
+                    merges.insert(v, target);
+                }
+            }
+            preserve_planar_corners(&t, &geom, &mut merges, 1e-3);
+            assert_eq!(merges, expected);
+        }
+
+        let original = HashMap::from([(corner, wall), (chord, wall)]);
+        let mut larger = original.clone();
+        larger.insert(y, wall);
+        let mut merges = larger.clone();
+        preserve_planar_corners(&t, &geom, &mut merges, 1e-3);
+        assert_eq!(merges, larger);
+
+        // Both an off-plane corner and a second feasible point are ambiguous.
+        for (v, point) in [(wall, origin), (corner, Point3::new(0., 0., 1e-5))] {
+            let saved = t.vertices[v].point;
+            t.vertices[v].point = point;
+            let mut merges = original.clone();
+            preserve_planar_corners(&t, &geom, &mut merges, 1e-3);
+            assert_eq!(merges, original);
+            t.vertices[v].point = saved;
         }
     }
 }

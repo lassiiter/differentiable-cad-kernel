@@ -14,6 +14,7 @@ pub use program::{
     SegmentSpec,
 };
 pub use seed::SeedingStats;
+pub use vcad_kernel_tessellate::{checked_f32_positions, MeshPrecisionError};
 
 #[cfg(test)]
 mod tests {

@@ -28,6 +28,7 @@ pub use vcad_kernel_sketch;
 pub use vcad_kernel_step;
 pub use vcad_kernel_sweep;
 pub use vcad_kernel_tessellate;
+pub use vcad_kernel_tessellate::MeshPrecisionError;
 pub use vcad_kernel_topo;
 
 pub mod faces;
@@ -2188,6 +2189,51 @@ impl Solid {
         }
     }
 
+    fn check_display_precision(&self, mesh: &TriangleMesh) -> Result<(), MeshPrecisionError> {
+        mesh.check_precision()?;
+        // A rounded point can cross the opposite wall without ever
+        // landing on it. Paired sketch trims have an oriented plane
+        // for each cap and preserve its face ordinal across the weld.
+        let Some(brep) = self.as_brep().filter(|b| b.topology.split_arc_opening) else {
+            return Ok(());
+        };
+        let normals: Vec<_> = brep
+            .topology
+            .solid_faces(brep.solid_id)
+            .map(|id| self.face_plane(id).map(|(_, n)| n))
+            .collect();
+        let point = |i: u32| {
+            let p = &mesh.vertices[3 * i as usize..];
+            Point3::new(p[0] as f64, p[1] as f64, p[2] as f64)
+        };
+        for (i, (&id, tri)) in mesh
+            .face_ids
+            .iter()
+            .zip(mesh.indices.chunks_exact(3))
+            .enumerate()
+        {
+            if let Some(Some(n)) = normals.get(id as usize) {
+                let p = point(tri[0]);
+                if (point(tri[1]) - p).cross(point(tri[2]) - p).dot(*n) <= 0. {
+                    return Err(MeshPrecisionError::ChangedOrientation(i));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn display_with_warning(&self, mesh: TriangleMesh) -> TriangleMesh {
+        if let Err(error) = self.check_display_precision(&mesh) {
+            // Avoid a panic or an empty replacement in infallible callers.
+            use std::io::Write;
+            let _ = writeln!(
+                std::io::stderr(),
+                "vcad: {error}. Use a checked mesh API before export."
+            );
+        }
+        mesh
+    }
+
     /// Get the triangle mesh representation.
     ///
     /// Returns an **indexed** mesh (shared vertices across adjacent triangles).
@@ -2199,7 +2245,23 @@ impl Solid {
     /// [`vcad_kernel_tessellate::render_bake`]. That module is the single
     /// canonical "prepare for rendering" entry point and its output is an
     /// unindexed mesh with crease-aware vertex normals baked in.
+    ///
+    /// This infallible interface warns on invalid float32 triangles but
+    /// preserves the original buffers. Use [`Self::try_to_mesh`] to reject them.
     pub fn to_mesh(&self, segments: u32) -> TriangleMesh {
+        self.display_with_warning(self.build_mesh(segments))
+    }
+
+    /// Like [`Self::to_mesh`], rejecting non-finite coordinates, invalid
+    /// indices and zero-area triangles. This is a local precision check,
+    /// not a certificate of manifoldness or absence of self-intersections.
+    pub fn try_to_mesh(&self, segments: u32) -> Result<TriangleMesh, MeshPrecisionError> {
+        let mesh = self.build_mesh(segments);
+        self.check_display_precision(&mesh)?;
+        Ok(mesh)
+    }
+
+    fn build_mesh(&self, segments: u32) -> TriangleMesh {
         match &self.repr {
             SolidRepr::Empty => TriangleMesh::new(),
             SolidRepr::BRep(brep) => {
@@ -2218,7 +2280,27 @@ impl Solid {
     /// get at least `segments` per circle, more where the chord would
     /// otherwise stray further than `chord_tol` from the true surface. For
     /// display — volumes and exports keep the fixed-count [`Solid::to_mesh`].
+    ///
+    /// This infallible interface warns on invalid float32 triangles but
+    /// preserves the original buffers. Use [`Self::try_to_mesh_with_chord`] to reject them.
     pub fn to_mesh_with_chord(&self, segments: u32, chord_tol: f64) -> TriangleMesh {
+        self.display_with_warning(self.build_mesh_with_chord(segments, chord_tol))
+    }
+
+    /// Like [`Self::to_mesh_with_chord`], rejecting non-finite coordinates, invalid
+    /// indices and zero-area triangles. This is a local precision check,
+    /// not a certificate of manifoldness or absence of self-intersections.
+    pub fn try_to_mesh_with_chord(
+        &self,
+        segments: u32,
+        chord_tol: f64,
+    ) -> Result<TriangleMesh, MeshPrecisionError> {
+        let mesh = self.build_mesh_with_chord(segments, chord_tol);
+        self.check_display_precision(&mesh)?;
+        Ok(mesh)
+    }
+
+    fn build_mesh_with_chord(&self, segments: u32, chord_tol: f64) -> TriangleMesh {
         match &self.repr {
             SolidRepr::BRep(brep) => {
                 let mut params =
@@ -2229,7 +2311,7 @@ impl Solid {
                 thin_to_display_tolerance(&mut mesh, segments, chord_tol);
                 mesh
             }
-            _ => self.to_mesh(segments),
+            _ => self.build_mesh(segments),
         }
     }
 
@@ -2238,7 +2320,27 @@ impl Solid {
     /// (membranes are interior; the repair closes sub-millimetre slits), but
     /// on a large imported part the repair is most of the cost. For a first
     /// draw only — never for volumes, slicing or export.
+    ///
+    /// This infallible interface warns on invalid float32 triangles but
+    /// preserves the original buffers. Use [`Self::try_to_preview_mesh`] to reject them.
     pub fn to_preview_mesh(&self, segments: u32, chord_tol: f64) -> TriangleMesh {
+        self.display_with_warning(self.build_preview_mesh(segments, chord_tol))
+    }
+
+    /// Like [`Self::to_preview_mesh`], rejecting non-finite coordinates, invalid
+    /// indices and zero-area triangles. This is a local precision check,
+    /// not a certificate of manifoldness or absence of self-intersections.
+    pub fn try_to_preview_mesh(
+        &self,
+        segments: u32,
+        chord_tol: f64,
+    ) -> Result<TriangleMesh, MeshPrecisionError> {
+        let mesh = self.build_preview_mesh(segments, chord_tol);
+        self.check_display_precision(&mesh)?;
+        Ok(mesh)
+    }
+
+    fn build_preview_mesh(&self, segments: u32, chord_tol: f64) -> TriangleMesh {
         match &self.repr {
             SolidRepr::BRep(brep) => {
                 let mut params =
@@ -2250,7 +2352,7 @@ impl Solid {
                 thin_to_display_tolerance(&mut mesh, segments, chord_tol);
                 mesh
             }
-            _ => self.to_mesh(segments),
+            _ => self.build_mesh(segments),
         }
     }
 

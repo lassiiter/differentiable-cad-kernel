@@ -12,6 +12,24 @@ create_exception!(_dcad, UnsupportedSurfaceError, DcadError);
 create_exception!(_dcad, CadBuildError, DcadError);
 create_exception!(_dcad, DiffError, DcadError);
 
+fn positions_f32<'py>(
+    py: Python<'py>,
+    positions: &[[f64; 3]],
+    triangles: &[[u32; 3]],
+) -> PyResult<Bound<'py, PyBytes>> {
+    let rounded = dcad_core::checked_f32_positions(positions, triangles).map_err(|e| {
+        CadBuildError::new_err(format!(
+            "{e}. Use float64 mesh output or a local coordinate frame."
+        ))
+    })?;
+    PyBytes::new_with(py, rounded.len() * 4, |buf| {
+        for (dst, v) in buf.chunks_exact_mut(4).zip(rounded) {
+            dst.copy_from_slice(&v.to_le_bytes());
+        }
+        Ok(())
+    })
+}
+
 fn core_err_to_py(err: CoreError) -> PyErr {
     let msg = err.to_string();
     match err {
@@ -178,6 +196,23 @@ impl PyCapture {
 
     fn all_analytic(&self) -> bool {
         self.inner.census().all_analytic()
+    }
+
+    /// Checked float32 output for rendering with the original triangle order.
+    fn vertices_f32_bytes<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyBytes>> {
+        positions_f32(py, self.inner.positions(), self.inner.triangles())
+    }
+
+    /// Check the new positions after replay, even when the base mesh was representable.
+    fn evaluate_frozen_f32_bytes<'py>(
+        &self,
+        py: Python<'py>,
+        theta: Vec<f64>,
+    ) -> PyResult<Bound<'py, PyBytes>> {
+        let pos = py
+            .allow_threads(|| self.inner.evaluate_frozen_at(&theta))
+            .map_err(core_err_to_py)?;
+        positions_f32(py, &pos, self.inner.triangles())
     }
 
     /// Flat little-endian f64 buffer of shape `(N, 3)` for zero-overhead `np.frombuffer`.

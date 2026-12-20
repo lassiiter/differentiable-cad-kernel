@@ -30,6 +30,55 @@ fn thin_stock_keeps_both_inner_loops_and_the_closest_generator() {
     check_profile(73., 2, None, Some(5e-7));
 }
 
+#[test]
+fn oblique_clearance_can_flip_a_cap_without_flattening_it() {
+    use vcad_kernel::{
+        vcad_kernel_math::{Point2, Point3},
+        vcad_kernel_sketch::{SketchProfile, SketchSegment::*},
+        MeshPrecisionError, Solid,
+    };
+    use vcad_kernel_math::Vec3;
+    let a = Point2::new(1.7, 0.);
+    let b = Point2::new(-1.7, 0.);
+    let angle = 73_f64.to_radians();
+    let mid = Point2::new(1.7 * angle.cos(), 1.7 * angle.sin());
+    let center = Point2::new(0., 0.);
+    let profile = SketchProfile::new(
+        Point3::new(0., 0., 0.),
+        Vec3::x(),
+        Vec3::y(),
+        vec![
+            Arc {
+                start: a,
+                end: mid,
+                center,
+                ccw: true,
+            },
+            Arc {
+                start: mid,
+                end: b,
+                center,
+                ccw: true,
+            },
+            Line { start: b, end: a },
+        ],
+    )
+    .unwrap();
+    let tool = Solid::extrude(profile, Vec3::z() * 12.)
+        .unwrap()
+        .rotate(0., 0., -31.)
+        .translate(10.3 - 5e-7, 5., -1.);
+    let part = Solid::cube(12., 10., 10.)
+        .try_difference(&tool)
+        .unwrap()
+        .translate(-1036., 0., 0.)
+        .rotate(0., 0., 37.);
+    assert!(matches!(
+        part.try_to_mesh(48),
+        Err(MeshPrecisionError::ChangedOrientation(_))
+    ));
+}
+
 fn check_opening(degrees: f64, expected_walls: usize, chord: Option<bool>) {
     check_profile(degrees, expected_walls, chord, None);
 }
@@ -159,6 +208,21 @@ fn check_profile(degrees: f64, expected_walls: usize, chord: Option<bool>, clear
                 assert_eq!(t.half_edges[twin].origin, t.half_edge_dest(id));
             }
             let mesh = part.to_mesh(48);
+            if d > radius {
+                use vcad_kernel::MeshPrecisionError::FlatTriangle;
+                let checked = part.try_to_mesh(48).unwrap();
+                assert_eq!(checked.vertices, mesh.vertices);
+                assert_eq!(checked.indices, mesh.indices);
+                // Both sides of the thin strip round to the same x after translation.
+                let far = part.clone().translate(1024., 0., 0.);
+                for result in [
+                    far.try_to_mesh(48),
+                    far.try_to_mesh_with_chord(48, 0.001),
+                    far.try_to_preview_mesh(48, 0.001),
+                ] {
+                    assert!(matches!(result, Err(FlatTriangle(_))));
+                }
+            }
             let mut directed = std::collections::HashSet::new();
             for tri in mesh.indices.chunks_exact(3) {
                 for j in 0..3 {

@@ -27,6 +27,8 @@ pub mod mesh_ray;
 pub use mesh_props::{compute_mesh_properties, MeshBBox, MeshProperties};
 mod convex_ring;
 mod planar_cap;
+mod precision;
+pub use precision::{checked_f32_positions, MeshPrecisionError};
 pub mod placement;
 pub mod probe;
 pub mod query;

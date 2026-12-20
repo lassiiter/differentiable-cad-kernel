@@ -234,6 +234,20 @@ impl JoinedHandle {
         Ok((pack(rates.positions)?, pack(rates.normals)?))
     }
 
+    fn vertices_f32_bytes<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyBytes>> {
+        let geometry = self.inner.geometry();
+        let points: Vec<_> = geometry
+            .positions()
+            .iter()
+            .map(|p| [p.x, p.y, p.z])
+            .collect();
+        let (tris, remainder) = geometry.sample().mesh.indices.as_chunks::<3>();
+        if !remainder.is_empty() {
+            return Err(CadBuildError::new_err("Incomplete joined triangle buffer"));
+        }
+        positions_f32(py, &points, tris)
+    }
+
     fn vertices_f64_bytes<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyBytes>> {
         bytes(
             py,

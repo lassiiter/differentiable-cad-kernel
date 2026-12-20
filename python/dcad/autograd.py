@@ -13,6 +13,14 @@ from . import _dcad
 from ._joined import JoinedCapture
 
 
+def _mesh_positions(cap: _dcad.CaptureHandle | JoinedCapture, dtype: torch.dtype) -> np.ndarray:
+    # Validate before transferring to the output device. Keep the double
+    # capture for derivatives, STEP and a caller's higher precision retry.
+    if dtype == torch.float32:
+        return np.frombuffer(cap.vertices_f32_bytes(), dtype=np.float32).reshape(-1, 3).copy()
+    return np.frombuffer(cap.vertices_f64_bytes(), dtype=np.float64).reshape(-1, 3).copy()
+
+
 @dataclass
 class CaptureMeta:
     """Diagnostics and topology metadata returned from a frozen-topology forward pass."""
@@ -129,7 +137,7 @@ class BRepDiffFunction(torch.autograd.Function):
             expected_signature, pre_captured, retain_for_grad,
         )
 
-        verts_np = np.frombuffer(cap.vertices_f64_bytes(), dtype=np.float64).reshape(-1, 3).copy()
+        verts_np = _mesh_positions(cap, out_dtype)
         faces_np = np.frombuffer(cap.triangles_u32_bytes(), dtype=np.uint32).reshape(-1, 3).astype(np.int32)
 
         verts = torch.from_numpy(verts_np).to(device=theta.device, dtype=out_dtype)
@@ -260,7 +268,7 @@ class BRepDiffNormalsFunction(torch.autograd.Function):
             expected_signature, pre_captured, retain_for_grad,
         )
 
-        verts_np = np.frombuffer(cap.vertices_f64_bytes(), dtype=np.float64).reshape(-1, 3).copy()
+        verts_np = _mesh_positions(cap, out_dtype)
         faces_np = np.frombuffer(cap.triangles_u32_bytes(), dtype=np.uint32).reshape(-1, 3).astype(np.int32)
         normals_np = np.frombuffer(cap.corner_normals_f64_bytes(), dtype=np.float64).reshape(-1, 3).copy()
         attr_faces_np = np.frombuffer(cap.attr_triangles_u32_bytes(), dtype=np.uint32).reshape(-1, 3).astype(np.int32)

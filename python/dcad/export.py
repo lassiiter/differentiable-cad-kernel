@@ -13,6 +13,7 @@ from typing import Any
 
 import numpy as np
 
+from ._dcad import CadBuildError
 
 _STL_DTYPE = np.dtype(
     [
@@ -34,21 +35,30 @@ def _to_numpy_mesh(verts: Any, faces: Any) -> tuple[np.ndarray, np.ndarray]:
         f = faces.detach().cpu().numpy()
     else:
         f = np.asarray(faces)
-    return np.ascontiguousarray(v, dtype=np.float32), np.ascontiguousarray(f, dtype=np.int64)
+    return np.ascontiguousarray(v, dtype=np.float64), np.ascontiguousarray(f, dtype=np.int64)
 
 
 def export_stl(verts: Any, faces: Any, path: str | Path) -> Path:
-    """Write a binary STL file from `(verts, faces)` using vectorized NumPy packing."""
-    v, f = _to_numpy_mesh(verts, faces)
+    """Write binary STL, rejecting float32 triangle collapse or inversion before opening the file."""
+    source, f = _to_numpy_mesh(verts, faces)
+    with np.errstate(over="ignore"):
+        v = source.astype(np.float32)
+    if not np.isfinite(v).all():
+        raise CadBuildError("float32 STL contains non-finite coordinates")
+    p0, p1, p2 = (v[f[:, j]] for j in range(3))
+    # STL stores rounded positions. Widen those coordinates for the
+    # cross product so small but valid triangles get a unit normal.
+    a, b, c = (p.astype(np.float64) for p in (p0, p1, p2))
+    normals = np.cross(b-a, c-a)
+    orig = np.cross(source[f[:, 1]]-source[f[:, 0]], source[f[:, 2]]-source[f[:, 0]])
+    bad = np.flatnonzero(np.einsum("ij,ij->i", normals, orig) <= 0.)
+    if bad.size:
+        raise CadBuildError(
+            f"float32 STL has a flat or inverted triangle {bad[0]}. Use STEP or a local coordinate frame."
+        )
+    normals /= np.linalg.norm(normals, axis=-1, keepdims=True)
     out = Path(path)
     out.parent.mkdir(parents=True, exist_ok=True)
-
-    p0 = v[f[:, 0]]
-    p1 = v[f[:, 1]]
-    p2 = v[f[:, 2]]
-    normals = np.cross(p1 - p0, p2 - p0)
-    norms = np.linalg.norm(normals, axis=-1, keepdims=True)
-    normals = np.where(norms > 1e-12, normals / np.maximum(norms, 1e-12), 0.0)
 
     records = np.zeros(len(f), dtype=_STL_DTYPE)
     records["normal"] = normals

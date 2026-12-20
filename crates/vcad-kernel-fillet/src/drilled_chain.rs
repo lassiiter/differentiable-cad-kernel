@@ -118,7 +118,8 @@ pub(super) fn build(
             let delta = hole.center - center;
             let x = delta.dot(outward[i]);
             let y = delta.dot(outward[next]);
-            if x > 0. && y > 0. && x.hypot(y) + hole.radius + d + EPS >= radius {
+            let reach = crate::drilled_edge::opening_radius(body, j, hole).ok_or(BAD)?;
+            if x > 0. && y > 0. && x.hypot(y) + reach + d + EPS >= radius {
                 return Err("tangent chain reaches a drilled opening at a corner");
             }
         }

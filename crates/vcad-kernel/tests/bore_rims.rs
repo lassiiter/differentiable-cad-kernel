@@ -229,3 +229,57 @@ fn check_exterior(rounded: bool) {
         }
     }
 }
+
+#[test]
+fn independent_finishes_keep_both_supports_and_paired_coedges() {
+    for rounded in [false, true] {
+        let stock = drilled(rounded);
+        for rim_first in [false, true] {
+            for shape in [0., 1.] {
+                let mut part = stock.clone();
+                for rim in [rim_first, !rim_first] {
+                    let point = if rim {
+                        Point3::new(10., 7., 10.)
+                    } else {
+                        Point3::new(10., 0., 10.)
+                    };
+                    part = part
+                        .edge_blend(
+                            &EdgeQuery::Near { point },
+                            &[BlendKey {
+                                t: 0.,
+                                section: BlendSection {
+                                    size: if rim { 0.375 } else { 0.5 },
+                                    shape: if rim { shape } else { 1. - shape },
+                                },
+                            }],
+                        )
+                        .unwrap();
+                }
+                let t = &part.as_brep().unwrap().topology;
+                let [cap, wall, band] = t.bore_finish.unwrap();
+                let (outer_cap, first, count) = if rounded {
+                    let chain = t.drilled_chain.unwrap();
+                    (chain.cap, chain.base, 8)
+                } else {
+                    let [a, _, strip] = t.exterior_blend.unwrap();
+                    (a, strip, 1)
+                };
+                assert_eq!(cap, outer_cap);
+                assert_eq!(Some(wall), stock.as_brep().unwrap().topology.rounded_bore);
+                assert!(!(first..first + count).contains(&band));
+                assert_eq!(t.half_edges.len(), 2 * t.edges.len());
+                for (v, vertex) in &t.vertices {
+                    assert_eq!(t.half_edges[vertex.half_edge.unwrap()].origin, v);
+                }
+                for (h, e) in &t.half_edges {
+                    let twin = &t.half_edges[e.twin.unwrap()];
+                    assert_eq!(twin.twin, Some(h));
+                    assert_eq!(twin.origin, t.half_edge_dest(h));
+                    assert_eq!(twin.edge, e.edge);
+                    assert_eq!(t.half_edges[e.next.unwrap()].prev, Some(h));
+                }
+            }
+        }
+    }
+}

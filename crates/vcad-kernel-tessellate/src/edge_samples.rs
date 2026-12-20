@@ -34,6 +34,64 @@ use vcad_kernel_topo::{FaceId, HalfEdgeId, LoopId, Topology};
 
 use crate::TessellationParams;
 
+/// Angular stations shared by the two corner rails, the shortened
+/// upright and the opposite cap. An inscribed chord can cut into a
+/// circular opening even when the two exact trims are disjoint.
+/// Split just those intervals whose inward half-plane fails to
+/// contain the entire lip. Angles stay dyadic within each interval.
+pub(crate) fn plate_corner(
+    topo: &Topology,
+    geom: &GeometryStore,
+    k: usize,
+    n: usize,
+) -> Option<(Vec3, Vec<f64>)> {
+    let chain = topo.drilled_chain?;
+    let surface = |i: usize| geom.surfaces[i].as_any();
+    let normal = |i| Some(*surface(i).downcast_ref::<Plane>()?.normal_dir.as_ref());
+    let x = normal(chain.sides[k - 1])?;
+    let y = normal(chain.sides[(k + 1) % 8])?;
+    let corner = surface(chain.sides[k]).downcast_ref::<CylinderSurface>()?;
+    let cap = surface(chain.cap).downcast_ref::<Plane>()?;
+    let radius = |idx| {
+        let band = surface(idx);
+        if let Some(t) = band.downcast_ref::<vcad_kernel_geom::TorusSurface>() {
+            return Some(t.major_radius);
+        }
+        let c = band.downcast_ref::<ConeSurface>()?;
+        Some((cap.origin - c.apex).dot(*c.axis.as_ref()).abs())
+    };
+    let inset = radius(chain.base + k)?;
+    let mut holes = Vec::new();
+    for [id, wall, band] in topo.bore_finishes() {
+        if id != chain.cap {
+            continue;
+        }
+        let delta = surface(wall).downcast_ref::<CylinderSurface>()?.center - corner.center;
+        holes.push((delta.dot(x), delta.dot(y), radius(band)?));
+    }
+    if holes.is_empty() {
+        return None;
+    }
+    let mut angles = vec![0.];
+    let mut stack = Vec::new();
+    for i in 1..=n {
+        stack.push((0.5 * PI * i as f64 / n as f64, 0));
+        while let Some((b, depth)) = stack.pop() {
+            let a = *angles.last()?;
+            let mid = (a + b) * 0.5;
+            let (s, c) = mid.sin_cos();
+            let bound = inset * ((b - a) * 0.5).cos();
+            if depth < 16 && holes.iter().any(|&(u, v, r)| u * c + v * s + r >= bound) {
+                stack.push((b, depth + 1));
+                stack.push((mid, depth + 1));
+            } else {
+                angles.push(b);
+            }
+        }
+    }
+    Some((x, angles))
+}
+
 /// Distance (mm) within which an endpoint counts as lying on a candidate
 /// circle. Far below any feature, far above f64 construction noise.
 const ON_CURVE_TOL: f64 = 1e-6;
@@ -372,6 +430,28 @@ pub(crate) fn edge_interior_samples(
     };
     if let Some((center, radius)) = vcad_kernel_primitives::drilled_quarter(topo, geom, he).or_else(opposite) {
         let n = params.circle_segments_for_radius(radius).div_ceil(4).max(1);
+        if let Some(chain) = topo.drilled_chain {
+            // The meridian between adjacent treatments has its own
+            // tube radius and must retain the ordinary cross-section.
+            let pair = [i1, i2];
+            let corner = (1..8).step_by(2).find(|&k| {
+                pair.contains(&chain.sides[k])
+                    || (pair.contains(&(chain.base + k)) && pair.contains(&chain.cap))
+            });
+            if let Some((x, angles)) = corner.and_then(|k| plate_corner(topo, geom, k, n as usize)) {
+                let (u, v) = (a - center, b - center);
+                let reverse = v.dot(x) > u.dot(x);
+                let (u, v) = if reverse { (v, u) } else { (u, v) };
+                let mut pts: Vec<_> = angles[1..angles.len()-1].iter().map(|theta| {
+                    let (s, c) = theta.sin_cos();
+                    center + u * c + v * s
+                }).collect();
+                if reverse != flip {
+                    pts.reverse();
+                }
+                return pts;
+            }
+        }
         return (1..n).map(|i| {
             let t = (if flip { n - i } else { i }) as f64 / n as f64;
             let (sin, cos) = (t * std::f64::consts::FRAC_PI_2).sin_cos();

@@ -8918,11 +8918,19 @@ fn toroidal_face_grid(
         if let Some(torus) = surface.as_any().downcast_ref::<vcad_kernel_geom::TorusSurface>() {
             let steps = |r| params.circle_segments_for_radius(r).div_ceil(4).max(1) as usize;
             let nu = steps(torus.major_radius + torus.minor_radius);
+            let stations = topo.drilled_chain.and_then(|chain| {
+                edge_samples::plate_corner(topo, geom, face.surface_index - chain.base, nu)
+            });
+            let columns = stations.as_ref().map_or(nu + 1, |(_, angles)| angles.len());
             let nv = steps(torus.minor_radius);
             let mut mesh = TriangleMesh::new();
-            for i in 0..=nu {
+            for i in 0..columns {
+                let u = stations.as_ref().map_or_else(
+                    || 0.5 * PI * i as f64 / nu as f64,
+                    |(_, angles)| angles[i],
+                );
                 for j in 0..=nv {
-                    let uv = Point2::new(0.5 * PI * i as f64 / nu as f64, 0.5 * PI * j as f64 / nv as f64);
+                    let uv = Point2::new(u, 0.5 * PI * j as f64 / nv as f64);
                     let p = surface.evaluate(uv);
                     let n = *surface.normal(uv) * if reversed { -1. } else { 1. };
                     if let Some(points) = precise.as_mut() {
@@ -8932,7 +8940,7 @@ fn toroidal_face_grid(
                     mesh.normals.extend_from_slice(&[n.x as f32, n.y as f32, n.z as f32]);
                 }
             }
-            return torus_grid_indices(torus, mesh, nu + 1, nv, reversed).unwrap_or_default();
+            return torus_grid_indices(torus, mesh, columns, nv, reversed).unwrap_or_default();
         }
     }
     // Use the wider of the major and tube radii to size the segmentation.

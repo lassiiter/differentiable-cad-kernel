@@ -682,20 +682,13 @@ fn derivs_to_seeding(brep: &BRepSolid, derivs: &[SurfDeriv], boolean: bool, line
                 if let Some(c) = surf.as_any().downcast_ref::<CylinderSurface>() {
                     let a = *c.axis.as_ref();
                     d.vel -= a * d.vel.dot(a);
-                    // A completed bore and its transition now share the
-                    // cutter frame at every station, including its seam.
-                    if brep.topology.bore_finishes().any(|f| f[1] == sidx) {
-                        for seed in d.to_seeds(surf.surface_type()) {
-                            seeding.seed(sidx, seed);
-                        }
-                        continue;
-                    }
                     let spin = d.omega.dot(a);
                     // Roof bores and capped meridians carry their own rim frames.
                     // A transverse drilling seam also keeps the tool's
                     // angular velocity. Its other samples use the stock axis.
                     let drill = brep.topology.drill_pairs().any(|[_, i]| i == sidx);
-                    if capped.is_none() && !roof_bores.contains(&sidx) && !drill {
+                    let finished = brep.topology.bore_finishes().any(|f| f[1] == sidx);
+                    if capped.is_none() && !roof_bores.contains(&sidx) && !drill && !finished {
                         d.omega -= a * spin;
                         // An exterior treatment leaves every bore coedge
                         // untouched. Its discrete stations still follow

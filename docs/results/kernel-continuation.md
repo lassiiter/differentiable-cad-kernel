@@ -3,44 +3,41 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.96 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.97 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 96](stepped-cavities.md), protocol `baa1ea68c` with
-confirmation `02a92b6b1`, native `fb03f1185`, recovery
-protocol `a07e5e0c4` and drivers `eec1e1036`. All 16 former
-counterbore moment refusals now pass. On stepped and blind
-plates, 376 builds, 752 STEP imports and 768 derivative pairs
-pass. The first draw exposed 57 layout changes. Both seeds
-963481 and 963527 are regression data. All 16 noiseless
-[fits](stepped-cavities.md#recovering-size-depth-and-position)
-pass with known pose and stem. See the
-[manifest](stepped-cavities/manifest.json) and
-[reproduction](stepped-cavities.md#reproduction). The Python
-suite passed 644 with 18 skipped, the optional build passed
-24 joined tests and Rust passed 1,203 with four ignored.
-The independent OCCT void reader test also passed separately.
+[Round 97](slot-incidence.md), a partial checkpoint of the
+line and arc extrusion study. Native commits `5fab46a69` and
+`3b7cfd393`, drivers `79340bd27`. See the
+[manifest](slot-incidence/manifest.json) and
+[commands](slot-incidence.md#reproduction). The through-slot
+radius failures are fixed. All 41 original angles, 42 finer
+probes and 80 edited STEP imports pass. Four of 40 probes nearer
+a grid collision still refuse a topology change. Rust passed
+1,203 with four ignored, Python 650 with 18 skipped, the optional
+build 24 joined tests and the separate OCCT reader check passed.
 
 ## Next milestone
 
-1. [Line and arc extrusions](../kernel-targets.md#native-motion-of-line-and-arc-extrusions).
-   Reproduce the [obround pilot](stepped-cavities.md#lines-and-arcs).
-   All 16 models need two numerical probe steps. On standalone
-   tools, 77 signed edits change indices. Through cuts have eight
-   speed misses with unchanged indices. Repeat the 41-angle sweep
-   and keep all 29 failing angles. In the [trace](stepped-cavities/traceB966.log.gz)
-   two arc samples receive an extra straight-wall constraint.
-   Inspect `vcad-kernel-diff/src/seam.rs` for face box expansion
-   and trim checks. Preserve incidence recovery on unmatched
-   Boolean edges. In `dcad-core/src/seed/extrude.rs`, verify arc
-   wall correspondence and analytic rates against both winding
-   orders before replacing local probes. Test junction motion,
-   polygon regressions and stable cap indexing. Keep seed 973417
-   unopened until development passes.
+1. Continue [line and arc extrusions](../kernel-targets.md#native-motion-of-line-and-arc-extrusions).
+   Run `python scripts/probe_slot_pose.py target/pose.json`.
+   Only 75 of 160 pairs pass. Junctions are correct, but
+   intermediate arc samples miss angular velocity and two cut
+   meshes have spurious angular volume slopes. Inspect
+   `vcad-kernel-tessellate/src/frozen.rs` and
+   `vcad-kernel-diff/src/seam.rs` for cylinder phase transport.
+   Compare the semicircle and quarter-arc cases 10 and 14.
+   Verify analytic wall rates and winding in
+   `dcad-core/src/seed/extrude.rs` before replacing the two local
+   probes. Preserve polygon and radius regressions. Standalone
+   cap indexing still changes on 77 two-variable edits.
+   Profile the [backward slowdown](slot-incidence.md#cost-and-tests)
+   of 6.8–11.5% on cuts in two timing comparisons. Keep
+   seed 973417 unopened until the full development gate passes.
 2. The blind rotation result is limited to a single complete
    cylinder with ample cap clearance. Preserve the previous
    invalid inputs, partition boundaries, angular variation and
@@ -70,6 +67,11 @@ The independent OCCT void reader test also passed separately.
    checks.
 
 ## Earlier results
+
+- [Round 96](stepped-cavities.md) restored 16 counterbore
+  moment requests. Blind and stepped holes passed 376 builds,
+  752 STEP imports, 768 pairs and 16 noiseless fits. Keep seeds
+  963481 and 963527 for regression.
 
 - [Round 95](mounting-rims.md) verified 48 regular mounting
   patterns, 468 builds with three finishes, 936 STEP imports

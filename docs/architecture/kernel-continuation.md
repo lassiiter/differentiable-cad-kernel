@@ -42,7 +42,7 @@ apply throughout. Update this table in place with verified evidence.
 | Phase | Status | Evidence needed to advance |
 | --- | --- | --- |
 | A0 | Verified | [Trace and controls](../benchmarks/architecture.md), [migration budgets](../benchmarks/architecture.md#migration-budgets) |
-| A1 | Active | Native Boolean history verified on final entities |
+| A1 | Active | Face ancestry verified. Rim constraints, point correspondence and shared inputs remain open. |
 | A2 | Pending | Shared B-rep types, compatible callers and export |
 | A3 | Pending | Primitive, transform and cut JVP/VJP rules, including invalid motions under cancellation |
 | A4 | Pending | Shared reverse pass on a branching graph, independent mesh and continuous validity |
@@ -65,16 +65,35 @@ records the hashes, including the rebuilt release extension
   joined-bore build and CUDA/nvdiffrast. The [revolution check](../../KERNEL_GOAL.md#2-start-or-resume-a-session)
   passed 30 solids and 42 derivative rows.
 
-**Next action for A1.** Prototype optional, operand-scoped face history in
-[the Boolean pipeline](../../crates/solidgrad-booleans/src/pipeline.rs).
-Start with the single through-cut. Record both split stock caps and all
-three tool bands, including discarded fragments. Follow selected copies
-through reversal, sewing and repair to the final B-rep. Test the observed
-collision between a discarded stock disk and the retained tool band with
-the same slot key. Verify relationships under edits without hardcoding IDs.
-Then capture rim constraints, branch and point correspondence and check the
-shared-tool graph. Keep the value-only path available. Defer shared crate
-extraction until the A1 history survives final remapping.
+**A1 face ancestry verified.** Revision `a36afe01f` adds [optional history](../decisions/0002-through-cut-history.md)
+to the Rust exact difference. The [five regressions](../../crates/solidgrad-booleans/tests/through_cut_history.rs)
+cover edits, rotated plates, successive holes, a disjoint shortcut and a
+touching-bore refusal. All three edited configurations tracked 13 fragments
+through selection and repair to seven output faces. The stock disk and tool
+wall with the same local key remained distinct. Mesh positions, normals,
+indices and face IDs matched ordinary builds exactly.
+
+- `cargo test --release --locked --offline --no-fail-fast` passed 1,236 with
+  five ignored. The separate void check passed both STEP tests and all seven
+  round trips. The two diagnostic tests and flywheel canary remain unrun.
+- After `maturin develop --locked --release --uv`, Python loaded
+  `python/solidgrad/_solidgrad.abi3.so` with SHA-256
+  `94d4a9ba1d34021852204098c121d549644d71d90343a5b53a0ed3fda3a421a5`.
+  `python -m pytest -q -rs tests` passed 1,127 with 18 skips for the optional
+  joined-bore build and CUDA/nvdiffrast. The revolution check passed 30/30
+  solids and 42/42 derivative rows.
+- `python -m benchmarks.gradients.architecture` passed all three cases.
+  With recording disabled the ten native workloads and prism control reproduced
+  [A0 native output](https://github.com/lassiiter/solidgrad-benchmarks/blob/fab52144593be06eda17018297a2e673419a193f/results/architecture/a0-native-99004d31/native.json)
+  byte for byte. Recorder overhead and derivative use remain unmeasured.
+
+**Next action for A1.** Record the two plane–cylinder intersections during
+[cap splitting](../../crates/solidgrad-booleans/src/pipeline.rs). Follow rim
+points through reversal, sewing and repair. Verify the branch, tolerances
+and the different motion of the chart seam and grid under tool spin.
+Exercise coincident supports with distinct motions and explicit ambiguity
+refusals. Link successive cuts on the shared-tool graph before extracting
+shared types. Existing graph and derivative paths still use their old rules.
 
 ## Feature backlog
 

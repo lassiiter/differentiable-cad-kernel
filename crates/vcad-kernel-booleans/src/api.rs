@@ -450,6 +450,17 @@ fn boolean_op_with_ssi_mode(
         let (mut result, report) =
             boolean_op_reported_untimed(solid_a, solid_b, op, segments, ssi_mode, blind)?;
         let BooleanResult::BRep(brep) = &mut result;
+        // A sketch can be either operand of an intersection. Reject
+        // unmatched boundaries even if the volume check succeeded.
+        if op == BooleanOp::Intersection
+            && matches!(ssi_mode, SsiMode::Exact)
+            && [solid_a, solid_b].iter().any(|s| {
+                s.topology.faces.values().any(|f| f.sketch_arc_steps.is_some())
+            })
+            && !crate::validate::paired_boundary(brep)
+        {
+            return Err(BooleanError::InvalidResult(ValidityError::OpenBoundary));
+        }
         // A circular trim can cross a corner chord or graze a side.
         // Even a plausible signed volume cannot certify the result if
         // the cap and wall retained different parts of the boundary.

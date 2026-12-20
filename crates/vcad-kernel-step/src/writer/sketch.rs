@@ -233,3 +233,27 @@ pub(super) fn fine_supports(solid: &BRepSolid, plan: &EdgeMergePlan) -> bool {
     }
     true
 }
+
+// OCCT can drop an edge below its linear confusion tolerance and
+// return loose faces even when the STEP shell has opposite edge uses.
+// The paired prism stores the lower rail first on every upright.
+// Measure complete rails, never the spacing of tessellation samples.
+pub(super) fn short_clip_edge(solid: &BRepSolid) -> Option<f64> {
+    let t = &solid.topology;
+    let clip = t.arc_clip?;
+    t.faces
+        .iter()
+        .filter_map(|(id, face)| {
+            let steps = if id == clip {
+                1
+            } else {
+                face.sketch_arc_steps?
+            };
+            let mut rail = t.loop_vertices(face.outer_loop).into_iter();
+            let first = t.vertices[rail.next()?].point;
+            let last = t.vertices[rail.nth(steps.checked_sub(1)?)?].point;
+            let length = (last - first).norm();
+            (length <= 1e-7).then_some(length)
+        })
+        .min_by(f64::total_cmp)
+}

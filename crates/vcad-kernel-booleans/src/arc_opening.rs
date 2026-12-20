@@ -7,7 +7,7 @@ mod tangent;
 use crate::BooleanOp;
 use std::collections::HashMap;
 use std::f64::consts::{PI, TAU};
-use vcad_kernel_geom::{CylinderSurface, GeometryStore, Plane};
+use vcad_kernel_geom::{CylinderSurface, GeometryStore, Plane, SurfaceKind};
 use vcad_kernel_math::{Point3, Vec3};
 use vcad_kernel_primitives::BRepSolid;
 use vcad_kernel_topo::{Orientation, ShellType, Topology, VertexId};
@@ -273,7 +273,7 @@ pub(super) fn apply(
             return Some(result);
         }
     }
-    chord_opening(stock, tool, c, &faces, segments, op).map(Ok)
+    chord_opening(stock, tool, c, &faces, segments, op)
 }
 
 fn chord_opening(
@@ -283,7 +283,13 @@ fn chord_opening(
     faces: &[usize],
     segments: u32,
     op: BooleanOp,
-) -> Option<BRepSolid> {
+) -> Option<Result<BRepSolid, crate::ssi::SsiError>> {
+    let uncertain = || {
+        Some(Err(crate::ssi::SsiError::Uncertified {
+            a: SurfaceKind::Plane,
+            b: SurfaceKind::Cylinder,
+        }))
+    };
     let z = *c.axis.as_ref();
     let r = c.radius;
     let plane = |i: usize| stock.geometry.surfaces[i].as_any().downcast_ref::<Plane>();
@@ -320,6 +326,11 @@ fn chord_opening(
             high,
         };
         let (line, mut arcs) = section.tool(tool)?;
+        // The intersection contour is assembled by shared vertex IDs.
+        // Use a signed distance bound for classification independently
+        // of the space needed between surviving stations.
+        let scale = (c.center - Point3::origin()).norm() + r + d;
+        let margin = EPS + 64. * f64::EPSILON * scale;
         let side = |n: Vec3| {
             faces
                 .iter()
@@ -332,9 +343,17 @@ fn chord_opening(
                 let mut result =
                     section.build(stock, tool, walls, line, &arcs, opening, segments, op)?;
                 result.topology.arc_endpoint_contact = true;
-                return Some(result);
+                return Some(Ok(result));
             }
-            if gap.abs() <= TANGENCY {
+            // Exact contact has a separate topology. Inside the
+            // unresolved band do not let the polygon classifier
+            // choose between keeping and clipping the sketch.
+            let a = d - r * arcs.first()?.start.cos();
+            let b = d - r * arcs.last()?.end.cos();
+            if a.min(b).abs() <= margin && a.max(b) > CLEAR {
+                return uncertain();
+            }
+            if gap.abs() <= margin {
                 continue;
             }
         }
@@ -349,17 +368,19 @@ fn chord_opening(
             let b = d - r * arcs.last()?.end.cos();
             // Without the wall-facing extremum the maximum lies
             // at one of the endpoints, even for a major arc.
-            if a.min(b) > CLEAR || gap > TANGENCY {
-                return section.build(
-                    stock,
-                    tool,
-                    walls,
-                    line,
-                    &arcs,
-                    Opening::Enclosed,
-                    segments,
-                    op,
-                );
+            if a.min(b) > margin {
+                return section
+                    .build(
+                        stock,
+                        tool,
+                        walls,
+                        line,
+                        &arcs,
+                        Opening::Enclosed,
+                        segments,
+                        op,
+                    )
+                    .map(Ok);
             }
             if a * b >= 0. {
                 return None;
@@ -374,17 +395,19 @@ fn chord_opening(
         // The entire supporting disk and its closing chord are
         // strictly inside all four lateral planes. Keep the two
         // contours separate even below the ordinary weld tolerance.
-        if gap > TANGENCY {
-            return section.build(
-                stock,
-                tool,
-                walls,
-                line,
-                &arcs,
-                Opening::Enclosed,
-                segments,
-                op,
-            );
+        if gap > 0. {
+            return section
+                .build(
+                    stock,
+                    tool,
+                    walls,
+                    line,
+                    &arcs,
+                    Opening::Enclosed,
+                    segments,
+                    op,
+                )
+                .map(Ok);
         }
         // Weld clearance applies to distinct intersection points. Even
         // a very shallow overlap can leave a wide gap between them.
@@ -407,24 +430,22 @@ fn chord_opening(
         let end = arcs.last()?.end;
         let clearance = |q: f64| d - r * q.cos();
         let (a, b) = (clearance(start), clearance(end));
-        // Only retained points need weld clearance. On an intersection
-        // the exterior chord endpoint is discarded. Its side of the wall
-        // must still be certain, and the two new wall stations must be
-        // distinct. Preserve the old guard for other configurations.
         let chord_y = || r * (start.sin() + a / (a - b) * (end.sin() - start.sin()));
         if a.abs() <= CLEAR || b.abs() <= CLEAR {
-            let scale = (c.center - Point3::origin()).norm() + r + d;
-            let margin = EPS + 64. * f64::EPSILON * scale;
-            if op != BooleanOp::Intersection || a.min(b) >= -margin || a.max(b) <= CLEAR {
+            if op != BooleanOp::Intersection || a.max(b) <= CLEAR {
                 return None;
             }
-            let width = if a < 0. {
-                half_width - chord_y()
-            } else {
-                chord_y() + half_width
-            };
-            if width <= CLEAR {
-                return None;
+            if a.min(b) < 0. {
+                // The exterior endpoint is discarded. Check the wall
+                // between its replacement and the circular crossing.
+                let width = if a < 0. {
+                    half_width - chord_y()
+                } else {
+                    chord_y() + half_width
+                };
+                if width <= margin {
+                    return uncertain();
+                }
             }
         }
         // For internal arc junctions at a shallow cut, use the shorter
@@ -470,16 +491,18 @@ fn chord_opening(
             }
             _ => return None,
         };
-        return section.build(
-            stock,
-            tool,
-            walls,
-            line,
-            &arcs,
-            Opening::Notch { lower, upper, beta },
-            segments,
-            op,
-        );
+        return section
+            .build(
+                stock,
+                tool,
+                walls,
+                line,
+                &arcs,
+                Opening::Notch { lower, upper, beta },
+                segments,
+                op,
+            )
+            .map(Ok);
     }
     None
 }

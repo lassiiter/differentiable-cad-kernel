@@ -2943,7 +2943,16 @@ fn capture_plan_inner(
         let exact_grid = chain || crate::edge_samples::bore_grid(topo) || topo.transverse_drill.is_some()
             || shared_outer || topo.split_arc_opening || corner_grid || !rims.is_empty()
             || (face.bezier_grid.is_none() && !coords.is_empty());
-        let vertex_tol = if chain { 1e-10 } else if exact_grid { 1e-8 } else { VERTEX_MATCH_TOL };
+        // An intersected sketch can have an extremely short but
+        // distinct cap edge next to the stock wall. Its two copies
+        // come from shared f64 rails, as on a drilled chain.
+        let vertex_tol = if chain || topo.arc_clip.is_some() {
+            1e-10
+        } else if exact_grid {
+            1e-8
+        } else {
+            VERTEX_MATCH_TOL
+        };
         for (v, mapped) in local_map.iter_mut().enumerate() {
             if !used[v] {
                 continue;

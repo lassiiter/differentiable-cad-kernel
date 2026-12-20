@@ -86,7 +86,14 @@ pub fn write_step_to_buffer(solid: &BRepSolid) -> Result<Vec<u8>, StepError> {
 /// Write a solid only when every emitted shell edge is traversed exactly
 /// once in each direction. This checks incidence after reconstruction. It
 /// cannot prove that the surfaces meet or that the shell is connected.
+/// Also reject clipped sketch edges at or below the STEP reader's
+/// 1e-7 mm resolution. The unchecked writer preserves the source B-rep.
 pub fn write_step_to_buffer_checked(solid: &BRepSolid) -> Result<Vec<u8>, StepError> {
+    if let Some(length) = sketch::short_clip_edge(solid) {
+        return Err(StepError::InvalidGeometry(format!(
+            "clipped sketch edge ({length:.3e} mm) is at or below the 1e-7 mm STEP reader tolerance"
+        )));
+    }
     write_bodies(&[(solid, "Solid", None)], true)
 }
 

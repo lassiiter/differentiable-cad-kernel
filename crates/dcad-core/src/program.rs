@@ -437,6 +437,9 @@ pub enum NodeOp {
     BlindDrill {
         a: usize,
         b: usize,
+        /// Initial dimensions used only to choose cap partition stations.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        reference: Option<Vec<f64>>,
     },
     Difference {
         a: usize,
@@ -720,6 +723,7 @@ pub struct Program {
     parents: Vec<Vec<usize>>,
     /// Nodes reachable from `spec.output` (dead branches are skipped at evaluation).
     reachable: Vec<bool>,
+    blind_guides: std::collections::BTreeMap<usize, vcad_kernel_geom::TransverseGuide>,
 }
 
 impl Program {
@@ -758,7 +762,7 @@ impl Program {
             node.collect_params(&mut deps);
             match node {
                 NodeOp::Union { a, b }
-                | NodeOp::BlindDrill { a, b }
+                | NodeOp::BlindDrill { a, b, .. }
                 | NodeOp::Difference { a, b }
                 | NodeOp::Intersection { a, b } => {
                     check_ref(*a)?;
@@ -810,13 +814,54 @@ impl Program {
                 });
             }
         }
-        Ok(Self {
+        let mut program = Self {
             spec,
             used_params,
             node_deps,
             parents,
             reachable,
-        })
+            blind_guides: Default::default(),
+        };
+        for (i, node) in program.spec.nodes.iter().enumerate() {
+            if let NodeOp::BlindDrill { a, b, reference: Some(theta) } = node {
+                if theta.len() != program.num_params() || !theta.iter().all(|v| v.is_finite()) {
+                    return Err(CoreError::InvalidSpec(format!("invalid reference for blind_drill node {i}")));
+                }
+                if program.reachable[i] {
+                    if let Some(guide) = program.blind_guide(*a, *b, theta) {
+                        program.blind_guides.insert(i, guide);
+                    }
+                }
+            }
+        }
+        Ok(program)
+    }
+
+    /// Capture only the initial cylinder axes and dimensions. Avoid running
+    /// Boolean history at compile time. An unavailable reference must not
+    /// prevent evaluating valid parameters later with a fresh partition.
+    fn blind_guide(&self, a: usize, b: usize, theta: &[f64]) -> Option<vcad_kernel_geom::TransverseGuide> {
+        use vcad_kernel::vcad_kernel_booleans::cyl_cyl::detect_simple_cylinder;
+        let limit = a.max(b) + 1;
+        let mut active = vec![false; limit];
+        for mut index in [a, b] {
+            loop {
+                active[index] = true;
+                match &self.spec.nodes[index] {
+                    NodeOp::Cylinder { .. } => break,
+                    NodeOp::Translate { target, .. } | NodeOp::Rotate { target, .. }
+                    | NodeOp::RotateAxis { target, .. } | NodeOp::Scale { target, .. }
+                    | NodeOp::Mirror { target, .. } => index = *target,
+                    _ => return None,
+                }
+            }
+        }
+        catch_unwind(AssertUnwindSafe(|| {
+            let solids = self.build_solids_inner(theta, None, &active, limit).ok()?;
+            let stock = detect_simple_cylinder(solids[a].as_brep()?)?.0;
+            let tool = detect_simple_cylinder(solids[b].as_brep()?)?.0;
+            vcad_kernel_geom::TransverseGuide::new(&stock, &tool)
+        })).ok().flatten()
     }
 
     pub fn from_json(json: &str) -> Result<Self, CoreError> {
@@ -1214,8 +1259,8 @@ impl Program {
                     Solid::from_brep(tube)
                 }
                 NodeOp::Union { a, b } => run_boolean(i, &solids[*a], &solids[*b], BooleanOp::Union)?,
-                NodeOp::BlindDrill { a, b } => {
-                    let (part, loss) = solids[*a].try_blind_drill(&solids[*b]).map_err(|e| {
+                NodeOp::BlindDrill { a, b, .. } => {
+                    let (part, loss) = solids[*a].try_blind_drill_at(&solids[*b], self.blind_guides.get(&i).copied()).map_err(|e| {
                         CoreError::CadBuild(format!("node {i} blind_drill requires a certified transverse blind cut with stock clearance: {e}"))
                     })?;
                     if loss.is_some() || part.as_brep().is_none() {

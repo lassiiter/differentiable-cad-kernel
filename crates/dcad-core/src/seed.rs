@@ -1463,7 +1463,7 @@ fn synthesize_param_analytical(
                 }
             }
             NodeOp::Union { a, b }
-            | NodeOp::BlindDrill { a, b }
+            | NodeOp::BlindDrill { a, b, .. }
             | NodeOp::Difference { a, b }
             | NodeOp::Intersection { a, b } => {
                 // Exact zero-rebuild Boolean surface provenance lookup.

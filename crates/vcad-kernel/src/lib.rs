@@ -385,9 +385,6 @@ fn resolve_segments(segments: u32) -> u32 {
     }
 }
 
-type BooleanFn = fn(&BRepSolid, &BRepSolid, BooleanOp, u32)
-    -> Result<(BooleanResult, BooleanReport), BooleanError>;
-
 impl Solid {
     // =========================================================================
     // Constructors
@@ -677,20 +674,32 @@ impl Solid {
         &self,
         other: &Solid,
     ) -> Result<(Solid, Option<DegradeEvent>), BooleanError> {
+        self.try_blind_drill_at(other, None)
+    }
+
+    /// Keep the stock partition tied to the initial cut for local edits.
+    pub fn try_blind_drill_at(
+        &self,
+        other: &Solid,
+        initial: Option<vcad_kernel_geom::TransverseGuide>,
+    ) -> Result<(Solid, Option<DegradeEvent>), BooleanError> {
         if self.as_brep().is_none() || other.as_brep().is_none() {
             return Err(vcad_kernel_booleans::SsiError::Uncertified {
                 a: vcad_kernel_geom::SurfaceKind::Cylinder,
                 b: vcad_kernel_geom::SurfaceKind::Cylinder,
             }.into());
         }
-        self.try_boolean_reported_impl(other, BooleanOp::Difference, vcad_kernel_booleans::blind_drill_reported)
+        self.try_boolean_reported_impl(other, BooleanOp::Difference, |a, b, op, n| {
+            vcad_kernel_booleans::blind_drill_reported_at(a, b, op, n, initial)
+        })
     }
 
     fn try_boolean_reported_impl(
         &self,
         other: &Solid,
         op: BooleanOp,
-        boolean: BooleanFn,
+        boolean: impl FnOnce(&BRepSolid, &BRepSolid, BooleanOp, u32)
+            -> Result<(BooleanResult, BooleanReport), BooleanError>,
     ) -> Result<(Solid, Option<DegradeEvent>), BooleanError> {
         let before = self.provenance.len() + other.provenance.len();
         let result = self.try_boolean_impl(other, op, boolean)?;
@@ -846,7 +855,8 @@ impl Solid {
         &self,
         other: &Solid,
         op: BooleanOp,
-        boolean: BooleanFn,
+        boolean: impl FnOnce(&BRepSolid, &BRepSolid, BooleanOp, u32)
+            -> Result<(BooleanResult, BooleanReport), BooleanError>,
     ) -> Result<Solid, BooleanError> {
         // Both operands' histories carry forward regardless of which path
         // runs — a loss upstream stays visible downstream.

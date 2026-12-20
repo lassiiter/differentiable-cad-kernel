@@ -1454,7 +1454,7 @@ pub(crate) fn brep_boolean(
     segments: u32,
     ssi_mode: ssi::SsiMode,
     sphere_unrepresentable: &mut bool,
-    fixed_blind: bool,
+    blind: Option<crate::api::BlindSampling>,
 ) -> Result<BooleanResult, BooleanError> {
     debug_bool!("\n========== BREP BOOLEAN START ==========");
     debug_bool!("Operation: {:?}", op);
@@ -1478,6 +1478,7 @@ pub(crate) fn brep_boolean(
     // crate::freeze). Without this, results that keep an untouched analytic
     // face are watertight only by resolution coincidence, and any further
     // boolean on them cannot conform.
+    let fixed_blind = blind.is_some();
     let cut = match transverse::classify(solid_a, solid_b, op, segments, fixed_blind) {
         Some(transverse::Decision::Complete(cut)) => Some(cut),
         Some(transverse::Decision::UnresolvedCap) if matches!(ssi_mode, ssi::SsiMode::Exact) => {
@@ -2605,7 +2606,7 @@ pub(crate) fn brep_boolean(
     split_walls_at_outline_planes(&mut b, &mut splits_b, &planes_a);
     split_walls_at_outline_planes(&mut a, &mut splits_a, &planes_b);
     if drill.is_some() {
-        if let Some(wall) = transverse::split_wall(&mut a, solid_b, shallow, &splits_a) {
+        if let Some(wall) = transverse::split_wall(&mut a, solid_b, shallow, blind.and_then(|b| b.initial), &splits_a) {
             splits_a.remove(&wall);
         }
     }

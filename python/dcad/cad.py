@@ -120,6 +120,8 @@ class SolidRef:
 
         Use on cylindrical stock for local depth and offset edits. The
         entrance grid stays refined independently of those dimensions.
+        Small edits also use the initial dimensions to choose which
+        cap vertices connect to the opening. Larger edits may remesh.
         Thin walls, through cuts and uncertified intersections raise a
         build error. Check layout before reusing a captured mesh.
         """
@@ -1055,7 +1057,10 @@ class Model:
         spec = {
             "num_params": len(self._params),
             "param_names": [p.name for p in self._params],
-            "nodes": self._nodes,
+            "nodes": [
+                dict(node, reference=[p.init for p in self._params])
+                if node["op"] == "blind_drill" else node for node in self._nodes
+            ],
             "output": output.node_id,
         }
         spec_json = json.dumps(spec)

@@ -373,6 +373,7 @@ pub(super) fn split_wall(
     stock: &mut BRepSolid,
     cutter: &BRepSolid,
     shallow: bool,
+    initial: Option<vcad_kernel_geom::TransverseGuide>,
     splits: &std::collections::HashMap<FaceId, super::FaceSplits>,
 ) -> Option<FaceId> {
     let (_, _, _, wall) = detect_simple_cylinder(stock)?;
@@ -406,6 +407,10 @@ pub(super) fn split_wall(
     let guide = if graded {
         let (tool, ..) = detect_simple_cylinder(cutter)?;
         vcad_kernel_geom::TransverseGuide::new(&cyl, &tool).map(|g| g.envelope(2. * half_pitch))
+    } else if let Some(initial) = initial {
+        let (tool, ..) = detect_simple_cylinder(cutter)?;
+        vcad_kernel_geom::TransverseGuide::new(&cyl, &tool)?
+            .local_envelope(initial, 2. * half_pitch)
     } else {
         None
     };

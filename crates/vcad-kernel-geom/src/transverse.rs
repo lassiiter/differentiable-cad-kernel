@@ -237,7 +237,7 @@ impl DrillFrame {
 /// Angular ordering for a through-drill inside a stock cylinder.
 /// Only for discrete decisions on the stock grid. Never use the
 /// reference angles to evaluate points, normals, or derivatives.
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy)]
 pub struct TransverseGuide {
     phase: f64,
     offset: f64,
@@ -261,6 +261,25 @@ impl TransverseGuide {
             radius: r,
             ratio: 1.,
             reference: offset,
+        })
+    }
+
+    /// Bracket a small interval of lateral edits around the authored
+    /// offset. Only discrete cap partition choices use this envelope.
+    /// Fall back to a fresh physical partition outside its bounds.
+    pub fn local_envelope(self, initial: Self, pitch: f64) -> Option<Self> {
+        let margin = pitch / 32.;
+        let extent = initial.radius + margin;
+        if (self.phase - initial.phase).abs() > 1e-12
+            || (self.offset - initial.offset).abs() + (self.radius - initial.radius).abs() > margin
+            || initial.offset.abs() + extent >= 1.
+        {
+            return None;
+        }
+        Some(Self {
+            reference: initial.offset,
+            ratio: extent / self.radius,
+            ..self
         })
     }
 

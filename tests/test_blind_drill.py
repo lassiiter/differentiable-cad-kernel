@@ -328,3 +328,50 @@ def test_blind_drill_requires_a_new_cut(tmp_path):
         with pytest.raises(dc.CadBuildError, match="blind_drill"):
             m.compile(part).export_step([1.5], tmp_path/"bad.step")
         assert not (tmp_path/"bad.step").exists()
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("sign", [1, -1])
+def test_blind_drill_inclined_tip_motion(sign, reverse):
+    # Centre the upper tip at a refined stock station. At each endpoint
+    # it lies on a different side of the cap vertex.
+    big, radius = 5., 1.5
+    pitch = math.tau/(24*math.ceil(math.pi/math.acos(1.-.001/big)))
+    y = big*math.sin(round(math.asin(1.85/big)/pitch)*pitch)-radius
+    m = dc.Model()
+    offset = m.param("offset", y)
+    stock = m.cylinder(big, 16., segments=48)
+    tool = m.cylinder(radius, 9., segments=48).translate(0., 0., 1. if reverse else -10.)
+    axis = -sign if reverse else sign
+    tool = tool.rotate(0., axis*90.-23., 37.).translate(0., offset, 8.)
+    p = m.compile(stock.blind_drill(tool))
+    center = p.initial_theta(dtype=torch.float64, requires_grad=True)
+
+    def sample(t):
+        return p.forward_with_normals(t, circle_segments=48, height_segments=1,
+                                      mesh_dtype=t.dtype, retain_handle=True)
+
+    v, f, n, a, _, meta = sample(center)
+    handle = meta.handle
+    velocity = torch.frombuffer(bytearray(handle.forward_velocities_bytes(0)), dtype=v.dtype).reshape_as(v)
+    generator = torch.Generator().manual_seed(289)
+    weights = torch.randn(n.shape, generator=generator, dtype=n.dtype)/len(n)
+    normal_rate, = torch.autograd.grad((n*weights).sum(), center)
+    h = 5e-5
+    endpoints = []
+    for side in (1, -1):
+        t = center.detach()+side*h
+        w, g, normals, indices, _, fresh = sample(t)
+        assert meta.signature == fresh.signature and handle.same_mesh_layout(fresh.handle)
+        assert torch.equal(g, f) and torch.equal(indices, a)
+        checked_volume(w, g, normals, indices)
+        for raw, actual in ((handle.evaluate_frozen_f64_bytes(t.tolist()), w),
+                            (handle.evaluate_frozen_normals_f64_bytes(t.tolist()), normals)):
+            replay = torch.frombuffer(bytearray(raw), dtype=w.dtype).reshape_as(actual)
+            torch.testing.assert_close(replay, actual, atol=1e-7, rtol=0.)
+        endpoints.append((w, normals))
+    (vp, np), (vm, nm) = endpoints
+    torch.testing.assert_close(velocity, (vp-vm)/(2*h), atol=1e-6, rtol=0.)
+    torch.testing.assert_close(normal_rate[0], (weights*(np-nm)).sum()/(2*h), atol=1e-6, rtol=0.)
+    with pytest.raises(dc.TopologyChangedError):
+        handle.evaluate_frozen_f64_bytes([y+.1])

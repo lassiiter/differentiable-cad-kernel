@@ -46,7 +46,7 @@ mod validate;
 
 // Re-export public API
 pub use api::{
-    blind_drill_reported, boolean_op, boolean_op_reported, boolean_op_reported_exact, repair_export_mesh, BooleanError,
+    blind_drill_reported, blind_drill_reported_at, boolean_op, boolean_op_reported, boolean_op_reported_exact, repair_export_mesh, BooleanError,
     BooleanOp, BooleanReport, BooleanResult, DegradeReason, Fidelity,
 };
 pub use merge::{merge_coplanar_faces, merged_if_no_worse, MergeReport};

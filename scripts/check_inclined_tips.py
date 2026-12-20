@@ -52,7 +52,8 @@ def motions(data, mode):
 def check(folder, development):
     old, current = (read(folder, k)["extension"] for k in ("repro", "screen2"))
     require(old != current, "distinct native libraries")
-    if (folder/"manifest.json").exists():
+    manifest_exists = (folder/"manifest.json").exists()
+    if manifest_exists:
         info = json.loads((folder/"manifest.json").read_text())
         require((old, current) == (info["baseline_extension"], info["extension"]), "builds")
         for k, digest in info["files"].items():
@@ -85,6 +86,22 @@ def check(folder, development):
             require(e["factor"] == factor and safe(e), (i, e))
             counts[abs(factor), e["layout"]] += 1
     print("partition margin", counts)
+    if manifest_exists:
+        # Before recording the partition joint slots, a pair of changes
+        # preserved loop lengths while moving both ends of the strip.
+        earlier = load("candidate/limits", info["candidate_extension"])
+        missed = []
+        for r, prior in zip(load("limits")["rows"], earlier["rows"], strict=True):
+            require((r["i"], r["spec"]) == (prior["i"], prior["spec"]), r["i"])
+            for e, old_e in zip(r["ends"], prior["ends"], strict=True):
+                require(e["factor"] == old_e["factor"] and e["mesh"] == old_e["mesh"], r["i"])
+                if not safe(old_e):
+                    require(old_e["signature"] and not old_e["layout"]
+                            and old_e["position"] > 1e-7 and old_e["normal"] > 1e-7, r["i"])
+                    missed.append((r["i"], e["factor"]))
+        require(missed == [(245, 1.05), (253, -1.05)], missed)
+        for mode, name in (("moving", "seam-current"), ("grid", "grid-current")):
+            motions(load(name), mode)
     retained(load("sizes"), load("aligned"), True)
     for group in ("original", "steps", "neighbors", "reserved", "smaller"):
         pairs(load(group), group)

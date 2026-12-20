@@ -272,19 +272,23 @@ pub(super) fn apply(
         let end = arcs.last()?.end;
         let clearance = |q: f64| d - r * q.cos();
         let (a, b) = (clearance(start), clearance(end));
-        // The chord endpoints need strict plane clearance. An internal
-        // junction on the discarded arc can be close to the plane but far
-        // from both cuts along the cylinder. No rail survives there. Keep
-        // the weld margin at either cut and on all retained junctions.
+        // Chord endpoints also delimit a straight segment and need
+        // plane clearance. For internal arc junctions at a shallow cut,
+        // use the shorter distance along the circle to either crossing.
+        // Radial clearance can vanish to first order near tangency even
+        // when a distinct short rail survives on the cylinder.
         if a.abs() <= CLEAR || b.abs() <= CLEAR {
             return None;
         }
         for pair in arcs.windows(2) {
             let q = pair[0].end;
-            if narrow_mouth && (beta - q.abs()) * r > CLEAR {
-                continue;
-            }
-            if clearance(q).abs() <= CLEAR {
+            let margin = if narrow_mouth {
+                let angle = q.abs().min(TAU - q.abs());
+                (angle - beta).abs() * r
+            } else {
+                clearance(q).abs()
+            };
+            if margin <= CLEAR {
                 return None;
             }
         }

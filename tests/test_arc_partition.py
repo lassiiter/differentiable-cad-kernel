@@ -123,3 +123,36 @@ def test_shallow_opening_removes_junction(scale, offset, reverse):
     torch.testing.assert_close(vectors(h.evaluate_frozen_f64_bytes(t.tolist())), v)
     with pytest.raises(dc.TopologyChangedError):
         h.evaluate_frozen_f64_bytes([r, x+2.*gap])
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("sign,length", [(-1., 1.01e-6), (1., 5e-6)])
+def test_shallow_opening_keeps_distinct_junction(reverse, sign, length):
+    r, wall, gap = 1.7, 12., -5e-7
+    x = wall-r-gap
+    d = wall-x
+    span = math.sqrt((r-d)*(r+d))
+    angle = sign*(math.atan2(span, d)+length/r)
+    p = cut(gap, reverse, angle=math.degrees(angle)-73.)
+    t = p.initial_theta(dtype=torch.float64)
+    v, f, n, attrs, ids, meta = p.forward_with_normals(t, circle_segments=48, retain_handle=True)
+    # The wall intersection slides along the wall. The nearby sketch
+    # station stays fixed on the translating tool.
+    expected = t.new_tensor([[wall, 5.+sign*span, 0.],
+                             [x+r*math.cos(angle), 5.+r*math.sin(angle), 0.]])
+    distances, loc = torch.cdist(expected, v.detach(), compute_mode="donot_use_mm_for_euclid_dist").min(1)
+    assert distances.max() < 1e-8 and loc[0] != loc[1]
+    mask = torch.isin(f, loc).sum(1) == 2
+    assert mask.sum() == 2
+    assert ids[mask].unique().numel() == 2
+    normals = n[attrs[mask].long()]
+    assert (normals[:, :, 0] < -.99).all(1).sum() == 1
+    dx, = torch.autograd.grad(v[loc[0], 1]-v[loc[1], 1], t)
+    torch.testing.assert_close(dx, t.new_tensor([sign*r/span-math.sin(angle), sign*d/span]),
+                               atol=1e-7, rtol=1e-7)
+    h = meta.handle
+    speed = vectors(h.forward_velocities_bytes(1))
+    torch.testing.assert_close(speed[loc[1]], t.new_tensor([1., 0., 0.]), rtol=0., atol=1e-7)
+    assert h.export_step_bytes().count(b" = CIRCLE(") == 6
+    with pytest.raises(dc.TopologyChangedError):
+        h.evaluate_frozen_f64_bytes([r, x-gap*.05])

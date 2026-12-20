@@ -46,7 +46,7 @@ apply throughout. Update this table in place with verified evidence.
 | A2 | Verified | [Shared B-rep, construction identity and compatibility](../benchmarks/brep-compatibility.md) |
 | A3 | Verified for fixed-axis rim positions | [Local rim motion](../benchmarks/rim-motion.md), [primitive, placement and scalar rules](../benchmarks/rim-parameters.md) |
 | A4 | Verified for fixed-axis plate positions and moments | [Shared rim traversal](../benchmarks/shared-rim-pass.md) and [plate moments](../benchmarks/plate-moments.md) verified together with [full mesh, replay and joint gradients](../benchmarks/frozen-plate.md). |
-| A5 | Active | Fillet reuse, edits and events, regressions and comparison with A0 |
+| A5 | Active | [Box fillet history](../benchmarks/fillet-history.md) verified. Shared derivatives, edits, events and A0 budgets remain open. |
 | A6 | Gated | All [acceptance checks](../../KERNEL_GOAL.md#when-to-resume-feature-expansion) verified before expansion |
 
 **A0 verified.** Use the [baseline](../benchmarks/architecture.md) and
@@ -248,18 +248,36 @@ once per direction for a combined 1,748-position and four-moment loss.
   Pytest passed 1,145 with 18 GPU or optional joined-bore skips.
   OCCT passed 30 solids and 42 derivative rows.
 
-**Next action for A5.** Start with [the A0 all-edge box fillet](../../benchmarks/gradients/audit_ops.py)
-with width 10, depth and height 10 and radius 1.5. Trace the
-[program dispatch](../../crates/solidgrad-core/src/program.rs),
-[fillet builder](../../crates/solidgrad-fillet/src/fillet_planar.rs)
-and [current seed path](../../crates/solidgrad-core/src/seed.rs). Establish
-which generated faces and trim witnesses are available at construction
-and where the existing path recovers them. Measure the current dependent
-row checks and retain them under cancellation. Prove construction history
-before sharing the traversal across the two families. Keep feature-specific
-rules local. Then exercise rank loss, both sides of contact, stale replay,
-equivalent orders and optimizer refusal. Recheck both families against all
-A0 budgets and [acceptance criteria](../../KERNEL_GOAL.md#when-to-resume-feature-expansion).
+**A5 construction verified.** [Box fillet history](../benchmarks/fillet-history.md)
+at `b8292b97` links each of 26 faces and 24 welded trims to the original
+stock. All 20 ordinary and recorded meshes matched. Both builds accepted
+radius 4.9999 and refused 5 and 5.0001 on a side-10 cube in two poses.
+The existing first backward uses 312 wall tests. Both first and cached
+passes check 240 dependent rows. The checked primitive refused eight
+invalid sphere motions under zero loss weights.
+
+- Release Rust passed 1,268 with five ignored. All three instrumented tests
+  and the two separate STEP tests passed, including seven round trips.
+  The two diagnostic tests and long flywheel canary remain unrun.
+- Pytest passed 1,146 with 18 GPU or optional joined-bore skips using
+  `python/solidgrad/_solidgrad.abi3.so` with SHA-256
+  `897e537191b9b409fba1171ac0b0db1c0d39028dee3bf402f05d9189a0783a28`.
+  OCCT passed 30 solids and 42 derivative rows.
+
+**Next action for A5.** Bind a local fillet motion rule to the
+[verified generators](../../crates/solidgrad-fillet/src/history.rs).
+Use the ordered edge endpoints for axial midpoint velocity, tangent
+wall offsets for radius motion and the recorded frames for placement.
+Compare all 26 surface motions and the frozen mesh against the
+[checked reference](../../crates/solidgrad-core/src/seed/fillet.rs)
+and fresh rebuilds. Preserve all 120 dependent constraints per input
+even under cancellation. Require zero wall searches on the recorded path.
+
+Share scalar evaluation and reverse traversal with the plate path while
+keeping the feature rules local. Exercise rank loss, both sides of contact,
+stale replay, equivalent orders and optimizer refusal. Recheck both
+families against all A0 budgets and
+[acceptance criteria](../../KERNEL_GOAL.md#when-to-resume-feature-expansion).
 Feature expansion stays gated.
 
 ## Feature backlog

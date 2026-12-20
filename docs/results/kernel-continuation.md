@@ -3,37 +3,37 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.128 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.129 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 128](cap-indexing.md) uses `96ceed353` for the kernel
-and `581562939` for the validation drivers. See the
-[manifest](cap-indexing/manifest.json) and
-[commands](cap-indexing.md#reproduction). Run
-`PYTHONPATH=tests python scripts/validate_cap_indexing.py docs/results/cap-indexing`.
-All 496 development pairs and 160 reserved slot pairs passed.
-The 16 slots from seed 973417 are now regression data. Keep
-the quality checks and all 36 extra layout changes visible.
-Rust passed 1,227 with four ignored. Python passed 919 with
-18 skipped. Joined passed 25. GPU and broader independent
-comparisons remain open.
+[Round 129](slot-clearance.md) uses `2906987e9` for paired
+wall clearance, `823061a14` for native sign handling and
+`a0c66d452` for validation. See the [manifest](slot-clearance/manifest.json)
+and [commands](slot-clearance.md#reproduction). Run
+`PYTHONPATH=tests python scripts/validate_slot_clearance.py docs/results/slot-clearance`.
+The 16 gaps pass 160 pairs and 32 STEP imports. Keep 48
+clearance edits and 132 contact controls. Eight f32 conversions
+require a higher precision or local frame. Rust passed 1,229
+with four ignored. Python passed 923 with 18 skipped. Joined
+passed 25. GPU and broader independent comparisons remain open.
 
 ## Next milestone
 
-1. [Near-wall slots](../kernel-targets.md#slot-clearance-at-a-lateral-wall).
-   Reproduce eight gradient refusals using the [driver](cap-indexing/clearance.py.gz)
-   with `PYTHONPATH=tests:scripts python target/clearance.py target/clearance.json`
-   after decompressing it. Trace the closest generator and
-   stock side through `arc_opening/tangent.rs` and the implicit
-   vertex constraints on either side of 10⁻⁶ mm. Preserve the
-   precise gap, both exports and explicit refusals at contact.
-   Check f32 rounding separately. The earlier 36 shifted STEP
-   vertices, 18 competing junction failures and five intersection
-   STEP volume misses remain open.
+1. [Short STEP boundaries](../kernel-targets.md#preserving-circular-edges-on-step-import).
+   The [24 competing junctions](slot-clearance/final/double.json.gz)
+   reproduce 18 losses of two circular edges. Start with
+   `docs/results/step-transfer/double.py.gz` at scale 1 and
+   width 1.01 × 10⁻⁶ mm. Export a single part and compare the
+   raw wires and vertices before and after default OCCT healing.
+   Trace notch handling and both plane orientations using the
+   [transfer study](step-transfer.md). Keep the [232 independent
+   endpoint checks](slot-clearance/final/offsets.json.gz), including
+   36 shifted cases, and all original imports. Five intersection
+   STEP volume misses also remain open.
 2. The blind rotation result is limited to a single complete
    cylinder with ample cap clearance. Preserve the previous
    invalid inputs, partition boundaries, angular variation and
@@ -63,6 +63,11 @@ comparisons remain open.
    checks.
 
 ## Earlier results
+
+- [Round 128](cap-indexing.md) restores all 496 development pairs.
+  The 16 slots from seed 973417 passed 160 pairs and 160 STEP
+  imports and now serve as regression data. The extra angular
+  screen retains 36 changes of cap indexing.
 
 - [Round 127](slot-replay.md) restores all 12 measured slot
   derivative errors and 13 angular biases. Preserve 64 one-sided

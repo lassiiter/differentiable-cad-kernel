@@ -1,4 +1,4 @@
-# Kernel development targets v1.128
+# Kernel development targets v1.129
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -222,7 +222,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Physical arc clearance | Preserve a full drill disk near a rounded corner, including both caps and their gradients. | [70 programs](results/arc-clearance.md) pass 140 STEP imports and 980 derivative pairs. Three wrong-volume cases are fixed. After lip expansion, 44 of 252 pairs still need recapture. |
 | Multiple finishes | Retain all independent rims through edits, replay, differentiation and STEP. | [Mounting plates](results/mounting-rims.md) pass 48 regular patterns, 468 detailed builds and 648 derivative pairs. The initial [counterbore screen](results/mounting-rims.md#counterbores) found 16 refusals. |
 | Blind holes and counterbores | Integrate each cylindrical section between moving planes. Verify derivative and STEP fidelity on both cap sides and drill orders. | [Stepped cavities](results/stepped-cavities.md) pass 376 builds, 752 STEP imports, 768 derivative pairs and 16 recovery runs. The two seeded cohorts are regression data. |
-| Line and arc extrusions | Preserve trimmed walls, stable mesh motion and analytical seeds on extrusions and through cuts. | [Slot junctions](results/slot-incidence.md) pass the 41-angle radius sweep. The [cap repair](results/cap-indexing.md) brings the two-variable screen to 96/96 pairs and the four-variable screen to 160/160. [All 16](results/arc-seeding.md) now use native surface derivatives. All 80 [rotation slopes](results/slot-replay.md) now pass. Eight near-wall gradients remain unavailable. |
+| Line and arc extrusions | Preserve trimmed walls, stable mesh motion and analytical seeds on extrusions and through cuts. | [Slot junctions](results/slot-incidence.md) pass the 41-angle radius sweep. The [cap repair](results/cap-indexing.md) brings the two-variable screen to 96/96 pairs and the four-variable screen to 160/160. [All 16](results/arc-seeding.md) now use native surface derivatives. All 80 [rotation slopes](results/slot-replay.md) now pass. All 16 [near-wall slots](results/slot-clearance.md) now pass with native gradients. Contact remains excluded. |
 | Half-disk through cuts | Preserve exact wall endpoints, circular trims, motion and volume under diameter edits. | [Endpoint repair](results/half-disk.md) passes 82/82 imports and 128/246 motion pairs. Stock edge subdivisions, close approaches and grid transitions remain open. |
 | Paired finishes | Keep the first treatment intact through drilling and finishing a second hole. | [64 histories](results/paired-finishes.md) pass 576 builds and 896 directional checks. One treated end per independent hole. |
 | Continuous plate moments | Fit two radii and a finish, then export and edit at 48 and 128 segments. | [Plate study](results/plate-moments.md) passes all 32 fits and 64 STEP checks on 16 programs with known stock and pose. Noisy measurements and general trimmed solids remain open. |
@@ -3877,6 +3877,18 @@ curve endpoints. Currently 36 vertices exceed the tolerance
 when counted by part. Require eight circles on all 24 paired
 cases. Only six pass. Keep default reader settings unchanged.
 
+The [Round 129 rerun](results/slot-clearance.md#boundary-and-regression-checks)
+reproduces both STEP gaps. Isolate the first operation to move
+a shared endpoint using one 0.5 × 10⁻⁶ mm overlap with two
+1.01 × 10⁻⁶ mm retained rails. Compare the STEP entities, raw
+transfer and default healing. Try explicit parameter curves
+and consistent trimming on both surfaces. Require the original
+tolerances on every surviving edge and correct physical properties,
+validity, closure, shared vertex positions and curve identity on
+both export paths. Retain all 96 original imports, both windings,
+tilt and scale changes and the previous 654 cuts. A custom reader
+or diagnostic repair flags cannot count as a pass.
+
 #### Mesh gradients at shallow openings
 
 Use the [90 resolution probes](results/step-transfer.md#mesh-volume-gradients)
@@ -4004,7 +4016,7 @@ evaluation separate.
 Start with the [16 clearance records](results/cap-indexing/after/clearance.json.gz).
 For through slots with nominal span 6 mm and angle zero, set
 u = 7 − r − g in mm. Use both splits and radii 1 and 2 mm.
-All eight gradients at g = 0.5 or 0.8 × 10⁻⁶ mm are refused.
+At baseline, all eight gradients at g = 0.5 or 0.8 × 10⁻⁶ mm were refused.
 At 1.2 and 1.5 × 10⁻⁶ mm they pass. Distinguish the signed
 gap in the exact solid from mesh rounding and the clearance
 test in the construction. Do not merge a positive gap into
@@ -4033,6 +4045,13 @@ contact or infer a derivative through tangency.
    roundoff and modeling tolerances. Preserve the earlier
    depth, tilt and polygon tests and compare time and memory.
    Record every refusal.
+
+[Round 129](results/slot-clearance.md) restores all eight gradients.
+Retain the 16 base cases, 160 derivative pairs, 48 signed edits,
+32 STEP imports and separate display checks. Of 132 additional
+boundary probes, 72 accept and 60 refuse. Keep explicit errors
+at contact and around the tangency exclusion. The 36 earlier
+layout switches around the cap support rule remain open.
 
 ### Polygon extrusion and cap closure
 

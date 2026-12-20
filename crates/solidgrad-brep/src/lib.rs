@@ -3,6 +3,9 @@
 
 #![warn(missing_docs)]
 
+mod identity;
+pub use identity::{BuildId, BuildScope, FaceRef};
+
 use solidgrad_geom::GeometryStore;
 use solidgrad_topo::{SolidId, Topology};
 

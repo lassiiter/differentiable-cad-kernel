@@ -3,8 +3,9 @@
 
 use super::{NodeOp, Program, Solid};
 use solidgrad::solidgrad_booleans::history::{
-    FaceRef, HistoryError, Rim, Space, Station, ThroughCutHistory,
+    HistoryError, Rim, Space, Station, ThroughCutHistory,
 };
+use solidgrad_brep::FaceRef;
 use std::collections::BTreeMap;
 
 pub(super) type CutRecords = BTreeMap<usize, Result<ThroughCutHistory, HistoryError>>;
@@ -24,7 +25,7 @@ pub struct Input {
     pub operand: usize,
     pub base: usize,
     /// Present if the base node is another recorded difference.
-    pub previous: Option<FaceRef>,
+    pub previous: Option<FaceRef<Space>>,
 }
 
 /// Original intersection and the same stations in a later solid. Station
@@ -33,8 +34,8 @@ pub struct Input {
 pub struct ResolvedRim<'a> {
     pub created_at: usize,
     pub original: &'a Rim,
-    pub cap: FaceRef,
-    pub wall: FaceRef,
+    pub cap: FaceRef<Space>,
+    pub wall: FaceRef<Space>,
     pub stations: Vec<Station>,
 }
 
@@ -61,7 +62,7 @@ impl RecordedBuild<'_> {
 
     /// Resolve one source, including sources of discarded fragments. Verify
     /// membership before interpreting any local key in the operand's arena.
-    pub fn input(&self, node: usize, source: FaceRef) -> Result<Input, HistoryError> {
+    pub fn input(&self, node: usize, source: FaceRef<Space>) -> Result<Input, HistoryError> {
         use HistoryError::*;
         let history = self.cut(node)?;
         if !history.fragments().iter().any(|f| f.source == source) {
@@ -149,7 +150,7 @@ impl RecordedBuild<'_> {
         cut: &ThroughCutHistory,
     ) -> Result<(), HistoryError> {
         use HistoryError::*;
-        let retained = |old: FaceRef| {
+        let retained = |old: FaceRef<Space>| {
             let f = cut
                 .fragments()
                 .iter()

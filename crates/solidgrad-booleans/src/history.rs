@@ -8,9 +8,8 @@ pub use rim::{Rim, Station, StationKind};
 use wall::WallCopies;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::sync::atomic::{AtomicU64, Ordering};
 
-use solidgrad_brep::BRepSolid;
+use solidgrad_brep::{BRepSolid, BuildScope};
 use solidgrad_topo::{FaceId, HalfEdgeId, Topology};
 
 use crate::api::{boolean_op_with_ssi_mode, BooleanError, BooleanOp, BooleanReport, BooleanResult};
@@ -31,25 +30,8 @@ pub enum Space {
     Output,
 }
 
-/// Process-local identity scoped to this invocation and arena.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
-pub struct FaceRef {
-    build: u64,
-    space: Space,
-    key: FaceId,
-}
-
-impl FaceRef {
-    /// Which topology owns the key.
-    pub fn space(self) -> Space {
-        self.space
-    }
-
-    /// Only meaningful within this build and space.
-    pub fn key(self) -> FaceId {
-        self.key
-    }
-}
+/// Face reference scoped to a recorded Boolean operation and operand arena.
+pub type FaceRef = solidgrad_brep::FaceRef<Space>;
 
 /// One terminal fragment, including intact faces and discarded pieces.
 #[derive(Clone, Copy, Debug)]
@@ -86,7 +68,7 @@ impl ThroughCutHistory {
     /// Follow an edge of an intact bore from this operation's stock into
     /// its output. The caller owns the graph link to the preceding build.
     pub fn copied_wall_edge(&self, stock: FaceRef, edge: HalfEdgeId) -> Option<HalfEdgeId> {
-        if stock.space != Space::Stock || stock.build != self.rims[0].wall.build {
+        if stock.space() != Space::Stock || stock.build_id() != self.rims[0].wall.build_id() {
             return None;
         }
         self.walls.get(stock, edge)
@@ -262,13 +244,8 @@ impl Draft {
         if !self.stock.sewn || !self.tool.sewn {
             return Err(UnsupportedCut);
         }
-        static NEXT: AtomicU64 = AtomicU64::new(1);
-        // Keep compatibility with toolchains predating the try_update rename.
-        #[allow(deprecated)]
-        let build = NEXT
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
-            .map_err(|_| IncompleteLineage)?;
-        let face = |space, key| FaceRef { build, space, key };
+        let scope = BuildScope::new().ok_or(IncompleteLineage)?;
+        let face = |space, key| scope.face(space, key);
         let mut fragments = Vec::with_capacity(self.stock.roots.len() + self.tool.roots.len());
         let walls = std::mem::take(&mut self.stock.walls);
         let cuts = std::mem::take(&mut self.stock.cuts);

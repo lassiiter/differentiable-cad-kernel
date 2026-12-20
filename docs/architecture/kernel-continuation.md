@@ -45,8 +45,8 @@ apply throughout. Update this table in place with verified evidence.
 | A1 | Verified for independent through-cuts | [Rim records](../benchmarks/through-cut-rims.md), [shared inputs and final remapping](../benchmarks/shared-tool-history.md). Motion validity belongs to A3. |
 | A2 | Verified | [Shared B-rep, construction identity and compatibility](../benchmarks/brep-compatibility.md) |
 | A3 | Verified for fixed-axis rim positions | [Local rim motion](../benchmarks/rim-motion.md), [primitive, placement and scalar rules](../benchmarks/rim-parameters.md) |
-| A4 | Active | [Shared rim traversal](../benchmarks/shared-rim-pass.md) and [plate moments](../benchmarks/plate-moments.md) verified together. Full mesh, replay and mixed mesh loss pending. |
-| A5 | Pending | Fillet reuse, edits and events, regressions and comparison with A0 |
+| A4 | Verified for fixed-axis plate positions and moments | [Shared rim traversal](../benchmarks/shared-rim-pass.md) and [plate moments](../benchmarks/plate-moments.md) verified together with [full mesh, replay and joint gradients](../benchmarks/frozen-plate.md). |
+| A5 | Active | Fillet reuse, edits and events, regressions and comparison with A0 |
 | A6 | Gated | All [acceptance checks](../../KERNEL_GOAL.md#when-to-resume-feature-expansion) verified before expansion |
 
 **A0 verified.** Use the [baseline](../benchmarks/architecture.md) and
@@ -189,7 +189,7 @@ The ordinary Python and Rust gradient paths remain unchanged.
   Pytest passed 1,145 with 18 GPU or optional joined-bore skips.
   OCCT passed 30 solids and 42 derivative rows.
 
-**A4 in progress.** [Shared rim traversal](../benchmarks/shared-rim-pass.md)
+**A4 rim positions verified.** [Shared rim traversal](../benchmarks/shared-rim-pass.md)
 at `7d734055` is opt-in. It sums the four final rim contributions in
 one traversal. The two placements accumulate at their common cylinder.
 Both branching programs visited each of six nodes once per direction.
@@ -227,17 +227,40 @@ once per direction. The public Python path is unchanged.
   Pytest passed 1,145 with 18 GPU or optional joined-bore skips.
   OCCT passed 30 solids and 42 derivative rows.
 
-**Next action for A4.** Extend the weighted rim test to every frozen
-position. Inventory [node recipes](../../crates/solidgrad-tessellate/src/frozen.rs)
-on the A0 single and shared cuts at multiple resolutions. Account for
-stock corners and all non-topological samples. Bind their sources from
-construction records, keep replay and motion checks independent of the
-loss, and compare against the [checked pullback](../../crates/solidgrad-diff/src/adjoint.rs)
-and same-plan differences. For a combined full mesh and moment loss,
-verify one reverse visit per reached node and scalar, with no probes,
-surface matching or rebuilds. Retain the trimmed-plate closure guard.
-Measure setup, backward and retained and peak memory before A5 budget
-checks. Keep feature expansion gated.
+**A4 verified for through-cut positions and moments.**
+[Full position traversal](../benchmarks/frozen-plate.md) at `43c6005c`
+uses all frozen positions, including stock corners, arc samples and wall
+interiors. Across four resolutions all 19,024 checked position rates
+passed. The seeded sweep passed all 56 comparable edit pairs and refused
+the changed grid. Replay also refused a seam crossing with unchanged
+signature. Both branching traces visited each graph and scalar operation
+once per direction for a combined 1,748-position and four-moment loss.
+
+- All nine plate inputs met the A0 timing and heap limits. On the shared
+  cutter, first position backward took about 0.10 ms against 1.00–1.04 ms
+  for Capture. Construction still took about 20 ms. This opt-in Rust
+  position path excludes normals. Python and the optimizer are unchanged.
+- Release Rust passed 1,264 with five ignored. Two trace tests and two
+  separate STEP tests passed, covering seven round trips. Two diagnostics
+  and the flywheel canary remain unrun. All workspace targets checked.
+- Rebuilt `python/solidgrad/_solidgrad.abi3.so` with SHA-256
+  `942191e704a42313cd1ad67c74ac1ac88d6f76e1d13633fb2c77bf9ce7a4384e`.
+  Pytest passed 1,145 with 18 GPU or optional joined-bore skips.
+  OCCT passed 30 solids and 42 derivative rows.
+
+**Next action for A5.** Start with [the A0 all-edge box fillet](../../benchmarks/gradients/audit_ops.py)
+with width 10, depth and height 10 and radius 1.5. Trace the
+[program dispatch](../../crates/solidgrad-core/src/program.rs),
+[fillet builder](../../crates/solidgrad-fillet/src/fillet_planar.rs)
+and [current seed path](../../crates/solidgrad-core/src/seed.rs). Establish
+which generated faces and trim witnesses are available at construction
+and where the existing path recovers them. Measure the current dependent
+row checks and retain them under cancellation. Prove construction history
+before sharing the traversal across the two families. Keep feature-specific
+rules local. Then exercise rank loss, both sides of contact, stale replay,
+equivalent orders and optimizer refusal. Recheck both families against all
+A0 budgets and [acceptance criteria](../../KERNEL_GOAL.md#when-to-resume-feature-expansion).
+Feature expansion stays gated.
 
 ## Feature backlog
 

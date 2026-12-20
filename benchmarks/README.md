@@ -66,6 +66,13 @@ python -m benchmarks.gradients.native_trace target/release/examples/architecture
   > target/review/native.json
 ```
 
+For the nine [recorded through-cut workloads](../docs/benchmarks/frozen-plate.md),
+repeat the final command with `--recorded-mesh` before redirecting to a
+separate file. This mode checks a joint position and moment gradient as
+well as the two mesh passes. It verifies the reverse visit order before
+discarding the trace IDs. Peak bytes include the temporary ID storage.
+Live bytes exclude it.
+
 The [driver](gradients/native_trace.py) sends each program and loss weights
 to a separate [process](../crates/solidgrad-core/examples/architecture_trace.rs).
 It checks mesh and moment derivatives against the release extension. It also

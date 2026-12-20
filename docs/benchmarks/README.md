@@ -9,6 +9,7 @@
 - [A3 from program parameters to through-cut rims](rim-parameters.md)
 - [A4 shared reverse pass over rim positions](shared-rim-pass.md)
 - [A4 continuous plate moments and joint rim loss](plate-moments.md)
+- [A4 frozen plate positions, replay and joint loss](frozen-plate.md)
 - [Shallow cone motion](shallow-cones.md)
 - [Comparison with differentiated Open CASCADE](adocct.md)
 - [Reproduction steps](../../validation/README.md)

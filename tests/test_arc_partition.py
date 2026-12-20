@@ -93,3 +93,33 @@ def test_whole_45_degree_arcs_keep_their_sample_count(angle, reverse):
             assert h.same_mesh_layout(p.capture(u, circle_segments=48))
         lo, hi = [vectors(h.evaluate_frozen_f64_bytes(u.tolist())) for u in edits]
         torch.testing.assert_close((hi-lo)/(2*step), speed, atol=1e-6, rtol=0.)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("scale,offset", [(.5, -.005), (1., 0.), (3., .005)])
+def test_shallow_opening_removes_junction(scale, offset, reverse):
+    # Both crossings lie well beyond the internal station along the
+    # curve even though it is less than a weld tolerance past the wall.
+    gap = -5e-7
+    p = cut(gap, reverse, scale=scale, angle=-73.+offset, shift=.12*scale)
+    t = p.initial_theta(dtype=torch.float64)
+    v, f, meta = p(t, circle_segments=48, retain_handle=True)
+    h = meta.handle
+    r, x = t.detach().tolist()
+    wall = 12.*scale
+    d = wall-x
+    span = math.sqrt((r-d)*(r+d))
+    q = t.new_tensor([[wall, 5.12*scale+sign*span, z]
+                      for z in (0., 10.*scale) for sign in (-1., 1.)])
+    dist, idx = torch.cdist(q, v.detach(), compute_mode="donot_use_mm_for_euclid_dist").min(1)
+    assert dist.max() < 1e-8 and idx.unique().numel() == 4
+    edges = torch.stack((f, f.roll(-1, 1)), dim=-1).view(-1, 2).long()
+    keys = edges[:, 0]*len(v)+edges[:, 1]
+    twins = edges[:, 1]*len(v)+edges[:, 0]
+    assert keys.unique().numel() == len(keys)
+    assert keys.sort().values.equal(twins.sort().values)
+    grad, = torch.autograd.grad(v[idx[1], 1]-v[idx[0], 1], t)
+    torch.testing.assert_close(grad, t.new_tensor([2.*r/span, 2.*d/span]), rtol=1e-7, atol=1e-7)
+    torch.testing.assert_close(vectors(h.evaluate_frozen_f64_bytes(t.tolist())), v)
+    with pytest.raises(dc.TopologyChangedError):
+        h.evaluate_frozen_f64_bytes([r, x+2.*gap])

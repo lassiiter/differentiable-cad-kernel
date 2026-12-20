@@ -272,10 +272,21 @@ pub(super) fn apply(
         let end = arcs.last()?.end;
         let clearance = |q: f64| d - r * q.cos();
         let (a, b) = (clearance(start), clearance(end));
-        // Keep exact contacts and ambiguous support changes on the
-        // general path, including junctions between two sketch arcs.
-        if a.abs() <= CLEAR || arcs.iter().any(|arc| clearance(arc.end).abs() <= CLEAR) {
+        // The chord endpoints need strict plane clearance. An internal
+        // junction on the discarded arc can be close to the plane but far
+        // from both cuts along the cylinder. No rail survives there. Keep
+        // the weld margin at either cut and on all retained junctions.
+        if a.abs() <= CLEAR || b.abs() <= CLEAR {
             return None;
+        }
+        for pair in arcs.windows(2) {
+            let q = pair[0].end;
+            if narrow_mouth && (beta - q.abs()) * r > CLEAR {
+                continue;
+            }
+            if clearance(q).abs() <= CLEAR {
+                return None;
+            }
         }
         let owner = |q| arcs.iter().position(|arc| arc.start < q && q < arc.end);
         // Opposite signs bracket the planar intersection strictly.

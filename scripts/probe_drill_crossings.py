@@ -44,13 +44,25 @@ def seams(row):
     return 0 if a-b < row["distance"] < a+b else 2
 
 
-def reference(d, r0=1.25, r1=1.):
-    # In each horizontal section the overlap is a rectangle, fully
-    # inside R=5 since the half diagonal is <= hypot(r0, r1).
+def angled_cases():
+    for angle in (60., 89.999, 90.001, 120.):
+        for spec in cases():
+            if spec["distance"] in (.24, 1., 2.26):
+                yield dict(**spec, angle=angle)
+
+
+def reference(d, r0=1.25, r1=1., angle=90.):
+    # Map a horizontal section to the two signed axis distances.
+    # Its overlap rectangle has Jacobian 1/|sin(angle)|. Bound the
+    # farthest corner in the physical section before using this formula.
+    c, s = math.cos(math.radians(angle)), abs(math.sin(math.radians(angle)))
+    if math.hypot(r0, (r1+abs(c)*r0)/s) >= 5.:
+        raise ValueError("overlap may reach the stock wall")
     lo, hi = max(-r0, d-r1), min(r0, d+r1)
     def section(z):
         return 4*math.sqrt(max(0., r0**2-z*z)*max(0., r1**2-(z-d)**2))
     common, error = quad(section, lo, hi, epsabs=1e-11, epsrel=1e-12) if lo < hi else (0., 0.)
+    common, error = common/s, error/s
     a, ea = exact(0., r0)
     b, eb = exact(0., r1)
     return dict(volume=a+b-400*math.pi+common, overlap=common, error=ea+eb+error)
@@ -60,15 +72,18 @@ def run(row, path):
     m = dc.Model()
     stock = m.cylinder(5., 16., segments=48)
     other = cq.Solid.makeCylinder(5., 16.)
-    goal = row["target"] = reference(row["distance"], *row["radii"])
+    angle = row.get("angle", 90.)
+    goal = row["target"] = reference(row["distance"], *row["radii"], angle)
     for i in row["order"]:
         r = row["radii"][i]
         z = 8.+(i-.5)*row["distance"]
         radius = m.param("radius"+str(i), r)
         tool = m.cylinder(radius, 14., segments=48).translate(0., 0., -7.).rotate(0., 90., row["spins"][i])
-        stock = stock-tool.translate(0., 0., z).rotate(0., 0., 90.*i)
-        other = other.cut(cq.Solid.makeCylinder(r, 14., (0., -7., z) if i else (-7., 0., z),
-                                                (0., 1., 0.) if i else (1., 0., 0.)))
+        stock = stock-tool.translate(0., 0., z).rotate(0., 0., angle*i)
+        u, v = math.cos(math.radians(angle*i)), math.sin(math.radians(angle*i))
+        if i and angle == 90.:
+            u, v = 0., 1.
+        other = other.cut(cq.Solid.makeCylinder(r, 14., (-7.*u, -7.*v, z), (u, v, 0.)))
     row["occt"] = measure(other, goal["volume"])
     p = m.compile(stock)
     t = p.initial_theta(dtype=torch.float64)
@@ -100,11 +115,13 @@ def run(row, path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
-    parser.add_argument("--sample", action="store_true")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--sample", action="store_true")
+    group.add_argument("--angles", action="store_true")
     args = parser.parse_args()
     data = dict(**header(), cadquery=cq.__version__, rows=[])
     with tempfile.TemporaryDirectory() as folder:
-        for row in cases(args.sample):
+        for row in angled_cases() if args.angles else cases(args.sample):
             try:
                 run(row, Path(folder)/"part.step")
             except Exception as exc:

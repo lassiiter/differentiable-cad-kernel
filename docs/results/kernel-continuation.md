@@ -3,32 +3,34 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.75 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.76 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 75](drill-frames.md), native `867bc6ca`, protocol
-`b5444cc2`. All 128 separated drilling orders and all 672
-four-hole motion checks pass, including the independent
-sample. All 112 original paired captures match. Keep
-seed 752164 as regression data. See the [commands](drill-frames.md#reproduction)
-and [suite manifest](drill-frames/suites.json).
+[Round 76](drill-crossings.md), native `3101e2ed`, protocol
+`64ccc9fd`. The two perpendicular through holes pass all
+38 regular orders, 114 STEP imports and 1,064 motion checks.
+Seed 762164 is now regression data. See the
+[commands](drill-crossings.md#reproduction) and
+[suite manifest](drill-crossings/suites.json).
 
 ## Next milestone
 
-1. [Intersecting drills](../kernel-targets.md#intersecting-transverse-drills).
-   Reproduce via `scripts/probe_drill_crossings.py`.
-   The 18 orders include six regular refusals at axis
-   separations 0.26, 1 and 2.24 mm. Trace the cylinder
-   intersection certificate at 0.24 vs 0.26, including
-   branch endpoints and the change in loop count. Check
-   paired trims and motion in the accepted overlap first.
-   Keep the four tangencies distinct. Preserve all separated
-   histories and the stale divider rejection. Gaps of
-   1.9e-5 and 2e-6 mm still refuse in both orders.
+1. [Nonperpendicular crossings](../kernel-targets.md#nonperpendicular-intersecting-drills).
+   Run `python scripts/probe_drill_crossings.py target/angles.json --angles`.
+   Even 89.999° and 90.001° refuse both kinds of overlap.
+   First trace why the two-ring trim at d = 0.24 does not
+   dispatch to the general `DrillFrame`. Verify finite trims
+   before using the infinite-cylinder curve. For a single
+   loop try mapping the signed chord coordinates through
+   the two projected axis normals. Preserve the branch
+   tests, both orders, STEP bounds and motion including
+   the angular rate. Do not treat contact as regular.
+   The four perpendicular contacts, thin axial gaps of
+   1.9e−5 and 2e−6 mm and general clipped cuts remain open.
 2. The [sampling thresholds](shallow-motion.md#sampling-thresholds-remain)
    still change the signature on 32 depth pairs and 16
    lateral pairs. Stale replay correctly refuses. Peak
@@ -61,6 +63,12 @@ and [suite manifest](drill-frames/suites.json).
 
 ## Earlier results
 
+- [Round 75](drill-frames.md), native `867bc6ca`, protocol
+  `b5444cc2`. All 128 separated drilling orders and all 672
+  four-hole motion checks pass, including the independent
+  sample. All 112 original paired captures match. Keep
+  seed 752164 as regression data. See the [commands](drill-frames.md#reproduction)
+  and [suite manifest](drill-frames/suites.json).
 - [Round 74](drill-order.md), native `ff6d1e49`, repaired
   twelve incorrect exports, passing all 34 phase checks
   and 24 randomized orders. Keep seed 741253 as regression

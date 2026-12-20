@@ -179,7 +179,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Staggered three-bore roofs | Handle a middle bore sharing grid cells with two others. Preserve the moving roof, base connectivity and material derivatives. | [Staggered roof study](results/staggered-roofs.md) restores all 20 refused captures. All 128 captures, 1,152 edits and 1,344 motion checks passed across three samples. |
 | Bore arrays | Support well-spaced four- to twelve-tool histories with measured geometry, edits and cost. | [Bore arrays](results/bore-arrays.md) pass 32 well-spaced histories up to 43 parameters. The [spacing repair](results/array-spacing.md) passes all 80 ordinary meshes. [Independent dividers](results/array-dividers.md) increase frozen coverage from 46/112 to 112/112. The [base study](results/array-base.md) restores three further six-bore histories and passes all 13,696 signed edits over four groups. |
 | Joined cylindrical openings | Two shared generators, a single opening per cap, full analytic motion and stable replays in both tool orders. | [Stock motion](results/joined-stock.md) passes the 1,740 fine volume slopes. [Owned captures](results/joined-capture.md) match 13,688 directional fields and pass 232 edited STEP imports after parent release. [Program binding](results/joined-program.md) matches all 10,904 parameter fields on the serialized programs. [PyTorch](results/joined-torch.md) matches the Rust mixed gradients at 928 states. [Controlled fitting](results/joined-solver.md) recovers 96/96 development targets. [Reserved pairs](results/joined-reserved.md) pass 128 height fits and 3,776 directions. The [optional API](results/joined-api.md) supports all eight placement subsets. Coarse fillet bias, near-contact differences and general admission remain open. |
-| Transverse drilling histories | Require both orders, explicit separation, complete curved trims and independent motion for every cutter. | [Two bands](results/parallel-drills.md) pass 112 captures and 280 STEP imports. [Multi-band drilling](results/drill-frames.md) passes 128/128 static histories and 672/672 motion checks. Six regular overlapping orders still refuse. |
+| Transverse drilling histories | Require both orders, explicit separation, complete curved trims and independent motion for every cutter. | [Two bands](results/parallel-drills.md) pass 112 captures and 280 STEP imports. [Multi-band drilling](results/drill-frames.md) passes 128/128 static histories and 672/672 motion checks. [Intersecting drills](results/drill-crossings.md) pass 38 regular perpendicular orders and 1,064 motion checks. Sixteen nonperpendicular overlaps still refuse. |
 | Edge treatments | Require compact planar bevels and tangent fillets, valid STEP, native size derivatives and agreement with reference mass properties. | [Selective box chamfers](results/box-blends.md#selective-chamfers-with-native-derivatives) pass 150 STEP imports, 150 native gradient checks and 5,400 signed edits. [All-edge chamfers](results/box-blends.md#all-edge-box-chamfers-with-native-motion) pass 200 imports, 200 native gradients, 7,200 edits and 152 refusal tests. [Whole-box fillets](results/box-blends.md#whole-box-fillets-with-native-motion) pass 152 imports, 152 native gradient calls, 5,472 edits and 104 refusal cases. [Selected fillets](results/box-blends.md#selective-box-fillets-with-native-motion) pass 150 imports, 150 native gradients, 5,400 edits and 85 refusal cases. [Drilled stock](results/drilled-rounds.md) passes 96 imports, 96 native gradients and 3,456 edits with one hole. [Two independent bores](results/two-drilled-rounds.md) pass 132 imports, 132 native gradients and 6,336 edits. [Side blends](results/blend-contact.md) pass 20 clear bores and 1,440 signed edits. Two contacts and 34 crossings are refused. [Parallel through-bores](results/bore-web.md) preserve 56 clear webs through 5,264 signed edits and refuse four tangencies and 56 unresolved crossings on verified stock. |
 | Polygon extrusion | Preserve every cap and hole through edits, keep mesh layout stable and propagate plane motion analytically. | [Planar extrusion derivatives](results/prism-motion.md) pass 72/72 programs at all three probe sizes, 144 STEP imports and 3,096 signed edits. [Sliding vertices](results/prism-stations.md) pass all 147 cases after preserving material motion and avoiding cap slivers. |
 | Indexed loss | Reject incompatible trial meshes before evaluating an indexed loss and preserve full steps for stable controls. | [Layout guard](results/bore-switches.md) protected 115 known and 384 independent proposals. Continuous fresh indexing and multi-step recovery remain open. |
@@ -2324,6 +2324,32 @@ agreement below 10⁻⁷, derivatives and adjoint errors below
 10⁻⁶ at both 5×10⁻⁶ and 10⁻⁶. Report the two contacts
 separately. Sample STEP curves on both supports including the
 mutual trim. Report CPU costs separately from these gates.
+
+[Round 76](results/drill-crossings.md) meets these regular gates for
+14 original and 24 additional perpendicular orders. The four
+contact orders refuse. Seed 762164 is now regression data.
+
+### Nonperpendicular intersecting drills
+
+Start from the [angle screen](results/drill-crossings.md#angle-boundary).
+Use both orders at 60°, 89.999°, 90.001° and 120°, with the
+same radii and d = 0.24, 1 and 2.26 mm. Preserve all eight
+separated controls and recover the sixteen regular overlapping
+orders. Preserve the perpendicular cases, including conservative
+contact refusals. Repeat the static gates and both mesh settings
+above. The overlap correction is proportional to 1/|sin θ|
+only when the whole parallelogram lies inside the bar.
+Explicitly reject use of this reference outside that range.
+
+Check the azimuth direction as well as the original six
+directions and a mixed edit. Include perturbations on both
+sides of 90°. Require stable phase on both kinds of mutual
+trim, fresh and frozen position and normal checks, adjoints,
+radius slopes and an independent angle slope where defined.
+Report the absolute angle slope error at perpendicularity.
+Separate rejections, topology changes and incorrect results.
+Record timings and retain the separated histories. Freeze
+additional angles, dimensions and a seed before the next draw.
 
 ### Polygon extrusion and cap closure
 

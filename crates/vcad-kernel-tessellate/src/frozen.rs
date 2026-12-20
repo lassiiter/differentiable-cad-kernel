@@ -1080,7 +1080,7 @@ pub struct FrozenPlan {
     /// Its last two planes anchor the bottom and top caps, respectively.
     pub line_prism: bool,
     axial_grid: Option<crate::axial_grid::Grid>,
-    planar_corners: HashMap<u32, PlanarJunction>,
+    vertex_pairs: HashMap<u32, VertexPair>,
     /// Signature of the capture-time B-rep; enforced on every evaluation.
     pub signature: TopologySignature,
     /// Per-node recompute recipes.
@@ -2403,17 +2403,33 @@ fn plate_corners(
         .collect()
 }
 
-// On a split stock edge, two support planes continue through an
-// intermediate vertex. The third plane fixes the actual corner. Never
-// choose between two real corners by their order in the tessellation.
+// The anchor is a mesh node. The split is an adjacent B-rep vertex
+// absorbed during welding. Match only while both incidence and the
+// short edge persist on the rebuilt solid.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct PlanarJunction {
-    corner: u32,
+struct VertexPair {
+    anchor: u32,
     split: u32,
-    planes: [usize; 3],
+    support: PairSupport,
 }
 
-fn planar_junctions(brep: &BRepSolid, ci: &CanonicalIndex) -> HashMap<(u32, u32), PlanarJunction> {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PairSupport {
+    Planes([usize; 3]),
+    Circular {
+        cap: usize,
+        wall: usize,
+        cylinder: usize,
+    },
+    // This cap node survives separately. Its neighbor was absorbed by
+    // a three-plane corner, never by the cap node itself.
+    CapNeighbor {
+        cap: usize,
+        wall: usize,
+    },
+}
+
+fn short_edges(brep: &BRepSolid, ci: &CanonicalIndex) -> HashMap<(u32, u32), VertexPair> {
     let topo = &brep.topology;
     let mut supports = vec![Vec::new(); ci.vertices.len()];
     let mut edges = Vec::new();
@@ -2443,12 +2459,73 @@ fn planar_junctions(brep: &BRepSolid, ci: &CanonicalIndex) -> HashMap<(u32, u32)
         s.dedup();
     }
     let plane = |i: usize| brep.geometry.surfaces[i].as_any().downcast_ref::<Plane>();
+    let normal = |p: &Plane| *p.normal_dir.as_ref();
+    let on = |p: &Plane, x: Point3| (x - p.origin).dot(normal(p)).abs() < 1e-8;
     let mut result = HashMap::new();
     for (corner, split) in edges {
         let s = &supports[corner as usize];
-        let &[a, b] = supports[split as usize].as_slice() else {
+        let t = &supports[split as usize];
+        let x = topo.vertices[ci.vertices[corner as usize]].point;
+        let y = topo.vertices[ci.vertices[split as usize]].point;
+        if let &[cap] = t.as_slice() {
+            // A partition inside a planar cap can end very close to a
+            // trimmed rim. Only one end of this edge has wall support.
+            let Some(p) = plane(cap) else { continue };
+            if !s.contains(&cap) || !on(p, x) || !on(p, y) {
+                continue;
+            }
+            let Some((wall, q)) = s
+                .iter()
+                .copied()
+                .filter(|&i| i != cap)
+                .find_map(|i| plane(i).map(|q| (i, q)))
+            else {
+                continue;
+            };
+            let tangent = normal(p).cross(normal(q));
+            if !on(q, x) || on(q, y) || tangent.norm() <= 1e-6 {
+                continue;
+            }
+            if s.len() == 2 {
+                let pair = VertexPair {
+                    anchor: split,
+                    split: corner,
+                    support: PairSupport::CapNeighbor { cap, wall },
+                };
+                result.insert((split, corner), pair);
+            } else if s.len() == 3 {
+                let Some(&cylinder) = s.iter().find(|&&i| i != cap && i != wall) else {
+                    continue;
+                };
+                let Some(c) = brep.geometry.surfaces[cylinder]
+                    .as_any()
+                    .downcast_ref::<CylinderSurface>()
+                else {
+                    continue;
+                };
+                let axis = *c.axis.as_ref();
+                let d = x - c.center;
+                let radial = d - axis * d.dot(axis);
+                if (radial.norm() - c.radius).abs() < 1e-8
+                    && tangent.dot(radial).abs() > 1e-6 * radial.norm()
+                {
+                    let pair = VertexPair {
+                        anchor: corner,
+                        split,
+                        support: PairSupport::Circular {
+                            cap,
+                            wall,
+                            cylinder,
+                        },
+                    };
+                    result.insert((corner, split), pair);
+                    result.insert((split, corner), pair);
+                }
+            }
             continue;
-        };
+        }
+        // A third independent plane fixes the end of a split stock edge.
+        let &[a, b] = t.as_slice() else { continue };
         if s.len() != 3 || !s.contains(&a) || !s.contains(&b) {
             continue;
         }
@@ -2458,10 +2535,6 @@ fn planar_junctions(brep: &BRepSolid, ci: &CanonicalIndex) -> HashMap<(u32, u32)
         let (Some(p), Some(q), Some(r)) = (plane(a), plane(b), plane(c)) else {
             continue;
         };
-        let x = topo.vertices[ci.vertices[corner as usize]].point;
-        let y = topo.vertices[ci.vertices[split as usize]].point;
-        let normal = |p: &Plane| *p.normal_dir.as_ref();
-        let on = |p: &Plane, x: Point3| (x - p.origin).dot(normal(p)).abs() < 1e-8;
         if normal(p).cross(normal(q)).dot(normal(r)).abs() > 1e-6
             && on(p, x)
             && on(q, x)
@@ -2470,16 +2543,61 @@ fn planar_junctions(brep: &BRepSolid, ci: &CanonicalIndex) -> HashMap<(u32, u32)
             && on(q, y)
             && !on(r, y)
         {
-            let pair = PlanarJunction {
-                corner,
+            let pair = VertexPair {
+                anchor: corner,
                 split,
-                planes: [a, b, c],
+                support: PairSupport::Planes([a, b, c]),
             };
             result.insert((corner, split), pair);
             result.insert((split, corner), pair);
         }
     }
     result
+}
+
+// A split absorbed by a three-plane corner can also be close to a
+// separate node on the cap. Ignore that split only when the corner
+// survives and the split itself has no mesh node. Replay checks both
+// short edges and still rejects competing surviving vertices.
+fn register_cap_neighbors(
+    nodes: &[NodeRecipe],
+    edges: &HashMap<(u32, u32), VertexPair>,
+    pairs: &mut HashMap<u32, VertexPair>,
+) {
+    if !edges
+        .values()
+        .any(|p| matches!(p.support, PairSupport::CapNeighbor { .. }))
+    {
+        return;
+    }
+    let present: std::collections::HashSet<_> = nodes
+        .iter()
+        .filter_map(|n| match n {
+            NodeRecipe::TopoVertex { vertex } => Some(*vertex),
+            _ => None,
+        })
+        .collect();
+    let absorbed: std::collections::HashSet<_> = pairs
+        .values()
+        .filter(|p| matches!(p.support, PairSupport::Planes(_)) && present.contains(&p.anchor))
+        .map(|p| p.split)
+        .collect();
+    let mut candidates = HashMap::new();
+    for &pair in edges.values() {
+        if matches!(pair.support, PairSupport::CapNeighbor { .. })
+            && present.contains(&pair.anchor)
+            && !present.contains(&pair.split)
+            && absorbed.contains(&pair.split)
+        {
+            candidates
+                .entry(pair.anchor)
+                .and_modify(|v| *v = None)
+                .or_insert(Some(pair));
+        }
+    }
+    for pair in candidates.into_values().flatten() {
+        pairs.entry(pair.anchor).or_insert(pair);
+    }
 }
 
 fn capture_plan_inner(
@@ -2534,7 +2652,7 @@ fn capture_plan_inner(
         return Ok(FrozenPlan {
             line_prism: false,
             axial_grid: Some(grid),
-            planar_corners: HashMap::new(),
+            vertex_pairs: HashMap::new(),
             bore_stations: Vec::new(),
             drill_stations: None,
             drill_dividers: Vec::new(),
@@ -2572,7 +2690,7 @@ fn capture_plan_inner(
     // faces' paths) still merge — a straddle-split node would silently
     // dodge the recipe-priority promotion below.
     let mut junctions = None;
-    let mut planar_corners = HashMap::new();
+    let mut vertex_pairs = HashMap::new();
     let mut dedup: HashMap<[i64; 3], Vec<u32>> = HashMap::new();
     let cell = |p: &Point3| -> [i64; 3] {
         [
@@ -2887,10 +3005,13 @@ fn capture_plan_inner(
                         (NodeRecipe::TopoVertex { vertex: a }, NodeRecipe::TopoVertex { vertex: b })
                             if a != b =>
                         {
-                            let pairs = junctions.get_or_insert_with(|| planar_junctions(brep, &ci));
+                            let pairs = junctions.get_or_insert_with(|| short_edges(brep, &ci));
                             pairs.get(&(a, b)).and_then(|&pair| {
-                                planar_corners.insert(pair.corner, pair);
-                                (pair.corner == b).then_some((recipe, position, kind))
+                                if matches!(pair.support, PairSupport::CapNeighbor { .. }) {
+                                    return None;
+                                }
+                                vertex_pairs.insert(pair.anchor, pair);
+                                (pair.anchor == b).then_some((recipe, position, kind))
                             })
                         }
                         (NodeRecipe::TopoVertex { .. }, _) => None,
@@ -3157,10 +3278,13 @@ fn capture_plan_inner(
         });
     }
     rim_samples.extend(capture_rim_samples(brep, &ci, params, &nodes, &base_positions));
+    if let Some(edges) = junctions {
+        register_cap_neighbors(&nodes, &edges, &mut vertex_pairs);
+    }
     let mut plan = FrozenPlan {
         line_prism: false,
         axial_grid: None,
-        planar_corners,
+        vertex_pairs,
         bore_stations: stations.unwrap_or_default(),
         drill_dividers: drill_dividers(brep, &ci),
         drill_stations: if topo.transverse_drill.is_some() {
@@ -3416,7 +3540,7 @@ fn evaluate_plan_impl(
     // grid quantum), so the resolved vertex and the ambiguity decision are
     // bit-identical to the linear scan. `evaluate_plan_naive` takes the
     // linear branch to serve as that reference.
-    let junctions = (!plan.planar_corners.is_empty()).then(|| planar_junctions(brep, &ci));
+    let junctions = (!plan.vertex_pairs.is_empty()).then(|| short_edges(brep, &ci));
     let vgrid = use_grid.then(|| {
         let mut g = PointGrid::new(MATCH_TOL);
         for &vid in &ci.vertices {
@@ -3521,7 +3645,7 @@ fn evaluate_plan_impl(
                 recipe.vertex_sample(brep, &ci)?.1
             }
             NodeRecipe::TopoVertex { vertex } => {
-                let corner = plan.planar_corners.get(&vertex);
+                let corner = plan.vertex_pairs.get(&vertex);
                 let (best, second_d2) = resolve_vertex(&anchor, corner.map(|pair| pair.split));
                 let (q, d2) = match best {
                     Some(hit) => hit,
@@ -3543,9 +3667,8 @@ fn evaluate_plan_impl(
                 // Ambiguous match: a second distinct vertex also inside the
                 // tolerance (a near-tangency pair) could bind differently at
                 // θ+h vs θ−h and silently corrupt the FD oracle. Refuse.
-                // A captured three-plane corner may have absorbed the
-                // adjacent subdivision. Require the same edge and planes
-                // on rebuild, with the corner still uniquely nearest.
+                // Require the same short edge and supporting surfaces
+                // on rebuild, with the captured vertex uniquely nearest.
                 if let Some(pair) = corner {
                     let same = junctions.as_ref().and_then(|m| m.get(&(vertex, pair.split)));
                     if same != Some(pair)
@@ -3854,6 +3977,43 @@ impl FrozenMesh {
 mod tests {
     use super::*;
     use vcad_kernel_primitives::{make_cube, make_cylinder};
+
+    #[test]
+    fn cap_neighbors_require_one_absorbed_split_and_a_surviving_corner() {
+        let corner = VertexPair {
+            anchor: 0,
+            split: 1,
+            support: PairSupport::Planes([0, 1, 2]),
+        };
+        let cap = VertexPair {
+            anchor: 2,
+            split: 1,
+            support: PairSupport::CapNeighbor { cap: 0, wall: 1 },
+        };
+        let edges = HashMap::from([((2, 1), cap)]);
+        let nodes = [0, 2, 1].map(|vertex| NodeRecipe::TopoVertex { vertex });
+        for (recipes, expected) in [
+            (&nodes[..2], true),
+            (&nodes[..], false),
+            (&nodes[1..2], false),
+            (&nodes[..1], false),
+        ] {
+            let mut pairs = HashMap::from([(0, corner)]);
+            register_cap_neighbors(recipes, &edges, &mut pairs);
+            assert_eq!(pairs.get(&2), expected.then_some(&cap));
+        }
+
+        let mut pairs = HashMap::from([(0, corner), (3, VertexPair {
+            anchor: 3,
+            split: 4,
+            ..corner
+        })]);
+        let mut ambiguous = edges;
+        ambiguous.insert((2, 4), VertexPair { split: 4, ..cap });
+        let nodes = [0, 2, 3].map(|vertex| NodeRecipe::TopoVertex { vertex });
+        register_cap_neighbors(&nodes, &ambiguous, &mut pairs);
+        assert!(!pairs.contains_key(&2));
+    }
 
     #[test]
     fn full_torus_has_no_pinned_seam_sample() {

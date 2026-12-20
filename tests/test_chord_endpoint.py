@@ -176,3 +176,34 @@ def test_inconsistent_wall_corner_stays_unsupported():
     h = p.capture(t, circle_segments=48)
     with pytest.raises(dc.DiffError, match="implicit vertex system inconsistent"):
         h.forward_velocities_bytes(0)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("scale,shift,gap", [
+    (.6, -.4557721150877371, -.1645811808127058),
+    (.6, -.4557721150877371, -.16462311434110308),
+    (.6, -.4557721150877371, -.16466504786950034),
+    (1.4, -.6497511023953371, -.3840730754637236),
+])
+def test_short_cap_edge_keeps_the_trim_and_replays(scale, shift, gap, reverse):
+    from test_rim_clearance import vectors
+
+    p = cut(gap, reverse, scale=scale, shift=shift, angle=-33.)
+    t = p.initial_theta(dtype=torch.float64)
+    v, _, n, _, _, meta = p.forward_with_normals(
+        t, circle_segments=48, mesh_dtype=t.dtype, retain_handle=True)
+    h = meta.handle
+    r, x = t.detach().tolist()
+    c, s = math.cos(math.radians(33.)), math.sin(math.radians(33.))
+    tip = t.new_tensor([[x-r*c, 5.*scale+shift+r*s, z] for z in (0., 10.*scale)])
+    distance, idx = torch.cdist(tip, v.detach(), compute_mode="donot_use_mm_for_euclid_dist").min(1)
+    assert distance.max() < 1e-8
+    for fn, expected in ((h.evaluate_frozen_f64_bytes, v), (h.evaluate_frozen_normals_f64_bytes, n)):
+        torch.testing.assert_close(vectors(fn(t.tolist())), expected, atol=1e-8, rtol=0.)
+    for j, direction in enumerate(([-c, s, 0.], [1., 0., 0.])):
+        rate = vectors(h.forward_velocities_bytes(j))
+        torch.testing.assert_close(rate[idx], t.new_tensor(direction).expand(2, 3), atol=1e-7, rtol=0.)
+        du = torch.zeros_like(t)
+        du[j] = step = scale*5e-7
+        lo, hi = [vectors(h.evaluate_frozen_f64_bytes(q.tolist())) for q in (t-du, t+du)]
+        torch.testing.assert_close((hi-lo)/(2*step), rate, atol=1e-6, rtol=0.)

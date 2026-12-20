@@ -170,7 +170,47 @@ def check_time(folder):
               "p95", sorted(vals)[math.ceil(.95*len(vals))-1], "worst", max(vals))
 
 
+def poses(root):
+    for cut in (False, True):
+        previous = set()
+        for name in ("before", "final"):
+            hits, errors, angular, changes = set(), [], [], 0
+            for i, (s, r) in enumerate(zip(slots.cases(), read(root/name, "pose")["rows"], strict=True)):
+                require(r["spec"] == dict(s, shift=0.) and "error" not in r, i)
+                if s["cut"] != cut:
+                    continue
+                require(slots.valid(r["mesh"]) and r["seeding"]["local_probe_steps"] == 2, s)
+                ends = [0., 10.] if cut else [-1., 11.]
+                for corner, item in zip(product((-1, 1), (-1, 1), ends), r["corners"], strict=True):
+                    require(tuple(item["corner"]) == corner and item["distance"] < 1e-8, s)
+                    errors.extend(math.dist(u, v) for u, v in zip(item["actual"], item["expected"], strict=True))
+                require(abs(r["rates"][3]) < 1e-7, s)
+                if abs(r["rates"][2]) >= 1e-7:
+                    a, b = r["angular_volume"]
+                    require(a["layout"] and b["layout"], s)
+                    angular.append((i, r["rates"][2], (a["fresh"]-b["fresh"])/2e-5,
+                                    (a["frozen"]-b["frozen"])/2e-5))
+                probes = product(("radius", "span", "angle", "shift", "mixed"), (1e-5, 5e-6))
+                for (coord, step), q in zip(probes, r["probes"], strict=True):
+                    require((q["name"], q["step"]) == (coord, step) and
+                            [e["sign"] for e in q["ends"]] == [1, -1], s)
+                    changes += sum(not e["layout"] for e in q["ends"])
+                    good = all(e["fresh"] and e["signature"] and e["layout"] and e["replay"]
+                               and max(e["position"], e["normal"]) < 1e-7 for e in q["ends"])
+                    require(q["ok"] == (good and max(q["errors"].values()) < 1e-6), s)
+                    if q["ok"]:
+                        hits.add((i, coord, step))
+            require(previous <= hits and max(errors) < 1e-6 and len(errors) == 256, name)
+            previous = hits
+            require([r[0] for r in angular] == ([10, 14] if cut else []), angular)
+            require((len(hits), changes) == (((48 if name == "before" else 56), 32) if cut else (19, 100)), hits)
+            print(name, "cut" if cut else "tool", len(hits), "passes, changes", changes,
+                  "max corner error", max(errors), "angular volume failures", angular)
+
+
+
 def check(root, with_time):
+    poses(root)
     # (wrong velocities, explicit refusals). These are recorded outcomes
     # of four revisions. Keep failures visible in the historical archive.
     trials = {

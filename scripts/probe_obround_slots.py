@@ -26,9 +26,11 @@ def target(s, q):
             [k*(math.tau*r+2.*length), k*2.*r])
 
 
-def plan(s):
+def plan(s, *, pose=False):
     m = dc.Model()
     r, length = [m.param(k, v) for k, v in zip(("radius", "span"), s["q"], strict=True)]
+    angle = m.param("angle", s["angle"]) if pose else s["angle"]
+    x = 10.+m.param("shift", s["shift"]) if pose else 10.
     a = length/2.
     path = m.sketch().move_to(-a, -r).line_to(a, -r)
     if s["split"]:
@@ -37,7 +39,7 @@ def plan(s):
     if s["split"]:
         path.arc_to(-a-r, 0., center=(-a, 0.))
     path.arc_to(-a, -r, center=(-a, 0.))
-    tool = path.extrude(12.).rotate(0., 0., s["angle"]).translate(10., 7.5, -1.)
+    tool = path.extrude(12.).rotate(0., 0., angle).translate(x, 7.5, -1.)
     return m.compile(m.cube(20., 15., 10.)-tool if s["cut"] else tool)
 
 

@@ -1,4 +1,4 @@
-# Kernel development targets v1.110
+# Kernel development targets v1.111
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -3557,6 +3557,25 @@ existing thresholds. Keep the 266 normal pullbacks, 70
 contact safeguards, all verified solid Jacobians, STEP checks
 and paired cost measurements. Track the four station volume
 misses and three earlier motion refusals separately.
+
+#### Small cylindrical fans
+
+On the [114 affected programs](results/cap-replay.md#moving-the-center-of-a-triangle-fan)
+require the center to follow the projected boundary mean
+when the fan covers a cylindrical strip with a regular rim.
+Test positions and split normals against the f64 construction
+within 10⁻⁸, native velocities and weighted pullbacks within
+10⁻⁷, frozen and fresh central differences within 10⁻⁶
+at steps k times 10⁻⁶, 5 × 10⁻⁷ and 2.5 × 10⁻⁷ mm, with
+k the scale factor. Check second derivatives on smooth
+examples. Report changing layouts separately. Add neighboring
+angles near the fan threshold, both windings, varied scale,
+pose and trims. Reject unsupported motion explicitly.
+Preserve the 67 passing whole meshes, all 544 unedited
+captures, 449 complete endpoint comparisons, 362 planar
+normal pullbacks, prior exact contacts, STEP and cost checks.
+Require all 192 whole meshes and all 488 smooth endpoints
+to pass before declaring these groups complete.
 
 ### Polygon extrusion and cap closure
 

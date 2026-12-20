@@ -3,37 +3,42 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.110 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.111 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 110](weld-corners.md), code `a0ba7a8d1`. See the
-[manifest](weld-corners/manifest.json) and [commands](weld-corners.md#reproduction).
-Preserving three-plane corners during boundary repair restored
-40 native derivatives and fixed 16 STEP volume misses on
-each path. 375/392 smooth cuts have correct motion and
-349 pass all checks. 70 exact contacts still reject a mesh
-derivative. Rust passed 1,209 with four ignored. Python
-passed 744 with 18 skipped. The optional build passed 24
-joined tests and OCCT passed the separate void check.
+[Round 111](cap-replay.md), code `5334454ba`. See the
+[manifest](cap-replay/manifest.json) and [commands](cap-replay.md#reproduction).
+Unedited positions and split normals now replay on all
+544 captured cuts. 449/488 smooth inputs pass the endpoint
+checks. The wider whole-mesh probe passes 67/192 on both
+builds. Rust passed 1,210 with four ignored. The additional
+replay regression passed. Python passed 752 with 18
+skipped. The optional build passed 24 joined
+tests and OCCT passed the separate void check.
 
 ## Next milestone
 
-1. Fix [unedited replay](../kernel-targets.md#unedited-cap-replay)
-   on `more.py` rows 30–35 and 58–59. Start with `self.py`,
-   `neighborsWeld.log.gz` and the [edge trace](weld-corners.md#unedited-replay).
-   Inspect `planar_junctions`, capture deduplication and
-   `resolve_vertex` in `vcad-kernel-tessellate/src/frozen.rs`.
-   The [matcher trace](weld-corners/frozenWeld.log.gz) shows
-   an exact match and a second candidate on a short
-   cap edge. Check both choices of anchor. Preserve
-   ambiguity rejection in the close square, layout switches
-   and lost edges. Run the 448 unedited pairs, 392 smooth
-   inputs, 70 exact contacts, 266 normal checks, 175 full
-   Jacobians and STEP checks. Original rows 6, 24 and 42
+1. Address [small cylindrical fans](../kernel-targets.md#small-cylindrical-fans).
+   Reproduce `more.py` row 30 with `full.py` and `centers.py`
+   from the [center study](cap-replay.md#moving-the-center-of-a-triangle-fan).
+   Start in `vcad-kernel-tessellate/src/lib.rs` at
+   `tessellate_small_arc_fan`. Check the f32 rim mean,
+   `capture_plan_inner` and the fixed angle of a SurfaceUv
+   node. Use the projected f64 boundary mean where justified.
+   Inspect `DiskCenter` and `Ruling` throughout tessellation
+   and differentiation for the handling of dependent nodes.
+   Check the calls to `plan.disk_centers()` in `seam.rs`,
+   `adjoint.rs` and `second_order.rs` in `vcad-kernel-diff`.
+   A cylindrical fan also needs the projection onto its
+   moving cylinder after taking the mean.
+   Verify forward, reverse, normal and second-order paths.
+   Keep all 544 replay checks, 471 native endpoint passes,
+   70 contact safeguards, 175 full Jacobians, STEP checks
+   and ambiguity rejections. Original rows 6, 24 and 42
    still refuse motion. The four [short-span export
    failures](chord-motion.md#short-spans-in-step) persist.
    The [mesh
@@ -71,6 +76,9 @@ joined tests and OCCT passed the separate void check.
    checks.
 
 ## Earlier results
+
+- [Round 110](weld-corners.md) recovered 40 native derivatives
+  and 16 STEP volume checks by preserving planar corners.
 
 - [Round 109](corner-incidence.md) restored 46 derivatives
   by excluding nonincident cylinders at planar corners.

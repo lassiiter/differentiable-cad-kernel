@@ -42,9 +42,11 @@ restores all 46 exact wall contacts across two sweeps.
 together on 46 previously incorrect cases. [Corner
 incidence](corner-incidence.md) recovers another 46 native
 derivatives. [Three-point welds](weld-corners.md) restore
-40 more on an expanded sweep. Eight captures still refuse
-replay at their original parameters and four exports use
-straight spans for short arcs.
+40 more on an expanded sweep. [Cap replay](cap-replay.md)
+now preserves the original mesh in all 544 tested captures.
+Four exports still use straight spans for short arcs. The
+center of a short cylindrical wall can have incorrect
+tangential motion even when the ends move correctly.
 
 ## Results by study
 
@@ -53,6 +55,7 @@ its own revision. Later changes can resolve earlier failures.
 
 ### Plate features and finishes
 
+- [Cap replay](cap-replay.md) restores eight unedited captures. 449/488 smooth cuts pass endpoint checks. Whole-mesh motion agrees on 67/192 in the two newest groups.
 - [Boundary welds](weld-corners.md) recover 40 native derivatives. 349/392 smooth cuts pass full motion checks. Four STEP volume misses and eight unedited replay refusals remain.
 - [Corner incidence](corner-incidence.md) passes full motion checks on 255/296 smooth cuts. All 70 exact contacts retain the continuous volume slopes. Twelve STEP volume misses remain across the two newest studies.
 - [Corner motion](chord-motion.md) passes 173/200 smooth cuts. Fourteen fail construction and 13 refuse velocity. A new 72-cut study finds four STEP volume misses.

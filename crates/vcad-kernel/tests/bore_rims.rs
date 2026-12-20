@@ -414,3 +414,29 @@ fn independent_finishes_survive_splices_until_topology_changes() {
     edited.add_half_edge(v);
     assert_eq!(edited.bore_finishes().count(), 0);
 }
+
+#[test]
+fn stepped_walls_share_the_floor_but_do_not_grant_through_rim_selection() {
+    let blank = Solid::cube(20., 15., 10.);
+    let head = Solid::cylinder(2.75, 4., 0).translate(5., 6., 7.);
+    let stem = Solid::cylinder(1.5, 12., 0).translate(5., 6., -1.);
+    let blind = blank.try_difference(&head).unwrap();
+    assert_eq!(blind.as_brep().unwrap().topology.plate_segments.len(), 1);
+    for body in [
+        blind.try_difference(&stem).unwrap(),
+        blank.try_difference(&stem).unwrap().try_difference(&head).unwrap(),
+    ] {
+        let mut t = body.as_brep().unwrap().topology.clone();
+        assert!(t.rounded_bore.is_none() && t.additional_rounded_bores.is_empty());
+        assert_eq!(t.plate_segments.len(), 2);
+        let ([a, lo, hi], [b, bottom, top]) = (t.plate_segments[0], t.plate_segments[1]);
+        assert_ne!(a, b);
+        assert!(lo == top || hi == bottom);
+        let shoulder = if lo == top { lo } else { hi };
+        let floor = t.faces.values().find(|f| f.surface_index == shoulder).unwrap();
+        assert_eq!(floor.inner_loops.len(), 1);
+        let v = t.vertices.keys().next().unwrap();
+        t.add_half_edge(v);
+        assert!(t.plate_segments.is_empty());
+    }
+}

@@ -11,7 +11,7 @@ use vcad_kernel_topo::{LoopId, Orientation};
 
 const EPS: f64 = 1e-8;
 
-fn rail(b: &BRepSolid, ring: LoopId, plane: &Plane, z: Vec3) -> Option<usize> {
+fn rail(b: &BRepSolid, ring: LoopId, plane: &Plane, z: Vec3, high: bool) -> Option<usize> {
     let t = &b.topology;
     let twin_loop = |h| t.half_edges[t.half_edges[h].twin?].loop_id;
     let other = twin_loop(t.loops[ring].half_edge)?;
@@ -42,7 +42,7 @@ fn rail(b: &BRepSolid, ring: LoopId, plane: &Plane, z: Vec3) -> Option<usize> {
         }
         angle += a;
     }
-    ((angle.abs() - TAU).abs() < EPS).then_some(face.surface_index)
+    ((angle - if high { -TAU } else { TAU }).abs() < EPS).then_some(face.surface_index)
 }
 
 pub(crate) fn certify(stock: &BRepSolid, result: &BRepSolid) -> Option<Vec<[usize; 3]>> {
@@ -159,9 +159,12 @@ pub(crate) fn certify(stock: &BRepSolid, result: &BRepSolid) -> Option<Vec<[usiz
             .into_iter()
             .chain(face.inner_loops.iter().copied())
         {
-            let wall = rail(result, ring, p, z)?;
-            let c = cylinder(wall)?;
             let inner = ring != face.outer_loop;
+            // On an annular floor the outer wall extends toward the
+            // exposed side of the floor, the inner wall away from it.
+            let high = (p.normal_dir.as_ref().dot(z) > 0.) == (!floor || !inner);
+            let wall = rail(result, ring, p, z, high)?;
+            let c = cylinder(wall)?;
             if !inner {
                 outer = Some(c);
             } else if let Some(big) = outer {
@@ -169,9 +172,6 @@ pub(crate) fn certify(stock: &BRepSolid, result: &BRepSolid) -> Option<Vec<[usiz
                     return None;
                 }
             }
-            // On an annular floor the outer wall extends toward the
-            // exposed side of the floor, the inner wall away from it.
-            let high = (p.normal_dir.as_ref().dot(z) > 0.) == (!floor || !inner);
             let slots = ends.entry(wall).or_insert([None; 2]);
             if slots[usize::from(high)]
                 .replace((i, t.loop_len(ring)))
@@ -191,6 +191,19 @@ pub(crate) fn certify(stock: &BRepSolid, result: &BRepSolid) -> Option<Vec<[usiz
         let (high, m) = hi?;
         let (l, h) = (height(plane(low)?), height(plane(high)?));
         if h - l <= EPS || t.loop_len(wall.outer_loop) != n + m + 2 {
+            return None;
+        }
+        // The two uses left after the verified rings must be twins
+        // on the same straight seam joining the two end stations.
+        let seam = t.loop_half_edges(wall.outer_loop).find(|&edge| {
+            t.half_edges[edge]
+                .twin
+                .is_some_and(|twin| t.half_edges[twin].loop_id == Some(wall.outer_loop))
+        })?;
+        let a = t.vertices[t.half_edges[seam].origin].point;
+        let b = t.vertices[t.half_edge_dest(seam)].point;
+        let delta = b - a;
+        if delta.cross(z).norm() > EPS || (delta.dot(z).abs() - (h - l)).abs() > EPS {
             return None;
         }
         let circle = Circle3d::with_normal(c.center, c.radius, z);

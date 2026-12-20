@@ -1430,6 +1430,76 @@ fn extra_probe_points(brep: &BRepSolid, face_id: FaceId, centroid: Point3) -> Ve
     probes
 }
 
+/// A narrow planar strip between two generators can be completely
+/// inside a cutter even when every offset probe straddles its boundary.
+/// Certify the strip using the inward half-spaces and solid cylinders.
+/// Their intersection is convex. All edges here are straight because
+/// the stock is polyhedral and the cylinder axes parallel the face.
+/// A strict interior point distinguishes a secant from a tangency.
+fn inside_cylindrical_cut(brep: &BRepSolid, face_id: FaceId, other: &BRepSolid) -> bool {
+    use vcad_kernel_geom::{CylinderSurface, Plane};
+    use vcad_kernel_topo::Orientation;
+
+    let t = &brep.topology;
+    let face = &t.faces[face_id];
+    if !face.inner_loops.is_empty()
+        || brep
+            .geometry
+            .surfaces
+            .iter()
+            .any(|s| s.surface_type() != SurfaceKind::Plane)
+    {
+        return false;
+    }
+    let points: Vec<_> = t
+        .loop_vertices(face.outer_loop)
+        .into_iter()
+        .map(|v| t.vertices[v].point)
+        .collect();
+    if points.len() < 3 {
+        return false;
+    }
+    let n = face_oriented_normal(brep, face_id);
+    let center = points[0]
+        + points
+            .iter()
+            .map(|&p| p - points[0])
+            .fold(Vec3::zeros(), |a, v| a + v)
+            / points.len() as f64;
+    let tol = 1e-9;
+    let mut on_wall = false;
+    for id in other.topology.solid_faces(other.solid_id) {
+        let f = &other.topology.faces[id];
+        let s = other.geometry.surfaces[f.surface_index].as_any();
+        if let Some(plane) = s.downcast_ref::<Plane>() {
+            let mut outward = *plane.normal_dir.as_ref();
+            if f.orientation == Orientation::Reversed {
+                outward = -outward;
+            }
+            if points
+                .iter()
+                .any(|&p| (p - plane.origin).dot(outward) >= -tol)
+            {
+                return false;
+            }
+        } else if let Some(c) = s.downcast_ref::<CylinderSurface>() {
+            let axis = *c.axis.as_ref();
+            let depth = |p: Point3| c.radius - (p - c.center).cross(axis).norm();
+            if f.orientation != Orientation::Forward
+                || n.dot(axis).abs() > 1e-12
+                || depth(center) <= tol
+                || points.iter().any(|&p| depth(p) < -tol)
+            {
+                return false;
+            }
+            on_wall |= points.iter().all(|&p| depth(p).abs() <= tol);
+        } else {
+            return false;
+        }
+    }
+    on_wall
+}
+
 /// Classify a face of one solid relative to another solid.
 ///
 /// Uses coincidence detection (`OnSame`/`OnOpposite`) for coplanar-coincident
@@ -1550,9 +1620,10 @@ pub fn classify_face_indexed(
         verdicts.iter().filter(|(_, i)| *i).count()
     );
     if verdicts.is_empty() {
-        // Every probe hugs the other solid's boundary: pure tangency
-        // contact with no interior penetration — the face stays on the
-        // result boundary.
+        if is_plane && inside_cylindrical_cut(brep, face_id, other) {
+            return FaceClassification::Inside;
+        }
+        // Preserve the contact decision when penetration is unproven.
         return FaceClassification::Outside;
     }
     // Fast path: unanimous probes need no clearance computation at all.

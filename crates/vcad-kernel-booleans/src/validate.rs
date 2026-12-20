@@ -59,6 +59,64 @@ pub(crate) fn paired_boundary(brep: &vcad_kernel_primitives::BRepSolid) -> bool 
         })
 }
 
+/// A planar cut can leave a cap spanning the mouth of an opening after
+/// the intersected side wall has been removed. Look for a single-use
+/// segment on two independent stock planes. A missing twin alone is
+/// inconclusive: different subdivisions can still cover the same edge.
+/// Only report a gap if no other segment even covers its midpoint.
+pub(crate) fn exposed_stock_edge(
+    stock: &vcad_kernel_primitives::BRepSolid,
+    result: &vcad_kernel_primitives::BRepSolid,
+) -> bool {
+    use vcad_kernel_geom::Plane;
+    let planes: Option<Vec<_>> = stock
+        .geometry
+        .surfaces
+        .iter()
+        .map(|s| s.as_any().downcast_ref::<Plane>())
+        .collect();
+    let Some(planes) = planes else {
+        return false;
+    };
+    let t = &result.topology;
+    let tol = 1e-8;
+    let edges: Vec<_> = t
+        .half_edges
+        .iter()
+        .filter_map(|(h, edge)| {
+            let a = t.vertices[edge.origin].point;
+            let b = t.vertices[t.half_edge_dest_opt(h)?].point;
+            ((b - a).norm() > tol).then_some((h, a, b))
+        })
+        .collect();
+    for &(h, a, b) in &edges {
+        if t.half_edges[h].twin.is_some() {
+            continue;
+        }
+        let mut normals = planes.iter().filter_map(|p| {
+            let n = *p.normal_dir.as_ref();
+            ((a - p.origin).dot(n).abs() < tol && (b - p.origin).dot(n).abs() < tol).then_some(n)
+        });
+        let Some(n) = normals.next() else {
+            continue;
+        };
+        if !normals.any(|m| n.cross(m).norm() > 1e-8) {
+            continue;
+        }
+        let middle = a + (b - a) * 0.5;
+        let direction = (b - a).normalize();
+        if !edges.iter().any(|&(k, x, y)| {
+            k != h
+                && (x - middle).cross(direction).norm() < tol
+                && (y - middle).cross(direction).norm() < tol
+                && (x - middle).dot(y - middle) <= tol * tol
+        }) {
+            return true;
+        }
+    }
+    false
+}
+
 /// Why a boolean result was rejected.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ValidityError {
@@ -71,7 +129,7 @@ pub enum ValidityError {
     /// fallback is itself a regression. Unrepresentable arrangements are
     /// instead declared up front — see `boolean_op`.
     BadVolume,
-    /// A drilled solid has an unpaired or inconsistently oriented edge.
+    /// A cut solid has an unpaired or inconsistently oriented edge.
     OpenBoundary,
 }
 
@@ -79,7 +137,7 @@ impl std::fmt::Display for ValidityError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             ValidityError::OpenBoundary => {
-                write!(f, "drill produced an open boundary at the stock trim")
+                write!(f, "cut produced an open boundary at the stock trim")
             }
             ValidityError::BadVolume => {
                 write!(f, "result solid has negative or non-finite volume")

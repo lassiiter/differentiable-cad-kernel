@@ -291,6 +291,31 @@ impl MeshCotangents {
         contract_map(&self.per_surface, seeding).0
     }
 
+    /// Transpose a linear surface motion map into a local coordinate
+    /// system. First transpose every dependent constraint through that
+    /// same map, independently of the objective. The caller supplies an
+    /// upper bound on each absolute residual over its unit motion ball
+    /// (for example the L1 norm for componentwise bounded inputs).
+    ///
+    /// Use only for analytical pose and radius rules whose entire local
+    /// space should be admissible. This does not validate spline seeds.
+    /// Restricted directions still require [`Self::contract_checked`].
+    pub fn project_checked<T>(
+        &self,
+        project: impl Fn(&BTreeMap<usize, SurfaceCotangent>) -> T,
+        unit_bound: impl Fn(&T) -> f64,
+    ) -> Result<T, DiffError> {
+        for check in &self.consistency_checks {
+            #[cfg(feature = "architecture-trace")]
+            CHECKED_ROWS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            let residual = unit_bound(&project(check));
+            if !(0.0..=CONSISTENCY_TOL).contains(&residual) {
+                return Err(DiffError::InconsistentConstraints { residual });
+            }
+        }
+        Ok(project(&self.per_surface))
+    }
+
     /// Like [`MeshCotangents::contract`], but also verifies that `seeding`
     /// satisfies every dependent constraint row dropped during vertex solves
     /// (matching forward [`crate::solve_vertex_velocity`] consistency checks).

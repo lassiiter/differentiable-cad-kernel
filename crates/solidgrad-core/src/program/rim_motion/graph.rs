@@ -115,11 +115,7 @@ pub struct RimGraph<'a> {
     graph: Traversal,
 }
 
-struct Traversal {
-    nodes: Vec<(usize, Op)>,
-    params: usize,
-    scalars: Linearization,
-}
+type Traversal = crate::program::traversal::Traversal<Op>;
 
 impl RecordedBuild<'_> {
     /// Compile the ancestor subgraph in validated program order. Each
@@ -137,32 +133,13 @@ impl RecordedBuild<'_> {
         mut moments: Option<&mut Moments>,
     ) -> Result<Traversal> {
         self.cut(output)?;
-        let mut reached = vec![false; output + 1];
-        reached[output] = true;
-        for i in (0..=output).rev() {
-            if reached[i] {
-                for &parent in &self.program.parents[i] {
-                    reached[parent] = true;
-                }
-            }
-        }
         let mut indices = vec![0; output + 1];
         let mut scalars = Linearization::shared(self.theta.len());
         let mut nodes = Vec::new();
         let mut supports: Vec<Support> = Vec::new();
         let mut first = 0;
         let zero = Value::constant(0.);
-        for (i, op) in self
-            .program
-            .spec()
-            .nodes
-            .iter()
-            .enumerate()
-            .take(output + 1)
-        {
-            if !reached[i] {
-                continue;
-            }
+        for (i, op) in self.ancestors(output) {
             let mut bind = |e| scalar(&mut scalars, &self.theta, i, e);
             let (record, support) = match op {
                 NodeOp::Cube { sx, sy, sz } => {
@@ -348,9 +325,7 @@ impl Traversal {
         let rate = |v: Value| rates[v.slot];
         let mut states: Vec<State> = Vec::with_capacity(self.nodes.len());
         let mut out = Vec::with_capacity(rules.len());
-        for &(_id, op) in &self.nodes {
-            #[cfg(feature = "architecture-trace")]
-            crate::trace::GRAPH_FORWARD.lock().unwrap().push(_id);
+        for op in self.forward_ops() {
             let state = match op {
                 Op::Stock { height, xy } => State {
                     caps: [0., rate(height)],
@@ -432,9 +407,7 @@ impl Traversal {
         }
         let mut seeds = Vec::new();
         let mut constraints = Vec::new();
-        for (index, &(_id, op)) in self.nodes.iter().enumerate().rev() {
-            #[cfg(feature = "architecture-trace")]
-            crate::trace::GRAPH_REVERSE.lock().unwrap().push(_id);
+        for (index, op) in self.reverse_ops() {
             let mut g = adj[index];
             if !g.finite() {
                 return Err(RimError::NonFinite);

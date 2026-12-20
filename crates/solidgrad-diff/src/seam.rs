@@ -888,6 +888,13 @@ pub(crate) fn vertex_incident_surfaces(
     if brep.topology.trimmed_patch.is_some() || brep.topology.split_arc_opening {
         return incident;
     }
+    // At an intact all-edge box trim the plane, two strips and corner
+    // sphere already share one welded vertex. As the straight span L
+    // shrinks, another strip's infinite cylinder can be only O(L²/r)
+    // away even though its trimmed patch ends a full span away.
+    if brep.topology.rounded_box && incident.len() == 4 && brep.topology.faces.len() == 26 {
+        return incident;
+    }
     // A verified bore has both twins on every cap edge. Its support
     // and the plane are the complete constraint set. The extension of
     // a nearby tangent blend can lie within the residual tolerance

@@ -71,7 +71,10 @@ repeat the final command with `--recorded-mesh` before redirecting to a
 separate file. This mode checks a joint position and moment gradient as
 well as the two mesh passes. It verifies the reverse visit order before
 discarding the trace IDs. Peak bytes include the temporary ID storage.
-Live bytes exclude it.
+Live bytes exclude it. Use `--recorded-fillet` instead to trace the A5
+box fillet with the same position weights. This mode has no continuous
+observation. It checks 120 dependent rows on the full local motion
+space in each reverse pass and requires zero wall searches.
 
 The [driver](gradients/native_trace.py) sends each program and loss weights
 to a separate [process](../crates/solidgrad-core/examples/architecture_trace.rs).

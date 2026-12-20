@@ -1,7 +1,9 @@
 pub(crate) mod bicubic;
+pub mod fillet_motion;
 pub mod history;
 mod linear;
 pub mod rim_motion;
+mod traversal;
 use history::{RecordedBuild, Records};
 
 use std::collections::BTreeSet;

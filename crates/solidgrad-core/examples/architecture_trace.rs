@@ -191,7 +191,7 @@ fn compare_builds(program: Program, theta: [f64; 2]) -> Result<(), CoreError> {
 // Use the A0 payload and the same pre-capture baseline. Check the actual
 // visit sequence before dropping trace-owned storage. Keep that transient
 // allocation in the peak, but exclude it from retained and post-drop bytes.
-fn recorded_phase(base: usize, nodes: usize) -> Phase {
+fn recorded_phase(base: usize, nodes: usize, plate: bool) -> Phase {
     let mut work = trace::take();
     let ids = std::mem::take(&mut work.graph_reverse);
     assert!(ids.iter().copied().eq((0..nodes).rev()));
@@ -199,12 +199,13 @@ fn recorded_phase(base: usize, nodes: usize) -> Phase {
     assert_eq!(
         work,
         trace::Work {
-            rim_transposes: work.rim_transposes,
+            rim_transposes: if plate { work.rim_transposes } else { 0 },
+            checked_rows: if plate { 0 } else { 120 },
             scalar_reverse: work.scalar_reverse,
             ..Default::default()
         }
     );
-    assert!(work.rim_transposes > 0);
+    assert_eq!(work.rim_transposes > 0, plate);
     let live = LIVE.load(Relaxed);
     Phase {
         work,
@@ -235,30 +236,39 @@ fn recorded_mesh(program: &Program, input: &Input) -> Result<(), Box<dyn std::er
         let base = LIVE.load(Relaxed);
         PEAK.store(base, Relaxed);
         let build = program.build_with_history(&input.theta)?;
-        let graph = build.mesh_graph(program.spec().output, &params)?;
-        let capture = Phase::finish(base);
-        assert_eq!(
-            capture.work,
-            trace::Work {
-                full_builds: 1,
-                built_nodes: nodes,
-                ..Default::default()
-            }
-        );
-        mesh.copy_from_slice(graph.vjp(&weights)?.gradient()?);
-        let first = recorded_phase(base, nodes);
-        assert_eq!(mesh, graph.vjp(&weights)?.gradient()?);
-        let cached = recorded_phase(base, nodes);
-        combined.copy_from_slice(
-            graph
-                .with_moments()?
-                .vjp(&weights, [0.3, 0.02, -0.04, 0.07])?
-                .gradient()?,
-        );
-        let joint = recorded_phase(base, nodes);
+        let expected = trace::Work {
+            full_builds: 1,
+            built_nodes: nodes,
+            ..Default::default()
+        };
+        let (capture, first, cached, joint) = if input.moments {
+            let graph = build.mesh_graph(program.spec().output, &params)?;
+            let capture = Phase::finish(base);
+            assert_eq!(capture.work, expected);
+            mesh.copy_from_slice(graph.vjp(&weights)?.gradient()?);
+            let first = recorded_phase(base, nodes, true);
+            assert_eq!(mesh, graph.vjp(&weights)?.gradient()?);
+            let cached = recorded_phase(base, nodes, true);
+            combined.copy_from_slice(
+                graph
+                    .with_moments()?
+                    .vjp(&weights, [0.3, 0.02, -0.04, 0.07])?
+                    .gradient()?,
+            );
+            let joint = recorded_phase(base, nodes, true);
+            assert_eq!(first.work, joint.work);
+            (capture, first, cached, Some(joint))
+        } else {
+            let graph = build.fillet_graph(program.spec().output, &params)?;
+            let capture = Phase::finish(base);
+            assert_eq!(capture.work, expected);
+            mesh.copy_from_slice(&graph.vjp(&weights)?);
+            let first = recorded_phase(base, nodes, false);
+            assert_eq!(mesh, graph.vjp(&weights)?);
+            let cached = recorded_phase(base, nodes, false);
+            (capture, first, cached, None)
+        };
         assert_eq!(first.work, cached.work);
-        assert_eq!(first.work, joint.work);
-        drop(graph);
         drop(build);
         let after = LIVE.load(Relaxed) as isize - base as isize;
         if pass >= 2 {
@@ -270,7 +280,7 @@ fn recorded_mesh(program: &Program, input: &Input) -> Result<(), Box<dyn std::er
     }
     println!(
         "{}",
-        serde_json::json!({"mesh":mesh,"combined":combined,"samples":samples})
+        serde_json::json!({"mesh":mesh,"combined":input.moments.then_some(combined),"samples":samples})
     );
     Ok(())
 }

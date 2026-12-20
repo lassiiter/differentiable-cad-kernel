@@ -81,7 +81,7 @@ fn count_wall_scans_and_preserve_checks_at_zero_loss() {
     }
     assert_eq!(refused, 8);
     trace::take();
-    let capture = Capture::new(program, theta.to_vec(), 24, 2, None).unwrap();
+    let capture = Capture::new(program.clone(), theta.to_vec(), 24, 2, None).unwrap();
     trace::take();
     let weights = vec![[0.1, 0.4, -0.9]; plan.nodes.len()];
     let (first, _) = capture.backward(&weights, 1e-6).unwrap();
@@ -110,4 +110,92 @@ fn count_wall_scans_and_preserve_checks_at_zero_loss() {
         "reference,{},{},{},{},{refused}",
         fresh.fillet_wall_tests, cached.fillet_wall_tests, fresh.checked_rows, cached.checked_rows
     );
+
+    let graph = build
+        .fillet_graph(
+            1,
+            &TessellationParams {
+                circle_segments: 24,
+                height_segments: 2,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+    assert_eq!(trace::take(), trace::Work::default());
+    graph.jvp(&[1., -1.]).unwrap();
+    assert_eq!(
+        trace::take(),
+        trace::Work {
+            graph_forward: vec![0, 1],
+            ..Default::default()
+        }
+    );
+    for scale in [1., 0.] {
+        let w = vec![Vec3::new(0.1, 0.4, -0.9) * scale; plan.nodes.len()];
+        let grad = graph.vjp(&w).unwrap();
+        for (&a, &b) in grad.iter().zip(&first) {
+            assert!((a - b * scale).abs() < 1e-9);
+        }
+        let work = trace::take();
+        assert_eq!(
+            work,
+            trace::Work {
+                graph_reverse: vec![1, 0],
+                checked_rows: 120,
+                ..Default::default()
+            }
+        );
+        println!(
+            "projected,{scale},{},{},{}",
+            work.fillet_wall_tests,
+            work.checked_rows,
+            work.graph_reverse.len()
+        );
+    }
+    // The same scalar product supplies both a dimension and the
+    // radius. Accumulate both uses before traversing its expression.
+    use solidgrad_core::{Expr, NodeOp};
+    let mut spec = program.spec().clone();
+    let q = Expr::Mul {
+        a: Box::new(Expr::param(0)),
+        b: Box::new(Expr::param(1)),
+    };
+    if let NodeOp::Cube { sx, .. } = &mut spec.nodes[0] {
+        *sx = Expr::Add {
+            a: Box::new(q.clone()),
+            b: Box::new(Expr::constant(8.5)),
+        };
+    }
+    spec.nodes[1] = NodeOp::Fillet {
+        target: 0,
+        radius: q,
+    };
+    let shared = Program::from_spec(spec).unwrap();
+    let b = shared.build_with_history(&[3., 0.5]).unwrap();
+    let g = b
+        .fillet_graph(
+            1,
+            &TessellationParams {
+                circle_segments: 24,
+                height_segments: 2,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+    trace::take();
+    let grad = g
+        .vjp(&vec![Vec3::new(0.1, 0.4, -0.9); plan.nodes.len()])
+        .unwrap();
+    assert_eq!(
+        trace::take(),
+        trace::Work {
+            graph_reverse: vec![1, 0],
+            scalar_reverse: 2,
+            checked_rows: 120,
+            ..Default::default()
+        }
+    );
+    for (&a, b) in grad.iter().zip([0.5, 3.]) {
+        assert!((a - b * (first[0] + first[1])).abs() < 1e-9);
+    }
 }

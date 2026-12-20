@@ -27,7 +27,7 @@ def trace(binary, program, *, moments, faces=False, recorded=False):
     mesh, _ = cap.backward_bytes(w.tobytes())
     if scaled(data["mesh"], mesh) > 1e-10:
         raise AssertionError("mesh pullback changed under instrumentation")
-    if recorded:
+    if recorded and moments:
         load = [0.3, 0.02, -0.04, 0.07]
         expected = mesh + np.asarray(cap.plate_moments_jacobian()) @ load
         if scaled(data["combined"], expected) > 1e-10:
@@ -66,7 +66,10 @@ def verify(name, result):
                     raise AssertionError("prism should exercise one local ±h pair")
             elif any(work[k] for k in ("local_probes", "output_probes", "built_nodes", "full_builds")):
                 raise AssertionError(f"{name} {phase} used a numerical probe or rebuild")
-            if name == "fillet_all":
+            if name == "fillet_all" and "reverse_visits" in sample:
+                if work.get("fillet_wall_tests", 0) or work["checked_rows"] != 120 or work["seed_nodes"]:
+                    raise AssertionError(f"recorded fillet {phase} searched walls or lost constraints")
+            elif name == "fillet_all":
                 expected = 2 * 26 * 6 if phase == "first" else 0
                 if work.get("fillet_wall_tests", 0) != expected or work["checked_rows"] != 240:
                     raise AssertionError(f"fillet {phase} wall tests or dependent checks changed")
@@ -77,6 +80,7 @@ def main():
     parser.add_argument("binary", type=Path)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--recorded-mesh", action="store_true", help="trace the nine A4 plate cases")
+    mode.add_argument("--recorded-fillet", action="store_true", help="trace the A5 box fillet")
     mode.add_argument("--faces", action="store_true", help="trace the single through-cut on stderr")
     args = parser.parse_args()
     if args.faces:
@@ -92,7 +96,10 @@ def main():
         plate = name not in ("fillet_all", "probe_control")
         if args.recorded_mesh and not plate:
             continue
-        result = trace(args.binary, program, moments=plate, recorded=args.recorded_mesh)
+        if args.recorded_fillet and name != "fillet_all":
+            continue
+        result = trace(args.binary, program, moments=plate,
+                       recorded=args.recorded_mesh or args.recorded_fillet)
         verify(name, result)
         results[name] = result
     print(json.dumps(results, allow_nan=False))

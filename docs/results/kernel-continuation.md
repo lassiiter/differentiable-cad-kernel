@@ -3,39 +3,40 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.98 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.99 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 98](arc-seeding.md), native `e4c9689ce` and driver
-`ec29c2aa4`. The [manifest](arc-seeding/manifest.json) and
-[reproduction commands](arc-seeding.md#reproduction) cover both
-builds. All 16 slot programs now use native surface derivatives
-and all 160 edited STEP imports pass. The 41-angle radius sweep,
-42 finer cases and four existing refusals are unchanged.
-Rust passed 1,203 with four ignored, Python 660 with 18 skipped,
-the optional build 24 joined tests and the OCCT void check passed.
+[Round 99](arc-phase.md), native `53c3a0edd` and drivers
+`148c3d56e`. See the [manifest](arc-phase/manifest.json) and
+[reproduction commands](arc-phase.md#reproduction). All 85 slot
+pairs with stable indexing pass, up from 75. Nine shared edge
+tests and 24 tilted cases pass. Six additional half-disk STEP
+imports exceed the volume tolerance on both builds. Rust passed
+1,203 with four ignored, Python 669 with 18 skipped, the optional
+build 24 joined tests and the OCCT void check passed.
 
 ## Next milestone
 
 1. Continue [line and arc extrusions](../kernel-targets.md#native-motion-of-line-and-arc-extrusions).
-   Run `python scripts/probe_slot_pose.py target/pose.json`.
-   Only 75/160 pairs pass, and only one complete four-variable
-   program. [Cases 4 and 14](arc-seeding/phase98.log.gz) lose
-   0.0174533 mm/degree on the common generator between quarter
-   arcs. Resolve the missing spin there before interpolating either rail.
-   Compare standalone cases 0 and 4 and through cuts 10 and 14.
-   Inspect `sketch_rims` in `vcad-kernel-tessellate/src/frozen.rs`,
-   `cylinder_phase` in `vcad-kernel-diff/src/seam.rs` and the
-   spin removal in `dcad-core/src/seed.rs`. Recheck forward,
-   adjoint, frozen and fresh motion separately. Preserve native
-   rates on all 16. Two nominal and 14 of 80 edited meshes have
-   angular volume bias. Standalone cap indexing changes on 77
-   two-variable edits. Keep seed 973417 unopened until the full
-   development gate passes.
+   Prioritize [half-disk cut accuracy](../kernel-targets.md#shared-generators-and-half-disk-cuts).
+   Run `python scripts/probe_arc_phase.py target/half-disk.json`.
+   In `vcad-kernel-booleans/src/repair.rs` the coarse endpoint
+   weld replaces an exact radius of 1.7 mm with 1.69907938 mm.
+   Compare the [welded](arc-phase/walls/log.gz) and
+   [unwelded](arc-phase/walls/no_weld2.log.gz) traces. Inspect
+   `preserve_rim_junctions`. [Both ends](arc-phase/endpoints/log.gz)
+   have paired edges. The cap subdivision joins the same support,
+   the axial edge joins different supports.
+   Keep the exact shared endpoint without
+   merging distinct thin features or discarding cap adjacency.
+   Then address the 75 pairs with changed indexing, including
+   12 frozen errors in cases 9, 12 and 13. Check 13/80 angular
+   volume failures. Preserve 16 native programs and the radius
+   sweeps. Keep seed 973417 unopened until all development gates pass.
 2. The blind rotation result is limited to a single complete
    cylinder with ample cap clearance. Preserve the previous
    invalid inputs, partition boundaries, angular variation and
@@ -65,6 +66,9 @@ the optional build 24 joined tests and the OCCT void check passed.
    checks.
 
 ## Earlier results
+
+- [Round 98](arc-seeding.md) replaced two local probes in each
+  of 16 slot programs. All 160 edited STEP imports pass.
 
 - [Round 97](slot-incidence.md) restored through-slot radial motion
   across 41 angles and 42 finer probes. Four of 40 very close

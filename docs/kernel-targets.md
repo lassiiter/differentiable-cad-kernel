@@ -1,4 +1,4 @@
-# Kernel development targets v1.106
+# Kernel development targets v1.107
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -3485,6 +3485,25 @@ translations and scales. Preserve 169 continuous Jacobians
 and 338 STEP imports in the previous two studies. Keep the
 13 remaining overlap refusals, mesh bias, other Boolean
 targets and reserve policy visible until resolved.
+
+#### Motion near the chord
+
+Keep the [46 exact contacts](results/chord-endpoint.md#coverage),
+including both windings and all signed STEP checks. Preserve
+the 175 continuous Jacobians and 350 associated STEP imports.
+Track both endpoints on both caps to within 10⁻⁸ mm. Use the
+[48 smooth cases](results/chord-endpoint.md#remaining-motion-failures)
+to test both radius and center motion. Require native forward
+and reverse errors below 10⁻⁷, fresh and frozen differences
+below 10⁻⁶ at all three recorded steps, and fresh continuous
+volume differences below 10⁻⁶. Scale errors by the greater
+of one and the absolute reference. Start from the two wrong
+rates at scale 0.5. Recover all nine velocity refusals and
+nine capture refusals. Require all 120 additional cuts to
+pass the geometric and continuous checks and extend the
+motion check to the 80 with nonzero offsets. Report layout
+changes separately. Check one-sided limits at exact contact.
+Preserve prior gap, tangent, mesh slope and cost controls.
 
 ### Polygon extrusion and cap closure
 

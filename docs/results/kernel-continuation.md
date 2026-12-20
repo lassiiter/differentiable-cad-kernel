@@ -3,36 +3,36 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.106 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.107 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 106](partial-gaps.md), code `d8f286384`. See the
-[manifest](partial-gaps/manifest.json) and [commands](partial-gaps.md#reproduction).
-Fixed all nine open meshes in the 84-overlap study and
-rejected the remaining three nonmanifold tangencies.
-71 overlaps now pass. Twelve of 15 unsuccessful new
-placements refuse capture and three return open meshes
-with negative STEP volume. Rust passed 1,206 with four
-ignored, Python 720 with 18 skipped, the optional build
-24 joined tests and the OCCT void check passed.
+[Round 107](chord-endpoint.md), code `2e294a15b`. See the
+[manifest](chord-endpoint/manifest.json) and [commands](chord-endpoint.md#reproduction).
+All 46 exact chord contacts now close with positive volume on
+both STEP paths. The original sweep passes 45/54 mesh checks,
+40/54 continuous volume checks and 28/48 smooth motion checks.
+The prior 169 Jacobians and six new ones pass. Rust passed
+1,206 with four ignored, Python 732 with 18 skipped, the
+optional build 24 joined tests and the OCCT void check passed.
 
 ## Next milestone
 
-1. Address [chord endpoint contact](../kernel-targets.md#chord-endpoint-contact).
-   Reproduce `chord.py` rows 8, 26, 44 from the latest
-   archive and inspect `transitionGap.log.gz`. The lower cap
-   duplicates a region in the forward direction. Inspect
-   `split_planar_face`, `find_line_polygon_crossings` and
-   `select_crossing_span` in `vcad-kernel-booleans/src/split.rs`.
-   Check the chord passing through a rim vertex, the two
-   smallest nonzero offsets and the shifted reverse tools.
-   Preserve explicit rejection of nonmanifold tangencies.
-   All 169 verified Jacobians and 338 STEP reimports must
-   continue to pass. The [mesh
+1. Address [motion near the chord](../kernel-targets.md#motion-near-the-chord).
+   Reproduce rows 12 and 13 of `chord.py` using `edits.py`.
+   With scale 0.5 and offset +0.0005 mm, the top endpoint
+   incorrectly follows the circle instead of the chord.
+   Compare the two caps before and after `repair_boundary_gaps`
+   in `vcad-kernel-booleans/src/repair.rs`. Trace the
+   intersections on the polygonized arc and the matching of
+   the two vertical edges. Disabling welding alone fails all
+   144 placements. Keep all 46 exact contacts and distinguish
+   the nine velocity refusals from the two wrong rates.
+   Preserve 175 continuous Jacobians and 350 STEP checks.
+   The [mesh
    slope](wall-crossings.md#chord-error) target stays open.
    Five of ten intersection STEP volumes miss. Slot motion
    stays at 85/160 with 13 angular volume failures in 80
@@ -67,6 +67,9 @@ ignored, Python 720 with 18 skipped, the optional build
    checks.
 
 ## Earlier results
+
+- [Round 106](partial-gaps.md) restored nine open meshes.
+  71/84 overlaps pass and all six exact tangencies refuse.
 
 - [Round 105](stock-trim.md) restored seven openings for
   98 continuous cuts. A larger sweep passed 62/84 overlaps.

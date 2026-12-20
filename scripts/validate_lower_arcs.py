@@ -140,13 +140,13 @@ def meshes(root):
                 require(complete == 56, key)
 
 
-def moments(root, *, previous=None):
+def moments(root, *, previous=None, expected=182):
     baseline = root/"before" if previous is None else previous
     folder = root/"after"
     refs = read(folder, "precise")["rows"]
     studies = {k: read(folder, k)["rows"] for k in ("integrals", "extended", "endpoint")}
     available = {(k, i) for k, rows in studies.items() for i, r in enumerate(rows) if "jacobian" in r}
-    require(len(available) == len(refs) == 182, len(refs))
+    require(len(available) == len(refs) == expected, len(refs))
     for k, rows in studies.items():
         for i, (old, r) in enumerate(zip(read(baseline, k)["rows"], rows, strict=True)):
             require(old["spec"] == r["spec"], (k, i))

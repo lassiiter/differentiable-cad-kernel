@@ -1,4 +1,4 @@
-# Kernel development targets v1.111
+# Kernel development targets v1.112
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -3576,6 +3576,23 @@ captures, 449 complete endpoint comparisons, 362 planar
 normal pullbacks, prior exact contacts, STEP and cost checks.
 Require all 192 whole meshes and all 488 smooth endpoints
 to pass before declaring these groups complete.
+
+#### Circular trim fidelity
+
+Preserve the [277 passing whole meshes](results/cylinder-fans.md)
+and all 640 unedited captures. Require valid single solids,
+relative volume error below 10⁻⁶ and centroid error below
+10⁻⁵ mm on both STEP paths for all 640. On circular edges
+shared by a cap and a perpendicular cylindrical wall,
+require the correct circle, endpoints and sweep even for
+one to three short edges. Check both ends of the 32 small
+[cutoff parts](results/cylinder-fans.md#short-arcs-in-step)
+and the six [station cases](results/chord-motion.md#short-spans-in-step).
+Include straight segments on purpose, sparse polygons,
+reversed trims and independently generated nearby scales.
+Do not infer curvature from two endpoints or a small
+residual alone. Preserve the prior contacts, full moment
+Jacobians, derivative and cost checks.
 
 ### Polygon extrusion and cap closure
 

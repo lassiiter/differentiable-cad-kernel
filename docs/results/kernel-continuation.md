@@ -3,44 +3,40 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.111 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.112 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 111](cap-replay.md), code `5334454ba`. See the
-[manifest](cap-replay/manifest.json) and [commands](cap-replay.md#reproduction).
-Unedited positions and split normals now replay on all
-544 captured cuts. 449/488 smooth inputs pass the endpoint
-checks. The wider whole-mesh probe passes 67/192 on both
-builds. Rust passed 1,210 with four ignored. The additional
-replay regression passed. Python passed 752 with 18
-skipped. The optional build passed 24 joined
-tests and OCCT passed the separate void check.
+[Round 112](cylinder-fans.md), code `d8ccf09c3`. See the
+[manifest](cylinder-fans/manifest.json) and [commands](cylinder-fans.md#reproduction).
+Moving cylindrical fans raise whole-mesh passes from 119
+to 277 out of 288. The 11 remaining cases change layout.
+All 640 unedited captures replay. The 488 smooth endpoint
+cases retain 449 passes. Rust passed 1,213 with four ignored,
+plus the separate acceleration and OCCT void regressions.
+Python passed 756 with 18 skipped. The optional build
+passed 24 joined tests.
 
 ## Next milestone
 
-1. Address [small cylindrical fans](../kernel-targets.md#small-cylindrical-fans).
-   Reproduce `more.py` row 30 with `full.py` and `centers.py`
-   from the [center study](cap-replay.md#moving-the-center-of-a-triangle-fan).
-   Start in `vcad-kernel-tessellate/src/lib.rs` at
-   `tessellate_small_arc_fan`. Check the f32 rim mean,
-   `capture_plan_inner` and the fixed angle of a SurfaceUv
-   node. Use the projected f64 boundary mean where justified.
-   Inspect `DiskCenter` and `Ruling` throughout tessellation
-   and differentiation for the handling of dependent nodes.
-   Check the calls to `plan.disk_centers()` in `seam.rs`,
-   `adjoint.rs` and `second_order.rs` in `vcad-kernel-diff`.
-   A cylindrical fan also needs the projection onto its
-   moving cylinder after taking the mean.
-   Verify forward, reverse, normal and second-order paths.
-   Keep all 544 replay checks, 471 native endpoint passes,
-   70 contact safeguards, 175 full Jacobians, STEP checks
-   and ambiguity rejections. Original rows 6, 24 and 42
-   still refuse motion. The four [short-span export
-   failures](chord-motion.md#short-spans-in-step) persist.
+1. Fix [short straight spans on circular trims](../kernel-targets.md#circular-trim-fidelity).
+   Reproduce [cutoff rows 4–19](cylinder-fans.md#short-arcs-in-step)
+   with `cutoff.py` and `rims112.py`. Check all 32 small
+   cases including 12 below the volume threshold that still
+   have straight edges. Include [station rows 6–11](chord-motion.md#short-spans-in-step).
+   Inspect `vcad-kernel-step/src/reconstruct.rs`, the
+   handling of isolated edges and short shared chains.
+   Look for analytic support on both sides before fitting.
+   Keep polygonal edges straight and verify sweep, winding,
+   cap area, walls and independent STEP reimports.
+   Preserve 640 replay checks, 277 whole meshes, 471 native
+   endpoint passes, 70 contact safeguards, 175 full moment
+   Jacobians and ambiguity rejections. Then investigate the
+   11 whole-mesh layout changes and the remaining endpoint
+   failures. Original rows 6, 24 and 42 still refuse motion.
    The [mesh
    slope](wall-crossings.md#chord-error) target stays open.
    Five of ten intersection STEP volumes miss. Slot motion

@@ -1,4 +1,4 @@
-# Kernel development targets v1.75
+# Kernel development targets v1.76
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -141,6 +141,8 @@ Version 1.74 tests the last cutter seam near a regular sample
 and records limits of motion on longer histories.
 Version 1.75 adds an independent four-drill motion protocol
 and requires safe replay across changing dividers.
+Version 1.76 fixes the additional crossing sample and
+material checks for intersecting through holes.
 
 ## What counts as success
 
@@ -2301,6 +2303,27 @@ bounds and independent material checks from the
 multi-band study. Compare layout and topology changes
 separately. Preserve all separated histories. Record
 cost and freeze an additional sample before any new draw.
+
+Before evaluation freeze the following additional sample.
+Use Python Random(762164) and the same stock, heights,
+directions and through lengths as above. For each overlap
+regime (two rings, one ring), draw six cases in order.
+Draw a uniformly in [1.15, 1.45], b in [0.8, 1.1], then d in
+[0.01, a−b−0.01] or [a−b+0.01, a+b−0.01] respectively.
+Draw both tool spins independently in [5°, 85°]. Test both
+orders at both resolutions, including direct STEP. Draw only
+after the native candidate and drivers are fixed. Apply the
+same gates to every case and retain refusals in the denominator.
+
+Use both implicit wall rates at the mutual stations and
+verify the fixed height fraction on a single loop including
+both turning points. Require a nonempty mutual sample for
+overlaps, all four outer seams and maximum material error
+below 10⁻⁶. Keep fresh and replay position and normal
+agreement below 10⁻⁷, derivatives and adjoint errors below
+10⁻⁶ at both 5×10⁻⁶ and 10⁻⁶. Report the two contacts
+separately. Sample STEP curves on both supports including the
+mutual trim. Report CPU costs separately from these gates.
 
 ### Polygon extrusion and cap closure
 

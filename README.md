@@ -72,6 +72,9 @@ accounts for the disk or annulus at its floor.
 A [circular segment cut](docs/results/trimmed-moments.md#example)
 can also pass through the side of a rectangular block. Use
 `plate_moments` for volume and centroid gradients near the edge.
+For the [intersection of the tool and block](docs/results/clip-moments.md#example),
+the same method measures the retained segment. Its volume can
+have a derivative at contact even when vertex motion is ambiguous.
 The signed volume of the triangles can give the wrong gradient sign.
 
 For through bores, you can [finish two openings](docs/results/paired-finishes.md#example)

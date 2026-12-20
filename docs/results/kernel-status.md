@@ -79,8 +79,9 @@ edge](chord-intersections.md) now passes on the transverse cases.
 [Exact endpoint contacts](arc-contact.md) close on all 168 placements.
 Mesh derivatives at the event are ambiguous. [Fine edits](clip-clearance.md)
 now pass on 1,120 meshes. Checked STEP refuses 96 transfers
-below the reader's resolution. Continuous moment derivatives
-for intersections remain open.
+below the reader's resolution. [Continuous moments](clip-moments.md)
+now support circular segment intersections at and near isolated
+contact. Slots with two distinct arc centers still lack this path.
 
 ## Results by study
 
@@ -88,6 +89,8 @@ These entries run from newest to oldest. Each result describes
 its own revision. Later changes can resolve earlier failures.
 
 ### Plate features and finishes
+
+- [Continuous intersection moments](clip-moments.md) pass 1,288 radius and position Jacobians plus 96 tilted eight-parameter programs. All 144 noiseless fits starting at contact recover both dimensions and reimport as valid STEP solids. The mesh still rejects ambiguous vertex motion.
 
 - [Fine edits near contact](clip-clearance.md) close all 26 open meshes and recover 176 flattened arcs on the larger grid. All 560 bounded endpoint probes pass after 48 sampling retries. At the original scale 1,024 of 1,120 direct and retained pairs transfer.
 

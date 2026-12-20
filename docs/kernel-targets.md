@@ -1,4 +1,4 @@
-# Kernel development targets v1.134
+# Kernel development targets v1.135
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -3468,7 +3468,13 @@ successful STEP transfer.
 
 ##### Continuous intersection moments
 
-Start from the [1,288 unsupported inputs](results/clip-clearance.md#continuous-moments).
+[Round 135](results/clip-moments.md) resolves all [1,288 previous
+refusals](results/clip-clearance.md#continuous-moments). Preserve
+the 96 posed 4 × 8 Jacobians and 144 noiseless fits starting at
+contact. Keep the 10⁻⁸ mm parameter error target and both STEP
+paths with one valid reimport, relative volume within 10⁻⁸ and
+centroid error within 10⁻⁸ mm. Keep finite secant discrepancies
+separate from derivatives at the limit.
 For the 1,120 smooth edits require analytical volume and first
 moments and a full 4 × 2 Jacobian with respect to radius and
 horizontal center. Use 10⁻⁸ absolute error scaled by the larger
@@ -3486,6 +3492,29 @@ Do not accept an unsupported region as zero area or a mesh
 volume as the continuous integral. Preserve existing supported
 through cuts, cavities and negative controls. Maintain explicit
 refusal outside verified geometry and provenance.
+
+##### Continuous slot moments
+
+Start with the [112 measured refusals](results/clip-moments/after/slots135.json.gz).
+The 56 independent extrusions and 56 cuts have two straight lines
+and two semicircular ends. Check whole and split arcs, pose and
+translation. Require continuous volume and three first moments
+plus all four rates for radius, span, rotation and horizontal
+shift. Apply the 10⁻⁸ component limit scaled by the larger of
+one and absolute reference. Check fresh and retained values at
+48 and 128 segments, native Jacobians, weighted reverse gradients
+and independent reference solids. Require no local probes or
+fallbacks. Reject incompatible geometry and ambiguous motions.
+
+Test neighboring profiles including nonparallel sides or unequal
+radii so the implementation can serve more than slots. Preserve
+the arc studies above, including refusal for ambiguous vertices.
+Keep STEP validity, shape derivatives and mesh motion separate.
+After locking the method, use seed 136491 for a further 24 inputs
+using the random distributions in [the driver](results/clip-moments/slots135.py.gz)
+with the same four combinations of split and cut per placement.
+This is a development confirmation, separate from the general
+held-out evaluation.
 
 ##### Signed mesh volume
 

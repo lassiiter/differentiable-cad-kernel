@@ -3,44 +3,38 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.134 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.135 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 134](clip-clearance.md) uses `0525e7919` for native
-clearance and transfer checks, `8ac3e0ac8` for short circles,
-`a45e9c054` for the enclosed case and `c257d4858` for validation.
-See the [manifest](clip-clearance/manifest.json) and
-[commands](clip-clearance.md#reproduction). Replay with
-`PYTHONPATH=tests python scripts/validate_clip_clearance.py docs/results/clip-clearance`.
-Preserve all 1,120 meshes, 560 bounded endpoint checks and
-156 large translations. Of 1,120 STEP pairs, 1,024 transfer and
-96 return explicit short-edge errors. Rust passed 1,230 with
-four ignored. Python passed 1,071 with 18 skipped. The optional
-build passed 81. GPU and external parity remain open.
+[Round 135](clip-moments.md) uses `f6940faa1` for the kernel and
+`fbdd94198` for replay. See the [manifest](clip-moments/manifest.json)
+and [commands](clip-moments.md#reproduction). Run
+`PYTHONPATH=tests python scripts/validate_clip_moments.py docs/results/clip-moments`.
+All 1,288 intersection Jacobians, 96 tilted profiles and 144
+noiseless fits pass. Keep mesh velocity refusal at exact contact.
+The 188 earlier Jacobians match. Rust passed 1,230 with four
+ignored. Python passed 1,083 with 18 skipped. The optional run
+passed 93. GPU and external parity remain unverified.
 
 ## Next milestone
 
-1. [Continuous intersection moments](../kernel-targets.md#continuous-intersection-moments).
-   Extract `integrals134.py.gz`, `contact.py.gz`, `sections.py.gz`
-   and the two JSON inputs `verified/contact.json.gz` and
-   `verified/stations134.json.gz` from `docs/results/clip-clearance`
-   into one folder. Run
-   `PYTHONPATH=tests:scripts python path/to/integrals134.py path/to/integrals134.json`.
-   [All 1,288 cases](clip-clearance/verified/integrals134.json.gz)
-   currently reject `plate_moments`. Inspect the
-   [through-cut check](../../crates/dcad-core/src/seed/plate/trimmed.rs)
-   and [assembly](../../crates/vcad-kernel-booleans/src/arc_opening.rs).
-   Start with 1,120 smooth placements. Check volume, all three
-   first moments and their two rates against independent formulas.
-   The 168 exact contacts need one-sided evidence. Preserve
-   refusal for ambiguous mesh motion. Recheck 188 earlier
-   moment Jacobians. Keep the 96 reader failures separate from
-   native motion. The [detached capture](clip-clearance/motion.log.gz)
-   uses numerical probes and can hit a topology change.
+1. [Continuous slot moments](../kernel-targets.md#continuous-slot-moments).
+   Decompress `slots135.py.gz` from [this round](clip-moments/slots135.py.gz)
+   and `sections.py.gz` and `contact.py.gz` from
+   [Round 134](clip-clearance.md) into one folder. Run
+   `PYTHONPATH=tests:scripts python path/to/slots135.py path/to/slots.json`.
+   All [112 cases](clip-moments/after/slots135.json.gz) reject moments
+   despite analytical surface motion. Start with the [slot programs](../../scripts/probe_obround_slots.py),
+   the [current certification](../../crates/dcad-core/src/seed/plate/trimmed.rs)
+   and cap and side provenance. Check both standalone extrusions
+   and through cuts. Generalize the line and circular arc flux
+   checks for multiple centers. Verify the 4 × 4 Jacobian and
+   unequal arc or nonparallel side controls before confirmation.
+   Keep seed 136491 unused until the method is fixed.
 2. The blind rotation result is limited to a single complete
    cylinder with ample cap clearance. Preserve the previous
    invalid inputs, partition boundaries, angular variation and
@@ -70,6 +64,10 @@ build passed 81. GPU and external parity remain open.
    checks.
 
 ## Earlier results
+
+- [Round 134](clip-clearance.md) closes all 1,120 fine edits.
+  Keep 560 bounded endpoint checks, 156 large translations and
+  1,024 passing STEP pairs. The other 96 refuse short edges.
 
 - [Round 133](arc-contact.md) restores all 168 exact contacts and
   validates 336 nearby edits. Preserve the two-sided vertex

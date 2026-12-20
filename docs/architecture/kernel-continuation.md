@@ -42,7 +42,7 @@ apply throughout. Update this table in place with verified evidence.
 | Phase | Status | Evidence needed to advance |
 | --- | --- | --- |
 | A0 | Verified | [Trace and controls](../benchmarks/architecture.md), [migration budgets](../benchmarks/architecture.md#migration-budgets) |
-| A1 | Active | Face ancestry and [rim records](../benchmarks/through-cut-rims.md) verified on supported cuts. Near-alignment failures and shared input links remain open. |
+| A1 | Active | Face ancestry and [rim records](../benchmarks/through-cut-rims.md) verified on supported cuts. Directional seam fallback resolved. Shared input links and events remain open. |
 | A2 | Pending | Shared B-rep types, compatible callers and export |
 | A3 | Pending | Primitive, transform and cut JVP/VJP rules, including invalid motions under cancellation |
 | A4 | Pending | Shared reverse pass on a branching graph, independent mesh and continuous validity |
@@ -73,39 +73,43 @@ through selection and repair to seven output faces. The stock disk and tool
 wall with the same local key remained distinct. Mesh positions, normals,
 indices and face IDs matched ordinary builds exactly.
 
-**A1 rim correspondence.** Revision `56fc9c5c` carries both intersection
-circles, finite tool bounds, tolerances and final grid and seam points.
-The [eight tests](../../crates/solidgrad-booleans/tests/through_cut_history.rs)
-include cutter spin, repeated cuts and flush-end ambiguity. The
-[174-case sweep](../benchmarks/through-cut-rims.md) preserved ordinary mesh
-and checked diagnostics on every case. It verified 48 histories and
-refused 86 analytic results and all 40 triangle fallbacks near contact.
-The graph and gradient paths still use their existing implementations.
+**A1 rim correspondence.** Revision `56fc9c5c` records the circles, tool
+bounds, tolerances and final grid and seam points. The [174-case replay](../benchmarks/through-cut-rims.md)
+at `9fbbdeee` eliminated all 28 seam fallbacks. History is verified on
+108/174 cases. The 36 sub-tolerance seam offsets explicitly refuse
+correspondence. All 36 tool-end results are unchanged, including 12
+triangle fallbacks. The [spin checks](../benchmarks/through-cut-rims.md#spin-and-replay)
+passed 22/27 replay probes with five event refusals. At exact alignment
+the existing spin derivative still requires a motion validity check.
+Differently sampled meshes at opposite spins of magnitude 5.5e-7 rad
+remain open. The gradient path does not yet consume the optional record.
 
-- `cargo test --release --locked --offline --no-fail-fast` passed 1,239
-  with five ignored. Both ignored STEP tests passed separately across seven
-  round trips. Two diagnostics and the flywheel canary remain unrun.
+- `cargo test --release --locked --offline --no-fail-fast` passed 1,242
+  with five ignored. The trace control passed separately. Both ignored STEP
+  tests passed across seven round trips. Two diagnostics and the flywheel
+  canary remain unrun.
 - After `maturin develop --locked --release --uv`, Python loaded
   `python/solidgrad/_solidgrad.abi3.so` with SHA-256
-  `7ae166618b2c4547fdc25b1e8dea5882ae29884fc449cec1f51235476d6a2d42`.
-  `python -m pytest -q -rs tests` passed 1,127 with 18 skips for the optional
-  joined-bore build and CUDA/nvdiffrast. The revolution check passed 30/30
-  solids and 42/42 derivative rows.
-- All three `python -m benchmarks.gradients.architecture` cases passed.
-  With recording disabled, the ten native workloads and prism control
-  reproduced [A0 native output](https://github.com/lassiiter/solidgrad-benchmarks/blob/fab52144593be06eda17018297a2e673419a193f/results/architecture/a0-native-99004d31/native.json)
-  byte for byte. Recorder overhead remains unmeasured.
+  `b444d7064fe520fc399d012fe171a676e5fd98ff555f13f7f9ddb8a723d50607`.
+  `python -m pytest -q -rs tests` passed 1,142 with 18 skips for CUDA,
+  nvdiffrast and the optional joined-bore study. The 16 arc-phase tests
+  passed again after adding normal checks. The revolution comparison
+  passed 30/30 solids and 42/42 derivative rows.
+- `python -m benchmarks.gradients.architecture` passed all three cases.
+  The ten [A0 workloads](../benchmarks/architecture.md#migration-budgets)
+  and prism control preserved mesh and moment outputs and phase work
+  counts. Live and peak requested bytes increased by at most 160 bytes,
+  within budget. All samples released their measured allocations.
 
-**Next action for A1.** Resolve the [directional seam failure](../benchmarks/through-cut-rims.md#where-correspondence-fails)
-before relying on this record. Minimize the opposite spins on the same
-cylinder. Inspect the `SPIKE_U` chain split in
-[band parsing](../../crates/solidgrad-booleans/src/cyl_band.rs), both
-seam endpoints, fine merge and coarse boundary repair. Preserve separate grid and seam witnesses when
-geometrically resolvable. Refuse ambiguous motion at coincidence. Replay
-all 174 rows, including cutter-end cases, against the archived baseline.
-Then link the two differences in the shared-tool graph through explicit
-build identities. Verify the final entities and incompatible motions
-before extracting shared types in A2.
+**Next action for A1.** Exercise the [shared-tool graph](../../benchmarks/gradients/architecture.py)
+through both actual differences. Link a second operation's stock faces
+to the first operation's outputs and track both translated instances
+back to the same tool. Require explicit build and operand identity.
+Check repeated parameter edits, swapped instances, stale captures and
+coincident supports with different motions. Preserve the seam and grid
+witnesses across both operations. Close the A1 record and remapping
+checks before extracting shared types in A2. Keep the tool-end sweep
+and near-seam sampling difference as regression cases for that work.
 
 ## Feature backlog
 

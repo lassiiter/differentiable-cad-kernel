@@ -1,4 +1,4 @@
-//! Continuous section integrals for a box minus a through extrusion.
+//! Continuous section integrals for a box cut by or intersected with a through extrusion.
 //! The section boundary consists of straight segments and circular arcs.
 //! Use the divergence theorem for values and normal boundary flux for
 //! first variations. No triangulation or moving endpoint solve enters
@@ -12,9 +12,15 @@ use vcad_kernel_topo::Orientation;
 const DIST: f64 = 1e-8;
 const ANG: f64 = 1e-10;
 
-/// Restrict the path to a single through cut. Check the uncut operands
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum Trim {
+    Cut,
+    Retained,
+}
+
+/// Restrict the path to a single through operation. Check the uncut operands
 /// while available, also for inference captures which drop those solids.
-pub(crate) fn through(program: &Program, solids: &[Solid]) -> Option<()> {
+pub(crate) fn through(program: &Program, solids: &[Solid], result: &BRepSolid) -> Option<Trim> {
     let spec = program.spec();
     let source = |mut i: usize| loop {
         match &spec.nodes[i] {
@@ -24,8 +30,18 @@ pub(crate) fn through(program: &Program, solids: &[Solid]) -> Option<()> {
             node => break node,
         }
     };
-    let NodeOp::Difference { a, b } = *source(spec.output) else {
-        return None;
+    let (a, b, trim) = match *source(spec.output) {
+        NodeOp::Difference { a, b } => (a, b, Trim::Cut),
+        // Only the shared-rail builder certifies the retained contour,
+        // including a wall crossing and an isolated endpoint contact.
+        NodeOp::Intersection { a, b } if result.topology.split_arc_opening => {
+            if matches!(source(b), NodeOp::Cube { .. }) {
+                (b, a, Trim::Retained)
+            } else {
+                (a, b, Trim::Retained)
+            }
+        }
+        _ => return None,
     };
     let NodeOp::Extrude { profile, holes, .. } = source(b) else {
         return None;
@@ -77,18 +93,22 @@ pub(crate) fn through(program: &Program, solids: &[Solid]) -> Option<()> {
             }
         }
     }
-    // Exclude tangency, where the intersection is not transverse.
+    // The retained contour already certifies separation or isolated
+    // endpoint contact. Even at tangent contact the area swept by
+    // creating a new short wall is O(displacement^1.5), so it adds
+    // no first-order flux. Vertex motion remains undefined there.
     for s in &stock.geometry.surfaces {
         let p = s.as_any().downcast_ref::<Plane>()?;
         let n = *p.normal_dir.as_ref();
         if n.cross(z).norm() > ANG
             && (n.dot(z).abs() > ANG
-                || ((p.origin - cylinder.center).dot(n).abs() - cylinder.radius).abs() < DIST)
+                || (trim == Trim::Cut
+                    && ((p.origin - cylinder.center).dot(n).abs() - cylinder.radius).abs() < DIST))
         {
             return None;
         }
     }
-    (ends == [true, true]).then_some(())
+    (ends == [true, true]).then_some(trim)
 }
 
 pub(crate) fn closed(triangles: &[[u32; 3]]) -> bool {
@@ -117,7 +137,7 @@ impl Flux {
         self.first += (a * (2. * u + v) + b * (u + 2. * v)) * (length / 6.);
     }
 
-    // At radial unit vector e the inward speed is -(k + w·e).
+    // At radial unit vector e the outward speed is sign * (k + w·e).
     // Integrate e and eeᵀ over the increasing angle interval.
     fn arc(&mut self, arc: &Arc, k: f64, w: Vec3) {
         let Arc {
@@ -127,13 +147,14 @@ impl Flux {
             angle,
             r,
             center,
+            sign,
         } = *arc;
         let e = z.cross(a - b);
         let ee_w =
             ((w - z * w.dot(z)) * angle + a * w.dot(z.cross(a)) - b * w.dot(z.cross(b))) * 0.5;
-        let area = -r * (k * angle + w.dot(e));
+        let area = sign * r * (k * angle + w.dot(e));
         self.area += area;
-        self.first += center * area - (e * k + ee_w) * (r * r);
+        self.first += center * area + (e * k + ee_w) * (sign * r * r);
     }
 }
 
@@ -144,6 +165,7 @@ struct Arc {
     angle: f64,
     r: f64,
     center: Vec3,
+    sign: f64,
 }
 
 struct Frame {
@@ -285,7 +307,7 @@ fn sweep(points: &[Vec3], center: Vec3, z: Vec3, r: f64) -> Option<f64> {
     (angle.abs() > ANG && angle.abs() < std::f64::consts::TAU - ANG).then_some(angle)
 }
 
-pub(super) fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>) -> Option<[D; 4]> {
+pub(super) fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>, trim: Trim) -> Option<[D; 4]> {
     let zeros;
     let rates = if let Some(r) = rates {
         r
@@ -299,6 +321,16 @@ pub(super) fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>) -> Option<[D
     let mut rate = Flux::default();
     let mut edges = Vec::new();
     let t = &b.topology;
+    let retained = trim == Trim::Retained;
+    // Retained rails share actual topology vertices. Distinct stations
+    // can be closer than the tolerance for testing surface membership.
+    let joins = |a: Vec3, b: Vec3| {
+        if retained {
+            a == b
+        } else {
+            (a - b).norm() < DIST
+        }
+    };
     let mut chord = false;
     for id in t.solid_faces(b.solid_id) {
         let f = &t.faces[id];
@@ -319,12 +351,17 @@ pub(super) fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>) -> Option<[D
             .collect();
         let [lo, hi] = rails(&frame, points)?;
         let (mut a, mut end) = (lo[0], *lo.last()?);
-        if (a - end).norm() < DIST {
+        if joins(a, end) {
             return None;
         }
         if let Some(p) = plane {
             let mut n = *p.normal_dir.as_ref();
-            if f.orientation == Orientation::Reversed {
+            if retained {
+                if f.orientation != Orientation::Forward {
+                    return None;
+                }
+                chord |= t.arc_clip != Some(id);
+            } else if f.orientation == Orientation::Reversed {
                 n = -n;
                 chord = true;
             }
@@ -345,7 +382,7 @@ pub(super) fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>) -> Option<[D
             rate.line(a, end, speed(a), speed(end));
         } else {
             let c = surface.downcast_ref::<CylinderSurface>()?;
-            if f.orientation != Orientation::Reversed
+            if (f.orientation == Orientation::Forward) != retained
                 || c.axis.as_ref().cross(z).norm() > ANG
                 || (d.omega - frame.spin).cross(z).norm() > ANG
                 || c.radius <= DIST
@@ -357,14 +394,16 @@ pub(super) fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>) -> Option<[D
             if (sweep(&hi, center, z, c.radius)? - angle).abs() > ANG {
                 return None;
             }
-            // Integrate with positive angle. On the opening the oriented
-            // boundary of the material runs in the opposite direction.
-            if angle > 0. {
+            // The primitive integrates increasing angles. Keep the
+            // material boundary CCW on outer arcs and CW around voids.
+            if (angle > 0.) != retained {
                 std::mem::swap(&mut a, &mut end);
             }
+            let (start, stop) = if retained { (a, end) } else { (end, a) };
             let arc = Arc {
-                a: (end - center).normalize(),
-                b: (a - center).normalize(),
+                a: (start - center).normalize(),
+                b: (stop - center).normalize(),
+                sign: if retained { 1. } else { -1. },
                 z,
                 angle: angle.abs(),
                 r: c.radius,
@@ -377,12 +416,12 @@ pub(super) fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>) -> Option<[D
     }
     // One predecessor and one successor at every junction. Reject open,
     // pinched and branching sections, including coincident endpoints.
-    let count = |x: Vec3| edges.iter().filter(|(a, _)| (*a - x).norm() < DIST).count();
+    let count = |x: Vec3| edges.iter().filter(|(a, _)| joins(*a, x)).count();
     if !chord
         || edges.iter().any(|&(a, b)| {
             count(a) != 1
                 || count(b) != 1
-                || edges.iter().filter(|(_, p)| (*p - a).norm() < DIST).count() != 1
+                || edges.iter().filter(|(_, p)| joins(*p, a)).count() != 1
         })
     {
         return None;

@@ -1354,12 +1354,14 @@ class CompiledProgram:
         coexist on a cap. For multiple through bores, each can have one
         rim finish.
 
-        A rectangular block also supports selected perpendicular through
-        cuts by one circular segment (one chord plus coaxial arcs). The
-        tool must extend beyond both caps. The opening may cross the side
-        of the block. Tangencies, open trims and unsupported geometry
-        raise errors. Use float64 near contact.
-        First derivatives require analytic seeding on the current topology.
+        For a rectangular block and one circular segment (one chord
+        plus coaxial arcs), selected perpendicular through cuts and
+        intersections are supported. The tool must extend beyond both
+        caps and may cross a side wall. At an isolated endpoint contact
+        certified by the intersection builder, first moments and volume
+        can be differentiable even when vertex motion is undefined.
+        Open trims and unsupported geometry raise errors. Use float64
+        near contact. First derivatives require analytic surface rates.
         Sampling controls the capture only.
         """
         if theta.ndim != 1 or theta.dtype not in (torch.float32, torch.float64):

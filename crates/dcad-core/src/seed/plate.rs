@@ -15,18 +15,26 @@ fn scalar(x: f64) -> D {
     D::new(x, 0.)
 }
 
-pub(crate) fn moments(b: &BRepSolid, seed: Option<&ParamSeeding>, trimmed: bool) -> Result<[D; 4], CoreError> {
+pub(crate) fn moments(
+    b: &BRepSolid,
+    seed: Option<&ParamSeeding>,
+    trimmed: Option<trimmed::Trim>,
+) -> Result<[D; 4], CoreError> {
     let rates = seed.map(|s| seeding_to_derivs(b, s));
-    let value = if trimmed {
-        trimmed::integrate(b, rates.as_deref())
+    let value = if let Some(trim) = trimmed {
+        trimmed::integrate(b, rates.as_deref(), trim)
     } else {
         integrate(b, rates.as_deref())
     };
     value
         .filter(|v| v[0].real > 0. && v.iter().all(|x| x.real.is_finite() && x.dual.is_finite()))
-        .ok_or_else(|| CoreError::InvalidSpec(
-            "plate_moments requires a certified rectangular or vertically rounded plate with supported independent through bores, complete cylindrical cavities or a supported through arc cut".into(),
-        ))
+        .ok_or_else(|| {
+            let message = match trimmed {
+                Some(trimmed::Trim::Retained) => "plate_moments requires a closed, consistently oriented through arc intersection with compatible surface motion",
+                _ => "plate_moments requires a certified rectangular or vertically rounded plate with supported independent through bores, complete cylindrical cavities or a supported through arc cut",
+            };
+            CoreError::InvalidSpec(message.into())
+        })
 }
 
 fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>) -> Option<[D; 4]> {

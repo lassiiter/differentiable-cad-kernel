@@ -78,7 +78,7 @@ pub struct Capture {
     /// Intermediate DAG solids retained only when gradients may be requested
     /// (`None` for no-grad inference captures, saving RAM).
     base_solids: Option<Vec<Solid>>,
-    trimmed_plate: bool,
+    trimmed_plate: Option<crate::seed::plate::trimmed::Trim>,
     canonical: BRepSolid,
     plan: FrozenPlan,
     positions: Vec<[f64; 3]>,
@@ -177,7 +177,7 @@ impl Capture {
         let triangle_faces = plan.triangle_faces.clone();
         let census = SurfaceCensus::from_brep(&canonical);
 
-        let trimmed_plate = crate::seed::plate::trimmed::through(&program, &base_solids).is_some();
+        let trimmed_plate = crate::seed::plate::trimmed::through(&program, &base_solids, &canonical);
         Ok(Self {
             trimmed_plate,
             program,
@@ -573,10 +573,14 @@ impl Capture {
         ))
     }
 
-    /// Continuous volume and raw first moments on a certified drilled plate.
+    /// Continuous volume and raw first moments on a certified plate or arc section.
     pub fn plate_moments(&self) -> Result<[f64; 4], CoreError> {
-        if self.trimmed_plate && !crate::seed::plate::trimmed::closed(&self.triangles) {
-            return Err(CoreError::InvalidSpec("plate_moments requires a closed arc cut".into()));
+        if self.trimmed_plate.is_some() && !crate::seed::plate::trimmed::closed(&self.triangles) {
+            let message = match self.trimmed_plate {
+                Some(crate::seed::plate::trimmed::Trim::Retained) => "plate_moments requires a closed arc intersection",
+                _ => "plate_moments requires a closed arc cut",
+            };
+            return Err(CoreError::InvalidSpec(message.into()));
         }
         Ok(crate::seed::plate::moments(&self.canonical, None, self.trimmed_plate)?.map(|x| x.real))
     }

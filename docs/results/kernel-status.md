@@ -65,9 +65,9 @@ now preserve both endpoints in all 30 mirrored cuts. [Short retained arcs](retai
 now build too. [STEP transfer](step-transfer.md) preserves six circular
 edges in all 232 single-junction cases. Shared vertices still
 shift beyond tolerance in 36 cases. Opposing short arcs can
-still lose their curve type. In a separate depth sweep, 56 of
-360 translation gradients miss the 1% target. All have the
-correct sign.
+still lose their curve type. [Depth-dependent sampling](depth-slopes.md)
+recovers all 56 translation misses. All 900 tested openings
+meet the 1% slope gate in both directions.
 
 ## Results by study
 
@@ -76,6 +76,7 @@ its own revision. Later changes can resolve earlier failures.
 
 ### Plate features and finishes
 
+- [Deeper openings](depth-slopes.md) pass both mesh slope checks in 480 fixed-split and 420 variable-split cases. Slot indexing still changes on 75 of 160 derivative pairs.
 - [Short cylinder strips](short-strip-slopes.md) recover all 38 shallow translation misses. All 80 additional placements pass. Deeper cuts retain up to 11.92% translation error.
 - [Mesh volume gradients](mesh-slopes.md) meet the 1% target for radius and translation on all 90 original requests. All 146 longer-arc cases in a second study pass. All 38 short-arc cases miss translation.
 - [STEP transfer](step-transfer.md) recovers six circles on all 96 original reimports. All 90 mesh probes close, but only 18 meet the translation slope target.

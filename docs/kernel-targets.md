@@ -1,4 +1,4 @@
-# Kernel development targets v1.125
+# Kernel development targets v1.126
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -3939,6 +3939,29 @@ Jacobians. Verify solid and mesh derivatives independently and
 keep the timing and memory comparison. Continue tracking the
 cost of increased sampling on the 90 original cases.
 Keep the held-out evaluation sealed.
+
+The [depth study](results/depth-slopes.md) now meets this gate.
+Keep all 480 fixed-split and 420 variable-split cases within
+1% for both derivatives, all 96 boundary results and the
+three-step motion comparisons. Use the same STEP and moment
+thresholds, signed edits and timing controls.
+
+#### Rigid motion of obround slots
+
+The [round 126 controls](results/depth-slopes.md#regression-checks-and-priorities)
+reproduce the 85/160 pairs and 13 angular volume misses. First
+resolve the 12 angle and mixed errors on cuts 9, 12 and 13.
+Require maximum error below 10⁻⁶ for each measured derivative,
+both step sizes and both signs. Track each of the 75 indexing
+failures separately. A missing fresh comparison still fails a
+pair. Preserve the 85 passing pairs, eight junctions per program,
+all 160 STEP imports and every previously passing angular
+volume check. Require absolute rotation and shift slopes below
+10⁻⁷ for the final pose gate. Check position, normal and
+adjoint errors, direct and frozen differences, runtime and
+memory. Keep all 16 programs on native seeds and the held-out
+seed closed until the [full gate](#native-motion-of-line-and-arc-extrusions)
+passes.
 
 ### Polygon extrusion and cap closure
 

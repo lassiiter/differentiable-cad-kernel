@@ -1,4 +1,4 @@
-# Kernel development targets v1.103
+# Kernel development targets v1.104
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -3427,6 +3427,28 @@ an explicit refusal on unsupported or singular configurations.
 Retain the previous continuous plate tests. Establish adjacent
 shapes, performance and limitations before claiming wider
 coverage.
+
+#### Stock trim closure
+
+Preserve the [91 supported cuts](results/trimmed-moments.md),
+including all 182 STEP files, the independent solid and
+eight-parameter checks, all three fresh steps, the 220 controls
+and the six negative cases. Extend the same continuous gates
+to all seven [valid but refused openings](results/trimmed-moments.md#coverage).
+Require closed oriented meshes and paired boundary edges,
+one valid solid on both STEP paths, relative volume error
+below 10⁻⁶ and centroid distance below 10⁻⁵ mm. Require both
+radius and center motion on the stock wall, verified on fresh
+rebuilds that stay within each smooth region. Track changes
+in sampling separately. Keep raw differences and both
+extrapolations, including the six misses at the finest step.
+Continue to reject singular or genuinely open results.
+
+Probe adjacent overlap depths, angles, sizes and sketch
+windings. Time both passing and repaired cases. Investigate
+median capture slowdowns over 10% on unchanged cases. Preserve
+the mesh slope, intersection export and slot targets above.
+Keep seed 973417 sealed.
 
 ### Polygon extrusion and cap closure
 

@@ -69,6 +69,11 @@ independent perpendicular holes. For a [blind hole or counterbore](docs/results/
 subtract a cylinder that ends inside the plate. The depth derivative
 accounts for the disk or annulus at its floor.
 
+A [circular segment cut](docs/results/trimmed-moments.md#example)
+can also pass through the side of a rectangular block. Use
+`plate_moments` for volume and centroid gradients near the edge.
+The signed volume of the triangles can give the wrong gradient sign.
+
 For through bores, you can [finish two openings](docs/results/paired-finishes.md#example)
 or [select a single rim in a three-hole pattern](docs/results/pattern-rims.md#example).
 To [finish a whole mounting pattern](docs/results/mounting-rims.md#example),

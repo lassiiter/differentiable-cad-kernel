@@ -31,6 +31,8 @@ pass in the half-disk sweep. [Shallow side cuts](wall-crossings.md)
 now close in both windings on six original cases. Their
 intersection points move correctly, but mesh volume can
 still give the wrong sign for the translation gradient.
+[Continuous volume and first moments](trimmed-moments.md)
+now recover the solid derivatives for the closed cuts.
 
 ## Results by study
 
@@ -39,6 +41,7 @@ its own revision. Later changes can resolve earlier failures.
 
 ### Plate features and finishes
 
+- [Trimmed plate moments](trimmed-moments.md) pass 91 eight-parameter programs and 182 STEP imports. Seven valid solids still fail to build. Six of 112 finest finite differences miss the derivative threshold.
 - [Wall crossings](wall-crossings.md) restore 6 shallow openings and 18 additional variants. A further 7 openings explicitly refuse an open boundary. Mesh volume bias and 5 intersection export errors remain.
 - [Native line and arc derivatives](arc-seeding.md) preserve all measured slot motion. All 160 STEP reimports pass. Fourteen of 80 nominal and edited meshes show angular volume bias.
 - [Wall clearance](wall-clearance.md) restores the remaining 12 refused base probes. Half-disk motion now passes 188/246 pairs. Only 5 of 14 separate contact and crossing cases have valid meshes.

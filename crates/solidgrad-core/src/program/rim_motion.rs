@@ -3,6 +3,9 @@
 //! The plane and cylinder determine two coordinates. The grid or material
 //! meridian determines the third. Both witnesses constrain a welded station.
 
+mod parameters;
+pub use parameters::{ParameterPullback, ParameterRim};
+
 use super::history::{Input, RecordedBuild, ResolvedRim};
 use solidgrad::solidgrad_booleans::history::{HistoryError, Rim, StationKind};
 use solidgrad_brep::BRepSolid;
@@ -29,6 +32,14 @@ pub struct RimMotion {
 
 #[derive(Debug, Error)]
 pub enum RimError {
+    #[error("rim belongs to a different construction")]
+    StaleBuild,
+    #[error("unsupported rim placement or primitive at node {0}")]
+    UnsupportedNode(usize),
+    #[error("unsupported scalar expression at node {0}")]
+    UnsupportedExpression(usize),
+    #[error("expected {expected} parameter rates, got {got}")]
+    DirectionLength { expected: usize, got: usize },
     #[error("unverified through-cut history: {0:?}")]
     History(HistoryError),
     #[error("rim station {0:?} is off its recorded supports")]
@@ -37,6 +48,8 @@ pub enum RimError {
     IllConditioned(VertexId),
     #[error("grid and meridian require different velocities at {0:?}")]
     ConflictingSeam(VertexId),
+    #[error("full parameter gradient uncertified at {0:?}, use a checked direction")]
+    RestrictedGradient(VertexId),
     #[error("expected {expected} station cotangents, got {got}")]
     Length { expected: usize, got: usize },
     #[error("non-finite rim motion or cotangent")]

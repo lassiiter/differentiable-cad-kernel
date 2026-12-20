@@ -1,5 +1,6 @@
 pub(crate) mod bicubic;
 pub mod history;
+mod linear;
 pub mod rim_motion;
 use history::{CutRecords, RecordedBuild};
 
@@ -911,6 +912,7 @@ impl Program {
         let solids = self.build_full(theta, Some(&mut cuts))?;
         Ok(RecordedBuild {
             program: self,
+            theta: theta.into(),
             solids,
             cuts,
         })

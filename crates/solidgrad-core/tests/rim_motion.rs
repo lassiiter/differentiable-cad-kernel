@@ -89,9 +89,14 @@ fn shared_tool_matches_checked_parameter_loop() {
                         ..Default::default()
                     }
                 };
-                let v = rule.jvp(m).unwrap();
+                let bound = build.bind_rim(rule).unwrap();
+                let mut direction = [0.; 2];
+                direction[k] = 1.;
+                let v = bound.jvp(&direction).unwrap();
+                assert_eq!(v, rule.jvp(m).unwrap());
                 let w = weights(v.len(), count);
-                let g = rule.vjp(&w).unwrap().contract_checked(m).unwrap();
+                let g = bound.vjp(&w).unwrap().gradient().unwrap()[k];
+                assert!((g - rule.vjp(&w).unwrap().contract_checked(m).unwrap()).abs() < 1e-10);
                 assert!((dot(&v, &w) - g).abs() < 1e-10);
                 sum += g;
                 for ((p, velocity), weight) in rule.rim().stations.iter().zip(v).zip(w) {
@@ -216,9 +221,14 @@ fn edited_rims_follow_their_own_witnesses() {
                     radius: dir[0],
                     spin: if first { dir[2].to_radians() } else { 0. },
                 };
-                let v = rule.jvp(m).unwrap();
+                let bound = build.bind_rim(rule).unwrap();
+                let v = bound.jvp(&dir).unwrap();
+                assert_eq!(v, rule.jvp(m).unwrap());
                 let w = weights(v.len(), i);
-                let g = rule.vjp(&w).unwrap().contract_checked(m).unwrap();
+                let pullback = bound.vjp(&w).unwrap();
+                let g = pullback.contract_checked(&dir).unwrap();
+                assert!(pullback.gradient().is_ok());
+                assert!((g - rule.vjp(&w).unwrap().contract_checked(m).unwrap()).abs() < 1e-10);
                 assert!((dot(&v, &w) - g).abs() < 1e-10);
                 adjoint = adjoint.max((dot(&v, &w) - g).abs());
                 for (rim, n) in [rule.rim(), &a[i], &b[i]].into_iter().zip(grids) {

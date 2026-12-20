@@ -15,6 +15,9 @@ pub(crate) static MOMENT_COLUMNS: AtomicUsize = AtomicUsize::new(0);
 pub(crate) static RIM_SOLVES: AtomicUsize = AtomicUsize::new(0);
 pub(crate) static RIM_TRANSPOSES: AtomicUsize = AtomicUsize::new(0);
 
+pub(crate) static SCALAR_FORWARD: AtomicUsize = AtomicUsize::new(0);
+pub(crate) static SCALAR_REVERSE: AtomicUsize = AtomicUsize::new(0);
+
 fn zero(n: &usize) -> bool {
     *n == 0
 }
@@ -37,6 +40,10 @@ pub struct Work {
     pub rim_solves: usize,
     #[serde(skip_serializing_if = "zero")]
     pub rim_transposes: usize,
+    #[serde(skip_serializing_if = "zero")]
+    pub scalar_forward: usize,
+    #[serde(skip_serializing_if = "zero")]
+    pub scalar_reverse: usize,
 }
 
 /// Read and reset all counts. Concurrent readers would split the counts.
@@ -54,5 +61,7 @@ pub fn take() -> Work {
         moment_columns: read(&MOMENT_COLUMNS),
         rim_solves: read(&RIM_SOLVES),
         rim_transposes: read(&RIM_TRANSPOSES),
+        scalar_forward: read(&SCALAR_FORWARD),
+        scalar_reverse: read(&SCALAR_REVERSE),
     }
 }

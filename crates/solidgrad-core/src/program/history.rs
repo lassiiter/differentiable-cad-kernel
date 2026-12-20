@@ -14,6 +14,9 @@ pub(super) type CutRecords = BTreeMap<usize, Result<ThroughCutHistory, HistoryEr
 /// inherits the records of an earlier one, including after a parameter edit.
 pub struct RecordedBuild<'p> {
     pub(super) program: &'p Program,
+    // Parameter values are part of the evaluation, including values that
+    // cannot be recovered from the resulting faces (e.g. canceled angles).
+    pub(super) theta: Box<[f64]>,
     pub(super) solids: Vec<Solid>,
     pub(super) cuts: CutRecords,
 }

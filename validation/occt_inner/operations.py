@@ -11,13 +11,17 @@ import cadquery as cq
 import dcad
 import numpy as np
 import torch
+from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace
+from OCP.Geom import Geom_BezierSurface
+from OCP.gp import gp_Pnt
+from OCP.TColgp import TColgp_Array2OfPnt
 
 from geometry import central
 from models import LABELS, SCRATCH, UNITS, environment, exact, measure, moments, serialize
 
 # Each row exercises a parameter of the operation itself, except fixed-topology
 # booleans and loft, for which we vary an input dimension or placement.
-START = dict(Cube=19., Cylinder=6., Sphere=7., Cone=4., Torus=2., Wedge=19., Prism=7.,
+START = dict(Cube=19., Cylinder=6., Sphere=7., Cone=4., Torus=2., Wedge=19., Prism=7., BicubicBlock=2.,
              Extrude=4., Revolve=6., Loft=12., SweepCircle=2., SweepHelix=1.,
              Union=9., Difference=4., Intersection=9., Fillet=1.5, Chamfer=1.5,
              Shell=1.5, ShellOpen=1.5, Translate=4., Rotate=23., Scale=1.25,
@@ -52,6 +56,19 @@ def build(kind, t, m=None):
                 .polyline([(0, 0), (t, 0), (0, 10)]).close().extrude(-15).val())
     if kind == "Prism":
         return m.prism(7, t, 10) if m else cq.Workplane("XY").polygon(7, 2*t).extrude(10).val()
+    if kind == "BicubicBlock":
+        offsets = [t, -1., .5, 1.5]
+        if m:
+            return m.bicubic_block(12., 10., 10., offsets)
+        net = TColgp_Array2OfPnt(1, 4, 1, 4)
+        for i in range(4):
+            for j in range(4):
+                interior = i in (1, 2) and j in (1, 2)
+                dz = offsets[(i-1)+2*(j-1)] if interior else 0.
+                net.SetValue(i+1, j+1, gp_Pnt(4.*i, 10.*j/3., 10.+dz))
+        roof = cq.Face(BRepBuilderAPI_MakeFace(Geom_BezierSurface(net), 1e-7).Face())
+        sides = [f for f in box(12, 10, 10).Faces() if f.normalAt().z < .5]
+        return cq.Solid.makeSolid(cq.Shell.makeShell([*sides, roof]))
     if kind == "Extrude":
         if m:
             return m.sketch().rect(0, 0, 20, 15).circle_hole(8, 7, t).extrude(10)

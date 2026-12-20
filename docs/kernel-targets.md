@@ -1,4 +1,4 @@
-# Kernel development targets v1.79
+# Kernel development targets v1.80
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -147,6 +147,7 @@ Version 1.77 adds independent angles and angular motion
 for crossing cutters. Version 1.78 adds a reserved sample
 for stock strip connectivity and continuous slopes. Version 1.79
 records finite helix clearance and the cap layout and slope gates.
+Version 1.80 adds a wider operation survey and helical grid checks.
 
 ## What counts as success
 
@@ -2472,6 +2473,25 @@ error, cost and vertex count. Before tuning reserve seed
 as the previous sample, selecting only odd zero-based indices.
 Run after committing a candidate. Preserve failures in the
 denominator.
+
+### Operation survey beyond the original dimensions
+
+Include BicubicBlock in the [public node survey](../validation/occt_inner/operations.py).
+Use a 12 × 10 × 10 mm block with interior offsets (2, −1, 0.5, 1.5)
+and vary the first control height. Check the reference roof
+volume of 1222.5 mm³ and its derivative of 7.5 mm². Preserve
+all previous operation examples and cutoffs.
+
+Run the [variation driver](../validation/occt_inner/operation_sample.py)
+after committing the candidate. In ascending lexical order
+of the 28 operation names, use Python Random(807024) to draw
+two uniform multipliers per example, first [0.81, 0.93], then
+[1.08, 1.20]. Vary only the existing scalar, keep 128 segments
+and require the original STEP, mesh, rebuilt, frozen and OCCT
+gates. Use frozen steps 10⁻⁵ and 5 × 10⁻⁶ and fresh and OCCT
+steps 10⁻⁴ and 5 × 10⁻⁵. Retain all failures. This measures
+neighboring scalar values on the same designs. It is separate
+from a held-out evaluation on new designs or feature histories.
 
 ### Polygon extrusion and cap closure
 

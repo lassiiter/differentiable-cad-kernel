@@ -89,3 +89,22 @@ def test_rounded_drilled_cap_motion(method):
     assert torch.autograd.grad(mass[0], t)[0].tolist() == pytest.approx(
         [150.-.5*a, area, 0., -40.*math.pi, -a*perimeter+.75*math.pi*b], abs=1e-8)
     assert torch.autograd.gradcheck(p.plate_moments, t, eps=1e-5, atol=2e-6)
+
+
+@pytest.mark.parametrize("method", ["chamfer_edges", "fillet_edges"])
+@pytest.mark.parametrize("rounded", [False, True])
+def test_exterior_finish_transports_drill_rims_in_yaw(method, rounded):
+    m = dc.Model()
+    angle = m.param("yaw", 18.)
+    stock = m.cube(20., 15., 10.)
+    if rounded:
+        stock = stock.fillet_edges(1.5, direction=(0., 0., 1.))
+    part = stock - m.cylinder(2., 12.).translate(8., 7., -1.)
+    p = m.compile(getattr(part, method)(.25, near=(10., 0., 10.)).rotate(5., -10., 0.).rotate(0., 0., angle))
+    t = p.initial_theta()
+    v, _, meta = p(t, circle_segments=48, mesh_dtype=t.dtype, retain_handle=True)
+    speed = torch.frombuffer(bytearray(meta.handle.forward_velocities_bytes(0)), dtype=t.dtype).reshape_as(v)
+    # The last rotation is about global Z. Even the seam vertex on the
+    # unchanged drill wall must travel with the plate.
+    expected = torch.stack((-v[:, 1], v[:, 0], torch.zeros_like(v[:, 0])), dim=1)
+    torch.testing.assert_close(speed, expected*(math.pi/180.), atol=1e-8, rtol=0.)

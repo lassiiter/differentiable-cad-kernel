@@ -1471,7 +1471,17 @@ pub(crate) fn brep_boolean(
     // crate::freeze). Without this, results that keep an untouched analytic
     // face are watertight only by resolution coincidence, and any further
     // boolean on them cannot conform.
-    let cut = transverse::certified(solid_a, solid_b, op);
+    let cut = match transverse::classify(solid_a, solid_b, op) {
+        Some(transverse::Decision::Complete(cut)) => Some(cut),
+        Some(transverse::Decision::UnresolvedCap) if matches!(ssi_mode, ssi::SsiMode::Exact) => {
+            return Err(ssi::SsiError::Uncertified {
+                a: SurfaceKind::Cylinder,
+                b: SurfaceKind::Cylinder,
+            }
+            .into());
+        }
+        _ => None,
+    };
     let walls = cut.as_ref().map(transverse::Drill::pair);
     let floor = cut.as_ref().and_then(|c| c.floor);
     if std::env::var("VCAD_NO_FREEZE").is_err() {

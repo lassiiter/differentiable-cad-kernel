@@ -111,13 +111,68 @@ impl DrillFrame {
         } else {
             return None;
         };
-        // Project the terminal disk onto the stock cross-section.
-        // Its x and y half-widths are |mu| r and r respectively.
-        // Strict radial containment plus the stock span test above
-        // places the entire disk between the actual stock caps.
-        let x = self.sine * floor.abs() + mu * self.tool_radius;
-        let y = self.offset.abs() + self.tool_radius;
-        (x.hypot(y) + self.span_guard < self.stock_radius).then_some(end)
+        self.contains_disk(floor).then_some(end)
+    }
+
+    /// Within the stock span, each tool end must either clear the
+    /// overlap or lie wholly inside the stock. If neither can be
+    /// certified, the wall may clip the disk. The general perpendicular
+    /// splitter cannot safely assume complete rings in that case.
+    pub fn unresolved_cap(&self, stock: [f64; 2], tool: [f64; 2]) -> bool {
+        let room = self.sine * (self.stock_station - stock[0]).min(stock[1] - self.stock_station);
+        self.fits(self.cosine.abs(), 1., room)
+            && tool.into_iter().any(|t| {
+                let floor = t - self.tool_station;
+                !self.fits(1., self.cosine.abs(), self.sine * floor.abs())
+                    && !self.contains_disk(floor)
+            })
+    }
+
+    fn contains_disk(&self, floor: f64) -> bool {
+        let (big, mu) = (self.stock_radius, self.cosine.abs());
+        let a = self.sine * floor.abs() / big;
+        let r = self.tool_radius / big;
+        let d = self.offset.abs() / big;
+        let room = 1. - self.span_guard / big;
+        // Fast sufficient bound using the disk's projected rectangle.
+        if (a + mu * r).hypot(d + r) < room {
+            return true;
+        }
+        if !(a.hypot(d) < room && r > 0.) {
+            return false;
+        }
+
+        // Maximize (a + mu*u)^2 + (d + v)^2 on u²+v² <= r².
+        // Adding (1+k)(r²-u²-v²) for k>0 and completing the
+        // squares bounds every point of the disk. Write 1-mu²
+        // as sin² to retain precision near parallel axes.
+        let h = self.sine * self.sine;
+        let m = mu * a;
+        let base = a * a + d * d + r * r;
+        let inside = |k: f64| {
+            let lateral = if d == 0. { 0. } else { d * (d / k) };
+            base + k * r * r + m * (m / (k + h)) + lateral < room * room
+        };
+        // When d=0, the limiting bound at k=0 is finite.
+        if d == 0. {
+            return inside((m / r - h).max(0.));
+        }
+        // The derivative is r² - (m/(k+h))² - (d/k)². Its root
+        // lies in [0, hypot(m,d)/r]. Each trial must independently
+        // certify containment; the derivative only guides the search.
+        let (mut lo, mut hi) = (0., m.hypot(d) / r);
+        for _ in 0..48 {
+            let k = (lo + hi) * 0.5;
+            if inside(k) {
+                return true;
+            }
+            if (m / (k + h)).hypot(d / k) > r {
+                lo = k;
+            } else {
+                hi = k;
+            }
+        }
+        false
     }
 
     fn fits(&self, a: f64, b: f64, room: f64) -> bool {

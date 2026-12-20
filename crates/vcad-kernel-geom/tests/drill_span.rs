@@ -98,3 +98,43 @@ fn blind_disk_requires_one_clear_entrance_and_strict_containment() {
         }
     }
 }
+
+#[test]
+fn inclined_floor_near_either_wall_requires_positive_clearance() {
+    // Independent minima of the two axial roots over the disk
+    // circumference. The rectangle enclosing the disk is too wide.
+    for scale in [0.001, 1., 1000.] {
+        let stock = CylinderSurface::with_axis(Point3::origin(), Vec3::z(), 5. * scale);
+        for tilt in [-0.5_f64, 0.5] {
+            let axis = Vec3::new((1. - tilt * tilt).sqrt(), 0., tilt);
+            for (d, limit) in [
+                (0., 4.907477288111819),
+                (-0.35, 4.872911092552349),
+                (0.35, 4.872911092552349),
+            ] {
+                let tool =
+                    CylinderSurface::with_axis(Point3::new(0., d * scale, 0.), axis, 1.5 * scale);
+                let frame = DrillFrame::new(&stock, &tool).unwrap();
+                let stock_span = [-8. * scale, 8. * scale];
+                for sign in [-1., 1.] {
+                    for (gap, pass) in [
+                        (0.05, true),
+                        (1e-7, true),
+                        (1e-10, false),
+                        (0., false),
+                        (-0.01, false),
+                    ] {
+                        let floor = sign * (limit - gap) * scale;
+                        for (ends, end) in [([floor, 10. * scale], 0), ([-10. * scale, floor], 1)] {
+                            assert_eq!(frame.blind_end(stock_span, ends), pass.then_some(end));
+                            assert_eq!(frame.unresolved_cap(stock_span, ends), !pass);
+                        }
+                    }
+                }
+                for ends in [[-12., -10.], [-10., 10.], [-1., 1.], [10., 12.]] {
+                    assert!(!frame.unresolved_cap(stock_span, ends.map(|x| x * scale)));
+                }
+            }
+        }
+    }
+}

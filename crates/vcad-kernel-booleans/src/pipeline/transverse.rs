@@ -59,7 +59,13 @@ fn cap_interval(brep: &BRepSolid, wall: FaceId, cylinder: &CylinderSurface) -> O
     Some([a.min(b), a.max(b)])
 }
 
-pub(super) fn certified(a: &BRepSolid, b: &BRepSolid, op: BooleanOp) -> Option<Drill> {
+pub(super) enum Decision {
+    Complete(Drill),
+    UnresolvedCap,
+}
+
+/// None leaves other geometries and operations on ordinary dispatch.
+pub(super) fn classify(a: &BRepSolid, b: &BRepSolid, op: BooleanOp) -> Option<Decision> {
     if op != BooleanOp::Difference {
         return None;
     }
@@ -74,9 +80,13 @@ pub(super) fn certified(a: &BRepSolid, b: &BRepSolid, op: BooleanOp) -> Option<D
     let floor = if frame.spans(stock_span, [start.max(first), end.min(last)]) {
         None
     } else {
-        let interior = frame.blind_end(stock_span, [first, last])?;
+        let Some(interior) = frame.blind_end(stock_span, [first, last]) else {
+            return frame
+                .unresolved_cap(stock_span, [first, last])
+                .then_some(Decision::UnresolvedCap);
+        };
         if frame.blind_end(stock_span, [start, end])? != interior {
-            return None;
+            return Some(Decision::UnresolvedCap);
         }
         let axis = *tool.axis.as_ref();
         Some(Floor {
@@ -88,13 +98,13 @@ pub(super) fn certified(a: &BRepSolid, b: &BRepSolid, op: BooleanOp) -> Option<D
     };
     let side = frame.y;
     let offset = frame.offset;
-    Some(Drill {
+    Some(Decision::Complete(Drill {
         floor,
         wall,
         drill,
         lateral: offset.signum() * side,
         half_gap: ((offset.abs() + tool.radius) / stock.radius).acos(),
-    })
+    }))
 }
 
 impl Drill {
@@ -343,6 +353,13 @@ mod tests {
     use super::*;
     use vcad_kernel_math::Transform;
     use vcad_kernel_primitives::make_cylinder;
+
+    fn certified(a: &BRepSolid, b: &BRepSolid, op: BooleanOp) -> Option<Drill> {
+        match classify(a, b, op)? {
+            Decision::Complete(cut) => Some(cut),
+            Decision::UnresolvedCap => None,
+        }
+    }
 
     #[test]
     fn only_full_unclipped_difference_gets_two_rings() {

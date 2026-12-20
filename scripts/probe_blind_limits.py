@@ -18,7 +18,7 @@ from validate_cross_drill import topology
 from validate_oblique_motion import integral
 
 
-def depth_limit(y, tilt):
+def depth_limit(y, tilt, big=5., r=1.5):
     # At fixed lateral coordinate y + r sin(phi), the smaller of
     # the positive exit station and the negated entry station has
     # |sin(tilt)| r cos(phi) subtracted from the stock half-chord.
@@ -26,11 +26,11 @@ def depth_limit(y, tilt):
     c, s = math.cos(math.radians(tilt)), abs(math.sin(math.radians(tilt)))
 
     def limit(phi):
-        return (math.sqrt(25.-(abs(y)+1.5*math.sin(phi))**2)-s*1.5*math.cos(phi))/c
+        return (math.sqrt(big*big-(abs(y)+r*math.sin(phi))**2)-s*r*math.cos(phi))/c
 
     result = minimize_scalar(limit, bounds=(0., math.pi/2), method="bounded", options=dict(xatol=1e-13))
     assert result.success
-    return min(result.fun, limit(0.), limit(math.pi/2))
+    return float(min(result.fun, limit(0.), limit(math.pi/2)))
 
 
 def cases():

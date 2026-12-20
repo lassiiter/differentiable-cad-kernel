@@ -14,6 +14,7 @@ import numpy as np
 import torch
 
 import dcad as dc
+from probe_blind_limits import depth_limit
 from probe_blind_drill import cases, header, measure as step_measure
 from probe_cross_drill_motion import measure, volume, vectors
 from validate_cross_drill import branches, topology
@@ -59,7 +60,7 @@ def target(x):
     big, r, y, z, _, _, _, tilt, floor, entrance = x
     c, s = math.cos(math.radians(tilt)), abs(math.sin(math.radians(tilt)))
     assert (big*s+r)/c < min(z, 16.-z) and (big+r*s)/c < entrance
-    assert math.hypot(abs(floor)*c+r*s, abs(y)+r) < big
+    assert abs(y)+r < big and abs(floor) < depth_limit(y, tilt, big, r)
     full = integral(big, r, y, tilt)
     return dict(volume=(16*math.pi*big**2+full["volume"])*.5-math.pi*r*r*floor,
                 radius=.5*full["radius"]-2*math.pi*r*floor, floor=-math.pi*r*r,

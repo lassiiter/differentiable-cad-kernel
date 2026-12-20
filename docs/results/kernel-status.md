@@ -45,13 +45,14 @@ derivatives. [Three-point welds](weld-corners.md) restore
 40 more on an expanded sweep. [Cap replay](cap-replay.md)
 restored all 544 unedited captures. [Moving cylindrical
 fans](cylinder-fans.md) correct 158 whole-mesh derivative
-failures. Eleven of 288 inputs still change layout. [Circular STEP
+failures. [Circular STEP
 trims](short-rims.md), [paired openings](lower-arcs.md)
 and [cuts across sketch junctions](arc-partitions.md)
 now pass both export paths and unedited replay for all
-654 development cuts. Smooth endpoint motion passes
-466 of 488 cases. The 22 failures all have the end
-of the chord just outside the block.
+654 development cuts. [Direct chord intersections](chord-wall.md)
+recover the last 22 smooth motion failures. All 488 endpoint
+checks and all 288 whole-mesh checks now pass. Six genuine
+near-tangent overlaps still fail in the moment sweep.
 
 ## Results by study
 
@@ -60,6 +61,7 @@ its own revision. Later changes can resolve earlier failures.
 
 ### Plate features and finishes
 
+- [Chord crossings](chord-wall.md) keep all 560 whole-mesh parameter columns stable in 70 placements. Reuse still rejects true changes at the end of the chord.
 - [Arc partitions](arc-partitions.md) restore three captures and all 57 missing one-sided edits. All 104 smooth cuts in the new study keep layout on 1,248 edits.
 - [Split sketch arcs](lower-arcs.md) keep both endpoints for 56 cuts and pass 448 whole-mesh parameter checks. The 182 available full moment Jacobians agree with high-precision derivatives.
 - [Short STEP rims](short-rims.md) recover 52 circular trims in 86 tests per path, including 28 hidden by the volume tolerance. Nine of 24 lower-arc cases still refuse capture and three lose an endpoint.

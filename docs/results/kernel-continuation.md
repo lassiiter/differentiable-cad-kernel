@@ -3,42 +3,41 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.115 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.116 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 115](arc-partitions.md) uses `86070b4ee` for the
-crossing owners and `0831626a2` for integer sample counts.
-See the [manifest](arc-partitions/manifest.json) and
-[commands](arc-partitions.md#reproduction). Use `stable`
-for final results and `after` for the first trial. All 654
-base cuts pass direct and retained STEP and unedited replay.
-All 840 one-sided edits build. Smooth endpoint comparisons
-pass 466/488. On the first change Rust passed 1,217 with
-four ignored. On the final build Python passed 787 with 18
-skipped, joined passed 24, focused Rust passed 16, and the
-separate OCCT void and revolution studies passed.
+[Round 116](chord-wall.md) uses `8e2ea1816` for direct chord
+intersections, `1aab68dc5` for validation and `7436c0f3a` for
+the replay fixture. See the [manifest](chord-wall/manifest.json)
+and [commands](chord-wall.md#reproduction). Run
+`PYTHONPATH=tests python scripts/validate_chord_wall.py docs/results/chord-wall`.
+All 654 base cuts pass direct and retained STEP and unedited
+replay. All 840 one-sided edits build. All 488 smooth endpoint
+and 288 whole-mesh comparisons pass. Rust passed 1,218 with
+four ignored. Python passed 793 with
+18 skipped. Joined passed 24. The separate OCCT void and
+revolution studies passed.
 
 ## Next milestone
 
-1. Recover [chord-wall motion](../kernel-targets.md#when-the-chord-crosses-the-stock-wall).
-   Reproduce [22 positive offsets](arc-partitions.md#remaining-layout-changes)
-   from the `stable` motion108 through motion111 files.
-   The stock wall meets a straight chord and one circle.
-   Inspect the short subdivision on the continuation of
-   the circle before changing any replay checks. Separate
-   42 signature changes, 16 matching-signature refusals and
-   30 reindexed edits. Check the 11 whole-mesh failures
-   in `full.json` too. Study construction of the true
-   chord-plane intersection and remaining circular chain.
-   Retain the original contact safeguards and display checks.
-   Keep genuine topology changes distinct from sampling
-   discontinuities. Follow up on the six exact partition
-   contacts and the missing 18 moment Jacobians including
-   intentional refusals.
+1. Recover [near-tangent openings](../kernel-targets.md#near-tangent-circular-stock-openings).
+   Reproduce [extended rows 2, 3, 32, 33, 62 and 63](chord-wall/after/extended.json.gz)
+   at 5 × 10⁻⁷ mm penetration with the archived
+   [driver](chord-wall/edges.py.gz). All six refuse the stock
+   trim. Distinguish them from the 12 intentional refusals.
+   Repeat [the clearance sweep](chord-wall/tangent.py.gz)
+   on the new build. Baseline passes 27/48 overlaps. Rows
+   32 and 33 disagree by winding at 10⁻⁶ mm penetration.
+   Inspect the cap split and the clearance test in
+   `arc_opening.rs`. Compare the physical separation of the
+   actual intersection points with the radial penetration.
+   Preserve exact tangent refusal, measure gradient conditioning
+   and verify the complete previous sweep. The six exact sketch
+   junction contacts remain a separate correspondence problem.
    The [mesh
    slope](wall-crossings.md#chord-error) target stays open.
    Five of ten intersection STEP volumes miss. Slot motion
@@ -74,6 +73,9 @@ separate OCCT void and revolution studies passed.
    checks.
 
 ## Earlier results
+
+- [Round 115](arc-partitions.md) restores the last three
+  captures and 57 one-sided edits at sketch junctions.
 
 - [Round 110](weld-corners.md) recovered 40 native derivatives
   and 16 STEP volume checks by preserving planar corners.

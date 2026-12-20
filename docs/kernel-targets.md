@@ -1,4 +1,4 @@
-# Kernel development targets v1.115
+# Kernel development targets v1.116
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -3659,6 +3659,41 @@ volume error below 10⁻⁶ and centroid distance below 10⁻⁵ mm,
 the 70 exact chord safeguards and 840 one-sided fresh edits,
 182 moment Jacobians and the two preceding arc studies.
 Record runtime and memory alongside geometry and motion.
+
+[Round 116](results/chord-wall.md) passes all 488 smooth
+endpoint comparisons, 288 whole meshes and both export paths
+on all 654 base cases. The 70 contact safeguards remain active.
+All 560 parameter columns in 70 new and repeated probes pass.
+
+#### Near-tangent circular stock openings
+
+Recover [six transverse cuts](results/chord-wall.md#near-tangent-failures)
+at 5 × 10⁻⁷ mm penetration. Require all 84 overlaps in the
+extended sweep and all 188 supported moment inputs out of
+200 to pass. Require 48/48 positive penetrations in the
+[clearance sweep](results/chord-wall/after/tangent.json.gz)
+and preserve all six tangent refusals in that sweep. Keep the eight exact tangencies and four
+insufficient-depth controls as explicit refusals. Preserve
+the previous 182 Jacobians and both STEP paths. Check full
+eight-parameter analytical motion and weighted reverse
+derivatives against high-precision section integrals with
+scaled error below 10⁻⁶. Use perturbations smaller than the
+available clearance for smooth comparisons. Report cancellation
+and step convergence. Require no silent reuse through contact.
+
+On both caps check end positions within 10⁻⁸ mm, directed edge
+pairs and positive volume. Compare direct and retained STEP
+against an independently constructed single valid OCCT solid
+and analytical volume within 10⁻⁶ relative error and centroid
+distance below 10⁻⁵ mm. Separate reference failures. Sweep
+both windings, scale, rotation and penetration above and below
+the current cutoff including randomized inputs. Compare native
+position and normal motion with analytical and fresh and
+frozen differences, tracking layout changes separately.
+Preserve the 654 base, 488 smooth, 288 whole-mesh and 70
+exact contact checks. Measure CPU time and peak memory.
+Keep the separate mesh volume slope, slot, intersection and
+general curved Boolean targets open.
 
 ### Polygon extrusion and cap closure
 

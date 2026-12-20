@@ -2647,6 +2647,28 @@ a broader recovery set with varying stocks, poses, hole
 locations and unseen true dimensions and initial guesses.
 Reserve noisy measurements for a separate uncertainty study.
 
+Reserve twelve recovery cases before implementation. With
+Python 3.12 random.Random(841073), iterate over the product
+of (sharp, rounded), (chamfer, fillet), (ABF, BAF, AFB)
+in that order. Draw one uniform sample for each of the
+following in sequence, including the unused corner value on
+sharp stock. Units are mm except the angle in degrees.
+
+- Width [20,30], depth [14,20], height [6,13], corner [1,2].
+- Ax [5,7], Ay [5,9], Bx as width minus [4,6], By [5,9].
+- Target A radius [1.4,2.2], B radius [1.1,1.9], finish [0.35,0.85].
+- Initial guesses for A [1.35,2.25], B [1.05,1.95], finish [0.3,0.9].
+- X rotation [10,55] and translation components each [−10,10].
+
+Use the upper cap of A. Measure volume and local first
+moments along X and Z about (Ax,0,height/2), using the
+known placement. Fix the selector from the starting guess.
+Keep all twelve cases unseen until the four original plates
+pass. Use fresh captures on each step. Verify the final
+dimensions, the +0.05 mm finish edit and both exports.
+Report derivative results separately from the fit. Never
+use reference dimensions to choose a step or stopping rule.
+
 ### Polygon extrusion and cap closure
 
 Use the [24 development programs](results/polygon-extrusion-baseline.md)

@@ -101,10 +101,10 @@ fn weld_boundary_vertices(topo: &mut Topology, tolerance: f64) {
         return;
     }
     // Two adjacent samples of the same open rim can fall in a weld
-    // cluster. A junction with an already paired edge is a material
-    // endpoint. Keep it over an intermediate sample regardless of loop
-    // traversal. Never change cluster membership or choose between two
-    // junctions, a larger cluster, or unrelated nearby boundaries.
+    // cluster. Prefer the junction of two supports over a subdivision
+    // of a single support, and a paired endpoint over an intermediate
+    // sample. Keep the original order for ties, larger clusters and
+    // unrelated boundaries. This never changes cluster membership.
     preserve_rim_junctions(topo, &mut merge_map);
     let he_ids: Vec<_> = topo.half_edges.keys().collect();
     for he_id in he_ids {
@@ -136,12 +136,35 @@ fn preserve_rim_junctions(
             multiple.insert(target);
         }
     }
+    // A planar cap can be split at a chord crossing. Both endpoints
+    // then touch paired edges, but only the wall corner joins distinct
+    // supports. An edge with no face information cannot break a tie.
+    let support = |id: HalfEdgeId| {
+        let face = topo.loops.get(topo.half_edges.get(id)?.loop_id?)?.face?;
+        Some((face, topo.faces.get(face)?.surface_index))
+    };
     let mut junctions = HashSet::new();
+    let mut corners = HashSet::new();
+    let mut subdivisions = HashSet::new();
     let mut adjacent = HashSet::new();
     for (h, e) in &topo.half_edges {
         if let Some(twin) = e.twin {
-            if topo.half_edges[twin].twin == Some(h) {
+            if !targets.contains(&e.origin) && !merges.contains_key(&e.origin) {
+                continue;
+            }
+            if topo
+                .half_edges
+                .get(twin)
+                .is_some_and(|mate| mate.twin == Some(h))
+            {
                 junctions.insert(e.origin);
+                if let (Some((a, sa)), Some((b, sb))) = (support(h), support(twin)) {
+                    if sa != sb {
+                        corners.insert(e.origin);
+                    } else if a != b {
+                        subdivisions.insert(e.origin);
+                    }
+                }
             }
         } else if let Some(v) = topo.half_edge_dest_opt(h) {
             let u = e.origin;
@@ -155,7 +178,10 @@ fn preserve_rim_junctions(
     for (sample, target) in adjacent {
         if !multiple.contains(&target)
             && junctions.contains(&sample)
-            && !junctions.contains(&target)
+            && (!junctions.contains(&target)
+                || (corners.contains(&sample)
+                    && subdivisions.contains(&target)
+                    && !corners.contains(&target)))
         {
             merges.remove(&sample);
             merges.insert(target, sample);
@@ -617,5 +643,49 @@ mod tests {
         let twin_dest = topo.half_edge_dest(twin);
         assert_eq!(topo.half_edges[twin].origin, dest);
         assert_eq!(twin_dest, topo.half_edges[he0].origin);
+    }
+
+    #[test]
+    fn weld_tie_break_requires_a_unique_adjacent_corner() {
+        // Each endpoint has a paired edge. Only one is shared by faces
+        // with different support IDs unless we request a true tie.
+        for (tie, adjacent, third) in [
+            (false, true, false),
+            (true, true, false),
+            (false, false, false),
+            (false, true, true),
+        ] {
+            let mut t = Topology::new();
+            let corner = t.add_vertex(Point3::new(0., 0., 0.));
+            let chord = t.add_vertex(Point3::new(0.001, 0., 0.));
+            let extra = t.add_vertex(Point3::new(0., 0.001, 0.));
+            for (v, surface) in [(corner, 1), (chord, usize::from(tie))] {
+                let other = t.add_vertex(Point3::new(0., 1., 0.));
+                let a = t.add_half_edge(v);
+                let b = t.add_half_edge(other);
+                for (h, end, s) in [(a, other, 0), (b, v, surface)] {
+                    let tail = t.add_half_edge(end);
+                    let ring = t.add_loop(&[h, tail]);
+                    t.add_face(ring, s, vcad_kernel_topo::Orientation::Forward);
+                }
+                t.add_edge(a, b);
+            }
+            if adjacent {
+                let edge = [corner, chord, extra].map(|v| t.add_half_edge(v));
+                let ring = t.add_loop(&edge);
+                t.add_face(ring, 2, vcad_kernel_topo::Orientation::Forward);
+            }
+            let mut merges = HashMap::from([(corner, chord)]);
+            if third {
+                merges.insert(extra, chord);
+            }
+            let original = merges.clone();
+            preserve_rim_junctions(&t, &mut merges);
+            if !tie && adjacent && !third {
+                assert_eq!(merges, HashMap::from([(chord, corner)]));
+            } else {
+                assert_eq!(merges, original);
+            }
+        }
     }
 }

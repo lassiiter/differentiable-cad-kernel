@@ -3225,6 +3225,18 @@ partial arc or unverified floor cannot count as a full disk.
    the cost of moments and their Jacobian separately from capture.
 
 
+#### Shoulder ordering confirmation
+
+The initial run with seed 963481 at `d27165d2d` changed 57
+of 448 signed layouts in four programs. Use this set for
+regression from now on. Recheck all 24 original and 16
+seeded programs, then use seed 963527 with the same pilot
+order, ranges, edits and tolerances as above. Require all 16
+new programs, 112 builds, 224 STEP imports and 224 derivative
+pairs. Keep this second draw unopened until the two earlier
+sets pass. Check whether any index changes alter the actual
+triangles before changing the mesh algorithm.
+
 ### Polygon extrusion and cap closure
 
 Use the [24 development programs](results/polygon-extrusion-baseline.md)

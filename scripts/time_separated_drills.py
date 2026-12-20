@@ -23,7 +23,7 @@ def measure(meta, p):
     start = perf_counter_ns()
     try:
         v, _, normals, _, _, meta_out = p.forward_with_normals(
-            t, circle_segments=48, height_segments=1, mesh_dtype=t.dtype, retain_handle=True)
+            t, circle_segments=48, height_segments=meta.get("height_rows", 1), mesh_dtype=t.dtype, retain_handle=True)
     except dc.DcadError as exc:
         return dict(**meta, refusal_ms=(perf_counter_ns()-start)*1e-6, reason=str(exc)[:300])
     end = perf_counter_ns()

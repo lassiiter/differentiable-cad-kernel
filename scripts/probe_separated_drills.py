@@ -88,7 +88,8 @@ def compare(row, path, *, inspect_trims=False):
                 p.export_step(t, path)
             else:
                 v, f, m, a, _, meta = p.forward_with_normals(
-                    t, circle_segments=row.get("segments", 48), height_segments=1, mesh_dtype=t.dtype, retain_handle=True)
+                    t, circle_segments=row.get("segments", 48), height_segments=row.get("height_rows", 1),
+                    mesh_dtype=t.dtype, retain_handle=True)
                 mesh = result["mesh"] = quality(v.detach(), f, m.detach(), a)
                 result["closed_oriented"] = valid(mesh)
                 stats = result["seeding"] = meta.handle.analytical_seeding_stats()

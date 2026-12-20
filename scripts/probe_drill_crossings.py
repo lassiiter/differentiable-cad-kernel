@@ -51,6 +51,24 @@ def angled_cases():
                 yield dict(**spec, angle=angle)
 
 
+def angle_study(sample=False):
+    if not sample:
+        yield from angled_cases()
+        for spec in cases():
+            if spec["distance"] in (.24, 1., 2.26):
+                yield dict(**spec, angle=90.)
+        return
+    draw = random.Random(772091).uniform
+    for two in (True, False):
+        for _ in range(4):
+            a, b = draw(1.16, 1.4), draw(.85, 1.07)
+            d = draw(.02, a-b-.02) if two else draw(a-b+.02, a+b-.02)
+            spins = [draw(5., 85.), draw(5., 85.)]
+            angle = draw(60., 120.)
+            for order in ([0, 1], [1, 0]):
+                yield dict(distance=d, order=order, radii=[a, b], spins=spins, angle=angle)
+
+
 def reference(d, r0=1.25, r1=1., angle=90.):
     # Map a horizontal section to the two signed axis distances.
     # Its overlap rectangle has Jacobian 1/|sin(angle)|. Bound the
@@ -94,7 +112,7 @@ def run(row, path):
                 p.export_step(t, path)
             else:
                 v, f, n, a, _, meta = p.forward_with_normals(t, circle_segments=int(key),
-                                                            height_segments=1, mesh_dtype=t.dtype,
+                                                            height_segments=row.get("height_rows", 1), mesh_dtype=t.dtype,
                                                             retain_handle=True)
                 mesh = out["mesh"] = quality(v.detach(), f, n.detach(), a)
                 out["valid_mesh"] = valid(mesh)
@@ -118,10 +136,17 @@ if __name__ == "__main__":
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--sample", action="store_true")
     group.add_argument("--angles", action="store_true")
+    group.add_argument("--study", choices=("angles", "sample"))
+    parser.add_argument("--height-rows", type=int, default=1)
     args = parser.parse_args()
     data = dict(**header(), cadquery=cq.__version__, rows=[])
     with tempfile.TemporaryDirectory() as folder:
-        for row in angled_cases() if args.angles else cases(args.sample):
+        specs = angled_cases() if args.angles else cases(args.sample)
+        if args.study:
+            specs = angle_study(args.study == "sample")
+        for row in specs:
+            if args.height_rows != 1:
+                row["height_rows"] = args.height_rows
             try:
                 run(row, Path(folder)/"part.step")
             except Exception as exc:

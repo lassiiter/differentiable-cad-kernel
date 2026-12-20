@@ -30,6 +30,8 @@
 //! not by slotmap key, so correspondence survives rebuilding the model from
 //! scratch as long as the construction code takes the same branches.
 
+mod drill_rows;
+
 use std::collections::HashMap;
 
 use vcad_kernel_geom::{
@@ -2922,7 +2924,7 @@ fn capture_plan_inner(
         });
     }
     rim_samples.extend(capture_rim_samples(brep, &ci, params, &nodes, &base_positions));
-    let plan = FrozenPlan {
+    let mut plan = FrozenPlan {
         line_prism: false,
         axial_grid: None,
         bore_stations: stations.unwrap_or_default(),
@@ -2958,6 +2960,9 @@ fn capture_plan_inner(
             let surface = brep.geometry.surfaces[face.surface_index].as_ref();
             check_graph_orientation(&plan, &plan.base_positions, slot, surface, face.orientation, true)?;
         }
+    }
+    if topo.second_drill.is_some() && params.height_segments >= 2 {
+        let _ = drill_rows::refine(&mut plan, brep, &ci, params.height_segments);
     }
     Ok(plan)
 }

@@ -3,9 +3,9 @@ use vcad_kernel_booleans::{boolean_op_reported_exact, BooleanOp, BooleanResult};
 use vcad_kernel_math::Transform;
 use vcad_kernel_primitives::{make_cylinder, BRepSolid};
 
-fn drill(i: usize, d: f64) -> BRepSolid {
+fn drill(i: usize, d: f64, angle: f64) -> BRepSolid {
     let mut b = make_cylinder([1.25, 1.][i], 14., 48);
-    let pose = Transform::rotation_z((90. * i as f64).to_radians())
+    let pose = Transform::rotation_z((angle * i as f64).to_radians())
         .then(&Transform::translation(0., 0., 8. + (i as f64 - 0.5) * d))
         .then(&Transform::rotation_y(std::f64::consts::FRAC_PI_2))
         .then(&Transform::rotation_z(19_f64.to_radians()))
@@ -21,13 +21,32 @@ fn drill(i: usize, d: f64) -> BRepSolid {
 
 #[test]
 fn paired_inner_trim() {
-    for d in [0., 0.24, 0.26, 1., 2.24] {
+    for (angle, d) in [
+        (90., 0.),
+        (90., 0.24),
+        (90., 0.26),
+        (90., 1.),
+        (90., 2.24),
+        (60., 0.24),
+        (60., 1.),
+        (89.999, 0.24),
+        (89.999, 1.),
+        (90.001, 0.24),
+        (90.001, 1.),
+        (120., 0.24),
+        (120., 1.),
+    ] {
         for order in [[0, 1], [1, 0]] {
+            eprintln!("angle={angle} d={d} order={order:?}");
             let mut stock = make_cylinder(5., 16., 48);
             for i in order {
-                let (BooleanResult::BRep(b), report) =
-                    boolean_op_reported_exact(&stock, &drill(i, d), BooleanOp::Difference, 48)
-                        .unwrap();
+                let (BooleanResult::BRep(b), report) = boolean_op_reported_exact(
+                    &stock,
+                    &drill(i, d, angle),
+                    BooleanOp::Difference,
+                    48,
+                )
+                .unwrap();
                 assert!(!report.degraded_p());
                 stock = *b;
             }

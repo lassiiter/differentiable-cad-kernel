@@ -50,12 +50,15 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--mode", choices=("orders", "sweep", "draw"), default="orders")
     parser.add_argument("--segments", type=int, choices=(24, 48), default=48)
+    parser.add_argument("--height-rows", type=int, default=1)
     args = parser.parse_args()
     data = dict(**header(), mode=args.mode, segments=args.segments, cadquery=cq.__version__,
                 seed=SEED if args.mode == "draw" else None, rows=[])
     with tempfile.TemporaryDirectory() as folder:
         for j, spec in enumerate(cohort(args.mode)):
             row = dict(**spec, segments=args.segments)
+            if args.height_rows != 1:
+                row["height_rows"] = args.height_rows
             compare(row, Path(folder)/"part.step", inspect_trims=True)
             data["rows"].append(row)
             print(j, row["occt"]["ok"], row["direct"].get("shared"), row["capture"].get("shared"),

@@ -1603,7 +1603,10 @@ pub(crate) fn brep_boolean(
                 return Ok(None);
             }
 
-            let intersection = if walls == Some((face_a, face_b)) {
+            // Oblique rings are safe here only after both through
+            // spans and the entire common region have been checked.
+            let mutual = crossing.as_ref().is_some_and(|c| c.faces == (face_a, face_b));
+            let intersection = if walls == Some((face_a, face_b)) || mutual {
                 surf_a.as_any()
                     .downcast_ref()
                     .zip(surf_b.as_any().downcast_ref())
@@ -2896,7 +2899,7 @@ pub(crate) fn brep_boolean(
     );
 
     if let Some(c) = crossing {
-        if c.verify(&mut result).is_none() && c.single() {
+        if c.verify(&mut result).is_none() && (c.single() || c.oblique) {
             return Err(ssi::SsiError::Uncertified {a: SurfaceKind::Cylinder,b:SurfaceKind::Cylinder}.into());
         }
     }

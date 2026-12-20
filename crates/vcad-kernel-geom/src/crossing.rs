@@ -1,4 +1,4 @@
-//! A regular single-loop intersection of two perpendicular cylinders.
+//! A regular single-loop intersection of two nonparallel cylinders.
 
 use crate::CylinderSurface;
 use vcad_kernel_math::{Point3, Vec3};
@@ -11,6 +11,8 @@ pub struct CrossingLoop {
     x: Vec3,
     y: Vec3,
     z: Vec3,
+    project_x: Vec3,
+    project_y: Vec3,
     a: f64,
     b: f64,
     width: f64,
@@ -26,19 +28,30 @@ impl CrossingLoop {
         let a = first.radius;
         let b = second.radius;
         let scale = a + b + delta.norm();
-        if x.dot(y).abs() > 64. * f64::EPSILON || x.dot(y).abs() * scale > 1e-10 {
+        let cross = x.cross(y);
+        let sine = cross.norm();
+        if !(sine > 1e-4 && a > 0. && b > 0.) {
             return None;
         }
-        let normal = x.cross(y);
+        // Coordinates are signed distances to the opposite axis in
+        // each section. The inverse map follows the axes themselves,
+        // scaled by the reciprocal of the sine of their included angle.
+        let normal = cross / sine;
+        let project_x = y.cross(normal);
+        let project_y = normal.cross(x);
+        let x = x / sine;
+        let y = y / sine;
         let d = delta.dot(normal);
-        let margin = 1e-8 * (a + b) + 128. * f64::EPSILON * scale;
+        let margin = 1e-8 * (a + b) + 128. * f64::EPSILON * scale / sine;
         if !(d.abs() > (a - b).abs() + margin && d.abs() < a + b - margin) {
             return None;
         }
         let z = normal * d.signum();
-        let origin = first.center + x * delta.dot(x) + z * (d.abs() - b);
+        let origin = first.center + x * delta.dot(project_x) + z * (d.abs() - b);
         Some(Self {
             origin,
+            project_x,
+            project_y,
             x,
             y,
             z,
@@ -52,8 +65,8 @@ impl CrossingLoop {
     pub fn angle(&self, p: Point3) -> f64 {
         let delta = p - self.origin;
         let h = delta.dot(self.z);
-        let s = delta.dot(self.x) / (2. * self.b - h).sqrt();
-        let c = delta.dot(self.y) / (2. * self.a - (self.width - h)).sqrt();
+        let s = delta.dot(self.project_x) / (2. * self.b - h).sqrt();
+        let c = delta.dot(self.project_y) / (2. * self.a - (self.width - h)).sqrt();
         s.atan2(c)
     }
 
@@ -95,23 +108,31 @@ mod tests {
             b.center.z = d;
             assert!(CrossingLoop::new(&a, &b).is_none());
         }
-        for d in [-1., 0.251, 1., 2.249] {
-            b.center.z = d;
-            for (u, v) in [(&a, &b), (&b, &a)] {
-                let path = CrossingLoop::new(u, v).unwrap();
-                for i in 0..128 {
-                    let t = std::f64::consts::TAU * i as f64 / 128.;
-                    let (p, dp, ddp) = path.jet(t);
-                    assert!((path.jet(path.angle(p)).0 - p).norm() < 1e-12);
-                    assert!(dp.norm() > 1e-3);
-                    for c in [u, v] {
-                        let n = *c.axis.as_ref();
-                        let radial = n.cross(p - c.center);
-                        assert!((radial.norm() - c.radius).abs() < 1e-12);
-                        assert!(radial.dot(n.cross(dp)).abs() < 1e-11);
-                        assert!(
-                            (radial.dot(n.cross(ddp)) + n.cross(dp).norm_squared()).abs() < 1e-10
-                        );
+        for radians in [0.65_f64, -std::f64::consts::FRAC_PI_2, 2.2] {
+            let mut b = CylinderSurface::with_axis(
+                b.center,
+                Vec3::new(radians.cos(), radians.sin(), 0.),
+                1.,
+            );
+            for d in [-1., 0.251, 1., 2.249] {
+                b.center.z = d;
+                for (u, v) in [(&a, &b), (&b, &a)] {
+                    let path = CrossingLoop::new(u, v).unwrap();
+                    for i in 0..128 {
+                        let t = std::f64::consts::TAU * i as f64 / 128.;
+                        let (p, dp, ddp) = path.jet(t);
+                        assert!((path.jet(path.angle(p)).0 - p).norm() < 1e-12);
+                        assert!(dp.norm() > 1e-3);
+                        for c in [u, v] {
+                            let n = *c.axis.as_ref();
+                            let radial = n.cross(p - c.center);
+                            assert!((radial.norm() - c.radius).abs() < 1e-12);
+                            assert!(radial.dot(n.cross(dp)).abs() < 1e-11);
+                            assert!(
+                                (radial.dot(n.cross(ddp)) + n.cross(dp).norm_squared()).abs()
+                                    < 1e-10
+                            );
+                        }
                     }
                 }
             }

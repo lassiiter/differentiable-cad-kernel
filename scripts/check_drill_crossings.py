@@ -3,6 +3,7 @@
 import argparse
 from collections import defaultdict
 from itertools import product
+import math
 from pathlib import Path
 
 from check_bore_study import require
@@ -22,7 +23,7 @@ def static(row, spec, stats):
     d, (a, b) = spec["distance"], spec["radii"]
     key = d, spec["order"]
     require(all(row[k] == v for k, v in spec.items()), key)
-    goal = reference(d, a, b)
+    goal = reference(d, a, b, spec.get("angle", 90.))
     require(row["target"] == goal and goal["error"] < 1e-7, key)
     require(row["occt"]["ok"], key)
     for name in ("direct", "24", "48"):
@@ -54,14 +55,22 @@ def motion(row, spec, n, stats):
     if contact(spec):
         require("uncertified" in row["error"] and not row["ok"], key)
         return
-    require(row["x"] == [a, 8.-d/2, u, b, 8.+d/2, w], key)
+    angle = spec.get("angle", 90.)
+    extra = [angle] if "angle" in spec else []
+    require(row["x"] == [a, 8.-d/2, u, b, 8.+d/2, w]+extra, key)
+    if extra:
+        target = -math.radians(reference(d, a, b, angle)["overlap"])/math.tan(math.radians(angle))
+        require(target == row["angle_target"], key)
+        require(abs(row["rates"][6]-target) == row["angle_error"] < .001, key)
+        stats["angle"].append(row["angle_error"])
     require(row["ok"] and row["shared"] == [seams(spec)] and valid(row["mesh"])
             and analytical(row["seeding"]), key)
-    for j, target in enumerate([slope(a, b, d), slope(b, a, d)]):
+    for j, target in enumerate([slope(a, b, d, angle), slope(b, a, d, angle)]):
         err = abs(row["rates"][3*j]/target-1.)
         require(row["target"][j] == target and err == row["slope_errors"][j] < .01, key)
         stats["slope"].append(err)
-    seq = product((*NAMES, "mixed"), (5e-6, 1e-6))
+    names = NAMES+("angle",) if extra else NAMES
+    seq = product((*names, "mixed"), (5e-6, 1e-6))
     for q, (name, h) in zip(row["probes"], seq, strict=True):
         require((q["name"], q["h"], q["ok"]) == (name, h, True), key)
         ref = q["reference"]

@@ -25,8 +25,18 @@ impl Station {
 
     pub fn normal(self, body: &BRepSolid) -> Vec3 {
         let [a, b] = self.cylinders(body);
-        let n = a.axis.as_ref().cross(*b.axis.as_ref());
+        let n = a.axis.as_ref().cross(*b.axis.as_ref()).normalize();
         n * (b.center - a.center).dot(n).signum()
+    }
+
+    // The change of the unit common normal lies in the plane
+    // spanned by the axes. Resolve the two known projections of
+    // that change using the reciprocal basis, even for skew axes.
+    fn dual(self, body: &BRepSolid) -> [Vec3; 2] {
+        let [a, b] = self.cylinders(body).map(|c| *c.axis.as_ref());
+        let cosine = a.dot(b);
+        let square = a.cross(b).norm_squared();
+        [(a - b * cosine) / square, (b - a * cosine) / square]
     }
 
     // n·(p - f ca - (1-f) cb) = f ra - (1-f) rb.
@@ -37,13 +47,14 @@ impl Station {
         let [a, b] = self.cylinders(body);
         let f = self.fraction;
         let arm = (*p - a.center) * f + (*p - b.center) * (1. - f);
-        let rotation = |axis: Vec3| axis.cross(n) * arm.dot(axis);
+        let dual = self.dual(body);
+        let rotation = |axis: Vec3, dir: Vec3| axis.cross(n) * arm.dot(dir);
         [
-            (self.walls[0], n * f, rotation(*a.axis.as_ref()), f),
+            (self.walls[0], n * f, rotation(*a.axis.as_ref(), dual[0]), f),
             (
                 self.walls[1],
                 n * (1. - f),
-                rotation(*b.axis.as_ref()),
+                rotation(*b.axis.as_ref(), dual[1]),
                 f - 1.,
             ),
         ]
@@ -80,24 +91,20 @@ impl Station {
         let mut drift = dp;
         let mut dn = Vec3::zeros();
         let cylinders = self.cylinders(body);
-        let axes = self.walls.map(|i| {
-            let axis = *body.geometry.surfaces[i]
-                .as_any()
-                .downcast_ref::<CylinderSurface>()
-                .unwrap()
-                .axis
-                .as_ref();
-            let w = crate::lift::angular(v.get(i));
+        let dual = self.dual(body);
+        let axes = [0, 1].map(|j| {
+            let axis = *cylinders[j].axis.as_ref();
+            let w = crate::lift::angular(v.get(self.walls[j]));
             let da = w.cross(axis);
-            dn -= axis * n.dot(da);
-            (axis, da, w.cross(da))
+            dn -= dual[j] * n.dot(da);
+            (da, w.cross(da))
         });
         // The angular acceleration terms are already included in
         // rate(a). Only the quadratic part of n'' is needed here.
         let mut ddn = -n * dn.norm_squared();
         for j in 0..2 {
-            let (axis, da, dda) = axes[j];
-            ddn -= axis * (2. * dn.dot(da) + n.dot(dda));
+            let (da, dda) = axes[j];
+            ddn -= dual[j] * (2. * dn.dot(da) + n.dot(dda));
             let weight = if j == 0 {
                 self.fraction
             } else {

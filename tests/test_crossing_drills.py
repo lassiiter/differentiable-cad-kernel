@@ -65,3 +65,36 @@ def test_tangent_drills_refuse(distance):
     p = m.compile(part)
     with pytest.raises(dc.CadBuildError):
         p.capture(p.initial_theta(dtype=torch.float64), circle_segments=48)
+
+
+@pytest.mark.parametrize("angle", [60., 89.999, 90., 90.001, 120.])
+@pytest.mark.parametrize("distance", [.24, 1., 2.26])
+@pytest.mark.parametrize("rows", [2, 4])
+def test_crossing_azimuth(angle, distance, rows):
+    m = dc.Model()
+    turn = m.param("angle", angle)
+    part = m.cylinder(5., 16., segments=48)
+    for i in (1, 0):
+        tool = m.cylinder(1. if i else 1.25, 14., segments=48).translate(0., 0., -7.).rotate(0., 90., 19.)
+        part = part-tool.translate(0., 0., 8.+(i-.5)*distance).rotate(0., 0., turn if i else 0.)
+    p = m.compile(part)
+    t = p.initial_theta(dtype=torch.float64)
+
+    def sample(u):
+        return p.forward_with_normals(u, circle_segments=48, height_segments=rows,
+                                      mesh_dtype=t.dtype, retain_handle=True)
+
+    v, f, _, _, _, meta = sample(t)
+    handle = meta.handle
+    coarse = p.forward_with_normals(t.detach(), circle_segments=48, height_segments=1, mesh_dtype=t.dtype)
+    assert len(v) > len(coarse[0])
+    assert len(f)-len(coarse[1]) == 2*(len(v)-len(coarse[0]))
+    velocity = torch.frombuffer(bytearray(handle.forward_velocities_bytes(0)), dtype=t.dtype).reshape_as(v)
+    minus, plus = sample(t.detach()-1e-6), sample(t.detach()+1e-6)
+    assert all(handle.same_mesh_layout(q[-1].handle) for q in (minus, plus))
+    torch.testing.assert_close(velocity, (plus[0]-minus[0])/2e-6, atol=1e-6, rtol=0.)
+    assert b"B_SPLINE_CURVE_WITH_KNOTS" in handle.export_step_bytes()
+    a, b, c = v[f.long()].unbind(1)
+    rate, = torch.autograd.grad((a*torch.cross(b, c, dim=1)).sum()/6, t)
+    if distance > 2.25 or angle == 90.:
+        assert abs(float(rate[0])) < .001

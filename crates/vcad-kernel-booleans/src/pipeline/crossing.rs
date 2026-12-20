@@ -7,6 +7,7 @@ use vcad_kernel_math::Point3;
 pub(super) struct Cut {
     pub faces: (FaceId, FaceId),
     samples: Vec<Point3>,
+    pub oblique: bool,
 }
 
 fn cylinder(body: &BRepSolid, i: usize) -> Option<&CylinderSurface> {
@@ -46,7 +47,7 @@ pub(super) fn classify(a: &BRepSolid, b: &BRepSolid, op: BooleanOp) -> Option<Cu
     if !frame.spans([lo, hi], [start.max(u), end.min(v)]) {
         return None;
     }
-    // Both axes lie in sections normal to the bar. The rectangle of
+    // Both axes lie in sections normal to the bar. The parallelogram of
     // possible overlap must lie wholly inside the outer wall.
     let axis = *bar.axis.as_ref();
     let bound = |c: &CylinderSurface| {
@@ -55,10 +56,14 @@ pub(super) fn classify(a: &BRepSolid, b: &BRepSolid, op: BooleanOp) -> Option<Cu
         }
         Some(DrillFrame::new(bar, c)?.offset.abs() + c.radius)
     };
-    if bound(old)?.hypot(bound(&new)?) >= bar.radius - 1e-5 {
-        return None;
-    }
-    if old.axis.as_ref().dot(*new.axis.as_ref()).abs() > 1e-14 {
+    // The distances to both axis lines in the bar section are
+    // bounded by the offsets plus the tool radii. Inverting those
+    // two projections bounds the farthest corner of the overlap.
+    let a = bound(old)?;
+    let b = bound(&new)?;
+    let cosine = old.axis.as_ref().dot(*new.axis.as_ref()).abs();
+    let sine = old.axis.as_ref().cross(*new.axis.as_ref()).norm();
+    if !(sine > 1e-4 && a.hypot((b + cosine * a) / sine) < bar.radius - 1e-5) {
         return None;
     }
     let samples = if let Some(path) = CrossingLoop::new(old, &new) {
@@ -76,6 +81,7 @@ pub(super) fn classify(a: &BRepSolid, b: &BRepSolid, op: BooleanOp) -> Option<Cu
     };
     Some(Cut {
         faces: (wall, drill),
+        oblique: cosine > 1e-14,
         samples,
     })
 }

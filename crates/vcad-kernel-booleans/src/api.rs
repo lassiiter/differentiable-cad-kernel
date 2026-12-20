@@ -21,8 +21,7 @@ use crate::validate::{validate_boolean_result, ValidityError};
 pub enum BooleanError {
     /// Surface-surface intersection failed for a candidate face pair.
     Ssi(SsiError),
-    /// The mesh-CSG fallback produced a solid with negative or non-finite
-    /// volume. Returned instead of a plausible-looking wrong solid.
+    /// The returned solid failed a volume or boundary check.
     InvalidResult(ValidityError),
 }
 
@@ -451,6 +450,18 @@ fn boolean_op_with_ssi_mode(
         let (mut result, report) =
             boolean_op_reported_untimed(solid_a, solid_b, op, segments, ssi_mode, blind)?;
         let BooleanResult::BRep(brep) = &mut result;
+        // A circular trim can cross a corner chord or graze a side.
+        // Even a plausible signed volume cannot certify the result if
+        // the cap and wall retained different parts of the boundary.
+        let input = &solid_a.topology;
+        if op == BooleanOp::Difference
+            && matches!(ssi_mode, SsiMode::Exact)
+            && (input.rounded_box || input.rounded_bore.is_some() || input.bore_finish.is_some())
+            && cyl_cyl::detect_simple_cylinder(solid_b).is_some()
+            && !crate::validate::paired_boundary(brep)
+        {
+            return Err(BooleanError::InvalidResult(ValidityError::OpenBoundary));
+        }
         if op == BooleanOp::Difference && report.reason.is_none() && brep.topology.partial_turn.is_none() {
             if !report.missed_cut {
                 if let Some((first, rest)) = crate::rounded_bore::rebind(solid_a, brep) {

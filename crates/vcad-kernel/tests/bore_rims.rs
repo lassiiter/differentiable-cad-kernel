@@ -322,3 +322,34 @@ fn selecting_one_pattern_rim_keeps_every_independent_wall() {
         }
     }
 }
+
+#[test]
+fn corner_extensions_do_not_cut_the_drill_wall() {
+    let plate = Solid::cube(12., 12., 10.)
+        .edge_blend(
+            &EdgeQuery::Direction {
+                axis: Vec3::z(),
+                tol_deg: 1.,
+            },
+            &[BlendKey {
+                t: 0.,
+                section: BlendSection { size: 1.5, shape: 1. },
+            }],
+        )
+        .unwrap();
+    let mut drilled = plate;
+    for (i, (x, y)) in [(3., 3.), (9., 3.), (3., 9.), (9., 9.)].into_iter().enumerate() {
+        drilled = drilled
+            .try_difference(&Solid::cylinder(1.25, 12., 0).translate(x, y, -1.))
+            .unwrap();
+        let t = &drilled.as_brep().unwrap().topology;
+        assert!(t.rounded_bore.is_some());
+        assert_eq!(t.additional_rounded_bores.len(), i);
+        assert_eq!(t.faces.len(), 11 + i);
+        for (id, edge) in &t.half_edges {
+            let other = &t.half_edges[edge.twin.unwrap()];
+            assert_eq!(other.twin, Some(id));
+            assert_eq!(other.origin, t.half_edge_dest(id));
+        }
+    }
+}

@@ -17,8 +17,8 @@
 //! So the guard against wrong solids lives in `boolean_op` instead, as an
 //! up-front capability declaration: arrangements the splitters provably
 //! cannot represent are routed to the mesh fallback before the B-rep
-//! pipeline ever runs. What remains here is the one check that is sound
-//! post hoc — signed volume — plus an advisory structural report.
+//! pipeline ever runs. Check signed volume on fallback meshes
+//! and paired coedges after a certified plate is drilled.
 
 use vcad_kernel_math::Point3;
 use vcad_kernel_tessellate::TriangleMesh;
@@ -43,24 +43,44 @@ pub fn mesh_signed_volume(mesh: &TriangleMesh) -> f64 {
     vol / 6.0
 }
 
+/// Every sewn edge must have opposite, reciprocal uses. This is a
+/// necessary condition for a closed solid, not a full validity test.
+pub(crate) fn paired_boundary(brep: &vcad_kernel_primitives::BRepSolid) -> bool {
+    let t = &brep.topology;
+    t.half_edges.len() == 2 * t.edges.len()
+        && t.half_edges.iter().all(|(id, h)| {
+            h.twin.and_then(|i| t.half_edges.get(i)).is_some_and(|other| {
+                other.twin == Some(id)
+                    && h.edge.is_some()
+                    && h.edge == other.edge
+                    && h.next.and_then(|i| t.half_edges.get(i))
+                        .is_some_and(|next| next.origin == other.origin)
+            })
+        })
+}
+
 /// Why a boolean result was rejected.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ValidityError {
     /// Signed volume is negative (inverted orientation) or not finite.
     ///
-    /// This is the only *sound* post-hoc check available. Sampled
-    /// set-semantics oracles were tried and removed: thin features live
+    /// Sampled set-semantics oracles were removed because thin features live
     /// below any affordable grid resolution, so they false-positive on
     /// legitimate geometry (a 3.2 mm³ thin plate reads as 0 predicted
     /// volume on a 12³ grid), and routing correct results into the coarse
     /// fallback is itself a regression. Unrepresentable arrangements are
     /// instead declared up front — see `boolean_op`.
     BadVolume,
+    /// A drilled solid has an unpaired or inconsistently oriented edge.
+    OpenBoundary,
 }
 
 impl std::fmt::Display for ValidityError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            ValidityError::OpenBoundary => {
+                write!(f, "drill produced an open boundary at the stock trim")
+            }
             ValidityError::BadVolume => {
                 write!(f, "result solid has negative or non-finite volume")
             }
@@ -613,6 +633,20 @@ mod tests {
             .map(|s| s.transform(&t))
             .collect();
         c
+    }
+
+    #[test]
+    fn paired_boundary_checks_reciprocity_and_endpoint() {
+        let mut body = make_cube(1., 1., 1.);
+        assert!(paired_boundary(&body));
+        let (id, h) = body.topology.half_edges.iter().next().unwrap();
+        let twin = h.twin.unwrap();
+        let origin = h.origin;
+        body.topology.half_edges[twin].twin = None;
+        assert!(!paired_boundary(&body));
+        body.topology.half_edges[twin].twin = Some(id);
+        body.topology.half_edges[twin].origin = origin;
+        assert!(!paired_boundary(&body));
     }
 
     /// A Difference that returned its minuend untouched, against a

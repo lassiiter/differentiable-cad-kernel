@@ -672,13 +672,13 @@ fn derivs_to_seeding(brep: &BRepSolid, derivs: &[SurfDeriv], boolean: bool, line
                     // A retained inner wall on a trimmed cup carries its own
                     // seam. Its rim constraint needs the stock's axial spin.
                     let meridian = vcad_kernel_tessellate::frozen::opening_meridian(brep, sidx);
-                    if !matches!(meridian, Some((carrier, _)) if carrier == sidx) {
+                    if brep.topology.drilled_chain.is_none() && !matches!(meridian, Some((carrier, _)) if carrier == sidx) {
                         let a = *c.axis.as_ref();
                         d.omega -= a * d.omega.dot(a);
                     }
                 }
             }
-            SurfaceKind::Torus if !split.contains_key(&sidx) => {
+            SurfaceKind::Torus if !split.contains_key(&sidx) && brep.topology.drilled_chain.is_none() => {
                 if let Some(t) = surf.as_any().downcast_ref::<TorusSurface>() {
                     let a = *t.axis.as_ref();
                     d.omega -= a * d.omega.dot(a);
@@ -1884,7 +1884,7 @@ fn synthesize_param_analytical(
                     && matches!(query, crate::program::EdgeQuerySpec::Near { .. });
                 query.collect_params(&mut used);
                 let section = shape.eval(theta)?;
-                let result = if fixed_near && brep.topology.exterior_blend.is_some() {
+                let result = if fixed_near && (brep.topology.exterior_blend.is_some() || brep.topology.drilled_chain.is_some()) {
                     size.eval_dual(theta, k)?.and_then(|d| {
                         plate::edge_rates(
                             base_solids[*target].as_brep()?,

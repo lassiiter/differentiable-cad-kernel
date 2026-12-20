@@ -8087,7 +8087,10 @@ fn conical_face_grid(
         ) {
             return mesh;
         }
-        if let Some(mesh) = tessellate_cone_sector_two_chain(cone, &verts, reversed) {
+        // Use the rail positions directly for analytic quarter arcs.
+        // A round trip through f32 would perturb their azimuth.
+        let rails = precise.as_deref_mut().filter(|_| topo.drilled_chain.is_some());
+        if let Some(mesh) = tessellate_cone_sector_two_chain(cone, &verts, reversed, rails) {
             return mesh;
         }
     }
@@ -8277,6 +8280,7 @@ fn tessellate_cone_sector_two_chain(
     cone: &vcad_kernel_geom::ConeSurface,
     verts: &[Point3],
     reversed: bool,
+    mut precise: Option<&mut Vec<Point3>>,
 ) -> Option<TriangleMesh> {
     let l = verts.len();
     if l < 4 {
@@ -8386,6 +8390,9 @@ fn tessellate_cone_sector_two_chain(
     // Emit vertices (each rail verbatim) with cone normals.
     let mut mesh = TriangleMesh::new();
     let mut push_vert = |p: &Point3, u: f64| -> u32 {
+        if let Some(rail) = precise.as_mut() {
+            rail.push(*p);
+        }
         let i = (mesh.vertices.len() / 3) as u32;
         mesh.vertices
             .extend_from_slice(&[p.x as f32, p.y as f32, p.z as f32]);
@@ -8900,6 +8907,29 @@ fn toroidal_face_grid(
 ) -> TriangleMesh {
     let face = &topo.faces[face_id];
     let surface = &geom.surfaces[face.surface_index];
+    if topo.drilled_chain.is_some_and(|x| (x.base..x.base + 8).contains(&face.surface_index)) {
+        // The exterior quarter of a tube stays regular even when the
+        // unused inner part would fold through the axis.
+        if let Some(torus) = surface.as_any().downcast_ref::<vcad_kernel_geom::TorusSurface>() {
+            let steps = |r| params.circle_segments_for_radius(r).div_ceil(4).max(1) as usize;
+            let nu = steps(torus.major_radius + torus.minor_radius);
+            let nv = steps(torus.minor_radius);
+            let mut mesh = TriangleMesh::new();
+            for i in 0..=nu {
+                for j in 0..=nv {
+                    let uv = Point2::new(0.5 * PI * i as f64 / nu as f64, 0.5 * PI * j as f64 / nv as f64);
+                    let p = surface.evaluate(uv);
+                    let n = *surface.normal(uv) * if reversed { -1. } else { 1. };
+                    if let Some(points) = precise.as_mut() {
+                        points.push(p);
+                    }
+                    mesh.vertices.extend_from_slice(&[p.x as f32, p.y as f32, p.z as f32]);
+                    mesh.normals.extend_from_slice(&[n.x as f32, n.y as f32, n.z as f32]);
+                }
+            }
+            return torus_grid_indices(torus, mesh, nu + 1, nv, reversed).unwrap_or_default();
+        }
+    }
     // Use the wider of the major and tube radii to size the segmentation.
     // A small fillet torus (tiny tube) doesn't need many around-the-major-
     // axis samples; the major arc is the dominant curvature.

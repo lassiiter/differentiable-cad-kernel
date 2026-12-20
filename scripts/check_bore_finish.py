@@ -55,7 +55,7 @@ def controls(folder):
                 and row["step"]["error"] < 1e-6 and row["step"]["kinds"] == row["occt"]["kinds"], spec)
     for spec, row in zip(outside(), read(folder, "outer")["rows"], strict=True):
         require(all(row[k] == v for k, v in spec.items()), spec)
-        if spec["rounded"]:
+        if spec["rounded"] and "refusal" in row:
             require(("all 1 targeted edge" in row["refusal"] or "tangent-chain propagation" in row["refusal"])
                     and row["refusal"] == row["step"]["refusal"], spec)
         else:

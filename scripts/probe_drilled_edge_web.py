@@ -5,14 +5,27 @@ from pathlib import Path
 import tempfile
 
 import dcad as dc
-from probe_drilled_edges import cases, closed, cq, header, measure, model, profile, valid
+from probe_drilled_edges import cases, chain_cases, closed, cq, header, measure, model, profile, valid
 
 GAPS = (-.1, -1e-6, 0., 5e-9, 1e-7, 1e-5, .001)
 
 
-def inputs():
-    for s in cases():
-        if s["values"][1] != 1.:
+RADII = (.1, .01, .001, 1e-5, 1e-7, 0., -.01)
+
+
+def limits():
+    for s in chain_cases():
+        if s["side"] != 0 or s["values"][2] != 1.:
+            continue
+        for gap in RADII:
+            q = s["values"].copy()
+            q[2] = q[1]-gap
+            yield dict(spec=dict(s, values=q), gap=gap, corner=True)
+
+
+def inputs(chain=False):
+    for s in (chain_cases() if chain else cases()):
+        if s["values"][-3] != 1.:
             continue
         for gap in GAPS:
             j = 1-s["side"] % 2
@@ -45,7 +58,8 @@ def passed(row):
     if "error" in row:
         return False
     if row["gap"] <= 1e-8:
-        return all("drilled opening" in row.get(k+"_refusal", "") for k in ("export", "capture"))
+        message = "collapses a corner" if row.get("corner") else "drilled opening"
+        return all(message in row.get(k+"_refusal", "") for k in ("export", "capture"))
     step = row.get("step", {})
     return (step.get("valid", False) and step["solids"] == 1 and step["profile"] < 1e-7
             and step["error"] < 1e-6 and "mesh" in row and valid(row["mesh"])
@@ -55,10 +69,12 @@ def passed(row):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
+    parser.add_argument("--chain", action="store_true")
+    parser.add_argument("--corner", action="store_true")
     args = parser.parse_args()
     data = dict(**header(), cadquery=cq.__version__, rows=[])
     with tempfile.TemporaryDirectory() as tmp:
-        for i, row in enumerate(inputs()):
+        for i, row in enumerate(limits() if args.corner else inputs(args.chain)):
             data["rows"].append(row)
             try:
                 run(row, Path(tmp)/f"{i}.step")

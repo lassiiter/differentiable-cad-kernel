@@ -142,6 +142,17 @@ pub struct PartialTurn {
     pub stations: std::collections::BTreeMap<VertexId, (FaceId, f64)>,
 }
 
+/// Material support indices of one closed, tangent cap treatment.
+#[derive(Debug, Clone, Copy)]
+pub struct DrilledChain {
+    /// Selected planar cap.
+    pub cap: usize,
+    /// Alternating straight and quarter-round original supports.
+    pub sides: [usize; 8],
+    /// First of eight new surfaces, paired in order with the sides.
+    pub base: usize,
+}
+
 /// The topology data structure — arena-based storage for all B-rep entities.
 #[derive(Debug, Clone)]
 pub struct Topology {
@@ -194,6 +205,8 @@ pub struct Topology {
     pub prior_bore_finish: Option<[usize; 3]>,
     /// Drilled plate exterior treatment (cap, perpendicular side, new strip).
     pub exterior_blend: Option<[usize; 3]>,
+    /// A verified, complete treatment around one rounded cap.
+    pub drilled_chain: Option<DrilledChain>,
 }
 
 impl Topology {
@@ -240,6 +253,7 @@ impl Topology {
             bore_finish: None,
             prior_bore_finish: None,
             exterior_blend: None,
+            drilled_chain: None,
             additional_rounded_bores: Vec::new(),
             trim_stations: Default::default(),
             transverse_drill: None,
@@ -272,6 +286,7 @@ impl Topology {
         self.bore_finish = None;
         self.prior_bore_finish = None;
         self.exterior_blend = None;
+        self.drilled_chain = None;
         self.additional_rounded_bores.clear();
         self.trim_stations.clear();
         self.transverse_drill = None;
@@ -355,6 +370,7 @@ impl Topology {
         self.bore_finish = None;
         self.prior_bore_finish = None;
         self.exterior_blend = None;
+        self.drilled_chain = None;
         self.additional_rounded_bores.clear();
         self.trim_stations.clear();
         self.transverse_drill = None;

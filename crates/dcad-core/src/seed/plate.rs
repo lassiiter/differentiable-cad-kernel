@@ -36,7 +36,9 @@ fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>) -> Option<[D; 4]> {
     let mut corners = Vec::new();
     for face in t.faces.values() {
         let i = face.surface_index;
-        if t.exterior_blend.is_some_and(|f| f[2] == i)
+        if t.drilled_chain
+            .is_some_and(|q| i >= q.base && i < q.base + 8)
+            || t.exterior_blend.is_some_and(|f| f[2] == i)
             || walls().any(|j| i == j)
             || t.bore_finishes().any(|f| i == f[2])
         {
@@ -113,7 +115,10 @@ fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>) -> Option<[D; 4]> {
     }
     let mut volume = height * (width * depth - scalar(4. - PI) * corner * corner);
     let mut offset = DVec3::from_arr([scalar(0.); 3]);
-    if let Some([a, b, strip]) = t.exterior_blend {
+    let treatment = t
+        .exterior_blend
+        .or_else(|| t.drilled_chain.map(|q| [q.cap, q.sides[0], q.base]));
+    if let Some([a, b, strip]) = treatment {
         // Each cross-section is a right triangle or a square minus
         // a quarter disk. Its centroid moves inward along both normals.
         let normal = |i| {
@@ -146,10 +151,23 @@ fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>) -> Option<[D; 4]> {
         if c.real <= 0. {
             return None;
         }
-        let removed = length * c * c * scalar(area);
-        let inward = length * c * c * c * scalar(moment);
-        offset = bisector.scale(inward).sub(edge.scale(removed));
-        volume = volume - removed;
+        if t.drilled_chain.is_some() {
+            // Insetting all eight runs by t removes P*t - pi*t² of
+            // cross-sectional area, until a corner reaches zero radius.
+            if c.real >= corner.real {
+                return None;
+            }
+            let perimeter = scalar(2.) * (width + depth - scalar(4. - PI) * corner);
+            let (removed, inward) =
+                section_integrals(perimeter, scalar(-PI), c, cylinder(strip).is_some());
+            offset = na.scale(inward - height * scalar(0.5) * removed);
+            volume = volume - removed;
+        } else {
+            let removed = length * c * c * scalar(area);
+            let inward = length * c * c * c * scalar(moment);
+            offset = bisector.scale(inward).sub(edge.scale(removed));
+            volume = volume - removed;
+        }
     }
     for i in walls() {
         let c = cylinder(i)?;
@@ -200,6 +218,11 @@ fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>) -> Option<[D; 4]> {
 /// measured inward from the finished cap. For depth c*u the added width
 /// is c*w, where w = 1-u or 1-sqrt(1-(1-u)^2). Integrate w, w², u*w, u*w².
 fn annulus(r: D, c: D, round: bool) -> (D, D) {
+    section_integrals(scalar(2. * PI) * r, scalar(PI), c, round)
+}
+
+// Integrals of linear*t + quadratic*t² and its first depth moment.
+fn section_integrals(linear: D, quadratic: D, c: D, round: bool) -> (D, D) {
     let [a, b, f, g] = if round {
         [
             1. - PI / 4.,
@@ -210,10 +233,9 @@ fn annulus(r: D, c: D, round: bool) -> (D, D) {
     } else {
         [0.5, 1. / 3., 1. / 6., 1. / 12.]
     };
-    let area = scalar(PI) * c * c;
     (
-        area * (scalar(2. * a) * r + scalar(b) * c),
-        area * c * (scalar(2. * f) * r + scalar(g) * c),
+        c * c * (scalar(a) * linear + scalar(b) * quadratic * c),
+        c * c * c * (scalar(f) * linear + scalar(g) * quadratic * c),
     )
 }
 
@@ -225,12 +247,66 @@ pub(super) fn edge_rates(
     previous: Option<&[SurfDeriv]>,
     size: D,
 ) -> Option<Vec<SurfDeriv>> {
-    let [a, b, strip] = result.topology.exterior_blend?;
-    let surfaces = &source.geometry.surfaces;
-    if strip != surfaces.len() {
-        return None;
+    let base = source.geometry.surfaces.len();
+    let mut out = previous.map_or_else(|| vec![SurfDeriv::default(); base], |d| d.to_vec());
+    if let Some(chain) = result.topology.drilled_chain {
+        if chain.base != base {
+            return None;
+        }
+        let cap = source.geometry.surfaces[chain.cap]
+            .as_any()
+            .downcast_ref::<Plane>()?;
+        let n = *cap.normal_dir.as_ref();
+        for (j, side) in chain.sides.into_iter().enumerate() {
+            let i = base + j;
+            let seed = if j % 2 == 0 {
+                straight(source, result, &out, size, [chain.cap, side, i])?
+            } else {
+                let corner = source.geometry.surfaces[side]
+                    .as_any()
+                    .downcast_ref::<CylinderSurface>()?;
+                let s = &out[side];
+                let p = &out[chain.cap];
+                let omega = out[i - 1].omega;
+                // Intersection of the original corner axis with the cap.
+                let center = corner.center + n * (cap.origin - corner.center).dot(n);
+                let line = s.vel + s.omega.cross(center - corner.center);
+                let face = p.vel + p.omega.cross(center - cap.origin);
+                let velocity = line + n * (face - line).dot(n);
+                let round = result.geometry.surfaces[i].as_any().is::<TorusSurface>();
+                let rise = if round {
+                    scalar(0.) - size
+                } else {
+                    D::new(corner.radius, s.cyl_r) - size
+                };
+                SurfDeriv {
+                    vel: velocity + n * rise.dual + omega.cross(n) * rise.real,
+                    omega,
+                    torus_maj: if round { s.cyl_r - size.dual } else { 0. },
+                    torus_min: if round { size.dual } else { 0. },
+                    ..Default::default()
+                }
+            };
+            out.push(seed);
+        }
+    } else {
+        let edge = result.topology.exterior_blend?;
+        if edge[2] != base {
+            return None;
+        }
+        out.push(straight(source, result, &out, size, edge)?);
     }
-    let mut out = previous.map_or_else(|| vec![SurfDeriv::default(); strip], |d| d.to_vec());
+    Some(out)
+}
+
+fn straight(
+    source: &BRepSolid,
+    result: &BRepSolid,
+    out: &[SurfDeriv],
+    size: D,
+    [a, b, strip]: [usize; 3],
+) -> Option<SurfDeriv> {
+    let surfaces = &source.geometry.surfaces;
     let support = |i: usize| surfaces[i].as_any().downcast_ref::<Plane>();
     let plane = |i| support(i).map(|p| *p.normal_dir.as_ref());
     let (u, v) = (plane(a)?, plane(b)?);
@@ -256,7 +332,7 @@ pub(super) fn edge_rates(
         rate.cyl_r = size.dual;
         rate.vel = u * (sa - size.dual) + v * (sb - size.dual);
         let mut ends = 0;
-        for i in 0..strip {
+        for i in 0..surfaces.len() {
             if let Some(wall) = support(i) {
                 if wall.normal_dir.as_ref().cross(axis).norm() < EPS {
                     rate.vel += axis * (0.5 * velocity(i, wall).dot(axis));
@@ -271,6 +347,5 @@ pub(super) fn edge_rates(
         // The bevel satisfies u·(P-A) + v·(P-B) + size = 0.
         rate.vel = (u + v) * (0.5 * (sa + sb - size.dual));
     }
-    out.push(rate);
-    Some(out)
+    Some(rate)
 }

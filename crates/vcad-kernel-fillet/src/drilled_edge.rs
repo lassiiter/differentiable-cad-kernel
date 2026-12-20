@@ -46,6 +46,9 @@ pub(super) fn try_build(
         *plane(side)?.normal_dir.as_ref(),
     );
     let walls = || std::iter::once(first).chain(old.additional_rounded_bores.iter().copied());
+    if old.loop_len(old.faces[a].outer_loop) == 8 {
+        return Some(crate::drilled_chain::build(body, a, d, round));
+    }
     if old.faces.len() != 6 + walls().count()
         || old.faces.values().any(|face| {
             !walls().any(|i| i == face.surface_index)
@@ -54,7 +57,7 @@ pub(super) fn try_build(
                     || old.loop_len(face.outer_loop) != 4)
         })
     {
-        return Some(Err("exterior blend needs sharp rectangular stock; tangent-chain propagation on a drilled plate is unsupported"));
+        return Some(Err("exterior blend needs untreated rectangular or vertically rounded drilled stock"));
     }
     if !(d.is_finite() && d > 1e-8) || na.dot(nb).abs() > 1e-10 {
         return Some(Err(

@@ -1,4 +1,4 @@
-"""Sharp exterior edges with preserved circular trims."""
+"""Sharp and rounded exterior edges with preserved circular trims."""
 import math
 
 import pytest
@@ -52,8 +52,11 @@ def test_exterior_guards(method, tmp_path):
         with pytest.raises(dc.CadBuildError, match="opening"):
             p.export_step(values, tmp_path/"touch.step")
         assert not (tmp_path/"touch.step").exists()
-    with pytest.raises(dc.CadBuildError, match="tangent-chain"):
-        plate(method, rounded=True).capture(dims)
+    rounded = plate(method, rounded=True)
+    with pytest.raises(dc.CadBuildError, match="collapses a corner"):
+        rounded.capture([*dims[:-1], 1.5])
+    with pytest.raises(dc.CadBuildError, match="opening"):
+        rounded.capture([20., 10., 2.5, 2., .5])
 
 
 @pytest.mark.parametrize("method", ["chamfer_edges", "fillet_edges"])
@@ -70,3 +73,19 @@ def test_second_opening_limits_the_exterior_setback(method):
     assert grad.tolist() == pytest.approx([-30.*math.pi, 0.], abs=1e-8)
     with pytest.raises(dc.CadBuildError, match="opening"):
         p.capture([1.5, 2.])
+
+
+@pytest.mark.parametrize("method", ["chamfer_edges", "fillet_edges"])
+def test_rounded_drilled_cap_motion(method):
+    # Variable stock, moving pick and three-axis pose stress the circular
+    # seams independently of the axis-aligned examples.
+    p = plate(method, rounded=True)
+    t = p.initial_theta()
+    mass = p.plate_moments(t, circle_segments=48)
+    a, b = (.5, 1./3.) if method == "chamfer_edges" else (1.-math.pi/4., 5./3.-math.pi/2.)
+    area = 300.-(4.-math.pi)*1.5**2-4.*math.pi
+    perimeter = 70.-(4.-math.pi)*3.
+    assert mass[0].item() == pytest.approx(10.*area-.25*a*perimeter+.125*math.pi*b, abs=1e-8)
+    assert torch.autograd.grad(mass[0], t)[0].tolist() == pytest.approx(
+        [150.-.5*a, area, 0., -40.*math.pi, -a*perimeter+.75*math.pi*b], abs=1e-8)
+    assert torch.autograd.gradcheck(p.plate_moments, t, eps=1e-5, atol=2e-6)

@@ -27,6 +27,49 @@ pub struct BRepSolid {
     pub solid_id: SolidId,
 }
 
+/// Center and sampling radius for a quarter circle of a finished
+/// rounded plate. Both corner rails follow the larger stock radius
+/// for subdivision, even when the inset rail is much smaller.
+pub fn drilled_quarter(t: &Topology, g: &GeometryStore, he: HalfEdgeId) -> Option<(Point3, f64)> {
+    let chain = t.drilled_chain?;
+    let side = |h: HalfEdgeId| {
+        let f = t.loops.get(t.half_edges.get(h)?.loop_id?)?.face?;
+        Some(t.faces.get(f)?.surface_index)
+    };
+    let h = t.half_edges.get(he)?;
+    let twin = h.twin?;
+    let p = t.vertices.get(h.origin)?.point;
+    let q = t.vertices.get(t.half_edges.get(twin)?.origin)?.point;
+    let (a, b) = (side(he)?, side(twin)?);
+    for (i, j) in [(a, b), (b, a)] {
+        let Some(k) = i.checked_sub(chain.base).filter(|k| *k < 8 && k % 2 == 1) else {
+            continue;
+        };
+        let carrier = if j == chain.cap || j == chain.sides[k] {
+            chain.sides[k]
+        } else if j == i - 1 || j == chain.base + (k + 1) % 8 {
+            // A round transitions along a tube meridian. A chamfer
+            // has a plane here and its transition is a straight line.
+            j
+        } else {
+            continue;
+        };
+        let c = g
+            .surfaces
+            .get(carrier)?
+            .as_any()
+            .downcast_ref::<CylinderSurface>()?;
+        let axis = *c.axis.as_ref();
+        let center = c.center + axis * (p - c.center).dot(axis);
+        let (u, v) = (p - center, q - center);
+        let radius = u.norm();
+        if radius > 0. && (radius - v.norm()).abs() < 1e-8 && u.dot(v).abs() < 1e-8 * radius {
+            return Some((center, c.radius));
+        }
+    }
+    None
+}
+
 /// Build a B-rep box (cuboid) with corner at origin and dimensions `(sx, sy, sz)`.
 ///
 /// The box has 6 planar faces, 12 edges, and 8 vertices.

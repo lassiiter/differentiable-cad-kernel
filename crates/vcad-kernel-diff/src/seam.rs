@@ -979,7 +979,7 @@ pub(crate) fn rim_row(
     let fa = face_frame(brep.geometry.surfaces[a].as_ref());
     let fb = face_frame(brep.geometry.surfaces[b].as_ref());
     let (surface, (origin, axis)) = fa.rim_axis(&fb)
-        .or_else(|| fa.joint_axis(&fb, brep.topology.material_rims))
+        .or_else(|| fa.joint_axis(&fb, brep.topology.material_rims || brep.topology.drilled_chain.is_some()))
         .map(|line| (a, line))
         .or_else(|| fb.rim_axis(&fa).map(|line| (b, line)))?;
     let offset = axis * (*x - origin).dot(axis);

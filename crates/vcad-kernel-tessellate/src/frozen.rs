@@ -185,6 +185,14 @@ pub fn capped_meridian(b: &BRepSolid) -> Option<(usize, Vec3, Vec3)> {
 /// cavity on the same stock retains its own material meridian.
 pub fn opening_meridian(b: &BRepSolid, wall: usize) -> Option<(usize, Vec3)> {
     let t = &b.topology;
+    if let Some(chain) = t.drilled_chain {
+        // A quarter arc keeps its angular station relative to the
+        // preceding wall, including rotations about the corner axis.
+        let k = (1..8).step_by(2).find(|&k| chain.sides[k] == wall || chain.base + k == wall)?;
+        let side = chain.sides[k - 1];
+        let plane = b.geometry.surfaces[side].as_any().downcast_ref::<Plane>()?;
+        return Some((side, *plane.normal_dir.as_ref()));
+    }
     if t.trim_stations.is_empty() {
         let (_, _, tangent) = capped_meridian(b)?;
         face_frame(b.geometry.surfaces[wall].as_ref()).axis_line()?;
@@ -720,10 +728,10 @@ impl FaceFrame {
         }
     }
 
-    /// Two adjacent walls of one intact revolution meet along a
-    /// latitude. Their axes can point in opposite directions.
-    pub fn joint_axis(&self, other: &Self, full_turn: bool) -> Option<(Point3, Vec3)> {
-        if !full_turn {
+    /// Adjacent coaxial walls of a revolution or a rounded cap meet
+    /// along a latitude. Their axes can point in opposite directions.
+    pub fn joint_axis(&self, other: &Self, material: bool) -> Option<(Point3, Vec3)> {
+        if !material {
             return None;
         }
         let (o, d) = self.axis_line()?;
@@ -1761,6 +1769,12 @@ pub fn signature_with_index(brep: &BRepSolid, ci: &CanonicalIndex) -> TopologySi
     for fh in face_hashes {
         fnv(&mut hash, &fh.to_le_bytes());
     }
+    if let Some(chain) = topo.drilled_chain {
+        fnv(&mut hash, b"drilled-chain");
+        for i in [chain.cap, chain.base].into_iter().chain(chain.sides) {
+            fnv(&mut hash, &(i as u64).to_le_bytes());
+        }
+    }
     if let Some(triple) = topo.exterior_blend {
         fnv(&mut hash, b"drilled-exterior");
         for index in triple {
@@ -2493,6 +2507,9 @@ fn capture_plan_inner(
             &mut material_strips[fi],
             &mut rays,
         );
+        if topo.drilled_chain.is_some() && kind == SurfaceKind::Torus {
+            material_strips[fi] = true;
+        }
         // Both the corner pole and the cylinder's central station
         // are material in the intact box builder. Preserve their UVs.
         if topo.follows_rounded_stock(face.surface_index) && matches!(kind, SurfaceKind::Sphere | SurfaceKind::Cylinder) {
@@ -2568,10 +2585,13 @@ fn capture_plan_inner(
         // A cut may add a wall bordering an ordinary f32 pocket floor.
         // Verified transverse cuts share f64 stations on every face.
         // Distinct near-tip samples can fall inside the f32 weld radius.
-        let exact_grid = topo.transverse_drill.is_some()
+        // All faces of a closed drilled chain supply f64 positions.
+        // A shrinking inset arc can fit inside the ordinary weld cell.
+        let chain = topo.drilled_chain.is_some();
+        let exact_grid = chain || topo.transverse_drill.is_some()
             || shared_outer || corner_grid || !rims.is_empty()
             || (face.bezier_grid.is_none() && !coords.is_empty());
-        let vertex_tol = if exact_grid { 1e-8 } else { VERTEX_MATCH_TOL };
+        let vertex_tol = if chain { 1e-10 } else if exact_grid { 1e-8 } else { VERTEX_MATCH_TOL };
         for (v, mapped) in local_map.iter_mut().enumerate() {
             if !used[v] {
                 continue;
@@ -3358,7 +3378,7 @@ fn evaluate_plan_impl(
                 // the height and radius (including a moving cap).
                 let a = &plan.face_frames[face_a as usize];
                 let b = &plan.face_frames[face_b as usize];
-                let rim = a.rim_axis(b).or_else(|| a.joint_axis(b, topo.material_rims))
+                let rim = a.rim_axis(b).or_else(|| a.joint_axis(b, topo.material_rims || topo.drilled_chain.is_some()))
                     .map(|line| (line, sa))
                     .or_else(|| b.rim_axis(a).map(|line| (line, sb)));
                 let branch = if let Some(((origin, axis), wall)) = rim {

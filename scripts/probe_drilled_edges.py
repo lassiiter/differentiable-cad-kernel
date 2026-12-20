@@ -24,6 +24,24 @@ MIX = (.4, -.6, .7, -.3)
 MID = [(10., 0.), (20., 7.5), (10., 15.), (0., 7.5)]
 
 
+CHAIN_NAMES = ("hole", "corner", "finish", "angle", "shift")
+CHAIN_MIX = (.4, .2, -.6, .7, -.3)
+CHAIN_EDITS = [(1., 1., 1.)] + [tuple(f if i == j else 1. for i in range(3))
+                                for j in range(3) for f in (.98, 1.02)]
+
+
+def chain_cases(reserved=False):
+    rng = random.Random(872431)
+    for s in cases(reserved):
+        if reserved:
+            s["xy"] = [rng.uniform(6., 14.), rng.uniform(5., 10.)]
+            s["values"] = [rng.uniform(1.25, 2.), rng.uniform(1.3, 2.2), rng.uniform(.3, 1.1),
+                           rng.uniform(10., 55.), rng.uniform(-8., 8.)]
+        else:
+            s["values"].insert(1, 1.5)
+        yield dict(s, chain=True)
+
+
 def cases(reserved=False):
     rng = random.Random(862193)
     for side, z, style in product(range(4), (10., 0.), ("chamfer", "fillet")):
@@ -38,16 +56,28 @@ def cases(reserved=False):
 
 def model(s):
     m = dc.Model()
-    r, c, angle, shift = [m.param(k, v) for k, v in zip(NAMES, s["values"], strict=True)]
-    plate = m.cube(20., 15., 10.) - m.cylinder(r, 12.).translate(*s["xy"], -1.)
+    names = CHAIN_NAMES if s.get("chain") else NAMES
+    r, *corner, c, angle, shift = [m.param(k, v) for k, v in zip(names, s["values"], strict=True)]
+    plate = m.cube(20., 15., 10.)
+    if corner:
+        plate = plate.fillet_edges(corner[0], direction=(0., 0., 1.))
+    plate = plate - m.cylinder(r, 12.).translate(*s["xy"], -1.)
     blend = plate.fillet_edges if s["style"] == "fillet" else plate.chamfer_edges
     p = m.compile(blend(c, near=s["near"]).rotate(angle, 0., 0.).translate(0., shift, 0.))
-    if tuple(p.param_names) != NAMES:
+    if tuple(p.param_names) != names:
         raise ValueError(p.param_names)
     return p
 
 
 def closed(s, q):
+    if s.get("chain"):
+        r, radius, c = q[:3]
+        pi = math.pi
+        k = 4.-pi
+        perimeter = 70.-2.*k*radius
+        a, b = (.5, 1./3.) if s["style"] == "chamfer" else (1.-pi/4., 5./3.-pi/2.)
+        v = (300.-k*radius**2-pi*r*r)*10.-perimeter*a*c*c+pi*b*c**3
+        return v, [-20.*pi*r, -20.*k*radius+2.*k*a*c*c, -2.*perimeter*a*c+3.*pi*b*c*c, 0., 0.]
     r, c = q[:2]
     length = 20. if s["side"] % 2 == 0 else 15.
     factor = length * (.5 if s["style"] == "chamfer" else 1.-math.pi/4.)
@@ -55,8 +85,9 @@ def closed(s, q):
 
 
 def reference(s, q):
-    r, c, angle, shift = q
-    base = cq.Workplane("XY").box(20., 15., 10., centered=False).val()
+    r, *corner, c, angle, shift = q
+    stock = cq.Workplane("XY").box(20., 15., 10., centered=False)
+    base = stock.edges("|Z").fillet(corner[0]).val() if corner else stock.val()
     body = base.cut(cq.Solid.makeCylinder(r, 12., (*s["xy"], -1.)))
     edge, = [e for e in body.Edges() if e.geomType() == "LINE"
              and math.dist(e.Center().toTuple(), s["near"]) < 1e-8]
@@ -66,10 +97,11 @@ def reference(s, q):
 
 def profile(shape, s, q, target):
     info = describe(shape, target)
-    r, c, angle, shift = q
+    r, *corner, c, angle, shift = q
     local = shape.translate((0., -shift, 0.)).rotate((0., 0., 0.), (1., 0., 0.), -angle)
     cylinders = [f for f in local.Faces() if f.geomType() == "CYLINDER"]
-    wall, = [f for f in cylinders if abs(f._geomAdaptor().Axis().Direction().Z()) > .99]
+    wall, = [f for f in cylinders if abs(f._geomAdaptor().Axis().Direction().Z()) > .99
+             and math.dist(f._geomAdaptor().Location().Coord()[:2], s["xy"]) < 1e-7]
     g = wall._geomAdaptor()
     errs = [abs(g.Radius()-r), math.dist(g.Location().Coord()[:2], s["xy"]),
             abs(abs(g.Axis().Direction().Z())-1.)]
@@ -77,6 +109,8 @@ def profile(shape, s, q, target):
         arcs = [e for e in wall.Edges() if e.geomType() == "CIRCLE" and abs(e.radius()-r) < 1e-7
                 and abs(e.startPoint().z-z) < 1e-7 and abs(e.endPoint().z-z) < 1e-7]
         errs.append(abs(sum(e.Length() for e in arcs)-math.tau*r))
+    if corner:
+        return dict(info, profile=max(*errs, chain_profile(local, s, corner[0], c)))
     # Both long edges of the strip must have the intended setback.
     i = s["side"] % 2
     j = 1-i
@@ -99,6 +133,34 @@ def profile(shape, s, q, target):
         expected[k] += inward(expected[k])
         errs.append(min(math.dist(e.Center().toTuple(), expected)+abs(e.Length()-length) for e in band.Edges()))
     return dict(info, profile=max(errs))
+
+
+def chain_profile(local, s, radius, c):
+    z = s["near"][2]
+    other = 10.-z
+    outer = z-c if z else c
+    edges = local.Edges()
+    errors = []
+    # Four outer arcs at each station with the right centers and lengths.
+    for x, y in product((radius, 20.-radius), (radius, 15.-radius)):
+        for height, r in [(other, radius), (outer, radius), (z, radius-c)]:
+            errors.append(min(math.dist(e.arcCenter().toTuple(), (x, y, height))
+                              + abs(e.Length()-math.pi*r/2.) + abs(e.radius()-r)
+                              for e in edges if e.geomType() == "CIRCLE"))
+    for i, mid in enumerate(MID):
+        j = 1-i%2
+        length = (20., 15.)[1-j]-2.*radius
+        for height, d in [(outer, 0.), (z, c)]:
+            pt = [*mid, height]
+            pt[j] += d if not pt[j] else -d
+            errors.append(min(math.dist(e.Center().toTuple(), pt)+abs(e.Length()-length)
+                              for e in edges if e.geomType() == "LINE"))
+    torus = s["style"] == "fillet"
+    for f in local.Faces():
+        if f.geomType() == ("TORUS" if torus else "CONE"):
+            area = math.pi/2.*c*((radius-c)*math.pi/2.+c) if torus else math.pi/2.*math.sqrt(2.)*c*(radius-c/2.)
+            errors.append(abs(f.Area()-area))
+    return max(errors)
 
 
 def edit(s, p, factors, path):
@@ -126,6 +188,9 @@ def edit(s, p, factors, path):
 def good(s, e):
     v, *m = e["native"]
     kinds = {"PLANE": 6, "CYLINDER": 2} if s["style"] == "fillet" else {"PLANE": 7, "CYLINDER": 1}
+    if s.get("chain"):
+        kinds = ({"PLANE": 6, "CYLINDER": 9, "TORUS": 4} if s["style"] == "fillet"
+                 else {"PLANE": 10, "CYLINDER": 5, "CONE": 4})
     for label in ("reference", "direct", "retained"):
         out = e[label]
         if not (out["valid"] and out["solids"] == 1 and out["kinds"] == kinds
@@ -153,9 +218,10 @@ def motion(row, p):
         e["native"] = h.plate_moments()
         e["reference"] = describe(reference(s, x.tolist()), closed(s, x.tolist())[0])
 
-    probe(row, p, t, target, slopes, NAMES, MIX, endpoint=endpoint)
+    names, mix = (CHAIN_NAMES, CHAIN_MIX) if s.get("chain") else (NAMES, MIX)
+    probe(row, p, t, target, slopes, names, mix, endpoint=endpoint)
     for test in row["probes"]:
-        d = t.new_tensor(MIX) if test["name"] == "mixed" else torch.eye(len(t), dtype=t.dtype)[NAMES.index(test["name"])]
+        d = t.new_tensor(mix) if test["name"] == "mixed" else torch.eye(len(t), dtype=t.dtype)[names.index(test["name"])]
         test["slope"] = float(grad@d)/1000.
         if all("reference" in e for e in test["ends"]):
             test["mass_errors"] = list(mass_errors(test))
@@ -168,10 +234,12 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("mode", choices=["nominal", "geometry", "motion"])
     parser.add_argument("--reserved", action="store_true")
+    parser.add_argument("--chain", action="store_true")
     args = parser.parse_args()
+    specs, edits = (chain_cases, CHAIN_EDITS) if args.chain else (cases, EDITS)
     data = dict(**header(), cadquery=cq.__version__, rows=[])
     with tempfile.TemporaryDirectory() as tmp:
-        for i, s in enumerate(cases(args.reserved)):
+        for i, s in enumerate(specs(args.reserved)):
             row = dict(spec=s, ok=False, edits=[])
             data["rows"].append(row)
             try:
@@ -179,7 +247,7 @@ if __name__ == "__main__":
                 if args.mode == "motion":
                     motion(row, p)
                 else:
-                    for factors in EDITS if args.mode == "geometry" else EDITS[:1]:
+                    for factors in edits if args.mode == "geometry" else edits[:1]:
                         row["edits"].append(edit(s, p, factors, Path(tmp)/"plate.step"))
                     row["ok"] = all(good(s, e) for e in row["edits"])
             except Exception as exc:

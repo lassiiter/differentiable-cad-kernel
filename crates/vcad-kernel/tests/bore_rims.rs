@@ -170,7 +170,13 @@ fn second_parallel_cut_keeps_the_finished_bore_sampling() {
 
 #[test]
 fn exterior_strip_preserves_inner_coedges_and_vertex_ownership() {
-    let part = drilled(false);
+    for rounded in [false, true] {
+        check_exterior(rounded)
+    }
+}
+
+fn check_exterior(rounded: bool) {
+    let part = drilled(rounded);
     let old = &part.as_brep().unwrap().topology;
     for p in [
         Point3::new(10., 0., 10.),
@@ -190,10 +196,12 @@ fn exterior_strip_preserves_inner_coedges_and_vertex_ownership() {
                 .unwrap();
             let t = &result.as_brep().unwrap().topology;
             assert_eq!(t.rounded_bore, old.rounded_bore);
-            assert!(t.exterior_blend.is_some());
-            assert_eq!(t.faces.len(), old.faces.len() + 1);
-            assert_eq!(t.vertices.len(), old.vertices.len() + 2);
-            assert_eq!(t.edges.len(), old.edges.len() + 3);
+            assert_eq!(t.exterior_blend.is_some(), !rounded);
+            assert_eq!(t.drilled_chain.is_some(), rounded);
+            let (faces, vertices, edges) = if rounded { (8, 8, 16) } else { (1, 2, 3) };
+            assert_eq!(t.faces.len(), old.faces.len() + faces);
+            assert_eq!(t.vertices.len(), old.vertices.len() + vertices);
+            assert_eq!(t.edges.len(), old.edges.len() + edges);
             for (id, f) in &old.faces {
                 assert_eq!(t.faces[id].surface_index, f.surface_index);
                 assert_eq!(t.faces[id].inner_loops, f.inner_loops);

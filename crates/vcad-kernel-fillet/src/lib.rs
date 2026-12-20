@@ -14,6 +14,7 @@ mod box_chamfer;
 mod bore;
 mod chamfer;
 mod closest_point;
+mod drilled_chain;
 mod drilled_edge;
 mod fillet_curved;
 mod fillet_planar;

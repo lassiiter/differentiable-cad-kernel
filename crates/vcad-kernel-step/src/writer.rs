@@ -1223,6 +1223,12 @@ impl<'a> StepWriter<'a> {
                 vcad_kernel_primitives::AxialTorus::from_solid(topo, &self.solid.geometry)
                     .map(|(chart, _, _)| chart.edge(topo.vertices[start_vid].point, start_vid == end_vid))
                     .or_else(|| self.transverse_rim(edge_id))
+                    .or_else(|| {
+                        let (center, _) = vcad_kernel_primitives::drilled_quarter(topo, &self.solid.geometry, he)?;
+                        let u = topo.vertices[start_vid].point - center;
+                        let v = topo.vertices[end_vid].point - center;
+                        Some((center, u.norm(), Dir3::new_normalize(u.cross(v))))
+                    })
                     .or_else(|| self.corner_arc(he))
                     .or_else(|| self.shared_meridian(edge_id))
             {

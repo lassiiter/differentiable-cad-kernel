@@ -357,6 +357,27 @@ pub(crate) fn edge_interior_samples(
         return Vec::new();
     };
     let (a, b) = (a.point, b.point);
+    // The opposite cap must use the same angular stations as the
+    // shortened vertical corners, including adaptive tessellation.
+    let opposite = || {
+        let chain = topo.drilled_chain?;
+        for (i, j) in [(i1, i2), (i2, i1)] {
+            if (1..8).step_by(2).any(|k| chain.sides[k] == i) && j < chain.base && !chain.sides.contains(&j) {
+                let c = geom.surfaces.get(i)?.as_any().downcast_ref::<CylinderSurface>()?;
+                let axis = *c.axis.as_ref();
+                return Some((c.center + axis * (a - c.center).dot(axis), c.radius));
+            }
+        }
+        None
+    };
+    if let Some((center, radius)) = vcad_kernel_primitives::drilled_quarter(topo, geom, he).or_else(opposite) {
+        let n = params.circle_segments_for_radius(radius).div_ceil(4).max(1);
+        return (1..n).map(|i| {
+            let t = (if flip { n - i } else { i }) as f64 / n as f64;
+            let (sin, cos) = (t * std::f64::consts::FRAC_PI_2).sin_cos();
+            center + (a - center) * cos + (b - center) * sin
+        }).collect();
+    }
     // A finished hole has three coaxial circles. Use the expanded
     // radius to choose the same angular subdivisions for all three,
     // including a tangent torus where generic carrier inference fails.

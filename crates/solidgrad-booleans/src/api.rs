@@ -378,7 +378,7 @@ pub fn boolean_op_reported(
     op: BooleanOp,
     segments: u32,
 ) -> Result<(BooleanResult, BooleanReport), BooleanError> {
-    boolean_op_with_ssi_mode(solid_a, solid_b, op, segments, SsiMode::BestEffort, None)
+    boolean_op_with_ssi_mode(solid_a, solid_b, op, segments, SsiMode::BestEffort, None, None)
 }
 
 /// Reported boolean for exact-mode callers. Candidate face pairs that need
@@ -390,7 +390,7 @@ pub fn boolean_op_reported_exact(
     op: BooleanOp,
     segments: u32,
 ) -> Result<(BooleanResult, BooleanReport), BooleanError> {
-    boolean_op_with_ssi_mode(solid_a, solid_b, op, segments, SsiMode::Exact, None)
+    boolean_op_with_ssi_mode(solid_a, solid_b, op, segments, SsiMode::Exact, None, None)
 }
 
 /// Exact difference with a depth-independent sampling schedule for
@@ -430,7 +430,7 @@ pub fn blind_drill_reported_at(
     {
         return Err(uncertified().into());
     }
-    let result = boolean_op_with_ssi_mode(stock, tool, op, segments, SsiMode::Exact, Some(BlindSampling { initial }))?;
+    let result = boolean_op_with_ssi_mode(stock, tool, op, segments, SsiMode::Exact, Some(BlindSampling { initial }), None)?;
     let BooleanResult::BRep(b) = &result.0;
     if !b.topology.fixed_blind || result.1.missed_cut || result.1.reason.is_some() {
         return Err(uncertified().into());
@@ -438,17 +438,18 @@ pub fn blind_drill_reported_at(
     Ok(result)
 }
 
-fn boolean_op_with_ssi_mode(
+pub(crate) fn boolean_op_with_ssi_mode(
     solid_a: &BRepSolid,
     solid_b: &BRepSolid,
     op: BooleanOp,
     segments: u32,
     ssi_mode: SsiMode,
     blind: Option<BlindSampling>,
+    history: Option<&mut crate::history::Draft>,
 ) -> Result<(BooleanResult, BooleanReport), BooleanError> {
     crate::timing::timed(crate::timing::Kind::Boolean, || {
         let (mut result, report) =
-            boolean_op_reported_untimed(solid_a, solid_b, op, segments, ssi_mode, blind)?;
+            boolean_op_reported_untimed(solid_a, solid_b, op, segments, ssi_mode, blind, history)?;
         let BooleanResult::BRep(brep) = &mut result;
         // A sketch can be either operand. Generic sewing can leave
         // twinless edges on closed shells, so require a defect in
@@ -518,6 +519,7 @@ fn boolean_op_reported_untimed(
     segments: u32,
     ssi_mode: SsiMode,
     blind: Option<BlindSampling>,
+    history: Option<&mut crate::history::Draft>,
 ) -> Result<(BooleanResult, BooleanReport), BooleanError> {
     // Analytic surfaces of both operands, kept so the mesh fallback's
     // result can be re-projected onto them (defect D: BSP splitting and
@@ -624,6 +626,7 @@ fn boolean_op_reported_untimed(
         ssi_mode,
         &mut sphere_unrepresentable,
         blind,
+        history,
     )?;
     let result_mesh = result.to_mesh(segments);
 

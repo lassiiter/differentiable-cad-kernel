@@ -556,7 +556,7 @@ pub fn sew_faces(
     reverse_b: bool,
     tolerance: f64,
 ) -> BRepSolid {
-    sew_split_faces(a, faces_a, b, faces_b, reverse_b, tolerance, RimRepair::General)
+    sew_split_faces(a, faces_a, b, faces_b, reverse_b, tolerance, RimRepair::General, None)
 }
 
 /// The caller knows how the original rims were sampled, even
@@ -633,6 +633,7 @@ pub(crate) fn sew_split_faces(
     reverse_b: bool,
     tolerance: f64,
     repair_mode: RimRepair,
+    mut history: Option<&mut crate::history::Draft>,
 ) -> BRepSolid {
     let mut topo = Topology::new();
     let mut geom = GeometryStore::new();
@@ -641,6 +642,9 @@ pub(crate) fn sew_split_faces(
     let _a_face_map = copy_faces(a, faces_a, false, &mut topo, &mut geom);
     #[cfg(feature = "debug-boolean")]
     trace_copies("A", false, &_a_face_map, &topo);
+    if let Some(draft) = history.as_deref_mut() {
+        draft.stock.copy(&_a_face_map, false, &topo);
+    }
 
     // For difference operations, B faces that are coplanar with A faces should NOT
     // be reversed. These are typically end caps (like cylinder caps) that lie on
@@ -718,16 +722,29 @@ pub(crate) fn sew_split_faces(
         let _b_face_map_no_rev = copy_faces(b, &b_faces_no_reverse, false, &mut topo, &mut geom);
         #[cfg(feature = "debug-boolean")]
         trace_copies("B", false, &_b_face_map_no_rev, &topo);
+        if let Some(draft) = history.as_deref_mut() {
+            draft.tool.copy(&_b_face_map_no_rev, false, &topo);
+        }
         let _b_face_map_rev = copy_faces(b, &b_faces_reverse, true, &mut topo, &mut geom);
         #[cfg(feature = "debug-boolean")]
         trace_copies("B", true, &_b_face_map_rev, &topo);
+        if let Some(draft) = history.as_deref_mut() {
+            draft.tool.copy(&_b_face_map_rev, true, &topo);
+        }
     } else {
         // No reversal needed - copy all B faces normally
         let _b_face_map = copy_faces(b, faces_b, false, &mut topo, &mut geom);
         #[cfg(feature = "debug-boolean")]
         trace_copies("B", false, &_b_face_map, &topo);
+        if let Some(draft) = history.as_deref_mut() {
+            draft.tool.copy(&_b_face_map, false, &topo);
+        }
     }
 
+    if let Some(draft) = history {
+        draft.stock.check_partition(&a.topology, faces_a);
+        draft.tool.check_partition(&b.topology, faces_b);
+    }
     // Merge vertices within tolerance
     merge_nearby_vertices(&mut topo, tolerance);
 

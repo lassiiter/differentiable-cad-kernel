@@ -10,7 +10,7 @@ use solidgrad_geom::{
 use solidgrad_primitives::BRepSolid;
 use solidgrad_topo::{Orientation, Topology, VertexId};
 
-fn same_frame(a: &dyn Surface, b: &dyn Surface) -> bool {
+pub(crate) fn same_frame(a: &dyn Surface, b: &dyn Surface) -> bool {
     // Original supports must have been copied, including their in-surface
     // coordinates. A different parameterization of the same sphere or
     // cylinder is not sufficient to transfer a material frame.

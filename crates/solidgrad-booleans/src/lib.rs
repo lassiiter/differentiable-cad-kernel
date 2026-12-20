@@ -23,6 +23,7 @@ mod cone_prism;
 mod cyl_band;
 pub mod cyl_cyl;
 mod freeze;
+pub mod history;
 #[cfg(feature = "joined-bore-study")]
 pub mod joined_bore;
 pub mod merge;

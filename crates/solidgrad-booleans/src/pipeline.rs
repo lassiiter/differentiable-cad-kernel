@@ -921,6 +921,7 @@ fn apply_splits_to_solid(
     solid_name: &str,
     other: &BRepSolid,
     sphere_unsound: &mut bool,
+    mut history: Option<&mut crate::history::Parts>,
 ) {
     // Deterministic order: the splits are applied in sequence and each
     // one reshapes the face the next one sees, so iterating the HashMap
@@ -1070,6 +1071,9 @@ fn apply_splits_to_solid(
                             result.sub_faces
                         );
                         if result.sub_faces.len() >= 2 {
+                            if let Some(parts) = history.as_deref_mut() {
+                                parts.split(fid, &result.sub_faces);
+                            }
                             new_faces.extend(result.sub_faces);
                         } else {
                             new_faces.push(fid);
@@ -1216,6 +1220,9 @@ fn apply_splits_to_solid(
                                 result.sub_faces
                             );
                             if result.sub_faces.len() >= 2 {
+                                if let Some(parts) = history.as_deref_mut() {
+                                    parts.split(fid, &result.sub_faces);
+                                }
                                 new_faces.extend(result.sub_faces);
                             } else {
                                 new_faces.push(fid);
@@ -1461,6 +1468,7 @@ pub(crate) fn brep_boolean(
     ssi_mode: ssi::SsiMode,
     sphere_unrepresentable: &mut bool,
     blind: Option<crate::api::BlindSampling>,
+    mut history: Option<&mut crate::history::Draft>,
 ) -> Result<BooleanResult, BooleanError> {
     debug_bool!("\n========== BREP BOOLEAN START ==========");
     debug_bool!("Operation: {:?}", op);
@@ -2639,6 +2647,7 @@ pub(crate) fn brep_boolean(
         "A",
         &b,
         &mut sphere_split_unsound,
+        history.as_deref_mut().map(|draft| &mut draft.stock),
     );
     // Heal the T-junctions splitting leaves behind (stacked band pieces
     // partition shared vertical boundaries at different heights, a pinch
@@ -2662,6 +2671,7 @@ pub(crate) fn brep_boolean(
         "B",
         &a,
         &mut sphere_split_unsound,
+        history.as_deref_mut().map(|draft| &mut draft.tool),
     );
     if let Some(c) = crossing.as_ref().filter(|c| c.single()) {
         let surface = solid_b.topology.faces[c.faces.1].surface_index;
@@ -2674,13 +2684,13 @@ pub(crate) fn brep_boolean(
     for (fid, cuts) in outlines_a {
         if !imprint_section_outline(&mut a, fid, &cuts, &b) {
             let single = HashMap::from([(fid, cuts)]);
-            apply_splits_to_solid(&mut a, single, segments, "A", &b, &mut sphere_split_unsound);
+            apply_splits_to_solid(&mut a, single, segments, "A", &b, &mut sphere_split_unsound, None);
         }
     }
     for (fid, cuts) in outlines_b {
         if !imprint_section_outline(&mut b, fid, &cuts, &a) {
             let single = HashMap::from([(fid, cuts)]);
-            apply_splits_to_solid(&mut b, single, segments, "B", &a, &mut sphere_split_unsound);
+            apply_splits_to_solid(&mut b, single, segments, "B", &a, &mut sphere_split_unsound, None);
         }
     }
     crate::repair::repair_topology_fine(&mut a.topology, 1e-6);
@@ -2929,6 +2939,7 @@ pub(crate) fn brep_boolean(
         } else {
             sew::RimRepair::General
         },
+        history,
     );
 
     if let Some(c) = crossing {
@@ -3054,6 +3065,7 @@ mod tests {
             "A",
             &other,
             &mut unsound,
+            None,
         );
         let added = solid.topology.faces.len() - before;
         assert!(

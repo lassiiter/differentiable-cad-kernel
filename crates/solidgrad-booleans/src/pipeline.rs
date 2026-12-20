@@ -1072,6 +1072,9 @@ fn apply_splits_to_solid(
                         );
                         if result.sub_faces.len() >= 2 {
                             if let Some(parts) = history.as_deref_mut() {
+                                if let ssi::IntersectionCurve::Circle(circle) = &curve {
+                                    parts.cuts.band(face_id, circle);
+                                }
                                 parts.split(fid, &result.sub_faces);
                             }
                             new_faces.extend(result.sub_faces);
@@ -1221,6 +1224,9 @@ fn apply_splits_to_solid(
                             );
                             if result.sub_faces.len() >= 2 {
                                 if let Some(parts) = history.as_deref_mut() {
+                                    if canonical {
+                                        parts.cuts.cap(&solid.topology, &result.sub_faces, circle);
+                                    }
                                     parts.split(fid, &result.sub_faces);
                                 }
                                 new_faces.extend(result.sub_faces);

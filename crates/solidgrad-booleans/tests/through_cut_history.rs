@@ -140,6 +140,11 @@ fn second_cut_tracks_only_the_new_reversal() {
     );
     let new = h.fragments().iter().find(|f| f.reversed).unwrap();
     assert_eq!(new.source.space(), Space::Tool);
+    for rim in h.rims() {
+        assert_eq!(Some(rim.wall), new.output);
+        assert!((rim.circle.center.x - 16.).abs() < 1e-12);
+        assert!(prev.origin(rim.cap).is_none());
+    }
     assert_eq!(
         t.additional_rounded_bores,
         [t.faces[new.output.unwrap().key()].surface_index]
@@ -191,6 +196,12 @@ fn wall_and_cap_origins_survive_a_common_rigid_pose() {
         let body = cut.result.as_brep().unwrap();
         let t = &body.topology;
         let wall = h.fragments().iter().find(|f| f.reversed).unwrap();
+        for (rim, z) in h.rims().iter().zip([0., 6.]) {
+            let center = pose.apply_point(&solidgrad_math::Point3::new(4.5, 5., z));
+            assert!((rim.circle.center - center).norm() < 1e-10);
+            assert!((rim.axial - z - 1.).abs() < 1e-10);
+            assert_eq!(Some(rim.wall), wall.output);
+        }
         let wall_loop = t.faces[wall.output.unwrap().key()].outer_loop;
         let mut cap_heights = Vec::new();
         for f in h
@@ -223,5 +234,123 @@ fn wall_and_cap_origins_survive_a_common_rigid_pose() {
         cap_heights.sort_by(f64::total_cmp);
         assert_eq!(cap_heights.len(), 2);
         assert!(cap_heights[0].abs() < 1e-8 && (cap_heights[1] - 6.).abs() < 1e-8);
+    }
+}
+
+fn posed_tool(angle: f64, overhang: f64) -> BRepSolid {
+    let mut tool = make_cylinder(2., 8., 24);
+    let pose = Transform::translation(5., 5., -overhang).then(&Transform::rotation_z(angle));
+    for v in tool.topology.vertices.values_mut() {
+        v.point = pose.apply_point(&v.point);
+    }
+    for s in &mut tool.geometry.surfaces {
+        *s = s.transform(&pose);
+    }
+    tool
+}
+
+#[test]
+fn cap_grid_and_inserted_seam_have_distinct_motion() {
+    use solidgrad_booleans::history::StationKind::*;
+    use solidgrad_math::{Point3, Vec3};
+    let plate = make_cube(10., 10., 6.);
+    let sample = |angle: f64| {
+        let cut = difference_exact(&plate, &posed_tool(angle, 1.), 24).unwrap();
+        let history = cut.history.unwrap();
+        let t = &cut.result.as_brep().unwrap().topology;
+        let mut points = Vec::new();
+        for (rim, height) in history.rims().iter().zip([0., 6.]) {
+            assert_eq!(
+                history.origin(rim.cap).unwrap().source.space(),
+                Space::Stock
+            );
+            assert_eq!(
+                history.origin(rim.wall).unwrap().source.space(),
+                Space::Tool
+            );
+            assert_eq!(rim.tool_range, [0., 8.]);
+            assert_eq!(rim.axial, 1. + height);
+            assert_eq!(rim.weld_tolerance, 1e-6);
+            assert_eq!(rim.circle.center, Point3::new(5., 5., height));
+            assert!((rim.circle.radius - 2.).abs() <= 2. * f64::EPSILON);
+            let mut grid = Vec::new();
+            let mut seam = None;
+            let mut ids = HashSet::new();
+            for s in rim.stations() {
+                assert!(ids.insert(s.vertex));
+                let p = t.vertices[s.vertex].point;
+                let edge = &t.half_edges[s.cap_edge];
+                assert_eq!(edge.origin, s.vertex);
+                assert_eq!(edge.twin, Some(s.wall_edge));
+                assert_eq!(t.half_edge_dest(s.wall_edge), s.vertex);
+                assert_eq!(
+                    t.half_edges[s.wall_edge].loop_id,
+                    Some(t.faces[rim.wall.key()].outer_loop)
+                );
+                if s.kind != Seam {
+                    grid.push(p);
+                }
+                if s.kind != Grid {
+                    assert!(seam.replace(p).is_none());
+                    assert_eq!(s.kind, if angle == 0. { GridAndSeam } else { Seam });
+                }
+            }
+            let p = seam.unwrap();
+            let expected = Point3::new(5. + 2. * angle.cos(), 5. + 2. * angle.sin(), height);
+            assert!((p - expected).norm() < 1e-10);
+            assert_eq!(grid.len(), 100);
+            points.push((grid, p));
+        }
+        points
+    };
+    let aligned = sample(0.);
+    let h = 1e-5;
+    for angle in [0.017, -0.21, 0.42] {
+        let plus = sample(angle + h);
+        let minus = sample(angle - h);
+        let tangent = Vec3::new(-2. * angle.sin(), 2. * angle.cos(), 0.);
+        for k in 0..2 {
+            for other in [&plus[k].0, &minus[k].0] {
+                for (a, b) in aligned[k].0.iter().zip(other) {
+                    assert!((*a - *b).norm() < 1e-10);
+                }
+            }
+            let velocity = (plus[k].1 - minus[k].1) / (2. * h);
+            assert!((velocity - tangent).norm() < 1e-8);
+        }
+    }
+}
+
+#[test]
+fn a_degraded_near_seam_cut_has_no_analytic_history() {
+    let plate = make_cube(10., 10., 6.);
+    for angle in [1e-7, 1e-5] {
+        let tool = posed_tool(angle, 1.);
+        let (_, ordinary) =
+            boolean_op_reported_exact(&plate, &tool, BooleanOp::Difference, 24).unwrap();
+        let cut = difference_exact(&plate, &tool, 24).unwrap();
+        assert_eq!(cut.report.fidelity, ordinary.fidelity);
+        assert!(ordinary.degraded_p());
+        assert!(matches!(cut.history, Err(HistoryError::InvalidResult)));
+    }
+}
+
+#[test]
+fn coincident_tool_end_and_stock_cap_are_an_ambiguous_branch() {
+    let plate = make_cube(10., 10., 6.);
+    // Moving the tool out of the plate leaves the stock plane in charge.
+    // Moving it in produces a blind floor driven by the tool instead.
+    for overhang in [0., 5e-8, 7e-7, 2., 2. - 7e-7] {
+        let cut = difference_exact(&plate, &posed_tool(0., overhang), 24).unwrap();
+        assert!(!cut.report.degraded_p());
+        assert!(matches!(cut.history, Err(HistoryError::AmbiguousRim)));
+    }
+    for overhang in [0.02, 1.98] {
+        let cut = difference_exact(&plate, &posed_tool(0., overhang), 24).unwrap();
+        let history = cut.history.unwrap();
+        for (rim, height) in history.rims().iter().zip([0., 6.]) {
+            assert!((rim.axial - height - overhang).abs() < 1e-12);
+            assert!((rim.circle.center.z - height).abs() < 1e-12);
+        }
     }
 }

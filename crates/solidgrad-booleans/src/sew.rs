@@ -639,7 +639,14 @@ pub(crate) fn sew_split_faces(
     let mut geom = GeometryStore::new();
 
     // Copy faces from A
-    let _a_face_map = copy_faces(a, faces_a, false, &mut topo, &mut geom);
+    let _a_face_map = copy_faces_recorded(
+        a,
+        faces_a,
+        false,
+        &mut topo,
+        &mut geom,
+        history.as_deref_mut().map(|draft| &mut draft.stock),
+    );
     #[cfg(feature = "debug-boolean")]
     trace_copies("A", false, &_a_face_map, &topo);
     if let Some(draft) = history.as_deref_mut() {
@@ -742,6 +749,7 @@ pub(crate) fn sew_split_faces(
     }
 
     if let Some(draft) = history {
+        draft.stock.cuts.weld_tolerance = tolerance;
         draft.stock.check_partition(&a.topology, faces_a);
         draft.tool.check_partition(&b.topology, faces_b);
     }
@@ -805,6 +813,24 @@ pub(super) fn copy_faces(
     reverse_orientation: bool,
     target_topo: &mut Topology,
     target_geom: &mut GeometryStore,
+) -> HashMap<FaceId, FaceId> {
+    copy_faces_recorded(
+        source,
+        face_ids,
+        reverse_orientation,
+        target_topo,
+        target_geom,
+        None,
+    )
+}
+
+fn copy_faces_recorded(
+    source: &BRepSolid,
+    face_ids: &[FaceId],
+    reverse_orientation: bool,
+    target_topo: &mut Topology,
+    target_geom: &mut GeometryStore,
+    history: Option<&mut crate::history::Parts>,
 ) -> HashMap<FaceId, FaceId> {
     use solidgrad_topo::HalfEdgeId;
 
@@ -903,6 +929,9 @@ pub(super) fn copy_faces(
         }
     }
 
+    if let Some(parts) = history {
+        parts.cuts.copy_grid(&he_map);
+    }
     face_map
 }
 

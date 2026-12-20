@@ -1,6 +1,9 @@
-//! Optional face ancestry for exact plate differences. A history describes
+//! Optional face ancestry and rim correspondence for exact plate differences. A history describes
 //! one execution, including discarded fragments. Its local keys cannot serve
 //! as persistent selections or as proof that a derivative exists.
+
+mod rim;
+pub use rim::{Rim, Station, StationKind};
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -59,13 +62,19 @@ pub struct Fragment {
     pub reversed: bool,
 }
 
-/// Verified face-level history for one independent through-cut.
+/// Verified face and rim history for one independent through-cut.
 #[derive(Clone, Debug)]
 pub struct ThroughCutHistory {
     fragments: Vec<Fragment>,
+    rims: [Rim; 2],
 }
 
 impl ThroughCutHistory {
+    /// The two trims, ordered by increasing cutter axial coordinate.
+    pub fn rims(&self) -> &[Rim; 2] {
+        &self.rims
+    }
+
     /// Includes all discarded tool caps, outer tool bands and stock disks.
     pub fn fragments(&self) -> &[Fragment] {
         &self.fragments
@@ -86,6 +95,8 @@ pub enum HistoryError {
     InvalidResult,
     /// A split, copy or final face was missing, ambiguous or changed by repair.
     IncompleteLineage,
+    /// Missing, conflicting or ambiguous circle or station correspondence.
+    AmbiguousRim,
 }
 
 /// Geometry and representation diagnostics remain available if history fails.
@@ -99,7 +110,7 @@ pub struct RecordedDifference {
     pub history: Result<ThroughCutHistory, HistoryError>,
 }
 
-/// Execute a difference once, recording face history where supported.
+/// Execute a difference once, recording face and rim history where supported.
 /// Construction errors propagate as in [`crate::boolean_op_reported_exact`].
 pub fn difference_exact(
     stock: &BRepSolid,
@@ -146,6 +157,7 @@ pub(crate) struct Parts {
     copies: BTreeMap<FaceId, CopyRecord>,
     ambiguous: bool,
     sewn: bool,
+    pub(crate) cuts: rim::Cuts,
 }
 
 impl Parts {
@@ -155,6 +167,7 @@ impl Parts {
             copies: BTreeMap::new(),
             ambiguous: false,
             sewn: false,
+            cuts: rim::Cuts::default(),
         }
     }
 
@@ -201,7 +214,7 @@ impl Parts {
 
 impl Draft {
     fn finish(
-        self,
+        mut self,
         stock: &BRepSolid,
         tool: &BRepSolid,
         output: &BRepSolid,
@@ -224,7 +237,7 @@ impl Draft {
             .copied()
             .or(t.rounded_bore)
             .ok_or(UnsupportedCut)?;
-        let (_, _, _, cutter) =
+        let (cylinder, lo, hi, cutter) =
             crate::cyl_cyl::detect_simple_cylinder(tool).ok_or(UnsupportedCut)?;
         if !self.stock.sewn || !self.tool.sewn {
             return Err(UnsupportedCut);
@@ -237,6 +250,13 @@ impl Draft {
             .map_err(|_| IncompleteLineage)?;
         let face = |space, key| FaceRef { build, space, key };
         let mut fragments = Vec::with_capacity(self.stock.roots.len() + self.tool.roots.len());
+        let cuts = std::mem::take(&mut self.stock.cuts);
+        let bands = std::mem::take(&mut self.tool.cuts);
+        // At a flush tool end only one band split may be present. Report
+        // the contact before the missing third fragment masks its cause.
+        if cuts.touches_end(&cylinder, [lo, hi]) {
+            return Err(AmbiguousRim);
+        }
         let mut seen = BTreeSet::new();
         let mut caps = 0;
         for (parts, input, source, split) in [
@@ -290,6 +310,9 @@ impl Draft {
         if caps != 2 || seen.len() != t.faces.len() {
             return Err(IncompleteLineage);
         }
-        Ok(ThroughCutHistory { fragments })
+        let rims = cuts
+            .verify(bands, &fragments, output, &cylinder, [lo, hi])
+            .ok_or(AmbiguousRim)?;
+        Ok(ThroughCutHistory { fragments, rims })
     }
 }

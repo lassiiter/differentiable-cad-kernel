@@ -45,7 +45,7 @@ def plan(s, *, pose=False):
 
 def reference(s, q):
     r, length = q
-    tool = cq.Workplane("XY").slot2D(length+2.*r, 2.*r, s["angle"]).extrude(12.).val().translate((10., 7.5, -1.))
+    tool = cq.Workplane("XY").slot2D(length+2.*r, 2.*r, s["angle"]).extrude(12.).val().translate((10.+s.get("shift", 0.), 7.5, -1.))
     return cq.Solid.makeBox(20., 15., 10.).cut(tool) if s["cut"] else tool
 
 

@@ -13,11 +13,11 @@ import torch
 from validate_slot_incidence import check_time, motion, read, require, slots
 
 
-def edits():
-    for s in slots.cases():
+def edits(programs=slots.cases):
+    for s in programs():
         r, length = s["q"]
         for a, b in ((1., 1.), (.98, 1.), (1.02, 1.), (1., .98), (1., 1.02)):
-            yield dict(s, shift=0.), [r*a, length*b]
+            yield dict(shift=0.) | s, [r*a, length*b]
 
 
 def inspect(path, target):
@@ -34,11 +34,11 @@ def inspect(path, target):
     return result
 
 
-def collect(folder):
+def collect(folder, programs=slots.cases):
     data = dict(**slots.header(), rows=[])
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp)/"edit.step"
-        for i, (s, q) in enumerate(edits()):
+        for i, (s, q) in enumerate(edits(programs)):
             row = dict(spec=s, q=q)
             data["rows"].append(row)
             try:
@@ -70,7 +70,7 @@ def check_walls(s, q, walls):
     count = 2 if s["split"] else 1
     require(len(walls) == 2*count, s)
     for sign in (-1, 1):
-        end = (10.+sign*length/2.*math.cos(theta), 7.5+sign*length/2.*math.sin(theta))
+        end = (10.+s["shift"]+sign*length/2.*math.cos(theta), 7.5+sign*length/2.*math.sin(theta))
         group = [w for w in walls if math.dist(w["center"][:2], end) < 1e-7]
         require(len(group) == count and abs(sum(w["angle"] for w in group)-math.pi) < 1e-7, s)
         for w in group:
@@ -79,17 +79,18 @@ def check_walls(s, q, walls):
                     and abs(w["area"]-height*r*math.pi/count) < 1e-6, w)
 
 
-def geometry(folder):
+def geometry(folder, programs=slots.cases):
     steps, centers, slopes, mesh, angular = [], [], [], [], []
-    for i, ((s, q), row) in enumerate(zip(edits(), read(folder, "edits")["rows"], strict=True)):
+    for i, ((s, q), row) in enumerate(zip(edits(programs), read(folder, "edits")["rows"], strict=True)):
         require(row["spec"] == s and row["q"] == q and slots.valid(row["mesh"]), i)
         target, expected = slots.target(s, q)
         ref = row["reference"]
+        dx = s["shift"] * (1.-3000./target if s["cut"] else 1.)
         for key in ("reference", "direct", "retained"):
             obj = row[key]
             require(obj["valid"] and obj["solids"] == 1, (key, i))
             steps.extend((abs(obj["volume"]/target-1.), abs(obj["volume"]/ref["volume"]-1.)))
-            centers.extend((math.dist(obj["centroid"], [10., 7.5, 5.]),
+            centers.extend((math.dist(obj["centroid"], [10.+dx, 7.5, 5.]),
                             math.dist(obj["centroid"], ref["centroid"])))
             if key != "reference":
                 require(obj["kinds"] == {"PLANE": 8 if s["cut"] else 4,
@@ -105,13 +106,13 @@ def geometry(folder):
           "mesh", max(mesh), "slope", max(slopes), "angular failures", angular)
 
 
-def pairs(folder, name):
+def pairs(folder, name, programs=slots.cases):
     pose = name == "pose"
     names = ["radius", "span"] + (["angle", "shift"] if pose else []) + ["mixed"]
     hits, changes, corners, errors = [0, 0], [0, 0], [], []
     rows = read(folder, name)["rows"]
-    for i, (s, row) in enumerate(zip(slots.cases(), rows, strict=True)):
-        require(row["spec"] == (dict(s, shift=0.) if pose else s) and slots.valid(row["mesh"]), i)
+    for i, (s, row) in enumerate(zip(programs(), rows, strict=True)):
+        require(row["spec"] == (dict(shift=0.) | s if pose else s) and slots.valid(row["mesh"]), i)
         if pose:
             ends = [0., 10.] if s["cut"] else [-1., 11.]
             for corner, entry in zip(product((-1, 1), (-1, 1), ends), row["corners"], strict=True):

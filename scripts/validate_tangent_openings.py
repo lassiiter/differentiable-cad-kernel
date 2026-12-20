@@ -47,7 +47,7 @@ def transitions(root):
                 == expected[key] and not counts["after", "measured failures"], key)
 
 
-def correspondence(folder):
+def correspondence(folder, *, stable_caps=False):
     after = folder.name == "after"
     for key in ("index", "detached"):
         changes = Counter()
@@ -70,7 +70,7 @@ def correspondence(folder):
                             require(math.dist(z["native"], z["side"]) > 1e-6, i)
             if after:
                 require(r["rigid"] < 1e-7, i)
-        require(changes == {False: 100, True: 32}, changes)
+        require(changes == ({False: 0, True: 0} if stable_caps else {False: 100, True: 32}), changes)
         print(folder.name, key, "signed cap switches", changes, "angle misses by program", misses)
         summary("one-sided norm error", errors)
         if after:

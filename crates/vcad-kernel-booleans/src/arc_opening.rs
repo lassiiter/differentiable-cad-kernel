@@ -296,14 +296,27 @@ fn chord_opening(
     for &id in faces {
         let x = *plane(id)?.normal_dir.as_ref();
         let d = (plane(id)?.origin - c.center).dot(x);
-        // Use the same angular neighborhood on the clear side of the
-        // wall as for narrow transverse openings. Keep tangency separate.
+        // Subtraction uses the near-wall construction only. For
+        // intersections, keep an enclosed profile on the same rails
+        // as it moves farther inside the block. Choose the closest
+        // lateral plane so a distant side cannot mask a near contact.
         let gap = d - r;
         let limit = PI / 16.;
         if x.dot(z).abs() > 1e-12
             || d <= CLEAR
             || (gap.abs() <= TANGENCY && op != BooleanOp::Intersection)
-            || gap > r * (1. - (limit / 2.).cos())
+            || (op == BooleanOp::Difference && gap > r * (1. - (limit / 2.).cos()))
+        {
+            continue;
+        }
+        if op == BooleanOp::Intersection
+            && gap > CLEAR
+            && faces.iter().any(|&other| {
+                plane(other).is_some_and(|p| {
+                    let n = *p.normal_dir.as_ref();
+                    n.dot(z).abs() <= 1e-12 && (p.origin - c.center).dot(n) < d
+                })
+            })
         {
             continue;
         }

@@ -89,3 +89,24 @@ def test_unresolved_side_of_wall(swap, delta):
     model = program(-delta, False, angle=0., swap=swap)
     with pytest.raises(dc.CadBuildError, match="uncertified surface-surface"):
         model.capture(model.initial_theta(dtype=torch.float64), circle_segments=48)
+
+
+@pytest.mark.parametrize("swap", [False, True])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_clear_side_after_large_edit(reverse, swap, tmp_path):
+    cq = pytest.importorskip("cadquery")
+    depth = .1
+    angle = math.degrees(.6*math.acos(1.-depth/1.7))
+    p = program(-depth, reverse, angle=angle, swap=swap)
+    t = p.initial_theta(dtype=torch.float64).detach()
+    h = p.capture(t, circle_segments=48)
+    t[1] -= 2.*depth
+    with pytest.raises(dc.TopologyChangedError):
+        h.evaluate_frozen_f64_bytes(t.tolist())
+    path = tmp_path/"enclosed.step"
+    p.export_step(t, path)
+    assert p.capture(t, circle_segments=48).export_step_bytes() == path.read_bytes()
+    shape = cq.importers.importStep(str(path)).val()
+    assert shape.isValid() and len(shape.Solids()) == 1
+    assert shape.Volume(1e-10) == pytest.approx(5.*math.pi*1.7**2, rel=1.e-6)
+    assert sum(e.geomType() == "CIRCLE" for e in shape.Edges()) == 4

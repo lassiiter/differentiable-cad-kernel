@@ -450,10 +450,12 @@ fn boolean_op_with_ssi_mode(
         let (mut result, report) =
             boolean_op_reported_untimed(solid_a, solid_b, op, segments, ssi_mode, blind)?;
         let BooleanResult::BRep(brep) = &mut result;
-        // A sketch can be either operand of an intersection. Reject
-        // unmatched boundaries even if the volume check succeeded.
+        // A sketch can be either operand. Generic sewing can leave
+        // twinless edges on closed shells, so require a defect in
+        // the mesh as well before rejecting the intersection.
         if op == BooleanOp::Intersection
             && matches!(ssi_mode, SsiMode::Exact)
+            && (report.open_edges > 0 || report.overused_edges > 0)
             && [solid_a, solid_b].iter().any(|s| {
                 s.topology.faces.values().any(|f| f.sketch_arc_steps.is_some())
             })

@@ -1,4 +1,4 @@
-# Kernel development targets v1.135
+# Kernel development targets v1.136
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -3495,7 +3495,11 @@ refusal outside verified geometry and provenance.
 
 ##### Continuous slot moments
 
-Start with the [112 measured refusals](results/clip-moments/after/slots135.json.gz).
+[Round 136](results/slot-moments.md) resolves the
+[112 measured refusals](results/clip-moments/after/slots135.json.gz)
+and passes 96 tapered profiles plus 96 confirmation programs.
+Keep all 304 models, the 56 wall cases, the 20 permanent tests
+and the previous arc studies.
 The 56 independent extrusions and 56 cuts have two straight lines
 and two semicircular ends. Check whole and split arcs, pose and
 translation. Require continuous volume and three first moments
@@ -3510,11 +3514,34 @@ Test neighboring profiles including nonparallel sides or unequal
 radii so the implementation can serve more than slots. Preserve
 the arc studies above, including refusal for ambiguous vertices.
 Keep STEP validity, shape derivatives and mesh motion separate.
-After locking the method, use seed 136491 for a further 24 inputs
-using the random distributions in [the driver](results/clip-moments/slots135.py.gz)
-with the same four combinations of split and cut per placement.
-This is a development confirmation, separate from the general
-held-out evaluation.
+Seed 136491 is now regression data. The eight larger wall
+penetrations still fail during construction.
+
+##### Continuous centroidal inertia
+
+The [208 symmetric slots](results/slot-moments.md#observability-and-inertia)
+have a rank-two Jacobian for volume and first moments, rising to
+four with inertia. Implement a separate continuous measurement for
+supported extrusions and through cuts. Preserve the public four
+outputs of `plate_moments` and the simulation mesh API. Start with
+the [unit-density analytical tensors](results/slot-moments/after/inertia136.json.gz).
+Use centroidal world components xx, yy, zz, xy, xz, yz, with
+negative mixed second moments off the diagonal. Require values,
+6 × 4 Jacobians and reverse contractions within 10⁻⁸ scaled by
+the larger of one and reference magnitude on all 208. Test 48
+and 128 segments, fresh and retained captures and explicit
+refusal when analytic surface motion is unavailable. Preserve
+the original mesh measurements and three OCCT tolerances.
+
+Check rigid translation invariance, rotation covariance, unequal
+radii, tilted stock and positive principal moments. Compare
+against independent formulas, fresh differences and OCCT at
+10⁻¹⁴ integration tolerance. Track sensitivity to cancellation
+far from the origin. Use fresh 24-placement seed 137218 only
+after locking the method, following the same confirmation
+distributions and four variants. Test a local parameter fit
+with and without inertia and report rank loss and the half-turn
+ambiguity independently of solver success.
 
 ##### Signed mesh volume
 

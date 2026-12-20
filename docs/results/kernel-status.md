@@ -81,7 +81,10 @@ Mesh derivatives at the event are ambiguous. [Fine edits](clip-clearance.md)
 now pass on 1,120 meshes. Checked STEP refuses 96 transfers
 below the reader's resolution. [Continuous moments](clip-moments.md)
 now support circular segment intersections at and near isolated
-contact. Slots with two distinct arc centers still lack this path.
+contact. [Slot and tapered
+profiles](slot-moments.md) now support distinct arc centers.
+Volume and centroid leave two parameter directions unresolved
+on symmetric slots. Continuous inertia derivatives remain open.
 
 ## Results by study
 
@@ -89,6 +92,8 @@ These entries run from newest to oldest. Each result describes
 its own revision. Later changes can resolve earlier failures.
 
 ### Plate features and finishes
+
+- [Slot mass properties](slot-moments.md) pass all 304 profiles and paired STEP checks. Eight larger side-wall penetrations still fail. The mesh inertia Jacobian misses the continuous 10⁻⁸ threshold on all 208 symmetric slots at both resolutions.
 
 - [Continuous intersection moments](clip-moments.md) pass 1,288 radius and position Jacobians plus 96 tilted eight-parameter programs. All 144 noiseless fits starting at contact recover both dimensions and reimport as valid STEP solids. The mesh still rejects ambiguous vertex motion.
 

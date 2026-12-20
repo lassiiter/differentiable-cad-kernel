@@ -77,6 +77,10 @@ the same method measures the retained segment. Its volume can
 have a derivative at contact even when vertex motion is ambiguous.
 The signed volume of the triangles can give the wrong gradient sign.
 
+For [slots and tapered profiles](docs/results/slot-moments.md#example),
+measure a convex line-and-arc extrusion alone or an enclosed through
+cut with tangent joins. The end arcs may have different radii.
+
 For through bores, you can [finish two openings](docs/results/paired-finishes.md#example)
 or [select a single rim in a three-hole pattern](docs/results/pattern-rims.md#example).
 To [finish a whole mounting pattern](docs/results/mounting-rims.md#example),

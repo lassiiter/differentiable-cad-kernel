@@ -3,38 +3,39 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.135 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.136 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 135](clip-moments.md) uses `f6940faa1` for the kernel and
-`fbdd94198` for replay. See the [manifest](clip-moments/manifest.json)
-and [commands](clip-moments.md#reproduction). Run
-`PYTHONPATH=tests python scripts/validate_clip_moments.py docs/results/clip-moments`.
-All 1,288 intersection Jacobians, 96 tilted profiles and 144
-noiseless fits pass. Keep mesh velocity refusal at exact contact.
-The 188 earlier Jacobians match. Rust passed 1,230 with four
-ignored. Python passed 1,083 with 18 skipped. The optional run
-passed 93. GPU and external parity remain unverified.
+[Round 136](slot-moments.md) uses `9f5c3d1cd` for the kernel and
+`b74ee8448` for replay. See the [manifest](slot-moments/manifest.json)
+and [commands](slot-moments.md#reproduction). Run
+`PYTHONPATH=tests python scripts/validate_slot_moments.py docs/results/slot-moments`.
+All 304 programs pass first moments and paired STEP. Preserve
+the 28 clearance successes and 28 construction errors. Side-wall
+crossings remain open. Rust passed 1,230 with four ignored.
+Python passed 1,103 with 18 skipped. The optional run passed
+113. GPU and production kernel parity remain unverified.
 
 ## Next milestone
 
-1. [Continuous slot moments](../kernel-targets.md#continuous-slot-moments).
-   Decompress `slots135.py.gz` from [this round](clip-moments/slots135.py.gz)
-   and `sections.py.gz` and `contact.py.gz` from
-   [Round 134](clip-clearance.md) into one folder. Run
-   `PYTHONPATH=tests:scripts python path/to/slots135.py path/to/slots.json`.
-   All [112 cases](clip-moments/after/slots135.json.gz) reject moments
-   despite analytical surface motion. Start with the [slot programs](../../scripts/probe_obround_slots.py),
-   the [current certification](../../crates/dcad-core/src/seed/plate/trimmed.rs)
-   and cap and side provenance. Check both standalone extrusions
-   and through cuts. Generalize the line and circular arc flux
-   checks for multiple centers. Verify the 4 × 4 Jacobian and
-   unequal arc or nonparallel side controls before confirmation.
-   Keep seed 136491 unused until the method is fixed.
+1. [Continuous centroidal inertia](../kernel-targets.md#continuous-centroidal-inertia).
+   Extract [inertia136.py](slot-moments/inertia136.py.gz),
+   `sections.py.gz` and `contact.py.gz` from [Round 134](clip-clearance.md)
+   plus [original](slot-moments/after/original.json.gz) and
+   [confirmation](slot-moments/after/confirmation.json.gz) JSON files
+   to one directory. Run
+   `PYTHONPATH=tests:scripts python path/to/inertia136.py path/to/inertia136.json`.
+   The 208 formulas use centered second moments, xx, yy, zz,
+   xy, xz and yz inertia components. Compare all rates. Extend
+   the [section flux](../../crates/dcad-core/src/seed/plate/trimmed.rs)
+   with position products in the moving midplane. Start with
+   the slot families. Preserve existing plate and simulation
+   interfaces. Track costs separately. Reserve seed 137218 until
+   the method is fixed.
 2. The blind rotation result is limited to a single complete
    cylinder with ample cap clearance. Preserve the previous
    invalid inputs, partition boundaries, angular variation and
@@ -64,6 +65,11 @@ passed 93. GPU and external parity remain unverified.
    checks.
 
 ## Earlier results
+
+- [Round 135](clip-moments.md) integrates all 1,288 previous
+  intersection cases, 96 tilted programs and 144 noiseless fits.
+  Preserve ambiguous vertex motion refusal at endpoint contact
+  and the earlier 188 cut Jacobians.
 
 - [Round 134](clip-clearance.md) closes all 1,120 fine edits.
   Keep 560 bounded endpoint checks, 156 large translations and

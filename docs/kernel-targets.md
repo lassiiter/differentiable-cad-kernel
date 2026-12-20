@@ -1,4 +1,4 @@
-# Kernel development targets v1.100
+# Kernel development targets v1.101
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -3355,14 +3355,11 @@ general support. Preserve the original thresholds and reserve.
 Retain all [41 half-disk cases](results/half-disk.md#geometry),
 including both windings, the exact 82 STEP comparisons and all
 246 motion pairs. Keep the thresholds in `scripts/probe_bore_finish.py`.
-Compare the stock subdivisions in cases 9 and 11. Require the
-48 pairs with excessive error on stable layouts to pass, no lost
-passes or new refusals, and correct forward and transpose motion
-at the cap and stock edge junctions. Check the supporting diameter
-against both the fresh and frozen derivatives. Recheck radii,
-split angles and translations and inspect signed endpoints. A
-layout change is still a failed pair. Record angular volume bias
-separately, including the current 31 of 39 misses.
+Preserve all 176 passing [motion pairs](results/cap-motion.md),
+the 60 analytical stock edge rates, all four rotation and
+translation tests and all previously passing slot controls.
+Keep the current 31 of 39 angular volume errors visible.
+A layout change is still a failed pair.
 
 Recheck both windings at stock clearances 0.0005, 0.00015,
 0.0001, 0.00008, 0.00005, 0.00002 and 0.00001 mm with the
@@ -3370,7 +3367,11 @@ Recheck both windings at stock clearances 0.0005, 0.00015,
 Require no spurious contact constraint, no missed true contact,
 and endpoint error below 10⁻⁸ mm and velocity error below 10⁻⁶
 on valid positive gaps. Test the zero and negative boundary
-separately. Preserve the 48 observed topology refusals in the
+separately. On the seven positive gaps require all 14
+gradient requests and all 28 STEP checks to pass. Repeat the
+original probes without enlarging or shrinking their steps.
+Check nearby gaps, translated tools and different scales.
+Preserve the 48 observed topology refusals in the
 historical record and keep the 103/104-segment transition in
 future evaluation. Never compare unrelated vertex arrays after
 a layout change. Keep the reserve closed.

@@ -22,7 +22,7 @@ def model(spec, length=4):
     m = dc.Model()
     x = [None]*20
     for i, r, y, z, end, _ in features(spec):
-        x[i*5:i*5+5] = [r, y, z, 19., end]
+        x[i*5:i*5+5] = [r, y, z, spec["spins"][i] if "spins" in spec else 19., end]
     params = [m.param(k, v) for k, v in zip(NAMES, x, strict=True)]
     stock = m.cylinder(5., 16., segments=48)
     for i in spec["order"][:length]:

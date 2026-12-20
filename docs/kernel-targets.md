@@ -1,4 +1,4 @@
-# Kernel development targets v1.74
+# Kernel development targets v1.75
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -139,6 +139,8 @@ Version 1.73 records [paired drilling](results/parallel-drills.md)
 and adds order and trim checks after three and four operations.
 Version 1.74 tests the last cutter seam near a regular sample
 and records limits of motion on longer histories.
+Version 1.75 adds an independent four-drill motion protocol
+and requires safe replay across changing dividers.
 
 ## What counts as success
 
@@ -2239,6 +2241,36 @@ and check motions, mixed adjoints, normals, volume slopes
 and independently transformed supports for every hole.
 Measure cost by feature count and capture status. Freeze
 fresh cases before drawing a new independent sample.
+
+### Multi-band insertion and replay
+
+Preserve all 112 paired captures, comparing mesh and STEP
+bytes, native velocities, reverse contractions and a mixed
+replay on the same parameters. Keep the v1.74 orders,
+phase cases and motion gates. Test the first four cuts of
+orders 80–82, 104–106, 32 and 56. Require every cutter's
+entrance normal to move at π/180 per degree within 10⁻⁶
+at both probe steps. A change in divider fraction must
+refuse a stale replay in either direction even at equal
+signature. Probe a switch by moving the lower 1 mm drill
+from 7−11×10⁻⁶ mm to 7−9×10⁻⁶ mm on the 16 mm stock
+with the other cutter at 12 mm.
+
+After committing the candidate and protocol, draw four
+new histories with Python `random.Random(752164)`. Use
+orders 3021, 1203, 3021 and 1203. All cutters are through
+in the first and third. Levels 1 and 3 are blind in the
+others. Use parallel axes for the first two sets. For
+each of the last two first draw an azimuth increment
+from 24–56° and multiply by level. At each level in order
+draw radius 0.84–1.28 mm, lateral offset ±0.36 mm,
+height perturbation ±0.18 mm from 2+4i, end station
+±0.9 mm (replace with 7 mm if through) and spin 8–72°,
+all independently uniform. Use both resolutions,
+20 individual directions and one mixed direction at both
+steps. Target 336/336 motion checks, 672/672 signed edits,
+16/16 direct and retained imports and the static gates
+above. Retain all misses. This is a development sample.
 
 ### Polygon extrusion and cap closure
 

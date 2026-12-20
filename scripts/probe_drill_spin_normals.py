@@ -10,9 +10,9 @@ import torch
 from probe_four_drill_motion import header, histories, local, model
 
 
-def run(j, resolution):
+def run(j, resolution, length=4, all_tools=False):
     spec = list(histories())[j]
-    program, x = model(spec)
+    program, x = model(spec, length)
     theta = program.initial_theta(dtype=torch.float64)
 
     def sample(t):
@@ -20,7 +20,7 @@ def run(j, resolution):
                                             mesh_dtype=t.dtype, retain_handle=True)
 
     v, f, m, a, _, meta = sample(theta)
-    for i in (0, 1):
+    for i in (spec["order"][:length] if all_tools else (0, 1)):
         r, y, z, spin, _ = x[5*i:5*i+5]
         s, c = math.sin(math.radians(spin)), math.cos(math.radians(spin))
         # Negative tool-axis branch on the stock, on the cutter side

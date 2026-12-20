@@ -72,12 +72,16 @@ pub(crate) fn plate_corner(
     if holes.is_empty() {
         return None;
     }
+    Some((x, refine_quarter(n, inset, &holes)))
+}
+
+fn refine_quarter(n: usize, inset: f64, holes: &[(f64, f64, f64)]) -> Vec<f64> {
     let mut angles = vec![0.];
     let mut stack = Vec::new();
     for i in 1..=n {
         stack.push((0.5 * PI * i as f64 / n as f64, 0));
         while let Some((b, depth)) = stack.pop() {
-            let a = *angles.last()?;
+            let a = angles[angles.len() - 1];
             let mid = (a + b) * 0.5;
             let (s, c) = mid.sin_cos();
             let bound = inset * ((b - a) * 0.5).cos();
@@ -89,7 +93,7 @@ pub(crate) fn plate_corner(
             }
         }
     }
-    Some((x, angles))
+    angles
 }
 
 /// Distance (mm) within which an endpoint counts as lying on a candidate
@@ -540,6 +544,41 @@ pub(crate) fn edge_interior_samples(
         None
     });
     let mut pts = sample_arc_grid(circle, a, b, params, floor);
+    if topo.rounded_bore.is_some()
+        && ((s1.as_any().is::<Plane>() && s2.as_any().is::<CylinderSurface>()
+            && topo.follows_rounded_stock(i2))
+            || (s2.as_any().is::<Plane>() && s1.as_any().is::<CylinderSurface>()
+                && topo.follows_rounded_stock(i1)))
+    {
+        // A cap and its upright must share every new angular station.
+        // Bound the full bore disk so this works for any seam phase.
+        let (u, v) = (a - circle.center, b - circle.center);
+        let r = circle.radius;
+        if u.dot(v).abs() < 1e-9 * r * r {
+            let mut holes = Vec::new();
+            for &i in topo.rounded_bore.iter().chain(&topo.additional_rounded_bores) {
+                let Some(c) = geom.surfaces[i].as_any().downcast_ref::<CylinderSurface>() else {
+                    continue;
+                };
+                let d = c.center - circle.center;
+                let (x, y) = (u.dot(d) / r, v.dot(d) / r);
+                let reach = if x > 0. && y > 0. { x.hypot(y) } else { x.max(y) };
+                if reach + c.radius < r {
+                    holes.push((x, y, c.radius));
+                }
+            }
+            if !holes.is_empty() {
+                let n = pts.len() + 1;
+                let angles = refine_quarter(n, r, &holes);
+                if angles.len() > n + 1 {
+                    pts = angles[1..angles.len() - 1].iter().map(|a| {
+                        let (s, c) = a.sin_cos();
+                        circle.center + u * c + v * s
+                    }).collect();
+                }
+            }
+        }
+    }
     if flip {
         pts.reverse();
     }

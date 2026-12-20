@@ -28,6 +28,15 @@ orders when repeating the comparison. The benchmark is optional.
 
 ## Next milestone
 
+Start the [architecture milestone](../../KERNEL_GOAL.md#architecture-milestone)
+before expanding feature coverage. First trace a plate with a through cut
+from the feature graph to continuous moments and frozen mesh gradients.
+Record where provenance is lost, which derivative methods run and the
+baseline errors and costs. Track the [acceptance checks](../../KERNEL_GOAL.md#when-to-resume-feature-expansion)
+here as evidence becomes available. All checks are initially open.
+
+## Feature backlog
+
 1. [Continuous centroidal inertia](../kernel-targets.md#continuous-centroidal-inertia).
    Extract [inertia136.py](slot-moments/inertia136.py.gz),
    `sections.py.gz` and `contact.py.gz` from [Round 134](clip-clearance.md)

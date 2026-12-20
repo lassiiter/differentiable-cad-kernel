@@ -9,6 +9,11 @@ This is a long-running engineering and research goal. When asked to pursue it,
 begin with a verified baseline and move directly into implementation. Continue
 across milestones while meaningful, authorized work remains.
 
+**Establish the [shared differentiation architecture](#architecture-milestone)
+on existing operations first.** Pause feature expansion until the acceptance checks
+below pass. Continue fixing correctness regressions and blockers encountered
+during migration. Keep the working kernel usable at each step.
+
 ## 1. Mission and scope
 
 A user should be able to construct a complex parametric solid, fit its dimensions
@@ -35,8 +40,10 @@ renderer work out of this effort. Follow the single-photo evaluation rules in
 ## 2. Start or resume a session
 
 1. Read this file, applicable repository instructions, the [Layer 1 roadmap](docs/solidgrad-layer-1-roadmap.md),
-   [kernel status](docs/results/kernel-status.md) and the latest development
-   checkpoint. Inspect Git status, diffs, branch history and remote revisions.
+   [kernel status](docs/results/kernel-status.md) and the
+   [development checkpoint](docs/results/kernel-continuation.md). Resume the
+   first unfinished architecture step before selecting a feature from the backlog.
+   Inspect Git status, diffs, branch history and remote revisions.
    Preserve unrelated edits. Look for a newer checkpoint on the development
    branch before repeating work from an older checkout.
 2. Resume `codex/kernel-development`. If starting from scratch, create it
@@ -121,6 +128,48 @@ regressions before accepting changes.
 
 ## 5. Preserve native differentiability
 
+### Target architecture
+
+Keep the editable B-rep authoritative for geometry, topology and export.
+Connect it to the parametric feature graph through a shared record of how
+each entity was constructed, how it moves and when that motion is valid.
+Build this record as operations execute. Preserve it across composition and
+invalidate affected records on edits that change their assumptions.
+
+Every operation should implement the same Rust contract, with four parts.
+
+| Part | What the operation provides |
+| --- | --- |
+| Construction | Input dependencies, output entities and provenance through creation, splitting, merging, trimming and deletion |
+| Defining geometry | Surface and curve parameters, relevant constraints, active solution branch and the rule for tracking points as geometry moves |
+| Derivatives | A forward Jacobian–vector product (JVP) and a reverse vector–Jacobian product (VJP), with the method and any fallback identified per output |
+| Validity | Supported directions, tolerances, conditioning and event checks, with reasons for refusing a derivative or invalidating a capture |
+
+Compose these local rules through the graph. Accumulate adjoints from all
+consumers of a shared input before propagating upstream. Support directional
+and reverse evaluations without requiring a dense global Jacobian. Keep the
+engine independent of PyTorch and preserve the existing Python autograd API
+as a client. Reuse existing geometry and derivative implementations through
+adapters while migrating them incrementally.
+
+Give each downstream use a clear mathematical target.
+
+- **Continuous properties.** Use shape calculus or direct integration on the
+  moving B-rep for volume, moments and inertia. Include moving trims where
+  required. State integration error and check invariance under remeshing.
+- **Rendering and mesh losses.** Retain frozen tessellation for positions and
+  split-corner normals. Track mesh correspondence separately from solid topology.
+- **Distance and contact.** Allow future implicit fields and other derived
+  representations to share the same geometry and adjoints. Document their
+  approximation error and the conditions under which closest features persist.
+
+Track events per output. For example, when a hole reaches a wall, a vertex
+may disappear while a volume derivative still exists. Distinguish smooth
+motion, ill-conditioning, one-sided limits, discontinuities and undefined
+derivatives from missing implementation support. Give the optimizer enough
+information to shorten a step, rebuild or reject it. Never assume a valid
+derivative for one output establishes validity for another.
+
 ### Extend the existing hybrid approach
 
 Design each operation together with its derivatives. Choose stable surface
@@ -189,12 +238,67 @@ numerical failure. Preserve exact-mode guarantees. Never silently substitute
 sampled or mesh geometry for an exact result. Test neighboring configurations,
 parameter sweeps and scale changes to establish the scope of each fix.
 
-## 7. Choose the next milestone
+## 7. Prioritize architecture before feature expansion
+
+### Architecture milestone
+
+Deliver this milestone through working changes to existing operations.
+Use the following sequence and record evidence at each step.
+
+1. **Trace a representative edit.** Start with a plate and a through cut.
+   Follow a dimension from the [feature graph](crates/solidgrad-core/src/program.rs)
+   through [surface seeding](crates/solidgrad-core/src/seed.rs), intersection,
+   [mesh differentiation](crates/solidgrad-core/src/diff.rs) and
+   [continuous moments](crates/solidgrad-core/src/seed/plate.rs). Identify
+   where provenance is recovered, duplicated or lost. Record the existing
+   methods, errors, probe counts, runtime and memory. Set acceptance budgets
+   before changing the implementation.
+2. **Implement the operation contract.** Migrate a primitive, a transform
+   and a Boolean with a moving intersection. Carry the defining constraints
+   and validity checks from construction into both derivative directions.
+   Use the shared implicit solver where applicable. Preserve explicit failures
+   for unsupported inputs.
+3. **Demonstrate reuse.** Exercise the same machinery on a second existing
+   feature family with different constraints, such as a supported blend.
+   Route a continuous property and a mesh loss through the shared reverse
+   pass on the plate example. Include a parameter used by multiple nodes.
+4. **Exercise edits and events.** Approach contact from both sides, test a
+   change in mesh layout and replay an invalidated capture. Verify the
+   optimizer's response and distinguish construction failure from derivative
+   failure. Preserve known side-wall refusals as regression cases.
+
+### When to resume feature expansion
+
+Resume expansion once the [development checkpoint](docs/results/kernel-continuation.md)
+links to a verified implementation, permanent tests and a reproducible report
+showing all of the following.
+
+- Both example families use the shared contract. The supported examples
+  exercise native derivatives without numerical probes or full rebuilds
+  during backward. Tests identify the paths taken and expose any fallback.
+- JVPs and VJPs satisfy the adjoint identity on shared parameters. Independent
+  references and fresh rebuilds confirm the derivatives on regular branches.
+  Equivalent construction orders agree for invariant quantities.
+- Continuous values and rates remain stable across mesh resolutions. Mesh
+  replay passes its own checks. Event tests detect stale correspondence
+  and prevent unsupported gradients from reaching the optimizer.
+- Existing geometry, STEP and Python regressions pass within their declared
+  domains. Report time and peak memory against the baseline as parameter
+  count and history depth grow. Resolve budget violations before proceeding.
+
+Migrate remaining operations as they are touched. Require new operations
+to use the shared contract and declare unsupported cases explicitly.
+Keep general event handling, additional output representations and full
+migration as ongoing goals beyond these initial examples.
+
+### Feature backlog
 
 Rank gaps by user impact, frequency, severity, evidence, dependencies and
-the number of operations a foundational fix could improve. Start by assessing
-the following candidates. Let the audit and benchmarks determine the order.
+the number of operations a foundational fix could improve. After the architecture
+milestone, use the audit and benchmarks to rank the following candidates.
 
+- Continuous centroidal inertia and other physical properties using the
+  shared geometry and derivative rules.
 - General curved-surface Booleans, robust surface intersections and
   differentiation of intersection curves and trimmed boundaries.
 - Fillets, chamfers, shells, offsets, sweeps and lofts.
@@ -205,15 +309,15 @@ the following candidates. Let the audit and benchmarks determine the order.
   multi-feature models.
 - Real-world mechanical modeling and gradient-based inverse recovery.
 
-Prefer general solutions that remove entire classes of failures. Undertake
-substantial architectural work when evidence justifies it. Preserve working
+Prefer general solutions that remove entire classes of failures. Preserve working
 functionality and public compatibility where practical. Keep the core kernel
 independent of external CAD kernels and avoid unnecessary dependencies.
 
 ## 8. Repeat the engineering cycle
 
-1. Select the highest-value unresolved problem. State the supported domain,
-   measurable acceptance criteria and regression checks before implementation.
+1. Select the next unresolved problem within the active milestone. Define
+   the supported domain, measurable acceptance criteria and regression checks
+   before implementation.
 2. Reproduce and minimize the failure. Capture baseline correctness, derivative
    quality, runtime and memory as relevant.
 3. Identify the mathematical and implementation causes. Review relevant
@@ -267,9 +371,10 @@ documentation where practical. Save commands, revisions, raw JSON and a
 readable Markdown report under [docs/results](docs/results) for empirical claims.
 
 Keep a concise continuation record in `docs/results/kernel-continuation.md`.
-Create it during the first development round. Record the branch, last verified
-code revision, active milestone, acceptance criteria, test commands, evidence
-paths, unresolved failures, outstanding GPU checks and the next concrete action.
+Track which architecture checks have passed and which remain open.
+Record the branch, last verified code revision, active milestone, acceptance
+criteria, test commands, evidence paths, unresolved failures, outstanding GPU
+checks and the next concrete action.
 Make lengthy experiments resumable with deterministic case IDs and incremental
 results. Checkpoint before resource limits or interruptions. Keep credentials,
 machine-specific caches and unrelated changes out of commits.

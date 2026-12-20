@@ -22,14 +22,19 @@ pub struct ParameterRim<'a> {
     spin: Value,
 }
 
-fn scalar(map: &mut Linearization, theta: &[f64], node: usize, e: &Expr) -> Result<Value> {
+pub(super) fn scalar(
+    map: &mut Linearization,
+    theta: &[f64],
+    node: usize,
+    e: &Expr,
+) -> Result<Value> {
     map.expr(e, theta)
         .ok_or(RimError::UnsupportedExpression(node))
 }
 
 // A variable tilt at zero still has an unsupported derivative. Refuse
 // that placement even if the current dimensions give a valid through-cut.
-fn axial(x: &Expr, y: &Expr) -> bool {
+pub(super) fn axial(x: &Expr, y: &Expr) -> bool {
     matches!(
         (x, y),
         (Expr::Const { value: 0. }, Expr::Const { value: 0. })
@@ -174,7 +179,7 @@ impl RecordedBuild<'_> {
     }
 }
 
-fn check_direction(direction: &[f64], expected: usize) -> Result<()> {
+pub(super) fn check_direction(direction: &[f64], expected: usize) -> Result<()> {
     if direction.len() != expected {
         return Err(RimError::DirectionLength {
             expected,
@@ -207,25 +212,15 @@ impl ParameterRim<'_> {
         let local = self.rule.vjp(weights)?;
         let g = local.coefficients;
         let [x, y, z] = self.tool;
-        let gradient = self.map.reverse(&[
+        let seeds = [
             (self.cap_z, g.plane.z),
             (x, g.tool.x),
             (y, g.tool.y),
             (z, g.tool.z),
             (self.radius, g.radius),
             (self.spin, g.spin),
-        ]);
-        if !gradient.iter().all(|x| x.is_finite()) {
-            return Err(RimError::NonFinite);
-        }
-        let constraint = local
-            .coincident
-            .filter(|_| self.spin.slot != 0)
-            .map(|vertex| (vertex, &self.map, self.spin));
-        Ok(ParameterPullback {
-            gradient,
-            constraint,
-        })
+        ];
+        ParameterPullback::new(&self.map, &seeds, local.coincident.map(|v| (v, self.spin)))
     }
 }
 
@@ -233,14 +228,38 @@ impl ParameterRim<'_> {
 /// also needs an input-motion check, independent of the objective.
 pub struct ParameterPullback<'a> {
     gradient: Vec<f64>,
-    constraint: Option<(VertexId, &'a Linearization, Value)>,
+    map: &'a Linearization,
+    constraints: Vec<(VertexId, Value)>,
 }
 
-impl ParameterPullback<'_> {
+impl<'a> ParameterPullback<'a> {
+    pub(super) fn new(
+        map: &'a Linearization,
+        seeds: &[(Value, f64)],
+        constraints: impl IntoIterator<Item = (VertexId, Value)>,
+    ) -> Result<Self> {
+        if !seeds.iter().all(|(_, g)| g.is_finite()) {
+            return Err(RimError::NonFinite);
+        }
+        let gradient = map.reverse(seeds);
+        if !gradient.iter().all(|x| x.is_finite()) {
+            return Err(RimError::NonFinite);
+        }
+        let constraints = constraints
+            .into_iter()
+            .filter(|(_, spin)| spin.slot != 0)
+            .collect();
+        Ok(Self {
+            gradient,
+            map,
+            constraints,
+        })
+    }
+
     /// Only expose all partials if the seam is free or spin is structurally
     /// constant. Further cancellations can still pass a directional check.
     pub fn gradient(&self) -> Result<&[f64]> {
-        if let Some((vertex, _, _)) = self.constraint {
+        if let Some(&(vertex, _)) = self.constraints.first() {
             return Err(RimError::RestrictedGradient(vertex));
         }
         Ok(&self.gradient)
@@ -251,13 +270,16 @@ impl ParameterPullback<'_> {
     /// reject a shared motion that cancels exactly in the authored graph.
     pub fn contract_checked(&self, direction: &[f64]) -> Result<f64> {
         check_direction(direction, self.gradient.len())?;
-        if let Some((vertex, map, spin)) = self.constraint {
-            let rate = map.forward(direction)[spin.slot];
-            if !rate.is_finite() {
-                return Err(RimError::NonFinite);
-            }
-            if rate != 0. {
-                return Err(RimError::ConflictingSeam(vertex));
+        if !self.constraints.is_empty() {
+            let rates = self.map.forward(direction);
+            for &(vertex, spin) in &self.constraints {
+                let rate = rates[spin.slot];
+                if !rate.is_finite() {
+                    return Err(RimError::NonFinite);
+                }
+                if rate != 0. {
+                    return Err(RimError::ConflictingSeam(vertex));
+                }
             }
         }
         let value: f64 = self

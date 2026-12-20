@@ -38,6 +38,8 @@ fn one_implicit_solve_and_transpose_per_rim_station() {
         }
     );
     println!("Local derivative work {work:?}");
+    branches(false);
+    branches(true);
     for (params, depth) in [
         (1, 1),
         (1, 8),
@@ -131,5 +133,139 @@ fn translation_chain(params: usize, depth: usize) {
     println!(
         "chain,{params},{depth},{count},{},{}",
         work.scalar_forward, work.scalar_reverse
+    );
+    let graph = build.rim_graph(output).unwrap();
+    let v = graph.jvp(&vec![1.; params]).unwrap();
+    assert!(v
+        .iter()
+        .flatten()
+        .all(|&u| (u - Vec3::x() * depth as f64).norm() < 1e-10));
+    let w: Vec<_> = v.iter().map(|rim| vec![Vec3::x(); rim.len()]).collect();
+    let pb = graph.vjp(&w).unwrap();
+    let expected = (count * depth / params) as f64;
+    assert!(pb
+        .gradient()
+        .unwrap()
+        .iter()
+        .all(|&g| (g - expected).abs() < 1e-9));
+    let work = trace::take();
+    assert_eq!(
+        work,
+        trace::Work {
+            rim_solves: count,
+            rim_transposes: count,
+            graph_forward: (0..=output).collect(),
+            graph_reverse: (0..=output).rev().collect(),
+            ..Default::default()
+        }
+    );
+    println!(
+        "shared_chain,{params},{depth},{count},{},{}",
+        work.graph_forward.len(),
+        work.graph_reverse.len()
+    );
+}
+
+// Run the old local adapter on exactly the same programs as the shared
+// traversal. A nonlinear variant uses x² twice and one shared r².
+fn branches(square: bool) {
+    let mut spec: ProgramSpec =
+        serde_json::from_str(include_str!("fixtures/shared_tool.json")).unwrap();
+    let theta = if square {
+        let squared = |i| Expr::Mul {
+            a: Expr::param(i).into(),
+            b: Expr::param(i).into(),
+        };
+        let NodeOp::Cylinder { radius, .. } = &mut spec.nodes[0] else {
+            unreachable!()
+        };
+        *radius = squared(0);
+        let NodeOp::Translate { x, .. } = &mut spec.nodes[1] else {
+            unreachable!()
+        };
+        *x = squared(1);
+        let NodeOp::Translate {
+            x: Expr::Sub { b, .. },
+            ..
+        } = &mut spec.nodes[2]
+        else {
+            unreachable!()
+        };
+        **b = squared(1);
+        [1.5_f64.sqrt(), 2.]
+    } else {
+        [1.5, 4.]
+    };
+    let program = Program::from_spec(spec).unwrap();
+    let build = program.build_with_history(&theta).unwrap();
+    let construction = trace::take();
+    assert_eq!((construction.full_builds, construction.built_nodes), (1, 6));
+    let rules = build.rim_rules(5).unwrap();
+    let direction = [0.7, -0.4];
+    let mut gradient = [0.; 2];
+    let mut count = 0;
+    let mut inputs = Vec::new();
+    let mut weights = Vec::new();
+    let mut velocities = Vec::new();
+    for (i, rule) in rules.iter().enumerate() {
+        let (_, tool) = rule.inputs();
+        inputs.push((tool.base, tool.operand, rule.rim().created_at));
+        let local = build.bind_rim(rule).unwrap();
+        let v = local.jvp(&direction).unwrap();
+        count += v.len();
+        let w: Vec<_> = (0..v.len())
+            .map(|j| Vec3::new(i as f64 + 0.1, (j as f64).sin(), -0.5))
+            .collect();
+        let pb = local.vjp(&w).unwrap();
+        for (total, part) in gradient.iter_mut().zip(pb.gradient().unwrap()) {
+            *total += part;
+        }
+        weights.push(w);
+        velocities.push(v);
+    }
+    let local = trace::take();
+    let steps = if square { 14 } else { 6 };
+    assert_eq!(inputs, [(0, 1, 4), (0, 1, 4), (0, 2, 5), (0, 2, 5)]);
+    assert_eq!(
+        local,
+        trace::Work {
+            rim_solves: count,
+            rim_transposes: count,
+            scalar_forward: steps,
+            scalar_reverse: steps,
+            ..Default::default()
+        }
+    );
+    println!(
+        "local,{square},{count},{steps},{},{}",
+        gradient[0], gradient[1]
+    );
+    let graph = build.rim_graph(5).unwrap();
+    assert_eq!(graph.jvp(&direction).unwrap(), velocities);
+    let pb = graph.vjp(&weights).unwrap();
+    let actual = pb.gradient().unwrap();
+    assert_eq!(actual.len(), 2);
+    for (&g, expected) in actual.iter().zip(gradient) {
+        assert!((g - expected).abs() < 1e-10);
+    }
+    // The graph has two placement records. Only r², x² and 20-x²
+    // remain scalar operations in the nonlinear case.
+    let shared = trace::take();
+    let expressions = if square { 3 } else { 1 };
+    assert_eq!(
+        shared,
+        trace::Work {
+            rim_solves: count,
+            rim_transposes: count,
+            scalar_forward: expressions,
+            scalar_reverse: expressions,
+            graph_forward: vec![0, 1, 2, 3, 4, 5],
+            graph_reverse: vec![5, 4, 3, 2, 1, 0],
+            ..Default::default()
+        }
+    );
+    println!(
+        "shared,{square},{count},{expressions},{},{}",
+        actual[0], actual[1]
     );
 }

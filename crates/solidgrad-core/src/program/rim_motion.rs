@@ -3,7 +3,9 @@
 //! The plane and cylinder determine two coordinates. The grid or material
 //! meridian determines the third. Both witnesses constrain a welded station.
 
+mod graph;
 mod parameters;
+pub use graph::RimGraph;
 pub use parameters::{ParameterPullback, ParameterRim};
 
 use super::history::{Input, RecordedBuild, ResolvedRim};
@@ -50,6 +52,8 @@ pub enum RimError {
     ConflictingSeam(VertexId),
     #[error("full parameter gradient uncertified at {0:?}, use a checked direction")]
     RestrictedGradient(VertexId),
+    #[error("expected {expected} rim weight arrays, got {got}")]
+    RimCount { expected: usize, got: usize },
     #[error("expected {expected} station cotangents, got {got}")]
     Length { expected: usize, got: usize },
     #[error("non-finite rim motion or cotangent")]

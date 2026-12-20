@@ -18,6 +18,10 @@ pub(crate) static RIM_TRANSPOSES: AtomicUsize = AtomicUsize::new(0);
 pub(crate) static SCALAR_FORWARD: AtomicUsize = AtomicUsize::new(0);
 pub(crate) static SCALAR_REVERSE: AtomicUsize = AtomicUsize::new(0);
 
+// Only the opt-in graph pushes IDs. Keep repeated visits observable.
+pub(crate) static GRAPH_FORWARD: std::sync::Mutex<Vec<usize>> = std::sync::Mutex::new(Vec::new());
+pub(crate) static GRAPH_REVERSE: std::sync::Mutex<Vec<usize>> = std::sync::Mutex::new(Vec::new());
+
 fn zero(n: &usize) -> bool {
     *n == 0
 }
@@ -44,6 +48,10 @@ pub struct Work {
     pub scalar_forward: usize,
     #[serde(skip_serializing_if = "zero")]
     pub scalar_reverse: usize,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub graph_forward: Vec<usize>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub graph_reverse: Vec<usize>,
 }
 
 /// Read and reset all counts. Concurrent readers would split the counts.
@@ -63,5 +71,7 @@ pub fn take() -> Work {
         rim_transposes: read(&RIM_TRANSPOSES),
         scalar_forward: read(&SCALAR_FORWARD),
         scalar_reverse: read(&SCALAR_REVERSE),
+        graph_forward: std::mem::take(&mut *GRAPH_FORWARD.lock().unwrap()),
+        graph_reverse: std::mem::take(&mut *GRAPH_REVERSE.lock().unwrap()),
     }
 }

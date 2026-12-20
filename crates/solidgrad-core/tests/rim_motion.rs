@@ -34,7 +34,8 @@ fn shared_tool_matches_checked_parameter_loop() {
     let program = Program::from_json(GRAPH).unwrap();
     for theta in [[1.5, 4.], [1.2, 15.]] {
         let build = program.build_with_history(&theta).unwrap();
-        let rules = build.rim_rules(5).unwrap();
+        let graph = build.rim_graph(5).unwrap();
+        let rules = graph.rules();
         let body = build.solids()[5].as_brep().unwrap();
         let index = canonical_index(body);
         let plan = capture_plan(
@@ -70,7 +71,11 @@ fn shared_tool_matches_checked_parameter_loop() {
             let mut sum = 0.;
             let mut count = 0;
             let mut max_error = 0_f64;
-            for rule in &rules {
+            let mut direction = [0.; 2];
+            direction[k] = 1.;
+            let shared = graph.jvp(&direction).unwrap();
+            let mut loads = Vec::new();
+            for (i, rule) in rules.iter().enumerate() {
                 let (stock, cutter) = rule.inputs();
                 assert_eq!(cutter.base, 0);
                 assert_eq!(stock.operand, rule.rim().created_at - 1);
@@ -90,11 +95,11 @@ fn shared_tool_matches_checked_parameter_loop() {
                     }
                 };
                 let bound = build.bind_rim(rule).unwrap();
-                let mut direction = [0.; 2];
-                direction[k] = 1.;
                 let v = bound.jvp(&direction).unwrap();
+                assert_eq!(v, shared[i]);
                 assert_eq!(v, rule.jvp(m).unwrap());
                 let w = weights(v.len(), count);
+                loads.push(w.clone());
                 let g = bound.vjp(&w).unwrap().gradient().unwrap()[k];
                 assert!((g - rule.vjp(&w).unwrap().contract_checked(m).unwrap()).abs() < 1e-10);
                 assert!((dot(&v, &w) - g).abs() < 1e-10);
@@ -110,7 +115,9 @@ fn shared_tool_matches_checked_parameter_loop() {
             }
             assert_eq!(count, body.topology.vertices.len() - 8);
             let mesh = evaluate_with_pullback(body, &plan, &all).unwrap();
-            let error = (sum - mesh.contract_checked(&seed).unwrap()).abs();
+            let shared = graph.vjp(&loads).unwrap().gradient().unwrap()[k];
+            assert!((sum - shared).abs() < 1e-10);
+            let error = (shared - mesh.contract_checked(&seed).unwrap()).abs();
             assert!(error < 1e-9);
             println!(
                 "checked,{},{},{k},{count},{max_error:e},{error:e}",
@@ -180,7 +187,18 @@ fn edited_rims_follow_their_own_witnesses() {
     for (case, (theta, dir)) in controls.into_iter().chain(seeded).enumerate() {
         let degrees = theta[2];
         let build = program.build_with_history(&theta).unwrap();
-        let rules = build.rim_rules(7).unwrap();
+        let graph = build.rim_graph(7).unwrap();
+        let rules = graph.rules();
+        let shared = graph.jvp(&dir).unwrap();
+        let loads: Vec<_> = shared
+            .iter()
+            .enumerate()
+            .map(|(i, v)| weights(v.len(), i))
+            .collect();
+        let pb = graph.vjp(&loads).unwrap();
+        let shared_loss = pb.contract_checked(&dir).unwrap();
+        let shared_dot: f64 = shared.iter().zip(&loads).map(|(v, w)| dot(v, w)).sum();
+        assert!((shared_dot - shared_loss).abs() < 1e-10);
         let t = &build.solids()[7].as_brep().unwrap().topology;
         for h in [1e-4, 1e-5, 1e-6] {
             let perturb = |step: f64| {
@@ -209,6 +227,8 @@ fn edited_rims_follow_their_own_witnesses() {
             let mut fresh = 0_f64;
             let mut weighted = 0_f64;
             let mut adjoint = 0_f64;
+            let mut total = 0.;
+            let mut fresh_loss = 0.;
             for (i, rule) in rules.iter().enumerate() {
                 let first = i < 2;
                 let m = RimMotion {
@@ -224,9 +244,11 @@ fn edited_rims_follow_their_own_witnesses() {
                 let bound = build.bind_rim(rule).unwrap();
                 let v = bound.jvp(&dir).unwrap();
                 assert_eq!(v, rule.jvp(m).unwrap());
+                assert_eq!(v, shared[i]);
                 let w = weights(v.len(), i);
                 let pullback = bound.vjp(&w).unwrap();
                 let g = pullback.contract_checked(&dir).unwrap();
+                total += g;
                 assert!(pullback.gradient().is_ok());
                 assert!((g - rule.vjp(&w).unwrap().contract_checked(m).unwrap()).abs() < 1e-10);
                 assert!((dot(&v, &w) - g).abs() < 1e-10);
@@ -274,11 +296,19 @@ fn edited_rims_follow_their_own_witnesses() {
                 if stable {
                     assert!((g - fd_dot).abs() < 1e-6);
                     weighted = weighted.max((g - fd_dot).abs());
+                    fresh_loss += fd_dot;
                 }
             }
+            let agreement = (total - shared_loss).abs();
+            let identity = (shared_dot - shared_loss).abs();
+            assert!(agreement < 1e-10);
             if stable {
+                let error = (fresh_loss - shared_loss).abs();
+                assert!(error < 1e-6);
+                println!("combined,{case},{h},{count},{agreement:e},{identity:e},{error:e}");
                 println!("edit,{case},{h},{count},{analytic:e},{fresh:e},{weighted:e},{adjoint:e}");
             } else {
+                println!("combined,{case},{h},{count},{agreement:e},{identity:e},");
                 println!("layout,{case},{h},{count},{analytic:e},,,{adjoint:e}");
             }
         }

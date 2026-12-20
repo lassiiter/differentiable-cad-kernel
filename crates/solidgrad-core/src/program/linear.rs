@@ -2,6 +2,8 @@
 //! once at the evaluated inputs. Both directions use exactly the same edges.
 //! Slot zero is a constant, followed by parameters in authored order.
 use super::Expr;
+use std::collections::HashMap;
+use std::mem::{discriminant, Discriminant};
 use tang::{Dual, Scalar};
 
 #[derive(Clone, Copy)]
@@ -21,9 +23,22 @@ struct Step {
     partials: [f64; 2],
 }
 
+// An authored scalar tree has no persistent IDs. Intern only within this
+// evaluation, by operator and ordered children. Parameter slots disambiguate
+// equal-valued inputs. Slot zero stores constants, including signed zeros.
+#[derive(Hash, Eq, PartialEq)]
+struct Key(Discriminant<Expr>, [(usize, u64); 2]);
+
+impl Key {
+    fn new(e: &Expr, a: Value, b: Value) -> Self {
+        Self(discriminant(e), [a, b].map(|v| (v.slot, v.value.to_bits())))
+    }
+}
+
 pub(super) struct Linearization {
     params: usize,
     steps: Vec<Step>,
+    expressions: Option<HashMap<Key, Value>>,
 }
 
 impl Linearization {
@@ -31,7 +46,19 @@ impl Linearization {
         Self {
             params,
             steps: Vec::new(),
+            expressions: None,
         }
+    }
+
+    pub fn shared(params: usize) -> Self {
+        Self {
+            expressions: Some(HashMap::new()),
+            ..Self::new(params)
+        }
+    }
+
+    pub fn finish(&mut self) {
+        self.expressions = None;
     }
 
     fn record(&mut self, value: f64, a: Value, b: Value, partials: [f64; 2]) -> Value {
@@ -74,35 +101,41 @@ impl Linearization {
     /// an unsupported branch as a constant, even for zero loss weights.
     pub fn expr(&mut self, e: &Expr, theta: &[f64]) -> Option<Value> {
         use Expr::*;
-        let result = match e {
-            Const { value } => Value::constant(*value),
-            Param { index } => Value {
-                value: *theta.get(*index)?,
-                slot: index + 1,
-            },
-            Neg { a } | Sin { a } | Cos { a } => {
-                let x = self.expr(a, theta)?;
-                self.unary(x, |d| match e {
-                    Neg { .. } => -d,
-                    Sin { .. } => d.sin(),
-                    _ => d.cos(),
-                })
+        let (a, b) = match e {
+            Const { value } => return value.is_finite().then(|| Value::constant(*value)),
+            Param { index } => {
+                let value = *theta.get(*index)?;
+                return value.is_finite().then_some(Value {
+                    value,
+                    slot: index + 1,
+                });
             }
+            Neg { a } | Sin { a } | Cos { a } => (self.expr(a, theta)?, Value::constant(0.)),
             Add { a, b } | Sub { a, b } | Mul { a, b } | Div { a, b } => {
-                let a = self.expr(a, theta)?;
-                let b = self.expr(b, theta)?;
-                match e {
-                    Add { .. } => self.add(a, b),
-                    Sub { .. } => self.sub(a, b),
-                    Mul { .. } => self.mul(a, b),
-                    _ => {
-                        let y = a.value / b.value;
-                        self.record(y, a, b, [1. / b.value, -y / b.value])
-                    }
-                }
+                (self.expr(a, theta)?, self.expr(b, theta)?)
             }
             _ => return None,
         };
+        let key = Key::new(e, a, b);
+        if let Some(&v) = self.expressions.as_ref().and_then(|m| m.get(&key)) {
+            return Some(v);
+        }
+        let result = match e {
+            Neg { .. } => self.unary(a, |d| -d),
+            Sin { .. } => self.unary(a, |d| d.sin()),
+            Cos { .. } => self.unary(a, |d| d.cos()),
+            Add { .. } => self.add(a, b),
+            Sub { .. } => self.sub(a, b),
+            Mul { .. } => self.mul(a, b),
+            Div { .. } => {
+                let y = a.value / b.value;
+                self.record(y, a, b, [1. / b.value, -y / b.value])
+            }
+            _ => return None,
+        };
+        if let Some(m) = &mut self.expressions {
+            m.insert(key, result);
+        }
         result.value.is_finite().then_some(result)
     }
 

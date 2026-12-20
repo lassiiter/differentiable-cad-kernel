@@ -66,7 +66,14 @@ fn rotation_of_an_offset_tool_and_height_on_inherited_caps() {
     let program = Program::from_spec(orbit()).unwrap();
     let theta = [1.5, 4., 5., 0., 6.];
     let build = program.build_with_history(&theta).unwrap();
-    let rules = build.rim_rules(6).unwrap();
+    let graph = build.rim_graph(6).unwrap();
+    let rules = graph.rules();
+    let loads: Vec<_> = rules
+        .iter()
+        .map(|r| weights(r.rim().stations.len()))
+        .collect();
+    let objective = graph.vjp(&loads).unwrap();
+    let mut aggregate = 0_f64;
     let t = &build.solids()[6].as_brep().unwrap().topology;
     let (s, c) = theta[2].to_radians().sin_cos();
     let mut errors = [0_f64; 3];
@@ -75,6 +82,8 @@ fn rotation_of_an_offset_tool_and_height_on_inherited_caps() {
     for k in 0..5 {
         let mut dir = [0.; 5];
         dir[k] = 1.;
+        let shared = graph.jvp(&dir).unwrap();
+        let mut combined = 0.;
         let shifted = |step: f64| {
             let mut x = theta;
             x[k] += step;
@@ -130,7 +139,8 @@ fn rotation_of_an_offset_tool_and_height_on_inherited_caps() {
                     exact += Vec3::z().cross(arm) * omega;
                 }
                 let fd = (ta.vertices[pa.vertex].point - tb.vertices[pb.vertex].point) / (2. * h);
-                let e = (v[j] - exact).norm();
+                assert!((shared[i][j] - v[j]).norm() < 1e-10);
+                let e = (shared[i][j] - exact).norm();
                 let f = (v[j] - fd).norm();
                 assert!(e < 1e-10 && f < 1e-7, "{k} {i} {j} {e} {f}");
                 errors[0] = errors[0].max(e);
@@ -140,8 +150,13 @@ fn rotation_of_an_offset_tool_and_height_on_inherited_caps() {
             }
             assert!((g - fd_loss).abs() < 1e-6);
             errors[2] = errors[2].max((g - fd_loss).abs());
+            combined += fd_loss;
         }
+        let gap = (objective.gradient().unwrap()[k] - combined).abs();
+        assert!(gap < 1e-6);
+        aggregate = aggregate.max(gap);
     }
+    println!("orbit_sum,{aggregate:e}");
     println!(
         "orbit,{count},{:e},{:e},{:e}",
         errors[0], errors[1], errors[2]
@@ -288,10 +303,113 @@ fn angular_constraint_uses_the_authored_order_of_operations() {
         bound.jvp(&split),
         Err(RimError::ConflictingSeam(_))
     ));
+    let graph = build.rim_graph(6).unwrap();
+    let loads: Vec<_> = graph
+        .rules()
+        .iter()
+        .map(|r| vec![Vec3::default(); r.rim().stations.len()])
+        .collect();
+    let combined = graph.vjp(&loads).unwrap();
+    assert!(graph.jvp(&joint).is_ok());
+    assert!(matches!(
+        graph.jvp(&split),
+        Err(RimError::ConflictingSeam(_))
+    ));
+    assert_eq!(combined.contract_checked(&joint).unwrap(), 0.);
+    assert!(matches!(
+        combined.contract_checked(&split),
+        Err(RimError::ConflictingSeam(_))
+    ));
     let a = pb.contract_checked(&joint);
     let b = pb.contract_checked(&split);
     assert!(
         matches!(a, Ok(0.)) && matches!(b, Err(RimError::ConflictingSeam(_))),
         "{a:?} {b:?}"
     );
+}
+
+#[test]
+fn shared_graph_keeps_independent_motion_checks_under_cancellation() {
+    let mut spec = orbit();
+    // Both holes are aligned. Their two equal-valued angular expressions
+    // have independent parameters. The second cut must preserve both.
+    let spin = |target, index| NodeOp::Rotate {
+        target,
+        x_deg: Expr::constant(0.),
+        y_deg: Expr::constant(0.),
+        z_deg: Expr::Sin {
+            a: Expr::param(index).into(),
+        },
+    };
+    spec.nodes[2] = spin(1, 2);
+    spec.nodes.insert(4, spin(3, 3));
+    spec.nodes[6] = NodeOp::Difference { a: 5, b: 2 };
+    spec.nodes[7] = NodeOp::Difference { a: 6, b: 4 };
+    spec.output = 7;
+    let program = Program::from_spec(spec).unwrap();
+    let build = program.build_with_history(&[1.5, 4., 0., 0., 6.]).unwrap();
+    let graph = build.rim_graph(7).unwrap();
+    let mut loss: Vec<_> = graph
+        .rules()
+        .iter()
+        .enumerate()
+        .map(|(i, r)| {
+            let sign = if i % 2 == 0 { 1. } else { -1. };
+            vec![Vec3::x() * sign; r.rim().stations.len()]
+        })
+        .collect();
+    for zero in [false, true] {
+        if zero {
+            for w in &mut loss {
+                w.fill(Vec3::default());
+            }
+        }
+        let pb = graph.vjp(&loss).unwrap();
+        assert!(matches!(
+            pb.gradient(),
+            Err(RimError::RestrictedGradient(_))
+        ));
+        for k in 0..5 {
+            let mut dir = [0.; 5];
+            dir[k] = 1.;
+            if k == 2 || k == 3 {
+                assert!(matches!(graph.jvp(&dir), Err(RimError::ConflictingSeam(_))));
+                assert!(matches!(
+                    pb.contract_checked(&dir),
+                    Err(RimError::ConflictingSeam(_))
+                ));
+            } else {
+                assert!(graph.jvp(&dir).is_ok());
+                assert!(pb.contract_checked(&dir).unwrap().abs() < 1e-10);
+            }
+        }
+    }
+    assert!(matches!(
+        graph.vjp(&loss[..2]),
+        Err(RimError::RimCount { .. })
+    ));
+    loss[2].pop();
+    assert!(matches!(graph.vjp(&loss), Err(RimError::Length { .. })));
+    assert!(matches!(
+        graph.jvp(&[1.; 3]),
+        Err(RimError::DirectionLength { .. })
+    ));
+    // A subgraph includes only the first tool. The other spin parameter
+    // is also used by the translation, which is admissible by itself.
+    let early = build.rim_graph(6).unwrap();
+    assert_eq!(early.rules().len(), 2);
+    let dir = [0., 0., 0., 1., 0.];
+    assert!(early
+        .jvp(&dir)
+        .unwrap()
+        .iter()
+        .flatten()
+        .all(|&v| (v - Vec3::x()).norm() < 1e-10));
+    let loads: Vec<_> = early
+        .rules()
+        .iter()
+        .map(|r| vec![Vec3::x(); r.rim().stations.len()])
+        .collect();
+    let expected = loads.iter().map(Vec::len).sum::<usize>() as f64;
+    assert!((early.vjp(&loads).unwrap().contract_checked(&dir).unwrap() - expected).abs() < 1e-10);
 }

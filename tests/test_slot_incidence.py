@@ -123,3 +123,40 @@ def test_symmetric_slot_cap_indexing(cut, split, angle):
                                    (meta.handle.evaluate_frozen_normals_f64_bytes, o)):
                 expected = torch.frombuffer(bytearray(replay(t.tolist())), dtype=q.dtype).view_as(actual)
                 torch.testing.assert_close(actual, expected, atol=1.e-7, rtol=0.)
+
+@pytest.mark.parametrize("split", [False, True])
+@pytest.mark.parametrize("angle", [0., 23.])
+def test_narrow_slot_has_no_stock_wall_velocity_constraint(split, angle):
+    m = dc.Model()
+    r = m.param("radius", 1.)
+    x = m.param("x", 19.-3.*math.cos(math.radians(angle))-5.e-7)
+    path = m.sketch().move_to(-3., -r).line_to(3., -r)
+    for end, sign in [(3., 1.), (-3., -1.)]:
+        if split:
+            path.arc_to(end+sign*r, 0., center=(end, 0.))
+        path.arc_to(end, sign*r, center=(end, 0.))
+        if sign > 0.:
+            path.line_to(-3., r)
+    tool = path.extrude(12.).rotate(0., 0., angle).translate(x, 7.5, -1.)
+    p = m.compile(m.cube(20., 15., 10.)-tool)
+    q = p.initial_theta(dtype=torch.float64)
+    v, f, _, _, _, meta = p.forward_with_normals(
+        q, circle_segments=48, mesh_dtype=q.dtype, retain_handle=True)
+    h = meta.handle
+    a, b, c = v[f.long()].unbind(1)
+    volume = (a*torch.cross(b, c, dim=1)).sum()/6.
+    grad, = torch.autograd.grad(volume, q)
+    assert abs(float(grad[0])/(-10.*(12.+math.tau))-1.) < .01
+    assert abs(float(grad[1])) < 1.e-7
+    assert h.analytical_seeding_stats()["local_probe_steps"] == 0
+    if angle == 0.:
+        wall = v.detach()[:, 0]
+        assert abs(float(wall[wall < 20.].max())-19.9999995) < 1.e-11
+        with pytest.raises(dc.CadBuildError, match="float64"):
+            h.vertices_f32_bytes()
+    for dx in (5.e-7, 5.1e-7):
+        moved = q.detach()+q.new_tensor([0., dx])
+        with pytest.raises(dc.CadBuildError, match="uncertified"):
+            p.capture(moved, circle_segments=48)
+        with pytest.raises((dc.CadBuildError, dc.TopologyChangedError)):
+            h.evaluate_frozen_f64_bytes(moved.tolist())

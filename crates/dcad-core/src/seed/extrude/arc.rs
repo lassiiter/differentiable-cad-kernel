@@ -13,6 +13,35 @@ fn endpoints(s: &SegmentSpec) -> (&[Expr; 2], &[Expr; 2]) {
     }
 }
 
+// The last sketch coordinate can spell -r as (-1)*r. Strip only
+// exact unit factors and signs. Matching values at the current theta
+// would also accept endpoints that separate under later edits.
+fn signed_coordinate(mut expr: &Expr) -> (bool, &Expr) {
+    let mut negative = false;
+    loop {
+        match expr {
+            Expr::Neg { a } => {
+                negative = !negative;
+                expr = a;
+            }
+            Expr::Mul { a, b } => {
+                let (factor, inner) = match (&**a, &**b) {
+                    (Expr::Const { value }, inner) | (inner, Expr::Const { value })
+                        if value.abs() == 1. =>
+                    {
+                        (*value, inner)
+                    }
+                    _ => break,
+                };
+                negative ^= factor < 0.;
+                expr = inner;
+            }
+            _ => break,
+        }
+    }
+    (negative, expr)
+}
+
 pub(super) fn derivatives(
     segments: &[SegmentSpec],
     [origin, ex, ey]: [DVec3; 3],
@@ -46,7 +75,12 @@ pub(super) fn derivatives(
     let mut starts = Vec::with_capacity(n);
     for (i, s) in segments.iter().enumerate() {
         let (a, b) = endpoints(s);
-        if b != endpoints(&segments[(i + 1) % n]).0 {
+        let next = endpoints(&segments[(i + 1) % n]).0;
+        if !b
+            .iter()
+            .zip(next)
+            .all(|(x, y)| signed_coordinate(x) == signed_coordinate(y))
+        {
             return None;
         }
         starts.push(point(a)?);
@@ -129,5 +163,25 @@ pub(super) fn derivatives(
     match (traversal(false), traversal(true)) {
         (Some(out), None) | (None, Some(out)) => Some(out),
         _ => None,
+    }
+}
+
+#[test]
+fn signed_endpoints_keep_parameter_identity() {
+    let x = Expr::param(0);
+    let opposite = Expr::Neg {
+        a: Box::new(x.clone()),
+    };
+    let scaled = |v, i| Expr::Mul {
+        a: Box::new(Expr::param(i)),
+        b: Box::new(Expr::constant(v)),
+    };
+    assert_eq!(
+        signed_coordinate(&opposite),
+        signed_coordinate(&scaled(-1., 0))
+    );
+    assert_eq!(signed_coordinate(&x), signed_coordinate(&scaled(1., 0)));
+    for distinct in [scaled(-1., 1), scaled(-1. - f64::EPSILON, 0), x] {
+        assert_ne!(signed_coordinate(&opposite), signed_coordinate(&distinct));
     }
 }

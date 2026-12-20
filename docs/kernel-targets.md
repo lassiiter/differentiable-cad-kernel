@@ -1,4 +1,4 @@
-# Kernel development targets v1.90
+# Kernel development targets v1.91
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -159,6 +159,7 @@ Version 1.87 records closed cap finishes and adds a local sampling stability gat
 Version 1.88 records the fixed entrance grid and adds inclined tip correspondence.
 Version 1.89 records local cap anchoring and opens a stock rotation invariance study.
 Version 1.90 records the rotating blank and defines a mixed plate finishing protocol.
+Version 1.91 records mixed plate finishes and adds selection on patterned stock.
 
 ## What counts as success
 
@@ -205,7 +206,8 @@ establish solid validity, shape fidelity or gradient correctness.
 | Robustness | Require zero silent invalid successes across deterministic stress cases and held-out edits. Include tangencies, coincident geometry, near-degeneracy, small features, thin walls, scale and pose changes. | Record first divergence, topology events and reproducible minimized examples. |
 | Cost | On fixed hardware and thread counts, measure build, tessellation, capture, replay and reverse time and peak memory. Use warm-ups and at least five repeated trials. Investigate median regressions above 10% on unchanged workloads before accepting them. | No performance parity claim. Establish budgets for parameter counts 1, 8, 32 and 128 and increasing feature depth. Compare only matched outputs. |
 | Calibrated radius fit | Recover C given exact volume, known R, r and pose. Require absolute error below 1e-4 r, a valid fitted STEP and a valid edit increasing C by 0.05 r. | [One and two resolution comparison](results/coaxial-torus.md#radius-recovery). Extend to noisy measurements and multiple unknown dimensions. |
-| Drilled exterior | Preserve the two drill trims and add a single planar or cylindrical strip on sharp stock. | [Exterior edges](results/drilled-edges.md) pass all 48 histories, 240 builds and 480 derivative checks. Tangent chains remain open. |
+| Drilled exterior | Preserve the two drill trims and add a single planar or cylindrical strip on sharp stock. | [Exterior edges](results/drilled-edges.md) pass all 48 histories, 240 builds and 480 derivative checks. [Tangent chains](results/drilled-chain.md) pass 336 builds and 576 derivative pairs. |
+| Mixed finishes | Treat an outside edge and an opening on the same cap in both orders. | [48 histories](results/plate-finishes.md) pass 336 builds, 672 STEP checks and 576 derivative pairs. Finishing one of three holes remains open. |
 | Paired finishes | Keep the first treatment intact through drilling and finishing a second hole. | [64 histories](results/paired-finishes.md) pass 576 builds and 896 directional checks. One treated end per independent hole. |
 | Continuous plate moments | Fit two radii and a finish, then export and edit at 48 and 128 segments. | [Plate study](results/plate-moments.md) passes all 32 fits and 64 STEP checks on 16 programs with known stock and pose. Noisy measurements and general trimmed solids remain open. |
 | Recovery | Evaluate known dimensions and pose on new mechanical parts, including faithful edits and exports after fitting. | Extend the [controlled recovery experiments](results/occt_inner/README.md). Separate ambiguity and optimization failure from a wrong geometry derivative. |
@@ -2974,6 +2976,48 @@ uniformly in that order. Alternate top and bottom by index starting
 at the top. Use the front midpoint and positive-X rim point in the
 local frame. Keep the picks fixed across edits. Only evaluate after
 the development screen passes. Report costs and failures by order.
+
+
+The [round 91 study](results/plate-finishes.md) covers disjoint finishes
+and both ordering choices. Seed 913007 is now regression data. Retain the
+straight and curved web checks, independent cutter spin, recapture
+across angular splits and explicit handling of interference and ties.
+
+### Selecting a rim in a three-hole pattern
+
+Reproduce the [twelve refusals](results/plate-finishes.md#three-hole-pattern)
+with `scripts/probe_pattern_rims.py`. On 20 × 15 × 10 stock, optionally
+with 1.5 mm vertical rounds, drill three through holes in sequence.
+Use centers (5,5), (15,5) and (10,10) and radii 1.5, 1.25 and 1 mm.
+Pick each upper opening in turn at its positive-X point. Apply one
+0.35 mm chamfer or fillet. Repeat on the bottom and reverse drilling
+order with the same physical picks. Require all 48 histories. Keep the
+other bores, all outer faces, the shoulder and the enlarged lip exact.
+Use actual curved distances for competitors. Reject ambiguous picks,
+wall contact and contact with another opening on both export and capture.
+Sweep nearest web at 0.1, 0.001, 10⁻⁵, 0 and −0.01 mm against another bore
+and the stock. Count failures even if OCCT accepts a faceted result.
+
+At 48 segments apply the [mixed plate gates](#combining-an-outside-finish-and-a-bore-rim)
+including ±2% edits to each hole radius and the finish, independent
+continuous volume and first moments, yaw, shift, split normals, velocity
+and mixed probes. Keep world placement separate from material spin.
+Check geometric and derivative agreement after reversing cut order.
+Trace any limit on the number of loops through sewing, tessellation,
+replay, analytic seeding and moment integration. Prefer a representation
+that handles an arbitrary number of disjoint rings. Verify generality
+separately before making wider claims. Keep the two-hole, mixed finish
+and unmodified three-hole regression groups.
+
+Reserve 12 additional programs in `probe_pattern_rims.cases()` order
+using Python 3.12 Random(923021). Draw X and Y offsets for each center in
+the order above, each uniform in [−0.7,0.7] mm. Then draw three radii in
+[1,1.7], a finish in [0.2,0.65], yaw in [10,55] degrees and X shift
+in [−6,6] mm, all uniformly and independently in that order. Use the
+bottom cap on odd zero-based indices and reverse the drilling order
+on indices 2, 3, 6, 7, 10 and 11. Keep picks fixed in the local frame
+through edits. Open only after the development cases pass. Report
+workload, latency, memory and every failure.
 
 
 ### Polygon extrusion and cap closure

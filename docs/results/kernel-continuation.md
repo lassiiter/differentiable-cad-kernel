@@ -3,40 +3,39 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.90 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.91 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 90](stock-rotation.md), protocol `b55fe907`, driver
-`a4d5c0d4`, projected meridian `f7f865b1`, material rings
-`085ff22a`, verifier `e0a814e1` and rigid motion tests
-`61b7739a`. A fixed blind cut now follows the projected tool
-axis. All 1,056 rotation builds and 768 STEP checks pass.
-The baseline had 193 refused builds and 26 wrong meshes
-with failed backward passes. All 96 simultaneous rotation
-and lateral edit pairs pass. All 48 reserved rotation pairs and
-96 further STEP imports pass. Seeds 903113 and 903117
-are now regression data. Rust passed 1196 with four ignored.
-Python passed 592 with 13 optional joined and five GPU
-checks skipped.
-See [commands](stock-rotation.md#reproduction) and
-[manifest](stock-rotation/manifest.json).
+[Round 91](plate-finishes.md), protocol `9d55b9da`, treatment
+composition `84c61cee`, angular rates `15197c5d`, material rings
+`c582fd48`, inset corners `b73bec57`, replay guard and tests
+`5a32c35a`, verifier `fd3be255`. Both orders of disjoint bore
+and outside treatments now pass 336 builds, 672 STEP reimports
+and 576 derivative pairs across 48 histories. Previously there
+were 12 refused picks and four missing continuous evaluations.
+The straight and curved screens pass 232 decisions. Of 48 corner
+edits, 16 replay and 32 require a fresh capture. Use seed 913007
+only as regression data. Rust passed 1,197 tests with four ignored. Python passed 602 tests
+with 13 optional joined-bore and five GPU checks skipped.
+See [commands](plate-finishes.md#reproduction) and
+[manifest](plate-finishes/manifest.json).
 
 ## Next milestone
 
-1. [Mixed plate finishes](../kernel-targets.md#combining-an-outside-finish-and-a-bore-rim).
-   Reproduce with `python scripts/probe_plate_finishes.py /tmp/plate.json`.
-   All 16 OCCT references pass. dcad refuses 12 nearest-edge
-   queries. The four sharp outside-first cases pass STEP and
-   mesh rate checks but refuse `plate_moments`. Inspect
-   `vcad-kernel-fillet/src/near.rs`, `bore.rs`, `drilled_edge.rs`
-   and `drilled_chain.rs`. The certified rim distance in `nearest`
-   currently requires a skipped wall. Trace metadata through the
-   second finish, including `dcad-core/src/seed/plate.rs`. Test
-   both operation orders. Keep the new 913007 cases reserved.
+1. [Finishing one of three holes](../kernel-targets.md#selecting-a-rim-in-a-three-hole-pattern).
+   Reproduce with `python scripts/probe_pattern_rims.py /tmp/pattern.json`.
+   OCCT builds all 12. Capture and direct export refuse all 12.
+   Trace the wall list from `vcad-kernel-booleans/src/rounded_bore.rs`
+   through the two-wall limit in `vcad-kernel-fillet/src/bore.rs`.
+   Check orientation and cap connectivity with more than two loops.
+   `vcad-kernel-tessellate/src/lib.rs` dispatches to `convex_ring` for
+   one or two inner loops only. Check frozen correspondence and
+   `dcad-core/src/seed/plate.rs` for all untouched walls. Keep the
+   newly reserved seed 923021 unseen until development passes.
 2. The blind rotation result is limited to a single complete
    cylinder with ample cap clearance. Preserve the previous
    invalid inputs, partition boundaries, angular variation and
@@ -66,6 +65,10 @@ See [commands](stock-rotation.md#reproduction) and
    checks.
 
 ## Earlier results
+
+- [Round 90](stock-rotation.md) restored blind drilling under stock
+  rotation. All 1,056 builds and 864 STEP imports passed. Seeds
+  903113 and 903117 are now regression data.
 
 - [Round 89](inclined-tips.md), protocol `cb7706ac`, initial
   partition `80336d44`, rotation study `14e8b3ae`, signature

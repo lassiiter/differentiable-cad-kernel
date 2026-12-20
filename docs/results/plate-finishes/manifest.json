@@ -1,0 +1,172 @@
+{
+  "protocol": "9d55b9dab5a3db558f4480723ad19b2463b596f4",
+  "driver": "fd3be255ac066635c1510f59d3cab3f37b77c6ee",
+  "native": "5a32c35a7bf178a6d372bc3a002df7d4e5fb5f92",
+  "builds": [
+    {
+      "source": "9d55b9dab5a3db558f4480723ad19b2463b596f4",
+      "extension": "52ba07f0a349f2a6ffd2219164eee0f5614dbd1df9bb40a511b695a788e4e420",
+      "measurements": [
+        "base"
+      ]
+    },
+    {
+      "source": "84c61cee925541aad1711a18ef619bce84b23892",
+      "extension": "df8df1efe3eefc04a636ed0415f93724ec16448f2c65146c7841a963766a3ca2",
+      "measurements": [
+        "pilot",
+        "nominal1",
+        "motion1"
+      ]
+    },
+    {
+      "source": "15197c5d0f9a18abef496bf2d222c4fada333339",
+      "extension": "bcfabdccf33f35479b736019a9ad4068badaae27ac4d83241f491c1662dfb9a2",
+      "measurements": [
+        "geometry2",
+        "motion2",
+        "web2"
+      ]
+    },
+    {
+      "source": "c582fd485f247a182d592bd4369ecfc4b351bd3b",
+      "extension": "9ac56efc6ad00edc50de89c24d584e1299aa83d5746e46e9306bd9636993a6ae",
+      "measurements": [
+        "motion3",
+        "nominal3",
+        "corner3"
+      ]
+    },
+    {
+      "source": "b73bec574e1af01df6c20eced39f6fba173ed3c1",
+      "extension": "2d7b47ebc523cd776ff707004fb3c460be666efda139a44e0984db448a8364a5",
+      "measurements": [
+        "geometry4",
+        "motion4",
+        "replay4",
+        "corner4",
+        "web4"
+      ]
+    },
+    {
+      "source": "5a32c35a7bf178a6d372bc3a002df7d4e5fb5f92",
+      "extension": "51548e833e38e86ca9228d4cc508671e0fbb4d715adee4a87cde6413f60b4697",
+      "measurements": [
+        "geometry",
+        "motion",
+        "web",
+        "corner",
+        "replay",
+        "reasons",
+        "pattern",
+        "revolved",
+        "reserved",
+        "rmotion",
+        "time"
+      ]
+    }
+  ],
+  "extension_path": "/workspace/differentiable-cad-kernel/python/dcad/_dcad.abi3.so",
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "packages": {
+    "cadquery": "2.8.0",
+    "cadquery-ocp": "7.9.3.1.1",
+    "numpy": "2.5.5",
+    "torch": "2.16.0+cpu",
+    "scipy": "1.18.1",
+    "maturin": "1.16.0"
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rayon_threads": 2,
+  "openblas_threads": 1,
+  "openmp_threads": 1,
+  "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+  "cpu_max": "400000 100000",
+  "note": "Raw headers store HEAD at launch. Use extension hashes for native source. Build 4 regression groups in preguard were used by the development verifier. The final archive includes fresh runs of these groups on build 5. New reserved mixed programs were opened only after the development verifier passed. Earlier seeds are regressions. Sweeps overlap other work. The warm timings ran separately after the suites.",
+  "rust_tests": 1197,
+  "ignored": 4,
+  "python_tests": "602 passed, 18 skipped in 95.19s (0:01:35)",
+  "files": {
+    "base.json.gz": "d6d18aa365d28bea77df4a0d850bb4a60e99aee19575ed84fc2d9963f7287ba8",
+    "pilot.json.gz": "cf5b425a409c96c4319610e0367e074fcb8f425b60e19273de0c53efa1f9eb6f",
+    "nominal1.json.gz": "268c2b616a578274d8e6b3ae7869cac5210817c865e68d910430b2e7fd2adf77",
+    "motion1.json.gz": "54044c74f4172c0225d689c0466a5ffcaf2cd8a1bd0fbfd872aa7710720b9445",
+    "geometry2.json.gz": "a7df4c5d7d459d30cba72777da76812c524bcdee51effcc771630a6f0cab5edd",
+    "motion2.json.gz": "9f6ed2d34cd652b41cd3638609589635df63107c25e1beb5d7c38df3443d1dc6",
+    "web2.json.gz": "eb24655a11f8918efd0876f1e5396440881ef960b5f720389dcd4ca29edbd199",
+    "motion3.json.gz": "6ea41c1f2116937e9ae105c0b535b103268c94b48d00b787b423ba3eb33c3802",
+    "nominal3.json.gz": "46fef91fd4b96e1ac5a4b5f8f82d2826f0bcc4c74a88534f3066beabebb69817",
+    "corner3.json.gz": "8c9283eb2309d3dc9e3a2d5dd0dafba8814d63de0f267b55b4f82058658640b8",
+    "geometry4.json.gz": "a7901a9dc97ffe1bdc214b8df8e5857f3fdc7b9e1f8f820eecfc2aae4e009d73",
+    "motion4.json.gz": "d3d19686532e409db41656afdfc1725957a12f29b357f5108abd00a295cc8156",
+    "replay4.json.gz": "6b60851cfab26c3dfdaddec51531cf7de581537177a64c95052a54cdfe92c019",
+    "corner4.json.gz": "fbff9e54b7c8ece5df41deceede52d071a7836db0d7d1ea8245239ecc579f62c",
+    "web4.json.gz": "021bb39f423101432a9de38aa5f37f926f3b179e524e119a78be1d60189fa3ae",
+    "geometry.json.gz": "479aae88fb2b58e4618f122301cd5338c81ba15c72a18edc11ded109f488ab4c",
+    "motion.json.gz": "5642b147bd4ddb2b7911f0943ff4db7ef3fb8c99a97b5b03bf5d33deff905f40",
+    "web.json.gz": "079e8edf2a20a2f7f6b38a58a3aa1c79b847a83ea125bdcc03741c62fcf1a464",
+    "corner.json.gz": "240ef1a4d6718ae3657dc2d697931cc8cc4f2f48b5f8cd901e50a5f13c5284e5",
+    "replay.json.gz": "6cae492107baa4c64fc7ace2652f4f58e5422af85c262d62a13263891e6236b6",
+    "reasons.json.gz": "f16f991d9455aaa82c903ca227baa1a05398eccf94b7f4e7c618dcefc89bd845",
+    "pattern.json.gz": "b35b4ac47e26a41b40517e16d20d9704f13ed3f20ff9dd686ad6972bc9f63aa2",
+    "revolved.json.gz": "cd2cccbdd1115d916521c16c5ce36a420ff77237c1618712ba2173eb74308078",
+    "reserved.json.gz": "43e2ac79522aed2c20a5a17f4c8037f7bee2854402fdee3548cf736f7ac244c8",
+    "rmotion.json.gz": "a75d3f55017d1a9e728e590eb6a117acca1acb0bff98588b9b0aacfbe7b48a21",
+    "time.json.gz": "f9372db83f1cf25763e92174b462d81ed7a36bf678bf9eab88a7a7e959035195",
+    "preguard/paired/geometry.json.gz": "2401a77f16f064a968d03707e04c194a6a5aa1ab21e0774c477416e6ddfd06d1",
+    "paired/geometry.json.gz": "2dc6f4264afaf0ad628126fcb33b42d1a594b9d95565db928c168d1aeff2606a",
+    "preguard/paired/motion.json.gz": "253a43fc523a5c8037f3ef7bfa48fa598d983198c522793020ccbb7707cc8441",
+    "paired/motion.json.gz": "983b0c2af43d58f2e3ac27c958d2ccdfe3fdba17d23b9bc5f4a9610cee47204d",
+    "preguard/paired/moving.json.gz": "ce2e8ad0132ade61e0d83a6bdd179033edfd5a5636eba7dfef80e3fea8bbf597",
+    "paired/moving.json.gz": "ebabb8c3c4fbfd3d3a559a2b7370a4ba07526c4ad466a208cf1d1fcd0bf495ee",
+    "preguard/paired/reserved.json.gz": "70062d7f2b45fe49210eace03231c1b584ab1ba7aa68e77b9dd80f4ea3fdc76b",
+    "paired/reserved.json.gz": "8828fa3fdee440853384006549ab0956d408064e8f5c4d9129534d75beab50e7",
+    "preguard/paired/rmotion.json.gz": "0de7a1d28a1ab8c2dee1885edfa41eb8cadb8c20618bb7fd6fa38554fd9580d0",
+    "paired/rmotion.json.gz": "3f6c9296f60c2ffee47e976afd695b008884db96feea56ff02754fd6f7f3f307",
+    "preguard/paired/web.json.gz": "a9702617608c0fd465f8ec61f95079d51906d17b8c152dba598467949eac67fa",
+    "paired/web.json.gz": "de1f12518210030d658caf4c8f572d6b94325a71f731058572b88651fc86b6d1",
+    "preguard/sharp/geometry.json.gz": "c6de21791ba67521d19a9c24bd9ab904d438cff3c151b1300285c72cf00be79e",
+    "sharp/geometry.json.gz": "265284a2cd9de45cede77b3ee3926d82c288173935bfeb7eaa52b642e41fba89",
+    "preguard/sharp/motion.json.gz": "e2eede772996123c9ef4fba33710fc74a0e1f2eee169429fc2970dae91146959",
+    "sharp/motion.json.gz": "04350a3b3841f078911ca1579110e0afa53dae479b09b66d669331d6ec2aaad7",
+    "preguard/sharp/reserved.json.gz": "e32dcecfd90a556454a974c1c61974f3d4f298d641ee58f0750e556905c7b5c6",
+    "sharp/reserved.json.gz": "1faedf4ae5cef764d84fc23eacb71ff7686465ff2800a77176d2519e0f9c881f",
+    "preguard/sharp/rmotion.json.gz": "1e58ff7b4b37e00e699e7e2de6d70cba3a340f7d2569ab599c221a8ce947fc23",
+    "sharp/rmotion.json.gz": "1df43b253db7059611f677a9cc80341da4aa6fa06491e421cd23e263d1efa184",
+    "preguard/sharp/web.json.gz": "75df2da65d9ab3e43834e97e551f02465a4b5c648a3b54aa1b306105d8eb13c4",
+    "sharp/web.json.gz": "238a3b23e0dd5fb6bf463d1e6008c3ef7fbb332aec60ef472cf0cc0c643c341b",
+    "preguard/rounded/geometry.json.gz": "37e2dc455c86e772577ab077a5ae07ebdc0ab47f0bccc5315dba7449853d0f3f",
+    "rounded/geometry.json.gz": "c7d310762bda6f41c80bf08bcd2f31f2f7bdb1ff64ba2580e37342e90518aa46",
+    "preguard/rounded/motion.json.gz": "a49dd2a5a57b2e8e6793c268f6a031abd3e889a845b9c550b99411193fe29c90",
+    "rounded/motion.json.gz": "331a789aa4945a52c0378e90da39e6fc4e75f2de72139379ba6a7f0245a6cc07",
+    "preguard/rounded/reserved.json.gz": "2407c354ca381ad3a285c4429e3abac2673973b1dcc3ddf244c86943d63fb03d",
+    "rounded/reserved.json.gz": "454bdd04d5cd5737ba0cf2c0e758b6a163fc4bea5fc8eb01c00f935593b1b70c",
+    "preguard/rounded/rmotion.json.gz": "f9c0f53eac156de047980c3d184685fdb3c9fad202f394a39a2ee6f4cb65e463",
+    "rounded/rmotion.json.gz": "a6e951a350c0986c2ff5f6ad750b0fe05b8c38f619f71d4cf97949b24b256d7f",
+    "preguard/rounded/web.json.gz": "db331e62f39db0f38a9250fc4bbf092c6e8972e95be7489af5078aec0a394ffb",
+    "rounded/web.json.gz": "b9321e365fd74ed588a4b762864354595394b221d80d9b00e6b3b6019128206b",
+    "single/displaced.json.gz": "051754c8fe3991ca02e2e4c7a20b5c9d29973c0aa216498d4407160dae237098",
+    "single/geometry.json.gz": "c3ee1c22bac23b3a1c8814b3d6887cfa00f75fe1312019ddfbc3d30e6a8b38fa",
+    "single/independent.json.gz": "a2a189b4f391e8c921d36fef916bb7da6f780d355740a0f0a77fa2ed2dcdf83b",
+    "single/motion.json.gz": "d66b9577e0c01620b1d14624e5a99a5445586a3b40445f637624c424a1c99ace",
+    "single/moved.json.gz": "6b5171e586fde60fa17ea813e4ba6a6ee0bf3a123f99a43a87cff0cdd9cf3fc1",
+    "single/reserved.json.gz": "0a620c022878900eebba78acd57c9ccb13095a80b1dd88249d8914970a0fa3e5",
+    "fit/dev.json.gz": "59113cfc9503e3bce65648f0d2849e15b24f788c6f8d41507b7b1e7c6e006ac5",
+    "fit/grad.json.gz": "85aafc8543f6f003713a519326b46b4a06eb1c83600ebe3ec20bb5da673fc93f",
+    "fit/reserved.json.gz": "b1c9d66219f49facdb3b298e7fa30b19a3b129a606d506d47a15dfa98034d82c",
+    "fit/rgrad.json.gz": "d312c455c3cc73dbee4d8f7415abfbb9a6e39f4ce8c472d44642dac5c796654b",
+    "build1.log.gz": "7c34c2013c8bd834cbe066e65946a9aa34be27dbb9133c81ae4b24a3f2e73efd",
+    "build2.log.gz": "af28094466006c87423c52be7055adc8813f337519b88a25bec0a784f0e4e4c0",
+    "build3.log.gz": "a911cad268eed4b1039ca128b272ffdcc44771d422f5f12c519c59ef86512a2b",
+    "build4.log.gz": "d3bfcc73fad94b759de1089e014b088f52df80d4946f675ad0b051822885819e",
+    "build5.log.gz": "c53cfb9de641c7a9313798ddf75368a4ee79237c884607051a1098c12a590cb3",
+    "spin2.log.gz": "0866c20fe493d973e1fd83850462d9578b2b26be7c5cf5fb1f0ea51de27110f6",
+    "spin3.log.gz": "2386641575b7e1fa38f3724a4aa26978a76047cc37f0268d4442bccee2fe9ac1",
+    "rust5.log.gz": "9b33bfad8090290a3325c2293f6a3d331d5583a2bd30b13d9fc71e519f669b72",
+    "tests5.log.gz": "dc4be7acaeb46c6e617fbefbffdb59b9eb6b99e6b53d2e44097e24ce7b134098",
+    "suite.log.gz": "be531d4f930090a78afbdaf7d6a049c0fbae5169c1e1855e556ccce9837df453",
+    "development.log.gz": "91f452fc1f4153d52bb6253bf7861493fc62b15617d1aa23a5f71f6d51db9205",
+    "timing.log.gz": "9ae30feecd31df4b1b61ddd9f8608e1c4074a1075c2eabcff77f4933f2f98daf",
+    "spin.py.gz": "fa4452720ca45f8db20427e788d96e6dbeac90e4872ea41ae54b1c61317323f8"
+  }
+}

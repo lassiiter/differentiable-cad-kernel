@@ -1,7 +1,8 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
-The [stock rotation study](stock-rotation.md) restores 193 rejected cuts and corrects 26 wrong meshes. All 1,056 development builds, 48 reserved rotation pairs and 864 corresponding STEP checks pass. A [mixed plate screen](stock-rotation.md#combining-plate-finishes) finds twelve refusals and four unsupported mass evaluations.
+The [mixed plate study](plate-finishes.md) restores the 12 refused histories and four missing mass evaluations. All 336 builds and 576 derivative pairs pass. Finishing a single rim on a three-hole pattern fails explicitly in all 12 controls.
+The [stock rotation study](stock-rotation.md) restores 193 rejected cuts and corrects 26 wrong meshes. All 1,056 development builds, 48 reserved rotation pairs and 864 corresponding STEP checks pass. Its [mixed plate screen](stock-rotation.md#combining-plate-finishes) supplied the round 91 baseline.
 The [inclined tip study](inclined-tips.md) passes all 384 station pairs, 64 reserved pairs and 192 margin decisions. The signature rejects two previously missed stale replays. At that revision rotating the stock seam caused 35 pair refusals.
 The [blind sampling study](blind-sampling.md) keeps all 48 original depth and lateral edits aligned with an opt-in grid. All 304 planned pairs pass. At that revision one of 24 larger inclined lateral edits required recapture.
 The [rounded cap study](drilled-chain.md) passes 336 builds, 672 STEP imports and 576 derivative pairs. The rigid yaw repair covers both sharp and rounded stock. Combined exterior and bore treatments remain open.

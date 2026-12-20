@@ -1,4 +1,4 @@
-# Kernel development targets v1.88
+# Kernel development targets v1.89
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -157,6 +157,7 @@ Version 1.86 records exterior edges on sharp plates and adds tangent-chain propa
 
 Version 1.87 records closed cap finishes and adds a local sampling stability gate.
 Version 1.88 records the fixed entrance grid and adds inclined tip correspondence.
+Version 1.89 records local cap anchoring and opens a stock rotation invariance study.
 
 ## What counts as success
 
@@ -193,7 +194,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Staggered three-bore roofs | Handle a middle bore sharing grid cells with two others. Preserve the moving roof, base connectivity and material derivatives. | [Staggered roof study](results/staggered-roofs.md) restores all 20 refused captures. All 128 captures, 1,152 edits and 1,344 motion checks passed across three samples. |
 | Bore arrays | Support well-spaced four- to twelve-tool histories with measured geometry, edits and cost. | [Bore arrays](results/bore-arrays.md) pass 32 well-spaced histories up to 43 parameters. The [spacing repair](results/array-spacing.md) passes all 80 ordinary meshes. [Independent dividers](results/array-dividers.md) increase frozen coverage from 46/112 to 112/112. The [base study](results/array-base.md) restores three further six-bore histories and passes all 13,696 signed edits over four groups. |
 | Joined cylindrical openings | Two shared generators, a single opening per cap, full analytic motion and stable replays in both tool orders. | [Stock motion](results/joined-stock.md) passes the 1,740 fine volume slopes. [Owned captures](results/joined-capture.md) match 13,688 directional fields and pass 232 edited STEP imports after parent release. [Program binding](results/joined-program.md) matches all 10,904 parameter fields on the serialized programs. [PyTorch](results/joined-torch.md) matches the Rust mixed gradients at 928 states. [Controlled fitting](results/joined-solver.md) recovers 96/96 development targets. [Reserved pairs](results/joined-reserved.md) pass 128 height fits and 3,776 directions. The [optional API](results/joined-api.md) supports all eight placement subsets. Coarse fillet bias, near-contact differences and general admission remain open. |
-| Blind drill sampling | Preserve indexed local depth and lateral edits, validate fresh and frozen derivatives and compare cost. | [Fixed entrance](results/blind-sampling.md) passes 304/304 planned pairs. A supplementary screen passes 71/72 inclined lateral pairs. One cap partition switch remains. |
+| Blind drill sampling | Preserve indexed local depth and lateral edits, validate fresh and frozen derivatives and compare cost. | [Fixed entrance](results/blind-sampling.md) passes 304/304 planned pairs. A supplementary screen passes 71/72 inclined lateral pairs. [Local cap anchoring](results/inclined-tips.md) addresses the remaining cap partition switch. Rotating a circular stock seam remains sensitive. |
 | Transverse drilling histories | Require both orders, explicit separation, complete curved trims and independent motion for every cutter. | [Two bands](results/parallel-drills.md) pass 112 captures and 280 STEP imports. [Multi-band drilling](results/drill-frames.md) passes 128/128 static histories and 672/672 motion checks. [Intersecting drills](results/drill-crossings.md) pass 38 regular perpendicular orders and 1,064 motion checks. [Angled crossings](results/drill-angles.md) restore all 16 oblique orders. One sampled part still changes mesh layout under small edits. |
 | Edge treatments | Require compact planar bevels and tangent fillets, valid STEP, native size derivatives and agreement with reference mass properties. | [Selective box chamfers](results/box-blends.md#selective-chamfers-with-native-derivatives) pass 150 STEP imports, 150 native gradient checks and 5,400 signed edits. [All-edge chamfers](results/box-blends.md#all-edge-box-chamfers-with-native-motion) pass 200 imports, 200 native gradients, 7,200 edits and 152 refusal tests. [Whole-box fillets](results/box-blends.md#whole-box-fillets-with-native-motion) pass 152 imports, 152 native gradient calls, 5,472 edits and 104 refusal cases. [Selected fillets](results/box-blends.md#selective-box-fillets-with-native-motion) pass 150 imports, 150 native gradients, 5,400 edits and 85 refusal cases. [Drilled stock](results/drilled-rounds.md) passes 96 imports, 96 native gradients and 3,456 edits with one hole. [Two independent bores](results/two-drilled-rounds.md) pass 132 imports, 132 native gradients and 6,336 edits. [Side blends](results/blend-contact.md) pass 20 clear bores and 1,440 signed edits. Two contacts and 34 crossings are refused. [Parallel through-bores](results/bore-web.md) preserve 56 clear webs through 5,264 signed edits and refuse four tangencies and 56 unresolved crossings on verified stock. |
 | Polygon extrusion | Preserve every cap and hole through edits, keep mesh layout stable and propagate plane motion analytically. | [Planar extrusion derivatives](results/prism-motion.md) pass 72/72 programs at all three probe sizes, 144 STEP imports and 3,096 signed edits. [Sliding vertices](results/prism-stations.md) pass all 147 cases after preserving material motion and avoiding cap slivers. |
@@ -2186,6 +2187,45 @@ generator, replacing the seed with 893009 and the count with
 32. Use the unshifted offsets and both steps. Keep these
 draws unseen until the development screen passes. Treat
 882611 as development data.
+
+[Round 89](results/inclined-tips.md) fixes both the original
+inclined switch and two stale replays beyond the local interval.
+The margin screen preserves all 96 inside edits. All 49 layout
+changes outside the interval reject the earlier plan.
+All 384 station pairs and all 64 independent inclined offset
+pairs passed. Seed 893009 is now regression data.
+
+#### Circular stock rotation invariance
+
+Start from the [two rotation probes](results/inclined-tips.md#moving-the-grid).
+Generate the same 48 cuts with `scripts/validate_inclined_tips.py`.
+Rotating only circular stock about its own axis should preserve
+the physical solid. Rotating the cutter by the opposite angle
+and undoing the rotation after the cut should do so too. The
+first has 35 pairs with at least one refusal. In the second
+all 48 pairs change layout.
+
+Separate pure stock rotation at a fixed offset from a simultaneous
+offset edit. Test each of the 48 cuts with both rotation policies
+at zero and ±10⁻⁶, ±10⁻⁴, ±10⁻², ±1 and ±19 degrees. Use the
+existing lateral probes as combined motion controls. Count all
+refusals. Check each accepted cut against the independent volume
+and surface references, cap clearance, orientation and closure.
+Reimport both direct and captured STEP on the first and last
+nonzero angles. Require volume errors below 1% on the mesh
+and 10⁻⁸ on STEP and support residuals below 10⁻⁶ mm. Report
+mesh size and time by angle, including the zero-angle case.
+A pure reparameterization should have zero continuous volume
+rate. Measure the mesh bias and compare fresh, frozen and
+reverse contractions separately. Keep the round 89 signature,
+motion, cap partition and invalid-input checks.
+
+Reserve 24 independent stock rotations for after the development
+screen passes. Use the same tip generator with the lateral source
+drawn from Python 3.12 Random(903113) and one tip per tool,
+alternating lower and upper. Draw the rotation uniformly in
+[−30,30] degrees from a separate Random(903117) stream.
+Use both policies and the same geometry and STEP gates.
 
 ### Two separated transverse drills
 

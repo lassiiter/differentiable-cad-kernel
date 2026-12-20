@@ -1,7 +1,8 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
-The [blind sampling study](blind-sampling.md) keeps all 48 original depth and lateral edits aligned with an opt-in grid. All 304 planned pairs pass. One of 24 larger inclined lateral edits still requires recapture.
+The [inclined tip study](inclined-tips.md) passes all 384 station pairs, 64 reserved pairs and 192 margin decisions. The signature rejects two previously missed stale replays. Rotating the stock seam still causes 35 pair refusals.
+The [blind sampling study](blind-sampling.md) keeps all 48 original depth and lateral edits aligned with an opt-in grid. All 304 planned pairs pass. At that revision one of 24 larger inclined lateral edits required recapture.
 The [rounded cap study](drilled-chain.md) passes 336 builds, 672 STEP imports and 576 derivative pairs. The rigid yaw repair covers both sharp and rounded stock. Combined exterior and bore treatments remain open.
 The [drilled exterior study](drilled-edges.md) replaces faceted edge blends with single analytic strips on sharp stock. All 48 histories passed. The next study addresses its two rounded-stock refusals.
 The [paired finish study](paired-finishes.md) passes 576 builds and 896 directional checks across 64 histories. Two independent holes can each have one rim chamfer or fillet. Exterior edges after drilling remain limited.

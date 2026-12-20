@@ -57,7 +57,9 @@ dc.export_part(cup, "out/cup", name="cup", density=1100.0)   # cup.usda, cup.xml
 For local floor or sideways edits of a single transverse hole,
 [use `stock.blind_drill(tool)`](docs/results/blind-sampling.md#example).
 It spends more time sampling the opening to keep nearby meshes aligned.
-Check layout before reusing a mesh. For general subtraction use `stock - tool`.
+[Initial cylinder dimensions](docs/results/inclined-tips.md#local-correspondence)
+guide the mesh connections for small edits. Check layout before reusing a
+mesh. For general subtraction use `stock - tool`.
 
 ## Measure a drilled plate
 

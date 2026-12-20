@@ -1,17 +1,69 @@
 //! Limit the change in area lost to chords when an intersection moves.
 //! Only a transverse wall on an open circular cut has the large angular
-//! rate near tangency. Leave intact arcs and short single spans alone.
+//! rate near tangency. Keep the projected fan on sub-tolerance arcs.
 use std::f64::consts::{PI, TAU};
+use vcad_kernel_geom::{CylinderSurface, GeometryStore, Plane};
 use vcad_kernel_math::{Point3, Vec3};
 use vcad_kernel_topo::{FaceId, Orientation, Topology};
 
-pub(crate) fn crossing(t: &Topology, wall: FaceId, cap: FaceId) -> Option<f64> {
+/// A single topology interval normally has a projected fan center.
+/// At a shallow opening that fan inherits the high angular velocity
+/// of its endpoint. Keep both caps aligned with enough stations for
+/// a ruled strip, without changing the underlying topology or STEP.
+pub(crate) fn refine_single(t: &Topology, geom: &GeometryStore, wall: FaceId) -> bool {
+    let face = &t.faces[wall];
+    if !t.split_arc_opening || face.sketch_arc_steps != Some(1) {
+        return false;
+    }
+    let Some(c) = geom.surfaces[face.surface_index]
+        .as_any()
+        .downcast_ref::<CylinderSurface>()
+    else {
+        return false;
+    };
+    let mut edges = t.loop_half_edges(face.outer_loop);
+    let (Some(a), Some(b)) = (edges.next(), edges.next()) else {
+        return false;
+    };
+    let point = |e: vcad_kernel_topo::HalfEdgeId| t.vertices[t.half_edges[e].origin].point;
+    let chord = (point(a) - point(b)).norm();
+    // Sagitta >= chord²/(8r). Resolve the bend above 10⁻⁷ mm and
+    // keep the smallest of four subintervals above the strip builder's
+    // 10⁻⁵ rad direction threshold, even at maximum displacement.
+    if chord * chord <= 8e-7 * c.radius || chord <= 2e-4 * c.radius {
+        return false;
+    }
+    // Use the same narrow mouth domain as the Boolean builder.
+    let upright = |e: vcad_kernel_topo::HalfEdgeId| {
+        let id = t.loops[t.half_edges[t.half_edges[e].twin?].loop_id?].face?;
+        let side = &t.faces[id];
+        if side.orientation != Orientation::Forward {
+            return None;
+        }
+        let plane = geom.surfaces[side.surface_index]
+            .as_any()
+            .downcast_ref::<Plane>()?;
+        let d = (plane.origin - c.center).dot(*plane.normal_dir.as_ref());
+        Some(d >= c.radius * (PI / 32.).cos())
+    };
+    upright(b)
+        .or_else(|| upright(edges.nth(1)?))
+        .unwrap_or(false)
+}
+
+pub(crate) fn crossing(
+    t: &Topology,
+    geom: &GeometryStore,
+    wall: FaceId,
+    cap: FaceId,
+) -> Option<f64> {
     if !t.split_arc_opening || !t.faces[cap].inner_loops.is_empty() {
         return None;
     }
     let face = &t.faces[wall];
     let n = face.sketch_arc_steps?;
-    if n < 2 || t.faces[cap].orientation != Orientation::Forward {
+    if t.faces[cap].orientation != Orientation::Forward || (n < 2 && !refine_single(t, geom, wall))
+    {
         return None;
     }
     // The split construction orders the lower rail, an upright, the
@@ -53,6 +105,21 @@ impl ChordPair {
 
     pub(crate) fn accepts(self, sweep: f64) -> bool {
         Self::ceiling(sweep) == self.upper
+    }
+
+    pub(crate) fn for_rail(
+        t: &Topology,
+        wall: FaceId,
+        sweep: f64,
+        segments: u32,
+        direction: f64,
+    ) -> Self {
+        let mut pair = Self::new(sweep, segments, direction);
+        if t.faces[wall].sketch_arc_steps == Some(1) {
+            // Five stations per cap select the two-chain tessellator.
+            pair.spans = pair.spans.max(4);
+        }
+        pair
     }
 
     pub(crate) fn new(sweep: f64, segments: u32, direction: f64) -> Self {

@@ -63,3 +63,50 @@ def test_changed_chord_sampling_needs_recapture(reverse):
     program.capture(changed, circle_segments=128)
     with pytest.raises(dc.DiffError, match="sampling changed, recapture"):
         plan.evaluate_frozen_f64_bytes(changed.tolist())
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("segments", [48, 128])
+@pytest.mark.parametrize("angle,depth", [(-61., .00018), (-6., .00005), (-69., .00035)])
+def test_short_crossing_preserves_volume_motion(reverse, segments, angle, depth):
+    program = cut(-depth, reverse, angle=angle)
+    t = program.initial_theta(dtype=torch.float64)
+    r, x = t.detach().tolist()
+    d = 12. - x
+    dy = math.sqrt((r-d)*(r+d))
+    beta = math.atan2(dy, d)
+    expected = t.new_tensor([-10.*r*(math.pi-2.*beta), 20.*dy])
+    v, f, _, _, _, meta = program.forward_with_normals(
+        t, circle_segments=segments, mesh_dtype=t.dtype, retain_handle=True)
+    grad, = torch.autograd.grad(signed_volume(v, f), t)
+    torch.testing.assert_close(grad, expected, atol=0., rtol=.01)
+    for j in range(2):
+        delta = torch.zeros_like(t)
+        delta[j] = 1.e-7
+        diffs = []
+        for u in (t.detach()-delta, t.detach()+delta):
+            p = vectors(meta.handle.evaluate_frozen_f64_bytes(u.tolist()))
+            diffs.append(signed_volume(p, f))
+        torch.testing.assert_close((diffs[1]-diffs[0])/2.e-7, grad[j],
+                                   atol=1.e-5, rtol=1.e-4)
+
+@pytest.mark.parametrize("direction", [-1., 1.])
+@pytest.mark.parametrize("beta,width", [
+    (math.pi/32., .065),
+    (.012, 2.*math.asin(math.sqrt(2.e-7/1.7))),
+])
+def test_fan_to_strip_requires_recapture(beta, width, direction):
+    import dcad as dc
+
+    def depth(offset):
+        return 3.4*math.sin((beta+offset)/2.)**2
+
+    h = direction*1.e-6
+    program = cut(-depth(h), False, angle=math.degrees(beta+width)-73.)
+    t = program.initial_theta(dtype=torch.float64)
+    changed = t.detach().clone()
+    changed[1] += depth(-h)-depth(h)
+    plans = [program.capture(q, circle_segments=48) for q in (t, changed)]
+    assert not plans[0].same_mesh_layout(plans[1])
+    with pytest.raises(dc.DiffError, match="rail layout changed, recapture"):
+        plans[0].evaluate_frozen_f64_bytes(changed.tolist())

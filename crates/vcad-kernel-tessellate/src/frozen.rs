@@ -1099,7 +1099,7 @@ pub struct FrozenPlan {
     cylinder_rims: Vec<Vec<usize>>,
     // Canonical vertex -> (periodic wall slot, signed cap station).
     bore_stations: Vec<Option<(u32, i32)>>,
-    split_arc_layout: Option<Vec<(usize, usize)>>,
+    split_arc_layout: Option<Vec<(usize, usize, bool)>>,
     drill_stations: Option<Vec<Option<DrillStation>>>,
     drill_dividers: Vec<(usize, f64)>,
     rim_samples: Vec<RimSample>,
@@ -1427,11 +1427,11 @@ fn capture_rim_samples(
                 };
                 let points =
                     crate::edge_samples::edge_interior_samples(topo, &brep.geometry, he, params);
-                let pair = crate::paired_chords::crossing(topo, wall, cap).map(|direction| {
+                let pair = crate::paired_chords::crossing(topo, &brep.geometry, wall, cap).map(|direction| {
                     let axis = *cylinder.axis.as_ref();
                     let center = cylinder.center + axis * (positions[a] - cylinder.center).dot(axis);
                     let (u, v) = (positions[a] - center, positions[b] - center);
-                    ChordPair::new(axis.dot(u.cross(v)).atan2(u.dot(v)),
+                    ChordPair::for_rail(topo, wall, axis.dot(u.cross(v)).atan2(u.dot(v)),
                                    params.circle_segments_for_radius(cylinder.radius), direction)
                 });
                 for (j, p) in points.iter().enumerate() {
@@ -1691,11 +1691,15 @@ fn kind_tag(kind: SurfaceKind) -> u8 {
 // An unordered signature cannot detect two strips exchanging counts.
 // Compare the ordered supports and station counts before using vertex
 // slots to distinguish two nearby ends of the same arc.
-fn split_arc_layout(topo: &vcad_kernel_topo::Topology, ci: &CanonicalIndex) -> Option<Vec<(usize, usize)>> {
+// A single-interval rail can also change between a fan and paired chords
+// without any change in the B-rep. Check in both directions before reuse.
+fn split_arc_layout(brep: &BRepSolid, ci: &CanonicalIndex) -> Option<Vec<(usize, usize, bool)>> {
+    let topo = &brep.topology;
     topo.split_arc_opening.then(|| {
         ci.faces.iter().map(|&id| {
             let face = &topo.faces[id];
-            (face.surface_index, face.sketch_arc_steps.unwrap_or(0))
+            (face.surface_index, face.sketch_arc_steps.unwrap_or(0),
+             crate::paired_chords::refine_single(topo, &brep.geometry, id))
         }).collect()
     })
 }
@@ -3357,7 +3361,7 @@ fn capture_plan_inner(
         axial_grid: None,
         vertex_pairs,
         bore_stations: stations.unwrap_or_default(),
-        split_arc_layout: split_arc_layout(topo, &ci),
+        split_arc_layout: split_arc_layout(brep, &ci),
         drill_dividers: drill_dividers(brep, &ci),
         drill_stations: if topo.transverse_drill.is_some() {
             Some(drill_stations(brep, &ci).ok_or(FrozenError::UnsupportedFace {
@@ -3471,7 +3475,7 @@ fn evaluate_plan_impl(
         }
     }
     check_drill_stations(plan, brep, &ci)?;
-    if plan.split_arc_layout != split_arc_layout(topo, &ci) {
+    if plan.split_arc_layout != split_arc_layout(brep, &ci) {
         return Err(FrozenError::UnsupportedFace {
             reason: "split arc rail layout changed, recapture the mesh",
         });

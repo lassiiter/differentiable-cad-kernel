@@ -3600,7 +3600,11 @@ fn tessellate_planar_face_with_holes(
         // a different order after a small edit. Retain each orientation
         // and every diagonal, but start at the smallest boundary index
         // before numbering the triangles and their split corners.
-        if (topo.rounded_bore.is_some() && inner_2d.len() == 2)
+        // This also applies to the two nested circles of a shoulder.
+        // Earcut can visit the same triangles in a different order even
+        // when a rigid shift preserves the entire annulus.
+        if !topo.plate_segments.is_empty()
+            || (topo.rounded_bore.is_some() && inner_2d.len() == 2)
             || (topo.bore_finish.is_some() && inner_2d.len() >= 2)
         {
             let (triangles, _) = mesh.indices.as_chunks_mut::<3>();

@@ -20,16 +20,20 @@ def stats(label, values):
     print(label, q.size, "median", np.median(q), "p95", np.quantile(q, .95), "max", q.max())
 
 
-def cohort(folder, reserved=False, trial=0):
+def cohort(folder, reserved=False, trial=0, confirmation=False):
     g, m = ("reserved", "rmotion") if reserved else ("geometry", "motion")
+    if confirmation:
+        require(reserved, "confirmation requires randomized cases")
+        g, m = "confirmation", "xmotion"
     if trial == 2:
         g, m = "g2", "m2"
     geom, motion = (read(folder, k) for k in (g, m))
     require(geom["extension"] == motion["extension"], g)
     require(geom["reserved"] == motion["reserved"] == reserved, g)
+    require(all(x.get("confirmation", False) == confirmation for x in (geom, motion)), g)
     builds, pairs, failed, changed = [], [], [], []
     values, deriv, mesh = [], [], []
-    for s, a, b in zip(cases(reserved), geom["rows"], motion["rows"], strict=True):
+    for s, a, b in zip(cases(reserved, confirmation), geom["rows"], motion["rows"], strict=True):
         require(s == a["spec"] == b["spec"] and a["ok"], s)
         n = s["count"]
         kinds = {"PLANE": 6+n, "CYLINDER": 4*s["rounded"]+n*(2-int(s["blind"]))}
@@ -67,18 +71,27 @@ def cohort(folder, reserved=False, trial=0):
                 if e["layout"]:
                     require(e["changed"] == 0 and max(e["position"], e["normal"]) < 1e-7, s)
                 else:
-                    require(trial and s["blind"] and not q["ok"], s)
+                    require(trial and (s["blind"] or trial == 5) and not q["ok"], s)
                     changed.append(e)
             if not q["ok"]:
-                require(trial and s["blind"] and any(not e["layout"] for e in q["ends"]), s)
+                require(trial and (s["blind"] or trial == 5) and any(not e["layout"] for e in q["ends"]), s)
                 failed.append(q)
             else:
                 require(len(q["errors"]) == 7, s)
             pairs.append(q)
         require(b["ok"] == all(q["ok"] for q in b["probes"]), s)
     if trial:
-        expected = (14, 20) if trial == 4 else (62, 112)
+        expected = {2: (62, 112), 3: (62, 112), 4: (14, 20), 5: (33, 57)}[trial]
         require((len(failed), len(changed)) == expected, g)
+        if trial == 5:
+            order = read(folder, "order")
+            require(order["extension"] == motion["extension"], m)
+            edits_changed = [(i, q["name"], q["step"], e["sign"], e["changed"])
+                             for i, row in enumerate(motion["rows"]) for q in row["probes"]
+                             for e in q["ends"] if not e["layout"]]
+            for key, row in zip(edits_changed, order["rows"], strict=True):
+                require(key == tuple(row[k] for k in ("index", "name", "step", "sign", "changed")), key)
+                require(row["missing"] == row["added"] == 0, key)
         if trial == 4:
             require(all(q["name"] in ("tilt", "mixed") for q in failed), g)
     print(g, "builds", len(builds), "pairs", len(pairs), "misses", len(failed), "layout changes", len(changed))
@@ -179,6 +192,7 @@ if __name__ == "__main__":
     mode.add_argument("--development", action="store_true")
     mode.add_argument("--early", action="store_true")
     mode.add_argument("--reserved", action="store_true")
+    mode.add_argument("--confirmation", action="store_true")
     args = parser.parse_args()
     if args.early:
         counterbores(args.folder, "pilot", baseline=True)
@@ -186,11 +200,17 @@ if __name__ == "__main__":
         cohort(args.folder, trial=2)
         cohort(args.folder, trial=3)
         cohort(args.folder/"final", trial=4)
+        cohort(args.folder/"current")
+        cohort(args.folder/"current", reserved=True, trial=5)
+    elif args.development:
+        cohort(args.folder)
+    elif args.reserved:
+        cohort(args.folder, reserved=True)
+    elif args.confirmation:
+        cohort(args.folder, reserved=True, confirmation=True)
     else:
-        if not args.reserved:
-            cohort(args.folder)
-        if not args.development:
-            cohort(args.folder, reserved=True)
-            if not args.reserved:
-                timing(args.folder)
-                pilot_checks(args.folder)
+        cohort(args.folder)
+        cohort(args.folder, reserved=True)
+        cohort(args.folder, reserved=True, confirmation=True)
+        timing(args.folder)
+        pilot_checks(args.folder)

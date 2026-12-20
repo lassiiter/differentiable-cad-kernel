@@ -19,9 +19,9 @@ MIX = (.3, -.4, .6, -.35, .7, .45)
 CENTERS = ((5., 6.), (15., 9.))
 
 
-def cases(reserved=False):
+def cases(reserved=False, confirmation=False):
     if reserved:
-        draw = random.Random(963481).uniform
+        draw = random.Random(963527 if confirmation else 963481).uniform
         for s in pilot.cases():
             q = [draw(1., 1.6), draw(2.2, 3.2), draw(1., 7.), draw(-.5, .5), draw(-60., 60.), draw(-6., 6.)]
             yield dict(**s, blind=False, q=q)
@@ -155,11 +155,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
     parser.add_argument("mode", choices=["geometry", "motion", "nominal"])
-    parser.add_argument("--reserved", action="store_true")
+    split = parser.add_mutually_exclusive_group()
+    split.add_argument("--reserved", action="store_true")
+    split.add_argument("--confirmation", action="store_true")
     args = parser.parse_args()
-    data = dict(**pilot.header(), mode=args.mode, reserved=args.reserved, rows=[])
+    reserved = args.reserved or args.confirmation
+    data = dict(**pilot.header(), mode=args.mode, reserved=reserved, confirmation=args.confirmation, rows=[])
     with tempfile.TemporaryDirectory() as tmp:
-        for i, s in enumerate(cases(args.reserved)):
+        for i, s in enumerate(cases(reserved, args.confirmation)):
             row = dict(spec=s, ok=False, edits=[])
             data["rows"].append(row)
             try:

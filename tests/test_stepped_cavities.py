@@ -70,3 +70,19 @@ def test_blind_floor_fan_follows_the_material_rim(rounded):
         replay = h.evaluate_frozen_f64_bytes(edited.tolist())
         ref = torch.frombuffer(bytearray(replay), dtype=q.dtype).reshape(-1, 3)
         torch.testing.assert_close(v, ref, atol=1e-7, rtol=0.)
+
+
+def test_counterbore_preserves_oriented_triangle_order():
+    # Seed 963481, lower counterbores on the second two-hole plate.
+    m = dc.Model()
+    head = m.param("head", 3.0870810214964557)
+    plate = m.cube(20., 15., 10.)
+    for x, y in [(5., 6.), (15., 9.)]:
+        center = (x+0.2442347606998181, y, -1.)
+        plate = plate - m.cylinder(1.0038664150360477, 12.).translate(*center)
+        plate = plate - m.cylinder(head, 6.035209671374869).translate(*center)
+    p = m.compile(plate.rotate(-22.617606603620942, 0., 0.).translate(0., 4.328520310607372, 0.))
+    q = p.initial_theta(dtype=torch.float64)
+    base = p.capture(q, circle_segments=48)
+    for h in (1e-5, -1e-5):
+        assert base.same_mesh_layout(p.capture(q+h, circle_segments=48))

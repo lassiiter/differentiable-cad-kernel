@@ -87,6 +87,8 @@ def motion(data, reverse, reserved, cohort=configurations, seed=SEED):
             tilt.append(abs(row["rates"]["tilt"]/ref["tilt"]-1.))
         require(row["entrance_speed"] < 1e-9 and abs(row["rates"]["entrance"]) < 1e-8, label)
         rim, disk = (row["rings"][k] for k in ("rim", "disk"))
+        if "strip" in row["rings"]:
+            require(row["rings"]["strip"]["stock"] < 1e-8, label)
         for ring in (rim, disk):
             require(ring["shared"] and 0. < ring["min_step"] <= ring["max_step"] < math.pi, label)
             require(ring["drill"] < 1e-8 and ring["sag"] <= .001, label)

@@ -2875,6 +2875,7 @@ pub(crate) fn brep_boolean(
 
     if let Some(samples) = drill {
         result.topology.transverse_drill = transverse::verify(&result, &samples, floor);
+        result.topology.shallow_drill = shallow && result.topology.transverse_drill.is_some();
         if matches!(ssi_mode, ssi::SsiMode::Exact) && result.topology.transverse_drill.is_none() {
             return Err(ssi::SsiError::Uncertified {
                 a: SurfaceKind::Cylinder,

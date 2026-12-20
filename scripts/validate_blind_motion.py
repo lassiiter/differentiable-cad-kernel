@@ -106,12 +106,15 @@ def mesh_rings(x, sign, v, faces):
     w, station = l*ct-u*st, u*ct+l*st
     edges = Counter(tuple(sorted((i, j))) for tri in faces
                     for i, j in zip(tri, np.roll(tri, -1)))
-    # Separate the two loops by distance to the stock axis. Every
-    # non-cap vertex must be on one of them on these single-row meshes.
+    # Cap-to-rim samples may lie inside a stock face. Separate them
+    # from both boundary loops and verify their stock support.
     interior = np.abs(l+z-8.) < 7.999999
     disk = np.hypot(u, y) < big-1e-6
-    result = {}
-    for name, mask in (("rim", ~disk), ("disk", disk)):
+    on_tool = np.abs(np.hypot(y-offset, w)-r) < 1e-8
+    inside = interior & ~disk & ~on_tool
+    result = dict(strip=dict(count=int(inside.sum()),
+                             stock=float(np.abs(np.hypot(u[inside], y[inside])-big).max(initial=0.))))
+    for name, mask in (("rim", ~disk & on_tool), ("disk", disk)):
         ids, = np.where(mask & interior)
         phase = np.arctan2(y[ids]-offset, w[ids])
         ids = ids[np.argsort(phase)]

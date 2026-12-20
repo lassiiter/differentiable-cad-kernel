@@ -162,6 +162,9 @@ pub struct Topology {
     /// Stock and tool surfaces of a verified transverse drill. Both
     /// through rims, or one rim and an interior floor, survived sewing.
     pub transverse_drill: Option<[usize; 2]>,
+    /// The opening received the shallow-cut grid. Subdivide interior
+    /// stock diagonals on this cut only, while both rails are intact.
+    pub shallow_drill: bool,
     /// A native through cut retains the four natural outer sides of
     /// its graph patch. Its interior must use the opening triangulator.
     pub trimmed_patch: Option<FaceId>,
@@ -204,6 +207,7 @@ impl Topology {
             additional_rounded_bores: Vec::new(),
             trim_stations: Default::default(),
             transverse_drill: None,
+            shallow_drill: false,
             trimmed_patch: None,
         }
     }
@@ -230,6 +234,7 @@ impl Topology {
         self.additional_rounded_bores.clear();
         self.trim_stations.clear();
         self.transverse_drill = None;
+        self.shallow_drill = false;
         self.trimmed_patch = None;
         let he_id = self.half_edges.insert(HalfEdge {
             origin,
@@ -306,6 +311,7 @@ impl Topology {
         self.additional_rounded_bores.clear();
         self.trim_stations.clear();
         self.transverse_drill = None;
+        self.shallow_drill = false;
         self.trimmed_patch = None;
         self.faces[face_id].bezier_grid = None;
         self.faces[face_id].inner_loops.push(inner_loop);

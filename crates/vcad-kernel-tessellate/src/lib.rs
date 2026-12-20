@@ -5048,6 +5048,7 @@ fn cylindrical_face_grid(
                 let drill = geom.surfaces[tool].as_any().downcast_ref()?;
                 vcad_kernel_geom::TransverseGuide::new(cyl, drill)
             }),
+            topo.shallow_drill,
             graph_bore,
             topo.follows_rounded_stock(face.surface_index),
             precise.as_deref_mut(),
@@ -5671,6 +5672,7 @@ fn tessellate_ruled_two_chain(
     height_rows: u32,
     aligned_columns: bool,
     guide: Option<vcad_kernel_geom::TransverseGuide>,
+    shallow: bool,
     graph_bore: bool,
     rounded_box: bool,
     precise: Option<&mut Vec<Point3>>,
@@ -6161,7 +6163,12 @@ fn tessellate_ruled_two_chain(
     // Leave the rest of the strip and both end edges untouched.
     let cap_first = flat(&chain_a);
     let cap = if cap_first { &chain_a } else { &chain_b };
-    let bisect = graded.is_some() && (cap_first != flat(&chain_b));
+    // A shallow pocket has little volume change on a radius edit.
+    // Tangential motion across long stock triangles can dominate it.
+    // Bisect every interior cross edge between the cap and opening
+    // on those strips, retaining the original boundary on both rails.
+    let full_strip = shallow && ordering.is_some() && graded.is_none();
+    let bisect = (graded.is_some() || full_strip) && (cap_first != flat(&chain_b));
     let coarse = cap.windows(2).map(|w| w[1].0 - w[0].0).fold(0.0, f64::max);
     let local = |k: usize| {
         (k > 0 && cap[k].0 - cap[k - 1].0 < 0.75 * coarse)
@@ -6206,7 +6213,7 @@ fn tessellate_ruled_two_chain(
         };
         if bisect {
             let next = if (i + 1 == ia.len() && j + 1 == ib.len())
-                || !local(if cap_first { i } else { j })
+                || (!full_strip && !local(if cap_first { i } else { j }))
             {
                 None
             } else {
@@ -6253,6 +6260,16 @@ fn tessellate_ruled_two_chain(
     // remaining segments can still be triangulated in order.
     let folded = most_positive.min(-most_negative) > 1e-9 * most_positive.max(-most_negative);
     if folded && graded.is_none() && ordering.is_some() {
+        // Visibility can force a different triangulation near a stock
+        // end. Discard all midpoint recipes and samples before using
+        // the original rails. No unused vertices may enter the plan.
+        if !interior.is_empty() {
+            let n = ia.len() + ib.len();
+            mesh.vertices.truncate(3 * n);
+            mesh.normals.truncate(3 * n);
+            points.truncate(points.len() - interior.len());
+            interior.clear();
+        }
         let (trim, it, ic) = if cap_first {
             (&chain_b, &ib, &ia)
         } else {
@@ -11401,6 +11418,7 @@ mod tests {
                 2,
                 false,
                 None,
+                false,
                 false,
                 false,
                 Some(&mut precise),

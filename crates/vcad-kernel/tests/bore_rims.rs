@@ -167,3 +167,57 @@ fn second_parallel_cut_keeps_the_finished_bore_sampling() {
         assert_eq!(samples(&finished), samples(&second));
     }
 }
+
+#[test]
+fn exterior_strip_preserves_inner_coedges_and_vertex_ownership() {
+    let part = drilled(false);
+    let old = &part.as_brep().unwrap().topology;
+    for p in [
+        Point3::new(10., 0., 10.),
+        Point3::new(20., 7., 0.),
+        Point3::new(10., 15., 0.),
+        Point3::new(0., 7., 10.),
+    ] {
+        for shape in [0., 1.] {
+            let result = part
+                .edge_blend(
+                    &EdgeQuery::Near { point: p },
+                    &[BlendKey {
+                        t: 0.,
+                        section: BlendSection { size: 1., shape },
+                    }],
+                )
+                .unwrap();
+            let t = &result.as_brep().unwrap().topology;
+            assert_eq!(t.rounded_bore, old.rounded_bore);
+            assert!(t.exterior_blend.is_some());
+            assert_eq!(t.faces.len(), old.faces.len() + 1);
+            assert_eq!(t.vertices.len(), old.vertices.len() + 2);
+            assert_eq!(t.edges.len(), old.edges.len() + 3);
+            for (id, f) in &old.faces {
+                assert_eq!(t.faces[id].surface_index, f.surface_index);
+                assert_eq!(t.faces[id].inner_loops, f.inner_loops);
+                for &ring in &f.inner_loops {
+                    for h in old.loop_half_edges(ring) {
+                        let he = &old.half_edges[h];
+                        assert_eq!(t.half_edges[h].edge, he.edge);
+                        assert_eq!(t.half_edges[h].twin, he.twin);
+                        assert_eq!(t.half_edges[h].origin, he.origin);
+                        assert_eq!(t.vertices[he.origin].point, old.vertices[he.origin].point);
+                    }
+                }
+            }
+            for (v, vertex) in &t.vertices {
+                assert_eq!(t.half_edges[vertex.half_edge.unwrap()].origin, v);
+            }
+            for (h, e) in &t.half_edges {
+                let twin = &t.half_edges[e.twin.unwrap()];
+                assert_eq!(twin.twin, Some(h));
+                assert_eq!(twin.origin, t.half_edge_dest(h));
+                assert_eq!(twin.edge, e.edge);
+                assert_eq!(t.half_edges[e.next.unwrap()].prev, Some(h));
+                assert_eq!(t.half_edges[e.next.unwrap()].loop_id, e.loop_id);
+            }
+        }
+    }
+}

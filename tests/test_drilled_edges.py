@@ -1,0 +1,72 @@
+"""Sharp exterior edges with preserved circular trims."""
+import math
+
+import pytest
+import torch
+
+import dcad as dc
+
+
+def plate(method, *, rounded=False, pick=False):
+    m = dc.Model()
+    width = m.param("width", 20.)
+    height = m.param("height", 10.)
+    stock = m.cube(width, 15., height)
+    if rounded:
+        stock = stock.fillet_edges(1.5, direction=(0., 0., 1.))
+    y = m.param("hole_y", 7.)
+    tube = m.cylinder(m.param("radius", 2.), height+2.).translate(8., y, -1.)
+    c = m.param("size", .5)
+    near = (10., m.param("side", 0.) if pick else 0., height)
+    result = getattr(stock-tube, method)(c, near=near)
+    return m.compile(result.rotate(32., -12., 13.).translate(-3., 4., 7.))
+
+
+@pytest.mark.parametrize("method", ["fillet_edges", "chamfer_edges"])
+def test_moving_stock_and_hole(method):
+    p = plate(method)
+    t = p.initial_theta()
+    h = p.capture(t)
+    v = p.plate_moments(t, pre_captured=h)
+    loss = (1.-math.pi/4.) if method == "fillet_edges" else .5
+    assert v[0].item() == pytest.approx(3000.-40.*math.pi-5.*loss)
+    grad, = torch.autograd.grad(v[0], t)
+    assert grad.tolist() == pytest.approx(
+        [150.-.25*loss, 300.-4.*math.pi, 0., -40.*math.pi, -20.*loss], abs=1e-8)
+    assert torch.autograd.gradcheck(p.plate_moments, t, eps=1e-5, atol=2e-6)
+
+
+@pytest.mark.parametrize("method", ["fillet_edges", "chamfer_edges"])
+def test_exterior_guards(method, tmp_path):
+    p = plate(method, pick=True)
+    dims = [20., 10., 7., 2., .5]
+    front = p.capture([*dims, 0.])
+    back = p.capture([*dims, 15.])
+    assert front.signature != back.signature
+    with pytest.raises(dc.DcadError):
+        front.evaluate_frozen_f64_bytes([*dims, 15.])
+    for y in (2.4, 2.5, 2.500000005):
+        values = [20., 10., y, 2., .5, 0.]
+        with pytest.raises(dc.CadBuildError, match="opening"):
+            p.capture(values)
+        with pytest.raises(dc.CadBuildError, match="opening"):
+            p.export_step(values, tmp_path/"touch.step")
+        assert not (tmp_path/"touch.step").exists()
+    with pytest.raises(dc.CadBuildError, match="tangent-chain"):
+        plate(method, rounded=True).capture(dims)
+
+
+@pytest.mark.parametrize("method", ["chamfer_edges", "fillet_edges"])
+def test_second_opening_limits_the_exterior_setback(method):
+    m = dc.Model()
+    stock = m.cube(20., 15., 10.) - m.cylinder(2., 12.).translate(8., 7., -1.)
+    b = m.param("other", 1.5)
+    y = m.param("y", 4.)
+    stock = stock - m.cylinder(b, 12.).translate(15., y, -1.)
+    p = m.compile(getattr(stock, method)(.5, near=(10., 0., 0.)))
+    t = p.initial_theta()
+    v = p.plate_moments(t, circle_segments=48)
+    grad, = torch.autograd.grad(v[0], t)
+    assert grad.tolist() == pytest.approx([-30.*math.pi, 0.], abs=1e-8)
+    with pytest.raises(dc.CadBuildError, match="opening"):
+        p.capture([1.5, 2.])

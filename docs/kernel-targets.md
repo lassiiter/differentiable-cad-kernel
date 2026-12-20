@@ -1,4 +1,4 @@
-# Kernel development targets v1.72
+# Kernel development targets v1.73
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -2140,6 +2140,39 @@ stability of edits.
    peak memory and latency by history length and outcome.
    Freeze a new independent generator before drawing
    validation cases. Do not count the baseline as held out.
+
+Use a stock midplane strictly between the two complete
+drilling intervals as the first supported domain. Bound
+each interval about the closest axial station by
+(r + R |sin β|) / cos β for inclination β from perpendicular.
+Require more than 0.00001 mm clearance at that plane.
+Keep same-half cuts, overlap, tangency, crossing and
+smaller clearances visible as separate controls. The
+[paired motion driver](../scripts/validate_separated_motion.py)
+tests the 24 fixed orders at 24 and 48 segments. Probe
+20 individual directions and one mixed direction at both
+step sizes. Verify each rim and floor and the derivative
+of the divider at half the stock length. Check both clear
+entrances and any clear exit for zero motion. Include
+stock length and both end and tilt slopes at the prior
+blind-drill tolerances. Check direct STEP once per order,
+retained and mixed-edited STEP at both resolutions.
+
+After committing the driver, use Python `random.Random(731942)`
+to draw twelve independent input pairs in mm and degrees.
+Run both orders for each. Draw stock radius 4.5–5.5, height
+15–17, X rotation ±60°, X translation ±4, first azimuth
+±120°, small difference ±5° and large difference 15–155°.
+Use zero, small and large differences in consecutive groups
+of four. In each group use through/through, blind/through,
+through/blind, blind/blind. For the lower then upper tool,
+draw radius 1.1–1.4 then 0.8–1, offset ±1, distance from
+the nearer cap 3.5–4.5 and spin 4–80°. Use zero inclination
+in the first group and draw ±10° elsewhere. For each blind
+end draw a signed depth ±1. Use a clear end at 8 otherwise.
+Draw entrance distance 7–9. Preserve failures for diagnosis.
+This is independent development validation. It does not
+constitute the general kernel evaluation.
 
 
 ### Polygon extrusion and cap closure

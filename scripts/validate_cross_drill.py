@@ -26,7 +26,7 @@ def cases():
             yield y, direction, 19., 1.38
 
 
-def topology(data):
+def topology(data, expected_seams=1):
     # Check emitted IDs before the importer can heal any disconnected use.
     edges, oriented, loops = {}, {}, []
     for line in data.decode().splitlines():
@@ -50,11 +50,11 @@ def topology(data):
         if any(a[1] != b[0] for a, b in zip(ends, ends[1:]+ends[:1])):
             return False
         seams += len(loop)-len({oriented[ref][0] for ref in loop})
-    return bool(seams == 1 and edges.keys() == uses.keys() and
+    return bool(seams == expected_seams and edges.keys() == uses.keys() and
                 all(sorted(v) == [False, True] for v in uses.values()))
 
 
-def branches(shape, y, r, azimuth=0., *, tilt=0., stock=5., center=8., entrance=None):
+def branches(shape, y, r, azimuth=0., *, tilt=0., stock=5., center=8., entrance=None, select_radius=False):
     walls = [(f._geomAdaptor().Cylinder().Radius(), f.Edges())
              for f in shape.Faces() if f.geomType() == "CYLINDER"]
     winding = Counter()
@@ -62,6 +62,8 @@ def branches(shape, y, r, azimuth=0., *, tilt=0., stock=5., center=8., entrance=
     for edge in shape.Edges():
         radii = [radius for radius, edges in walls if any(e.isSame(edge) for e in edges)]
         if len(radii) != 2 or abs(radii[0]-radii[1]) < 1e-8:
+            continue
+        if select_radius and min(abs(value-r) for value in radii) > 1e-8:
             continue
         if edge.geomType() != "BSPLINE":
             return dict(ok=False)

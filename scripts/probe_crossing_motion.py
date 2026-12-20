@@ -135,10 +135,11 @@ if __name__ == "__main__":
     parser.add_argument("--sample", action="store_true")
     parser.add_argument("--time", action="store_true")
     parser.add_argument("--angles", action="store_true")
+    parser.add_argument("--angle-seed", type=int, default=772091)
     parser.add_argument("--height-rows", type=int, default=1)
     args = parser.parse_args()
     data = dict(**header(), rows=[])
-    specs = list(angle_study(args.sample) if args.angles else cases(args.sample))
+    specs = list(angle_study(args.sample, args.angle_seed) if args.angles else cases(args.sample))
     if args.height_rows != 1:
         for spec in specs:
             spec["height_rows"] = args.height_rows

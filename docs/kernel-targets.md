@@ -1,4 +1,4 @@
-# Kernel development targets v1.77
+# Kernel development targets v1.78
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -144,7 +144,8 @@ and requires safe replay across changing dividers.
 Version 1.76 fixes the additional crossing sample and
 material checks for intersecting through holes.
 Version 1.77 adds independent angles and angular motion
-for crossing cutters.
+for crossing cutters. Version 1.78 adds a reserved sample
+for stock strip connectivity and continuous slopes.
 
 ## What counts as success
 
@@ -2394,6 +2395,18 @@ controls and all 112 one-row paired captures. Freeze a new
 protocol and seed before tuning. Keep broader angular coverage,
 true near-contact tests, clipped trims, second derivatives and
 recovery experiments visible separately.
+
+For v1.78 use the v1.77 draw with seed 781307, keeping
+the same ranges, order, static and motion checks. Run the
+reserved cases after committing the candidate. Test the public
+default of two rows, including both resolution settings for
+every order. Keep any follow-up on these cases separate.
+Test the old switch using negative first-radius steps of 0
+through 10 nanometres in increments of 0.5, in
+both orders with 48 segments and two rows. Repeat with the
+mixed direction. Compare all fresh triangles and replayed
+positions at each step. Report gains and regressions even
+if the original case passes.
 
 ### Polygon extrusion and cap closure
 

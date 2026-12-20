@@ -52,14 +52,14 @@ def angled_cases(*, limit=False):
                 yield dict(**spec, angle=angle)
 
 
-def angle_study(sample=False):
+def angle_study(sample=False, seed=772091):
     if not sample:
         yield from angled_cases()
         for spec in cases():
             if spec["distance"] in (.24, 1., 2.26):
                 yield dict(**spec, angle=90.)
         return
-    draw = random.Random(772091).uniform
+    draw = random.Random(seed).uniform
     for two in (True, False):
         for _ in range(4):
             a, b = draw(1.16, 1.4), draw(.85, 1.07)
@@ -139,6 +139,7 @@ if __name__ == "__main__":
     group.add_argument("--angles", action="store_true")
     group.add_argument("--limit", action="store_true")
     group.add_argument("--study", choices=("angles", "sample"))
+    parser.add_argument("--angle-seed", type=int, default=772091)
     parser.add_argument("--height-rows", type=int, default=1)
     args = parser.parse_args()
     data = dict(**header(), cadquery=cq.__version__, rows=[])
@@ -147,7 +148,7 @@ if __name__ == "__main__":
         if args.limit:
             specs = angled_cases(limit=True)
         if args.study:
-            specs = angle_study(args.study == "sample")
+            specs = angle_study(args.study == "sample", args.angle_seed)
         for row in specs:
             if args.height_rows != 1:
                 row["height_rows"] = args.height_rows

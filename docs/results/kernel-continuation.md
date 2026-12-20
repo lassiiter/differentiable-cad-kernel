@@ -3,40 +3,37 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.99 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.100 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 99](arc-phase.md), native `53c3a0edd` and drivers
-`148c3d56e`. See the [manifest](arc-phase/manifest.json) and
-[reproduction commands](arc-phase.md#reproduction). All 85 slot
-pairs with stable indexing pass, up from 75. Nine shared edge
-tests and 24 tilted cases pass. Six additional half-disk STEP
-imports exceed the volume tolerance on both builds. Rust passed
-1,203 with four ignored, Python 669 with 18 skipped, the optional
-build 24 joined tests and the OCCT void check passed.
+[Round 100](half-disk.md), native `18a4a1aeb` and drivers
+`9698908c1`. See the [manifest](half-disk/manifest.json) and
+[commands](half-disk.md#reproduction). The Boolean repair keeps
+the wall corner over a cap subdivision. STEP checks improved
+from 44 to 82 of 82, motion from 44 to 128 of 246 pairs.
+Rust passed 1,205 with four ignored, Python 669 with 18 skipped,
+the optional build 24 joined tests and the OCCT void check passed.
 
 ## Next milestone
 
-1. Continue [line and arc extrusions](../kernel-targets.md#native-motion-of-line-and-arc-extrusions).
-   Prioritize [half-disk cut accuracy](../kernel-targets.md#shared-generators-and-half-disk-cuts).
-   Run `python scripts/probe_arc_phase.py target/half-disk.json`.
-   In `vcad-kernel-booleans/src/repair.rs` the coarse endpoint
-   weld replaces an exact radius of 1.7 mm with 1.69907938 mm.
-   Compare the [welded](arc-phase/walls/log.gz) and
-   [unwelded](arc-phase/walls/no_weld2.log.gz) traces. Inspect
-   `preserve_rim_junctions`. [Both ends](arc-phase/endpoints/log.gz)
-   have paired edges. The cap subdivision joins the same support,
-   the axial edge joins different supports.
-   Keep the exact shared endpoint without
-   merging distinct thin features or discarding cap adjacency.
-   Then address the 75 pairs with changed indexing, including
-   12 frozen errors in cases 9, 12 and 13. Check 13/80 angular
-   volume failures. Preserve 16 native programs and the radius
-   sweeps. Keep seed 973417 unopened until all development gates pass.
+1. Continue [line and arc extrusions](../kernel-targets.md#winding-and-close-approaches).
+   Run `python scripts/probe_half_disk.py target/motion.json --motion`.
+   Compare [cases 9 and 11](half-disk/local100.log.gz) across
+   windings. The diameter's extension splits four outer stock
+   edges. Their positions slide with the tool while the predicted
+   speed is zero. Trace plane subdivision in `vcad-kernel-booleans`
+   and incident constraints in `vcad-kernel-diff/src/seam.rs`.
+   Require 48 more stable pairs without losing previous passes.
+   Preserve the [narrow gap diagnostic](half-disk.md#small-clearances)
+   and [103/104 segment transition](half-disk.md#motion-study).
+   Two programs refuse gradients at 0.00005 mm. The independent
+   slot study remains at 85/160 with 13 angular volume failures
+   in 80 edited meshes. Keep seed 973417 unopened until the full
+   development gate passes.
 2. The blind rotation result is limited to a single complete
    cylinder with ample cap clearance. Preserve the previous
    invalid inputs, partition boundaries, angular variation and
@@ -66,6 +63,10 @@ build 24 joined tests and the OCCT void check passed.
    checks.
 
 ## Earlier results
+
+- [Round 99](arc-phase.md) restored angular motion of shared
+  cylindrical edges. All 85 stable slot pairs and 24 tilted cases
+  pass. The half-disk STEP failures led to Round 100.
 
 - [Round 98](arc-seeding.md) replaced two local probes in each
   of 16 slot programs. All 160 edited STEP imports pass.

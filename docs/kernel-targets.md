@@ -1,4 +1,4 @@
-# Kernel development targets v1.99
+# Kernel development targets v1.100
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -168,6 +168,7 @@ Version 1.96 verifies stepped cavity moments and adds line and arc extrusion mot
 Version 1.97 records the tangent junction repair and the remaining angular motion failures.
 Version 1.98 adds native wall derivatives for verified mixed profiles and measures rotation bias after dimension edits.
 Version 1.99 records shared cylinder motion and adds half-disk wall accuracy.
+Version 1.100 verifies half-disk weld accuracy and records motion failures on cap subdivisions and narrow gaps.
 
 ## What counts as success
 
@@ -222,6 +223,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Multiple finishes | Retain all independent rims through edits, replay, differentiation and STEP. | [Mounting plates](results/mounting-rims.md) pass 48 regular patterns, 468 detailed builds and 648 derivative pairs. The initial [counterbore screen](results/mounting-rims.md#counterbores) found 16 refusals. |
 | Blind holes and counterbores | Integrate each cylindrical section between moving planes. Verify derivative and STEP fidelity on both cap sides and drill orders. | [Stepped cavities](results/stepped-cavities.md) pass 376 builds, 752 STEP imports, 768 derivative pairs and 16 recovery runs. The two seeded cohorts are regression data. |
 | Line and arc extrusions | Preserve trimmed walls, stable mesh motion and analytical seeds on extrusions and through cuts. | [Slot junctions](results/slot-incidence.md) pass the 41-angle radius sweep. The two-variable screen passes 52/96 pairs and the [four-variable screen](results/arc-phase.md) 85/160. [All 16](results/arc-seeding.md) now use native surface derivatives. Thirteen of 80 nominal and edited meshes have a spurious angular volume slope. |
+| Half-disk through cuts | Preserve exact wall endpoints, circular trims, motion and volume under diameter edits. | [Endpoint repair](results/half-disk.md) passes 82/82 imports and 128/246 motion pairs. Stock edge subdivisions, close approaches and grid transitions remain open. |
 | Paired finishes | Keep the first treatment intact through drilling and finishing a second hole. | [64 histories](results/paired-finishes.md) pass 576 builds and 896 directional checks. One treated end per independent hole. |
 | Continuous plate moments | Fit two radii and a finish, then export and edit at 48 and 128 segments. | [Plate study](results/plate-moments.md) passes all 32 fits and 64 STEP checks on 16 programs with known stock and pose. Noisy measurements and general trimmed solids remain open. |
 | Recovery | Evaluate known dimensions and pose on new mechanical parts, including faithful edits and exports after fitting. | Extend the [controlled recovery experiments](results/occt_inner/README.md). Separate ambiguity and optimization failure from a wrong geometry derivative. |
@@ -3335,8 +3337,8 @@ Keep the 75 remaining failures visible, including the 12 with
 measured derivative errors. Require all nine shared endpoint
 tests and all 24 tilted cases to retain their accuracy.
 
-Before expanding the slot study, resolve the [half-disk cut volume
-error](results/arc-phase.md#half-disk-cuts). Use
+Preserve the [half-disk repair](results/half-disk.md) for the
+[cut volume error](results/arc-phase.md#half-disk-cuts). Use
 `scripts/probe_arc_phase.py` on all nine programs. Require one
 valid solid in all 18 STEP imports, relative volume error below
 10⁻⁶, centroid error below 10⁻⁵ mm and a total cylindrical sweep
@@ -3347,6 +3349,31 @@ oriented. Retain the near-transition probes and existing narrow
 gap tests. Extend to both signs of rotation, reversed winding,
 other radii, translations and near contacts before claiming
 general support. Preserve the original thresholds and reserve.
+
+#### Winding and close approaches
+
+Retain all [41 half-disk cases](results/half-disk.md#geometry),
+including both windings, the exact 82 STEP comparisons and all
+246 motion pairs. Keep the thresholds in `scripts/probe_bore_finish.py`.
+Compare the stock subdivisions in cases 9 and 11. Require the
+48 pairs with excessive error on stable layouts to pass, no lost
+passes or new refusals, and correct forward and transpose motion
+at the cap and stock edge junctions. Check the supporting diameter
+against both the fresh and frozen derivatives. Recheck radii,
+split angles and translations and inspect signed endpoints. A
+layout change is still a failed pair. Record angular volume bias
+separately, including the current 31 of 39 misses.
+
+Recheck both windings at stock clearances 0.0005, 0.00015,
+0.0001, 0.00008, 0.00005, 0.00002 and 0.00001 mm with the
+[clearance diagnostic](results/half-disk.md#small-clearances).
+Require no spurious contact constraint, no missed true contact,
+and endpoint error below 10⁻⁸ mm and velocity error below 10⁻⁶
+on valid positive gaps. Test the zero and negative boundary
+separately. Preserve the 48 observed topology refusals in the
+historical record and keep the 103/104-segment transition in
+future evaluation. Never compare unrelated vertex arrays after
+a layout change. Keep the reserve closed.
 
 ### Polygon extrusion and cap closure
 

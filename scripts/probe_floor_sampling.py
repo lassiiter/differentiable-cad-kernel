@@ -45,7 +45,7 @@ def transition(row):
 
     def capture(side):
         u = t.detach().clone()
-        u[8] += side*1e-6
+        u[row.get("parameter", 8)] += side*row.get("h", 1e-6)
         u.requires_grad_()
         v, f, n, a, _, meta = p.forward_with_normals(
             u, circle_segments=48, height_segments=1, mesh_dtype=t.dtype, retain_handle=True)

@@ -5713,13 +5713,18 @@ fn tessellate_ruled_two_chain(
     // column it shares (mirrors `SPIKE_U` in vcad-kernel-booleans' band
     // parser, which must accept the same loops).
     const SPIKE_U: f64 = 1e-5;
+    // On a verified shallow stock strip, the cap and the extremum
+    // of the opening are actual stations. Their angular separation
+    // can be smaller than the chord-sag allowance above. Preserve
+    // its sign when assigning the two rails, including the side panel.
+    let direction_eps = if shallow && guide.is_some() { RUN_EPS } else { SPIKE_U };
     // Run boundaries: indices where the direction of travel flips.
     let mut dirs: Vec<i8> = Vec::with_capacity(l - 1);
     for i in 0..l - 1 {
         let du = unwrapped[i + 1] - unwrapped[i];
-        dirs.push(if du > SPIKE_U {
+        dirs.push(if du > direction_eps {
             1
-        } else if du < -SPIKE_U {
+        } else if du < -direction_eps {
             -1
         } else {
             0
@@ -5750,7 +5755,7 @@ fn tessellate_ruled_two_chain(
     // second chain; walk the boundary back over them so both chains keep
     // their full angular range.
     let mut split_at = flips[0] + 1; // first vertex of the second run
-    while split_at > 1 && (unwrapped[split_at - 1] - unwrapped[split_at - 2]).abs() <= SPIKE_U {
+    while split_at > 1 && (unwrapped[split_at - 1] - unwrapped[split_at - 2]).abs() <= direction_eps {
         split_at -= 1;
     }
     // Above a drill the loop starts on the curved rim. The first

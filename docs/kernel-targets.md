@@ -1,4 +1,4 @@
-# Kernel development targets v1.71
+# Kernel development targets v1.72
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -2079,6 +2079,22 @@ nine misses and the 16 threshold pairs as distinct problems.
    sample with variable radii, offsets, spins and poses.
    Retain the size-screen seed 479105 as development data.
 
+
+Use the [shallow motion driver](../scripts/validate_shallow_motion.py)
+with seed 721946 after the nine development inputs. For
+16 zero-based indices draw uniformly using Python
+`random.Random` in this order. Use stock radii 4–7 mm,
+drill radii 1–1.8 mm, zero offset on even cases or magnitude
+0–0.45 mm on odd cases, height 6–10 mm, spin 3–81°, pose
+−60° to 60°, translation −4 to 4 mm and inclination 0°
+for the first two in each group of four or magnitude 3–10°
+for the next two. Draw clearance 0.001–0.025 mm from first
+contact on the entrance side and entrance distance 9–12 mm.
+Start signs positive and alternate offset sign every two
+cases, drill direction every four and inclination sign every
+eight. Rotate all results an additional 37° about Z. Check
+both axis parameterizations and both resolutions. Retain
+all exceptions, refusals and threshold crossings.
 
 ### Polygon extrusion and cap closure
 

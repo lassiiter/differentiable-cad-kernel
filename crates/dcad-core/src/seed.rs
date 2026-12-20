@@ -693,14 +693,27 @@ fn derivs_to_seeding(brep: &BRepSolid, derivs: &[SurfDeriv], boolean: bool, line
                         // untouched. Its discrete stations still follow
                         // the Boolean even though the last node is a blend.
                         let t = &brep.topology;
-                        let preserved = (t.exterior_blend.is_some() || t.drilled_chain.is_some())
-                            && (t.rounded_bore == Some(sidx) || t.additional_rounded_bores.contains(&sidx));
+                        let preserved = t.bore_finishes().any(|[_, wall, _]| wall == sidx)
+                            || ((t.exterior_blend.is_some() || t.drilled_chain.is_some())
+                                && (t.rounded_bore == Some(sidx) || t.additional_rounded_bores.contains(&sidx)));
                         if (boolean || preserved) && (spin != 0. || d.tool_spin != 0.) {
                             // Boolean stations are sampled before the output
                             // transforms. Only the reference seam also tracks
                             // the tool's own rotation about its axis.
                             seeding.seed_cylinder_phase(sidx, spin - d.tool_spin, spin);
                         }
+                    }
+                }
+            }
+            SurfaceKind::Cone | SurfaceKind::Torus
+                if brep.topology.bore_finishes().any(|f| f[2] == sidx) =>
+            {
+                // The transition inherits the sampled bore angles. Retain
+                // rigid spin after cutting while removing the cutter's
+                // initial axial phase in the original wall orientation.
+                if let Some([_, wall, _]) = brep.topology.bore_finishes().find(|f| f[2] == sidx) {
+                    if let Some(c) = brep.geometry.surfaces[wall].as_any().downcast_ref::<CylinderSurface>() {
+                        d.omega -= *c.axis.as_ref() * derivs[wall].tool_spin;
                     }
                 }
             }

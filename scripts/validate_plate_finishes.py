@@ -34,7 +34,7 @@ def specs(reserved=False):
                 yield dict(s, xy=[8., 7.], z=z, corner=1.5, q=[2., .5, .375, 0., 0.])
 
 
-def plan(s):
+def plan(s, second_pick=None):
     m = dc.Model()
     r, outside, inside, yaw, shift = [m.param(k, v) for k, v in zip(NAMES, s["q"], strict=True)]
     plate = m.cube(20., 15., 10.)
@@ -44,6 +44,8 @@ def plan(s):
     part = plate-m.cylinder(r, 12.).translate(x, y, -1.)
     for rim in (s["rim_first"], not s["rim_first"]):
         kind, size, xy = (s["rim"], inside, (x+s["q"][0], y)) if rim else (s["outer"], outside, (10., 0.))
+        if second_pick is not None and rim != s["rim_first"]:
+            xy = second_pick
         finish = part.fillet_edges if kind == "fillet" else part.chamfer_edges
         part = finish(size, near=(*xy, s["z"]))
     return m.compile(part.rotate(0., 0., yaw).translate(shift, 0., 0.))

@@ -121,11 +121,39 @@ regressions before accepting changes.
 
 ## 5. Preserve native differentiability
 
-Design each operation together with its derivative formulation. Prefer
-analytical derivatives, automatic differentiation, implicit differentiation
-of constraints and intersections, stable surface coordinates and efficient
-reverse accumulation. Document the differentiable domain, singularities,
-supported parameter directions and computational cost.
+### Extend the existing hybrid approach
+
+Design each operation together with its derivatives. Choose stable surface
+coordinates and combine methods within a feature. Extend coverage incrementally
+as modeling work requires.
+Preserve surface provenance, frozen topology where applicable, efficient
+reverse accumulation and the PyTorch interface. Keep discrete decisions such
+as face selection, Boolean classification and remeshing outside the AD trace.
+
+- **Closed-form derivatives.** Keep simple, stable formulas for primitives,
+  rigid transforms and continuous integrals where they are accurate and cheap.
+- **Local automatic differentiation (AD).** For complex smooth functions,
+  reuse the same equations for values and derivatives. Extend the existing
+  [dual-number evaluation](crates/dcad-core/src/expr.rs) to surface, blend
+  and constraint calculations where it reduces hand-maintained formulas.
+- **Implicit differentiation.** For intersections, tangency and other solved
+  geometry, differentiate the defining equations on the converged branch.
+  Given constraints `F(x, θ) = 0`, use local AD or analytical rules for the
+  partial derivatives and solve `F_x dx = −F_θ dθ`. Use the transposed system
+  for reverse accumulation. Keep solver iterations outside the trace.
+  Check convergence, rank and conditioning. For points free to slide along
+  an intersection curve, document how correspondence fixes that freedom.
+
+For example, a fillet can use analytical motion of its supporting surfaces,
+local AD for the tangency equations and an [implicit solve](crates/vcad-kernel-diff/src/implicit.rs)
+for the moving contact points. Verify that the same contacts remain active.
+
+### Validate derivatives and expose their limits
+
+Document the differentiable domain, singularities, supported parameter
+directions and cost for each output. Check continuous solid properties
+separately from mesh derivatives. At a topology event, an integral may
+remain differentiable even when individual vertices have no unique velocity.
 
 - Validate forward velocities and reverse pullbacks independently. Check
   directional derivatives, adjoint consistency and second-order terms where
@@ -134,15 +162,19 @@ supported parameter directions and computational cost.
   and analytical or external references where feasible. Record probe sizes,
   scale, numerical precision, correspondence and topology status. Sweep step
   sizes and inspect convergence. A frozen plan can hide a wrong solid derivative.
+- Test equivalent construction orders for quantities that should be invariant,
+  as in the [adOCCT comparison](docs/results/adocct.md). Check gradients even
+  when both solids and their measured values agree.
 - Restrict capture reuse to compatible programs, parameters and evaluation
   settings. Detect lost correspondence and topology changes. Give the solver
   enough information to reject the step, rebuild or change parameterization.
 - At nonsmooth transitions, distinguish undefined derivatives from unsupported
   implementations. Investigate justified one-sided derivatives and topology-aware
   optimization. Never silently return a misleading gradient.
-- Use finite differences primarily for validation. Inventory production
-  numerical fallbacks and expose their scope, accuracy and cost. Track progress
-  toward native coverage independently of overall operation success.
+- Use finite differences primarily for independent validation. Treat production
+  probes as temporary, explicit fallbacks. Limit them to the smallest reliable
+  scope and report the affected parameters, step sizes, accuracy and cost.
+  If a derivative cannot be trusted, return an actionable error.
 
 ## 6. Improve geometric robustness
 
@@ -190,6 +222,9 @@ independent of external CAD kernels and avoid unnecessary dependencies.
    assumptions and permanent regression tests.
 5. Check geometry, topology, gradients, exports and cost as applicable.
    Probe neighboring cases, randomized inputs and independent references.
+   For derivative changes, verify which methods actually ran. Track native
+   coverage, local probes, full rebuild fallbacks and refusals separately
+   from construction success. Add regression checks for removed fallbacks.
 6. Compare before and after on the same fixtures. Include failures, exceptions,
    unsupported cases and skipped checks. Investigate surprising improvements
    or regressions. Never loosen tolerances, remove difficult cases, change

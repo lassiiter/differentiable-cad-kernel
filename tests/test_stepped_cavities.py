@@ -48,3 +48,21 @@ def test_partial_walls_cannot_supply_full_disk_moments(kind):
     p = m.compile(part)
     with pytest.raises(dc.DcadError):
         p.plate_moments(p.initial_theta())
+
+
+def test_blind_floor_fan_follows_the_material_rim():
+    m = dc.Model()
+    radius = m.param("radius", 2.75)
+    tilt = m.param("tilt", 17.)
+    plate = m.cube(20., 15., 10.) - m.cylinder(radius, 4.).translate(5., 6., 7.)
+    p = m.compile(plate.rotate(tilt, 0., 0.).translate(0., 2., 0.))
+    q = p.initial_theta(dtype=torch.float64)
+    h = p.capture(q, circle_segments=48)
+    for step in ((1e-5, 0.), (0., -5e-6)):
+        edited = q.detach()+q.new_tensor(step)
+        v, _, _, _, _, meta = p.forward_with_normals(
+            edited, circle_segments=48, mesh_dtype=q.dtype, retain_handle=True)
+        assert h.same_mesh_layout(meta.handle)
+        replay = h.evaluate_frozen_f64_bytes(edited.tolist())
+        ref = torch.frombuffer(bytearray(replay), dtype=q.dtype).reshape(-1, 3)
+        torch.testing.assert_close(v, ref, atol=1e-7, rtol=0.)

@@ -129,9 +129,7 @@ fn run(
 
 // Compare like-for-like builds retaining all intermediates. Resolving
 // the rims is a separate query, with the history still live.
-fn shared_history() -> Result<(), CoreError> {
-    let program = Program::from_json(include_str!("../tests/fixtures/shared_tool.json"))?;
-    let theta = [1.5, 4.];
+fn compare_builds(program: Program, theta: [f64; 2]) -> Result<(), CoreError> {
     for i in 0..5 {
         trace::take();
         let base = LIVE.load(Relaxed);
@@ -143,27 +141,48 @@ fn shared_history() -> Result<(), CoreError> {
         PEAK.store(after_plain, Relaxed);
         let graph = program.build_with_history(&theta)?;
         let recorded = Phase::finish(after_plain);
-        let rims = graph.rims(program.spec().output).expect("shared-tool rims");
-        let resolved = Phase::finish(after_plain);
-        let stations: usize = rims.iter().map(|r| r.stations.len()).sum();
-        assert_eq!(rims.len(), 4);
-        drop(rims);
+        assert_eq!(ordinary.work, recorded.work);
+        assert_eq!(
+            recorded.work,
+            trace::Work {
+                full_builds: 1,
+                built_nodes: program.spec().nodes.len(),
+                ..Default::default()
+            }
+        );
+        let output = program.spec().output;
+        let (resolved, stations) = match program.spec().nodes[output] {
+            solidgrad_core::NodeOp::Fillet { .. } => {
+                let h = graph.box_fillet(output).expect("all-edge box ancestry");
+                assert_eq!((h.patches().len(), h.trims().len()), (26, 24));
+                (None, 0)
+            }
+            _ => {
+                let rims = graph.rims(output).expect("shared-tool rims");
+                let resolved = Phase::finish(after_plain);
+                assert_eq!(resolved.work, trace::Work::default());
+                assert_eq!(rims.len(), 4);
+                (
+                    Some(resolved),
+                    rims.iter().map(|r| r.stations.len()).sum::<usize>(),
+                )
+            }
+        };
         drop(graph);
         let end = LIVE.load(Relaxed);
-        assert_eq!(ordinary.work, recorded.work);
-        assert_eq!(recorded.work.full_builds, 1);
-        assert_eq!(recorded.work.built_nodes, 6);
-        assert_eq!(resolved.work, trace::Work::default());
         if i >= 2 {
-            println!(
-                "{}",
-                serde_json::json!({
-                    "ordinary": ordinary, "recorded": recorded, "resolved": resolved,
-                    "stations": stations,
-                    "ordinary_after_drop": after_plain as isize - base as isize,
-                    "recorded_after_drop": end as isize - after_plain as isize,
-                })
-            );
+            assert_eq!(base, after_plain);
+            assert_eq!(after_plain, end);
+            let mut row = serde_json::json!({
+                "ordinary": ordinary, "recorded": recorded,
+                "ordinary_after_drop": after_plain as isize - base as isize,
+                "recorded_after_drop": end as isize - after_plain as isize,
+            });
+            if let Some(resolved) = resolved {
+                row["resolved"] = serde_json::json!(resolved);
+                row["stations"] = serde_json::json!(stations);
+            }
+            println!("{row}");
         }
     }
     Ok(())
@@ -257,8 +276,20 @@ fn recorded_mesh(program: &Program, input: &Input) -> Result<(), Box<dyn std::er
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    if std::env::args().nth(1).as_deref() == Some("--shared-history") {
-        return Ok(shared_history()?);
+    match std::env::args().nth(1).as_deref() {
+        Some("--shared-history") => {
+            return Ok(compare_builds(
+                Program::from_json(include_str!("../tests/fixtures/shared_tool.json"))?,
+                [1.5, 4.],
+            )?)
+        }
+        Some("--fillet-history") => {
+            return Ok(compare_builds(
+                Program::from_json(include_str!("../tests/fixtures/fillet_all.json"))?,
+                [10., 1.5],
+            )?)
+        }
+        _ => {}
     }
     let input: Input = serde_json::from_reader(std::io::stdin().lock())?;
     if std::env::args().nth(1).as_deref() == Some("--recorded-mesh") {

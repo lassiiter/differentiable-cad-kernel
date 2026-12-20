@@ -19,6 +19,7 @@ mod drilled_edge;
 mod fillet_curved;
 mod fillet_planar;
 mod fillet_subset;
+pub mod history;
 mod near;
 mod revolved;
 mod rolling_ball;

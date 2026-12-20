@@ -676,6 +676,7 @@ dependencies = [
 name = "solidgrad-fillet"
 version = "0.11.0"
 dependencies = [
+ "solidgrad-brep",
  "solidgrad-geom",
  "solidgrad-math",
  "solidgrad-nurbs",

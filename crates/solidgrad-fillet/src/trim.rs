@@ -308,6 +308,7 @@ pub(crate) fn build_vertex_faces(
     new_topo: &mut Topology,
     new_geom: &mut GeometryStore,
     all_faces: &mut Vec<FaceId>,
+    mut history: Option<&mut crate::history::Draft>,
 ) {
     let get_or_create_vertex =
         |cache: &mut HashMap<[i64; 3], VertexId>, topo: &mut Topology, pos: Point3| -> VertexId {
@@ -440,6 +441,9 @@ pub(crate) fn build_vertex_faces(
             let loop_id = new_topo.add_loop(&hes);
             let face_id = new_topo.add_face(loop_id, surf_idx, Orientation::Forward);
             all_faces.push(face_id);
+            if let Some(h) = history.as_deref_mut() {
+                h.corner(v_id, face_id, &verts);
+            }
         }
     }
 }

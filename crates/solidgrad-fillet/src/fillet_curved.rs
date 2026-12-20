@@ -429,6 +429,7 @@ fn fillet_edges_detailed_inner(
         &mut new_topo,
         &mut new_geom,
         &mut all_faces,
+        None,
     );
 
     // 3b. Spherical vertex blends at convex 3-edge junctions.

@@ -50,6 +50,14 @@ pub fn fillet_all_edges_checked(
     brep: &BRepSolid,
     radius: f64,
 ) -> Result<BRepSolid, crate::BlendRefusal> {
+    build(brep, radius, None)
+}
+
+pub(super) fn build(
+    brep: &BRepSolid,
+    radius: f64,
+    history: Option<&mut crate::history::Draft>,
+) -> Result<BRepSolid, crate::BlendRefusal> {
     use crate::BlendRefusal;
 
     let faces = extract_faces(brep);
@@ -61,6 +69,8 @@ pub fn fillet_all_edges_checked(
 
     fillet_safety(brep, &faces, &edges)?;
     let rounded_box = crate::box_chamfer::inset_dimensions(brep, &edges, radius)?.is_some();
+
+    let mut history = history.filter(|_| rounded_box);
 
     // Dihedral-correct tangent setbacks: r/tan(θ/2) per edge, capped at
     // 8·r. An infinite entry marks a knife edge — refuse the whole solid
@@ -130,6 +140,9 @@ pub fn fillet_all_edges_checked(
         let loop_id = new_topo.add_loop(&hes);
         let face_id = new_topo.add_face(loop_id, surf_idx, Orientation::Forward);
         all_faces.push(face_id);
+        if let Some(h) = history.as_deref_mut() {
+            h.wall(face, face_id, &verts);
+        }
     }
 
     // 2. Build fillet faces (cylindrical blend for each edge)
@@ -220,6 +233,9 @@ pub fn fillet_all_edges_checked(
             let loop_id = new_topo.add_loop(&hes);
             let face_id = new_topo.add_face(loop_id, surf_idx, Orientation::Forward);
             all_faces.push(face_id);
+            if let Some(h) = history.as_deref_mut() {
+                h.strip(edge_info, face_id);
+            }
         }
     }
 
@@ -236,6 +252,7 @@ pub fn fillet_all_edges_checked(
         &mut new_topo,
         &mut new_geom,
         &mut all_faces,
+        history,
     );
 
     // 4. Pair twin half-edges

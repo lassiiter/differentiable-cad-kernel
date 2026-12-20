@@ -160,6 +160,7 @@ pub fn chamfer_with_box_volume(
         &mut new_topo,
         &mut new_geom,
         &mut all_faces,
+        None,
     );
 
     // 4. Pair twin half-edges

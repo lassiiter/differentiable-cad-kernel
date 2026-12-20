@@ -2,7 +2,7 @@ pub(crate) mod bicubic;
 pub mod history;
 mod linear;
 pub mod rim_motion;
-use history::{CutRecords, RecordedBuild};
+use history::{RecordedBuild, Records};
 
 use std::collections::BTreeSet;
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -905,23 +905,23 @@ impl Program {
         self.build_full(theta, None)
     }
 
-    /// Evaluate the same DAG once, keeping operation-local through-cut records.
+    /// Evaluate the same DAG once, keeping operation-local cut and fillet records.
     /// Each evaluation has a fresh scope, even for identical parameters.
     pub fn build_with_history(&self, theta: &[f64]) -> Result<RecordedBuild<'_>, CoreError> {
-        let mut cuts = CutRecords::new();
-        let solids = self.build_full(theta, Some(&mut cuts))?;
+        let mut records = Records::default();
+        let solids = self.build_full(theta, Some(&mut records))?;
         Ok(RecordedBuild {
             program: self,
             theta: theta.into(),
             solids,
-            cuts,
+            records,
         })
     }
 
     fn build_full(
         &self,
         theta: &[f64],
-        cuts: Option<&mut CutRecords>,
+        records: Option<&mut Records>,
     ) -> Result<Vec<Solid>, CoreError> {
         #[cfg(feature = "architecture-trace")]
         crate::trace::FULL_BUILDS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -932,7 +932,7 @@ impl Program {
             });
         }
         let result = catch_unwind(AssertUnwindSafe(|| {
-            self.build_solids_inner(theta, None, &self.reachable, self.spec.nodes.len(), cuts)
+            self.build_solids_inner(theta, None, &self.reachable, self.spec.nodes.len(), records)
         }));
         match result {
             Ok(res) => res,
@@ -1054,7 +1054,7 @@ impl Program {
         cache: Option<(usize, &[Solid])>,
         active: &[bool],
         limit: usize,
-        mut cuts: Option<&mut CutRecords>,
+        mut records: Option<&mut Records>,
     ) -> Result<Vec<Solid>, CoreError> {
         let mut solids: Vec<Solid> = Vec::with_capacity(limit);
 
@@ -1301,9 +1301,9 @@ impl Program {
                 }
                 NodeOp::Difference { a, b } => {
                     let op = BooleanOp::Difference;
-                    if let Some(records) = cuts.as_deref_mut() {
+                    if let Some(records) = records.as_deref_mut() {
                         let value = solids[*a].try_difference_recorded_exact(&solids[*b], |history| {
-                            records.insert(i, history);
+                            records.cuts.insert(i, history);
                         });
                         check_boolean(i, op, value)?
                     } else {
@@ -1315,9 +1315,15 @@ impl Program {
                 }
                 NodeOp::Fillet { target, radius } => {
                     let r = radius.eval(theta)?;
-                    solids[*target]
-                        .fillet(r)
-                        .map_err(|e| CoreError::CadBuild(format!("node {i} fillet: {e}")))?
+                    let value = if let Some(records) = records.as_deref_mut() {
+                        solids[*target].fillet_recorded(r).map(|(solid, history)| {
+                            records.fillets.insert(i, history);
+                            solid
+                        })
+                    } else {
+                        solids[*target].fillet(r)
+                    };
+                    value.map_err(|e| CoreError::CadBuild(format!("node {i} fillet: {e}")))?
                 }
                 NodeOp::Chamfer { target, distance } => {
                     let d = distance.eval(theta)?;

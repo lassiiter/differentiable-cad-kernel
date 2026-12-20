@@ -80,7 +80,16 @@ checks a regular prism that should trigger a local probe pair. Process-wide
 counters include all workers. Only read them between completed phases.
 `seed_nodes` counts active (node, parameter) evaluations, `surface_comparisons`
 counts calls to `surfaces_identical` and `checked_rows` counts individual
-dependent residuals evaluated by `contract_checked`.
+dependent residuals evaluated by `contract_checked`. The legacy fillet
+seeder compares each output surface with every stock plane separately.
+`fillet_wall_tests` counts those tests and is omitted when zero.
+
+Run the release trace executable directly with `--shared-history` or
+`--fillet-history` to compare ordinary and recorded construction on
+the [native fixtures](../crates/solidgrad-core/tests/fixtures/README.md).
+Both retain intermediate solids. The shared-tool run also measures rim
+resolution. The separate `trace_fillet_history` test checks the old wall
+search and rejects incompatible corner motions even at zero loss weight.
 
 After two warm-ups the executable records three samples. Each sample starts
 before a fresh capture. Phase peaks and live bytes are relative to that

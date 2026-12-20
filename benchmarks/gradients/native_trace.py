@@ -66,8 +66,10 @@ def verify(name, result):
                     raise AssertionError("prism should exercise one local ±h pair")
             elif any(work[k] for k in ("local_probes", "output_probes", "built_nodes", "full_builds")):
                 raise AssertionError(f"{name} {phase} used a numerical probe or rebuild")
-            if name == "fillet_all" and work["checked_rows"] == 0:
-                raise AssertionError("fillet lost dependent-row checks")
+            if name == "fillet_all":
+                expected = 2 * 26 * 6 if phase == "first" else 0
+                if work.get("fillet_wall_tests", 0) != expected or work["checked_rows"] != 240:
+                    raise AssertionError(f"fillet {phase} wall tests or dependent checks changed")
 
 
 def main():

@@ -1,0 +1,113 @@
+//! Isolate process-wide counters. The legacy box seeder checks every
+//! input wall for each output surface without calling surfaces_identical.
+#![cfg(feature = "architecture-trace")]
+
+use solidgrad_core::{trace, Capture, Program};
+use solidgrad_diff::{evaluate_with_pullback, DiffError, ParamSeeding, SurfaceSeed};
+use solidgrad_fillet::history::Generator;
+use solidgrad_math::Vec3;
+use solidgrad_tessellate::{
+    frozen::{capture_plan, NodeRecipe},
+    TessellationParams,
+};
+use std::sync::Arc;
+
+#[test]
+fn count_wall_scans_and_preserve_checks_at_zero_loss() {
+    let program = Arc::new(Program::from_json(include_str!("fixtures/fillet_all.json")).unwrap());
+    let theta = [10., 1.5];
+    let build = program.build_with_history(&theta).unwrap();
+    let history = build.box_fillet(1).unwrap();
+    assert_eq!(
+        trace::take(),
+        trace::Work {
+            full_builds: 1,
+            built_nodes: 2,
+            ..Default::default()
+        }
+    );
+    let body = build.solids()[1].as_brep().unwrap();
+    let plan = capture_plan(
+        body,
+        &TessellationParams {
+            circle_segments: 24,
+            height_segments: 2,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let mut counts = [0; 4];
+    for recipe in &plan.nodes {
+        counts[match recipe {
+            NodeRecipe::TopoVertex { .. } => 0,
+            NodeRecipe::Boundary { .. } => 1,
+            NodeRecipe::SurfaceUv { .. } => 2,
+            _ => 3,
+        }] += 1;
+    }
+    assert_eq!(counts, [24, 0, 392, 0]);
+    println!(
+        "recipes,{},{},{},{}",
+        counts[0], counts[1], counts[2], counts[3]
+    );
+    // Seed one sphere independently of its tangent strips. Zero weights
+    // give a zero unconstrained contraction but must not legalize the motion.
+    let pb = evaluate_with_pullback(body, &plan, &vec![Vec3::default(); plan.nodes.len()]).unwrap();
+    let empty = ParamSeeding::new();
+    assert_eq!(pb.contract_checked(&empty).unwrap(), 0.);
+    assert_eq!(
+        trace::take(),
+        trace::Work {
+            checked_rows: 120,
+            ..Default::default()
+        }
+    );
+    let mut refused = 0;
+    for patch in history.patches() {
+        if !matches!(patch.generator, Generator::Corner { .. }) {
+            continue;
+        }
+        let mut bad = ParamSeeding::new();
+        bad.seed(
+            body.topology.faces[patch.output.key()].surface_index,
+            SurfaceSeed::SphereRadius { rate: 1. },
+        );
+        assert_eq!(pb.contract(&bad), 0.);
+        assert!(matches!(
+            pb.contract_checked(&bad),
+            Err(DiffError::InconsistentConstraints { .. })
+        ));
+        refused += 1;
+    }
+    assert_eq!(refused, 8);
+    trace::take();
+    let capture = Capture::new(program, theta.to_vec(), 24, 2, None).unwrap();
+    trace::take();
+    let weights = vec![[0.1, 0.4, -0.9]; plan.nodes.len()];
+    let (first, _) = capture.backward(&weights, 1e-6).unwrap();
+    let fresh = trace::take();
+    assert_eq!(
+        fresh,
+        trace::Work {
+            seed_nodes: 3,
+            fillet_wall_tests: 2 * 26 * 6,
+            contractions: 2,
+            checked_rows: 240,
+            ..Default::default()
+        }
+    );
+    assert_eq!(capture.backward(&weights, 1e-6).unwrap().0, first);
+    let cached = trace::take();
+    assert_eq!(
+        cached,
+        trace::Work {
+            contractions: 2,
+            checked_rows: 240,
+            ..Default::default()
+        }
+    );
+    println!(
+        "reference,{},{},{},{},{refused}",
+        fresh.fillet_wall_tests, cached.fillet_wall_tests, fresh.checked_rows, cached.checked_rows
+    );
+}

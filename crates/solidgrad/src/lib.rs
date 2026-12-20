@@ -55,6 +55,7 @@ pub use provenance::{DegradeEvent, LossKind, SolidFidelity};
 use solidgrad_booleans::history::{difference_exact, HistoryError, ThroughCutHistory};
 use solidgrad_booleans::{boolean_op_reported, boolean_op_reported_exact, BooleanResult};
 pub use solidgrad_booleans::{BooleanError, BooleanOp, BooleanReport, DegradeReason, Fidelity};
+use solidgrad_fillet::history as fillet_history;
 use solidgrad_math::{Point3, Transform, Vec3};
 use solidgrad_primitives::BRepSolid;
 use solidgrad_step::StepError;
@@ -1095,6 +1096,26 @@ impl Solid {
     /// "most edges rounded, these three were skipped because …" — the
     /// second case still returns `Ok`, since the geometry is genuine.
     pub fn fillet_reported(&self, radius: f64) -> (Result<Solid, BlendError>, BlendReport) {
+        self.fillet_impl(radius, None)
+    }
+
+    /// Use the ordinary fillet dispatch and retain all-edge box ancestry.
+    /// A failed construction never exposes intermediate records. Other
+    /// successful branches return an unsupported record with the solid.
+    pub fn fillet_recorded(
+        &self,
+        radius: f64,
+    ) -> Result<(Solid, fillet_history::Record), BlendError> {
+        let mut history = Err(fillet_history::HistoryError::Unsupported);
+        let solid = self.fillet_impl(radius, Some(&mut history)).0?;
+        Ok((solid, history))
+    }
+
+    fn fillet_impl(
+        &self,
+        radius: f64,
+        history: Option<&mut fillet_history::Record>,
+    ) -> (Result<Solid, BlendError>, BlendReport) {
         let mut report = BlendReport::default();
 
         if !radius.is_finite() || radius <= 0.0 {
@@ -1152,7 +1173,15 @@ impl Solid {
         let filleted = if is_planar && holes == 0 {
             // All-or-nothing rebuild: every edge or none.
             report.requested = brep.topology.edges.len();
-            match solidgrad_fillet::fillet_all_edges_checked(brep, radius) {
+            let result = if let Some(record) = history {
+                fillet_history::fillet_all_edges_recorded(brep, radius).map(|(solid, h)| {
+                    *record = h;
+                    solid
+                })
+            } else {
+                solidgrad_fillet::fillet_all_edges_checked(brep, radius)
+            };
+            match result {
                 Ok(b) => {
                     report.applied = report.requested;
                     b

@@ -1,4 +1,4 @@
-//! Through-cut composition for a single, immutable program evaluation.
+//! Operation history for a single, immutable program evaluation.
 //! Only a direct DAG edge binds a local input arena to an earlier output.
 
 use super::{NodeOp, Program, Solid};
@@ -6,9 +6,14 @@ use solidgrad::solidgrad_booleans::history::{
     HistoryError, Rim, Space, Station, ThroughCutHistory,
 };
 use solidgrad_brep::FaceRef;
+use solidgrad_fillet::history as fillet;
 use std::collections::BTreeMap;
 
-pub(super) type CutRecords = BTreeMap<usize, Result<ThroughCutHistory, HistoryError>>;
+#[derive(Default)]
+pub(super) struct Records {
+    pub cuts: BTreeMap<usize, Result<ThroughCutHistory, HistoryError>>,
+    pub fillets: BTreeMap<usize, fillet::Record>,
+}
 
 /// Solids and records are inseparable for lookup. A new evaluation never
 /// inherits the records of an earlier one, including after a parameter edit.
@@ -18,7 +23,7 @@ pub struct RecordedBuild<'p> {
     // cannot be recovered from the resulting faces (e.g. canceled angles).
     pub(super) theta: Box<[f64]>,
     pub(super) solids: Vec<Solid>,
-    pub(super) cuts: CutRecords,
+    pub(super) records: Records,
 }
 
 /// Producer of a verified input face. Rigid placements clone the topology,
@@ -56,9 +61,24 @@ impl RecordedBuild<'_> {
     /// A skipped node, a different operation or an unverified difference
     /// cannot supply a through-cut history.
     pub fn cut(&self, node: usize) -> Result<&ThroughCutHistory, HistoryError> {
-        self.cuts
+        self.records
+            .cuts
             .get(&node)
             .ok_or(HistoryError::UnsupportedCut)?
+            .as_ref()
+            .map_err(|e| *e)
+    }
+
+    /// Local witnesses for an all-edge box fillet. Its input arena is
+    /// exactly the solid at the fillet node's target in this evaluation.
+    pub fn box_fillet(
+        &self,
+        node: usize,
+    ) -> Result<&fillet::BoxFilletHistory, fillet::HistoryError> {
+        self.records
+            .fillets
+            .get(&node)
+            .ok_or(fillet::HistoryError::Unsupported)?
             .as_ref()
             .map_err(|e| *e)
     }

@@ -66,7 +66,7 @@ def test_close_subdivision_keeps_chord_on_both_caps(reverse):
     v, _, _, _, _, meta = p.forward_with_normals(
         t, circle_segments=48, mesh_dtype=t.dtype, retain_handle=True)
     h = meta.handle
-    # The circle also splits the stock wall, 0.000746 mm away.
+    # The continuation of the circle is 0.000746 mm away.
     # Only the chord fixes the lower rim of the opening on this side.
     y = 5.13*k-(12.*k-float(t[1].detach()))*math.tan(angle)
     for z in (0., 10.*k):
@@ -86,18 +86,31 @@ def test_close_subdivision_keeps_chord_on_both_caps(reverse):
 
 
 @pytest.mark.parametrize("reverse", [False, True])
-def test_chord_replay_requires_same_short_edge(reverse):
+@pytest.mark.parametrize("offset,j,step", [(.0005, 0, .00015), (1e-5, 1, -2.5e-7)])
+def test_chord_replay_tracks_the_active_wall_crossing(reverse, offset, j, step):
     import dcad as dc
+    from test_rim_clearance import vectors
 
     k = .5
-    gap = -k*(1.7*(1.-math.cos(math.radians(21.)))+.0005)
+    gap = -k*(1.7*(1.-math.cos(math.radians(21.)))+offset)
     p = cut(gap, reverse, scale=k, shift=.13*k)
     t = p.initial_theta(dtype=torch.float64)
     h = p.capture(t, circle_segments=48)
-    # The two stations now lie outside the same merge radius.
+
+    # Extending the arc past the chord would introduce an extra station
+    # whose handling can change during a smooth radius or center edit.
     edit = t.detach().clone()
-    edit[0] += .00015
-    with pytest.raises(dc.DiffError, match="correspondence"):
+    edit[j] += step
+    v, _, n, _, _, meta = p.forward_with_normals(
+        edit, circle_segments=48, mesh_dtype=t.dtype, retain_handle=True)
+    assert h.same_mesh_layout(meta.handle)
+    for fn, expected in ((h.evaluate_frozen_f64_bytes, v), (h.evaluate_frozen_normals_f64_bytes, n)):
+        torch.testing.assert_close(vectors(fn(edit.tolist())), expected, atol=1e-8, rtol=0.)
+
+    # Moving the tip back inside restores a second circular interval.
+    edit = t.detach().clone()
+    edit[1] -= .0005
+    with pytest.raises(dc.TopologyChangedError):
         h.evaluate_frozen_f64_bytes(edit.tolist())
 
 
@@ -247,3 +260,52 @@ def test_short_cap_edge_keeps_the_trim_and_replays(scale, shift, gap, reverse):
         du[j] = step = scale*5e-7
         lo, hi = [vectors(h.evaluate_frozen_f64_bytes(q.tolist())) for q in (t-du, t+du)]
         torch.testing.assert_close((hi-lo)/(2*step), rate, atol=1e-6, rtol=0.)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("mirror", [False, True])
+def test_off_center_chord_interpolation_and_replay(mirror, reverse):
+    """A chord away from the diameter moves with both radius and center."""
+    import dcad as dc
+    from test_rim_clearance import vectors
+
+    sign = -1. if mirror else 1.
+    a, mid, b = (sign*math.radians(q) for q in (-21., 50., 125.))
+    model = dc.Model()
+    r = model.param("radius", .85)
+    x = model.param("x", 6.-.85*math.cos(a)+9e-6)
+    start, end = (b, a) if reverse else (a, b)
+    path = model.sketch().move_to(r*math.cos(start), r*math.sin(start))
+    for angle in (mid, end):
+        path.arc_to(r*math.cos(angle), r*math.sin(angle), center=(0., 0.), ccw=mirror == reverse)
+    tool = path.close().extrude(6.).translate(x, 2.6, -.5)
+    p = model.compile(model.cube(6., 5., 5.)-tool)
+    t = p.initial_theta(dtype=torch.float64)
+
+    def build(u):
+        return p.forward_with_normals(u, circle_segments=48, mesh_dtype=t.dtype, retain_handle=True)
+
+    v, _, _, _, _, meta = build(t)
+    h = meta.handle
+    radius, cx = t.detach().tolist()
+    slope = (math.sin(b)-math.sin(a))/(math.cos(b)-math.cos(a))
+    radial = math.sin(a)-slope*math.cos(a)
+    y = 2.6+radius*radial+(6.-cx)*slope
+    q = t.new_tensor([[6., y, z] for z in (0., 5.)])
+    distance, idx = torch.cdist(q, v.detach(), compute_mode="donot_use_mm_for_euclid_dist").min(1)
+    assert distance.max() < 1e-8
+    pullback, = torch.autograd.grad(v[idx, 1].mean(), t)
+    torch.testing.assert_close(pullback, t.new_tensor([radial, -slope]), atol=1e-7, rtol=0.)
+    for j, rate in enumerate((radial, -slope)):
+        velocity = vectors(h.forward_velocities_bytes(j))
+        torch.testing.assert_close(velocity[idx], t.new_tensor([[0., rate, 0.]]*2), atol=1e-7, rtol=0.)
+        du = torch.zeros_like(t)
+        du[j] = 2.5e-7
+        pair = []
+        for u in (t.detach()-du, t.detach()+du):
+            fresh, _, _, _, _, other = build(u)
+            assert h.same_mesh_layout(other.handle)
+            frozen = vectors(h.evaluate_frozen_f64_bytes(u.tolist()))
+            torch.testing.assert_close(frozen, fresh, atol=1e-8, rtol=0.)
+            pair.append(fresh)
+        torch.testing.assert_close((pair[1]-pair[0])/5e-7, velocity, atol=1e-6, rtol=0.)

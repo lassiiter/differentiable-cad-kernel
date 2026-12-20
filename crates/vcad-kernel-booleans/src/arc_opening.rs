@@ -19,6 +19,13 @@ struct Arc {
     end: f64,
 }
 
+// A wall crossing belongs to an arc or to the straight closing
+// segment. Only the latter needs a new intersection coordinate.
+enum Crossing {
+    Arc(usize),
+    Chord(Point3),
+}
+
 struct Section {
     center: Point3,
     x: Vec3,
@@ -213,24 +220,39 @@ pub(super) fn apply(
         };
         let (line, arcs) = section.tool(tool)?;
         let beta = (d / r).acos();
-        // The chord must be wholly inside. Only internal sketch
-        // junctions may disappear into the discarded interval.
+        let start = arcs.first()?.start;
+        let end = arcs.last()?.end;
         let clearance = |q: f64| d - r * q.cos();
-        if clearance(arcs.first()?.start) <= CLEAR
-            || clearance(arcs.last()?.end) <= CLEAR
-            || arcs.iter().any(|a| clearance(a.end).abs() <= CLEAR)
-        {
+        let (a, b) = (clearance(start), clearance(end));
+        // Keep exact contacts and ambiguous support changes on the
+        // general path, including junctions between two sketch arcs.
+        if a.abs() <= CLEAR || arcs.iter().any(|arc| clearance(arc.end).abs() <= CLEAR) {
             return None;
         }
-        // The positive sweep straddles zero. Each crossing is strictly
-        // inside one source arc. They may share that arc or enclose
-        // whole arcs whose supports must not enter the result.
-        let owner = |q| arcs.iter().position(|a| a.start < q && q < a.end);
-        let lower = owner(-beta)?;
-        let upper = owner(beta)?;
-        if (arcs[upper].end - beta).min(-beta - arcs[lower].start) > PI / 16. {
-            return None;
-        }
+        let owner = |q| arcs.iter().position(|arc| arc.start < q && q < arc.end);
+        // Opposite signs bracket the planar intersection strictly.
+        // Interpolating along the chord excludes the unused continuation
+        // of the cylinder from both the perimeter and its constraints.
+        let chord = || {
+            let t = a / (a - b);
+            Crossing::Chord(section.point(d, r * (start.sin() + t * (end.sin() - start.sin()))))
+        };
+        let limit = PI / 16.;
+        let (lower, upper) = match (a > 0., b > 0.) {
+            (true, true) => {
+                let lo = owner(-beta)?;
+                let hi = owner(beta)?;
+                if (arcs[hi].end - beta).min(-beta - arcs[lo].start) > limit {
+                    return None;
+                }
+                (Crossing::Arc(lo), Crossing::Arc(hi))
+            }
+            (false, true) if (start + beta).abs() <= limit => {
+                (chord(), Crossing::Arc(owner(beta)?))
+            }
+            (true, false) if (end - beta).abs() <= limit => (Crossing::Arc(owner(-beta)?), chord()),
+            _ => return None,
+        };
         let side = |n: Vec3| {
             faces
                 .iter()
@@ -261,7 +283,7 @@ impl Section {
         walls: [usize; 6],
         line: usize,
         arcs: &[Arc],
-        [lower, upper]: [usize; 2],
+        [lower, upper]: [Crossing; 2],
         beta: f64,
         segments: u32,
     ) -> Option<BRepSolid> {
@@ -303,23 +325,35 @@ impl Section {
             *ids.entry(i)
                 .or_insert_with(|| geometry.add_surface(tool.geometry.surfaces[i].clone()))
         };
-        for (i, a) in arcs.iter().enumerate().take(lower + 1).rev() {
-            path.push(arc(
-                surface(a.surface),
-                if i == lower { -beta } else { a.end },
-                a.start,
-            ));
-        }
-        path.push((surface(line), vec![self.circle(arcs[0].start)]));
-        for (i, a) in arcs.iter().enumerate().skip(upper).rev() {
-            path.push(arc(
-                surface(a.surface),
-                a.end,
-                if i == upper { beta } else { a.start },
-            ));
-        }
+        let from = match lower {
+            Crossing::Arc(lo) => {
+                for (i, a) in arcs.iter().enumerate().take(lo + 1).rev() {
+                    path.push(arc(
+                        surface(a.surface),
+                        if i == lo { -beta } else { a.end },
+                        a.start,
+                    ));
+                }
+                self.circle(arcs[0].start)
+            }
+            Crossing::Chord(p) => p,
+        };
+        path.push((surface(line), vec![from]));
+        let to = match upper {
+            Crossing::Arc(hi) => {
+                for (i, a) in arcs.iter().enumerate().skip(hi).rev() {
+                    path.push(arc(
+                        surface(a.surface),
+                        a.end,
+                        if i == hi { beta } else { a.start },
+                    ));
+                }
+                self.circle(beta)
+            }
+            Crossing::Chord(p) => p,
+        };
         path.extend([
-            (right, vec![self.circle(beta)]),
+            (right, vec![to]),
             (top, vec![self.point(w, d)]),
             (left, vec![self.point(u, d)]),
         ]);

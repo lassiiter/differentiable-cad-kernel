@@ -1,17 +1,25 @@
 //! Check the ordinary mesh independently of the frozen capture.
 #[test]
 fn split_arc_keeps_both_ends_in_the_display_mesh() {
-    check_opening(21., 3);
+    check_opening(21., 3, None);
 }
 
 #[test]
 fn crossing_different_arcs_drops_the_exterior_junction() {
     for angle in [37., 58., 69.] {
-        check_opening(angle, 2);
+        check_opening(angle, 2, None);
     }
 }
 
-fn check_opening(degrees: f64, expected_walls: usize) {
+#[test]
+fn chord_crossing_uses_only_the_active_side_of_the_circle() {
+    for upper in [false, true] {
+        check_opening(21., 2, Some(upper));
+        check_opening(58., 1, Some(upper));
+    }
+}
+
+fn check_opening(degrees: f64, expected_walls: usize, chord: Option<bool>) {
     use vcad_kernel::{
         vcad_kernel_math::{Point2, Point3},
         vcad_kernel_sketch::{SketchProfile, SketchSegment::*},
@@ -47,14 +55,44 @@ fn check_opening(degrees: f64, expected_walls: usize) {
 
         let alpha = degrees.to_radians();
         for left in [false, true] {
-            let d = radius * alpha.cos() + 5e-6;
+            let d = radius * alpha.cos() + if chord.is_some() { -5e-6 } else { 5e-6 };
             let x = if left { d } else { 6. - d };
+            let turn = if chord == Some(true) {
+                degrees - 180.
+            } else {
+                -degrees
+            };
             let tool = Solid::extrude(profile.clone(), Vec3::z() * 6.)
                 .unwrap()
-                .rotate(0., 0., if left { 180. - degrees } else { -degrees })
+                .rotate(0., 0., if left { 180. + turn } else { turn })
                 .translate(x, 2.565, -0.5);
             let part = Solid::cube(6., 5., 5.).try_difference(&tool).unwrap();
             let t = &part.as_brep().unwrap().topology;
+            let sign = if left { -1. } else { 1. };
+            let mut crossings = Vec::new();
+            if let Some(upper) = chord {
+                let side = if upper { sign } else { -sign };
+                let reach = (radius * radius - d * d).sqrt();
+                for z in [0., 5.] {
+                    let point = |y| Point3::new(x + sign * d, 2.565 + side * y, z);
+                    for q in [point(d * alpha.tan()), point(-reach)] {
+                        assert_eq!(
+                            t.vertices
+                                .values()
+                                .filter(|v| (v.point - q).norm() < 1e-9)
+                                .count(),
+                            1
+                        );
+                        crossings.push(q);
+                    }
+                    assert!(
+                        t.vertices
+                            .values()
+                            .all(|v| (v.point - point(reach)).norm() > 1e-9),
+                        "the continuation of the circle is exterior"
+                    );
+                }
+            }
             assert!(t.split_arc_opening);
             let walls: Vec<_> = t
                 .faces
@@ -68,7 +106,7 @@ fn check_opening(degrees: f64, expected_walls: usize) {
                     .into_iter()
                     .collect::<std::collections::HashSet<_>>()
                     .len(),
-                2
+                expected_walls.min(2)
             );
             for (id, edge) in &t.half_edges {
                 let twin = edge.twin.unwrap();
@@ -85,18 +123,21 @@ fn check_opening(degrees: f64, expected_walls: usize) {
             assert!(directed
                 .iter()
                 .all(|&(a, b)| a != b && directed.contains(&(b, a))));
-            let sign = if left { -1. } else { 1. };
-            for z in [0., 5.] {
-                for angle in [alpha, (d / radius).acos()] {
-                    let pt = Point3::new(
-                        x + sign * radius * angle.cos(),
-                        2.565 - sign * radius * angle.sin(),
-                        z,
-                    );
-                    assert!(mesh.vertices.chunks_exact(3).any(|p| {
-                        (Point3::new(p[0] as f64, p[1] as f64, p[2] as f64) - pt).norm() < 5e-7
-                    }));
+            if chord.is_none() {
+                for z in [0., 5.] {
+                    for angle in [alpha, (d / radius).acos()] {
+                        crossings.push(Point3::new(
+                            x + sign * radius * angle.cos(),
+                            2.565 - sign * radius * angle.sin(),
+                            z,
+                        ));
+                    }
                 }
+            }
+            for pt in crossings {
+                assert!(mesh.vertices.chunks_exact(3).any(|p| {
+                    (Point3::new(p[0] as f64, p[1] as f64, p[2] as f64) - pt).norm() < 5e-7
+                }));
             }
             let mut changed = t.clone();
             changed.add_half_edge(t.vertices.keys().next().unwrap());

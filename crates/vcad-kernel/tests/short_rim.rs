@@ -47,10 +47,28 @@ fn circular_cap_trim_survives_a_nearby_junction() {
             vcad_kernel::vcad_kernel_step::write_step_to_buffer_checked(part.as_brep().unwrap())
                 .unwrap();
         let text = String::from_utf8(bytes).unwrap();
-        // The cap partition splits one additional circular interval
-        // per end for the reversed sketch. No interval may become a line.
-        let intervals_per_end = if rev { 3 } else { 2 };
-        assert_eq!(text.matches("= CIRCLE(").count(), 2 * intervals_per_end);
+        // Each surviving sketch arc owns one circle per cap.
+        assert_eq!(text.matches("= CIRCLE(").count(), 4);
+
+        // Keep covering the general writer for a B-rep without sketch
+        // provenance. Its reversed cap has an extra circular subdivision.
+        use vcad_kernel::vcad_kernel_booleans::{boolean_op, BooleanOp, BooleanResult};
+        let mut unmarked = tool.as_brep().unwrap().clone();
+        for f in unmarked.topology.faces.values_mut() {
+            f.sketch_arc_steps = None;
+        }
+        let stock = Solid::cube(12. * k, 10. * k, 10. * k);
+        let BooleanResult::BRep(generic) = boolean_op(
+            stock.as_brep().unwrap(),
+            &unmarked,
+            BooleanOp::Difference,
+            32,
+        )
+        .unwrap();
+        assert!(!generic.topology.split_arc_opening);
+        let bytes = vcad_kernel::vcad_kernel_step::write_step_to_buffer_checked(&generic).unwrap();
+        let text = String::from_utf8(bytes).unwrap();
+        assert_eq!(text.matches("= CIRCLE(").count(), if rev { 6 } else { 4 });
     };
     evaluate(base, false);
     evaluate(base, true);

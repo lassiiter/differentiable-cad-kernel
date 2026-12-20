@@ -43,8 +43,8 @@ apply throughout. Update this table in place with verified evidence.
 | --- | --- | --- |
 | A0 | Verified | [Trace and controls](../benchmarks/architecture.md), [migration budgets](../benchmarks/architecture.md#migration-budgets) |
 | A1 | Verified for independent through-cuts | [Rim records](../benchmarks/through-cut-rims.md), [shared inputs and final remapping](../benchmarks/shared-tool-history.md). Motion validity belongs to A3. |
-| A2 | Active | Shared B-rep types, compatible callers and export |
-| A3 | Pending | Primitive, transform and cut JVP/VJP rules, including invalid motions under cancellation |
+| A2 | Verified | [Shared B-rep, construction identity and compatibility](../benchmarks/brep-compatibility.md) |
+| A3 | Active | Primitive, transform and cut JVP/VJP rules, including invalid motions under cancellation |
 | A4 | Pending | Shared reverse pass on a branching graph, independent mesh and continuous validity |
 | A5 | Pending | Fillet reuse, edits and events, regressions and comparison with A0 |
 | A6 | Gated | All [acceptance checks](../../KERNEL_GOAL.md#when-to-resume-feature-expansion) verified before expansion |
@@ -125,17 +125,42 @@ moving a drilled plate between cuts are outside this proof.
   prism control produced the same work, derivative and heap results
   as the prior seam checkpoint with history disabled.
 
-**Next action for A2.** Create `solidgrad-brep` below primitives.
-Move [BRepSolid](../../crates/solidgrad-primitives/src/lib.rs) first and
-re-export the identical type. Check the workspace, both import paths,
-serialized graph fixture, selection, tessellation and STEP after dropping
-optional history. Then extract the build identity and common entity
-references used by Boolean construction and graph evaluation. Keep
-Boolean-specific branches, split rules, wall maps and rim witnesses with
-their producer. Keep persistent names, representation fidelity and
-derivative validity separate. Inventory readers before retiring any
-topology field. Preserve the tool-end and near-seam controls.
-Feature expansion remains gated through A5.
+**A2 shared representation.** `386e92bb` moved the editable solid to
+[solidgrad-brep](../../crates/solidgrad-brep/src/lib.rs) with an identical
+re-export. `5fc1566e` moved execution identity and scoped face references
+there. Keep Boolean spaces, splits, wall maps and rim witnesses local.
+The [reader inventory](../decisions/0003-shared-brep.md#topology-fields-still-in-use)
+covers all 21 feature fields. No field was removed.
+
+- [Compatibility checks](../benchmarks/brep-compatibility.md) passed
+  selection, tessellation and STEP after dropping history. All three
+  serialized programs, topology signatures, mesh buffers and STEP files
+  matched A1. Both construction sweeps, spin results, native derivative
+  outputs, work counters and heap samples also matched.
+- The full release suite passed 1,250 Rust tests with five ignored. The
+  trace test passed separately. Both ignored STEP tests passed across
+  seven round trips. Two diagnostics and the flywheel canary remain
+  unrun. All workspace targets checked. Clippy passed for the new crate.
+- Rebuilt `python/solidgrad/_solidgrad.abi3.so` with SHA-256
+  `79162a775c84da310508fa6bf670e731612de7f8cc0361cd193f1ad6cf85de35`.
+  The first Python run exceeded the circular-pattern synthesis time
+  limit during compilation. The focused and full repeats passed.
+  Pytest passed 1,145 with 18 GPU or optional joined-bore skips.
+  OCCT passed 30 solids and 42 derivative rows, plus both shared-tool edits.
+
+**Next action for A3.** Start with the moving cylindrical cutter and
+a plane on the [shared-tool graph](../../crates/solidgrad-core/tests/fixtures/shared_tool.json).
+Use the actual [construction records](../../crates/solidgrad-core/src/program/history.rs)
+to bind the supports. Give cylinder and placement rules explicit tangents
+and pullbacks. For each rim point, constrain the cap plane, wall radius
+and the tangential coordinate fixed by its grid or seam witness. Use the
+[implicit solver](../../crates/solidgrad-diff/src/implicit.rs) and its
+transpose. Check rank, conditioning and dependent rows independently of
+the loss. In particular, preserve both witnesses at coincidence, reject
+incompatible spin even under cancellation, and accept a common rigid
+motion. Compare with analytic rates and the checked parameter loop.
+Retain the near-seam and tool-end cases. Keep graph-wide reverse
+accumulation for A4 and feature expansion gated through A5.
 
 ## Feature backlog
 

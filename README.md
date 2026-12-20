@@ -29,6 +29,7 @@ their original names, identifiers and measurements.
 | Path | What |
 |---|---|
 | `crates/solidgrad`, `crates/solidgrad-*` | SolidGrad B-rep kernel: math, topology, analytic + NURBS surfaces, primitives, sketch/extrude/revolve, sweep/loft, Booleans, fillets/chamfers, shells, tessellation, STEP |
+| [`crates/solidgrad-brep`](crates/solidgrad-brep/README.md) | Shared editable solid and build-scoped face references. [Design and compatibility](docs/decisions/0003-shared-brep.md) |
 | `crates/solidgrad-diff` | Differentiable seam: frozen tessellation plans, forward + reverse-mode position & split-corner analytical normal sensitivities across all 7 surface kinds (Plane, Cylinder, Sphere, Cone, Torus, Bilinear, BSpline) |
 | `crates/solidgrad-core` | CAD DAG evaluator (Python-authored programs run natively in Rust), analytical surface seeding with checked fallback probes, and reverse-mode VJP bridge |
 | `crates/solidgrad-py` | PyO3 `abi3` extension module `solidgrad._solidgrad` |

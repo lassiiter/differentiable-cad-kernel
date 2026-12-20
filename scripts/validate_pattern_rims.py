@@ -79,19 +79,21 @@ def reference(s, q):
     return body.rotate((0., 0., 0.), (0., 0., 1.), q[4]).translate((q[5], 0., 0.))
 
 
-def profile(shape, s, q, expected):
+def profile(shape, s, q, expected, *, radii=None):
+    if radii is None:
+        radii = q[:3]
     info = describe(shape, expected)
     local = shape.translate((-q[5], 0., 0.)).rotate((0., 0., 0.), (0., 0., 1.), -q[4])
     j = s["pick"]
-    spec = dict(radius=q[j], size=q[3], cap=s["z"], center=s["centers"][j], treatment=s["style"])
+    spec = dict(radius=radii[j], size=q[3], cap=s["z"], center=s["centers"][j], treatment=s["style"])
     errors = [geometry(local, expected, spec)["profile_error"]]
     for i, xy in enumerate(s["centers"]):
         if i == j:
             continue
         for z in (0., 10.):
             length = sum(e.Length() for e in local.Edges() if e.geomType() == "CIRCLE" and
-                         abs(e.radius()-q[i]) < 1e-7 and math.dist(e.arcCenter().toTuple(), (*xy, z)) < 1e-7)
-            errors.append(abs(length-math.tau*q[i]))
+                         abs(e.radius()-radii[i]) < 1e-7 and math.dist(e.arcCenter().toTuple(), (*xy, z)) < 1e-7)
+            errors.append(abs(length-math.tau*radii[i]))
     info.update(profile=max(errors), areas=sorted((f.geomType(), f.Area()) for f in local.Faces()))
     return info
 

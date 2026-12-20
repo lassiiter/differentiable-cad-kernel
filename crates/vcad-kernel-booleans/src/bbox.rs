@@ -183,6 +183,47 @@ pub(crate) fn cylinder_faces_are_separated(
     a_hi + tol < b_lo + shift || b_hi + shift + tol < a_lo
 }
 
+/// A parallel drill can meet the extension of a rounded corner rather
+/// than its trimmed quarter. Project onto the direction between axes.
+/// Bound the entire finite tool, including any residual axial drift.
+pub(crate) fn corner_misses_parallel_drill(
+    stock: &BRepSolid,
+    corner: FaceId,
+    tool: &BRepSolid,
+    wall: FaceId,
+) -> bool {
+    let t = &stock.topology;
+    let face = &t.faces[corner];
+    if !t.follows_rounded_stock(face.surface_index) || t.loop_len(face.outer_loop) != 4 {
+        return false;
+    }
+    let Some(strip) = cylinder_surface(stock, corner) else {
+        return false;
+    };
+    let Some((c, lo, hi, id)) = crate::cyl_cyl::detect_simple_cylinder(tool) else {
+        return false;
+    };
+    let axis = *strip.axis.as_ref();
+    let drill = *c.axis.as_ref();
+    if wall != id || axis.cross(drill).norm() > 1e-10 {
+        return false;
+    }
+    let delta = c.center - strip.center;
+    let radial = axis.cross(delta.cross(axis));
+    let tol = 1e-9 * (1. + delta.norm() + strip.radius + c.radius + lo.abs().max(hi.abs()));
+    if radial.norm() <= tol {
+        return false;
+    }
+    let direction = radial.normalize();
+    // The interval uses both arc endpoints and any interior extremum.
+    // With an unrecognized trim this falls back to the full radius.
+    let (_, far) = cylinder_radial_range(stock, corner, strip, direction);
+    let drift = drill.dot(direction);
+    let near = delta.dot(direction) + (drift * lo).min(drift * hi) - c.radius;
+    near > far + tol
+}
+
+
 /// An octant of a box fillet is within its radius of each of three
 /// incident wall planes. For an axial drill, require clearance from the
 /// *whole* rim of the planar cap. Testing just the octant can expose an

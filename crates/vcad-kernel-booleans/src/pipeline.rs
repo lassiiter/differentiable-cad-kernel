@@ -1622,6 +1622,8 @@ pub(crate) fn brep_boolean(
 
             if bbox::disk_misses_cylinder(solid_a, face_a, solid_b, face_b)
                 || bbox::disk_misses_cylinder(solid_b, face_b, solid_a, face_a)
+                || bbox::corner_misses_parallel_drill(solid_a, face_a, solid_b, face_b)
+                || bbox::corner_misses_parallel_drill(solid_b, face_b, solid_a, face_a)
                 || crate::rounded_bore::finish_misses_cylinder(solid_a, face_a, solid_b, face_b)
                 || crate::rounded_bore::finish_misses_cylinder(solid_b, face_b, solid_a, face_a)
             {

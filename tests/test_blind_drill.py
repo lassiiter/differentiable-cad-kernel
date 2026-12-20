@@ -1,5 +1,6 @@
 """Verify the opening and material floor on a finite cylinder subtraction."""
 
+import json
 import math
 
 import pytest
@@ -375,3 +376,39 @@ def test_blind_drill_inclined_tip_motion(sign, reverse):
     torch.testing.assert_close(normal_rate[0], (weights*(np-nm)).sum()/(2*h), atol=1e-6, rtol=0.)
     with pytest.raises(dc.TopologyChangedError):
         handle.evaluate_frozen_f64_bytes([y+.1])
+
+
+def test_blind_drill_reference_persistence_and_legacy_input():
+    p = local_drill()
+    spec = json.loads(p.spec_json)
+    node = spec["nodes"][spec["output"]]
+    assert node["reference"] == [0., -4.25]
+    program = type(p.rust_program)
+    restored = program.from_json(p.spec_json)
+    t = [5e-5, -4.25]
+
+    def compare(left, right):
+        # Independent programs cannot share handles, even when all
+        # geometry and face assignments match after deserialization.
+        assert not left.same_mesh_layout(right)
+        assert left.signature == right.signature
+        assert left.vertices_f64_bytes() == right.vertices_f64_bytes()
+        assert left.triangles_u32_bytes() == right.triangles_u32_bytes()
+        assert left.corner_normals_f64_bytes() == right.corner_normals_f64_bytes()
+        assert left.attr_triangles_u32_bytes() == right.attr_triangles_u32_bytes()
+        assert left.triangle_faces_u32_bytes() == right.triangle_faces_u32_bytes()
+
+    compare(restored.capture(t, 48, 1), p.capture(t, circle_segments=48, height_segments=1))
+    node["reference"] = [0.]
+    with pytest.raises(dc.DcadError, match="invalid reference"):
+        program.from_json(json.dumps(spec))
+
+    # Invalid initial tool height cannot provide anchors. It must not
+    # block a valid later edit or suppress errors at the actual height.
+    node["reference"] = [0., -12.]
+    fallback = program.from_json(json.dumps(spec))
+    with pytest.raises(dc.CadBuildError):
+        fallback.capture(node["reference"], 48, 1)
+    del node["reference"]
+    legacy = program.from_json(json.dumps(spec))
+    compare(fallback.capture(t, 48, 1), legacy.capture(t, 48, 1))

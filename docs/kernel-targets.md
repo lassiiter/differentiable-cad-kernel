@@ -1,4 +1,4 @@
-# Kernel development targets v1.114
+# Kernel development targets v1.115
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -3633,6 +3633,32 @@ differences at three probe sizes. Report any changed mesh layout
 and any rejected topology transition. Preserve the 70 contact
 safeguards, 182 full Jacobians, 56 eight-parameter checks and 277
 stable whole meshes. Compare runtime and ordinary mesh closure.
+
+[Round 115](results/arc-partitions.md) passes all 654 captures,
+both STEP paths and 840 one-sided contact edits. It also passes
+1,248 small edits on 104 smooth cases including four- and five-arc
+profiles. The six exact partition inputs retain 26 signature
+changes and four additional layout changes across 72 edits.
+
+#### When the chord crosses the stock wall
+
+Start with the [22 positive offsets](results/arc-partitions.md#remaining-layout-changes)
+where the diameter crosses the wall. Recover 488/488 smooth
+endpoint comparisons, including all three step sizes in both
+directions for radius and center, and all 288 whole-mesh cases.
+Require unchanged layout for smooth probes, fresh and frozen
+position differences below 10⁻⁶ scaled error and endpoint
+velocities and weighted pullbacks below 10⁻⁷. Probe the
+chord-wall and circle-wall crossings separately. Check split
+normals, cap loops and the entire mesh, including the ordinary
+f32 export. Require unedited replay error below 10⁻⁸ mm.
+Sweep scale, offset and rotation in both windings including
+randomized cases. Verify rejection at genuine transitions.
+Preserve all 654 base builds and both STEP paths with relative
+volume error below 10⁻⁶ and centroid distance below 10⁻⁵ mm,
+the 70 exact chord safeguards and 840 one-sided fresh edits,
+182 moment Jacobians and the two preceding arc studies.
+Record runtime and memory alongside geometry and motion.
 
 ### Polygon extrusion and cap closure
 

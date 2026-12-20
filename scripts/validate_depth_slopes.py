@@ -202,6 +202,18 @@ def regression(root):
     require(sum(p["ok"] for p in probes) == stable == 85 and len(probes) == 160, "slot pairs")
     require(sum(max(p["errors"].values()) >= 1e-6 for p in probes) == 12, "slot errors")
     require(sum(abs(x["rates"][2]) >= 1e-7 for x in rows(after, "edits")) == 13, "angle")
+    affected = {}
+    for i, (q, pose) in enumerate(zip(rows(after, "angular"), rows(after, "pose"), strict=True)):
+        require(q["index"] == i and q["spec"] == pose["spec"] and q["off"] == 0, i)
+        require(q["velocity"] == len(q["errors"]), i)
+        if q["errors"]:
+            affected[i] = q["velocity"]
+        for z in q["errors"]:
+            require(math.dist(z["native"], z["rigid"]) < 1e-8, i)
+            require(len(z["frozen"]) == 2 and
+                    all(math.dist(z["native"], v) > 1e-6 for v in z["frozen"]), i)
+    require(affected == {9: 4, 12: 2, 13: 8}, affected)
+    print("Slot rim velocity disagreements on both frozen steps", affected)
 
 
 def chord_end(root):

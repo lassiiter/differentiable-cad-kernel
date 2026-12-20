@@ -3,36 +3,38 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.102 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.103 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 102](wall-clearance.md), code `b98a2e3ed`. See the
-[manifest](wall-clearance/manifest.json) and [commands](wall-clearance.md#reproduction).
-The solver excludes planes separated from a cylindrical rim.
-Half-disk motion improved from 176 to 188 of 246 pairs.
-All 14 positive gaps, 48 additional size and pose cases and
-82 original STEP checks pass their respective gates. Rust
-passed 1,205 with four ignored, Python 679 with 18 skipped,
-the optional build 24 joined tests and the OCCT void check passed.
+[Round 103](wall-crossings.md), code `e4eb68999`. See the
+[manifest](wall-crossings/manifest.json) and [commands](wall-crossings.md#reproduction).
+The classifier drops the stock strip inside a shallow
+cylindrical cut. An exact-mode check rejects exposed stock
+edges. Eleven of twelve crossings and 42/48 nearby variants
+now close. Only five and six respectively meet the radius
+slope limit. Rust passed 1,205 with four ignored, Python
+688 with 18 skipped, the optional build 24 joined tests and
+the OCCT void check passed.
 
 ## Next milestone
 
-1. Fix [wall crossings](../kernel-targets.md#wall-crossings).
-   Reproduce with [contact.py](wall-clearance/contact.py.gz)
-   and [the native trace](wall-clearance/trace.rs.gz). Check
-   both windings at −0.00001 and −0.001 mm. Inspect unmatched
-   half-edges, seam pairing and welds in `vcad-kernel-booleans`.
-   Seven open meshes return incorrect radius slopes. Preserve
-   valid crossings, the 14 positive gaps and both tangency
-   refusals. Keep [sampling changes](half-disk.md#motion-study)
-   separate. Angular volume bias remains on 33 of 41 programs.
-   The independent slot study remains at 85/160 with 13
-   angular volume failures in 80 edited meshes. Keep seed
-   973417 unopened until the full development gate passes.
+1. Address [continuous volume and mesh slopes](../kernel-targets.md#trimmed-arc-volume).
+   Reproduce [chord error](wall-crossings.md#chord-error)
+   with `chord.py` from that archive and inspect `plate_moments`,
+   `freeze_arc_chains` and the two windings at −0.00001 mm.
+   Keep mesh and solid derivatives separate. The reverse
+   −0.1 mm cut and six cases at −0.000006 mm reject open
+   boundaries. Repair cap splitting before removing the guard.
+   Retain the two tangencies, all positive clearances and
+   [sampling changes](half-disk.md#motion-study). Five of
+   ten intersection STEP volumes miss the target. The
+   independent slot study stays at 85/160 with 13 angular
+   volume failures in 80 edited meshes. Keep seed 973417
+   unopened until the full development gate passes.
 2. The blind rotation result is limited to a single complete
    cylinder with ample cap clearance. Preserve the previous
    invalid inputs, partition boundaries, angular variation and
@@ -62,6 +64,10 @@ the optional build 24 joined tests and the OCCT void check passed.
    checks.
 
 ## Earlier results
+
+- [Round 102](wall-clearance.md) restored gradients on all
+  14 near-wall placements with positive clearance. The
+  half-disk study reached 188 of 246 passing motion pairs.
 
 - [Round 101](cap-motion.md) corrected all 60 moving stock
   vertices. Half-disk motion improved from 128 to 176 of 246.

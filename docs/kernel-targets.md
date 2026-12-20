@@ -1,4 +1,4 @@
-# Kernel development targets v1.102
+# Kernel development targets v1.103
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -3394,6 +3394,39 @@ working controls and the reversed −0.1 mm case. Check
 neighboring depths, orientations and translations.
 Preserve the 48 positive size and pose controls, 192 station
 pairs and historical slot checks. Keep the reserve closed.
+
+#### Trimmed arc volume
+
+Preserve the [wall crossing results](results/wall-crossings.md)
+for both windings, including 11 valid openings, 42 nearby
+placements and the 30 other Boolean programs. Keep all seven
+refusals visible. Repair the missed cap splits and recover
+both STEP paths before replacing each refusal with a valid
+result. Require all 30 additional direct STEP files to meet
+10⁻⁶ relative volume error and validate centroids separately.
+Five intersection volumes currently miss.
+
+Use the [chord study](results/wall-crossings.md#chord-error)
+to distinguish the signed triangle volume from the solid
+integral. Check both radius and center rates. Keep the 1%
+radius slope gate for the mesh, including small overlaps.
+Retain all 90 resolution probes and all three difference
+steps. Inspect why grid refinement depends on winding.
+Never substitute a different derivative for the derivative
+of a mesh objective.
+
+For a separate continuous objective, first target verified
+through cuts with one planar stock and a trimmed circular
+opening. Require relative volume error below 10⁻⁶, centroid
+error below 10⁻⁵ mm and gradient error below 10⁻⁶ normalized
+by max(1, absolute reference). Compare both windings at
+positive clearance and across the 11 supported crossings.
+Require native forward and transpose derivatives, independent
+solid checks, support for pose and edited parameters and
+an explicit refusal on unsupported or singular configurations.
+Retain the previous continuous plate tests. Establish adjacent
+shapes, performance and limitations before claiming wider
+coverage.
 
 ### Polygon extrusion and cap closure
 

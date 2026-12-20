@@ -682,6 +682,14 @@ fn derivs_to_seeding(brep: &BRepSolid, derivs: &[SurfDeriv], boolean: bool, line
                 if let Some(c) = surf.as_any().downcast_ref::<CylinderSurface>() {
                     let a = *c.axis.as_ref();
                     d.vel -= a * d.vel.dot(a);
+                    // A completed bore and its transition now share the
+                    // cutter frame at every station, including its seam.
+                    if brep.topology.bore_finishes().any(|f| f[1] == sidx) {
+                        for seed in d.to_seeds(surf.surface_type()) {
+                            seeding.seed(sidx, seed);
+                        }
+                        continue;
+                    }
                     let spin = d.omega.dot(a);
                     // Roof bores and capped meridians carry their own rim frames.
                     // A transverse drilling seam also keeps the tool's
@@ -693,9 +701,8 @@ fn derivs_to_seeding(brep: &BRepSolid, derivs: &[SurfDeriv], boolean: bool, line
                         // untouched. Its discrete stations still follow
                         // the Boolean even though the last node is a blend.
                         let t = &brep.topology;
-                        let preserved = t.bore_finishes().any(|[_, wall, _]| wall == sidx)
-                            || ((t.exterior_blend.is_some() || t.drilled_chain.is_some())
-                                && (t.rounded_bore == Some(sidx) || t.additional_rounded_bores.contains(&sidx)));
+                        let preserved = (t.exterior_blend.is_some() || t.drilled_chain.is_some())
+                            && (t.rounded_bore == Some(sidx) || t.additional_rounded_bores.contains(&sidx));
                         if (boolean || preserved) && (spin != 0. || d.tool_spin != 0.) {
                             // Boolean stations are sampled before the output
                             // transforms. Only the reference seam also tracks
@@ -708,14 +715,7 @@ fn derivs_to_seeding(brep: &BRepSolid, derivs: &[SurfDeriv], boolean: bool, line
             SurfaceKind::Cone | SurfaceKind::Torus
                 if brep.topology.bore_finishes().any(|f| f[2] == sidx) =>
             {
-                // The transition inherits the sampled bore angles. Retain
-                // rigid spin after cutting while removing the cutter's
-                // initial axial phase in the original wall orientation.
-                if let Some([_, wall, _]) = brep.topology.bore_finishes().find(|f| f[2] == sidx) {
-                    if let Some(c) = brep.geometry.surfaces[wall].as_any().downcast_ref::<CylinderSurface>() {
-                        d.omega -= *c.axis.as_ref() * derivs[wall].tool_spin;
-                    }
-                }
+                // The transition uses the same material meridians as the wall.
             }
             SurfaceKind::Cone => {
                 if let Some(c) = surf.as_any().downcast_ref::<ConeSurface>() {

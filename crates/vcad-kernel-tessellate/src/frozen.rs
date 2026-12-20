@@ -2531,7 +2531,9 @@ fn capture_plan_inner(
             &mut material_strips[fi],
             &mut rays,
         );
-        if topo.drilled_chain.is_some() && kind == SurfaceKind::Torus {
+        if kind == SurfaceKind::Torus
+            && (topo.drilled_chain.is_some() || topo.bore_finishes().any(|f| f[2] == face.surface_index))
+        {
             material_strips[fi] = true;
         }
         // Both the corner pole and the cylinder's central station

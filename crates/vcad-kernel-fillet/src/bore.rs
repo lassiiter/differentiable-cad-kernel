@@ -166,6 +166,27 @@ pub(super) fn try_finish(
             .is_some_and(|back| t.half_edges[back].loop_id == side.loop_id)
     })?;
     hs.rotate_left(seam);
+    // A through cut can insert a cutter seam between world-grid
+    // samples. The two complete circles are shared by cap and wall.
+    // Once a transition is added, use equal material angles on both
+    // rings so each meridian of the new band follows the same frame.
+    // Keep the original seam, counts and all coedge identities.
+    let axis = *cyl.axis.as_ref();
+    let x = *cyl.ref_dir.as_ref();
+    let y = axis.cross(x);
+    let seam_edge = t.half_edges[t.half_edges[hs[0]].twin?].next?;
+    let far_seam = t.half_edge_dest(seam_edge);
+    for (end, start) in [(rim, t.half_edges[hs[0]].origin), (opposite, far_seam)] {
+        let mut ids = t.loop_vertices(end.ring);
+        let first = ids.iter().position(|&v| v == start)?;
+        ids.rotate_left(first);
+        let sense = -end.normal.dot(axis).signum();
+        let step = sense * std::f64::consts::TAU / ids.len() as f64;
+        for (i, v) in ids.into_iter().enumerate() {
+            let (s, c) = (step * i as f64).sin_cos();
+            t.vertices[v].point = end.center + (x * c + y * s) * cyl.radius;
+        }
+    }
     let mut lower = Vec::new();
     let mut upper = Vec::new();
     for &h in &hs {

@@ -35,12 +35,26 @@ orders when repeating the comparison. The benchmark is optional.
 
 ## Next milestone
 
-Start the [architecture milestone](../../KERNEL_GOAL.md#architecture-milestone)
-before expanding feature coverage. First trace a plate with a through cut
-from the feature graph to continuous moments and frozen mesh gradients.
-Record where provenance is lost, which derivative methods run and the
-baseline errors and costs. Track the [acceptance checks](../../KERNEL_GOAL.md#when-to-resume-feature-expansion)
-here as evidence becomes available. All checks are initially open.
+Follow the [unified roadmap](../../KERNEL_GOAL.md#architecture-milestone).
+The [hybrid methods](../../KERNEL_GOAL.md#extend-the-existing-hybrid-approach)
+apply throughout. Update this table in place with verified evidence.
+
+| Phase | Status | Evidence needed to advance |
+| --- | --- | --- |
+| A0 | Active | Through-cut trace, independent errors, measured work, time, memory and budgets |
+| A1 | Pending | Native Boolean history verified on final entities |
+| A2 | Pending | Shared B-rep types, compatible callers and export |
+| A3 | Pending | Primitive, transform and cut JVP/VJP rules, including invalid motions under cancellation |
+| A4 | Pending | Shared reverse pass on a branching graph, independent mesh and continuous validity |
+| A5 | Pending | Fillet reuse, edits and events, regressions and comparison with A0 |
+| A6 | Gated | All [acceptance checks](../../KERNEL_GOAL.md#when-to-resume-feature-expansion) verified before expansion |
+
+**Next action for A0.** Start from kernel `26133613c`. Follow the translated
+cutter through actual Boolean dispatch and final remaps. Compare mesh and
+moment derivatives with independent references. Separate diagnostic synthesis
+from backward work. Sweep parameter count and history depth, including shared
+inputs and a supported fillet. Freeze budgets before changing behavior.
+All architecture checks remain open.
 
 ## Feature backlog
 

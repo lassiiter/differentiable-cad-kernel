@@ -170,6 +170,16 @@ derivatives from missing implementation support. Give the optimizer enough
 information to shorten a step, rebuild or reject it. Never assume a valid
 derivative for one output establishes validity for another.
 
+Check the admissible parameter motions **independently of the objective**.
+The [checked mesh contraction](crates/solidgrad-diff/src/adjoint.rs) tests
+dependent constraint rows against each induced motion. Preserve those residual
+checks through composition or certify that the supported input directions
+satisfy them. Account for correlations introduced by shared parameters.
+Even a zero loss gradient can hide an inconsistent motion. Extend the
+[fillet regression](crates/solidgrad-diff/tests/m13_soundness_regressions.rs)
+to accept a shared rigid translation, reject moving the tangent plane alone
+and preserve that rejection when two downstream contributions cancel.
+
 ### Extend the existing hybrid approach
 
 Design each operation together with its derivatives. Choose stable surface
@@ -242,30 +252,82 @@ parameter sweeps and scale changes to establish the scope of each fix.
 
 ### Architecture milestone
 
-Deliver this milestone through working changes to existing operations.
-Use the following sequence and record evidence at each step.
+Apply the [operation contract](#target-architecture) and
+[hybrid methods](#extend-the-existing-hybrid-approach) to existing features.
+Record evidence and unresolved checks at each phase in the
+[development checkpoint](docs/architecture/kernel-continuation.md).
 
-1. **Trace a representative edit.** Start with a plate and a through cut.
-   Follow a dimension from the [feature graph](crates/solidgrad-core/src/program.rs)
-   through [surface seeding](crates/solidgrad-core/src/seed.rs), intersection,
-   [mesh differentiation](crates/solidgrad-core/src/diff.rs) and
-   [continuous moments](crates/solidgrad-core/src/seed/plate.rs). Identify
-   where provenance is recovered, duplicated or lost. Record the existing
-   methods, errors, probe counts, runtime and memory. Set acceptance budgets
-   before changing the implementation.
-2. **Implement the operation contract.** Migrate a primitive, a transform
-   and a Boolean with a moving intersection. Carry the defining constraints
-   and validity checks from construction into both derivative directions.
-   Use the shared implicit solver where applicable. Preserve explicit failures
-   for unsupported inputs.
-3. **Demonstrate reuse.** Exercise the same machinery on a second existing
-   feature family with different constraints, such as a supported blend.
-   Route a continuous property and a mesh loss through the shared reverse
-   pass on the plate example. Include a parameter used by multiple nodes.
-4. **Exercise edits and events.** Approach contact from both sides, test a
-   change in mesh layout and replay an invalidated capture. Verify the
-   optimizer's response and distinguish construction failure from derivative
-   failure. Preserve known side-wall refusals as regression cases.
+#### A0. Trace and measure the existing kernel
+
+Trace a plate with a translated cylindrical through-cut from a dimension in
+[the graph](crates/solidgrad-core/src/program.rs) through Boolean dispatch,
+intersection, final entity remapping, [surface seeding](crates/solidgrad-core/src/seed.rs),
+[frozen mesh gradients](crates/solidgrad-core/src/diff.rs) and
+[continuous moments](crates/solidgrad-core/src/seed/plate.rs). Identify lost,
+recovered and duplicated provenance. Instrument the executed paths, including
+matching, node visits, constraint checks, probes, fallbacks and rebuilds.
+Distinguish diagnostic reruns from actual backward work.
+
+Measure errors against independent references, cold and cached costs, retained
+bytes and peak memory. Vary parameter count and history depth independently.
+Include shared graph nodes, repeated scalar inputs and a supported fillet.
+Declare numeric and cost budgets before changing kernel behavior.
+
+#### A1. Preserve through-cut history at construction
+
+Prototype the record in `solidgrad-booleans`. Track operand and build identities,
+creation, splitting, merging, trimming, reversal and deletion through sewing,
+repair and final remapping on the actual path. Preserve stock and tool supports,
+the active branch, constraints, tolerances and point correspondence of the rim.
+Check coincident supports with distinct motions. Report ambiguity explicitly.
+Verify the final entities before deciding what other operations need to share.
+
+#### A2. Extract the shared B-rep types
+
+Move `BRepSolid` and demonstrated common construction records to
+`solidgrad-brep` over math, geometry and topology. Re-export the original type
+from primitives. Keep feature details with producers and carry optional history
+alongside each build result. Distinguish build identity from persistent names,
+representation fidelity and derivative validity. Replace all readers before
+retiring feature fields in `Topology`. Verify value-only builds, tessellation,
+selection and export when history is discarded. Preserve serialized programs.
+
+#### A3. Compose local derivative rules
+
+Migrate a primitive, transform and Boolean with a moving intersection. Carry
+the defining equations and validity checks into JVPs and VJPs. Use analytical
+rules and local AD where appropriate and the shared implicit solver for solved
+geometry. Check correspondence, rank, conditioning and admissible motions
+even under cancellation. Keep explicit refusals and use the existing checked
+parameter loop as a reference during migration.
+
+#### A4. Share reverse accumulation across outputs
+
+Keep evaluation records separate from the authored graph. Start with modules
+in `solidgrad-core` for evaluation, operation adapters, graph traversal, validity
+and observations. Reuse `solidgrad-diff` for numerical rules. Sum contributions
+from all consumers before each node's pullback, including scalar expressions.
+Verify one reverse visit per reached node on a branching graph with a combined
+mesh and moment loss. Keep PyTorch as a client.
+
+Give continuous properties their own B-rep evaluation path and frozen meshes
+their own correspondence checks. Retain the trimmed-plate mesh closure guard
+until a replacement is independently validated. Defer another crate such as
+`solidgrad-integrals` until a second consumer demonstrates a stable shared API.
+
+#### A5. Demonstrate reuse and test events
+
+Repeat the contract on a supported fillet with different constraints. Approach
+contact from both sides, exercise rank loss, change mesh layout and replay an
+invalidated capture. Verify per-output validity and the optimizer's response.
+Distinguish construction failure from derivative failure. Keep known side-wall
+refusals as regressions. Repeat A0 measurements and apply every check below.
+
+#### A6. Resume coverage after verification
+
+Review the evidence against the [acceptance checks](#when-to-resume-feature-expansion)
+before returning to the [feature backlog](#feature-backlog). An open or failed
+check keeps the architecture milestone active.
 
 ### When to resume feature expansion
 
@@ -276,9 +338,13 @@ showing all of the following.
 - Both example families use the shared contract. The supported examples
   exercise native derivatives without numerical probes or full rebuilds
   during backward. Tests identify the paths taken and expose any fallback.
+  The migrated paths use construction records without reconstructing lineage
+  by surface matching.
 - JVPs and VJPs satisfy the adjoint identity on shared parameters. Independent
   references and fresh rebuilds confirm the derivatives on regular branches.
   Equivalent construction orders agree for invariant quantities.
+  Shared and independent motions pass their respective consistency checks,
+  including the rejection of invalid directions under cancellation.
 - Continuous values and rates remain stable across mesh resolutions. Mesh
   replay passes its own checks. Event tests detect stale correspondence
   and prevent unsupported gradients from reaching the optimizer.

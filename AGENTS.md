@@ -76,10 +76,26 @@ changes and record which binary the tests loaded.
   NVlabs/USDCraft PR branches untouched. Follow the evidence policy below for empirical claims. Commit and push
   verified rounds on the authorized branch, scoped to the task.
 
+## Kernel development loop
+
+- Resume the first open phase in the [checkpoint](docs/architecture/kernel-continuation.md).
+  Follow the [A0–A6 roadmap](KERNEL_GOAL.md#architecture-milestone). Keep
+  feature expansion paused until the [acceptance checks](KERNEL_GOAL.md#when-to-resume-feature-expansion)
+  pass. Fix regressions and migration blockers as they arise.
+- Measure the through-cut first. Prove its history survives construction before
+  extracting shared types into `solidgrad-brep`. Keep feature details local
+  and preserve value-only callers, the Rust and Python APIs and export.
+- Apply the [hybrid derivative rules](KERNEL_GOAL.md#extend-the-existing-hybrid-approach).
+  Check admissible motions independently of the loss. Test shared inputs,
+  cancellation and separate mesh and continuous validity. Verify actual
+  execution paths and compare both feature families against the A0 budgets.
+- Record the active phase, evidence and next action in the checkpoint. Follow
+  the [engineering cycle](KERNEL_GOAL.md#8-repeat-the-engineering-cycle) to
+  verify and push each kernel checkpoint to `codex/kernel-development` and
+  `main`. Check both remote tips before continuing.
+
 ## Repository and evidence policy
 
-- Follow the [architecture milestone](KERNEL_GOAL.md#architecture-milestone)
-  and [current checkpoint](docs/architecture/kernel-continuation.md) for kernel work.
 - Minimize each defect to a permanent regression under the owning crate or
   Python test area. Reuse a benchmark or validation driver before adding one.
 - Write intermediate logs, JSON, models and sweeps to ignored `target/review/`

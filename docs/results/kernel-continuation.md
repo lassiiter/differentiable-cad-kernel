@@ -3,39 +3,38 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.117 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.118 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 117](shallow-openings.md) uses `0f64365a3` for
-shallow openings and `458b4ac5c` for verification. See the
-[manifest](shallow-openings/manifest.json) and
-[commands](shallow-openings.md#reproduction). Run
-`PYTHONPATH=tests python scripts/validate_shallow_openings.py docs/results/shallow-openings`.
-The 84 extended overlaps, 188 supported Jacobians and 80
-near-tangent cuts pass. All 654 earlier base cases, 488
-smooth comparisons, 288 whole meshes and 840 one-sided
-builds still pass. Rust passed 1,219 with four ignored.
-Python passed 809 with 18 skipped. Joined passed 24.
-The separate OCCT void and revolution checks passed.
+[Round 118](thin-stock.md) uses `824a0a245` for the geometry and STEP
+writer and `7396aa27a` for verification. See the
+[manifest](thin-stock/manifest.json) and
+[commands](thin-stock.md#reproduction). Run
+`PYTHONPATH=tests python scripts/validate_thin_stock.py docs/results/thin-stock`.
+All 80 inward edits and 80 transverse cuts pass the double-precision
+geometry and STEP checks. The 80 placed Jacobians, 640 mesh columns,
+188 previous supported Jacobians, 654 previous base cases, 488
+smooth comparisons, 288 whole meshes and 840 one-sided builds pass.
+Rust passed 1,220 with four ignored. Python passed 817 with 18 skipped.
+Joined passed 24. The separate OCCT void and revolution checks passed.
 
 ## Next milestone
 
-1. Recover [thin stock near a cut](../kernel-targets.md#thin-stock-between-a-circular-cut-and-the-exterior).
-   Replay the [80 inward edits](shallow-openings/after/inside.json.gz)
-   and [separate STEP results](shallow-openings/after/clear_step.json.gz).
-   Both native revisions agree. Start with rows 0 and 8,
-   including the difference between refused and valid STEP on
-   open meshes. Inspect the stock plane and the inner cap wire
-   before and after welding. Compare the directly edited center
-   with the reconstructed parameter values at rows 19 and 27.
-   Preserve the six tangent refusals and the recovered transverse
-   openings. Use [the previous probes](shallow-openings/near.py.gz)
-   to test incompatible reuse. Keep the exact sketch junctions
-   as a separate correspondence problem.
+1. Address [float32 precision loss](../kernel-targets.md#precision-loss-on-thin-walls).
+   Replay the [Python cases](thin-stock/precision.py.gz) and
+   [Rust probe](thin-stock/trace.rs.gz) from the same inputs.
+   For 44/142 enclosed cuts the stock and inner wire share an x
+   coordinate after rounding. Both APIs return degenerate triangles
+   even though all edges pair. Inspect dtype conversion and the
+   error channels for fresh and frozen meshes. Preserve the 98
+   valid outputs. Keep usability separate from safe refusal.
+   For the 30 opposite junction placements, compare the existing
+   radial guard with signed arc distance to the two crossings.
+   Keep the 28 fresh layout changes separate from frozen motion.
    The [mesh
    slope](wall-crossings.md#chord-error) target stays open.
    Five of ten intersection STEP volumes miss. Slot motion

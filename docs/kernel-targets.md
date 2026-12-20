@@ -1,4 +1,4 @@
-# Kernel development targets v1.117
+# Kernel development targets v1.118
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -3726,6 +3726,40 @@ within 10⁻⁶ over a step sweep. Report layout changes and all
 misses. Keep the 80 transverse cuts, 188 Jacobians, 654 chord
 cases and the exact contact safeguards. Measure runtime and
 memory. Keep the held-out seed sealed.
+
+[Round 118](results/thin-stock.md) closes all 80 double-precision
+meshes, recovers 15 STEP pairs and 31 placed moment Jacobians and
+passes all 640 whole-mesh columns. Across 142 enclosed cuts, 28
+of 3,408 signed edits change layout near sketch junctions. All
+1,704 frozen pairs pass. The 30 mirrored junction openings still
+refuse fresh construction.
+
+#### Precision loss on thin walls
+
+Start with the [142 enclosed cuts](results/thin-stock.md#precision-limits).
+Keep all 98 usable float32 meshes. For the 44 collapsed gaps, require
+a faithful representation or explicit diagnostic before exposing
+unusable geometry. Report usable, refused and silently invalid
+outputs separately. A refusal counts against coverage. Preserve
+the requested coordinates and model units. Do not widen the gap
+or discard a triangle to hide the collapse. Test both the Python
+differentiable API and Rust display path, including mixed input
+and mesh dtypes, frozen replay and any available export paths.
+Require positive clearance, positive triangle areas, paired
+directed edges and consistent orientation on returned meshes.
+Check positions against correctly rounded double precision,
+and verify derivatives on regular inputs. Preserve the high
+precision path, both STEP exports and the 80 transverse cases.
+
+Vary translation and wall distance independently, including
+negative coordinates, offsets close to a power of two, both
+windings and reordered axes. Record false alarms, latency and
+peak memory on unaffected geometry. Probe neighboring ordinary
+parts as controls. For the [30 mirrored openings](results/thin-stock.md#neighboring-cases),
+separately recover valid double-precision solids wherever two
+transverse crossings are well separated from the sketch junction.
+Check signed separation along the arc and preserve true contact
+refusals. Keep the development and held-out sets separate.
 
 ### Polygon extrusion and cap closure
 

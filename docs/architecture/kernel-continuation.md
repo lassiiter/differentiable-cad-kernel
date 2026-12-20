@@ -42,8 +42,8 @@ apply throughout. Update this table in place with verified evidence.
 | Phase | Status | Evidence needed to advance |
 | --- | --- | --- |
 | A0 | Verified | [Trace and controls](../benchmarks/architecture.md), [migration budgets](../benchmarks/architecture.md#migration-budgets) |
-| A1 | Active | Face ancestry and [rim records](../benchmarks/through-cut-rims.md) verified on supported cuts. Directional seam fallback resolved. Shared input links and events remain open. |
-| A2 | Pending | Shared B-rep types, compatible callers and export |
+| A1 | Verified for independent through-cuts | [Rim records](../benchmarks/through-cut-rims.md), [shared inputs and final remapping](../benchmarks/shared-tool-history.md). Motion validity belongs to A3. |
+| A2 | Active | Shared B-rep types, compatible callers and export |
 | A3 | Pending | Primitive, transform and cut JVP/VJP rules, including invalid motions under cancellation |
 | A4 | Pending | Shared reverse pass on a branching graph, independent mesh and continuous validity |
 | A5 | Pending | Fillet reuse, edits and events, regressions and comparison with A0 |
@@ -101,15 +101,41 @@ remain open. The gradient path does not yet consume the optional record.
   counts. Live and peak requested bytes increased by at most 160 bytes,
   within budget. All samples released their measured allocations.
 
-**Next action for A1.** Exercise the [shared-tool graph](../../benchmarks/gradients/architecture.py)
-through both actual differences. Link a second operation's stock faces
-to the first operation's outputs and track both translated instances
-back to the same tool. Require explicit build and operand identity.
-Check repeated parameter edits, swapped instances, stale captures and
-coincident supports with different motions. Preserve the seam and grid
-witnesses across both operations. Close the A1 record and remapping
-checks before extracting shared types in A2. Keep the tool-end sweep
-and near-seam sampling difference as regression cases for that work.
+**A1 graph composition verified.** Revision `7c5adf75` adds an optional
+[recorded build](../../crates/solidgrad-core/src/program/history.rs).
+All seven stock inputs to the second cut resolve to the first result.
+The [native tests](../../crates/solidgrad-core/tests/shared_tool_history.rs)
+cover both orders, stale references, coincident placements with opposite
+rates, earlier seams, a third cut and failures. In the [seeded comparison](../benchmarks/shared-tool-history.md),
+all 80 ordinary and recorded builds agreed. The 64 regular cases preserved
+23,216 points. All 16 sub-tolerance offsets explicitly refused history.
+The six-node build retained 25,728 extra bytes with recording enabled.
+Resolving four rims did no additional builds. General face merges and
+moving a drilled plate between cuts are outside this proof.
+
+- The release Rust suite passed 1,247 with five ignored. The trace
+  control passed separately. Both ignored STEP tests passed across seven
+  round trips. Two diagnostics and the flywheel canary remain unrun.
+- After `maturin develop --release --locked --uv`, Python loaded
+  `python/solidgrad/_solidgrad.abi3.so` with SHA-256
+  `fae626869e492ce6dbfd96203566c650d07872ae428108849eef9d14e37ff799`.
+  Pytest passed 1,143 with 18 CUDA, nvdiffrast or optional joined-bore
+  skips. OCCT passed 30/30 solids and 42/42 derivative rows.
+- All three architecture comparisons passed. The ten A0 workloads and
+  prism control produced the same work, derivative and heap results
+  as the prior seam checkpoint with history disabled.
+
+**Next action for A2.** Create `solidgrad-brep` below primitives.
+Move [BRepSolid](../../crates/solidgrad-primitives/src/lib.rs) first and
+re-export the identical type. Check the workspace, both import paths,
+serialized graph fixture, selection, tessellation and STEP after dropping
+optional history. Then extract the build identity and common entity
+references used by Boolean construction and graph evaluation. Keep
+Boolean-specific branches, split rules, wall maps and rim witnesses with
+their producer. Keep persistent names, representation fidelity and
+derivative validity separate. Inventory readers before retiring any
+topology field. Preserve the tool-end and near-seam controls.
+Feature expansion remains gated through A5.
 
 ## Feature backlog
 

@@ -53,13 +53,37 @@ using a shared point. The current recorder only establishes correspondence
 for this build. It cannot certify a frozen plan across a change in point
 count.
 
+## Bind the records to the evaluated graph
+
+[Program::build_with_history](../../crates/solidgrad-core/src/program.rs)
+uses the ordinary graph walk. Each reached difference records its history
+inside the same reported operation that propagates naming and degradation.
+The [build](../../crates/solidgrad-core/src/program/history.rs) owns the
+solids and the operation records and borrows the authored program.
+A query must first prove that a source belongs to this operation. Only
+then can the DAG operand establish which solid owns its key. Rotation and
+translation preserve topology by cloning it. Report both the immediate
+placement and the underlying producer. A preceding difference supplies
+a scoped output reference. Never substitute another node with the same
+center, surface or persistent name.
+
+The second cut can replace both caps and rebuild their loops. The
+[existing bore walls](../../crates/solidgrad-booleans/src/history/wall.rs)
+survive intact. Track their half-edges through the stock copy map. Verify
+positions, ownership, traversal on both sides, reciprocal mates and
+the two seam edges after repair. Follow the new twins back to each
+cap, carrying the original station order and construction witnesses.
+Keep old and new references separate even if the arena reuses a slot.
+
 ## Limits and verification
 
 This prototype represents a retained or discarded fragment with one input
 face. General merges, generated surfaces, persistent naming and derivative
-validity require additional information. Keep the record local to Booleans
-until the shared-tool composition tests pass.
-The graph and gradient paths still use their existing implementations.
+validity require additional information. The [composition tests](../../crates/solidgrad-core/tests/shared_tool_history.rs)
+exercise independent bores on a plate. A rigid placement of the stock
+between cuts requires a rule for transforming earlier circles and points.
+Rim composition refuses that case. The gradient paths still use the
+existing implementation. See the [measurements](../benchmarks/shared-tool-history.md).
 
 Run the [history regressions](../../crates/solidgrad-booleans/tests/through_cut_history.rs)
 with `cargo test --release --locked -p solidgrad-booleans --test through_cut_history`.

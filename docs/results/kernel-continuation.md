@@ -3,40 +3,42 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.123 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.124 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 123](step-transfer.md) uses `898147116` for STEP
-and `df258ac01` for verification. See the
-[manifest](step-transfer/manifest.json) and
-[commands](step-transfer.md#reproduction). Run
-`PYTHONPATH=tests python scripts/validate_step_transfer.py docs/results/step-transfer`.
-Equivalent plane axes and face senses preserve six circles on
-96/96 original reimports and 232/232 single-junction parts.
-Keep the 36 shifted vertices and 18 competing junction failures
-open. Rust passed 1,223 with four ignored. Python passed 859
-with 18 skipped. Joined passed 25. GPU remains unverified.
+[Round 124](mesh-slopes.md) uses `68f291d4a` for paired chords
+and `ad736495e` for verification. See the
+[manifest](mesh-slopes/manifest.json) and
+[commands](mesh-slopes.md#reproduction). Run
+`PYTHONPATH=tests python scripts/validate_mesh_slopes.py docs/results/mesh-slopes`.
+Both signed volume slopes pass on 90/90 original requests and
+146/184 extended cases. Median vertices rose from 417 to 561.
+Two new randomized edits request recapture. Rust passed 1,224
+with four ignored. Python passed 871 with 18 skipped, plus two
+recapture tests added during the run. Joined passed 25. GPU
+and held-out comparisons remain unverified.
 
 ## Next milestone
 
-1. [Mesh volume gradients](../kernel-targets.md#mesh-gradients-at-shallow-openings)
-   can point a fit in the wrong direction. Reproduce the
-   [90 probes](step-transfer/after/resolution.json.gz) with
-   [this driver](step-transfer/resolution.py.gz). All meshes
-   close. Radius passes 58/90, translation 18/90 and 40
-   translation signs are wrong. Start with −10⁻⁵ mm at 48
-   segments. Use the [chord derivative](wall-crossings.md#chord-error)
-   to isolate sampling bias in `arc_opening.rs`. Test keeping
-   interior angles fixed relative to the cutter and refining
-   near moving ends. Check native replay, normal and position
-   velocities and signed volume against fresh and frozen
-   differences and independent solid integrals. Preserve the
-   continuous objective and avoid changing the derivative
-   without changing the corresponding mesh. Measure cost.
+1. [Short cylinder strips](../kernel-targets.md#volume-gradients-on-narrow-cylinder-strips)
+   still give 26 wrong signs on 38 translation misses. Start
+   with [these inputs](mesh-slopes/after/neighbors.json.gz)
+   and [driver](mesh-slopes/neighbors.py.gz). Select rows with
+   `span` at most π/16. Keep both chord and arc crossings.
+   Inspect `tessellate_small_arc_fan` and the single-interval
+   rails in `arc_opening.rs`. Check cap angles and the pyramid
+   above the chord rectangle before and after subdivision.
+   Preserve the short surviving junctions and the analytic
+   surface derivatives. Check velocities, normals and signed
+   volume with three fresh and frozen difference steps. Keep
+   the sampling boundary regression, the 654 captures and
+   the 188 continuous Jacobians. Track cost at equal density.
+   STEP transfer still has [36 shifted vertices and 18 competing
+   junction failures](step-transfer.md).
    Five of ten intersection STEP volumes miss. Slot motion
    stays at 85/160 with 13 angular volume failures in 80
    edited meshes. Keep seed 973417 unopened until the full

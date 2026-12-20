@@ -1,4 +1,4 @@
-# Kernel development targets v1.123
+# Kernel development targets v1.124
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -3894,6 +3894,29 @@ small gaps, tangencies, neighboring placements, both directions
 of sketch traversal, prior continuous moment and STEP results.
 Report actual station counts, vertex cost, runtime and memory.
 Keep seed 973417 sealed.
+
+[Round 124](results/mesh-slopes.md) meets both slope gates
+on 90/90 inputs with no wrong signs. All 540 derivative
+checks per mode agree with measured mesh motion at 10⁻⁴.
+Median vertex count rose from 417 to 561. Preserve these
+results and track the two new requests for recapture on the
+256 randomized edits.
+
+#### Volume gradients on narrow cylinder strips
+
+Keep all [184 extended cases](results/mesh-slopes.md#generalization-and-remaining-errors).
+Among the 38 cases with a one-interval crossing strip, 0/38
+translation and 12/38 radius slopes meet 1%. There are 26
+incorrect translation signs. Require both slopes within 1%
+on all 184, no incorrect signs, closed oriented meshes and
+valid fresh edits. Account for the projected fan center when
+checking chord volume. Include single-interval and subdivided
+fans, the π/16 transition, short sketch junctions, rotations,
+nearby overlaps, both windings and chord crossings. Explicitly
+test for stale sampling after crossing a bin boundary. Preserve
+the 90 original results, 288 whole-mesh checks and historical
+STEP and moment controls. Track additional recaptures and
+cost separately. Keep the held-out evaluation sealed.
 
 ### Polygon extrusion and cap closure
 

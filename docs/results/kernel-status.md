@@ -29,8 +29,9 @@ stock. [Stock edge velocities](cap-motion.md) now follow the
 cut as it moves. [Narrow positive gaps](wall-clearance.md)
 pass in the half-disk sweep. [Shallow side cuts](wall-crossings.md)
 now close in both windings on six original cases. Their
-intersection points move correctly, but mesh volume can
-still give the wrong sign for the translation gradient.
+intersection points move correctly. [Paired chords](mesh-slopes.md)
+now preserve volume gradient signs on all 90 original mesh
+probes. Short strips can still give the wrong sign.
 [Continuous volume and first moments](trimmed-moments.md)
 now recover the solid derivatives for the closed cuts.
 [Cap splitting](stock-trim.md) closes the remaining seven
@@ -63,8 +64,9 @@ now preserve both endpoints in all 30 mirrored cuts. [Short retained arcs](retai
 now build too. [STEP transfer](step-transfer.md) preserves six circular
 edges in all 232 single-junction cases. Shared vertices still
 shift beyond tolerance in 36 cases. Opposing short arcs can
-still lose their curve type. Of 90 shallow openings, 40 give
-the wrong translation gradient sign for mesh volume.
+still lose their curve type. On 38 additional cuts with
+short crossing arcs, 26 mesh volume gradients still have the
+wrong translation sign.
 
 ## Results by study
 
@@ -73,6 +75,7 @@ its own revision. Later changes can resolve earlier failures.
 
 ### Plate features and finishes
 
+- [Mesh volume gradients](mesh-slopes.md) meet the 1% target for radius and translation on all 90 original requests. All 146 longer-arc cases in a second study pass. All 38 short-arc cases miss translation.
 - [STEP transfer](step-transfer.md) recovers six circles on all 96 original reimports. All 90 mesh probes close, but only 18 meet the translation slope target.
 - [Retained junctions](retained-junctions.md) restore 48 cuts and pass all 288 resolved position and normal derivative checks per mode. All 96 STEP reimports are valid but each loses one circular edge type.
 - [Shallow junctions](junction-crossings.md) recover 62 failed cuts and pass all 124 STEP imports. A boundary sweep recovers another 24 cuts and isolates 24 short retained arcs that still fail.

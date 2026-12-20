@@ -775,6 +775,82 @@ fn separated_from_rim(
     })
 }
 
+// Use only the existing supports. A candidate added by the geometric
+// search must never help certify the exclusion of a later candidate.
+fn corner_planes<'a>(
+    brep: &'a BRepSolid,
+    ctx: &IncidenceContext,
+    vid: VertexId,
+) -> Option<[&'a vcad_kernel_geom::Plane; 3]> {
+    let adjacent = ctx.adjacent.get(&vid).filter(|s| s.len() == 3)?;
+    let mut planes = adjacent.iter().filter_map(|&i| {
+        brep.geometry.surfaces[i]
+            .as_any()
+            .downcast_ref::<vcad_kernel_geom::Plane>()
+    });
+    Some([planes.next()?, planes.next()?, planes.next()?])
+}
+
+/// Three independent planes can already pin a corner. A nearby cylinder
+/// then adds a spurious velocity constraint if its radius differs from
+/// the corner's distance to the axis by less than the incidence tolerance.
+/// Keep the wider search on incomplete, inaccurate or ambiguous supports.
+fn separated_from_corner(
+    planes: [&vcad_kernel_geom::Plane; 3],
+    cylinder: &vcad_kernel_geom::CylinderSurface,
+    x: &Point3,
+) -> bool {
+    let scale = planes
+        .iter()
+        .map(|p| p.origin)
+        .chain([*x, cylinder.center])
+        .map(|p| p.x.abs().max(p.y.abs()).max(p.z.abs()))
+        .fold(cylinder.radius, f64::max);
+    let margin = (128.0 * f64::EPSILON * scale).max(1e-9);
+    let [a, b, c] = planes.map(|p| *p.normal_dir.as_ref());
+    let det = a.dot(b.cross(c)).abs();
+    if det <= 1e-6
+        || !planes
+            .iter()
+            .all(|p| (*x - p.origin).dot(*p.normal_dir.as_ref()).abs() <= margin)
+    {
+        return false;
+    }
+
+    // Each column of the inverse normal matrix is a cross product of
+    // unit normals divided by det. Allow two margins per plane for the
+    // measured residual and roundoff. Distance to the axis is 1-Lipschitz.
+    let radius = (*x - cylinder.center).cross(*cylinder.axis.as_ref()).norm();
+    (radius - cylinder.radius).abs() > margin + 6.0 * margin / det
+}
+
+#[test]
+fn close_cylinder_requires_a_resolved_planar_corner() {
+    use vcad_kernel_geom::{CylinderSurface, Plane};
+    let x = Point3::new(1., 0., 0.);
+    let planes = [Vec3::x(), Vec3::y(), Vec3::z()].map(|n| Plane::from_normal(x, n));
+    let [a, b, c] = &planes;
+    let close = CylinderSurface::new(1.00005);
+    assert!(separated_from_corner([a, b, c], &close, &x));
+    assert!(separated_from_corner(
+        [a, b, c],
+        &CylinderSurface::new(0.99995),
+        &x
+    ));
+    for r in [1., 1. + 1e-10] {
+        assert!(!separated_from_corner(
+            [a, b, c],
+            &CylinderSurface::new(r),
+            &x
+        ));
+    }
+    let nearly_parallel = Plane::from_normal(x, Vec3::x() + Vec3::z() * 1e-5);
+    assert!(!separated_from_corner([a, b, &nearly_parallel], &close, &x));
+    assert!(!separated_from_corner([a, b, b], &close, &x));
+    let displaced = x + Vec3::z() * 1e-6;
+    assert!(!separated_from_corner([a, b, c], &close, &displaced));
+}
+
 /// The constraint set of a topology vertex = topological adjacency ∪
 /// trimmed-face geometric incidence. The union matters: after a boolean, a rim
 /// vertex may carry half-edges of only one of its two defining faces (the other
@@ -855,6 +931,16 @@ pub(crate) fn vertex_incident_surfaces(
                         .adjacent
                         .get(&vid)
                         .is_some_and(|adjacent| separated_from_rim(brep, adjacent, wall, x, tol))
+                    {
+                        continue;
+                    }
+                }
+                if let Some(cylinder) = surface
+                    .as_any()
+                    .downcast_ref::<vcad_kernel_geom::CylinderSurface>()
+                {
+                    if corner_planes(brep, ctx, vid)
+                        .is_some_and(|planes| separated_from_corner(planes, cylinder, x))
                     {
                         continue;
                     }

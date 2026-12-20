@@ -99,3 +99,46 @@ def test_chord_replay_requires_same_short_edge(reverse):
     edit[0] += .00015
     with pytest.raises(dc.DiffError, match="correspondence"):
         h.evaluate_frozen_f64_bytes(edit.tolist())
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("scale,shift", [(.75, .5936987215491305), (1.1, -.4834328897860892)])
+def test_three_planes_exclude_nearby_circle(scale, shift, reverse):
+    from test_rim_clearance import vectors
+
+    angle = math.radians(16.)
+    advance = .0003*math.sin(angle)*math.cos(angle)
+    gap = -(1.7*scale*(1.-math.cos(angle))+advance)
+    p = cut(gap, reverse, scale=scale, shift=shift, angle=-16.)
+    t = p.initial_theta(dtype=torch.float64)
+    v, _, _, _, _, meta = p.forward_with_normals(
+        t, circle_segments=48, mesh_dtype=t.dtype, retain_handle=True)
+    r, x = t.detach().tolist()
+    d = 12.*scale-x
+    dy = math.sqrt(r*r-d*d)
+    # The chord meets the stock strictly inside the circle. The
+    # cylindrical wall still defines the opposite end of the opening.
+    assert 8e-5 < r-d/math.cos(angle) < 9e-5
+    for z in (0., 10.*scale):
+        for offset, rates in ((-d*math.tan(angle), [0., math.tan(angle)]),
+                              (dy, [r/dy, d/dy])):
+            point = t.new_tensor([12.*scale, 5.*scale+shift+offset, z])
+            dist, idx = (v.detach()-point).norm(dim=1).min(0)
+            assert dist < 1e-8
+            grad, = torch.autograd.grad(v[idx, 1], t, retain_graph=True)
+            torch.testing.assert_close(grad, t.new_tensor(rates), rtol=0., atol=1e-7)
+            for j, rate in enumerate(rates):
+                speed = vectors(meta.handle.forward_velocities_bytes(j))[idx]
+                torch.testing.assert_close(speed, t.new_tensor([0., rate, 0.]), rtol=0., atol=1e-7)
+
+
+def test_inconsistent_wall_corner_stays_unsupported():
+    import dcad as dc
+
+    # One cap was snapped off its supporting chord. The nominal
+    # three-plane incidence cannot be used to discard constraints.
+    p = cut(-(1.7*(1.-math.cos(math.radians(21.)))+1e-5), False, shift=.13)
+    t = p.initial_theta(dtype=torch.float64)
+    h = p.capture(t, circle_segments=48)
+    with pytest.raises(dc.DiffError, match="implicit vertex system inconsistent"):
+        h.forward_velocities_bytes(0)

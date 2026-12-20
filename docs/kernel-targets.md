@@ -1,4 +1,4 @@
-# Kernel development targets v1.89
+# Kernel development targets v1.90
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -158,6 +158,7 @@ Version 1.86 records exterior edges on sharp plates and adds tangent-chain propa
 Version 1.87 records closed cap finishes and adds a local sampling stability gate.
 Version 1.88 records the fixed entrance grid and adds inclined tip correspondence.
 Version 1.89 records local cap anchoring and opens a stock rotation invariance study.
+Version 1.90 records the rotating blank and defines a mixed plate finishing protocol.
 
 ## What counts as success
 
@@ -2227,6 +2228,14 @@ alternating lower and upper. Draw the rotation uniformly in
 [−30,30] degrees from a separate Random(903117) stream.
 Use both policies and the same geometry and STEP gates.
 
+[Round 90](results/stock-rotation.md) passes 1,056 fixed-dimension
+builds, 768 STEP imports and 96 simultaneous lateral and rotation
+pairs. All 48 reserved rotation pairs and 96 STEP imports pass.
+Both seeds are now regression data. The projected cutter controls
+the stock seam and cap grid.
+The fixed grid trades more samples for predictable motion. This
+does not cover arbitrary trimmed stock.
+
 ### Two separated transverse drills
 
 Use the [round 72 baseline](results/shallow-motion.md#two-separated-drills)
@@ -2927,6 +2936,45 @@ checks and 28 corner-limit decisions. The retained angular
 stations also pass eight extra yaw programs on sharp and rounded
 plates. Seed 872431 is now regression data. Mixed finishing,
 arbitrary edge networks and gradients at collapse remain open.
+
+### Combining an outside finish and a bore rim
+
+The [16-case screen](results/stock-rotation.md#combining-plate-finishes)
+finds twelve construction refusals and four missing continuous
+mass evaluations. Treat independence of disjoint operations as a
+modeling requirement. Keep feature history and selectors intact.
+Do not approximate an unknown curved edge by its chord to certify
+the nearest edge. Preserve the drill, the unaffected cap, both
+treatments and their separate editable sizes. A rounded stock
+needs tangent propagation around the outside. Sharp stock gets
+one straight edge. Require the same geometry and derivatives
+after reversing operation order.
+
+Reproduce `scripts/probe_plate_finishes.py` on 20 × 15 × 10 mm
+stock, optional 1.5 mm vertical rounds, a 2 mm bore at (8,7),
+an outer setback of 0.5 and a rim setback of 0.375 mm. Use
+both fillet and chamfer independently. Repeat on the bottom cap.
+Cross both orders for 32 histories. Use the [exterior gates](#exterior-edges-after-drilling)
+including ±2% edits of bore radius and each finish size, analytical
+seeding, orientation, provenance, direct and retained STEP, mesh
+slopes and fresh and frozen directional checks. Compare continuous
+mass and its rates with the sum of the two independent losses,
+the first moments with OCCT and the two orderings with each other.
+Include yaw and mixed derivatives. At the closest straight wall
+check remaining web of 0.1, 0.001, 10⁻⁵, 0 and −0.01 mm. Reject
+interference and ties explicitly. Keep the original single-finish,
+paired rim, exterior chain and selector regressions.
+
+Reserve 16 additional histories. In `scripts/probe_plate_finishes.py`
+case order use Python 3.12 Random(913007). Draw bore x in [6,14],
+y in [5,10], radius in [1.25,2], vertical radius in [1.3,2.2]
+(draw even on sharp stock), outer size in [0.2,0.9], rim size
+in [0.2,0.95], yaw in [10,55] degrees and X shift in [−8,8] mm,
+uniformly in that order. Alternate top and bottom by index starting
+at the top. Use the front midpoint and positive-X rim point in the
+local frame. Keep the picks fixed across edits. Only evaluate after
+the development screen passes. Report costs and failures by order.
+
 
 ### Polygon extrusion and cap closure
 

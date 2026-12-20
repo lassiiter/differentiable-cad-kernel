@@ -3,43 +3,45 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.89 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.90 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 89](inclined-tips.md), protocol `cb7706ac`, initial
-partition `80336d44`, rotation study `14e8b3ae`, signature
-repair `b620e08b`, checker `b06bf0bb`. The blind cut now
-uses initial cylinder dimensions for small lateral edits.
-The canonical stock junctions also participate in the signature
-after two missed replays with unchanged loop counts. All
-192 margin decisions, 384 tip pairs, 304 earlier pairs and 64
-reserved comparisons pass. The new seed 893009 is regression
-data. Rust passed 1196 with four ignored. Python passed 583
-in the idle rerun after a mug timing miss, with 13 optional
-joined checks and five GPU checks skipped.
-See [commands](inclined-tips.md#reproduction) and
-[manifest](inclined-tips/manifest.json).
+[Round 90](stock-rotation.md), protocol `b55fe907`, driver
+`a4d5c0d4`, projected meridian `f7f865b1`, material rings
+`085ff22a`, verifier `e0a814e1` and rigid motion tests
+`61b7739a`. A fixed blind cut now follows the projected tool
+axis. All 1,056 rotation builds and 768 STEP checks pass.
+The baseline had 193 refused builds and 26 wrong meshes
+with failed backward passes. All 96 simultaneous rotation
+and lateral edit pairs pass. All 48 reserved rotation pairs and
+96 further STEP imports pass. Seeds 903113 and 903117
+are now regression data. Rust passed 1196 with four ignored.
+Python passed 592 with 13 optional joined and five GPU
+checks skipped.
+See [commands](stock-rotation.md#reproduction) and
+[manifest](stock-rotation/manifest.json).
 
 ## Next milestone
 
-1. [Circular stock rotation invariance](../kernel-targets.md#circular-stock-rotation-invariance).
-   Reproduce the 35 pair refusals with
-   `python scripts/validate_inclined_tips.py /tmp/seam.json --seam`.
-   Compare `--grid`, which changes layout on all 48 pairs.
-   Keep the two effects separate. Inspect the stock rim from
-   `canonical_arc_points`, the seam and grid spacing passed
-   to `split_wall` and cap vertices retained after sewing.
-   Separate stock spin alone from a simultaneous offset edit.
-   Keep the failed moving-grid experiments and the passing
-   lateral and tip screens. Reserve seeds 903113 and 903117.
-2. For plates, combining exterior and rim treatments, deeper
-   histories and general trimmed integration remain open.
-   Check noisy recovery separately. Keep the extra yaw probes
-   when changing how Boolean provenance survives later features.
+1. [Mixed plate finishes](../kernel-targets.md#combining-an-outside-finish-and-a-bore-rim).
+   Reproduce with `python scripts/probe_plate_finishes.py /tmp/plate.json`.
+   All 16 OCCT references pass. dcad refuses 12 nearest-edge
+   queries. The four sharp outside-first cases pass STEP and
+   mesh rate checks but refuse `plate_moments`. Inspect
+   `vcad-kernel-fillet/src/near.rs`, `bore.rs`, `drilled_edge.rs`
+   and `drilled_chain.rs`. The certified rim distance in `nearest`
+   currently requires a skipped wall. Trace metadata through the
+   second finish, including `dcad-core/src/seed/plate.rs`. Test
+   both operation orders. Keep the new 913007 cases reserved.
+2. The blind rotation result is limited to a single complete
+   cylinder with ample cap clearance. Preserve the previous
+   invalid inputs, partition boundaries, angular variation and
+   early failed trial. More general trims, cost of dense grids,
+   deeper histories and noisy recovery remain open.
 3. Keep the optional joined measurements and mesh slopes
    separate. The initial and reserved cohorts are regression
    data. Coarse slope bias, ordinary near-contact misses and
@@ -64,6 +66,20 @@ See [commands](inclined-tips.md#reproduction) and
    checks.
 
 ## Earlier results
+
+- [Round 89](inclined-tips.md), protocol `cb7706ac`, initial
+  partition `80336d44`, rotation study `14e8b3ae`, signature
+  repair `b620e08b`, checker `b06bf0bb`. The blind cut now
+  uses initial cylinder dimensions for small lateral edits.
+  The canonical stock junctions also participate in the signature
+  after two missed replays with unchanged loop counts. All
+  192 margin decisions, 384 tip pairs, 304 earlier pairs and 64
+  reserved comparisons pass. The new seed 893009 is regression
+  data. Rust passed 1196 with four ignored. Python passed 583
+  in the idle rerun after a mug timing miss, with 13 optional
+  joined checks and five GPU checks skipped.
+  See [commands](inclined-tips.md#reproduction) and
+  [manifest](inclined-tips/manifest.json).
 
 - [Round 88](blind-sampling.md), protocol at `0b4b4223`, first
   candidate `6bfa6ad1`, final native `5331177e`, tests and

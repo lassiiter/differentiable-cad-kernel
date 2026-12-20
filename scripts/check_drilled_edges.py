@@ -1,6 +1,6 @@
 """Recompute the sharp-stock, clearance and regression gates from saved records."""
 import argparse
-from itertools import product
+from itertools import chain, product
 import math
 from pathlib import Path
 from statistics import median
@@ -10,6 +10,7 @@ import check_paired_finishes as paired
 from check_separated_motion import read
 from probe_drilled_edges import chain_cases, CHAIN_EDITS, CHAIN_NAMES, cases, closed, EDITS, good, mass_errors, NAMES
 import probe_drilled_edge_web as web
+import probe_drilled_contacts as contacts
 from validate_bore_arrays import analytical, valid
 
 
@@ -92,6 +93,39 @@ def chain_controls(folder):
     print("112 web and 28 collapse decisions, four controls, vertices", counts)
 
 
+def yaw(folder):
+    specs = [s for group in (cases, chain_cases) for s in group()
+             if s["side"] == 0 and s["values"][-3] == .25]
+    worst = []
+    for name in ("yaw0", "yaw"):
+        errors = []
+        for s, r in zip(specs, read(folder, name)["rows"], strict=True):
+            require(r["spec"] == s and valid(r["mesh"]) and analytical(r["seeding"]), s)
+            require(r["ok"] == (name == "yaw"), s)
+            for (direction, step), q in zip(product(("yaw", "mixed"), (1e-5, 5e-6)), r["probes"], strict=True):
+                require(q["name"] == direction and q["step"] == step, s)
+                require([e["sign"] for e in q["ends"]] == [1, -1], s)
+                require(all(e["fresh"] and e["replay"] and e["layout"] and e["signature"]
+                            and e["changed"] == 0 for e in q["ends"]), s)
+                require(len(q["errors"]) == 7 and q["ok"] == (name == "yaw"), s)
+                errors.append(max(q["errors"].values()))
+        worst.append(max(errors))
+    require(worst[0] > .03 and worst[1] < 1e-6, worst)
+    print("yaw before and after", worst)
+
+
+def tangent_checks(folder):
+    worst = {}
+    for label in ("direct", "reference"):
+        errors = []
+        specs = chain(chain_cases(), chain_cases(True))
+        for spec, row in zip(specs, read(folder, "contacts")["rows"], strict=True):
+            require(spec == row["spec"] and row["ok"] and contacts.good(spec, row[label]), spec)
+            errors.extend(e for seam in row[label] for e in seam["errors"])
+        worst[label] = (len(errors), max(errors))
+    print("tangency", worst)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("folder", type=Path)
@@ -102,6 +136,13 @@ if __name__ == "__main__":
         cohort(args.folder, reserve, args.chain)
     if args.chain:
         chain_controls(args.folder)
+        yaw(args.folder)
+        tangent_checks(args.folder)
+        for reserved in (False, True):
+            cohort(args.folder/"final", reserved, True)
+        for name in ("motion", "rmotion"):
+            require(read(args.folder/"reg", name)["rows"] ==
+                    read(args.folder/"final/reg", name)["rows"], name)
     else:
         controls(args.folder)
     if args.regression:

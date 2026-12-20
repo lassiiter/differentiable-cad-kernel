@@ -57,8 +57,9 @@ def bars():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
+    parser.add_argument("--chain", action="store_true")
     args = parser.parse_args()
-    cases = [s for s in outside() if not s["rounded"]]
+    cases = [s for s in outside() if s["rounded"] == args.chain]
     programs = [model(s) for s in cases]
     rng = random.Random(86382)
     data = dict(**header(), rows=[dict(spec=s, first=sample(p), repeats=[])

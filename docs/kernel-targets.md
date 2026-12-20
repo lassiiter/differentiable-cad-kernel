@@ -1,4 +1,4 @@
-# Kernel development targets v1.129
+# Kernel development targets v1.130
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -3404,7 +3404,15 @@ refusals visible. Repair the missed cap splits and recover
 both STEP paths before replacing each refusal with a valid
 result. Require all 30 additional direct STEP files to meet
 10⁻⁶ relative volume error and validate centroids separately.
-Five intersection volumes currently miss.
+[Round 130](results/step-notches/controls/after/ops.json.gz)
+reproduces five intersection volume misses in the original
+winding. Separate reader integration error from boundary error
+by comparing the two windings, analytic moments and independent
+integration on the same imported solid. Require both direct and
+retained exports to pass the existing reader at unchanged
+settings. Keep centroid errors below 10⁻⁵ mm. Extend the checks
+to rotations, translations, changes of scale and small edits.
+Preserve all 654 earlier cuts and the short circular trims.
 
 Use the [chord study](results/wall-crossings.md#chord-error)
 to distinguish the signed triangle volume from the solid
@@ -3867,27 +3875,23 @@ thresholds on both sides. Test explicit surface parameter curves
 if warranted. Preserve both adjacent planar and cylindrical
 surfaces and use the same default independent reader. Recheck
 the 654 earlier cuts and 62 discarded-junction cases. Keep
-development experiments separate from held-out seed 973417.
+development experiments separate from independent evaluations.
+Seed 973417 was opened in [Round 128](results/cap-indexing.md#reserved-slot-programs)
+and is now regression data.
 
 [Round 123](results/step-transfer.md) preserves all six circles
-on all 96 original imports. Retain the 232 single-junction
-cases and the separate 24 competing pairs. Require all 232 to
-pass the same 10⁻⁸ mm check for shared vertices as well as
-curve endpoints. Currently 36 vertices exceed the tolerance
-when counted by part. Require eight circles on all 24 paired
-cases. Only six pass. Keep default reader settings unchanged.
-
-The [Round 129 rerun](results/slot-clearance.md#boundary-and-regression-checks)
-reproduces both STEP gaps. Isolate the first operation to move
-a shared endpoint using one 0.5 × 10⁻⁶ mm overlap with two
-1.01 × 10⁻⁶ mm retained rails. Compare the STEP entities, raw
-transfer and default healing. Try explicit parameter curves
-and consistent trimming on both surfaces. Require the original
-tolerances on every surviving edge and correct physical properties,
-validity, closure, shared vertex positions and curve identity on
-both export paths. Retain all 96 original imports, both windings,
-tilt and scale changes and the previous 654 cuts. A custom reader
-or diagnostic repair flags cannot count as a pass.
+on all 96 original imports. [Round 129](results/slot-clearance.md#boundary-and-regression-checks)
+still found 36 shifted vertices and 18 paired failures.
+[Round 130](results/step-notches.md) brings all 232 single
+openings within 10⁻⁸ mm on curve endpoints and shared vertices.
+Preserve all eight circles on the original 24 pairs and the
+additional 64 placements on both export paths. Keep the analytic
+plane and cylinder classifications, reciprocal edge use, measured
+support residuals below declared uncertainty, vertex and interval
+errors below 10⁻⁸ mm, relative volume error below 10⁻⁶ and
+centroid error below 10⁻⁵ mm. Keep diagnostic repair switches
+out of acceptance. Wider coordinate ranges, multi-body files,
+other readers and general trims remain open.
 
 #### Mesh gradients at shallow openings
 

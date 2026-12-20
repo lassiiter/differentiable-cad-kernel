@@ -3,37 +3,37 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.129 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.130 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 129](slot-clearance.md) uses `2906987e9` for paired
-wall clearance, `823061a14` for native sign handling and
-`a0c66d452` for validation. See the [manifest](slot-clearance/manifest.json)
-and [commands](slot-clearance.md#reproduction). Run
-`PYTHONPATH=tests python scripts/validate_slot_clearance.py docs/results/slot-clearance`.
-The 16 gaps pass 160 pairs and 32 STEP imports. Keep 48
-clearance edits and 132 contact controls. Eight f32 conversions
-require a higher precision or local frame. Rust passed 1,229
-with four ignored. Python passed 923 with 18 skipped. Joined
-passed 25. GPU and broader independent comparisons remain open.
+[Round 130](step-notches.md) uses `bd836073a` for STEP shell
+order and precision and `1bde6152c` for validation. See the
+[manifest](step-notches/manifest.json) and [commands](step-notches.md#reproduction).
+Run `PYTHONPATH=tests python scripts/validate_step_notches.py docs/results/step-notches`.
+All 232 single openings meet the vertex tolerance and all 88
+pairs keep eight circles on both paths. Preserve the 654 earlier
+cuts, 188 moment Jacobians and original rail checks. Rust passed
+1,230 with four ignored. Python passed 929 with 18 skipped.
+Joined passed 25. Other STEP readers, GPU checks and broader
+independent comparisons remain open.
 
 ## Next milestone
 
-1. [Short STEP boundaries](../kernel-targets.md#preserving-circular-edges-on-step-import).
-   The [24 competing junctions](slot-clearance/final/double.json.gz)
-   reproduce 18 losses of two circular edges. Start with
-   `docs/results/step-transfer/double.py.gz` at scale 1 and
-   width 1.01 × 10⁻⁶ mm. Export a single part and compare the
-   raw wires and vertices before and after default OCCT healing.
-   Trace notch handling and both plane orientations using the
-   [transfer study](step-transfer.md). Keep the [232 independent
-   endpoint checks](slot-clearance/final/offsets.json.gz), including
-   36 shifted cases, and all original imports. Five intersection
-   STEP volume misses also remain open.
+1. [Intersection volumes](../kernel-targets.md#trimmed-arc-volume).
+   Extract [ops.py](thin-stock/ops.py.gz) and run it with a JSON
+   output path and `PYTHONPATH=tests:scripts`. Compare the
+   [30 prior rows](step-notches/controls/after/ops.json.gz).
+   The five original-winding overlaps miss by up to 1.455 × 10⁻⁴
+   relative error while the reversed sketch passes. Start with
+   the positive 0.00005 mm gap. Inspect the analytic surfaces,
+   cap intervals and integration on the imported shape. Keep
+   the original volume gate and check centroids independently
+   on both export paths. Preserve union, reverse subtraction and
+   the seven [earlier refusals](wall-crossings.md).
 2. The blind rotation result is limited to a single complete
    cylinder with ample cap clearance. Preserve the previous
    invalid inputs, partition boundaries, angular variation and
@@ -64,6 +64,10 @@ passed 25. GPU and broader independent comparisons remain open.
 
 ## Earlier results
 
+- [Round 129](slot-clearance.md) restores 16 gap gradients.
+  Keep 160 pairs, 32 STEP imports, 48 clearance edits and 132
+  contact controls. Eight f32 conversions require higher precision
+  or a local frame.
 - [Round 128](cap-indexing.md) restores all 496 development pairs.
   The 16 slots from seed 973417 passed 160 pairs and 160 STEP
   imports and now serve as regression data. The extra angular

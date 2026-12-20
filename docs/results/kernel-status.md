@@ -68,9 +68,9 @@ choose the origin and axes. Frozen replay can still refuse
 edits near a sketch junction. [Shallow junctions](junction-crossings.md)
 now preserve both endpoints in all 30 mirrored cuts. [Short retained arcs](retained-junctions.md)
 now build too. [STEP transfer](step-transfer.md) preserves six circular
-edges in all 232 single-junction cases. Shared vertices still
-shift beyond tolerance in 36 cases. Opposing short arcs can
-still lose their curve type. [Depth-dependent sampling](depth-slopes.md)
+edges in all 232 single-junction cases. [Short trim export](step-notches.md)
+restores all 36 shifted vertices and keeps eight circles on
+all 88 opposing pairs in the tested reader. [Depth-dependent sampling](depth-slopes.md)
 recovers all 56 translation misses. All 900 tested openings
 meet the 1% slope gate in both directions.
 
@@ -80,6 +80,8 @@ These entries run from newest to oldest. Each result describes
 its own revision. Later changes can resolve earlier failures.
 
 ### Plate features and finishes
+
+- [Short STEP trims](step-notches.md) pass all 232 single openings and 176 imports of paired openings. Five separate intersection volume checks still miss.
 
 - [Near-wall slots](slot-clearance.md) restore eight gradients and pass 160 derivative pairs. All 48 prior clearance edits keep the plan. Separate STEP controls still show 36 shifted vertex cases and 18 paired cuts losing two circles.
 - [Planar cap indexing](cap-indexing.md) passes all 160 slot pose pairs, 96 two-variable pairs and 240 rounded rectangle pairs. The extra rotation screen retains 36 connectivity changes at the angular threshold.
